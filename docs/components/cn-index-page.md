@@ -981,6 +981,7 @@ A row whose `@self.register` / `@self.schema` names another pair behaves as a ro
 - Edit opens the form with that pair's schema. The page's `includeFields`, `excludeFields` and `fieldOverrides` are not applied to it.
 - Save, delete, mass delete and copy go to that pair's own URL. A selection kept across pages stays on each row's own pair.
 - If that pair's schema can't be loaded, the form does not open and an error toast is shown.
+- On a manifest page (`CnPageRenderer`), a row click opens the manifest's `type: "detail"` page for that pair, even when the index page sets `config.rowRoute`. The pair is matched on the slug or id `@self` carries; without a matching detail page the row opens where the page's own rows open.
 
 `register` may be a slug. The page then loads the register once to match it against the rows' `@self.register` ids; passing ids skips that request.
 

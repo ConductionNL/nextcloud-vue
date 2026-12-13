@@ -2390,9 +2390,12 @@ export default {
 			// only way to reach a detail surface that is not a `type:"detail"`
 			// page (an authoring canvas, a form page), and an author who named
 			// a route meant that route.
+			// A `collectionUrl` list mixes pairs: a row of another pair opens that pair's
+			// detail page, which beats `rowRoute` because a route bound to the page's pair would load the wrong schema (#1420).
+			const foreignDetail = this.foreignRowDetailPage(cfg, row)
 			const rowRoute = (typeof cfg.rowRoute === 'string' && cfg.rowRoute !== '') ? cfg.rowRoute : null
 			const detail = this.detailPageByRegisterSchema.get(`${cfg.register} ${cfg.schema}`)
-			const target = rowRoute ?? detail?.id ?? null
+			const target = foreignDetail?.id ?? rowRoute ?? detail?.id ?? null
 			if (!target) {
 				return null
 			}
@@ -2426,6 +2429,42 @@ export default {
 			// has an id and nothing else, and "next" could only ever mean
 			// next in some order nobody chose.
 			return { name: target, params, query: this.rowOpenQuery() }
+		},
+
+		/**
+		 * The detail page of a `collectionUrl` row's own register/schema pair, when
+		 * that pair is not the index page's and the manifest has a detail page for it.
+		 * `@self.register`/`@self.schema` may be ids, slugs or `{ id, slug }` objects.
+		 *
+		 * @param {object} cfg The index page's config.
+		 * @param {object} row The row.
+		 * @return {object|null} The detail page, or null for the page's own rows.
+		 */
+		foreignRowDetailPage(cfg, row) {
+			if (!cfg.collectionUrl) {
+				return null
+			}
+			const self = row['@self'] || {}
+			const parts = (value) => {
+				if (value && typeof value === 'object') {
+					return [value.slug, value.id, value.uuid].filter((v) => v !== undefined && v !== null && v !== '').map(String)
+				}
+				return value === undefined || value === null || value === '' ? [] : [String(value)]
+			}
+			const registers = parts(self.register)
+			const schemas = parts(self.schema)
+			if (registers.includes(String(cfg.register)) && schemas.includes(String(cfg.schema))) {
+				return null
+			}
+			for (const reg of registers) {
+				for (const sch of schemas) {
+					const page = this.detailPageByRegisterSchema.get(`${reg} ${sch}`)
+					if (page && !(String(page.config.register) === String(cfg.register) && String(page.config.schema) === String(cfg.schema))) {
+						return page
+					}
+				}
+			}
+			return null
 		},
 
 		/**
