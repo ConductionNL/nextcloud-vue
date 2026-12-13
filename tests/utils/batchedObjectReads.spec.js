@@ -304,6 +304,10 @@ describe('listReadOf', () => {
 		expect(listReadOf({ url: '/index.php/apps/openregister/api/v1/objects/dossiq/reads' }, uri)).toBeNull()
 		expect(listReadOf({ url: LIST + '/id-1' }, uri)).toBeNull()
 		expect(listReadOf({ url: LIST, method: 'delete' }, uri)).toBeNull()
+		// OpenRegister's other two-segment GETs are not list reads.
+		expect(listReadOf({ url: '/index.php/apps/openregister/api/objects/0b6c6a4e-uuid/available-actions' }, uri)).toBeNull()
+		expect(listReadOf({ url: '/apps/openregister/api/objects/0b6c6a4e-uuid/available-actions' }, uri)).toBeNull()
+		expect(listReadOf({ url: '/index.php/apps/openregister/api/objects/vectorize/stats' }, uri)).toBeNull()
 		expect(listReadOf({ url: LIST, responseType: 'blob' }, uri)).toBeNull()
 	})
 })
