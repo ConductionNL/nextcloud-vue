@@ -3219,10 +3219,21 @@ html[data-cn-board-look][data-cn-board-overlays] .vs__dropdown-menu:has(.cn-sear
 }
 
 /* A compact stacked row (DqZaaktype "Historie", `content.density:
-   "compact"`): 10px above and below, a two-line row 56px.
+   "compact"`): 10px above and below, a two-line row 56px: the hairline, the
+   15px action on an 18px line, 2px, the 13px line on a 15px line. The board
+   reaches that at Fira Sans' normal line height; "normal" in another font
+   (Inter: 19px + 16px) made the row 58px, so the lines are set in pixels.
    @spec openspec/specs/audit-trail/spec.md#requirement-a-stacked-audit-card-can-draw-compact-rows */
 .cn-look-board .cn-audit-card__row--stacked.cn-audit-card__row--compact:not(.cn-look-nextcloud *) {
 	padding: 10px 0;
+}
+
+.cn-look-board .cn-audit-card__row--stacked.cn-audit-card__row--compact .cn-audit-card__row-head:not(.cn-look-nextcloud *) {
+	line-height: 18px;
+}
+
+.cn-look-board .cn-audit-card__row--stacked.cn-audit-card__row--compact .cn-audit-card__row-body:not(.cn-look-nextcloud *) {
+	line-height: 15px;
 }
 
 /* ---- Managed timeline rows (DqZaakHistorie "Historie van de zaak") ------ */
