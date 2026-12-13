@@ -8,7 +8,7 @@
  * `eager: true` and a browser without IntersectionObserver all mount at once.
  */
 import { flushPromises, mount } from '@vue/test-utils'
-import CnDetailGridCell from '../../src/components/CnDetailPage/CnDetailGridCell.vue'
+import CnDetailGridCell, { scrollParent } from '../../src/components/CnDetailPage/CnDetailGridCell.vue'
 import CnDetailPage from '../../src/components/CnDetailPage/CnDetailPage.vue'
 
 /** IntersectionObserver double that lets a test say when a cell is near the screen. */
@@ -130,7 +130,7 @@ describe('CnDetailPage grid cells mount when they come near the screen', () => {
 		const w = mountPage()
 		await flushPromises()
 
-		expect(observerFor(w, 'below').options).toEqual({ rootMargin: '100% 0px' })
+		expect(observerFor(w, 'below').options).toEqual({ root: null, rootMargin: '100% 0px' })
 	})
 
 	it('mounts a cell once the observer reports it near the screen', async () => {
@@ -211,5 +211,39 @@ describe('CnDetailGridCell', () => {
 		const w = mount(CnDetailGridCell, { slots: { default: '<p class="content">x</p>' } })
 		w.unmount()
 		expect(FakeIntersectionObserver.instances[0].disconnected).toBe(true)
+	})
+
+	it('measures nearness against the scrolling app content, not the clipped viewport', () => {
+		const scroller = document.createElement('div')
+		scroller.style.overflowY = 'auto'
+		const inner = document.createElement('div')
+		scroller.appendChild(inner)
+		document.body.appendChild(scroller)
+		const w = mount(CnDetailGridCell, { attachTo: inner, slots: { default: '<p class="content">x</p>' } })
+		expect(FakeIntersectionObserver.instances[0].options.root).toBe(scroller)
+		w.unmount()
+		scroller.remove()
+	})
+})
+
+describe('scrollParent', () => {
+	it('returns null when nothing between the cell and the body scrolls', () => {
+		const el = document.createElement('div')
+		document.body.appendChild(el)
+		expect(scrollParent(el)).toBeNull()
+		el.remove()
+	})
+
+	it('returns the nearest ancestor with overflow-y scroll or auto', () => {
+		const outer = document.createElement('div')
+		outer.style.overflowY = 'scroll'
+		const mid = document.createElement('div')
+		mid.style.overflowY = 'auto'
+		const el = document.createElement('div')
+		mid.appendChild(el)
+		outer.appendChild(mid)
+		document.body.appendChild(outer)
+		expect(scrollParent(el)).toBe(mid)
+		outer.remove()
 	})
 })
