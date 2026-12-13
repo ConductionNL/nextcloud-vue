@@ -79,6 +79,8 @@ export interface PerfFloor {
 
 export interface PerfLoad {
 	usableMs: number | null
+	/** `page`: timed in the page by the usable recorder; `poll`: by the test's polling (a page without `addInitScript`). */
+	usableSource?: 'page' | 'poll'
 	firstContentMs: number | null
 	firstContentSource?: 'main' | 'page'
 	lcpMs: number | null
@@ -104,6 +106,10 @@ export const BUSY_SELECTOR: string
 export const IGNORED_REQUESTS: RegExp[]
 /** The in-page paint recorder (script source) the perf spec installs before every measured document. */
 export const PAINT_RECORDER: string
+/** The in-page usable recorder the perf spec installs (once per ready selector) before every measured document. */
+export function usableRecorder(config: { key: string, ready: string, busy: string, quietMs: number, ignored: string[] }): void
+/** In the page: the usable time the recorder found, in ms from navigation start, or null after the timeout. */
+export function awaitUsableInPage(arg: [string, number]): Promise<{ recorder: boolean, usableMs?: number | null }>
 
 export function findBudgetFile(options?: PerfOptions): string
 export function validateBudget(budget: unknown): string[]

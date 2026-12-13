@@ -439,6 +439,250 @@ function readPaintsInPage(readySelector) {
 	}
 }
 
+/**
+ * Installed before every document of a measured page (one per ready selector):
+ * decides in the page itself when it became usable, on the page's own clock
+ * (`performance.now()`, ms from navigation start). Usable is the moment the
+ * ready root is visible, the document has loaded, no loading indicator is on
+ * screen and no tracked fetch/XHR is in flight, provided that holds for the
+ * quiet window. The test reads the result once (see {@link awaitUsableInPage}),
+ * so Playwright's own polling no longer runs inside the measured window: each
+ * poll was a CDP round trip plus a layout on the page's main thread, about
+ * 110 ms of a launchpad Workspace load (WSP3, 13 Dec 2026).
+ *
+ * A DOM change is stamped when its MutationObserver callback runs; the
+ * readiness check (one layout) runs at the next frame, or at most every 100 ms
+ * without changes (a stylesheet that hides a spinner changes no DOM), and a
+ * state reached at that check is dated to the earliest change since the last
+ * one. Fetch and XHR are counted by wrapping them once per document.
+ * Self-contained: Playwright serialises it into the page.
+ *
+ * @param {{key: string, ready: string, busy: string, quietMs: number, ignored: string[]}} config Recorder settings.
+ * @return {void}
+ * @spec openspec/specs/performance-budget/spec.md#requirement-usable-is-timed-in-the-page-not-by-the-tests-polling
+ */
+function usableRecorder(config) {
+	const all = window.__cnPerfUsable = window.__cnPerfUsable || {}
+	if (all[config.key]) {
+		return
+	}
+	const now = () => performance.now()
+	// Requests: one shared counter per document, whatever the number of recorders.
+	let net = window.__cnPerfNet
+	if (!net) {
+		net = window.__cnPerfNet = { inflight: 0, listeners: [] }
+		const ignored = config.ignored.map((source) => new RegExp(source))
+		const tracked = (url) => !ignored.some((pattern) => pattern.test(String(url)))
+		const begin = () => {
+			net.inflight += 1
+			net.listeners.forEach((listener) => listener(now()))
+		}
+		const end = () => {
+			net.inflight = Math.max(0, net.inflight - 1)
+			const at = now()
+			net.listeners.forEach((listener) => listener(at))
+		}
+		if (typeof window.fetch === 'function') {
+			const ownFetch = window.fetch
+			window.fetch = function(input) {
+				const url = input && typeof input === 'object' && 'url' in input ? input.url : input
+				if (!tracked(url)) {
+					return ownFetch.apply(this, arguments)
+				}
+				begin()
+				let result
+				try {
+					result = ownFetch.apply(this, arguments)
+				} catch (error) {
+					end()
+					throw error
+				}
+				// A fetch is done when its response has arrived (as Playwright's `requestfinished`
+				// is): the body is read by the app afterwards, and a failed one ends here too.
+				Promise.resolve(result).then(end, end)
+				return result
+			}
+		}
+		if (typeof window.XMLHttpRequest === 'function') {
+			const proto = window.XMLHttpRequest.prototype
+			const ownOpen = proto.open
+			const ownSend = proto.send
+			proto.open = function(method, url) {
+				this.__cnPerfTracked = tracked(url)
+				return ownOpen.apply(this, arguments)
+			}
+			proto.send = function() {
+				if (this.__cnPerfTracked && !this.__cnPerfCounted) {
+					this.__cnPerfCounted = true
+					begin()
+					this.addEventListener('loadend', () => {
+						this.__cnPerfCounted = false
+						end()
+					}, { once: true })
+				}
+				return ownSend.apply(this, arguments)
+			}
+		}
+	}
+
+	const store = all[config.key] = { usableAt: null, cutoffAt: null, frameAfter: null, waiters: [], looks: false, since: null, timer: null, changedAt: null, checkedAt: -Infinity }
+	const visible = (el) => {
+		const box = el.getBoundingClientRect()
+		return box.width > 0 && box.height > 0 && getComputedStyle(el).visibility !== 'hidden'
+	}
+	// A loading indicator counts only while it is on screen (lazy content below the fold may wait).
+	const onScreen = (el) => {
+		const box = el.getBoundingClientRect()
+		return box.bottom > 0 && box.right > 0 && box.top < window.innerHeight && box.left < window.innerWidth
+	}
+	const finish = () => {
+		store.usableAt = store.since
+		store.cutoffAt = store.frameAfter !== null ? store.frameAfter : store.since + config.quietMs
+		store.waiters.splice(0).forEach((resolve) => resolve())
+	}
+	const check = (stamp) => {
+		if (store.usableAt !== null) {
+			return
+		}
+		store.checkedAt = now()
+		const changedAt = store.changedAt
+		store.changedAt = null
+		let looks = false
+		if (net.inflight === 0 && document.readyState === 'complete') {
+			const root = Array.from(document.querySelectorAll(config.ready)).find(visible)
+			const busy = Array.from(document.querySelectorAll(config.busy)).some((el) => visible(el) && onScreen(el))
+			looks = Boolean(root) && !busy
+		}
+		if (looks && !store.looks) {
+			const since = store.since = stamp !== undefined ? stamp : (changedAt !== null ? changedAt : store.checkedAt)
+			// The frame after: content attached by the change that made the page usable has
+			// its attach frame (PAINT_RECORDER) by then, so it still counts as first content.
+			store.frameAfter = null
+			requestAnimationFrame(() => {
+				if (store.since === since) {
+					store.frameAfter = now()
+				}
+			})
+			clearTimeout(store.timer)
+			store.timer = setTimeout(() => {
+				if (store.looks && store.usableAt === null) {
+					finish()
+				}
+			}, Math.max(0, store.since + config.quietMs - now()))
+		} else if (!looks) {
+			store.since = null
+			clearTimeout(store.timer)
+		}
+		store.looks = looks
+	}
+	// A request starting ends the settled state; the last one ending is when an
+	// already-ready page became usable.
+	net.listeners.push((at) => check(at))
+	try {
+		new MutationObserver(() => {
+			if (store.changedAt === null) {
+				store.changedAt = now()
+			}
+		}).observe(document, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'aria-busy'] })
+	} catch {
+		// No MutationObserver: the 100 ms checks still run.
+	}
+	const frame = () => {
+		if (store.usableAt !== null) {
+			return
+		}
+		if (store.changedAt !== null || now() - store.checkedAt >= 100) {
+			check()
+		}
+		requestAnimationFrame(frame)
+	}
+	requestAnimationFrame(frame)
+	// A page whose frames do not run (a background tab) is still checked.
+	const backup = setInterval(() => {
+		if (store.usableAt !== null) {
+			clearInterval(backup)
+			return
+		}
+		if (now() - store.checkedAt >= 100) {
+			check()
+		}
+	}, 100)
+	window.addEventListener('load', () => check(now()))
+}
+
+/**
+ * In the measured page: resolve with the moment the page became usable (ms
+ * from navigation start, see {@link usableRecorder}), or null after the
+ * timeout, with `cutoffMs`, the frame after it (the cutoff for first useful
+ * content, see {@link readPaints}). Resolves to `{ recorder: false }` when the recorder is not
+ * installed on this document. Self-contained, because Playwright runs its
+ * source in the page; awaiting it costs the page nothing while it loads.
+ *
+ * @param {Array} arg `[key, timeoutMs]`: the recorder key and how long to wait.
+ * @return {Promise<{recorder: boolean, usableMs?: number|null, cutoffMs?: number|null}>}
+ */
+function awaitUsableInPage(arg) {
+	const [key, timeoutMs] = arg
+	const store = window.__cnPerfUsable && window.__cnPerfUsable[key]
+	if (!store) {
+		return Promise.resolve({ recorder: false })
+	}
+	const found = () => ({ recorder: true, usableMs: store.usableAt, cutoffMs: store.cutoffAt })
+	if (store.usableAt !== null) {
+		return Promise.resolve(found())
+	}
+	return new Promise((resolve) => {
+		const timer = setTimeout(() => resolve({ recorder: true, usableMs: null }), timeoutMs)
+		store.waiters.push(() => {
+			clearTimeout(timer)
+			resolve(found())
+		})
+	})
+}
+
+/** Usable recorders installed, per page: the keys. */
+const usableRecorders = new WeakMap()
+
+/**
+ * The recorder key for a ready selector and quiet window.
+ *
+ * @param {string} ready Ready selector.
+ * @param {number} quietMs Quiet window.
+ * @return {string}
+ */
+function usableKey(ready, quietMs) {
+	return ready + '|' + quietMs
+}
+
+/**
+ * Install the usable recorder for a ready selector on a page once. A page
+ * without `addInitScript` (a test double) is measured by polling.
+ *
+ * @param {object} page Playwright `Page`.
+ * @param {string} ready Ready selector.
+ * @param {number} quietMs Quiet window.
+ * @return {Promise<boolean>} Whether the page carries the recorder.
+ */
+async function recordUsable(page, ready, quietMs) {
+	if (typeof page.addInitScript !== 'function') {
+		return false
+	}
+	const key = usableKey(ready, quietMs)
+	const keys = usableRecorders.get(page) || new Set()
+	usableRecorders.set(page, keys)
+	if (!keys.has(key)) {
+		keys.add(key)
+		await page.addInitScript(usableRecorder, {
+			key,
+			ready,
+			busy: BUSY_SELECTOR,
+			quietMs,
+			ignored: IGNORED_REQUESTS.map((pattern) => pattern.source),
+		})
+	}
+	return true
+}
+
 /** Pages that already carry the paint recorder. */
 const recording = new WeakSet()
 
@@ -515,6 +759,22 @@ function presentPendingFrames() {
 }
 
 /**
+ * Wait, without polling, for the page's own usable time (see
+ * {@link usableRecorder}). `{ recorder: false }` when this document has no
+ * recorder or the read failed (the document was replaced, e.g. by a redirect):
+ * the caller then measures by polling.
+ *
+ * @param {object} page Playwright `Page`.
+ * @param {string} key Recorder key.
+ * @param {number} timeoutMs Give up after this long.
+ * @return {Promise<{recorder: boolean, usableMs?: number|null}>}
+ */
+async function measureInPage(page, key, timeoutMs) {
+	const result = await page.evaluate(awaitUsableInPage, [key, timeoutMs]).catch(() => null)
+	return result && typeof result === 'object' && result.recorder === true ? result : { recorder: false }
+}
+
+/**
  * Load one URL and measure when it becomes usable.
  *
  * @param {object} page Playwright `Page`.
@@ -524,7 +784,7 @@ function presentPendingFrames() {
  * @param {number} [options.timeoutMs] Give up after this long.
  * @param {number} [options.quietMs] Settled window.
  * @param {() => number} [options.clock] Millisecond clock.
- * @return {Promise<{usableMs: number|null, firstContentMs: number|null, lcpMs: number|null, fcpMs: number|null, requests: object[], pending: string[]}>}
+ * @return {Promise<{usableMs: number|null, usableSource: string, firstContentMs: number|null, lcpMs: number|null, fcpMs: number|null, requests: object[], pending: string[]}>}
  *   `usableMs` (the total full load) is null when the page did not become
  *   usable within the timeout. The paint times are null when the browser
  *   reports none; see {@link readPaints}.
@@ -557,6 +817,7 @@ async function measureLoad(page, url, options = {}) {
 	page.on('requestfailed', onDone)
 
 	await recordPaints(page)
+	const pageSide = await recordUsable(page, ready, quietMs)
 	const start = clock()
 	lastSettled = start
 	let usableAt = null
@@ -567,6 +828,21 @@ async function measureLoad(page, url, options = {}) {
 		// with that document and never reports finished or failed, so it would hold
 		// the load open until the timeout. This document's requests start after commit.
 		inflight.clear()
+		if (pageSide) {
+			const measured = await measureInPage(page, usableKey(ready, quietMs), Math.max(0, timeoutMs - (clock() - start)))
+			if (measured.recorder) {
+				if (Number.isFinite(measured.usableMs)) {
+					paints = await readPaints(page, ready, Number.isFinite(measured.cutoffMs) ? measured.cutoffMs : measured.usableMs)
+				}
+				return {
+					usableMs: Number.isFinite(measured.usableMs) ? Math.round(measured.usableMs) : null,
+					usableSource: 'page',
+					...paints,
+					requests,
+					pending: Array.from(inflight.keys()).map((request) => request.method() + ' ' + request.url()),
+				}
+			}
+		}
 		let settledSince = null
 		let lookedReady = false
 		while (clock() - start < timeoutMs) {
@@ -615,6 +891,7 @@ async function measureLoad(page, url, options = {}) {
 	}
 	return {
 		usableMs: usableAt === null ? null : usableAt - start,
+		usableSource: 'poll',
 		...paints,
 		requests,
 		pending: Array.from(inflight.keys()).map((request) => request.method() + ' ' + request.url()),
@@ -1040,6 +1317,8 @@ module.exports = {
 	median,
 	isTracked,
 	measureLoad,
+	usableRecorder,
+	awaitUsableInPage,
 	measurePage,
 	readPaintsInPage,
 	PAINT_RECORDER,
