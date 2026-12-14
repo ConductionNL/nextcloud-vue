@@ -219,7 +219,7 @@
 						{{ stepBody(step) }}
 					</NcNoteCard>
 					<CnExampleSetStep
-						:app-id="appId"
+						:appId="appId"
 						:step="step"
 						@loaded="(payload) => onExampleSetsLoaded(step, payload)" />
 				</template>
@@ -338,9 +338,9 @@ import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
 import Check from 'vue-material-design-icons/Check.vue'
 import CnChoiceCards from '../CnChoiceCards/CnChoiceCards.vue'
-import CnExampleSetStep from './CnExampleSetStep.vue'
 import CnLeafDependencySettings from '../CnLeafDependencySettings/CnLeafDependencySettings.vue'
 import CnWizardDialog from '../CnWizardDialog/CnWizardDialog.vue'
+import CnExampleSetStep from './CnExampleSetStep.vue'
 import { checkDependencies, isDependencyResolved, missingRequiredApps, readServerAppStatuses } from '../../composables/useDependencyCheck.js'
 import { useLook } from '../../composables/useLook.js'
 import { useSetupStatus } from '../../composables/useSetupStatus.js'

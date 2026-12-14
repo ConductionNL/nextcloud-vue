@@ -21,11 +21,9 @@
 				class="cn-example-sets__row"
 				data-testid="cn-example-set">
 				<NcCheckboxRadioSwitch
-					:model-value="selected.includes(set.id)"
-					:checked="selected.includes(set.id)"
+					:modelValue="selected.includes(set.id)"
 					:disabled="busy"
-					@update:model-value="(on) => toggle(set.id, on)"
-					@update:checked="(on) => toggle(set.id, on)">
+					@update:modelValue="(on) => toggle(set.id, on)">
 					{{ set.name || set.id }}
 				</NcCheckboxRadioSwitch>
 				<p v-if="set.description" class="cn-example-sets__description">
@@ -203,7 +201,7 @@ export default {
 				const { data } = await axios.get(url('status'))
 				const sets = (data && Array.isArray(data.exampleSets)) ? data.exampleSets : []
 				this.sets = sets.filter((set) => set && set.id)
-			} catch (err) {
+			} catch {
 				this.listError = t('nextcloud-vue', 'The example sets could not be read.')
 			} finally {
 				this.loading = false
@@ -234,7 +232,7 @@ export default {
 			this.result = null
 			try {
 				this.preview = await this.post(this.loadAction, { sets: this.selected, dryRun: true })
-			} catch (err) {
+			} catch {
 				this.preview = null
 				this.result = this.toResult({ success: false, message: t('nextcloud-vue', 'The check failed.') })
 			} finally {
@@ -248,7 +246,7 @@ export default {
 			let data
 			try {
 				data = await this.post(this.loadAction, { sets: this.selected })
-			} catch (err) {
+			} catch {
 				data = { success: false, message: t('nextcloud-vue', 'Loading failed.') }
 			} finally {
 				this.busy = false
@@ -269,7 +267,7 @@ export default {
 			let data
 			try {
 				data = await this.post(this.removeAction, { sets: [set.id] })
-			} catch (err) {
+			} catch {
 				data = { success: false, message: t('nextcloud-vue', 'Removing failed.') }
 			} finally {
 				this.busy = false
