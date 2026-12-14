@@ -434,13 +434,15 @@ export default {
 	gap: 8px;
 }
 
-.cn-gauge-widget__label {
+/* The Nextcloud look's head row only: in the board look the label and the
+   number are kpi-card.css's, as on the other KPI tiles (#3225). */
+.cn-gauge-widget:not(.cn-gauge-widget--board) .cn-gauge-widget__label {
 	font-size: 0.95em;
 	font-weight: 600;
 	color: var(--color-main-text);
 }
 
-.cn-gauge-widget__pct {
+.cn-gauge-widget:not(.cn-gauge-widget--board) .cn-gauge-widget__pct {
 	font-size: 1.2em;
 	font-weight: 700;
 }

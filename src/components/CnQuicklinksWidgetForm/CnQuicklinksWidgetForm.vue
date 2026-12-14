@@ -69,7 +69,10 @@
 		</div>
 
 		<div class="cn-quicklinks-widget-form__links">
-			<table class="cn-quicklinks-widget-form__table">
+			<p v-if="links.length === 0" class="cn-quicklinks-widget-form__empty" data-testid="cn-quicklinks-form-empty">
+				{{ t('nextcloud-vue', 'No links yet. Add the first one with Add link.') }}
+			</p>
+			<table v-else class="cn-quicklinks-widget-form__table">
 				<thead>
 					<tr>
 						<th>{{ t('nextcloud-vue', 'Label') }}</th>
@@ -587,9 +590,7 @@ export default {
 	background: transparent;
 }
 
-.cn-quicklinks-widget-form__row-action,
-.cn-quicklinks-widget-form__add,
-.cn-quicklinks-widget-form__bulk-apply {
+.cn-quicklinks-widget-form__row-action {
 	border: 1px solid var(--color-border);
 	border-radius: var(--border-radius);
 	background: var(--color-background-hover);
@@ -597,6 +598,30 @@ export default {
 	cursor: pointer;
 	padding: 4px 10px;
 	font-size: 13px;
+}
+
+/* The secondary button of the other widget forms, as the Menu form's "+ Add item" (#2813). */
+.cn-quicklinks-widget-form__add,
+.cn-quicklinks-widget-form__bulk-apply {
+	min-height: 40px;
+	padding: 0 16px;
+	border: 1px solid var(--color-border-dark);
+	border-radius: var(--border-radius-element, 8px);
+	background: var(--color-main-background);
+	color: var(--color-main-text);
+	cursor: pointer;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.cn-quicklinks-widget-form__add:hover,
+.cn-quicklinks-widget-form__bulk-apply:hover {
+	background: var(--color-background-hover);
+}
+
+.cn-quicklinks-widget-form__empty {
+	margin: 0 0 8px;
+	color: var(--color-text-maxcontrast);
 }
 
 .cn-quicklinks-widget-form__bulk {

@@ -18,7 +18,7 @@
 				:value="dateField"
 				:label="t('nextcloud-vue', 'Date field')"
 				:options="dateFields"
-				placeholder="deadline"
+				:placeholder="t('nextcloud-vue', 'Name of a date property')"
 				@update="updateField('dateField', $event)" />
 			<CnFieldPicker
 				:value="titleField"

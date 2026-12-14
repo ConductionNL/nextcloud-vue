@@ -25,16 +25,30 @@
 				@update:value="updateField('pollSeconds', Number($event))" />
 		</div>
 
-		<NcTextField
-			:modelValue="rowRoute"
-			:label="t('nextcloud-vue', 'Page a flow opens (optional)')"
-			@update:value="updateField('rowRoute', $event)" />
+		<!-- Chosen from the app's pages that open one item, not typed as a
+		     route name; left out where there are none (#3243). -->
+		<template v-if="pageOptions.length > 0">
+			<NcSelect
+				:modelValue="rowRoute || null"
+				:options="pageOptions"
+				:inputLabel="t('nextcloud-vue', 'Page a flow opens (optional)')"
+				:reduce="(option) => option.value"
+				label="label"
+				data-testid="cn-flow-runs-form-row-route"
+				@update:modelValue="updateField('rowRoute', $event || '')" />
 
-		<NcTextField
-			:modelValue="runRoute"
-			:label="t('nextcloud-vue', 'Page a run opens (optional)')"
-			:helperText="t('nextcloud-vue', 'That page gets the run it was opened for.')"
-			@update:value="updateField('runRoute', $event)" />
+			<NcSelect
+				:modelValue="runRoute || null"
+				:options="pageOptions"
+				:inputLabel="t('nextcloud-vue', 'Page a run opens (optional)')"
+				:reduce="(option) => option.value"
+				label="label"
+				data-testid="cn-flow-runs-form-run-route"
+				@update:modelValue="updateField('runRoute', $event || '')" />
+			<p class="cn-flow-runs-form__hint">
+				{{ t('nextcloud-vue', 'That page gets the run it was opened for.') }}
+			</p>
+		</template>
 
 		<!-- Scoping the widget to ONE object: on a detail page the token
 		     @objectId binds the current record. A switch, not a typed uuid
@@ -57,7 +71,8 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcCheckboxRadioSwitch, NcTextField } from '@nextcloud/vue'
+import { NcCheckboxRadioSwitch, NcSelect, NcTextField } from '@nextcloud/vue'
+import { routeParamNames } from '../../utils/routeParams.js'
 
 const DEFAULT_CONTENT = Object.freeze({
 	limit: 6,
@@ -85,7 +100,12 @@ const DEFAULT_CONTENT = Object.freeze({
 export default {
 	name: 'CnFlowRunsWidgetForm',
 
-	components: { NcCheckboxRadioSwitch, NcTextField },
+	components: { NcCheckboxRadioSwitch, NcSelect, NcTextField },
+
+	inject: {
+		cnManifest: { default: null },
+		cnTranslate: { default: null },
+	},
 
 	props: {
 		/**
@@ -136,6 +156,37 @@ export default {
 				emptyText: this.emptyText,
 			}
 		},
+
+		/**
+		 * The pages a row or run can open: the router's named routes that take
+		 * an id, by the title the manifest gives them. A page already chosen
+		 * stays in the list even when the router no longer knows it.
+		 *
+		 * @return {Array<{value: string, label: string}>}
+		 */
+		pageOptions() {
+			const router = this.$router
+			const routes = router && typeof router.getRoutes === 'function' ? router.getRoutes() || [] : []
+			const pages = Array.isArray(this.cnManifest?.pages) ? this.cnManifest.pages : []
+			const translate = typeof this.cnTranslate === 'function' ? this.cnTranslate : (text) => text
+			const options = []
+			for (const route of routes) {
+				if (!route || typeof route.name !== 'string' || route.name === '' || routeParamNames(route.path).length === 0) {
+					continue
+				}
+				if (options.some((option) => option.value === route.name)) {
+					continue
+				}
+				const page = pages.find((p) => p && p.id === route.name)
+				options.push({ value: route.name, label: page && page.title ? translate(page.title) : route.name })
+			}
+			for (const chosen of [this.rowRoute, this.runRoute]) {
+				if (chosen && !options.some((option) => option.value === chosen)) {
+					options.push({ value: chosen, label: chosen })
+				}
+			}
+			return options
+		},
 	},
 
 	methods: {
@@ -175,7 +226,8 @@ export default {
 	gap: 12px;
 }
 
-.cn-flow-runs-form__note {
+.cn-flow-runs-form__note,
+.cn-flow-runs-form__hint {
 	margin: 0;
 	color: var(--color-text-maxcontrast);
 	font-size: 13px;

@@ -6,7 +6,7 @@
  * green, and every slice label reaches 4.5:1 against its slice (#3220).
  */
 import { mount } from '@vue/test-utils'
-import CnChartWidget, { CATEGORICAL_PALETTE, sliceLabelColor } from '@/components/CnChartWidget/CnChartWidget.vue'
+import CnChartWidget, { CATEGORICAL_PALETTE, categoricalColors, sliceLabelColor } from '@/components/CnChartWidget/CnChartWidget.vue'
 
 /**
  * WCAG contrast between two #rrggbb colours.
@@ -50,6 +50,19 @@ describe('CnChartWidget pie palette (#3220)', () => {
 		const bar = mount(CnChartWidget, { propsData: { type: 'bar', series: [{ name: 's', data: [1] }], categories: ['x'] } })
 		expect(bar.vm.defaultColors[0]).toContain('--color-primary-element')
 		expect(bar.vm.mergedOptions.dataLabels.enabled).toBe(false)
+	})
+
+	it('never gives the last slice the first slice\'s colour when the palette wraps', () => {
+		expect(categoricalColors(3)).toEqual([...CATEGORICAL_PALETTE])
+		for (const count of [9, 12, 16, 17]) {
+			const colors = categoricalColors(count)
+			expect(colors).toHaveLength(count)
+			expect(colors[count - 1]).not.toBe(colors[0])
+			expect(colors[count - 1]).not.toBe(colors[count - 2])
+		}
+		const labels = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'Other']
+		const pie = mount(CnChartWidget, { propsData: { type: 'donut', series: labels.map(() => 1), labels } })
+		expect(pie.vm.mergedOptions.colors[8]).toBe(CATEGORICAL_PALETTE[1])
 	})
 
 	it('keeps a host palette', () => {

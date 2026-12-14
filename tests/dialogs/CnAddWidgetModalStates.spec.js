@@ -18,7 +18,7 @@ import { h } from 'vue'
  * @param {boolean} [options.lazy] Register the form as a lazy component whose load the test resolves.
  * @return {{Modal: object, resolveForm: Function}} The modal and, for a lazy form, its loader's resolve.
  */
-function loadModal({ errors = [], lazy = false } = {}) {
+function loadModal({ errors = [], lazy = false, failOnce = false } = {}) {
 	let Modal
 	let resolveForm = () => {}
 	jest.isolateModules(() => {
@@ -31,9 +31,11 @@ function loadModal({ errors = [], lazy = false } = {}) {
 			render: () => h('div', { class: 'fake-form' }),
 			methods: { validate: () => errors },
 		}
+		let attempts = 0
+		const failingLoader = () => (attempts++ === 0 ? Promise.reject(new Error('blocked')) : Promise.resolve({ default: form }))
 		registry.registerDashboardWidget('label', {
 			renderer: { name: 'R' },
-			form: lazy ? lazyComponent(() => new Promise((resolve) => { resolveForm = () => resolve({ default: form }) }), 'F') : form,
+			form: failOnce ? lazyComponent(failingLoader, 'F') : lazy ? lazyComponent(() => new Promise((resolve) => { resolveForm = () => resolve({ default: form }) }), 'F') : form,
 			defaultContent: {},
 			displayName: 'Label',
 			icon: 'Star',
@@ -54,6 +56,21 @@ describe('CnAddWidgetModal states', () => {
 		await flushPromises()
 		expect(wrapper.find('[data-testid="cn-add-widget-modal-form-loading"]').exists()).toBe(false)
 		expect(wrapper.find('.fake-form').exists()).toBe(true)
+	})
+
+	it('says so when a lazy form fails to load, keeps Save off, and loads it on Try again', async () => {
+		const spy = jest.spyOn(console, 'error').mockImplementation(() => {})
+		const { Modal } = loadModal({ failOnce: true })
+		const wrapper = mount(Modal, { props: { show: true } })
+		await flushPromises()
+		expect(wrapper.find('[data-testid="cn-add-widget-modal-form-loading"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="cn-add-widget-modal-form-failed"]').text()).toContain('could not be loaded')
+		expect(wrapper.vm.canSubmit).toBe(false)
+		await wrapper.find('[data-testid="cn-add-widget-modal-form-retry"]').trigger('click')
+		await flushPromises()
+		expect(wrapper.find('[data-testid="cn-add-widget-modal-form-failed"]').exists()).toBe(false)
+		expect(wrapper.find('.fake-form').exists()).toBe(true)
+		spy.mockRestore()
 	})
 
 	it('shows no loader for a form that is already there', () => {

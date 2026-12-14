@@ -63,7 +63,8 @@
 
 				<!-- info -->
 				<template v-else-if="step.type === 'info'">
-					<NcNoteCard type="info" :heading="stepTitle(step)">
+					<!-- No heading: the step bar already names the step (#3444 in Launchpad). -->
+					<NcNoteCard type="info">
 						{{ stepBody(step) }}
 					</NcNoteCard>
 				</template>

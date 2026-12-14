@@ -39,6 +39,26 @@ describe('CnVideoWidgetForm file picker (#3251)', () => {
 		expect(content).toMatchObject({ fileId: 4711, sourceType: 'nc-file' })
 	})
 
+	it.each([
+		['https://cloud.example.org/f/123', 123],
+		['https://cloud.example.org/index.php/f/123', 123],
+		['/apps/files/files/88?dir=/Video&openfile=true', 88],
+		['/index.php/apps/files/?dir=/Video&fileid=42', 42],
+	])('reads the file id from a pasted Files link %s, with no id box to fill', (url, id) => {
+		const wrapper = shallowMount(CnVideoWidgetForm, { propsData: {} })
+		wrapper.vm.onUrlInput(url)
+		expect(wrapper.vm.fileId).toBe(id)
+		expect(wrapper.vm.validate()).toEqual([])
+		expect(wrapper.html()).not.toContain('Nextcloud file ID')
+	})
+
+	it('asks for the video itself when a Files link names no file', () => {
+		const wrapper = shallowMount(CnVideoWidgetForm, { propsData: {} })
+		wrapper.vm.onUrlInput('/apps/files/?dir=/Video')
+		expect(wrapper.vm.fileId).toBeNull()
+		expect(wrapper.vm.validate()[0]).toContain('names no file')
+	})
+
 	it('changes nothing when the picker is closed', async () => {
 		builder.pickNodes.mockRejectedValueOnce(new FilePickerClosed())
 		const wrapper = shallowMount(CnVideoWidgetForm, { propsData: {} })

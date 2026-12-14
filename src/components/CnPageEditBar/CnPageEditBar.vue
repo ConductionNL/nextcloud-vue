@@ -436,6 +436,24 @@ export default {
 	display: none;
 }
 
+/* Hovered or focused, a button turns light with the dark label Save has.
+   Without this Nextcloud's global button hover laid its pale background under
+   the bar's white label (#3499). Focus counts too, as focus returns to a button
+   when its window closes. */
+.cn-page-edit-bar__column:not(.cn-page-edit-bar__column--on):hover,
+.cn-page-edit-bar__column:not(.cn-page-edit-bar__column--on):focus,
+.cn-page-edit-bar__button:not(:disabled):hover,
+.cn-page-edit-bar__button:not(:disabled):focus {
+	background: color-mix(in srgb, var(--color-primary-element-text) 88%, var(--color-primary-element));
+	color: var(--color-primary-element);
+}
+
+.cn-page-edit-bar__button:disabled:hover,
+.cn-page-edit-bar__button:disabled:focus {
+	background: transparent;
+	color: var(--color-primary-element-text);
+}
+
 .cn-page-edit-bar__column:focus-visible,
 .cn-page-edit-bar__button:focus-visible {
 	outline: 2px solid var(--color-primary-element-text);

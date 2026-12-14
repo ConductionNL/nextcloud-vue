@@ -17,14 +17,18 @@
 		</div>
 		<!-- A subject where nothing EVER ran gets its own line: distinct from
 		     a case that is merely quiet right now. -->
-		<p v-else-if="neverRan" class="cn-flow-runs-widget__empty">
-			{{ tr('No flows have run yet') }}
-		</p>
-		<!-- Nothing running is the NORMAL state for this widget, not an
-		     error and not a void: one muted line, no illustration. -->
-		<p v-else-if="rows.length === 0 && showHistory === false" class="cn-flow-runs-widget__empty">
-			{{ emptyLabel }}
-		</p>
+		<!-- With nothing to list, the shared empty state, as other empty
+		     widgets draw it (Launchpad #3761). -->
+		<CnWidgetEmptyState
+			v-else-if="neverRan"
+			class="cn-flow-runs-widget__empty-state"
+			:name="tr('No flows have run yet')"
+			data-testid="cn-flow-runs-widget-empty" />
+		<CnWidgetEmptyState
+			v-else-if="rows.length === 0 && showHistory === false"
+			class="cn-flow-runs-widget__empty-state"
+			:name="emptyLabel"
+			data-testid="cn-flow-runs-widget-empty" />
 		<template v-else>
 			<p v-if="rows.length === 0 && content.quietLineWithHistory !== false" class="cn-flow-runs-widget__empty">
 				{{ emptyLabel }}
@@ -117,6 +121,7 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { computed, inject, ref } from 'vue'
+import CnWidgetEmptyState from '../CnWidgetEmptyState/CnWidgetEmptyState.vue'
 import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import { useEndpointSource } from '../../composables/useEndpointSource.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
@@ -216,6 +221,7 @@ export default {
 	name: 'CnFlowRunsWidget',
 
 	components: {
+		CnWidgetEmptyState,
 		CnWidgetPlaceholder,
 		CnStatusBadge,
 	},
