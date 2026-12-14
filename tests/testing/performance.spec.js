@@ -610,6 +610,27 @@ describe('a restyled core page judged without its app (Ruben, 28 Nov 2026)', () 
 		expect(pageLimit(VALID, 'Cases', { env: {}, now, floorMs: 600 })).toMatchObject({ firstContentLimitMs: 300, floorFirstContentMs: null })
 	})
 
+	it('lets a page exception carry its own first-content allowance over the own floor page (WSP4)', () => {
+		const budget = { ...VALID, exceptions: [{ ...VALID.exceptions[0], firstContentAllowanceMs: 700 }, VALID.exceptions[1]] }
+		expect(validateBudget(budget)).toEqual([])
+		expect(pageLimit(budget, 'Inbox', { env: {}, now, floorMs: 600, floorFirstContentMs: 232 }))
+			.toMatchObject({ firstContentLimitMs: 932, limitMs: 1200 })
+		expect(pageLimit(budget, 'Inbox', { env: { PERF_PAGE_BUDGET_MS: '1000' }, now, floorMs: 600, floorFirstContentMs: 232 }))
+			.toMatchObject({ firstContentLimitMs: 232 + 2333 })
+		expect(pageLimit(budget, 'Inbox', { env: {}, now, floorMs: 600 })).toMatchObject({ firstContentLimitMs: 300 })
+		expect(pageLimit(budget, 'Cases', { env: {}, now, floorMs: 600, floorFirstContentMs: 232 })).toMatchObject({ firstContentLimitMs: 382 })
+		expect(pageLimit(budget, 'Inbox', { env: {}, now: new Date('2027-01-01T00:00:00Z'), floorMs: 600, floorFirstContentMs: 232 }))
+			.toMatchObject({ firstContentLimitMs: 382 })
+	})
+
+	it('refuses a first-content allowance that is not a positive integer or sits on a request exception', () => {
+		const bad = { ...VALID, exceptions: [{ ...VALID.exceptions[0], firstContentAllowanceMs: 0 }, { ...VALID.exceptions[1], firstContentAllowanceMs: 500 }] }
+		expect(validateBudget(bad)).toEqual([
+			'exceptions[0] needs a positive integer "firstContentAllowanceMs"',
+			'exceptions[1] has a "firstContentAllowanceMs", which only a "page" exception may carry',
+		])
+	})
+
 	it('names the floor page\'s own first content when a page is over it', () => {
 		const limit = { floorMs: 600, allowanceMs: 150, limitMs: 750, firstContentLimitMs: 862, floorFirstContentMs: 712, expired: null }
 		const result = { name: 'Settings', path: '/s', loads: [700], medianMs: 700, firstContent: [900], firstContentMs: 900, failure: null, slowest: [] }
