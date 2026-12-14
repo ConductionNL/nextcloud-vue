@@ -1,3 +1,4 @@
+const { mount } = require('@vue/test-utils')
 /**
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
@@ -9,7 +10,8 @@
  *
  * @spec openspec/specs/data-table/spec.md#requirement-a-column-can-put-a-pill-beside-a-cells-value
  */
-const { mount } = require('@vue/test-utils')
+const fs = require('fs')
+const path = require('path')
 const CnDataTable = require('../../src/components/CnDataTable/CnDataTable.vue').default
 
 const COLUMNS = [
@@ -37,6 +39,22 @@ describe('CnDataTable — cell pills', () => {
 	it('draws no pill when the condition does not hold', () => {
 		const wrapper = mountTable([{ id: '1', name: 'Pieter Bos', bsn: '*****0627', indicatieGeheim: false }])
 		expect(wrapper.find('[data-testid="cn-cell-pill"]').exists()).toBe(false)
+	})
+
+	it('puts the pills before the value, so the value takes the ellipsis (dossiq#5820)', () => {
+		const wrapper = mountTable([{ id: '1', name: 'Bram Smit', bsn: '*****4054', indicatieGeheim: true }])
+		const bsnCell = wrapper.findAll('tbody td').find((cell) => cell.text().includes('*****4054'))
+		const children = Array.from(bsnCell.element.children)
+		const pills = children.findIndex((el) => el.classList.contains('cn-table-cell__pills'))
+		const value = children.findIndex((el) => el.classList.contains('cn-cell-renderer'))
+		expect(pills).toBeGreaterThan(-1)
+		expect(pills).toBeLessThan(value)
+
+		const css = fs.readFileSync(path.resolve(__dirname, '../../src/css/table.css'), 'utf8')
+		const rule = css.match(/\.cn-data-table td > \.cn-table-cell__pills \{[^}]*\}/)[0]
+		expect(rule).toMatch(/float: inline-end;/)
+		expect(rule).toMatch(/white-space: nowrap;/)
+		expect(css).toMatch(/td:has\(> \.cn-table-cell__pills\) > \.cn-cell-renderer \{\s*display: inline;/)
 	})
 
 	it('draws no pill in a column that declares none', () => {

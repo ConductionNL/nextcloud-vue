@@ -347,12 +347,12 @@ export default {
 }
 
 .cn-time-tracker-picker__kind--task {
-	background: var(--color-warning, #e9a40f);
+	background: var(--color-element-warning, var(--color-warning, #e9a40f));
 	color: var(--color-main-background);
 }
 
 .cn-time-tracker-picker__kind--time {
-	background: var(--color-success, #46ba61);
+	background: var(--color-element-success, var(--color-success, #46ba61));
 	color: var(--color-main-background);
 }
 

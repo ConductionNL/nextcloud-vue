@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 // SPDX-License-Identifier: EUPL-1.2
 //
-// @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-the-phone-layout-is-checked-where-layout-exists
+// @spec openspec/specs/phone-width-layout/spec.md#requirement-the-phone-layout-is-checked-where-layout-exists
 //
 // The four page types this library draws, at 360 by 740: an index page with
 // its table, a dashboard, a form dialog and a detail page. Each shows its

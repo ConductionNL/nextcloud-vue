@@ -82,4 +82,15 @@ describe('CnSelectionScope', () => {
 		expect(wrapper.get('[data-testid="bulk-selection-sentence"]').text()).toBe('2 cases on this page are selected.')
 		expect(wrapper.get('[data-testid="bulk-selection-widen"]').text()).toBe('Select all 400 cases matching this search')
 	})
+
+	it('picks the word form a host label asks for by the number', () => {
+		const wrapper = mountScope({
+			selectedIds: ['a'],
+			total: 400,
+			scope: 'page',
+			labels: { page: '{count} {count|case|cases} on this page {count|is|are} selected.' },
+		})
+
+		expect(wrapper.get('[data-testid="bulk-selection-sentence"]').text()).toBe('1 case on this page is selected.')
+	})
 })

@@ -87,6 +87,13 @@ describe('CnStatGridWidget', () => {
 		expect(flat.find('.cn-stat-grid').classes()).not.toContain('cn-stat-grid--tiles-box')
 	})
 
+	it('puts each figure on a card of its own with tiles: "card", and boxes nothing then', async () => {
+		const carded = await mountGrid({ tiles: 'card', columns: 4, endpointSource: DAY, cells: [{ label: 'Klachten per maand', valueField: 'opened' }] })
+		const grid = carded.find('.cn-stat-grid')
+		expect(grid.classes()).toContain('cn-stat-grid--tiles-card')
+		expect(grid.classes()).not.toContain('cn-stat-grid--tiles-box')
+	})
+
 	it('takes the host\'s titled card on a detail page, since it draws no card of its own', () => {
 		expect(isContentOnlyWidgetDef({ type: 'stat-grid' })).toBe(true)
 	})

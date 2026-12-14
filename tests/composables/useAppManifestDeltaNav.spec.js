@@ -34,6 +34,7 @@ jest.mock('@nextcloud/axios', () => ({
 }))
 jest.mock('@nextcloud/router', () => ({
 	generateUrl: jest.fn((p) => `/index.php${p}`),
+	getRootUrl: jest.fn(() => ''),
 	generateOcsUrl: jest.fn((p) => `/ocs/v2.php${p}`),
 	linkTo: jest.fn((app, file) => `/${app}/${file}`),
 	imagePath: jest.fn((app, file) => `/${app}/img/${file}`),

@@ -112,6 +112,31 @@ describe('CnStackedBarWidget', () => {
 		expect(wrapper.find('.cn-stacked-bar__label').text()).toBe('RECEIVED')
 	})
 
+	it('draws two keys that read the same label as one segment with their counts added', async () => {
+		fetchGroupedCounts.mockResolvedValue([
+			{ key: 'telefoon', count: 8 },
+			{ key: 'email', count: 1 },
+			{ key: 'phone', count: 2 },
+			{ key: 'brief', count: 1 },
+			{ key: 'post', count: 1 },
+		])
+		const wrapper = mount(CnStackedBarWidget, {
+			propsData: {
+				content: {
+					source: { register: 'pipelinq', schema: 'ticket', groupBy: 'channel' },
+					labels: { telefoon: 'By phone', phone: 'By phone', email: 'Email', brief: 'Letter', post: 'Letter' },
+				},
+			},
+		})
+		await flush()
+		expect(wrapper.vm.segments.map((s) => [s.key, s.label, s.count])).toEqual([
+			['telefoon', 'By phone', 10],
+			['email', 'Email', 1],
+			['brief', 'Letter', 2],
+		])
+		expect(wrapper.findAll('.cn-stacked-bar__label').map((l) => l.text())).toEqual(['By phone', 'Email', 'Letter'])
+	})
+
 	describe('with an OpenRegister source', () => {
 		const SOURCE = {
 			source: { register: 'dossiq', schema: 'case', groupBy: 'status', filter: { assignee: '@me' } },

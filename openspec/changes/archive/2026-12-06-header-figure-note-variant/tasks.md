@@ -1,3 +1,4 @@
 - [x] CnHeaderWidget: muted colour only for lines without a variant
 - [x] jest spec CnHeaderWidgetFigureNoteVariant
-- [x] launchpad lock bump; re-measure kvk/LpTeamLead (or-x3, 6 Dec 2026, NC 34.0.6 + PostgreSQL 16, launchpad development 61ab472 on nextcloud-vue 2.312.0-dev.24, OR main cd13b3cd, dossiq development 1e941977 + kvk example set): "standard 5, last month 3.9" rgb(6,110,3) with cn-kpi-card__label--success, "2 already overdue" rgb(191,0,0) with --error; lines without a variant stay rgb(107,107,107)
+- [x] launchpad lock bump; re-measure kvk/LpTeamLead
+  Measured 6 Dec 2026 (pipelinq lane, overflow) on NC 34 + PostgreSQL 16, OpenRegister main 34796e99, dossiq development 1b18590a (kvk packages + `openregister:example-set:install kvk`), launchpad development with nextcloud-vue 2.312.0-dev.33 (launchpad#3653), kvk-boards seed, kvk/LpTeamLead (/apps/launchpad/demo-teamleider as ruud.hofstede) at 1440: "standard 5, last month 3.9" carries `cn-kpi-card__label--success` and reads rgb(6, 110, 3), "2 already overdue" `--error` rgb(191, 0, 0); the lines without a variant ("+3 since Friday", "clock stopped", every caption) stay muted rgb(107, 107, 107).

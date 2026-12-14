@@ -172,6 +172,31 @@ describe('a source from an app that may be missing (requiresApp)', () => {
 	})
 })
 
+describe('a source that answers with no options yet (emptyText)', () => {
+	const TYPES = { url: '/apps/dossiq/api/case-objects/types', responsePath: 'results', valueField: 'value', labelField: 'label', emptyText: 'No object types yet. Type the object type.' }
+	const mountField = () => shallowMount(CnFormDialog, { propsData: { fields: [{ key: 'objectType', label: 'Object type', type: 'string', optionsFrom: TYPES }], item: null }, stubs: { NcDialog: { template: '<div><slot /></div>' } } })
+
+	it('shows the emptyText under the text input when the source answered an empty list', async () => {
+		axios.get.mockResolvedValue({ data: { results: [] } })
+		const w = mountField()
+		const field = w.vm.resolvedFields.find((f) => f.key === 'objectType')
+		await w.vm.loadAsyncOptions(field, '')
+		await tick()
+		expect(w.vm.sourcedFailed.objectType).toBe(true)
+		expect(w.vm.codedFallbackHint(field)).toBe('No object types yet. Type the object type.')
+	})
+
+	it('keeps the could-not-be-loaded line when the read fails', async () => {
+		axios.get.mockRejectedValue(new Error('503'))
+		const w = mountField()
+		const field = w.vm.resolvedFields.find((f) => f.key === 'objectType')
+		await w.vm.loadAsyncOptions(field, '')
+		await tick()
+		expect(w.vm.sourcedFailed.objectType).toBe(true)
+		expect(w.vm.codedFallbackHint(field)).toBe('The list of choices could not be loaded. Enter the value by hand.')
+	})
+})
+
 describe('a filter on the page\'s object', () => {
 	it('resolves @objectId from the detail page the form opens on', async () => {
 		const fields = [{ key: 'field', label: 'Field', type: 'string', optionsFrom: { register: 'dossiq', schema: 'propertyDefinition', filter: { caseType: '@objectId' }, valueField: 'name' } }]
@@ -220,6 +245,10 @@ describe('the manifest schema', () => {
 	it('accepts optionsFrom on a field override, from objects or an endpoint', () => {
 		expect(validateManifestV2(withOverride({ optionsFrom: FROM })).valid).toBe(true)
 		expect(validateManifestV2(withOverride({ optionsFrom: { url: '/apps/dossiq/api/iv3', responsePath: 'items', valueField: 'code', labelField: 'name' } })).valid).toBe(true)
+	})
+
+	it('accepts emptyText on an endpoint source', () => {
+		expect(validateManifestV2(withOverride({ optionsFrom: { url: '/apps/dossiq/api/case-objects/types', responsePath: 'results', emptyText: 'No object types yet' } })).valid).toBe(true)
 	})
 
 	it('accepts requiresApp and missingText on either source (2.178.0)', () => {

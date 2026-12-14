@@ -8,7 +8,7 @@
  * body sets no `max-height` with its own scroll, except fixed-height lists
  * marked `@dialog-shell fixed-height list`. Read from the stylesheet text.
  *
- * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-024-the-body-is-the-dialogs-one-scroll-area
+ * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-024-the-body-is-the-dialogs-one-scroll-area
  */
 const fs = require('fs')
 const path = require('path')

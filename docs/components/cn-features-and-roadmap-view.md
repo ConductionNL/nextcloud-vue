@@ -38,8 +38,8 @@ opens the corresponding issue in a new tab.
 | `board` | Object | No | Board look options for CnFeaturesBoard (`layout`, `tabs`, `filter`, `filterLabel`, `statusLabels`, `statusVariants`, `next`, `issueLabels`, `subtitle`, `notice`, `documentationButton`, `suggestButton`). See [CnFeaturesAndRoadmapPage](cn-features-and-roadmap-page.md#the-board-look). Ignored in the default look. |
 | `title` | String | No | Page title in the board look. Empty reads "Features and roadmap". |
 | `appVersion` | String | No | The app version for `{appVersion}` in the board subtitle. |
-| `openbuiltUrl` | String | No | Override the OpenBuilt sidebar CTA target. Pass an absolute URL or a Nextcloud-relative path. Defaults to the in-instance OpenBuilt route at `/apps/openbuilt` (resolved via `generateUrl`). |
-| `llmSkillsUrl` | String | No | Override the LLM-skills sidebar CTA target. Defaults to `https://docs.conduction.nl/ai-skills`. |
+| `openbuiltUrl` | String | No | Override the OpenBuilt sidebar CTA target. Pass an absolute URL or a Nextcloud-relative path. Defaults to the in-instance page builder at `/apps/buildiq` (resolved via `generateUrl`); without an override the link is left out when buildiq is not enabled. |
+| `llmSkillsUrl` | String | No | Override the LLM-skills sidebar CTA target. No default: without it the AI-skills section and menu entry are left out. |
 
 ## Manifest usage
 

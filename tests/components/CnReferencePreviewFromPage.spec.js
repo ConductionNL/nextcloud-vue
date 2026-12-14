@@ -88,6 +88,16 @@ describe('reference previews in an object list', () => {
 		expect(push).toHaveBeenCalledWith({ name: 'CaseDetail', params: { id: 'c-2' } })
 	})
 
+	it('writes a date column\'s value as a date, not the stored timestamp', async () => {
+		const { w } = await mountList({ rowRoute: 'CaseDetail', columns: [{ key: 'title', label: 'Title', format: 'date-time' }] }, { cnReferencePreview: target })
+		expect(w.vm.previewColumn.format).toBe('date-time')
+		const label = w.vm.previewLabelOf('2026-03-04T09:15:00+00:00', 'date-time')
+		expect(label).not.toContain('2026-03-04T')
+		expect(label).toMatch(/2026/)
+		expect(w.vm.previewLabelOf('2026-03-04T09:15:00+00:00')).toBe('2026-03-04T09:15:00+00:00')
+		expect(w.vm.previewLabelOf('not a date', 'date')).toBe('not a date')
+	})
+
 	it('reads the record id from rowIdField', async () => {
 		const { w } = await mountList({ rowRoute: 'CaseDetail', rowIdField: 'caseId' }, { cnReferencePreview: target })
 		expect(w.vm.previewIdOf({ id: 'link-1', caseId: 'c-9' })).toBe('c-9')

@@ -148,4 +148,25 @@ describe('CnAdminSettingsShell tabInFragment', () => {
 		await pick(wrapper, 'Delen')
 		expect(window.location.search).toBe('?tab=delen')
 	})
+	it('opens the query\'s tab when the fragment is an anchor on it, not a tab', async () => {
+		window.history.replaceState(null, '', '/settings/admin/myapp?tab=delen#section-kadaster')
+		const wrapper = await mountShell()
+		expect(wrapper.vm.activeTabId).toBe('delen')
+		expect(wrapper.find('[data-testid="delen"]').exists()).toBe(true)
+		expect(window.location.hash).toBe('#section-kadaster')
+	})
+
+	it('opens the remembered tab when the fragment is an anchor and the query names no tab', async () => {
+		window.localStorage.setItem('myapp.admin.tab', 'sjablonen')
+		window.history.replaceState(null, '', '/settings/admin/myapp#section-kadaster')
+		const wrapper = await mountShell({ tabStorageKey: 'myapp.admin.tab' })
+		expect(wrapper.vm.activeTabId).toBe('sjablonen')
+		window.localStorage.removeItem('myapp.admin.tab')
+	})
+
+	it('still prefers a fragment that names a tab over the query', async () => {
+		window.history.replaceState(null, '', '/settings/admin/myapp?tab=delen#sjablonen')
+		const wrapper = await mountShell()
+		expect(wrapper.vm.activeTabId).toBe('sjablonen')
+	})
 })

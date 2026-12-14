@@ -1,8 +1,12 @@
-# header-figure-note-variant Specification
+---
+status: reviewed
+---
+
+# header-figure-note-variant
 
 ## Purpose
 
-Synced from the archived change header-figure-note-variant.
+How a header figure's lines keep the colour variant they ask for.
 
 ## Requirements
 

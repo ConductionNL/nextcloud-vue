@@ -68,7 +68,7 @@
 					<CnWidgetIcon :name="resolvedIcon" :size="18" />
 				</span>
 				<span v-if="content.label" class="cn-kpi-card__title-text" :title="resolvedLabel">
-					<template v-if="labelParts"><strong class="cn-kpi-card__title-source">{{ labelParts.source }}</strong> · {{ labelParts.rest }}</template>
+					<template v-if="labelParts"><strong class="cn-kpi-card__title-source">{{ labelParts.source }}</strong><span class="cn-kpi-card__title-sep"> · </span><span class="cn-kpi-card__title-rest">{{ labelParts.rest }}</span></template>
 					<template v-else>{{ resolvedLabel }}</template>
 				</span>
 
@@ -139,7 +139,7 @@
 						ref="value"
 						class="cn-kpi-card__value cn-stat-widget__value"
 						:data-testid="isCountdown ? 'cn-stat-widget-countdown' : null"
-						:class="{ 'cn-kpi-card__value--text': isTextValue || shownValueIsText }"
+						:class="{ 'cn-kpi-card__value--text': isTextValue || shownValueIsText, 'cn-stat-widget__value--empty': isEmptyMessage }"
 						:title="shownValueIsText ? shownValue : (isTextValue ? String(displayValue) : null)"
 						:style="valueStyle">
 						{{ limitOfText || shownValue }}
@@ -606,7 +606,7 @@ export default {
 		 * counted between LOCAL CALENDAR DAYS, not as elapsed milliseconds, so
 		 * the time of day on a deadline never moves the answer.
 		 *
-		 * @type {{label?: string, labelFrom?: string, icon?: string, iconPlacement?: ('start'|'top'|'end'), staticValue?: (number|string), iconColor?: string, valueColor?: string, caption?: string, route?: (object|string), clickRoute?: (object|string), link?: string, format?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, source?: {kind?: string, register?: string, schema?: string, metric?: string, field?: string, filter?: object, url?: string, path?: string, params?: object}, endpointSource?: {url: string, method?: string, params?: object, responsePath?: string}, valueField?: string, limitField?: string, limit?: number, dateRange?: {presets?: Array<{id: string, label?: string, from?: string, to?: string}>, default?: string}, previousField?: string, deltaField?: string, goodDirection?: ('up'|'down'), noPreviousText?: string, variant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), variantWhen?: Array<{op: string, value: unknown, variant: string, icon?: string}>, objectField?: (string|{field: string, resolve?: {register: string, schema: string, labelField?: string, variantField?: string, variantMap?: {[key: string]: string}}}), display?: ('text'|'badge'|'countdown'), countdown?: {unit?: 'days', warnAt?: number, dangerAt?: number, futureLabel?: string, todayLabel?: string, pastLabel?: string, emptyText?: string}, emptyText?: string, captionVariant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), captionVariantWhen?: Array<{op: string, value: unknown, variant: string}>, captionSource?: {kind?: 'ratio', register?: string, schema?: string, metric?: string, field?: string, filter?: object, via?: string, zeroText?: string, numerator?: {metric?: string, field?: string, filter?: object, via?: string}, denominator?: {metric?: string, field?: string, filter?: object, via?: string}, decimals?: number}, overrides?: Array<{when: {field: string, op?: string, value?: unknown}, label?: string, variant?: string, icon?: string, caption?: string, captionVariant?: string}>}}
+		 * @type {{label?: string, labelFrom?: string, icon?: string, iconPlacement?: ('start'|'top'|'end'), staticValue?: (number|string), iconColor?: string, valueColor?: string, caption?: string, route?: (object|string), clickRoute?: (object|string), link?: string, format?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, source?: {kind?: string, register?: string, schema?: string, metric?: string, field?: string, filter?: object, url?: string, path?: string, params?: object}, endpointSource?: {url: string, method?: string, params?: object, responsePath?: string}, valueField?: string, limitField?: string, limit?: number, dateRange?: {presets?: Array<{id: string, label?: string, from?: string, to?: string}>, default?: string}, previousField?: string, deltaField?: string, goodDirection?: ('up'|'down'), noPreviousText?: string, variant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), variantWhen?: Array<{op: string, value: unknown, variant: string, icon?: string}>, objectField?: (string|{field: string, resolve?: {register: string, schema: string, labelField?: string, variantField?: string, variantMap?: {[key: string]: string}}}), display?: ('text'|'badge'|'countdown'), countdown?: {unit?: 'days', warnAt?: number, dangerAt?: number, futureLabel?: string, todayLabel?: string, pastLabel?: string, emptyText?: string}, emptyText?: string, captionVariant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), captionEmptyText?: string, captionVariantWhen?: Array<{op: string, value: unknown, variant: string}>, captionSource?: {kind?: 'ratio', register?: string, schema?: string, metric?: string, field?: string, filter?: object, via?: string, zeroText?: string, numerator?: {metric?: string, field?: string, filter?: object, via?: string}, denominator?: {metric?: string, field?: string, filter?: object, via?: string}, decimals?: number}, overrides?: Array<{when: {field: string, op?: string, value?: unknown}, label?: string, variant?: string, icon?: string, caption?: string, captionVariant?: string}>}}
 		 */
 		content: {
 			type: Object,
@@ -861,12 +861,21 @@ export default {
 				return translated
 			}
 			const payload = this.endpointMode ? this.epData : null
-			return translated.replace(/\{([A-Za-z0-9_.]+)(\|[A-Za-z]+(?::[^{}\s]+)?)?\}/g, (whole, path, format) => {
+			// A field token the answer has no value for: the caption would read
+			// "days on average" without its number (dossiq#5299). A tile that
+			// declares `captionEmptyText` ('' to show none) shows that instead of
+			// the half sentence; without it the token reads as nothing, as before.
+			let missing = false
+			const filled = translated.replace(/\{([A-Za-z0-9_.]+)(\|[A-Za-z]+(?::[^{}\s]+)?)?\}/g, (whole, path, format) => {
 				// `{path|tile}`: the value written as the tile writes its own
 				// number (`content.format`), e.g. a previous period's rate.
 				if (format === '|tile') {
 					const v = payload === null ? undefined : getByPath(payload, path)
-					return (v === undefined || v === null || v === '') ? '' : String(formatMetricValue(v, this.content.format, this.configCtx, this.objectCtx?.object || null, this.effectiveTranslate))
+					if (v === undefined || v === null || v === '') {
+						missing = true
+						return ''
+					}
+					return String(formatMetricValue(v, this.content.format, this.configCtx, this.objectCtx?.object || null, this.effectiveTranslate))
 				}
 				// `{path|format}`: the token formatted as a template token is
 				// (`{annualValue|currency}`, `{noticeDate|longdate}`).
@@ -884,9 +893,18 @@ export default {
 				if (path === 'value' && (payload === null || getByPath(payload, path) === undefined)) {
 					return this.formattedValue === undefined || this.formattedValue === null ? '' : String(this.formattedValue)
 				}
-				const v = getByPath(payload, path)
-				return (v === undefined || v === null) ? '' : String(v)
+				const v = payload === null ? undefined : getByPath(payload, path)
+				if (v === undefined || v === null || v === '') {
+					missing = true
+					return ''
+				}
+				return String(v)
 			}).replace(/\s{2,}/g, ' ').trim()
+			const empty = this.content.captionEmptyText
+			if (missing && typeof empty === 'string') {
+				return empty === '' ? '' : this.effectiveTranslate(empty)
+			}
+			return filled
 		},
 
 		/**
@@ -1322,6 +1340,18 @@ export default {
 		},
 
 		/**
+		 * Whether the tile shows its `emptyText` instead of a value. That is
+		 * a message ("Matomo niet gekoppeld"), not a figure: it reads in the
+		 * caption's size and colour instead of the headline's, where a 28px
+		 * stacked value cut it to "Mato mo…".
+		 *
+		 * @return {boolean}
+		 */
+		isEmptyMessage() {
+			return this.emptyValueText !== '' && this.shownValue === this.emptyValueText
+		},
+
+		/**
 		 * The variant the RESOLVED ROW asks for through
 		 * `objectField.resolve.variantField` / `variantMap`, or ''.
 		 *
@@ -1501,6 +1531,10 @@ export default {
 				return ''
 			}
 			if (this.displayLoading || this.displayError || !this.epData) {
+				return ''
+			}
+			// With no value there is nothing to compare: the empty text says it all.
+			if (this.emptyValueText !== '') {
 				return ''
 			}
 			const prev = this.previousValue
@@ -2218,6 +2252,12 @@ export default {
 			}
 			this.flattenFilter(params, filter)
 			const res = await getAggregation(axios, url, { kind: 'value', register: s.register, schema: s.schema }, params)
+			// OpenRegister answers SQL's NULL for a sum over no rows. The sum of
+			// nothing is 0 (board PqProduct: "Waarde op deals € 0"); an average,
+			// minimum or maximum of nothing stays empty.
+			if (params.metric === 'sum' && res?.data && res.data.value === null) {
+				return 0
+			}
 			return res?.data?.value ?? null
 		},
 

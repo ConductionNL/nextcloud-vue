@@ -300,7 +300,8 @@ export default {
 	border-radius: var(--border-radius-element, 8px);
 }
 
-.cn-language-switch__language {
+/* Two classes: core's button:not(...):not(...) rule (0,2,1) adds a 3px margin and outranks one class. */
+.cn-language-switch__buttons .cn-language-switch__language {
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;

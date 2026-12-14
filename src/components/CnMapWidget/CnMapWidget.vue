@@ -38,7 +38,12 @@
   Spec: REQ-MMW-* (manifest-map-widget).
 -->
 <template>
+	<CnMapPreviewFrame
+		v-if="preview"
+		:pins="previewPins"
+		data-testid="cn-map-widget-preview" />
 	<div
+		v-else
 		class="cn-map-widget"
 		:class="{ 'cn-map-widget--fullscreen': isFullscreen }"
 		:style="{ height: isFullscreen || markerCaption ? null : resolvedHeight }">
@@ -105,8 +110,9 @@
 
 <script>
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import DOMPurify from 'dompurify'
+import CnMapPreviewFrame from './CnMapPreviewFrame.vue'
 import { normalizeLook } from '../../composables/useLook.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { objectToGeoFeature } from '../../utils/geo.js'
@@ -275,6 +281,8 @@ function countLine(spec, vm) {
 
 export default {
 	name: 'CnMapWidget',
+
+	components: { CnMapPreviewFrame },
 
 	mixins: [widgetLoaded],
 
@@ -472,6 +480,16 @@ export default {
 		},
 
 		/**
+		 * The widget is a miniature in a widget picker: it draws a still frame
+		 * with `content.samplePins` (`[{ x, y }]`, fractions of the frame) and
+		 * loads no Leaflet, tile or marker.
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
 		 * Layers a person can switch on and off under the map:
 		 * `[{ id, label, layer, on? }]`, `layer` in the `layers` shape (`tile`,
 		 * `wms`, `wfs`, `geojson`), `on` the starting state (default true).
@@ -573,6 +591,15 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The pins a preview draws.
+		 *
+		 * @return {Array<{x: number, y: number}>}
+		 */
+		previewPins() {
+			return Array.isArray(this.content?.samplePins) ? this.content.samplePins : []
+		},
+
 		/**
 		 * Whether the widget is drawn in the board look, which puts the zoom
 		 * buttons in the control bar and the bar in the top right.
@@ -796,7 +823,7 @@ export default {
 		},
 
 		unplottedLabel() {
-			return t('nextcloud-vue', '{count} places have no position', { count: this.unplottedCount })
+			return n('nextcloud-vue', '{count} place has no position', '{count} places have no position', this.unplottedCount, { count: this.unplottedCount })
 		},
 
 		resolvedHeight() {
@@ -917,6 +944,10 @@ export default {
 	},
 
 	async mounted() {
+		// A preview is a still frame: no Leaflet, tiles or markers.
+		if (this.preview) {
+			return
+		}
 		this.refreshEvent = typeof this.content?.refreshOn === 'string' ? this.content.refreshOn : ''
 		if (this.refreshEvent !== '') {
 			subscribe(this.refreshEvent, this.onRefreshEvent)

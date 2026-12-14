@@ -9,6 +9,7 @@
 		size="large"
 		:open="dialogOpen"
 		:noClose="loading || !cancellable"
+		:hideClose="!cancellable"
 		data-testid="cn-modal"
 		data-testid-modal="cn-wizard-dialog"
 		@update:open="dialogOpen = $event"

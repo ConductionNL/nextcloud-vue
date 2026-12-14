@@ -10,7 +10,7 @@ jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { defaults: {}
 
 import axios from '@nextcloud/axios'
 import { registerTranslations } from '../../src/l10n/index.js'
-import { applyAxiosDefaults } from '../../src/utils/axiosDefaults.js'
+import { applyAxiosDefaults, applyUserLanguageHeader } from '../../src/utils/axiosDefaults.js'
 
 describe('applyAxiosDefaults', () => {
 	beforeEach(() => {
@@ -42,5 +42,44 @@ describe('applyAxiosDefaults', () => {
 	it('runs as part of registerTranslations()', () => {
 		registerTranslations()
 		expect(axios.defaults.withXSRFToken).toBe(false)
+	})
+})
+
+describe('applyUserLanguageHeader', () => {
+	const l10n = require('@nextcloud/l10n')
+	let spy
+
+	afterEach(() => {
+		if (spy) {
+			spy.mockRestore()
+		}
+	})
+
+	it('sends the Nextcloud language as Accept-Language, as a BCP 47 tag', () => {
+		spy = jest.spyOn(l10n, 'getLanguage').mockReturnValue('en_GB')
+		const client = { defaults: {} }
+		expect(applyUserLanguageHeader(client)).toBe(true)
+		expect(client.defaults.headers.common['Accept-Language']).toBe('en-GB')
+	})
+
+	it('leaves a header the app set alone', () => {
+		spy = jest.spyOn(l10n, 'getLanguage').mockReturnValue('nl')
+		const client = { defaults: { headers: { common: { 'Accept-Language': 'de' } } } }
+		expect(applyUserLanguageHeader(client)).toBe(false)
+		expect(client.defaults.headers.common['Accept-Language']).toBe('de')
+	})
+
+	it('sends nothing when the page names no language', () => {
+		spy = jest.spyOn(l10n, 'getLanguage').mockReturnValue('')
+		const client = { defaults: {} }
+		expect(applyUserLanguageHeader(client)).toBe(false)
+		expect(client.defaults.headers).toBeUndefined()
+	})
+
+	it('runs as part of registerTranslations()', () => {
+		spy = jest.spyOn(l10n, 'getLanguage').mockReturnValue('nl')
+		axios.defaults = {}
+		registerTranslations()
+		expect(axios.defaults.headers.common['Accept-Language']).toBe('nl')
 	})
 })

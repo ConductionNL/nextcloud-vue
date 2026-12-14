@@ -41,3 +41,11 @@ With `showFields.status: true` the people widget MUST show, on each card and lis
 - AND Sanne has the message "Aanwezig, balie 2" and Petra "Thuis" with 🏠
 - THEN their rows read "Aanwezig, balie 2" and "🏠 Thuis", Thomas reads "Offline"
 - AND the line over the list reads "2 of 3 present"
+
+### Requirement: the people widget can count who is present
+
+With `presenceSummary: true` the people widget MUST show "{present} of {total} present" over the list, where present counts the listed people whose status is online, away or do not disturb, and total is everyone in the list.
+
+#### Scenario: two of three in
+- GIVEN Sanne and Petra are online and Thomas is offline
+- THEN the line reads "2 of 3 present"

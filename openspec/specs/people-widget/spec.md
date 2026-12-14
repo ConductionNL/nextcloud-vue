@@ -97,6 +97,26 @@ layout SHALL render as before.
 - **WHEN** it renders
 - **THEN** it renders the `grid` layout
 
+### Requirement: A people list can draw its initials as a picture
+With `layout: 'list'` and `content.listAvatar: 'picture'` the people widget SHALL draw each row's initials badge as an
+image (role img) named "Picture of <name>", and SHALL read its frame from `--cn-people-list-picture-border`,
+`--cn-people-list-picture-ring` and `--cn-people-list-picture-radius`, whose defaults draw no frame and a round badge.
+With `'initials'` the badge SHALL stay hidden decoration.
+
+#### Scenario: Initials as a picture
+- GIVEN a people widget with `layout: 'list'` and `listAvatar: 'picture'`
+- WHEN it lists Yasmina El Amrani
+- THEN the row starts with the badge YE, an image named "Picture of Yasmina El Amrani"
+
+#### Scenario: Plain initials unchanged
+- GIVEN `listAvatar: 'initials'`
+- THEN the badge is hidden from assistive technology and has no picture class
+
+#### Scenario: A framed square picture
+- GIVEN `listAvatar: 'picture'`, `--cn-people-list-initials-size: 44px`, `--cn-people-list-picture-border: 2px solid
+  #fff` and `--cn-people-list-picture-radius: 0`
+- THEN the tile is 48px square with a white frame
+
 ### Requirement: A people list can end each row with the day of the next birthday
 A people placement in the list layout with `content.birthdayDay: true` MUST end the row of every person with a
 `birthdate` with the day of their next birthday in the user's language: "Today" for today, "Tomorrow" for tomorrow,
@@ -129,3 +149,20 @@ another layout, each field MUST keep its own line.
 - GIVEN a list placement without `fieldsOnOneLine`
 - WHEN the widget renders
 - THEN the role and the organisation each show on their own line
+
+### Requirement: A people placement can leave out the start label
+A people placement whose `content.showFields` sets `starts` to `false` MUST NOT show the start label ("Starts
+Monday") of a new colleague who has not started yet, neither on its own line nor in the line joined by
+`fieldsOnOneLine`. When `showFields` is absent or has no `starts` key, the start label MUST show as before.
+
+#### Scenario: The start label is switched off
+- GIVEN a New colleagues placement with `showFields: {role: true, organisation: true, starts: false}`
+- AND Yasmina starts next Thursday
+- WHEN the widget renders
+- THEN her row shows her role and team and no "Starts Thursday"
+
+#### Scenario: A placement that does not mention it keeps the label
+- GIVEN a New colleagues placement with `showFields: {role: true, organisation: true}`
+- AND Yasmina starts next Thursday
+- WHEN the widget renders
+- THEN her row shows "Starts Thursday"

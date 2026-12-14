@@ -229,3 +229,26 @@ describe('resolveManifestSentinels', () => {
 		expect(result.unresolved).toEqual([])
 	})
 })
+
+describe('resolveManifestSentinels shares what it does not change', () => {
+	it('copies only the path to a sentinel', async () => {
+		const plain = { id: 'about', route: '/about', type: 'custom', config: { widgets: [{ id: 'w', content: { text: 'hello' } }] } }
+		const withSentinel = {
+			id: 'cases',
+			route: '/cases',
+			type: 'index',
+			config: { columns: ['title'], form: { caseType: { default: '@resolve:default_case_type' }, title: { label: 'Title' } } },
+		}
+		const input = manifestWith([plain, withSentinel])
+		const { manifest } = await resolveManifestSentinels(input, 'dossiq', {
+			getAppConfigValue: async () => 'uuid-1',
+			warn: () => {},
+		})
+		expect(manifest.pages[0]).toBe(plain)
+		expect(manifest.pages[1]).not.toBe(withSentinel)
+		expect(manifest.pages[1].config.form.caseType.default).toBe('uuid-1')
+		expect(manifest.pages[1].config.columns).toBe(withSentinel.config.columns)
+		expect(manifest.pages[1].config.form.title).toBe(withSentinel.config.form.title)
+		expect(withSentinel.config.form.caseType.default).toBe('@resolve:default_case_type')
+	})
+})

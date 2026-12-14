@@ -69,7 +69,8 @@ describe('CnAdminSettingsShell plainNotes', () => {
 		const body = bodyOf('.cn-look-board .cn-admin-settings-shell--plain-notes .settings-section .notecard.notecard--warning:not(.cn-look-nextcloud *)')
 		expect(body).toContain('--cn-banner-ground: var(--cn-board-note-warning-ground);')
 		expect(body).toContain('--cn-banner-edge: var(--cn-board-note-warning-edge);')
-		expect(detailCss).toContain('--cn-board-note-warning-ground: #fff4e5;')
-		expect(detailCss).toContain('--cn-board-note-warning-edge: #f0c987;')
+		// Mixed into the page ground (dark-safe, #2202); on white exactly #fff4e5 / #f0c987.
+		expect(detailCss).toContain('--cn-board-note-warning-ground: color-mix(in srgb, #ffd397 25%, var(--color-main-background, #fff));')
+		expect(detailCss).toContain('--cn-board-note-warning-edge: color-mix(in srgb, #e1930f 50%, var(--color-main-background, #fff));')
 	})
 })

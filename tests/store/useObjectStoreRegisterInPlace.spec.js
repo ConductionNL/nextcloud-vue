@@ -6,7 +6,7 @@
  * state and what reads it are the same as before, without copying every map
  * once per registered type (quadratic for an app that registers ~70 at boot).
  *
- * @spec openspec/changes/object-types-register-in-place/specs/object-store/spec.md#requirement-registering-an-object-type-adds-its-keys-in-place
+ * @spec openspec/specs/object-store/spec.md#requirement-registering-an-object-type-adds-its-keys-in-place
  */
 
 import { createPinia, setActivePinia } from 'pinia'

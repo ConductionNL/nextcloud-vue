@@ -65,10 +65,12 @@ import { canonicalWidgetType } from './widgetTypeAliases.js'
  * needs the titled wrapper (PqKlant "Kennisbank"), and it has no Add.
  * `stat-grid` draws its figures flat, with no card of its own; on a detail page the
  * card, title and subtitle come from the host (DqTenant "Facturatie"), and it has no Add.
+ * `mark-grid` draws a bare week-by-weekday grid of marked days with its legend; the card
+ * and its title come from the host (vaartveld/LqDetail "Aanwezigheid dit schooljaar"), and it has no Add.
  *
  * @type {string[]}
  */
-export const CONTENT_ONLY_TYPES = Object.freeze(['object-list', 'table', 'files', 'flow-runs', 'tasks', 'events', 'facts', 'linked', 'field-list', 'record-list', 'parties', 'map', 'settings-form', 'switch-rows', 'radio-cards', 'chips-field', 'toggle-table', 'choice-picker', 'checklist', 'object-translations', 'row-mark-list', 'slot-grid', 'handoff', 'macros', 'ai-chat', 'grouped-cards', 'plan', 'record-notes', 'field-groups', 'object-links', 'kb-search', 'share-list', 'task-form', 'stat-grid'])
+export const CONTENT_ONLY_TYPES = Object.freeze(['object-list', 'table', 'files', 'flow-runs', 'tasks', 'events', 'facts', 'linked', 'field-list', 'record-list', 'parties', 'map', 'settings-form', 'switch-rows', 'radio-cards', 'chips-field', 'toggle-table', 'choice-picker', 'checklist', 'object-translations', 'row-mark-list', 'slot-grid', 'handoff', 'macros', 'ai-chat', 'grouped-cards', 'plan', 'record-notes', 'field-groups', 'object-links', 'kb-search', 'share-list', 'task-form', 'stat-grid', 'mark-grid'])
 
 /**
  * The stored content/config blob for a widget definition.
@@ -146,6 +148,20 @@ export function isCardWidgetDef(def) {
 }
 
 /**
+ * Whether a definition reads an endpoint (`endpointSource`). Only the type as
+ * written reads one: on a detail page an `object-table` with an `endpointSource`
+ * resolved through its alias to `table` and loaded nothing (#1281).
+ *
+ * @param {object} def The widget definition.
+ * @return {boolean} true when the definition carries its own source.
+ */
+function readsAnEndpoint(def) {
+	const bags = [def, def.content, def.props]
+	return bags.some((bag) => Boolean(bag) && typeof bag === 'object'
+		&& Boolean(bag.endpointSource) && typeof bag.endpointSource === 'object')
+}
+
+/**
  * Resolve the registered RENDERER for a content-driven catalog widget type.
  *
  * Integration widgets resolve separately, and `data` needs object context the
@@ -181,7 +197,8 @@ export function resolveRegistryRenderer(def, cnRegistry = {}, options = {}) {
 	if (consumer) {
 		return consumer.component ?? consumer
 	}
-	const entry = (options.typeAsWritten === true && getWidgetTypeEntry(def.type)) || getWidgetTypeEntry(canonicalWidgetType(def.type))
+	const asWritten = options.typeAsWritten === true || readsAnEndpoint(def)
+	const entry = (asWritten && getWidgetTypeEntry(def.type)) || getWidgetTypeEntry(canonicalWidgetType(def.type))
 	if (entry && entry.renderer) {
 		return entry.renderer
 	}

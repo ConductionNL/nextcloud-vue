@@ -103,4 +103,22 @@ describe('CnChartWidget — dataSource.groupBy labels and otherBucket', () => {
 		expect(wrapper.vm.groupByData.labels).toEqual(['in_progress', 'new', 'Other'])
 		expect(wrapper.vm.groupByData.series).toEqual([9, 4, 3])
 	})
+
+	it('reads every group for an Other slice, so the server cut leaves no remainder out', async () => {
+		mountChart({
+			type: 'donut',
+			dataSource: { register: 'crm', schema: 'request', groupBy: { field: 'status', sort: 'desc', limit: 2, otherBucket: true } },
+		})
+		await flush()
+		expect(axios.get.mock.calls[0][1].params.limit).toBeUndefined()
+	})
+
+	it('still asks the server for only the top groups without an Other slice', async () => {
+		mountChart({
+			type: 'donut',
+			dataSource: { register: 'crm', schema: 'request', groupBy: { field: 'status', sort: 'desc', limit: 2 } },
+		})
+		await flush()
+		expect(axios.get.mock.calls[0][1].params.limit).toBe(2)
+	})
 })

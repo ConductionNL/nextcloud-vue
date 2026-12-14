@@ -48,4 +48,37 @@ describe('CnIndexPage scan', () => {
 		await none.w.vm.$nextTick()
 		expect(none.w.find('[data-testid="cn-index-page-scan-none"]').exists()).toBe(true)
 	})
+	it('keeps the list as it was when nothing matches: the code leaves the address', async () => {
+		const { w, replace } = mountPage({ enabled: true, field: 'serial' }, [])
+		w.vm.applyScan('NOPE')
+		w.vm.$route.query = { page: '1', serial: 'NOPE' }
+		w.vm.$options.watch.effectiveLoading.call(w.vm, false)
+		await w.vm.$nextTick()
+		expect(w.find('[data-testid="cn-index-page-scan-none"]').exists()).toBe(true)
+		expect(replace).toHaveBeenLastCalledWith({ query: { page: '1' } })
+		expect(w.vm.pendingScan).toBeNull()
+	})
+
+	it('puts the field\'s earlier value back after a scan that matched nothing', () => {
+		const replace = jest.fn(() => Promise.resolve())
+		const $route = { query: { serial: 'SN-0001' }, params: {} }
+		const w = shallowMount(CnIndexPage, {
+			props: { objects: [], scan: { enabled: true, field: 'serial', onMatch: 'open' } },
+			global: { mocks: { $route, $router: { replace, push: jest.fn() } } },
+		})
+		w.vm.applyScan('NOPE')
+		$route.query = { serial: 'NOPE' }
+		w.vm.$options.watch.effectiveLoading.call(w.vm, false)
+		expect(replace).toHaveBeenLastCalledWith({ query: { serial: 'SN-0001' } })
+		expect(w.emitted('view')).toBeUndefined()
+	})
+
+	it('leaves a list with matches alone', () => {
+		const { w, replace } = mountPage({ enabled: true, field: 'serial' }, [{ id: 'a' }, { id: 'b' }])
+		w.vm.applyScan('SN')
+		w.vm.$options.watch.effectiveLoading.call(w.vm, false)
+		expect(replace).toHaveBeenCalledTimes(1)
+		expect(w.vm.scanNoMatch).toBe(false)
+		expect(w.emitted('view')).toBeUndefined()
+	})
 })

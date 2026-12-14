@@ -58,4 +58,10 @@ describe('CnAuditTrailCard compact stacked rows', () => {
 		expect(rule(strip('look-board.css'), '.cn-look-board .cn-audit-card__row--stacked.cn-audit-card__row--compact:not(.cn-look-nextcloud *)')).toContain('padding: 10px 0;')
 		expect(rule(strip('look-board-detail.css'), '.cn-look-board .cn-detail-card .cn-detail-card__content:has(> .cn-audit-card__list > .cn-audit-card__row--compact:first-child):not(.cn-look-nextcloud *)')).toContain('padding-top: 10px;')
 	})
+
+	it('sets a compact stacked row\'s lines in pixels, so the row is 56px in any font', () => {
+		const css = strip('look-board.css')
+		expect(rule(css, '.cn-look-board .cn-audit-card__row--stacked.cn-audit-card__row--compact .cn-audit-card__row-head:not(.cn-look-nextcloud *)')).toContain('line-height: 18px;')
+		expect(rule(css, '.cn-look-board .cn-audit-card__row--stacked.cn-audit-card__row--compact .cn-audit-card__row-body:not(.cn-look-nextcloud *)')).toContain('line-height: 15px;')
+	})
 })

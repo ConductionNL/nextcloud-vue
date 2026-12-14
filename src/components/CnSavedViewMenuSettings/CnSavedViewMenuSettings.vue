@@ -262,7 +262,7 @@ export default {
 					if (id === '' || typeof view.name !== 'string' || view.name === '') {
 						continue
 					}
-					out.push({ value: keyOf(page.id, id), id, page: page.id, label: view.name, state: extractViewState(view) })
+					out.push({ value: keyOf(page.id, id), id, page: page.id, name: view.name, label: this.cnTranslate(view.name), state: extractViewState(view) })
 				}
 			}
 			return out
@@ -291,7 +291,7 @@ export default {
 			})
 			const stored = this.entries
 				.filter((entry) => !known.has(keyOf(entry.page, entry.id)))
-				.map((entry) => ({ value: keyOf(entry.page, entry.id), label: entry.name, description: byId.has(entry.page) ? byId.get(entry.page).title : '' }))
+				.map((entry) => ({ value: keyOf(entry.page, entry.id), label: this.cnTranslate(entry.name), description: byId.has(entry.page) ? byId.get(entry.page).title : '' }))
 			return [...candidates, ...stored]
 		},
 	},
@@ -434,7 +434,7 @@ export default {
 						return byKey.get(value)
 					}
 					const candidate = candidates.get(value)
-					return candidate ? { id: candidate.id, page: candidate.page, name: candidate.label } : null
+					return candidate ? { id: candidate.id, page: candidate.page, name: candidate.name } : null
 				})
 				.filter(Boolean)
 			this.menu.set(next)

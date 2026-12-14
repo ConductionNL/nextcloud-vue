@@ -600,6 +600,13 @@ export default {
 	display: list-item;
 }
 
+/* A link in the author's text reads as a link (#3239): Nextcloud's server
+   CSS draws a bare <a> in the body colour without an underline. */
+.cn-text-widget__content :deep(a) {
+	color: var(--color-primary-element);
+	text-decoration: underline;
+}
+
 /* Nextcloud's server CSS flattens heading sizes (e.g. h1 → 100%, so it fell
    back to the ~14px body size while h2 stayed 1.8em), leaving them oddly
    scaled. Apply a consistent em-based scale that grows with the widget's own

@@ -1,7 +1,7 @@
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { ref, shallowRef } from 'vue'
-import { forgetPass, hasRememberedPass, manifestFingerprint, passedBefore, rememberPass } from '../utils/manifestVerdict.js'
+import { failedBefore, hasRememberedVerdict, manifestFingerprint, passedBefore, rememberFailure, rememberPass } from '../utils/manifestVerdict.js'
 import { mergeManifestDelta } from '../utils/mergeManifestDelta.js'
 import { resolveManifestSentinels } from '../utils/resolveManifestSentinels.js'
 
@@ -225,10 +225,10 @@ function loadFromBackend(appId, bundledManifest, options) {
 		// The validator chunk loads beside the backend fetch rather than after
 		// it, so its download and evaluation overlap the server's answer. A
 		// failed load is reported where the validator is awaited.
-		// When a pass is remembered for this app (utils/manifestVerdict.js) the
-		// same manifest is likely again, and the chunk loads only on a miss.
+		// When a verdict is remembered for this app (utils/manifestVerdict.js)
+		// the same manifest is likely again, and the chunk loads only on a miss.
 		const startValidatorLoad = () => loadValidator().then((validate) => ({ validate }), (error) => ({ error }))
-		let validatorLoad = hasRememberedPass(appId) ? null : startValidatorLoad()
+		let validatorLoad = hasRememberedVerdict(appId) ? null : startValidatorLoad()
 		try {
 			// Phase 1: optional backend merge. The fetch is best-effort —
 			// most apps DON'T serve `/api/manifest` (Nextcloud returns the
@@ -289,19 +289,21 @@ function loadFromBackend(appId, bundledManifest, options) {
 				manifest.value = resolved
 				return
 			}
+			// The same resolved manifest failed before (same library build):
+			// the same verdict, without loading or running the validator.
+			const knownErrors = failedBefore(appId, fingerprint)
+			if (knownErrors) {
+				reportInvalid(validationErrors, knownErrors)
+				return
+			}
 			const loaded = await (validatorLoad || (validatorLoad = startValidatorLoad()))
 			if (loaded.error) {
 				throw loaded.error
 			}
 			const result = loaded.validate(resolved)
 			if (!result.valid) {
-				forgetPass(appId)
-				validationErrors.value = result.errors
-				// eslint-disable-next-line no-console
-				console.warn(
-					'[useAppManifest] Resolved manifest failed schema validation; keeping the unresolved bundled manifest.',
-					result.errors,
-				)
+				rememberFailure(appId, fingerprint, result.errors)
+				reportInvalid(validationErrors, result.errors)
 				return
 			}
 			// Publish the resolved manifest whenever it differs from the
@@ -323,6 +325,24 @@ function loadFromBackend(appId, bundledManifest, options) {
 	})()
 
 	return { manifest, isLoading, validationErrors, unresolvedSentinels, orphanedDeltaPaths }
+}
+
+/**
+ * Report a resolved manifest that failed validation: its errors on the
+ * composable's ref and one console warning. The bundled manifest stays.
+ *
+ * @param {import('vue').Ref<string[]|null>} validationErrors The composable's ref.
+ * @param {Array<string>} errors The validator's error lines.
+ * @return {void}
+ * @spec openspec/changes/manifest-failure-verdict-remembered/specs/app-manifest/spec.md
+ */
+function reportInvalid(validationErrors, errors) {
+	validationErrors.value = errors
+	// eslint-disable-next-line no-console
+	console.warn(
+		'[useAppManifest] Resolved manifest failed schema validation; keeping the unresolved bundled manifest.',
+		errors,
+	)
 }
 
 /**

@@ -19,7 +19,7 @@ describe('dialog.css: the board dialog under the nldesign theme', () => {
 	})
 
 	it('keeps the shadow against the theme\'s !important none', () => {
-		expect(css).toMatch(/box-shadow:\s*0 12px 40px color-mix\(in srgb, var\(--color-main-text\) 28%, transparent\) !important;/)
+		expect(css).toMatch(/box-shadow:\s*0 12px 40px color-mix\(in srgb, var\(--cn-backdrop-ink, var\(--color-main-text\)\) 28%, transparent\) !important;/)
 	})
 
 	it('drops NcDialog\'s container padding', () => {

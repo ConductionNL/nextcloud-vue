@@ -7,13 +7,13 @@
 		:is="linkTag"
 		class="cn-kpi-card cn-delta-widget"
 		:class="[
-			{ 'cn-kpi-card--clickable': isLinked, 'cn-delta-widget--linked': isLinked },
+			{ 'cn-kpi-card--clickable': isLinked, 'cn-delta-widget--linked': isLinked, 'cn-kpi-card--board': isBoardLook },
 			'cn-kpi-card--' + cardLayout,
 			flat ? 'cn-kpi-card--flat' : 'cn-kpi-card--filled',
 		]"
 		v-bind="linkAttrs">
 		<div
-			v-if="content.icon"
+			v-if="content.icon && cardLayout !== 'stacked'"
 			class="cn-kpi-card__icon cn-delta-widget__icon"
 			:style="iconCircleStyle">
 			<CnWidgetIcon :name="content.icon" :size="24" />
@@ -54,6 +54,7 @@ import TrendingNeutral from 'vue-material-design-icons/TrendingNeutral.vue'
 import TrendingUp from 'vue-material-design-icons/TrendingUp.vue'
 import CnWidgetIcon from '../CnWidgetGrid/CnWidgetIcon.vue'
 import { getByPath, useEndpointSource } from '../../composables/useEndpointSource.js'
+import { normalizeLook } from '../../composables/useLook.js'
 import widgetLink from '../../mixins/widgetLink.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
@@ -132,6 +133,11 @@ export default {
 	mixins: [widgetLoaded, widgetLink],
 
 	inject: {
+		/**
+		 * The look the app is drawn in (`board` or `nextcloud`), provided by
+		 * CnAppRoot. The board look draws the screens' KPI tile.
+		 */
+		cnLook: { default: 'nextcloud' },
 		/**
 		 * Detail-page object context (`{ objectId, object }`) for `@objectId` /
 		 * `@object.<field>` filter tokens. Null off a detail page.
@@ -326,12 +332,36 @@ export default {
 		/**
 		 * Card orientation. Horizontal (icon beside the number) is the
 		 * canonical KPI card; `content.layout: 'vertical'` stacks the icon
-		 * above a centred number.
+		 * above a centred number; `stacked` is the board's tile (no icon
+		 * circle, a muted label above the number), the board look's default.
 		 *
-		 * @return {'horizontal'|'vertical'}
+		 * @spec openspec/specs/kpi-card-family/spec.md#requirement-the-one-number-widgets-share-the-board-tile
+		 * @return {'horizontal'|'vertical'|'stacked'}
 		 */
 		cardLayout() {
-			return (this.content || {}).layout === 'vertical' ? 'vertical' : 'horizontal'
+			const layout = (this.content || {}).layout
+			if (layout === 'vertical' || layout === 'stacked') {
+				return layout
+			}
+			// Board look: every KPI tile on the screens is stacked, as
+			// CnStatWidget's, so a tile that names no layout takes it and the
+			// one-number widgets read as one family (nextcloud-vue#3225). An
+			// explicit `horizontal` stays.
+			if (this.isBoardLook && layout === undefined) {
+				return 'stacked'
+			}
+			return 'horizontal'
+		},
+
+		/**
+		 * Whether the app is drawn in the board look (`cnLook`, provided by
+		 * CnAppRoot).
+		 *
+		 * @spec openspec/specs/kpi-card-family/spec.md#requirement-the-one-number-widgets-share-the-board-tile
+		 * @return {boolean}
+		 */
+		isBoardLook() {
+			return normalizeLook(this.cnLook) === 'board'
 		},
 
 		/**

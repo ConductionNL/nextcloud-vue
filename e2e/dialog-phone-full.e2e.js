@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 // SPDX-License-Identifier: EUPL-1.2
 //
-// @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-forms-are-full-screen-at-phone-width
+// @spec openspec/specs/phone-width-layout/spec.md#requirement-forms-are-full-screen-at-phone-width
 //
 // At phone width a dialog takes the full width and its Save stays in view
 // while the body scrolls. The Nextcloud look fills the screen; the board look

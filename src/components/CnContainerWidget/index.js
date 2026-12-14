@@ -22,6 +22,15 @@ registerDashboardWidget('container', {
 		padding: 'medium',
 		title: '',
 	},
+	// The gallery miniature (shared-widget-gallery REQ-SWG-014): a titled group holding one label.
+	sampleContent: {
+		title: 'This week',
+		padding: 'medium',
+		backgroundColor: 'transparent',
+		placements: [
+			{ id: 'sample-label', type: 'label', gridX: 0, gridY: 0, gridWidth: 4, gridHeight: 1, content: { text: 'Team meeting on Monday', fontSize: '14px', fontWeight: 'normal', textAlign: 'left' } },
+		],
+	},
 	displayName: 'Container',
 	translatable: ['title'],
 	icon: 'ViewDashboard',

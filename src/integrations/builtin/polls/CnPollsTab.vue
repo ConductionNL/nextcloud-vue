@@ -7,7 +7,10 @@
   poll), the bold poll question/title, an open / closed status chip
   (CnStatusBadge), a meta line with participant + option counts, a
   relative expiry (NcDateTime) when a deadline is present, and a
-  per-option vote-tally progress bar. A trailing "Open in Polls" action
+  per-option vote-tally progress bar, a status + answer-totals line
+  ("Closed • 7 yes / 3 no / 2 maybe") and the reader's own answer marked
+  on its option (bold + "Your answer" chip), all from OpenRegister's live
+  `options` / `tally` fields. A trailing "Open in Polls" action
   per row deep-links to `/index.php/apps/polls/vote/{id}`.
 
   Tier-2 surface (this commit):
@@ -102,6 +105,13 @@
 					</NcButton>
 				</div>
 
+				<div
+					v-if="tallyLabel(poll)"
+					class="cn-polls-tab__tally"
+					data-testid="cn-polls-tab-tally">
+					{{ statusLabel(poll) }} • {{ tallyLabel(poll) }}
+				</div>
+
 				<div class="cn-polls-tab__meta">
 					<span class="cn-polls-tab__meta-item">
 						<AccountMultiple :size="14" class="cn-polls-tab__meta-icon" />
@@ -124,9 +134,16 @@
 					<li
 						v-for="opt in pollOptions(poll)"
 						:key="optionKey(opt)"
-						class="cn-polls-tab__option">
+						class="cn-polls-tab__option"
+						:class="{ 'cn-polls-tab__option--own': ownAnswer(opt) !== '' }">
 						<div class="cn-polls-tab__option-label">
 							<span class="cn-polls-tab__option-text">{{ optionLabel(opt) }}</span>
+							<span
+								v-if="ownAnswer(opt) !== ''"
+								class="cn-polls-tab__own"
+								data-testid="cn-polls-tab-own-answer">
+								{{ t('nextcloud-vue', 'Your answer') }}: {{ answerLabel(ownAnswer(opt)) }}
+							</span>
 							<span class="cn-polls-tab__option-count">
 								{{ optionCount(opt) }} ({{ optionPercent(poll, opt) }}%)
 							</span>
@@ -163,7 +180,7 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { NcButton, NcDateTime, NcLoadingIcon } from '@nextcloud/vue'
 import AccountMultiple from 'vue-material-design-icons/AccountMultiple.vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
@@ -423,7 +440,7 @@ export default {
 
 		voterMetaLabel(poll) {
 			const voters = this.voterCount(poll)
-			return t('nextcloud-vue', '{n} participants', { n: voters })
+			return n('nextcloud-vue', '{n} participant', '{n} participants', voters, { n: voters })
 		},
 
 		optionMetaLabel(poll) {
@@ -461,6 +478,38 @@ export default {
 			return this.isClosed(poll)
 				? t('nextcloud-vue', 'Closed')
 				: t('nextcloud-vue', 'Open')
+		},
+
+		/**
+		 * The poll's answer totals as "7 yes / 3 no / 2 maybe", from
+		 * OpenRegister's `tally`; '' when the provider sends none.
+		 *
+		 * @param {object} poll Provider row.
+		 * @return {string}
+		 */
+		tallyLabel(poll) {
+			const tally = poll && typeof poll.tally === 'object' && poll.tally !== null ? poll.tally : null
+			if (tally === null) {
+				return ''
+			}
+			const count = (k) => (Number.isFinite(Number(tally[k])) ? Number(tally[k]) : 0)
+			return t('nextcloud-vue', '{yes} yes / {no} no / {maybe} maybe', { yes: count('yes'), no: count('no'), maybe: count('maybe') })
+		},
+
+		// The reader's own answer on an option ('' when they did not answer).
+		ownAnswer(opt) {
+			const a = opt && typeof opt.ownAnswer === 'string' ? opt.ownAnswer : ''
+			return ['yes', 'no', 'maybe'].includes(a) ? a : ''
+		},
+
+		answerLabel(answer) {
+			if (answer === 'yes') {
+				return t('nextcloud-vue', 'yes')
+			}
+			if (answer === 'no') {
+				return t('nextcloud-vue', 'no')
+			}
+			return t('nextcloud-vue', 'maybe')
 		},
 
 		statusVariant(poll) {
@@ -515,13 +564,13 @@ export default {
 	padding: 8px 10px;
 	margin-bottom: 10px;
 	border-radius: var(--border-radius);
-	background: var(--color-warning, #e9a40f);
+	background: var(--color-element-warning, var(--color-warning, #e9a40f));
 	color: var(--color-main-background);
 	font-size: 0.9em;
 }
 
 .cn-polls-tab__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	font-size: 0.9em;
 	margin: 4px 0 8px;
 }
@@ -628,6 +677,26 @@ a.cn-polls-tab__title:hover {
 .cn-polls-tab__time {
 	font-size: 1em;
 	color: var(--color-text-maxcontrast);
+}
+
+.cn-polls-tab__tally {
+	font-size: 0.9em;
+	color: var(--color-text-maxcontrast);
+	margin: 2px 0 4px;
+}
+
+.cn-polls-tab__option--own .cn-polls-tab__option-text {
+	font-weight: 700;
+}
+
+.cn-polls-tab__own {
+	flex-shrink: 0;
+	padding: 0 6px;
+	border-radius: var(--border-radius-pill, 12px);
+	background: var(--color-primary-element-light);
+	color: var(--color-primary-element-light-text, var(--color-main-text));
+	font-size: 0.8em;
+	font-weight: 600;
 }
 
 .cn-polls-tab__options {

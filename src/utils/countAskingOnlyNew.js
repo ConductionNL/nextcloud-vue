@@ -25,12 +25,7 @@
  * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
  */
 export async function countAskingOnlyNew(holder, { register, schema, requestKey = '', entries = [], baseFilter, ctx, via = '' } = {}, fetcher) {
-	let total
-	try {
-		total = Number(JSON.parse(requestKey).t) || 0
-	} catch {
-		total = 0
-	}
+	const total = totalOf(requestKey)
 	const scope = JSON.stringify({ r: register, s: schema, b: baseFilter || null, t: total })
 	if (!holder.countMemo || holder.countMemo.scope !== scope) {
 		holder.countMemo = { scope, byFilter: new Map() }
@@ -70,4 +65,45 @@ export async function countAskingOnlyNew(holder, { register, schema, requestKey 
 		}
 	})
 	return counts
+}
+
+/**
+ * Keep the memo when the count key moved only because the list's first total
+ * arrived (CnIndexPage `onlyFirstTotalArrived`): the counts asked before it
+ * still hold, so tabs that join afterwards cost a request for themselves only
+ * instead of a recount of every tab (dossiq Cases: 2 filters instead of 21).
+ *
+ * @param {object} holder The object that keeps the memo (the index page).
+ * @param {string} before The count key the memo was filled under.
+ * @param {string} now The count key with the first total.
+ * @return {void}
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+ */
+export function carryCountMemo(holder, before, now) {
+	if (!holder || !holder.countMemo) {
+		return
+	}
+	let scope
+	try {
+		scope = JSON.parse(holder.countMemo.scope)
+	} catch {
+		return
+	}
+	if (scope && scope.t === totalOf(before)) {
+		holder.countMemo.scope = JSON.stringify({ ...scope, t: totalOf(now) })
+	}
+}
+
+/**
+ * The list total `t` of a count key; 0 when it has none.
+ *
+ * @param {string} requestKey The count key.
+ * @return {number} The total.
+ */
+function totalOf(requestKey) {
+	try {
+		return Number(JSON.parse(requestKey).t) || 0
+	} catch {
+		return 0
+	}
 }

@@ -63,3 +63,32 @@ describe('useFlowStore — the webhook key from the save answer', () => {
 		expect(store.issuedWebhookSecrets).toEqual({})
 	})
 })
+
+describe('useFlowStore — the save answer\'s warnings', () => {
+	let store
+
+	beforeEach(() => {
+		setActivePinia(createPinia())
+		store = useFlowStore()
+		jest.clearAllMocks()
+		axios.get.mockResolvedValue({ data: { results: [] } })
+		store.flow = { ...store.flow, id: 7, name: 'Payments' }
+	})
+
+	it('shows a dead end the save warned about as the canvas verdict (REQ-FS-010)', async () => {
+		const deadEnd = { reason: 'dead-end', node: 'review', message: 'Step review does not continue anywhere.' }
+		axios.put.mockResolvedValueOnce({ data: { id: 7, warnings: [deadEnd] } })
+
+		await store.save()
+
+		expect(store.checkResult).toEqual({ valid: true, blocking: [], warnings: [deadEnd] })
+	})
+
+	it('a save without warnings leaves no verdict', async () => {
+		axios.put.mockResolvedValueOnce({ data: { id: 7, warnings: [] } })
+
+		await store.save()
+
+		expect(store.checkResult).toBeNull()
+	})
+})

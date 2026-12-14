@@ -97,6 +97,31 @@ function declaredOrRow(scope, row, key) {
 }
 
 /**
+ * A column for a field of the picked type, which the page does not declare:
+ * read from the row's list of answers (`fieldColumns`), labelled by the
+ * scope's own label, else the field's name. Null without `fieldColumns`.
+ *
+ * @param {(string|object)} col The scope's column entry.
+ * @param {string} key Its key, the field's name.
+ * @param {(object|null)} fieldColumns `folderSidebar.fieldColumns`.
+ * @return {(object|null)} The column, or null.
+ */
+function fieldColumnOf(col, key, fieldColumns) {
+	if (!fieldColumns || typeof fieldColumns.element !== 'string' || fieldColumns.element === '') {
+		return null
+	}
+	const nameKey = typeof fieldColumns.nameKey === 'string' && fieldColumns.nameKey !== '' ? fieldColumns.nameKey : 'name'
+	const valueKey = typeof fieldColumns.valueKey === 'string' && fieldColumns.valueKey !== '' ? fieldColumns.valueKey : 'value'
+	const label = col && typeof col === 'object' && typeof col.label === 'string' && col.label !== '' ? col.label : key
+	return {
+		key,
+		label,
+		sortable: false,
+		fromList: { element: fieldColumns.element, match: { [nameKey]: key }, value: valueKey },
+	}
+}
+
+/**
  * Resolve the list layout a `folderSidebar` scope asks for.
  *
  * Two declarations meet here and they do not decide the same thing:
@@ -117,11 +142,16 @@ function declaredOrRow(scope, row, key) {
  * @param {(object|null)} [options.scope] The folder entry for the active scope.
  * @param {(object|null)} [options.row] The schema row the folder derives from.
  * @param {Array} [options.pageColumns] The page's declared `config.columns`.
+ * @param {(object|null)} [options.fieldColumns] `folderSidebar.fieldColumns`:
+ *   `{ element, nameKey?, valueKey? }`. With it a scope column the page does
+ *   not declare is not dropped but read as a field of the picked type, from
+ *   the row's `element` list (the entry whose `nameKey`, default `name`,
+ *   equals the column key; its `valueKey`, default `value`).
  * @return {{columns: (Array|null), sortKeys: Array<{key: string, order: string}>, searchFields: string[]}}
  *   `columns` is null when neither source declares any, meaning the page's own
  *   list stands.
  */
-export function resolveScopeLayout({ scope = null, row = null, pageColumns = [] } = {}) {
+export function resolveScopeLayout({ scope = null, row = null, pageColumns = [], fieldColumns = null } = {}) {
 	const declaredColumns = declaredOrRow(scope, row, 'columns')
 	const declaredSearch = declaredOrRow(scope, row, 'searchFields')
 	const sortKeys = normaliseSort(declaredOrRow(scope, row, 'defaultSort'))
@@ -150,7 +180,14 @@ export function resolveScopeLayout({ scope = null, row = null, pageColumns = [] 
 	const columns = []
 	declaredColumns.forEach((col) => {
 		const key = columnKeyOf(col)
-		if (key === '' || !byKey.has(key)) {
+		if (key === '') {
+			return
+		}
+		if (!byKey.has(key)) {
+			const field = fieldColumnOf(col, key, fieldColumns)
+			if (field !== null) {
+				columns.push(field)
+			}
 			return
 		}
 		// The page's own entry is used, not the scope's, so the label and

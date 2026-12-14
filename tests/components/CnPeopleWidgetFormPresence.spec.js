@@ -6,16 +6,19 @@
  * Show how many are present sets `presenceSummary`; stored summary wording and
  * placement travel through untouched.
  *
- * @spec openspec/changes/people-presence/specs/people-presence/spec.md
+ * @spec openspec/specs/people-presence/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnPeopleWidgetForm from '@/components/CnPeopleWidgetForm/CnPeopleWidgetForm.vue'
+import { NcCheckboxRadioSwitchStub, NcTextFieldStub } from '../helpers/ncFieldStubs.js'
 
 jest.mock('@nextcloud/l10n', () => ({
 	translate: (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (_, key) => (key in vars ? String(vars[key]) : `{${key}}`)),
 }))
 
 const stubs = {
+	NcTextField: NcTextFieldStub,
+	NcCheckboxRadioSwitch: NcCheckboxRadioSwitchStub,
 	NcSelect: {
 		name: 'NcSelect',
 		props: ['modelValue', 'options', 'inputLabel'],

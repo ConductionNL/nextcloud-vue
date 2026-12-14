@@ -27,20 +27,22 @@ export function bulkFieldsOf(schema, declared, translate) {
 	}
 	const fields = fieldsFromSchema(schema, { include: keys, translate })
 	const byKey = new Map(fields.map((f) => [f.key, f]))
-	return keys.filter((key) => byKey.has(key) && !byKey.get(key).readOnly).map((key) => formFieldOf(byKey.get(key)))
+	return keys.filter((key) => byKey.has(key) && !byKey.get(key).readOnly).map((key) => formFieldOf(byKey.get(key), translate))
 }
 
 /**
  * One schema field as the shared field renderer's shape.
  *
  * @param {object} field A `fieldsFromSchema` field.
+ * @param {(text: string) => string} [translate] Translator for the enum option labels (English in the schema).
  * @return {object} The `cnRenderFormField` field.
  */
-export function formFieldOf(field) {
+export function formFieldOf(field, translate) {
 	const base = { key: field.key, label: field.label || field.key }
 	if (Array.isArray(field.enum) && field.enum.length > 0) {
 		const labels = field.enumLabels || {}
-		return { ...base, type: 'enum', enum: field.enum.map((value) => ({ value, label: labels[value] || String(value) })) }
+		const tr = typeof translate === 'function' ? translate : (text) => text
+		return { ...base, type: 'enum', enum: field.enum.map((value) => ({ value, label: tr(labels[value] || String(value)) })) }
 	}
 	if (field.type === 'boolean') {
 		return { ...base, type: 'boolean' }

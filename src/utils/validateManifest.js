@@ -974,6 +974,33 @@ export function validateManifestV2(manifest, options = {}) {
 		})
 	}
 
+	// W2. Two grid items of one page `layout` or `band` sharing an id. The grid keys
+	//     its cells and finds their GridStack nodes by id, so the two swap places
+	//     (hermiq AgentDetail: a cell shown late was drawn over another card).
+	if (Array.isArray(clone.pages)) {
+		clone.pages.forEach((page, pIndex) => {
+			const config = page && isPlainObject(page.config) ? page.config : null
+			for (const key of ['layout', 'band']) {
+				if (!config || !Array.isArray(config[key])) {
+					continue
+				}
+				const seen = new Set()
+				const reported = new Set()
+				for (const item of config[key]) {
+					if (!isPlainObject(item) || item.id === undefined || item.id === null) {
+						continue
+					}
+					const id = String(item.id)
+					if (seen.has(id) && !reported.has(id)) {
+						reported.add(id)
+						warnings.push(`pages[${pIndex}]/config/${key}: id "${id}" is used by more than one item; give every grid item its own id, or the grid swaps their places`)
+					}
+					seen.add(id)
+				}
+			}
+		})
+	}
+
 	return { valid: errors.length === 0, errors, warnings }
 }
 

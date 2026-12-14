@@ -5,7 +5,8 @@
 
 <template>
 	<div class="cn-filter-rows">
-		<label class="cn-filter-rows__label">{{ t('nextcloud-vue', 'Filter') }}</label>
+		<!-- A heading for the rows below, not a label for one control (#3255). -->
+		<span class="cn-filter-rows__label">{{ t('nextcloud-vue', 'Filter') }}</span>
 		<div
 			v-for="(row, i) in rows"
 			:key="i"
@@ -235,8 +236,8 @@ export default {
 }
 
 .cn-filter-rows__label {
-	font-size: 0.85em;
-	color: var(--color-text-maxcontrast);
+	font-size: 14px;
+	font-weight: 600;
 }
 
 .cn-filter-rows__row {

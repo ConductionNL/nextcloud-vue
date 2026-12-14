@@ -151,7 +151,7 @@
     "@codemirror/state": "^6.0.0",
     "@codemirror/view": "^6.0.0",
     "@microsoft/fetch-event-source": "^2.0.1",
-    "@nextcloud/dialogs": "^7.4.1",
+    "@nextcloud/dialogs": "^8.0.0",
     "@nextcloud/event-bus": "^3.3.3",
     "@nextcloud/files": "^4.0.0",
     "@nextcloud/notify_push": "^1.4.0",

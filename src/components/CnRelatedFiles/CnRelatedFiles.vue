@@ -277,7 +277,6 @@ export default {
 				const picker = getFilePickerBuilder(this.pickerTitle)
 					.setMultiSelect(this.allowMultiple)
 					.setMimeTypeFilter([])
-					.setModal(true)
 					.setType(FilePickerType.Choose)
 					.allowDirectories(false)
 					.build()
@@ -512,6 +511,6 @@ export default {
 }
 
 .cn-related-files__action--remove {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 </style>

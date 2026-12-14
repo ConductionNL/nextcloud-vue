@@ -185,7 +185,7 @@ export default {
 			default: () => [],
 		},
 
-		/** Maximum lines for description truncation (CSS line-clamp) */
+		/** Maximum lines for description truncation (CSS line-clamp); 0 shows the whole description. */
 		descriptionLines: {
 			type: Number,
 			default: 3,
@@ -258,6 +258,9 @@ export default {
 		},
 
 		descriptionStyle() {
+			if (!(this.descriptionLines > 0)) {
+				return { display: 'block', overflow: 'visible' }
+			}
 			return {
 				'-webkit-line-clamp': this.descriptionLines,
 				'line-clamp': this.descriptionLines,
@@ -280,7 +283,7 @@ export default {
 				success: 'var(--color-success)',
 				primary: 'var(--color-primary-element)',
 				warning: 'var(--color-warning)',
-				error: 'var(--color-error)',
+				error: 'var(--color-element-error, var(--color-error))',
 				info: 'var(--color-info)',
 			}
 			return {

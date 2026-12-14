@@ -257,15 +257,15 @@ export default {
 }
 
 .cn-progress-bar__fill--success {
-	background: var(--color-success);
+	background: var(--color-element-success, var(--color-success));
 }
 
 .cn-progress-bar__fill--warning {
-	background: var(--color-warning);
+	background: var(--color-element-warning, var(--color-warning));
 }
 
 .cn-progress-bar__fill--error {
-	background: var(--color-error);
+	background: var(--color-element-error, var(--color-error));
 }
 
 .cn-progress-bar__fill--info {

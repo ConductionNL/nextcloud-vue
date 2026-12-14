@@ -281,6 +281,11 @@ export default {
 		NcTextField,
 	},
 
+	inject: {
+		/** The host app's translate (CnAppRoot `cnTranslate`), for enum labels. */
+		cnTranslate: { default: () => (key) => key },
+	},
+
 	props: {
 		/**
 		 * The declared inputs: `[{ field, required, label, widget, options,
@@ -451,6 +456,7 @@ export default {
 				register: this.register,
 				context: this.context,
 				values: this.modelValue,
+				translate: this.cnTranslate,
 			})
 		},
 
@@ -752,7 +758,7 @@ export default {
 }
 
 .cn-transition-input__field--refused {
-	border-inline-start: 2px solid var(--color-error);
+	border-inline-start: 2px solid var(--color-element-error, var(--color-error));
 	padding-inline-start: 8px;
 }
 

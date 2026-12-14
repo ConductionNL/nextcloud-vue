@@ -23,6 +23,7 @@
 				role="radio"
 				:aria-checked="value === widget.id ? 'true' : 'false'"
 				:aria-label="widget.title"
+				:title="widget.title"
 				:tabindex="cardTabIndex(idx)"
 				class="cn-nc-widget-grid-picker__card"
 				:class="{ 'cn-nc-widget-grid-picker__card--selected': value === widget.id }"
@@ -40,7 +41,7 @@
 						v-else
 						class="cn-nc-widget-grid-picker__icon cn-nc-widget-grid-picker__icon--placeholder"
 						aria-hidden="true">
-						{{ initialsFor(widget.title) }}
+						{{ placeholders[widget.id] }}
 					</span>
 					<span
 						v-if="value === widget.id"
@@ -145,6 +146,15 @@ export default {
 		},
 
 		/**
+		 * The placeholder letters of the widgets without an icon, by id, none twice.
+		 *
+		 * @return {{[key: string]: string}} the letters by widget id.
+		 */
+		placeholders() {
+			return this.placeholdersFor(this.normalisedWidgets)
+		},
+
+		/**
 		 * The index of the currently-selected widget within the normalised
 		 * list, or `-1` when nothing is selected.
 		 *
@@ -185,6 +195,61 @@ export default {
 		 */
 		select(id) {
 			this.$emit('input', id)
+		},
+
+		/**
+		 * The letters a widget without an icon shows, one set per widget: the
+		 * first letters of its first two words, else the next free set (two
+		 * letters of its first word, then three letters), so no two
+		 * placeholders in the grid read the same (nextcloud-vue#3257).
+		 *
+		 * @param {Array<{id: string, title: string, iconUrl: string}>} widgets The widgets.
+		 * @return {{[key: string]: string}} The letters by widget id.
+		 */
+		placeholdersFor(widgets) {
+			const taken = new Set()
+			const result = {}
+			for (const widget of widgets) {
+				if (widget.iconUrl) {
+					continue
+				}
+				const candidates = this.initialsCandidates(widget.title)
+				let chosen = candidates.find((letters) => !taken.has(letters))
+				for (let n = 2; !chosen; n++) {
+					const numbered = candidates[0] + n
+					chosen = taken.has(numbered) ? '' : numbered
+				}
+				taken.add(chosen)
+				result[widget.id] = chosen
+			}
+			return result
+		},
+
+		/**
+		 * The letter sets a title can show, the preferred one first.
+		 *
+		 * @param {string} title The widget title.
+		 * @return {string[]} The uppercased candidates (at least one).
+		 */
+		initialsCandidates(title) {
+			const words = typeof title === 'string' ? title.split(/\s+/).filter(Boolean).map((word) => Array.from(word)) : []
+			if (words.length === 0) {
+				return ['?']
+			}
+			const candidates = [this.initialsFor(title)]
+			const first = words[0]
+			const second = words[1] || []
+			candidates.push(first.slice(0, 2).join(''))
+			for (let i = 1; i < second.length; i++) {
+				candidates.push(first[0] + second[i])
+			}
+			for (let i = 2; i < first.length; i++) {
+				candidates.push(first.slice(0, 2).join('') + first[i])
+			}
+			if (second.length > 0) {
+				candidates.push(first.slice(0, 2).join('') + second[0])
+			}
+			return [...new Set(candidates.map((letters) => letters.toUpperCase()).filter(Boolean))]
 		},
 
 		/**
@@ -300,6 +365,11 @@ export default {
 	height: 40px;
 	object-fit: contain;
 	display: block;
+}
+
+/* Nextcloud hands out the dark variant of a widget icon; light it up on the dark theme. */
+img.cn-nc-widget-grid-picker__icon {
+	filter: var(--background-invert-if-dark);
 }
 
 .cn-nc-widget-grid-picker__icon--placeholder {

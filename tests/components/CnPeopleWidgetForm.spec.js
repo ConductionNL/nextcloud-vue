@@ -9,12 +9,15 @@
  */
 import { mount } from '@vue/test-utils'
 import CnPeopleWidgetForm from '@/components/CnPeopleWidgetForm/CnPeopleWidgetForm.vue'
+import { NcCheckboxRadioSwitchStub, NcTextFieldStub } from '../helpers/ncFieldStubs.js'
 
 jest.mock('@nextcloud/l10n', () => ({
 	translate: (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (_, key) => (key in vars ? String(vars[key]) : `{${key}}`)),
 }))
 
 const stubs = {
+	NcTextField: NcTextFieldStub,
+	NcCheckboxRadioSwitch: NcCheckboxRadioSwitchStub,
 	NcSelect: {
 		name: 'NcSelect',
 		props: ['modelValue', 'options', 'inputLabel'],

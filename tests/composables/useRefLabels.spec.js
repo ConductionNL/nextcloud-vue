@@ -58,7 +58,7 @@ describe('createRefLabelResolver', () => {
 })
 
 describe('createRefLabelResolver per-tick batch', () => {
-	/** @spec openspec/changes/ref-labels-batched-per-tick/tasks.md#task-1 */
+	/** @spec openspec/changes/archive/2026-12-06-ref-labels-batched-per-tick/tasks.md#task-1 */
 	const statuses = [{ id: 's1', title: 'Open', colour: 'green' }, { id: 's2', name: 'Closed', colour: 'red' }]
 
 	it('reads a label and a strict field made in the same tick with one request', async () => {
@@ -166,13 +166,25 @@ describe('createRefLabelResolver and rows the store already read', () => {
 		expect(store.fetchCollectionForOptions).not.toHaveBeenCalled()
 	})
 
-	it('still asks for an id the remembered row cannot answer', async () => {
+	it('still asks for an id no remembered row holds', async () => {
 		const store = makeStore([{ id: 's2', colour: 'red' }])
-		store.knownRow = jest.fn((id) => (id === 's1' ? { id: 's1', name: 'Open' } : null))
+		store.knownRow = jest.fn((id) => (id === 's1' ? { id: 's1', name: 'Open', colour: 'blue' } : null))
 		const out = await createRefLabelResolver(() => store).resolve('dossiq', 'statusType', ['s1', 's2'], 'colour', { strict: true })
 		expect(store.fetchCollectionForOptions).toHaveBeenCalledTimes(1)
-		expect(store.fetchCollectionForOptions.mock.calls[0][1]._ids).toBe('s1,s2')
-		expect(out).toEqual({ s1: null, s2: 'red' })
+		expect(store.fetchCollectionForOptions.mock.calls[0][1]._ids).toBe('s2')
+		expect(out).toEqual({ s1: 'blue', s2: 'red' })
+	})
+
+	/**
+	 * @spec openspec/specs/store/spec.md#requirement-a-reference-lookup-reads-rows-the-store-already-fetched
+	 */
+	it('takes a remembered whole row without the field as the answer: empty, with no request', async () => {
+		const store = makeStore([{ id: 's1', name: 'Open' }])
+		store.knownRow = jest.fn((id) => (id === 's1' ? { id: 's1', name: 'Open' } : null))
+		const resolver = createRefLabelResolver(() => store)
+		expect(await resolver.resolve('dossiq', 'statusType', ['s1'], 'colour', { strict: true })).toEqual({ s1: null })
+		expect(await resolver.resolve('dossiq', 'statusType', ['s1'], 'colour', { strict: true })).toEqual({ s1: null })
+		expect(store.fetchCollectionForOptions).not.toHaveBeenCalled()
 	})
 
 	it('waits for an options read still running before it asks itself', async () => {

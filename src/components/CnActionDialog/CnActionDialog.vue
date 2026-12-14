@@ -429,13 +429,25 @@ export default {
 			type: Object,
 			default: null,
 		},
+
+		/**
+		 * The list row the dialog was opened from, when a record list's row
+		 * action opens it (`type: "open-modal"`): the record, and its `uuid`
+		 * (else `id`) as the record's id, wherever `object` or `objectId` is not given.
+		 *
+		 * @type {object|null}
+		 */
+		row: {
+			type: Object,
+			default: null,
+		},
 	},
 
 	emits: ['close', 'done'],
 
 	data() {
 		return {
-			record: this.object,
+			record: this.object || this.row,
 			items: [],
 			checklistError: '',
 			allowed: true,
@@ -476,6 +488,10 @@ export default {
 			const given = this.objectId
 			if (given !== '' && given !== null && given !== undefined && !String(given).startsWith('@')) {
 				return given
+			}
+			const fromRow = this.row ? (this.row.uuid ?? this.row.id) : null
+			if (fromRow !== null && fromRow !== undefined && fromRow !== '') {
+				return fromRow
 			}
 			return (this.$route && this.$route.params && this.$route.params.id) || ''
 		},
@@ -1341,8 +1357,12 @@ export default {
 		async post(request, reason) {
 			const url = interpolateUrlTokens(request.url, this.tokenCtx)
 			const method = String(request.method || 'POST').toLowerCase()
-			const send = axios[['post', 'put', 'patch', 'delete'].includes(method) ? method : 'post']
-			const answer = await send(/^https?:\/\//i.test(url) ? url : generateUrl(url), this.requestBody(request, reason))
+			const target = /^https?:\/\//i.test(url) ? url : generateUrl(url)
+			const body = this.requestBody(request, reason)
+			// axios.delete takes no data argument: its body (a release reason) goes in the config.
+			const answer = method === 'delete'
+				? await axios.delete(target, { data: body })
+				: await axios[['post', 'put', 'patch'].includes(method) ? method : 'post'](target, body)
 			if (request.answerPath) {
 				const said = readPath(answer?.data, request.answerPath)
 				this.answerText = said === null || said === undefined ? '' : String(said)

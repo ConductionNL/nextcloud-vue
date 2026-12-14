@@ -6,8 +6,8 @@
  * (board PqGeavanceerdHub: "Persoonlijke instellingen", "Alleen voor jou";
  * "Alleen beheerders" in the purple tone).
  *
- * @spec openspec/changes/link-cards-settings-action/specs/link-cards-page/spec.md#requirement-a-link-card-can-open-the-user-settings
- * @spec openspec/changes/link-cards-settings-action/specs/link-cards-page/spec.md#requirement-the-panel-badge-takes-a-tone
+ * @spec openspec/specs/link-cards-page/spec.md#requirement-a-link-card-can-open-the-user-settings
+ * @spec openspec/specs/link-cards-page/spec.md#requirement-the-panel-badge-takes-a-tone
  */
 import fs from 'fs'
 import path from 'path'

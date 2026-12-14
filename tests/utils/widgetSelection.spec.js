@@ -48,4 +48,15 @@ describe('widget selection', () => {
 		expect(followedRow({ rows: [], selected: null }, { when: WHEN })).toBeNull()
 		expect(followedRow(null, { when: WHEN })).toBeNull()
 	})
+
+	it('matches a row when any condition of a list holds', () => {
+		const rows = [
+			{ id: 'a', name: 'Bouwkosten', enumValues: [] },
+			{ id: 'd', name: 'Soort bouwwerk', enumValues: [], conceptScheme: 'https://example.org/bouwwerken' },
+		]
+		const any = [WHEN, { field: 'conceptScheme', op: 'notEmpty' }]
+		expect(followedRow({ rows, selected: null }, { when: any })).toBe(rows[1])
+		expect(followedRow({ rows: ROWS, selected: ROWS[2] }, { when: any })).toBe(ROWS[2])
+		expect(followedRow({ rows, selected: rows[0] }, { when: any })).toBeNull()
+	})
 })

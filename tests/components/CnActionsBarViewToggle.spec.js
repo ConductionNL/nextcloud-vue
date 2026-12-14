@@ -82,6 +82,18 @@ describe('CnActionsBar — view toggle', () => {
 		const mapSeg = wrapper.vm.viewSegments.find((s) => s.mode === 'map')
 		expect(mapSeg.label).toBe('Kaart')
 	})
+
+	it('draws a Board segment in the Nextcloud look when the page offers its board', async () => {
+		const wrapper = shallowMount(CnActionsBar, {
+			propsData: { viewMode: 'table', availableViewModes: ['table', 'board'], layout: 'nextcloud' },
+		})
+		expect(wrapper.vm.viewSegments.map((s) => s.mode)).toEqual(['table', 'board'])
+		expect(wrapper.find('.cn-actions-bar__view-toggle').exists()).toBe(true)
+		const buttons = wrapper.findAll('.cn-actions-bar__view-toggle-btn')
+		expect(buttons).toHaveLength(2)
+		await buttons.at(1).trigger('click')
+		expect(wrapper.emitted('view-mode-change')[0]).toEqual(['board'])
+	})
 })
 
 describe('CnActionsBar — sort select', () => {

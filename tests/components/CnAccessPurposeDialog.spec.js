@@ -27,6 +27,21 @@ function mountDialog() {
 }
 
 describe('CnAccessPurposeDialog', () => {
+	it('passes the hint as the radio\'s description slot, which NcCheckboxRadioSwitch ties to the input with aria-describedby (dossiq#6050)', () => {
+		const w = mount(CnAccessPurposeDialog, {
+			props: { options: [{ value: 'handling', label: 'Behandeling van de zaak', hint: 'Je wordt behandelaar van deze zaak.' }, { value: 'advice', label: 'Advies' }] },
+			global: {
+				stubs: {
+					CnDialog: { template: '<div><slot /><slot name="actions" /></div>' },
+					NcCheckboxRadioSwitch: { template: '<label class="radio"><slot /><span v-if="$slots.description" class="radio-description"><slot name="description" /></span></label>' },
+				},
+			},
+		})
+		const radios = w.findAll('.radio')
+		expect(radios[0].find('.radio-description [data-testid="cn-access-purpose-hint-handling"]').exists()).toBe(true)
+		expect(radios[1].find('.radio-description').exists()).toBe(false)
+	})
+
 	it('shows the hint of an option under it, and none under an option without one', () => {
 		const w = mount(CnAccessPurposeDialog, {
 			props: { options: [{ value: 'handling', label: 'Behandeling van de zaak', hint: 'Je wordt behandelaar van deze zaak.' }, { value: 'advice', label: 'Advies' }] },
