@@ -9,7 +9,10 @@ Abstract, manifest-driven **first-time setup wizard** (ADR-042). Wraps
 array by each step's `type`, reusing the same field components the admin pages
 use. It is the second modal in the first-open flow (after the "help us" modal),
 and is also openable from the admin page via
-[`CnAdminSettingsShell`](./cn-admin-settings-shell.md).
+[`CnAdminSettingsShell`](./cn-admin-settings-shell.md), and by an admin from
+the app's own settings modal in the user menu: [`CnAppRoot`](./cn-app-root.md#user-settings-modal)
+draws a **Run the setup wizard again** button there for every app with setup
+steps. Reopening changes nothing by itself: completed steps show as done.
 
 It NEVER writes OpenRegister objects from the browser — OpenRegister enforces
 RBAC on `saveObject`, so all persistence goes through a per-app server contract
