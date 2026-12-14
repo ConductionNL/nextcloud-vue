@@ -9,8 +9,10 @@ A section of a `sections` widget on a detail page shows under the same condition
 ### Requirement: A section on a detail page follows its widget's condition
 
 On a detail page CnSectionsWidget SHALL draw a section only while its widget's own `visibleWhen` holds, when that
-condition reads a field of the record. Without a record, and for a workspace condition or one that needs a request,
-the section SHALL draw as before.
+condition reads a field of the record, or of a record the detail page loads beside it (`@context.<name>`, the records
+its `visibilityContext` names, as a tab's `visibleWhen` reads them). While those records are still loading,
+`@context` SHALL read as empty. Without a record, and for a workspace condition or one that needs a request, the
+section SHALL draw as before.
 
 #### Scenario: Board PqContactmoment
 
@@ -18,6 +20,14 @@ the section SHALL draw as before.
 - **WHEN** the contact moment has no parent ticket
 - **THEN** the section, its heading and its rule are not drawn
 - **AND** on a contact moment with a parent ticket it is drawn
+
+#### Scenario: Board DqCaseDecisions
+
+- **GIVEN** the case page's Decisions tab with a section "Advice from a decision table" whose widget has
+  `visibleWhen: { field: "@context.caseType.adviceDecisionTable", op: "notEmpty" }`
+- **WHEN** the case's type names no advice decision table (a Woo request)
+- **THEN** the section is not drawn
+- **AND** on a case whose type names one (a Handhavingszaak) it is drawn
 
 #### Scenario: No record
 

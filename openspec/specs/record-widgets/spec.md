@@ -400,6 +400,18 @@ The attention flag widget SHALL pass the reason of each marker the system raised
 - **WHEN** the widget renders
 - **THEN** the flag reason is shown as written
 
+### Requirement: A board list row that is a link draws no link ink
+
+In the board look, a record-list row that opens its record SHALL draw its title in the main text colour and its meta
+muted, without an underline, also under a theme that styles every link; hovering or focusing the row SHALL underline
+its title.
+
+#### Scenario: DqContact "Zaken"
+
+- **GIVEN** Sanne de Vries's contact page under the nldesign theme
+- **THEN** the row "Verlichting fietspad Lindelaan / 2026-0110 · Woo-verzoek" shows its title in the main ink and its
+  meta muted, neither underlined
+
 ### Requirement: A record list header link can fill its URL from the record
 
 A record list `headerLink` with `href` and `params` SHALL fill each `{name}` in the href with the URL-encoded value of

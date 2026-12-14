@@ -47,6 +47,11 @@
 			{{ t('nextcloud-vue', 'Hide in form view') }}
 		</NcActionCheckbox>
 		<NcActionCheckbox
+			:modelValue="property.indexed === true"
+			@update:modelValue="updatePropertySetting(propertyKey, 'indexed', $event)">
+			{{ t('nextcloud-vue', 'Index for filtering and sorting') }}
+		</NcActionCheckbox>
+		<NcActionCheckbox
 			:modelValue="isFacetableEnabled(property)"
 			@update:modelValue="toggleFacetable(propertyKey, $event)">
 			{{ t('nextcloud-vue', 'Facetable') }}
@@ -325,7 +330,7 @@
 				<NcActionCaption
 					v-if="isArrayItemRefInvalid(propertyKey)"
 					:name="'⚠️ ' + t('nextcloud-vue', 'Invalid schema reference: Expected string, got number ({value}). This will be sent to backend as-is.', { value: schema.properties[propertyKey].items.$ref })"
-					style="color: var(--color-error); font-weight: bold;" />
+					style="color: var(--color-error-text, var(--color-error)); font-weight: bold;" />
 				<NcActionInput
 					:modelValue="arrayItemRegisterValueFor(propertyKey)"
 					type="multiselect"
@@ -385,7 +390,7 @@
 			<NcActionCaption
 				v-if="isRefInvalid(propertyKey)"
 				:name="'⚠️ ' + t('nextcloud-vue', 'Invalid schema reference: Expected string, got number ({value}). This will be sent to backend as-is.', { value: schema.properties[propertyKey].$ref })"
-				style="color: var(--color-error); font-weight: bold;" />
+				style="color: var(--color-error-text, var(--color-error)); font-weight: bold;" />
 			<NcActionInput
 				:modelValue="registerValueFor(propertyKey)"
 				type="multiselect"

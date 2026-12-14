@@ -130,6 +130,48 @@ describe('CnCredentials', () => {
 		expect(rows.at(0).text()).toContain('Not read yet')
 	})
 
+	it('lets a personal wallet outside any app choose which apps may use a credential (openregister#4517)', async () => {
+		axios.get.mockResolvedValue({ data: { results: [{ id: 'c1', name: 'GitHub', provider: 'github', allowedApps: [] }] } })
+		const wrapper = mountPane({ appId: '', appName: '' })
+		await new Promise((resolve) => setTimeout(resolve, 0))
+
+		expect(wrapper.vm.picksApps).toBe(true)
+		expect(wrapper.find('.cn-credentials__item-apps').exists()).toBe(true)
+		expect(wrapper.find('.cn-credentials__item-toggle').exists()).toBe(false)
+
+		axios.put.mockResolvedValue({ data: {} })
+		await wrapper.vm.onAllowedAppsChange(wrapper.vm.credentials[0], ['openconnector'])
+		expect(axios.put).toHaveBeenCalledWith('/apps/openregister/api/credentials/c1', { allowedApps: ['openconnector'] })
+	})
+
+	it('sends the chosen apps when a personal wallet outside any app creates a credential', async () => {
+		const wrapper = mountPane({ appId: '', appName: '' })
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		axios.post.mockResolvedValue({ data: {} })
+
+		wrapper.vm.form = { name: 'github-publiccode', provider: 'github', secret: 'token', allowedApps: ['openconnector'] }
+		await wrapper.vm.onCreate()
+
+		const body = axios.post.mock.calls[0][1]
+		expect(body.allowedApps).toEqual(['openconnector'])
+		expect(body.scope).toBeUndefined()
+	})
+
+	it('keeps the this-app switch, and grants that app on create, inside an app', async () => {
+		axios.get.mockResolvedValue({ data: { results: [{ id: 'c1', name: 'GitHub', provider: 'github', allowedApps: [] }] } })
+		const wrapper = mountPane()
+		await new Promise((resolve) => setTimeout(resolve, 0))
+
+		expect(wrapper.vm.picksApps).toBe(false)
+		expect(wrapper.find('.cn-credentials__item-toggle').exists()).toBe(true)
+		expect(wrapper.find('.cn-credentials__item-apps').exists()).toBe(false)
+
+		axios.post.mockResolvedValue({ data: {} })
+		wrapper.vm.form = { name: 'gh', provider: 'github', secret: 'token', allowedApps: ['other'] }
+		await wrapper.vm.onCreate()
+		expect(axios.post.mock.calls[0][1].allowedApps).toEqual(['buildiq'])
+	})
+
 	it('translates a manifest reason in the consuming app bundle', () => {
 		translate.mockImplementation((app, text) => (
 			app === 'buildiq' && text === 'Publish your app to GitHub'
@@ -142,5 +184,23 @@ describe('CnCredentials', () => {
 
 		expect(wrapper.vm.reasonText('Publish your app to GitHub')).toBe('Publiceer je app op GitHub')
 		expect(wrapper.vm.reasonText('')).toBe('')
+	})
+	it('shows the reason and the apps when a delete is refused because the credential is in use', () => {
+		const wrapper = mountPane()
+		const refusal = wrapper.vm.deleteRefusal({
+			response: {
+				status: 409,
+				data: { message: 'Still in use.', references: [{ app: 'hermiq', location: 'config:a' }, { app: 'hermiq', location: 'config:b' }, { app: 'dossiq' }] },
+			},
+		})
+
+		expect(refusal).toBe('Still in use. (hermiq, dossiq)')
+	})
+
+	it('keeps the generic message for any other failed delete', () => {
+		const wrapper = mountPane()
+
+		expect(wrapper.vm.deleteRefusal({ response: { status: 500, data: { message: 'boom' } } })).toBeNull()
+		expect(wrapper.vm.deleteRefusal(new Error('network'))).toBeNull()
 	})
 })

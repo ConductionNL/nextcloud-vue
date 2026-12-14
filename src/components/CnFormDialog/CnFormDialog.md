@@ -198,6 +198,15 @@ async onConfirm(formData, dynamic) {
 
 Full reference: [fields the data decides](../../docs/utilities/dynamic-form-fields.md).
 
+### A section for the chosen record's fields
+
+The declaration may give the fields it adds a section of their own:
+`"section": { "heading": "Details of the {label}", "note": "These fields come
+from the case type. Another case type asks other fields.", "fallback": "Details
+of the case type" }`. `{label}` is the chosen record's title; the note is a line
+under the heading; `fallback` is the heading while no title can be read.
+Choosing another record renames the heading and replaces the fields under it.
+
 ## Fields the chosen record answers
 
 Where `x-openregister-extends-form` ADDS fields, `x-openregister-prefill` fills
@@ -236,6 +245,16 @@ A source the record leaves empty writes nothing, so a case type with no default
 assignee prefills the status it does know rather than blanking the assignee.
 Add `schema` and `register` to the block when the record does not live in the
 picker's own `$ref` target.
+
+A source can also turn a duration into a date. `{ "from": "processingDeadline",
+"as": "dateAfter" }` reads the record's ISO 8601 duration (`P28D`, `P6W`, `P1M`)
+and writes the date that long after today as `YYYY-MM-DD`, so choosing a case
+type with a 28-day term fills the planned end date four weeks out. A value that
+is no duration writes nothing.
+
+```json static
+{ "fields": { "plannedEndDate": { "from": "processingDeadline", "as": "dateAfter" } } }
+```
 
 ## Two-column layout
 

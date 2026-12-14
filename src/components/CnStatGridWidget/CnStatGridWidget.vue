@@ -6,7 +6,7 @@
 <template>
 	<div
 		class="cn-stat-grid"
-		:class="{ 'cn-stat-grid--tiles-box': content.tiles === 'box' }"
+		:class="{ 'cn-stat-grid--tiles-box': content.tiles === 'box', 'cn-stat-grid--tiles-card': content.tiles === 'card' }"
 		:style="{ '--cn-stat-grid-columns': columnCount }"
 		data-testid="cn-stat-grid">
 		<CnStatWidget
@@ -45,11 +45,14 @@ export default {
 
 	props: {
 		/**
-		 * `{ columns?: number, tiles?: 'box', endpointSource?: object, cells: Array<object> }`.
+		 * `{ columns?: number, tiles?: 'box'|'card', endpointSource?: object, cells: Array<object> }`.
 		 * A cell is a stat's content plus `endpointSource?` and `visibleWhen?`.
-		 * `tiles: 'box'` draws each figure on a grey tile of its own.
+		 * `tiles: 'box'` draws each figure on a grey tile of its own;
+		 * `tiles: 'card'` on a white card of its own, for a borderless widget
+		 * whose figures the board draws as separate cards (DqProcessAnalysis
+		 * "Klachten: terugkerende patronen").
 		 *
-		 * @type {{columns?: number, tiles?: 'box', endpointSource?: object, cells?: Array<object>}}
+		 * @type {{columns?: number, tiles?: 'box'|'card', endpointSource?: object, cells?: Array<object>}}
 		 */
 		content: {
 			type: Object,
@@ -156,6 +159,25 @@ export default {
    @spec openspec/specs/stat-grid-widget/spec.md */
 .cn-stat-grid--tiles-box {
 	gap: 10px;
+}
+
+/* `tiles: "card"`: each figure on a white card of its own, 16px apart,
+   padded 20px 22px with a 12px radius and the card border, as a page's
+   KPI cards (board DqProcessAnalysis complaint figures). Meant for a
+   `borderless` widget, so the cards are not drawn inside another card.
+   @spec openspec/specs/stat-grid-widget/spec.md#requirement-a-stat-grid-can-put-its-figures-on-cards */
+.cn-stat-grid--tiles-card {
+	gap: 16px;
+}
+
+.cn-stat-grid--tiles-card > .cn-stat-grid__cell {
+	--cn-kpi-stacked-padding: 0;
+	box-sizing: border-box;
+	min-height: 0;
+	padding: 20px 22px;
+	border: 1px solid var(--color-border);
+	border-radius: 12px;
+	background: var(--color-main-background);
 }
 
 .cn-stat-grid--tiles-box > .cn-stat-grid__cell {

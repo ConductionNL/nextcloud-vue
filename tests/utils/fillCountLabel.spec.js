@@ -8,7 +8,7 @@
  *
  * @spec openspec/specs/widget-header-subtitle-counts/spec.md#requirement-a-list-can-say-its-counts-under-its-card-title
  */
-import { fillCountLabel } from '../../src/utils/fillCountLabel.js'
+import { fillCountLabel, fillWordForms } from '../../src/utils/fillCountLabel.js'
 
 const ROWS = [{ status: 'done' }, { status: 'done' }, { status: 'open' }, { meta: { done: true } }]
 
@@ -57,5 +57,22 @@ describe('fillCountLabel word forms', () => {
 	it('leaves a token with one form or more than three as written', () => {
 		expect(fillCountLabel('{total|opdracht}', 2, [])).toBe('{total|opdracht}')
 		expect(fillCountLabel('{total|a|b|c|d}', 2, [])).toBe('{total|a|b|c|d}')
+	})
+})
+
+describe('fillWordForms', () => {
+	it('fills named placeholders and leaves unknown ones', () => {
+		expect(fillWordForms('{processed} of {total} done, {other}', { processed: 3, total: 9 })).toBe('3 of 9 done, {other}')
+	})
+
+	it('picks the one or other form by the number', () => {
+		const label = 'Apply to {total} {total|case|cases}'
+		expect(fillWordForms(label, { total: 1 })).toBe('Apply to 1 case')
+		expect(fillWordForms(label, { total: 2 })).toBe('Apply to 2 cases')
+	})
+
+	it('takes a zero form when three forms are given', () => {
+		expect(fillWordForms('{count|no cases|case|cases}', { count: 0 })).toBe('no cases')
+		expect(fillWordForms('{count|no cases|case|cases}', { count: 1 })).toBe('case')
 	})
 })

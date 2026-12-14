@@ -133,7 +133,7 @@ export default {
 		 * @return {string} The description.
 		 */
 		resolvedDescription() {
-			return this.description || t('nextcloud-vue', 'A flow runs a series of steps when something happens — an object changes, a schedule fires, or you run it yourself.')
+			return this.description || t('nextcloud-vue', 'A flow runs a series of steps when something happens: an object changes, a schedule fires, or you run it yourself.')
 		},
 
 		/**
@@ -202,10 +202,16 @@ export default {
 			if (!flow.enabled) {
 				return t('nextcloud-vue', 'Disabled')
 			}
+			// Refused to run (a dead end, REQ-FS-011): not healthy, even with no runs.
+			if (flow.status === 'error') {
+				return flow.statusMessage
+					? t('nextcloud-vue', 'Cannot run: {reason}', { reason: flow.statusMessage })
+					: t('nextcloud-vue', 'Cannot run')
+			}
 			if (!flow.owner) {
 				return t(
 					'nextcloud-vue',
-					'Enabled, but has no owner — it will not start',
+					'Enabled, but has no owner, so it will not start',
 				)
 			}
 

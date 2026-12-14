@@ -99,6 +99,12 @@ test.beforeEach(async ({ page }) => {
   far above any real app version. A *low* seed would suppress the
   `first-visit` tour and then immediately trip the `version-bump` one.
 - `seedFirstVisitOverlaysSeen(target, appId?)` — both at once.
+- `seedSetupWizardDismissed(page, appId)` — marks `CnAppRoot`'s non-gating
+  setup wizard as closed for every manifest `setup.version`. Its key carries
+  that version, so it works through the read shim only: it takes a `Page` and
+  explicit app ids, and nothing rides in `storageState`. Not part of
+  `seedFirstVisitOverlaysSeen`, so specs that open the wizard keep getting it.
+  The performance spec (`definePerformanceSpec`) calls it before measuring.
 
 **Call these before `page.goto()`.** `addInitScript` only applies to
 navigations that start after it is registered. (A best-effort write is also

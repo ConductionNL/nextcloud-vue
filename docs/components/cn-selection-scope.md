@@ -24,7 +24,7 @@ The component emits; it never switches itself. The host keeps the scope and buil
 | `selectedIds` | Array | `[]` | The ticked rows |
 | `total` | Number | `0` | How many rows match the search; 0 or null when unknown |
 | `scope` | String | `'page'` | `'page'` or `'result'` |
-| `labels` | Object | `{}` | Templates replacing the pluralised library wording: `page`, `result`, `widen`, `narrow`, with `{count}` (ticked) and `{total}` (matching) |
+| `labels` | Object | `{}` | Templates replacing the pluralised library wording: `page`, `result`, `widen`, `narrow`, with `{count}` (ticked) and `{total}` (matching); `{count\|case\|cases}` picks the word form for the number (`{count\|none\|case\|cases}` adds a zero form) |
 
 ## Events
 

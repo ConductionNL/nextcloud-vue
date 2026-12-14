@@ -19,6 +19,24 @@
 	background-color: var(--color-primary-element-light);
 }
 
+/* ---- The red outline button -------------------------------------------- */
+/* A refusal that does not shout ("Weigeren (Hrb 5)" on
+   kvk/DqCaseSoleProprietorship): white, with the error colour as border and
+   label. A header quick action with `variant: "error-outline"` takes it. */
+.cn-button--error-outline.button-vue {
+	border: 1px solid var(--color-error-text, #a30000);
+	background-color: var(--color-main-background);
+	color: var(--color-error-text, #a30000);
+}
+
+.cn-button--error-outline.button-vue .button-vue__text {
+	color: var(--color-error-text, #a30000);
+}
+
+.cn-button--error-outline.button-vue:hover:not(:disabled) {
+	background-color: var(--color-error-hover, #fcedec);
+}
+
 /* ---- The tonal pill button --------------------------------------------- */
 /* The boards' light-blue action on a card ("Herinnering versturen",
    "Exporteren als CSV", "Kanaal toevoegen"): any NcButton, or an NcActions

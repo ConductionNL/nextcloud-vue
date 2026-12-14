@@ -184,7 +184,32 @@
 				</p>
 			</div>
 
-			<div class="cn-checklist-run__nav">
+			<div v-if="confirmingFinish"
+				class="cn-checklist-run__confirm"
+				data-testid="cn-checklist-run-confirm">
+				<p ref="confirm"
+					class="cn-checklist-run__confirm-text"
+					tabindex="-1"
+					data-testid="cn-checklist-run-confirm-text">
+					{{ confirmFinishText }}
+				</p>
+				<div class="cn-checklist-run__nav">
+					<NcButton
+						variant="secondary"
+						data-testid="cn-checklist-run-confirm-cancel"
+						@click="cancelFinish">
+						{{ cancelFinishLabel }}
+					</NcButton>
+					<NcButton
+						variant="primary"
+						:disabled="saving || closed"
+						data-testid="cn-checklist-run-confirm-finish"
+						@click="confirmFinish">
+						{{ confirmFinishLabel }}
+					</NcButton>
+				</div>
+			</div>
+			<div v-else class="cn-checklist-run__nav">
 				<NcButton
 					variant="secondary"
 					:disabled="page === 0 || saving || closed"
@@ -417,6 +442,12 @@ function clockOf(seconds) {
  * follows that moment rather than the page's start, so a reload keeps it. At
  * zero the page is saved and the run finishes. `submitLabel` adds a button
  * that finishes from any page, and `savedText` says so while nothing is unsaved.
+ * `confirmFinishText` asks the user to confirm a finish they asked for (the
+ * submit button, or Finish on the last page) before it happens, so a test
+ * is not handed in by one click (WCAG 2.1 SC 3.3.4); `{answered}` and
+ * `{total}` in it read the counts. `confirmFinishLabel` and
+ * `cancelFinishLabel` name its buttons. A finish because the time ran out is
+ * never asked.
  * `saveEachAnswer: true` (or a wait in ms) saves each answer a moment after
  * it is given instead of when the user moves on.
  *
@@ -477,6 +508,7 @@ export default {
 		 * record?, saveAction?, finishAction?, pageSize?, allowNote?, noteWhen?,
 		 * allowPhotos?, caption?, emptyText?, deadlineField?, serverNowField?,
 		 * timeLeftText?, timeWarningSeconds?, savedText?, submitLabel?,
+		 * confirmFinishText?, confirmFinishLabel?, cancelFinishLabel?,
 		 * saveEachAnswer?, keepOffline?, keptOfflineText? }`, as in the component
 		 * description and docs/components/cn-checklist-run-widget.md.
 		 *
@@ -550,6 +582,8 @@ export default {
 			answerSaveTimer: null,
 			pageSave: null,
 			finishedRun: false,
+			// `confirmFinishText`: the user asked to finish and is asked to confirm.
+			confirmingFinish: false,
 			// `keepOffline`: answers kept on the device, and a finish waiting for the connection.
 			keptOffline: false,
 			finishWhenOnline: null,
@@ -836,6 +870,26 @@ export default {
 		/** @return {string} The label of the button that finishes from any page, or ''. */
 		submitLabel() {
 			return this.content?.submitLabel ? this.translate(this.content.submitLabel) : ''
+		},
+
+		/** @return {string} The question before a finish the user asked for, with its counts; empty when none is asked. */
+		confirmFinishText() {
+			if (!this.content?.confirmFinishText) {
+				return ''
+			}
+			return this.translate(this.content.confirmFinishText)
+				.replace('{answered}', String(this.answeredCount))
+				.replace('{total}', String(this.questions.length))
+		},
+
+		/** @return {string} The button that confirms the finish. */
+		confirmFinishLabel() {
+			return this.content?.confirmFinishLabel ? this.translate(this.content.confirmFinishLabel) : this.finishLabel
+		},
+
+		/** @return {string} The button that goes back to the questions. */
+		cancelFinishLabel() {
+			return this.content?.cancelFinishLabel ? this.translate(this.content.cancelFinishLabel) : t('nextcloud-vue', 'Back to the questions')
 		},
 
 		/** @return {string} The note field's label. */
@@ -1646,7 +1700,7 @@ export default {
 			}
 			if (this.isLastPage) {
 				if (!this.submitLabel) {
-					await this.finish()
+					await this.askFinish()
 				}
 				return
 			}
@@ -1671,8 +1725,44 @@ export default {
 			}
 			this.missing = []
 			if (await this.savePage()) {
-				await this.finish()
+				await this.askFinish()
 			}
+		},
+
+		/**
+		 * A finish the user asked for: with `confirmFinishText`, ask first;
+		 * otherwise finish.
+		 *
+		 * @return {Promise<void>|undefined}
+		 */
+		askFinish() {
+			if (!this.confirmFinishText) {
+				return this.finish()
+			}
+			this.confirmingFinish = true
+			this.liveText = this.confirmFinishText
+			this.$nextTick(() => this.$refs.confirm?.focus?.())
+			return undefined
+		},
+
+		/**
+		 * The user confirmed: finish.
+		 *
+		 * @return {Promise<void>}
+		 */
+		confirmFinish() {
+			this.confirmingFinish = false
+			return this.finish()
+		},
+
+		/**
+		 * The user went back: show the page again, nothing finished.
+		 *
+		 * @return {void}
+		 */
+		cancelFinish() {
+			this.confirmingFinish = false
+			this.goTo(this.page)
 		},
 
 		/**
@@ -1719,6 +1809,7 @@ export default {
 				return
 			}
 			this.finishedRun = true
+			this.confirmingFinish = false
 			clearInterval(this.deadlineTimer)
 			this.deadlineTimer = null
 			const action = this.content?.finishAction
@@ -1908,6 +1999,11 @@ export default {
 .cn-checklist-run__nav {
 	display: flex;
 	justify-content: space-between;
+}
+
+.cn-checklist-run__confirm-text {
+	margin: 0 0 12px;
+	font-weight: bold;
 }
 
 /* Previous and Next are as wide as the board draws them: the board pads the

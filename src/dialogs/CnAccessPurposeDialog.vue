@@ -26,13 +26,13 @@
 					:disabled="loading"
 					:data-testid="`cn-access-purpose-option-${option.value}`">
 					{{ option.label }}
+					<!-- What choosing this purpose does besides recording it ("you become this
+					     case's handler"), as the radio's description: read with it (aria-describedby). -->
+					<template v-if="option.hint" #description>
+						<span class="cn-access-purpose__hint"
+							:data-testid="`cn-access-purpose-hint-${option.value}`">{{ option.hint }}</span>
+					</template>
 				</NcCheckboxRadioSwitch>
-				<!-- What choosing this purpose does besides recording it ("you become this case's handler"). -->
-				<p v-if="option.hint"
-					class="cn-access-purpose__hint"
-					:data-testid="`cn-access-purpose-hint-${option.value}`">
-					{{ option.hint }}
-				</p>
 			</template>
 		</fieldset>
 		<NcTextArea
@@ -185,8 +185,6 @@ export default {
 }
 
 .cn-access-purpose__hint {
-	margin: 0 0 6px;
-	padding-inline-start: 36px;
 	color: var(--color-text-maxcontrast);
 	font-size: 13px;
 }

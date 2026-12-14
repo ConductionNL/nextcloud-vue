@@ -531,7 +531,7 @@ export default {
 	padding: 8px 10px;
 	margin-bottom: 10px;
 	border-radius: var(--border-radius);
-	background: var(--color-warning, #e9a40f);
+	background: var(--color-element-warning, var(--color-warning, #e9a40f));
 	color: var(--color-main-background);
 	font-size: 0.9em;
 }
@@ -543,7 +543,7 @@ export default {
 }
 
 .cn-shares-tab__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	font-size: 0.9em;
 	margin: 4px 0 8px;
 }

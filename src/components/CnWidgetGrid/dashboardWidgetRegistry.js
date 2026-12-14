@@ -46,6 +46,11 @@ import { isValidWidgetPlaceholder } from '../../utils/resolveWidgetPlaceholder.j
  * @property {boolean} [public] Whether a PUBLIC host (an anonymous visitor at a public origin, such as the portal) may mount this widget. Default `false`, and `registerDashboardWidget()` records it: a widget author opts in deliberately. A non-boolean value is refused.
  * @property {string|{shape: string, count?: number}} [placeholder] The shape the widget waits in while its content loads: `rows`, `lines`, `block`, `tiles`, `counter` or `heading`, or `{ shape, count }` with `count` 1 to 24 (widget-placeholder-shape, design D1/D2). Covers every widget of the type unless a manifest widget declares its own. `registerDashboardWidget()` refuses an invalid value.
  * @property {string[]} [translatable] The content paths that hold a text a reader sees (`title`, `cta.label`, `links[].label`): each holds a plain string or a language map `{ nl, en }`. `customTitle` is translatable on every type with chrome without being listed.
+ * @property {string} [kind] The gallery kind `CnWidgetPicker` files the type under (shared-widget-gallery REQ-SWG-013). Default `content`.
+ * @property {string} [description] One plain line that says what the widget does, shown on its gallery card.
+ * @property {string[]} [synonyms] Extra search words for the gallery, such as `['tekst']` for a text widget.
+ * @property {{gridWidth: number, gridHeight: number}} [defaultSize] The size a new placement takes, each a whole number from 1 to 12. Default 4 by 3. `registerDashboardWidget()` refuses an invalid value.
+ * @property {object} [sampleContent] The content a gallery miniature renders the type with (`preview: true`, no request).
  * @property {{graphql?: string[]}} [requires] Soft runtime-source hint for cross-app widgets — names the sibling-app schemas the widget reads. NEVER a `manifest.dependencies` entry.
  */
 
@@ -85,6 +90,10 @@ export function registerDashboardWidget(type, entry) {
 	// letting the widget wait in the wrong shape on every dashboard.
 	if (entry && entry.placeholder !== undefined && !isValidWidgetPlaceholder(entry.placeholder)) {
 		throw new TypeError(`[dashboardWidgetRegistry] widget type "${type}": \`placeholder\` must be one of rows, lines, block, tiles, counter, heading, or { shape, count } with count 1 to 24.`)
+	}
+	// The gallery size is a pair of whole cells (shared-widget-gallery REQ-SWG-013).
+	if (entry && entry.defaultSize !== undefined && !isValidDefaultSize(entry.defaultSize)) {
+		throw new TypeError(`[dashboardWidgetRegistry] widget type "${type}": \`defaultSize\` must be { gridWidth, gridHeight }, each a whole number from 1 to 12.`)
 	}
 	if (entry && entry.public === undefined) {
 		if (Object.isExtensible(entry)) {
@@ -241,4 +250,29 @@ export function getDefaultContent(type) {
 		return {}
 	}
 	return { ...entry.defaultContent }
+}
+
+/** The size a new placement takes when its type declares none, in cells. */
+export const DEFAULT_WIDGET_SIZE = Object.freeze({ w: 4, h: 3 })
+
+/**
+ * Whether a `defaultSize` is `{ gridWidth, gridHeight }`, each a whole number from 1 to 12.
+ *
+ * @param {*} size The value to check.
+ * @return {boolean}
+ */
+function isValidDefaultSize(size) {
+	const cell = (value) => Number.isInteger(value) && value >= 1 && value <= 12
+	return size !== null && typeof size === 'object' && cell(size.gridWidth) && cell(size.gridHeight)
+}
+
+/**
+ * The size, in cells, a new placement of a registered type takes.
+ *
+ * @param {string} type The widget type key.
+ * @return {{w: number, h: number}} The type's `defaultSize`, or 4 by 3.
+ */
+export function widgetDefaultSize(type) {
+	const size = dashboardWidgetRegistry[type] && dashboardWidgetRegistry[type].defaultSize
+	return size ? { w: size.gridWidth, h: size.gridHeight } : { ...DEFAULT_WIDGET_SIZE }
 }

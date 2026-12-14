@@ -69,7 +69,7 @@ describe('who read the record', () => {
 
 		const w = await mountManage({ readsToggle: 'Also who read the case' })
 		expect(w.find('[data-testid="cn-timeline-include-reads"]').text()).toBe('Also who read the case')
-		expect(w.find('[data-testid="cn-timeline-count"]').text()).toBe('1 of 1 events, changes only')
+		expect(w.find('[data-testid="cn-timeline-count"]').text()).toBe('1 of 1 event, changes only')
 		// One read of the trail asks whether reads are given to this reader.
 		expect(trailCalls()).toHaveLength(1)
 	})
@@ -78,7 +78,7 @@ describe('who read the record', () => {
 		reads({ visible: false })
 		const w = await mountManage({ readsToggle: true })
 		expect(w.find('[data-testid="cn-timeline-include-reads"]').exists()).toBe(false)
-		expect(w.find('[data-testid="cn-timeline-count"]').text()).toBe('1 of 1 events')
+		expect(w.find('[data-testid="cn-timeline-count"]').text()).toBe('1 of 1 event')
 	})
 
 	it('puts the reads among the entries, newest first, without actions', async () => {

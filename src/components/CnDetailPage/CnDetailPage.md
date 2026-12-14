@@ -565,3 +565,8 @@ When the schema-driven fetch answers 404 the page shows a not-found state whose 
 ## A record that is read-only by a condition (`readOnlyWhen`)
 
 `readOnlyWhen` (manifest `config.readOnlyWhen`) is a condition on the record in the `visibleWhen` grammar. While it holds, the page treats the record as one this reader may not update, as with `can.update` `false`: no Edit button, no header actions with `role` `edit` or `update`, no inline editors. `{ "field": "mergedInto", "op": "notEmpty" }` keeps a merged record from being edited. See the props table in `docs/components/cn-detail-page.md`.
+
+## More props
+
+- `layoutLeaf` (`string`): leaf id of a page-layout provider (manifest `config.layoutLeaf`, for example `buildiq-page-layout`). Once the record has loaded the page reads `{layoutApiBase}/objects/{register}/{schema}/{id}/integrations/{layoutLeaf}`, and the first answered layout replaces, part by part, `headerFields`, the order and labels of `sidebarTabs` and the body `widgets`. Empty (default) makes no request; a failing read renders the manifest unchanged.
+- `layoutApiBase` (`string`): the API base the `layoutLeaf` read goes through, the same base `CnIntegrationCard` reads leaves from.

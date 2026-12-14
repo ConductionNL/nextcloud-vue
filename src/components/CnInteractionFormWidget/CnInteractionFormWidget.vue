@@ -315,7 +315,7 @@ export default {
 			if (this.content.submitLabel) {
 				return this.copy(this.content.submitLabel)
 			}
-			return t('nextcloud-vue', 'Register')
+			return t('nextcloud-vue', 'Save interaction')
 		},
 
 		savingLabel() {

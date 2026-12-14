@@ -17,7 +17,7 @@
  * is gone, so every later read (a refresh, a save) asks the server.
  *
  * @module utils/detailWarmRead
- * @spec openspec/changes/detail-page-record-read-once/specs/detail-page-record-read/spec.md#requirement-the-detail-page-takes-the-renderers-read-of-its-record
+ * @spec openspec/specs/detail-page-record-read/spec.md#requirement-the-detail-page-takes-the-renderers-read-of-its-record
  */
 
 /** How long a remembered read can be taken after it started, in ms. */
@@ -65,7 +65,7 @@ function recordKey(store, type, id) {
  * @param {string[]} extend The `_extend[]` values the read asked for.
  * @param {Promise<unknown>} promise The read.
  * @return {void}
- * @spec openspec/changes/detail-page-record-read-once/specs/detail-page-record-read/spec.md#requirement-the-detail-page-takes-the-renderers-read-of-its-record
+ * @spec openspec/specs/detail-page-record-read/spec.md#requirement-the-detail-page-takes-the-renderers-read-of-its-record
  */
 export function rememberDetailRead(store, type, id, extend, promise) {
 	if (!store || typeof store !== 'object' || !type || id === undefined || id === null || id === '') {
@@ -88,7 +88,7 @@ export function rememberDetailRead(store, type, id, extend, promise) {
  * @param {string|number} id The record id.
  * @param {string[]} extend The `_extend[]` values the caller wants.
  * @return {Promise<unknown>|null} The read, or null to read afresh.
- * @spec openspec/changes/detail-page-record-read-once/specs/detail-page-record-read/spec.md#requirement-the-detail-page-takes-the-renderers-read-of-its-record
+ * @spec openspec/specs/detail-page-record-read/spec.md#requirement-the-detail-page-takes-the-renderers-read-of-its-record
  */
 export function takeDetailRead(store, type, id, extend) {
 	const reads = store && typeof store === 'object' ? WARM_READS.get(store) : null
@@ -118,7 +118,7 @@ export function takeDetailRead(store, type, id, extend) {
  * @param {string|number} id The record id.
  * @param {string[]} extend The `_extend[]` values the page wants.
  * @return {Promise<unknown>} The record, or null.
- * @spec openspec/changes/detail-page-record-read-once/specs/detail-page-record-read/spec.md#requirement-the-detail-page-takes-the-renderers-read-of-its-record
+ * @spec openspec/specs/detail-page-record-read/spec.md#requirement-the-detail-page-takes-the-renderers-read-of-its-record
  */
 export async function readDetailRecord(store, type, id, extend) {
 	const warm = takeDetailRead(store, type, id, extend)

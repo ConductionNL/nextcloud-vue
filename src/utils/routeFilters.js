@@ -1,3 +1,4 @@
+import { MISSING_VALUE } from './facets.js'
 import { dropOptionalUnresolved, resolveFilterTokens } from './resolveFilterTokens.js'
 
 /**
@@ -129,6 +130,13 @@ export function resolveQueryFilters(query, ctx) {
 			continue
 		}
 		if (v === undefined || v === null || v === '') {
+			continue
+		}
+		// The "no value" marker (facet sidebar, a header filter's `filterEmpty`)
+		// goes out as `key_isnull=true`, as `facetFilterParams` sends it; passed
+		// on raw it asked for the literal marker and emptied the list.
+		if ((Array.isArray(v) ? v : [v]).includes(MISSING_VALUE)) {
+			out[`${k}_isnull`] = 'true'
 			continue
 		}
 		out[k] = v

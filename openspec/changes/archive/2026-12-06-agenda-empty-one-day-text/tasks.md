@@ -1,0 +1,5 @@
+- [x] CnCalendarWidget: one-day empty message
+- [x] l10n en/nl
+- [x] jest: CnCalendarWidgetEmptyOneDay.spec.js
+- [x] checked live on the kvk KCC page after the launchpad lock bump
+  - Verified live 6 Dec 2026 (pipelinq overflow) on NC 34.0.6 + PostgreSQL 16, OpenRegister main e669b32a, dossiq development (kvk packages + kvk example set), launchpad development 6bcc4eb on nextcloud-vue 2.312.0-dev.27, launchpad kvk-boards seed, Dutch, 1440 wide: kvk/Dashboard as esmee.vos, no events, the Agenda card reads "Geen afspraken vandaag of morgen".

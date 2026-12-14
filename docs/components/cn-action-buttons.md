@@ -20,6 +20,7 @@ dispatcher — with a confirm gate first when the action asks for it.
 | `transition` | Moves the page's record through its lifecycle via OpenRegister's `/transition` endpoint, the same path (and guards) as a stage click. `to` names the target state (the button takes whichever offered move reaches it) or `transition` names the action key(s). The button reads `/available-actions` once per record: it is hidden while its move is not offered and disabled, with the guard's sentence as tooltip, while the move is `blocked`. `reason` (`true` or `{ field?, label?, required?, placeholder? }`) asks for a reason first, sent as the move's `comment`; inputs the move declares itself (a closing result) are asked in the same dialog. On success it toasts (`successMessage`) and sends `cn:page:refresh`. |
 | `api-call` | POST/PUT `url` + success/error toast + page refresh — via `dispatchAction`. `payload` (preferred, deep @-token resolution) or `params` (legacy, shallow) supplies the JSON body; `download: true` requests a blob response and triggers a browser file download instead (no auto-refresh unless `refresh: true`). See [dispatchAction](../utilities/dispatch-action.md#api-call-wave-3-91). |
 | `agent` | Run a governed hermiq agent against the page object (hermiq#41). POSTs `{ register, schema, objectId, resultField?, skill?, prompt? }` to `/apps/hermiq/api/agents/{agent}/run-on-object` — `register` / `schema` / `objectId` default to the page's `@register` / `@schema` / `@objectId` context. A first-class companion to `api-call` (still the fallback for a bespoke body); hermiq is not hard-required — an app-level 404 toasts "Agent runtime unavailable". See [dispatchAction](../utilities/dispatch-action.md#agent-hermiq41). |
+| `object-op` | On a detail page (an object context is provided), `op: "delete"` or `"patch"` acts on the page's own record through the shared object store (`register` / `schema` default to the page's). With `confirm: true` the confirm dialog runs first (`confirmTitle`, `confirmMessage`; pair two actions with opposite `visibleWhen` for a stronger warning on some records). A delete toasts `successMessage` (default "Deleted") and leaves for `onSuccessRoute`, or goes back when none is named; a patch toasts and reloads the page; a refused write toasts `errorMessage` and stays. |
 | `navigate` / `open-page` | Rendered as a real link, so it can be middle-clicked, opened in a new tab or copied: an external `navigate` target opens in a new tab, an in-app target (or `open-page` route name) gets the router-resolved `href` and a plain click routes in place. A `confirm: true` action, one carrying an `onSelect` function, or one whose route the router cannot resolve stays a button routed through `dispatchAction`. In `display: "menu"` an in-app link is published as a `run()` entry, not an `href`. |
 | `open-modal` / `refresh` / `handler` | Routed through `dispatchAction` (the pre-bound `cnDispatchAction` when mounted under `CnPageRenderer`; elsewhere, such as the navigation's primary action, with the router, `cnRegistry` and CnAppRoot's `cnOpenModal`, so `open-modal` opens the registered modal over the current page). |
 
@@ -46,6 +47,24 @@ button rather than a form that saves nowhere.
 
 A `confirm: true` action opens `CnConfirmDialog` **before** dispatching
 (the object-op precedent).
+
+### A confirmation that names what the act touches
+
+`confirmCounts` maps a key to an OpenRegister list (`{ register, schema, filter }`)
+or an endpoint (`{ url, params }`). Each is counted when the confirmation opens
+and fills `{count.<key>}` in `confirmMessage`; `{object.<path>}` fills from the
+page's record. When a count cannot be read the dialog shows
+`confirmMessageWithoutCounts`, never a raw token. A source with `zeroWhenMissing: true` counts an unresolved token or a 404 as 0.
+
+```json
+{ "id": "contact-delete", "type": "api-call", "method": "DELETE", "confirm": true,
+  "confirmMessage": "{object.fullName} is on {count.cases} cases and {count.tickets} tickets.",
+  "confirmMessageWithoutCounts": "Delete this contact?",
+  "confirmCounts": {
+    "cases": { "register": "dossiq", "schema": "case", "filter": { "requester": "@objectId" } },
+    "tickets": { "url": "/apps/dossiq/api/parties/open-tickets/list", "params": { "key": "@object.masterEntityRef" }, "zeroWhenMissing": true }
+  } }
+```
 
 ## Config
 

@@ -55,6 +55,7 @@ function onLayoutChange(updated) {
 | `marginBottom` | Number | | `null` | Margin under each item in pixels, in place of `margin` on that side only (CnDetailPage passes 8 in the board look, so stacked cards stand 20px apart) |
 | `minWidth` | Number | | `2` | Minimum widget width in grid units |
 | `minHeight` | Number | | `2` | Minimum widget height in grid units. A layout item's own `minHeight` replaces it for that item; the divider type registers `minHeight: 1`. |
+| `keepStoredHeight` | Boolean | | `false` | Keep a stored placement shorter than `minHeight` at its own height: its `gridHeight` becomes its minimum, so a one-row heading stays one row. `CnPageEditor` turns it on. |
 | `columnOpts` | Object | | `null` | GridStack v12 responsive `columnOpts` bag; when set the grid reflows its column count across screen sizes. Build it with [getDashboardColumnOpts](../utilities/get-dashboard-column-opts.md). Default `null` = fixed `columns`. |
 | `cellHeightCssVar` | String | | `null` | When set, `cellHeight` is mirrored into this CSS custom property on the document root at init (e.g. `--app-cell-height`). Default `null` = none. |
 | `itemKey` | Function | | `null` | Optional `(item) => string\|number` to derive each item's render key; forces a re-render when an item changes in a way its `id` doesn't capture (e.g. style edits). Default `null` = key on `item.id`. |

@@ -16,6 +16,8 @@ registerDashboardWidget('label', {
 		fontWeight: 'bold',
 		textAlign: 'center',
 	},
+	// What the picker's miniature draws with `preview` set (shared-widget-gallery REQ-SWG-014).
+	sampleContent: { text: 'This week', fontSize: '16px', fontWeight: 'bold', textAlign: 'center' },
 	displayName: 'Label',
 	translatable: ['text'],
 	icon: 'FormatTitle',

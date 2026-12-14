@@ -106,13 +106,15 @@ import {
 	isBulkJobFinished,
 	retryBulkJob,
 } from '../../utils/bulkJobApi.js'
+import { fillWordForms } from '../../utils/fillCountLabel.js'
 
 /** Every outcome a row can have, in the order they are offered. */
 const ALL_OUTCOMES = ['applied', 'skipped', 'refused', 'failed']
 
 /**
  * The library's own wording, for a host that passes no `labels`. Each is a
- * template; `{total}`, `{processed}` and `{count}` are filled in.
+ * template; `{total}`, `{processed}` and `{count}` are filled in, and a host
+ * label may pick a word form for a number (`{total|case|cases}`).
  *
  * @return {object} Label key => translated template.
  */
@@ -414,7 +416,7 @@ export default {
 		label(key, vars = {}) {
 			const own = this.labels && this.labels[key]
 			const template = typeof own === 'string' && own !== '' ? own : defaultLabels()[key]
-			return String(template || '').replace(/\{(\w+)\}/g, (match, name) => (name in vars ? String(vars[name]) : match))
+			return fillWordForms(template || '', vars)
 		},
 
 		/**

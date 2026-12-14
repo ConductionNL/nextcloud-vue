@@ -159,6 +159,32 @@ describe('parseResponseError', () => {
 		expect(error.message).toContain('permission')
 	})
 
+	// @spec openspec/specs/api-errors/spec.md
+	it('names the server reason for a 403 (a refusal that says what to do)', async () => {
+		const detail = 'An nc-organisation object cannot be deleted through the object API. Merge it instead.'
+		const response = {
+			status: 403,
+			statusText: 'Forbidden',
+			json: () => Promise.resolve({ error: detail }),
+		}
+
+		const error = await parseResponseError(response, 'organisation')
+
+		expect(error.message).toBe(detail)
+	})
+
+	it('keeps the permission text for a 403 that carries only a slug', async () => {
+		const response = {
+			status: 403,
+			statusText: 'Forbidden',
+			json: () => Promise.resolve({ error: 'forbidden' }),
+		}
+
+		const error = await parseResponseError(response, 'client')
+
+		expect(error.message).toBe('You do not have permission to perform this action')
+	})
+
 	it('handles 409 conflict', async () => {
 		const response = {
 			status: 409,

@@ -38,11 +38,11 @@ function bodiesOf(selector) {
 const GRID = ':is(.cn-index-page--with-side-panel, .cn-index-page--split-side)'
 
 describe('index-page.css: the filter strip', () => {
-	it('has a row of its own between the toolbar and the list beside a side panel', () => {
+	it('has a row of its own between the toolbar and the list beside a side panel (the bulk band, #3330, sits between it and the list)', () => {
 		const [wide, narrow] = bodiesOf('.cn-index-page--with-side-panel').filter((b) => b.includes('grid-template-areas'))
 		expect(bodiesOf('.cn-index-page--split-side').filter((b) => b.includes('grid-template-areas'))).toEqual([wide, narrow])
-		expect(wide.replace(/\s+/g, ' ')).toContain('"bar side" "strip side" "body side"')
-		expect(narrow.replace(/\s+/g, ' ')).toContain('"bar" "strip" "body"')
+		expect(wide.replace(/\s+/g, ' ')).toContain('"bar side" "strip side" "band side" "body side"')
+		expect(narrow.replace(/\s+/g, ' ')).toContain('"bar" "strip" "band" "body"')
 		for (const body of [wide, narrow]) {
 			const rows = body.match(/grid-template-rows:([^;]*);/)[1].trim().split(/\s+(?![^(]*\))/)
 			const areas = body.match(/grid-template-areas:([^;]*);/)[1].match(/"[^"]*"/g)

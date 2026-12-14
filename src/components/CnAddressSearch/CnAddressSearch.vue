@@ -30,29 +30,20 @@
 				:content="unavailableNotice"
 				data-testid="cn-address-search-unavailable" />
 			<div class="cn-address-search__manual" data-testid="cn-address-search-manual">
-				<NcTextField
-					:modelValue="typed.street"
-					:label="manualLabel('street', t('nextcloud-vue', 'Street and house number'))"
-					:labelOutside="true"
-					:disabled="disabled"
-					data-testid="cn-address-search-street"
-					@update:modelValue="setManual('street', $event)" />
-				<NcTextField
-					:modelValue="typed.postcode"
-					:label="manualLabel('postcode', t('nextcloud-vue', 'Postcode'))"
-					:labelOutside="true"
-					:disabled="disabled"
-					data-testid="cn-address-search-postcode"
-					@update:modelValue="setManual('postcode', $event)" />
-				<NcTextField
-					v-if="manualCity"
-					class="cn-address-search__city"
-					:modelValue="typed.city"
-					:label="manualLabel('city', t('nextcloud-vue', 'Place'))"
-					:labelOutside="true"
-					:disabled="disabled"
-					data-testid="cn-address-search-city"
-					@update:modelValue="setManual('city', $event)" />
+				<div v-for="field in manualFields"
+					:key="field.key"
+					class="cn-address-search__field"
+					:class="{ 'cn-address-search__city': field.key === 'city' }">
+					<label class="cn-address-search__label" :for="fieldId(field.key)">{{ field.label }}</label>
+					<NcTextField
+						:id="fieldId(field.key)"
+						:modelValue="typed[field.key]"
+						:label="field.label"
+						:labelOutside="true"
+						:disabled="disabled"
+						:data-testid="`cn-address-search-${field.key}`"
+						@update:modelValue="setManual(field.key, $event)" />
+				</div>
 			</div>
 		</template>
 	</div>
@@ -74,6 +65,33 @@ const SEARCH_DELAY = 250
 /** The id the current value carries in the option list. */
 const CURRENT_ID = '__cn-address-current'
 
+/** Numbers the instances, so each typed field has an id its label points at. */
+let instanceCount = 0
+
+/** A Dutch postcode inside a typed search term, such as "1234 AB" or "1234ab". */
+const POSTCODE = /\b(\d{4})\s?([a-z]{2})\b/i
+
+/**
+ * Split a search term into the typed-address parts: a Dutch postcode goes
+ * to the postcode field, the rest to street and house number.
+ *
+ * @spec openspec/specs/address-search/spec.md#requirement-an-unavailable-address-search-falls-back-to-typed-fields
+ * @param {string} term What was typed in the search.
+ * @return {{street: string, postcode: string}} The parts.
+ */
+export function manualPartsOf(term) {
+	const text = String(term || '').trim()
+	const match = text.match(POSTCODE)
+	if (!match) {
+		return { street: text, postcode: '' }
+	}
+	const street = (text.slice(0, match.index) + ' ' + text.slice(match.index + match[0].length))
+		.replace(/\s*,\s*/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim()
+	return { street, postcode: `${match[1]} ${match[2].toUpperCase()}` }
+}
+
 /**
  * WGS84 coordinates from a Locatieserver document: a normalised
  * `location.coordinates` (`[lng, lat]`) or a raw `centroide_ll` WKT point.
@@ -91,6 +109,19 @@ export function addressCoordinates(doc) {
 	}
 	const match = typeof doc.centroide_ll === 'string' ? doc.centroide_ll.match(/POINT\(([^ ]+) ([^ ]+)\)/) : null
 	return match ? { lng: parseFloat(match[1]), lat: parseFloat(match[2]) } : null
+}
+
+/**
+ * The Locatieserver id of a document: PDOK's own `id`, or `pdokId` where a
+ * proxy (integriq) normalised the document.
+ *
+ * @spec openspec/specs/address-search/spec.md#requirement-an-address-field-over-the-pdok-locatieserver
+ * @param {object|null|undefined} doc A Locatieserver document.
+ * @return {string} The id, or '' when the document has none.
+ */
+export function documentId(doc) {
+	const id = doc?.id || doc?.pdokId
+	return id ? String(id) : ''
 }
 
 /**
@@ -126,7 +157,10 @@ export function addressText(doc) {
  * DqZaakLocatie draws when PDOK does not answer. Typing emits
  * `update:modelValue` with the joined text and `select` with
  * `{ result: null, coordinates: null, address, manual: { street, postcode, city } }`.
- * `manual` opens those fields without waiting for a failure.
+ * `manual` opens those fields without waiting for a failure. Each field has
+ * a visible label, and what was typed in the search carries over into them.
+ * `unavailable` emits true when the search stops answering and false when
+ * it answers again, so a form around it can change its own hints.
  *
  * ```vue
  * <CnAddressSearch v-model="caseObject.address" @select="onAddress" />
@@ -235,7 +269,7 @@ export default {
 		},
 	},
 
-	emits: ['update:modelValue', 'select'],
+	emits: ['update:modelValue', 'select', 'unavailable'],
 
 	data() {
 		return {
@@ -245,6 +279,9 @@ export default {
 			timer: null,
 			searchSeq: 0,
 			typed: { street: '', postcode: '', city: '' },
+			/** The last search term, carried into the typed fields. */
+			lastTerm: '',
+			uid: ++instanceCount,
 		}
 	},
 
@@ -258,6 +295,23 @@ export default {
 		 */
 		manualShown() {
 			return this.manual || (this.manualFallback && this.unavailable)
+		},
+
+		/**
+		 * The typed-address fields with their labels.
+		 *
+		 * @return {Array<{key: string, label: string}>}
+		 * @spec openspec/specs/address-search/spec.md#requirement-an-unavailable-address-search-falls-back-to-typed-fields
+		 */
+		manualFields() {
+			const fields = [
+				{ key: 'street', label: this.manualLabel('street', t('nextcloud-vue', 'Street and house number')) },
+				{ key: 'postcode', label: this.manualLabel('postcode', t('nextcloud-vue', 'Postcode')) },
+			]
+			if (this.manualCity) {
+				fields.push({ key: 'city', label: this.manualLabel('city', t('nextcloud-vue', 'Place')) })
+			}
+			return fields
 		},
 
 		/**
@@ -307,6 +361,28 @@ export default {
 		},
 	},
 
+	watch: {
+		/**
+		 * Fill the typed fields from the search term once they open, and say
+		 * whether the search answers.
+		 *
+		 * @param {boolean} shown Whether the typed fields show.
+		 */
+		manualShown(shown) {
+			const empty = !this.typed.street && !this.typed.postcode && !this.typed.city
+			if (shown && empty && this.lastTerm) {
+				const parts = manualPartsOf(this.lastTerm)
+				this.typed = { ...this.typed, ...parts }
+				this.setManual('street', parts.street)
+			}
+		},
+
+		unavailable(value) {
+			/** @event unavailable True when the address search stops answering, false when it answers again. */
+			this.$emit('unavailable', value)
+		},
+	},
+
 	beforeUnmount() {
 		clearTimeout(this.timer)
 	},
@@ -323,6 +399,14 @@ export default {
 		manualLabel(key, fallback) {
 			const label = this.manualLabels && this.manualLabels[key]
 			return typeof label === 'string' && label !== '' ? label : fallback
+		},
+
+		/**
+		 * @param {string} key `street`, `postcode` or `city`.
+		 * @return {string} The id of that typed field's input.
+		 */
+		fieldId(key) {
+			return `cn-address-search-${this.uid}-${key}`
 		},
 
 		/**
@@ -362,7 +446,7 @@ export default {
 			}
 			const municipality = doc.gemeentenaam && !label.includes(doc.gemeentenaam) ? doc.gemeentenaam : ''
 			return {
-				id: doc.id || `${CURRENT_ID}-${index}`,
+				id: documentId(doc) || `${CURRENT_ID}-${index}`,
 				label,
 				secondary: [kinds[doc.type] || '', municipality].filter(Boolean).join(' · '),
 				icon: 'MapMarkerOutline',
@@ -400,6 +484,9 @@ export default {
 		onSearch(query) {
 			clearTimeout(this.timer)
 			const term = String(query || '').trim()
+			if (term !== '') {
+				this.lastTerm = term
+			}
 			if (term.length < this.minLength) {
 				this.options = []
 				return
@@ -416,6 +503,7 @@ export default {
 		 */
 		async search(term) {
 			const seq = ++this.searchSeq
+			this.lastTerm = term
 			this.searching = true
 			let docs = await this.request('suggest', { q: term }, [])
 			if (!docs.length && !this.unavailable && seq === this.searchSeq) {
@@ -448,8 +536,9 @@ export default {
 				return
 			}
 			let result = option.doc
-			if (option.doc.id) {
-				const [full] = await this.request(`lookup/${encodeURIComponent(option.doc.id)}`, {}, [])
+			const lookupId = documentId(option.doc)
+			if (lookupId) {
+				const [full] = await this.request(`lookup/${encodeURIComponent(lookupId)}`, {}, [])
 				result = full || option.doc
 			}
 			const address = addressText(result) || option.label
@@ -471,6 +560,19 @@ export default {
 	grid-template-columns: minmax(0, 1fr) 120px;
 	gap: 12px;
 	margin-top: 12px;
+}
+
+.cn-address-search__field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+}
+
+.cn-address-search__label {
+	font-size: var(--font-size-small, 14px);
+	font-weight: 600;
+	line-height: 1.2;
 }
 
 .cn-address-search__city {

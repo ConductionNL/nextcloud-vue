@@ -240,6 +240,7 @@
 									<CnStatusBadge
 										class="cn-board-view__pill"
 										data-testid="cn-board-card-pill"
+										:title="roleText(card, roles.pill)"
 										:label="roleText(card, roles.pill)"
 										:variant="pillVariant(card)">
 										<template v-if="pillIcon(card)" #icon>
@@ -1857,8 +1858,8 @@ export default {
    card keeps its size and its rounded corners. The label below carries the
    meaning; the edge only helps a sighted reader find it. */
 .cn-board-view__card--overdue {
-	border-color: var(--color-error);
-	box-shadow: inset 3px 0 0 var(--color-error);
+	border-color: var(--color-element-error, var(--color-error));
+	box-shadow: inset 3px 0 0 var(--color-element-error, var(--color-error));
 }
 
 .cn-board-view__due {
@@ -1909,7 +1910,7 @@ export default {
 }
 
 .cn-board-view__refusal {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-board-view__count--full {

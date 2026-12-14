@@ -270,6 +270,14 @@ export default {
 		relatedSources: { type: Array, default: () => [] },
 		/** Shown when a `source` or `endpoint` read failed. */
 		failedLabel: { type: String, default: () => t('nextcloud-vue', 'The history could not be loaded') },
+		/**
+		 * Entries shown in place of a read, as a gallery miniature draws them:
+		 * with these the card reads nothing. Give each an `actorDisplayName`,
+		 * so no user lookup runs either.
+		 *
+		 * @type {Array<object>|null}
+		 */
+		sampleEntries: { type: Array, default: null },
 	},
 
 	emits: ['show-all'],
@@ -277,7 +285,7 @@ export default {
 	data() {
 		return {
 			History: markRaw(History),
-			entries: [],
+			entries: Array.isArray(this.sampleEntries) ? [...this.sampleEntries] : [],
 			loading: false,
 			/** A `source` or `endpoint` read failed: said, rather than shown as an empty trail. */
 			failed: false,
@@ -317,7 +325,12 @@ export default {
 		},
 
 		displayedEntries() {
-			const entries = this.oldestFirst ? [...this.shownEntries].sort((a, b) => entryTime(a) - entryTime(b)) : this.shownEntries
+			// `newest` named outright sorts newest first: a `source` trail (a flow
+			// task's) arrives oldest first, and DqTask draws it the other way. Left
+			// empty, an object's trail keeps the server's own newest-first order.
+			const entries = this.oldestFirst
+				? [...this.shownEntries].sort((a, b) => entryTime(a) - entryTime(b))
+				: (this.order === 'newest' ? [...this.shownEntries].sort((a, b) => entryTime(b) - entryTime(a)) : this.shownEntries)
 			return entries.slice(0, this.maxDisplay)
 		},
 
@@ -372,7 +385,7 @@ export default {
 		fetchUrl: {
 			immediate: true,
 			handler(url) {
-				if (url) {
+				if (url && !Array.isArray(this.sampleEntries)) {
 					this.fetchEntries()
 				}
 			},

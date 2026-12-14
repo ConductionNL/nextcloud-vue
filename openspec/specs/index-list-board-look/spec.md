@@ -177,6 +177,13 @@ endpoint's total. A source without `count` shows no numbers.
 - **WHEN** the page renders
 - **THEN** each tab shows its inbox total
 
+#### Scenario: A tab that asks what the list asked takes the list's total
+
+- **GIVEN** `entitySource: "endpoint"` and a counted tab whose filter adds nothing to the request the rows on screen came from
+- **WHEN** the tab is counted
+- **THEN** it SHALL show the total of that answer, and the endpoint SHALL NOT be read a second time
+- **AND** a tab whose request differs in any parameter SHALL still be counted by its own read
+
 ### Requirement: The table header row is near-white
 
 Under the board look the table's header row SHALL draw on a near-white ground

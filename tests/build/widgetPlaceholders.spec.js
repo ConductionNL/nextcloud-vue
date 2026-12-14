@@ -33,6 +33,13 @@ describe('widget-placeholders.json', () => {
 		expect(collectWidgetPlaceholders()['app-tiles']).toEqual({ shape: 'tiles' })
 	})
 
+	it('reads a placeholder that follows a comment and a scalar property', () => {
+		const placeholders = collectWidgetPlaceholders()
+		expect(placeholders.stat).toEqual({ shape: 'counter' })
+		expect(placeholders.delta).toEqual({ shape: 'counter' })
+		expect(placeholders['stats-block']).toEqual({ shape: 'counter' })
+	})
+
 	it('reads a shape with a count and refuses an unknown shape', () => {
 		const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cn-placeholders-'))
 		const dir = path.join(root, 'src', 'components', 'CnX')

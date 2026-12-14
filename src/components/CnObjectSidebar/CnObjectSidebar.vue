@@ -792,9 +792,11 @@ export default {
 			 * @spec openspec/specs/index-page/spec.md
 			 */
 			handler() {
-				// Re-anchor activeTab when the tab set changes so the
-				// active id stays valid (otherwise NcAppSidebar shows no
-				// active tab when the consumer swaps in a fresh array).
+				// A re-published array that still holds the open tab keeps it (#632).
+				if (this.activeTab && this.visibleTabIds().includes(this.activeTab)) {
+					return
+				}
+				// Otherwise re-anchor so NcAppSidebar still shows an active tab.
 				this.settleOnTab(this.requestedTab)
 			},
 		},
@@ -975,7 +977,7 @@ export default {
 		 * @spec openspec/specs/index-page/spec.md
 		 */
 		resolveTabRequest(requested) {
-			const visible = this.visibleTabIds
+			const visible = this.visibleTabIds()
 			const fallback = visible[0] || this.computeInitialActiveTab()
 			if (!requested) {
 				return { tabId: fallback, canonicalising: true }
@@ -1144,18 +1146,20 @@ export default {
 /* NcAppSidebar lays every tab out as an equal share of the sidebar width
  * (`flex: 1 1`) with an ellipsis caption, so an object with many tabs — e.g. a
  * lead's 5+ tabs — shrinks them until the labels truncate. Keep the tabs
- * equal-width (uniform) but stop them shrinking below a readable minimum, and
- * let the strip scroll horizontally once they no longer fit. `flex-basis: 0`
- * + equal grow keeps every tab the same width whether the row fits or scrolls.
- * Apps with longer labels can widen the floor via --cn-sidebar-tab-min-width. */
+ * equal-width but stop them shrinking below a readable minimum, and let them
+ * wrap onto a next row once they no longer fit. Not a sideways-scrolling
+ * strip: that hid tabs behind the edge, and NcAppSidebar places its hover
+ * highlight from viewport offsets, so a scrolled strip put the highlight
+ * beside the hovered tab (dossiq#5376). Apps with longer labels can widen
+ * the floor via --cn-sidebar-tab-min-width. */
 :deep(.app-sidebar-tabs__nav) {
-	overflow-x: auto;
+	flex-wrap: wrap;
 }
 
 :deep(.app-sidebar-tabs__nav .app-sidebar-tabs__tab) {
 	flex-grow: 1;
 	flex-shrink: 0;
-	flex-basis: 0;
+	flex-basis: var(--cn-sidebar-tab-min-width, 7rem);
 	/* !important to beat NcAppSidebar's own min-width on the button variant. */
 	min-width: var(--cn-sidebar-tab-min-width, 7rem) !important;
 }

@@ -55,7 +55,7 @@
 						</NcButton>
 					</li>
 					<li v-if="rule.conditions.length === 0" class="cn-visibility-rules__condition-empty">
-						{{ t('nextcloud-vue', 'No conditions — add one below.') }}
+						{{ t('nextcloud-vue', 'No conditions. Add one below.') }}
 					</li>
 				</ul>
 
@@ -68,7 +68,7 @@
 			</li>
 		</ul>
 		<p v-else class="cn-visibility-rules__empty">
-			{{ t('nextcloud-vue', 'No visibility rules yet — this widget is always shown.') }}
+			{{ t('nextcloud-vue', 'No visibility rules yet. This widget is always shown.') }}
 		</p>
 
 		<NcButton

@@ -839,7 +839,7 @@ export default {
 			}
 			// The board look writes a note's moment as the boards do: "6 okt 11:10", the year only outside this year.
 			if (normalizeLook(this.cnLook) === 'board') {
-				return formatBoardDateTime(dateStr) || dateStr
+				return formatBoardDateTime(dateStr, new Date(), ' ') || dateStr
 			}
 			try {
 				return new Date(dateStr).toLocaleString(userLocale(), {

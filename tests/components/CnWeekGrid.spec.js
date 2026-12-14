@@ -172,4 +172,34 @@ describe('CnWeekGrid', () => {
 		expect(grid().find('[data-testid="cn-week-grid-current"]').attributes('disabled')).toBeDefined()
 		expect(grid({ navigation: false }).find('.cn-week-grid__nav').exists()).toBe(false)
 	})
+
+	it('draws a break row as one band across the week that takes no entries', () => {
+		const rows = [ROWS[0], { key: 'p1', label: 'Pauze', start: '10:10', end: '10:30', kind: 'break' }, ROWS[1]]
+		const wrapper = grid({ rows, items: [...ITEMS, { key: 'x', date: '2026-10-05', row: 'p1', title: 'Not here' }] })
+		const band = wrapper.find('tr[data-row="p1"] [data-testid="cn-week-grid-break"]')
+		expect(band.exists()).toBe(true)
+		expect(band.text()).toBe('Pauze · 10:10–10:30')
+		expect(band.attributes('colspan')).toBe('6')
+		expect(wrapper.findAll('tr[data-row="p1"] th').length).toBe(0)
+		expect(wrapper.findAll('tr[data-row="p1"] .cn-week-grid__cell').length).toBe(0)
+		expect(wrapper.text()).not.toContain('Not here')
+		expect(wrapper.findAll('tbody tr').map((row) => row.attributes('data-row'))).toEqual(['1', 'p1', '2'])
+	})
+
+	it('draws a done pill', () => {
+		const wrapper = grid({ items: [{ key: 'd1', date: '2026-10-05', row: '1', title: 'H4b', pill: { label: 'Ingevuld', variant: 'done' } }] })
+		expect(wrapper.find('[data-testid="cn-week-grid-pill"]').classes()).toContain('cn-week-grid__pill--done')
+	})
+
+	it('marks the current entry, and only that one', () => {
+		const wrapper = grid({ items: [
+			{ key: 'n', date: '2026-10-07', row: '2', title: 'V4c', current: true },
+			{ key: 'o', date: '2026-10-07', row: '1', title: 'H4a', current: 'yes' },
+		] })
+		const entries = wrapper.findAll('[data-testid="cn-week-grid-item"]')
+		const current = entries.filter((entry) => entry.classes().includes('cn-week-grid__item--current'))
+		expect(current.map((entry) => entry.text())).toEqual(['V4c'])
+		expect(current[0].attributes('aria-current')).toBe('true')
+		expect(entries.find((entry) => entry.text() === 'H4a').attributes('aria-current')).toBeUndefined()
+	})
 })

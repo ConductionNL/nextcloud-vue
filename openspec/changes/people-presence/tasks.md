@@ -1,9 +1,0 @@
-- [x] `showFields.status` and `presenceSummary` on CnPeopleWidget
-- [x] `peopleStatus.js`: one cached read of the user_status list
-- [x] nl strings (Present, Away, Do not disturb, Busy, Offline, {present} of {total} present)
-- [x] docs section in docs/components/cn-people-widget.md
-- [x] jest tests/components/CnPeopleWidgetPresence.spec.js
-- [x] the two switches in CnPeopleWidgetForm (configurable through JSON until then)
-  - Done 5 Dec (or-06): Show presence sets `showFields.status`, Show how many are present sets `presenceSummary`; stored `presenceSummaryText`/`presenceSummaryPlacement` travel through. jest tests/components/CnPeopleWidgetFormPresence.spec.js 5/5, one mutation caught.
-- [ ] checked live on a launchpad team lead page
-  - Open (5 Dec, or-06): needs launchpad on a -dev.N of nextcloud-vue that carries this form and a team lead page placing the people widget; for the launchpad lane after the next -dev publish.

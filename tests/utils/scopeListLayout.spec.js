@@ -125,3 +125,27 @@ describe('resolveScopeLayout', () => {
 		expect(resolveScopeLayout()).toEqual({ columns: null, sortKeys: [], searchFields: [] })
 	})
 })
+
+describe('resolveScopeLayout with fieldColumns (dossiq#6402)', () => {
+	const pageColumns = [{ key: 'identifier', label: 'Number' }, { key: 'title', label: 'Case' }]
+	const row = { 'x-index': { columns: ['identifier', 'welstandsgebied', { key: 'bouwkosten', label: 'Building costs' }] } }
+
+	it('drops a column the page does not declare without fieldColumns', () => {
+		const { columns } = resolveScopeLayout({ row, pageColumns })
+		expect(columns.map(columnKeyOf)).toEqual(['identifier'])
+	})
+
+	it('reads such a column as a field of the picked type with fieldColumns', () => {
+		const { columns } = resolveScopeLayout({ row, pageColumns, fieldColumns: { element: 'properties' } })
+		expect(columns).toEqual([
+			{ key: 'identifier', label: 'Number' },
+			{ key: 'welstandsgebied', label: 'welstandsgebied', sortable: false, fromList: { element: 'properties', match: { name: 'welstandsgebied' }, value: 'value' } },
+			{ key: 'bouwkosten', label: 'Building costs', sortable: false, fromList: { element: 'properties', match: { name: 'bouwkosten' }, value: 'value' } },
+		])
+	})
+
+	it('takes the name and value keys the page names', () => {
+		const { columns } = resolveScopeLayout({ row: { 'x-index': { columns: ['wijk'] } }, pageColumns, fieldColumns: { element: 'answers', nameKey: 'field', valueKey: 'answer' } })
+		expect(columns[0].fromList).toEqual({ element: 'answers', match: { field: 'wijk' }, value: 'answer' })
+	})
+})

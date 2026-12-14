@@ -696,7 +696,7 @@ export default {
 }
 
 .cn-lifecycle-actions__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	font-size: 0.85em;
 	margin: 0;
 	flex-basis: 100%;

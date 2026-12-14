@@ -1,4 +1,0 @@
-- [x] Compact row icon sized to its 18px glyph (CnFilesWidget.vue)
-- [x] tests/components/CnFilesWidget.spec.js
-- [x] Live pre-check (launchpad zuiddrecht-boards, LpDepartment Team files, the rule applied to launchpad's served nextcloud-vue.css): content inset 22 -> 19 (board 19), gapBelowTitle 20.3 -> 18.8 (board 17, unflagged), structure equal
-- [ ] Measure after the dev release is in launchpad's lock

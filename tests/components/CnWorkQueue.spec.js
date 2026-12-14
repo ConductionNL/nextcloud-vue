@@ -179,7 +179,9 @@ describe('CnWorkQueue', () => {
 			expect(lead.classes()).toContain('cn-work-queue__item--late')
 			expect(lead.text()).toContain('Lead')
 			expect(lead.text()).toContain('Proposal')
-			expect(lead.text()).toContain('2026-10-01')
+			// The due date reads as a day, not as the ISO the source sends.
+			expect(lead.text()).toContain('Oct 1')
+			expect(lead.text()).not.toContain('2026-10-01')
 			expect(w.find('[data-testid="cn-work-queue-item-r1"]').text()).toContain('Request')
 			await w.find('[data-testid="cn-work-queue-item-r1"] a').trigger('click', { button: 0 })
 			expect(push).toHaveBeenCalledWith({ name: 'TicketDetail', params: { id: 'r1' } })
@@ -201,5 +203,18 @@ describe('CnWorkQueue', () => {
 			expect(broken.find('[data-testid="cn-work-queue-empty"]').exists()).toBe(false)
 			expect(broken.text()).not.toContain('0')
 		})
+	})
+
+	// dossiq's Uw wachtrij (board DqYourQueue) sends dueAt as an ISO date-time.
+	it('reads an ISO due date as a day and keeps text a host already wrote', async () => {
+		axios.get.mockResolvedValue({ data: { groups: [{ key: 'tasks', label: 'Tasks', items: [
+			{ id: 'd1', title: 'Hoorzitting inplannen', dueAt: '2099-12-07T00:00:00+00:00' },
+			{ id: 'd2', title: 'Advies', dueAt: 'next week' },
+		] }] } })
+		const w = await mountQueue()
+		const iso = w.find('[data-testid="cn-work-queue-item-d1"]').text()
+		expect(iso).toContain('Dec 7, 2099')
+		expect(iso).not.toContain('T00:00:00')
+		expect(w.find('[data-testid="cn-work-queue-item-d2"]').text()).toContain('next week')
 	})
 })

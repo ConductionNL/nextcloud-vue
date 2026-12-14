@@ -71,6 +71,33 @@ describe('stepRowFacts and deadlinePassed', () => {
 	})
 })
 
+describe('steps reached out of order (reachedField)', () => {
+	const milestones = () => [
+		{ id: 'm1', label: 'Ontvangen', reached: true },
+		{ id: 'm2', label: 'Compleet', reached: false },
+		{ id: 'm3', label: 'Advies', reached: true },
+		{ id: 'm4', label: 'Besluit', reached: false },
+	]
+
+	it('reads a reached step as done wherever it lies, and the last reached as current', () => {
+		expect(stepStates(milestones(), null).map((s) => s.state)).toEqual(['done', 'todo', 'current', 'todo'])
+	})
+
+	it('keeps an explicit current step', () => {
+		expect(stepStates(milestones(), 'm4').map((s) => s.state)).toEqual(['done', 'todo', 'done', 'current'])
+	})
+
+	it('draws nothing current when nothing is reached', () => {
+		const none = milestones().map((m) => ({ ...m, reached: false }))
+		expect(stepStates(none, null).map((s) => s.state)).toEqual(['todo', 'todo', 'todo', 'todo'])
+	})
+
+	it('reads the flag only with a reachedField', () => {
+		expect(stepRowFacts({ hit: 1 }, { reachedField: 'hit' })).toEqual({ missed: false, deadline: undefined, reached: true })
+		expect(stepRowFacts({ hit: true }, {})).not.toHaveProperty('reached')
+	})
+})
+
 describe('missedWhenSkipped', () => {
 	it('is on for true, or where the response path holds true', () => {
 		expect(missedWhenSkipped(true, null)).toBe(true)

@@ -127,7 +127,7 @@
 
 /* Completed indicator: success green with white icon */
 .cn-timeline-stages__stage--completed .cn-timeline-stages__indicator {
-	background-color: var(--color-success-text, var(--color-success, #46ba61));
+	background-color: var(--color-success-text, var(--color-element-success, var(--color-success, #46ba61)));
 	border-color: var(--color-success-text, var(--color-success, #46ba61));
 	color: #fff;
 }
@@ -142,7 +142,7 @@
 /* Missed indicator: error red with a white cross. A stage skipped or past its
    deadline. */
 .cn-timeline-stages__stage--missed .cn-timeline-stages__indicator {
-	background-color: var(--cn-stages-missed, var(--color-error, #e9322d));
+	background-color: var(--cn-stages-missed, var(--color-element-error, var(--color-error, #e9322d)));
 	border-color: var(--cn-stages-missed, var(--color-error, #e9322d));
 	color: var(--color-main-background, #fff);
 }

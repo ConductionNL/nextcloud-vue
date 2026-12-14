@@ -15,6 +15,7 @@ import CnObjectListWidget from '../../src/components/CnObjectListWidget/CnObject
 const TASK_SCHEMA = {
 	properties: {
 		status: { type: 'string', enum: ['open', 'inProgress', 'closed'], 'x-enum-labels': { open: 'Not started', inProgress: 'In progress', closed: 'Done' } },
+		channel: { type: 'string', 'x-enum-labels': { email: 'Email', phone: 'Phone' } },
 		title: { type: 'string', format: 'text' },
 	},
 }
@@ -41,6 +42,12 @@ describe('a formatter column and the schema enum labels', () => {
 	it('keeps an enum the column states itself', () => {
 		const [col] = columnsFor([{ key: 'status', formatter: 'enumLabel', enum: ['open'], enumLabels: { open: 'Open' } }])
 		expect(col.enumLabels).toEqual({ open: 'Open' })
+	})
+
+	it('takes the labels of a free string that has no enum (ticket.channel)', () => {
+		const [col] = columnsFor([{ key: 'channel', formatter: 'enumLabel' }])
+		expect(col.enum).toBeUndefined()
+		expect(col.enumLabels).toEqual({ email: 'Email', phone: 'Phone' })
 	})
 
 	it('leaves a widget column without a formatter as it was', () => {

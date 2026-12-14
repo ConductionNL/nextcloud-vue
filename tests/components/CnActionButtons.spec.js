@@ -101,7 +101,7 @@ const stubs = {
 	},
 	CnFormDialog: {
 		name: 'CnFormDialog',
-		props: ['schema', 'item', 'initialData', 'register', 'dialogTitle', 'eyebrow', 'subtitle', 'includeFields', 'excludeFields', 'fieldOverrides', 'confirmLabel'],
+		props: ['schema', 'item', 'initialData', 'register', 'dialogTitle', 'eyebrow', 'subtitle', 'includeFields', 'excludeFields', 'fieldOverrides', 'confirmLabel', 'allowDraft', 'draftField'],
 		template: '<div class="form-dialog-stub" />',
 		methods: { setResult() {} },
 	},
@@ -303,6 +303,37 @@ describe('CnActionButtons (#91 Wave 3)', () => {
 			await flush()
 			expect(saveObject).toHaveBeenCalledWith('crm/lead', { name: 'Acme' })
 			expect(wrapper.emitted('created')).toBeTruthy()
+		})
+
+		it('offers Save draft when the action asks, and saves the draft like a confirm (dossiq#5329)', async () => {
+			const saveObject = jest.fn(() => Promise.resolve({ id: 'draft-1' }))
+			const fetchSchema = jest.fn(() => Promise.resolve({ title: 'Case', properties: { isDraft: { type: 'boolean' } } }))
+			useObjectStore.mockReturnValue({ saveObject, fetchSchema })
+
+			const wrapper = mountBar([
+				{ id: 'new-case', label: 'New case', type: 'open-form', register: 'dossiq', schema: 'case', allowDraft: true },
+			])
+			await flush()
+			await wrapper.find('[data-testid="cn-action-new-case"]').trigger('click')
+			await flush()
+
+			const dialog = wrapper.findComponent({ name: 'CnFormDialog' })
+			expect(dialog.props('allowDraft')).toBe(true)
+			expect(dialog.props('draftField')).toBe('isDraft')
+
+			const draft = { title: 'Half', isDraft: true, '@self': { status: 'draft' } }
+			dialog.vm.$emit('draft-saved', draft)
+			await flush()
+			expect(saveObject).toHaveBeenCalledWith(expect.any(String), draft)
+		})
+
+		it('does not offer Save draft unless the action asks', async () => {
+			useObjectStore.mockReturnValue({ saveObject: jest.fn(), fetchSchema: jest.fn(() => Promise.resolve({ properties: {} })) })
+			const wrapper = mountBar([{ id: 'new-lead', label: 'New lead', type: 'open-form', register: 'crm', schema: 'lead' }])
+			await flush()
+			await wrapper.find('[data-testid="cn-action-new-lead"]').trigger('click')
+			await flush()
+			expect(wrapper.findComponent({ name: 'CnFormDialog' }).props('allowDraft')).toBe(false)
 		})
 
 		it('hands the dialog the action\'s eyebrow and intro sentence (screens-form-dialog-intro-parity)', async () => {

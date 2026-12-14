@@ -69,6 +69,8 @@ The clock starts at navigation. It stops when all of these hold for 100 ms:
 
 Presence heartbeats and push channels do not count as pending. This is the page's **total**.
 
+The page times this itself. A small recorder, installed before every document of the floor and the measured page alike, checks the conditions on the page's own clock (`performance.now()`, ms from navigation start): DOM changes are dated when they happen, the check runs once per frame, and fetch and XHR are counted where the page makes them. The test waits for the recorder's answer in one call and does not poll while the page loads. Until 13 December 2026 the test polled the page every 10 ms from Playwright, and that polling (a round trip plus a layout on the page's main thread each time) cost a heavy page about 110 ms of its own measured time (launchpad Workspace, lane WSP3). Budgets and allowances did not change with it. A page without `addInitScript` (a test double) is still measured by polling; the JSON says which with `usableSource: "page"` or `"poll"`.
+
 ## What "first useful content" means
 
 The largest contentful paint (LCP) inside the page's ready root (its main region), in ms from navigation start: the last LCP candidate whose element sits inside the visible ready selector. When the main region holds no LCP candidate (LCP only counts text and images), the page's own LCP is used and the JSON says `firstContentSource: "page"`. Browsers without LCP (not Chromium) report none, and only the total is judged.

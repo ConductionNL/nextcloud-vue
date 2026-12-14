@@ -9,6 +9,7 @@ import { formatMoney, metricLocale } from './formatMetric.js'
 import { groupDisplayName, loadGroupDisplayName } from './groupAutocomplete.js'
 import { readPath } from './readPath.js'
 import { userDisplayName } from './userDisplayName.js'
+import { userLocale } from './userLocale.js'
 
 const TOKEN = /\{([^{}\s|]+)(?:\|([A-Za-z]+)(?::([^{}\s]+))?)?\}/g
 
@@ -19,10 +20,11 @@ const TOKEN = /\{([^{}\s|]+)(?:\|([A-Za-z]+)(?::([^{}\s]+))?)?\}/g
  *
  * @param {unknown} value A Date, a timestamp or an ISO string.
  * @param {Date} [now] The reference moment.
+ * @param {string} [separator] What stands between the day and the time; a note writes a space ("6 okt 11:10").
  * @return {string} The text, or '' when the value is not a date.
  * @spec openspec/changes/screens-relation-pages/specs/relation-pages/spec.md#requirement-a-record-list-shows-the-objects-that-point-at-this-record
  */
-export function formatBoardDateTime(value, now = new Date()) {
+export function formatBoardDateTime(value, now = new Date(), separator = ', ') {
 	const day = formatBoardDate(value, now)
 	const date = parseDateValue(value)
 	if (day === '' || date === null) {
@@ -35,9 +37,9 @@ export function formatBoardDateTime(value, now = new Date()) {
 	try {
 		time = new Intl.DateTimeFormat(boardDateLocale(), { hour: '2-digit', minute: '2-digit' }).format(date)
 	} catch {
-		time = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' }).format(date)
+		time = new Intl.DateTimeFormat(userLocale(), { hour: '2-digit', minute: '2-digit' }).format(date)
 	}
-	return `${day}, ${time}`
+	return `${day}${separator}${time}`
 }
 
 /**
@@ -62,7 +64,7 @@ export function formatLongDate(value, now = new Date(), withYear = false) {
 	try {
 		return new Intl.DateTimeFormat(boardDateLocale(), options).format(date)
 	} catch {
-		return new Intl.DateTimeFormat(undefined, options).format(date)
+		return new Intl.DateTimeFormat(userLocale(), options).format(date)
 	}
 }
 
@@ -85,7 +87,7 @@ export function formatFullDate(value) {
 	try {
 		text = new Intl.DateTimeFormat(boardDateLocale(), options).format(date)
 	} catch {
-		text = new Intl.DateTimeFormat(undefined, options).format(date)
+		text = new Intl.DateTimeFormat(userLocale(), options).format(date)
 	}
 	return text.charAt(0).toLocaleUpperCase() + text.slice(1)
 }

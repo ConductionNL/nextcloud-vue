@@ -145,6 +145,10 @@ export function facetFilterParams(key, values) {
 	if (typeof values === 'string' || typeof values === 'number' || typeof values === 'boolean') {
 		return values === '' ? {} : facetFilterParams(key, [values])
 	}
+	// A date-range window `{ from, to }` is two bounds, never the object.
+	if (values && typeof values === 'object' && !Array.isArray(values) && ('from' in values || 'to' in values)) {
+		return rangeBoundParams(key, values)
+	}
 	if (!Array.isArray(values) || values.length === 0) {
 		return {}
 	}
@@ -154,6 +158,62 @@ export function facetFilterParams(key, values) {
 	const flat = values.flatMap((value) => (typeof value === 'string' && value.includes(MERGED_SEPARATOR) ? value.split(MERGED_SEPARATOR) : [value]))
 
 	return { [key]: flat.length === 1 ? flat[0] : flat }
+}
+
+/**
+ * The `<key>[gte]` / `<key>[lte]` parameters of a `{ from, to }` window.
+ *
+ * A date-only end bound (`2026-09-25`) is sent as the end of that day, so an
+ * object stamped during the last day of the window still falls inside it.
+ *
+ * @param {string} key The filtered property
+ * @param {{from?: string, to?: string}} window The window; empty bounds are left out
+ * @return {object} The parameters to merge into the request
+ */
+export function rangeBoundParams(key, window) {
+	const out = {}
+	const from = window.from ? String(window.from) : ''
+	const to = window.to ? String(window.to) : ''
+	if (from !== '') {
+		out[`${key}[gte]`] = from
+	}
+	if (to !== '') {
+		out[`${key}[lte]`] = /^\d{4}-\d{2}-\d{2}$/.test(to) ? `${to}T23:59:59` : to
+	}
+	return out
+}
+
+/**
+ * Merge two facets of one property: every bucket of `base`, with the counts
+ * of `live` where it has the value, plus any bucket only `live` has.
+ *
+ * Used to keep a checklist facet disjunctive: while a value of the facet is
+ * ticked, the list is filtered by it and its own facet shrinks to the ticked
+ * values, so the options come from the facet seen before the selection.
+ *
+ * @param {object|undefined} base The facet seen without this property's own filter
+ * @param {object|undefined} live The facet of the current, filtered result
+ * @return {object|undefined} The merged facet
+ */
+export function mergeFacet(base, live) {
+	if (!base || !Array.isArray(base.values)) {
+		return live
+	}
+	const liveValues = Array.isArray(live?.values) ? live.values : []
+	const byValue = new Map(liveValues.map((bucket) => [String(bucket.value), bucket]))
+	const values = base.values.map((bucket) => {
+		const current = byValue.get(String(bucket.value))
+		byValue.delete(String(bucket.value))
+		return current ? { ...bucket, ...current } : bucket
+	})
+	for (const bucket of byValue.values()) {
+		values.push(bucket)
+	}
+	const merged = { ...base, values }
+	if (typeof live?.missing === 'number' || typeof base.missing === 'number') {
+		merged.missing = Math.max(base.missing || 0, live?.missing || 0)
+	}
+	return merged
 }
 
 /**

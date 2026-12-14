@@ -119,6 +119,28 @@ describe('manifestActionDispatch — v1.3.0 handler dispatch (back-compat)', () 
 		warn.mockRestore()
 	})
 
+	it('handler:navigate pushes a declared query with row tokens resolved (#330)', () => {
+		const c = ctx()
+		const fn = resolveActionHandler({ id: 'logs', handler: 'navigate', route: 'logs', params: { id: 'x' }, query: { object: '{id}', level: 'error' } }, c)
+		fn({ id: 'row-3' })
+		expect(c.router.push).toHaveBeenCalledWith({ name: 'logs', params: { id: 'x' }, query: { object: 'row-3', level: 'error' } })
+	})
+
+	it('handler:navigate drops a query key whose token the row lacks', () => {
+		const c = ctx()
+		const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+		const fn = resolveActionHandler({ id: 'logs', handler: 'navigate', route: 'logs', query: { object: '{uuid}' } }, c)
+		fn({ id: 'row-3' })
+		expect(c.router.push).toHaveBeenCalledWith({ name: 'logs', params: { id: 'row-3' }, query: {} })
+		expect(warn).toHaveBeenCalled()
+		warn.mockRestore()
+	})
+
+	it('a navigate link target carries the declared query', () => {
+		expect(resolveActionTarget({ handler: 'navigate', route: 'logs', query: { object: '{id}' } }, { id: 'r1' }, ctx()))
+			.toEqual({ target: { name: 'logs', params: { id: 'r1' }, query: { object: 'r1' } }, external: false })
+	})
+
 	it('handler registry function is wrapped', () => {
 		const spy = jest.fn()
 		const c = ctx({ customComponents: { doThing: spy } })

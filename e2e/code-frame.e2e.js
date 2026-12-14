@@ -50,7 +50,8 @@ test('the frame is sandboxed with allow-scripts only, and its fetch fails', asyn
 	await expect(frame).toHaveAttribute('sandbox', 'allow-scripts')
 	expect(await frame.getAttribute('allow')).toBeNull()
 	await expect(page.getByTestId('code-frame-requests')).toHaveText('notice')
-	await expect(page.getByText('fetch failed')).toBeVisible()
+	// The notice shows as a toast and in the harness's request log.
+	await expect(page.getByText('fetch failed', { exact: true })).toBeVisible()
 	await expect(page.getByText('fetch ok')).toHaveCount(0)
 })
 

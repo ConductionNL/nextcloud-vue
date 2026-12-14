@@ -6,6 +6,7 @@
 import axios from '@nextcloud/axios'
 import { applyOpenRegisterReadBatching } from './batchedObjectReads.js'
 import { openRegisterApiPath } from './openRegisterApiPath.js'
+import { userLanguageTag } from './userLanguage.js'
 
 /**
  * Stop the app's `@nextcloud/axios` client from reading an `XSRF-TOKEN` cookie.
@@ -27,6 +28,30 @@ export function applyAxiosDefaults() {
 		defaults.withXSRFToken = false
 	}
 	return defaults.withXSRFToken === false
+}
+
+/**
+ * Have the app's `@nextcloud/axios` client ask for the user's Nextcloud
+ * language (`Accept-Language`), so OpenRegister and the app's own API answer a
+ * translatable value in the language the rest of the page reads in, not in the
+ * browser's. Leaves a header the app set alone; idempotent.
+ *
+ * @param {object} [client] The axios instance; the app's `@nextcloud/axios` by default.
+ * @return {boolean} Whether the client now sends the user's language.
+ * @spec openspec/specs/api-reads-in-the-users-language/spec.md#requirement-the-apps-requests-ask-for-the-users-nextcloud-language
+ */
+export function applyUserLanguageHeader(client = axios) {
+	const defaults = client && client.defaults
+	const language = userLanguageTag()
+	if (!defaults || typeof defaults !== 'object' || language === '') {
+		return false
+	}
+	defaults.headers = defaults.headers && typeof defaults.headers === 'object' ? defaults.headers : {}
+	defaults.headers.common = defaults.headers.common && typeof defaults.headers.common === 'object' ? defaults.headers.common : {}
+	if (!defaults.headers.common['Accept-Language']) {
+		defaults.headers.common['Accept-Language'] = language
+	}
+	return defaults.headers.common['Accept-Language'] === language
 }
 
 /**

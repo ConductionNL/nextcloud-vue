@@ -25,7 +25,7 @@
 		<NcTextField
 			:modelValue="orderText"
 			:label="t('nextcloud-vue', 'Order of the segments (values, comma separated)')"
-			placeholder="received, in_progress, decision"
+			:placeholder="t('nextcloud-vue', 'For example: new, in progress, done')"
 			@update:modelValue="updateField('orderText', $event)" />
 
 		<NcTextField
@@ -215,6 +215,12 @@ export default {
 	display: flex;
 	gap: 12px;
 	align-items: flex-end;
+}
+
+/* A text field's box ends 4 px lower than a select's in a bottom-aligned row: NcSelect keeps a
+   4 px margin under its box, NcTextField none. Give it the same (nextcloud-vue#3223). */
+.cn-stacked-bar-form__row2 > .input-field {
+	margin-block-end: var(--default-grid-baseline, 4px);
 }
 
 .cn-stacked-bar-form__row2 > * {

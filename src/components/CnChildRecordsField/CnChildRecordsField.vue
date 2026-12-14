@@ -78,6 +78,7 @@
 							:modelValue="cellText(row, col)"
 							:label="`${col.label} ${index + 1}`"
 							:labelOutside="true"
+							:aria-label="`${col.label} ${index + 1}`"
 							:type="col.numeric ? 'number' : 'text'"
 							@update:modelValue="value => setCell(index, col, value)" />
 						<span v-else>{{ cellText(row, col) }}</span>
@@ -138,7 +139,7 @@
 
 <script>
 import axios from '@nextcloud/axios'
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
 import { defineAsyncComponent } from 'vue'
@@ -403,7 +404,7 @@ export default {
 		},
 
 		moreLabel() {
-			return t('nextcloud-vue', 'Showing {shown} of {total} rows. Edit the rest on the list page.', { shown: this.list.length, total: this.total })
+			return n('nextcloud-vue', 'Showing {shown} of {total} row. Edit the rest on the list page.', 'Showing {shown} of {total} rows. Edit the rest on the list page.', this.total, { shown: this.list.length, total: this.total })
 		},
 
 		listUrl() {
@@ -871,7 +872,7 @@ export default {
 }
 
 .cn-child-records-field__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	margin: 8px 0 0;
 }
 

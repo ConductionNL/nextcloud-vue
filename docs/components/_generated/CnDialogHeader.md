@@ -8,15 +8,16 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name         | Type      | Required | Default                                | Description                                                  |
-| ------------ | --------- | -------- | -------------------------------------- | ------------------------------------------------------------ |
-| `title`      | `string`  |          | `''`                                   | Dialog title.                                                |
-| `kicker`     | `string`  |          | `''`                                   | Context line above the title, such as the dashboard's name.  |
-| `eyebrow`    | `string`  |          | `''`                                   | Alias of `kicker`, read when `kicker` is empty.              |
-| `titleId`    | `string`  |          | `''`                                   | Id of the title element; CnDialog labels the dialog with it. |
-| `subtitle`   | `string`  |          | `''`                                   | Sentence under the title.                                    |
-| `noClose`    | `boolean` |          | `false`                                | Disable the close button (a loading dialog).                 |
-| `closeLabel` | `string`  |          | `() =&gt; t('nextcloud-vue', 'Close')` | Accessible name of the close button.                         |
+| Name         | Type      | Required | Default                                | Description                                                          |
+| ------------ | --------- | -------- | -------------------------------------- | -------------------------------------------------------------------- |
+| `title`      | `string`  |          | `''`                                   | Dialog title.                                                        |
+| `kicker`     | `string`  |          | `''`                                   | Context line above the title, such as the dashboard's name.          |
+| `eyebrow`    | `string`  |          | `''`                                   | Alias of `kicker`, read when `kicker` is empty.                      |
+| `titleId`    | `string`  |          | `''`                                   | Id of the title element; CnDialog labels the dialog with it.         |
+| `subtitle`   | `string`  |          | `''`                                   | Sentence under the title.                                            |
+| `noClose`    | `boolean` |          | `false`                                | Disable the close button (a loading dialog).                         |
+| `hideClose`  | `boolean` |          | `false`                                | Draw no close button at all: a dialog that cannot be closed (#2636). |
+| `closeLabel` | `string`  |          | `() =&gt; t('nextcloud-vue', 'Close')` | Accessible name of the close button.                                 |
 
 ### Events
 

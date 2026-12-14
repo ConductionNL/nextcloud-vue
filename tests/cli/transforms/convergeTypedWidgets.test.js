@@ -50,7 +50,7 @@ describe('convergeTypedWidgets', () => {
 		}
 		const { page: out } = convergeTypedWidgets(page)
 		expect(out.widgets).toEqual([
-			{ widgetKey: 'stat', slot: 'body', gridX: 0, gridY: 0, gridWidth: 3, gridHeight: 2, props: { title: 'Open' } },
+			{ id: 'w1', widgetKey: 'stat', slot: 'body', gridX: 0, gridY: 0, gridWidth: 3, gridHeight: 2, props: { title: 'Open' } },
 		])
 		expect(out.config.layout).toBeUndefined()
 	})
@@ -81,6 +81,56 @@ describe('convergeTypedWidgets', () => {
 		const { page: out } = convergeTypedWidgets(page)
 		expect(out.widgets[0]).toMatchObject({ gridX: 0, gridY: 0, gridWidth: 2, gridHeight: 2 })
 		expect(out.widgets[1].gridY).toBe(2) // stacked below the first (auto-row advanced)
+	})
+
+	it('merges the def\'s own props instead of nesting them under props.props', () => {
+		const page = {
+			id: 'dash',
+			type: 'dashboard',
+			config: {
+				widgets: [{ id: 'kpi-failed', type: 'stats-block', title: 'Failed', props: { route: { name: 'Runs' } } }],
+				layout: [{ widgetId: 'kpi-failed', gridX: 0, gridY: 0, gridWidth: 3, gridHeight: 2 }],
+			},
+		}
+		const { page: out } = convergeTypedWidgets(page)
+		expect(out.widgets[0].props).toEqual({ title: 'Failed', route: { name: 'Runs' } })
+		expect(out.widgets[0].props.props).toBeUndefined()
+	})
+
+	it('keeps widgetEntry keys (id, visibleWhen, _note) on the entry, not in props', () => {
+		const visibleWhen = { field: 'targets', operator: 'notEmpty' }
+		const page = {
+			id: 'p',
+			type: 'detail',
+			config: {
+				widgets: [{ id: 'ep-target-split', type: 'chart', title: 'Calls', icon: 'Chart', _note: 'why', visibleWhen }],
+				layout: [{ widgetId: 'ep-target-split', gridX: 0, gridY: 0, gridWidth: 6, gridHeight: 5 }],
+			},
+		}
+		const { page: out } = convergeTypedWidgets(page)
+		expect(out.widgets[0]).toMatchObject({ id: 'ep-target-split', _note: 'why', visibleWhen })
+		expect(out.widgets[0].props).toEqual({ title: 'Calls', icon: 'Chart' })
+	})
+
+	it('drops an id the v2 schema would refuse instead of emitting an invalid entry', () => {
+		const page = {
+			id: 'p',
+			type: 'detail',
+			config: { widgets: [{ id: 'Not_Kebab', type: 'data' }], layout: [{ widgetId: 'Not_Kebab', gridX: 0, gridY: 0, gridWidth: 8, gridHeight: 4 }] },
+		}
+		const { page: out } = convergeTypedWidgets(page)
+		expect(out.widgets[0].id).toBeUndefined()
+		expect(out.widgets[0].gridWidth).toBe(8)
+	})
+
+	it('maps an integration def\'s integrationId to the CnIntegrationWidget `only` prop', () => {
+		const page = {
+			id: 'p',
+			type: 'detail',
+			config: { widgets: [{ id: 'src-deck', type: 'integration', integrationId: 'deck', title: 'Follow-ups' }], layout: [] },
+		}
+		const { page: out } = convergeTypedWidgets(page)
+		expect(out.widgets[0].props).toEqual({ title: 'Follow-ups', only: 'deck' })
 	})
 
 	// --- Idempotence ---

@@ -780,7 +780,7 @@ export default {
 					this.error = ''
 				} else if (deleteObjects && parseAxiosError(e).code === 'schema-has-objects') {
 					this.pendingCascade = null
-					this.error = t('nextcloud-vue', 'Could not delete the schema and its objects. The server still reports objects attached — it may not support deleting them along with the schema.')
+					this.error = t('nextcloud-vue', 'Could not delete the schema and its objects. The server still reports objects attached. It may not support deleting them along with the schema.')
 				} else {
 					this.pendingCascade = null
 					this.error = parseAxiosError(e).message || t('nextcloud-vue', 'Failed to remove the schema.')
@@ -877,7 +877,7 @@ export default {
 }
 
 .cn-edit-data__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	padding: 8px 12px;
 	background-color: var(--color-background-hover);
 	border-radius: var(--border-radius);

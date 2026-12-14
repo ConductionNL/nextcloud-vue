@@ -1,0 +1,7 @@
+- [x] barListFilter + barListTotal props, total over every group
+- [x] component CSS
+- [x] CnDashboardPage pass-through
+- [x] docs
+- [x] jest tests/components/CnChartWidgetBarListFilter.spec.js
+- [x] checked live on LpDemoDrilldown (needs a launchpad build on the released version)
+  - 10 Dec 2026 (widget-kit-4): launchpad main on nc-vue 2.312.0-dev.99, Nextcloud 34 (sqlite) with OpenRegister main, 45 objects over six provinces, `groupBy.limit: 4`: "Totaal 45 meldingen" over four rows, 150px labels, 18px bars, ruled caption at the foot, chosen row bold (700) with a darker bar and no ring. Rows measured 28px, not 32px: look-board's bar-row rule set `line-height: normal` after the filter rule; fixed in look-board.css (same PR), then 32px. launchpad `tests/e2e/chart-bar-list-filter.spec.ts` 2/2.

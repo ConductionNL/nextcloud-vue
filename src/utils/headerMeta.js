@@ -28,6 +28,27 @@ function plainTokenText(object, path, schema, translate) {
 	return String(value)
 }
 
+// The formats fillTemplate writes itself. An app formatter of the same name
+// (CnAppRoot merges BUILT_IN_FORMATTERS such as `currency` and `postcode` into
+// `cnFormatters`) is not handed to a header line, so every line that used a
+// built-in format reads exactly as before.
+const TEMPLATE_FORMATS = new Set(['count', 'values', 'date', 'datetime', 'weekday', 'week', 'longdate', 'fulldate', 'user', 'group', 'time', 'currency', 'relative', 'relativetime', 'ago', 'soon', 'mailbox', 'lower', 'lowerfirst', 'plural', 'words', 'number', 'postcode', 'days'])
+
+/**
+ * The app's named formatters a header line may use: every one whose name is
+ * not a format the template writes itself.
+ *
+ * @param {object|null|undefined} formatters The app's named formatters.
+ * @return {object|null} The formatters to pass on, or null for none.
+ */
+function appFormatters(formatters) {
+	if (!formatters || typeof formatters !== 'object') {
+		return null
+	}
+	const own = Object.fromEntries(Object.entries(formatters).filter(([name, fn]) => !TEMPLATE_FORMATS.has(name) && typeof fn === 'function'))
+	return Object.keys(own).length > 0 ? own : null
+}
+
 /**
  * Fill a header meta template such as `"via {channel}"` or
  * `"{amount|currency:EUR} · {cashier|user} · {at|longdate} {at|time}"` from
@@ -44,7 +65,12 @@ function plainTokenText(object, path, schema, translate) {
  *
  * @param {string} template The template, already translated.
  * @param {object|null} object The record.
- * @param {Date|{now?: Date, schema?: object, translate?: Function, config?: object}} [options] The reference moment, or options: `schema` for enum labels, `translate` for those labels, `config` for the reporting currency.
+ * A `{path|name}` token whose name is none of the built-in formats is one of
+ * the app's named formatters (`formatters`, the `cnFormatters` CnAppRoot
+ * provides), as in a record-list row: `{parentCaseType|caseTypeName}` names
+ * the record a reference points at.
+ *
+ * @param {Date|{now?: Date, schema?: object, translate?: Function, config?: object, formatters?: object}} [options] The reference moment, or options: `schema` for enum labels, `translate` for those labels, `config` for the reporting currency, `formatters` for the app's named formatters.
  * @return {string} The line, or '' when nothing can be filled.
  * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-header-meta-line-formats-users-long-dates-and-enum-labels
  */
@@ -62,9 +88,10 @@ export function resolveHeaderMeta(template, object, options = {}) {
 		return ''
 	}
 	let filled = 0
+	const formatters = appFormatters(settings.formatters)
 	const line = joinTemplateParts(template, (token) => {
 		const text = token.includes('|')
-			? fillTemplate(`{${token}}`, object, now, settings.config ? { config: settings.config } : null)
+			? fillTemplate(`{${token}}`, object, now, (settings.config || formatters) ? { config: settings.config || null, formatters } : null)
 			: plainTokenText(object, token, settings.schema || null, translate)
 		if (text !== '') {
 			filled += 1

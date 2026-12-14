@@ -248,7 +248,7 @@ const USER_LOOKUPS_IN_FLIGHT = new Map()
  * @param {string} uid The user id.
  * @param {{id: string, label: string}} fallback The answer when no user matches.
  * @return {Promise<{id: string, label: string}>} The resolved option.
- * @spec openspec/changes/detail-page-record-read-once/specs/detail-page-record-read/spec.md#requirement-a-user-name-lookup-that-is-running-is-shared
+ * @spec openspec/specs/detail-page-record-read/spec.md#requirement-a-user-name-lookup-that-is-running-is-shared
  */
 function lookUpUser(uid, fallback) {
 	if (USER_LOOKUPS_IN_FLIGHT.has(uid)) {
@@ -265,7 +265,7 @@ function lookUpUser(uid, fallback) {
  * mount). A lookup of the same uid already running is shared, and the cells'
  * own lookups share this one while it runs.
  *
- * @spec openspec/changes/detail-page-record-read-once/specs/detail-page-record-read/spec.md#requirement-a-user-name-lookup-that-is-running-is-shared
+ * @spec openspec/specs/detail-page-record-read/spec.md#requirement-a-user-name-lookup-that-is-running-is-shared
  * @param {string} uid The stored user UID.
  * @return {Promise<{id: string, label: string}>} The resolved option.
  */

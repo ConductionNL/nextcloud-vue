@@ -44,6 +44,7 @@
 import CnIcon from '../CnIcon/CnIcon.vue'
 import { isSvgPath } from '../../utils/iconUtils.js'
 import { getIconComponent, hasRegistryIcon, isCustomIconUrl } from './widgetIcons.js'
+import { WIDGET_TYPE_ICONS } from './widgetTypeIcons.js'
 
 /**
  * CnWidgetIcon — resolves a widget icon field following the
@@ -128,10 +129,14 @@ export default {
 			// getIconComponent() unconditionally is useless here, because it
 			// returns the DEFAULT icon for every unknown name, which is exactly
 			// the wrong-but-plausible glyph this fallback exists to stop.
-			if (!hasRegistryIcon(this.name)) {
-				return null
+			if (hasRegistryIcon(this.name)) {
+				return getIconComponent(this.name)
 			}
-			return getIconComponent(this.name)
+			// A widget type's own registry icon.
+			if (typeof this.name === 'string' && Object.hasOwn(WIDGET_TYPE_ICONS, this.name)) {
+				return WIDGET_TYPE_ICONS[this.name]
+			}
+			return null
 		},
 	},
 }

@@ -98,13 +98,13 @@ export default {
 	gap: 6px;
 }
 
-.cn-markdown-widget-form__label {
-	font-weight: 600;
-}
-
 .cn-markdown-widget-form__text {
 	width: 100%;
 	resize: vertical;
+}
+
+/* Monospace for what is typed only; the field's label keeps the form's label style (#3241). */
+.cn-markdown-widget-form__text :deep(textarea) {
 	font-family: monospace;
 }
 </style>
