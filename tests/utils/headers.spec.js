@@ -101,6 +101,13 @@ describe('buildQueryString filter operators', () => {
 		expect(decoded({ 'slaDeadline[lt]': '2026-10-06' })).toBe('?slaDeadline[lt]=2026-10-06')
 	})
 
+	it('sends a header range bound held as a one-item list as one value', () => {
+		expect(decoded({ 'size[gte]': ['5'], 'size[lte]': ['9'] })).toBe('?size[gte]=5&size[lte]=9')
+		expect(decoded({ 'created[gte]': ['2026-01-01', ''] })).toBe('?created[gte]=2026-01-01')
+		expect(decoded({ 'size[gte]': [] })).toBe('')
+		expect(decoded({ 'status[in]': ['open'] })).toBe('?status[in][]=open')
+	})
+
 	it('keeps JSON for reserved keys and bracket arrays for lists', () => {
 		expect(decoded({ _order: { name: 'asc' } })).toBe('?_order={"name":"asc"}')
 		expect(decoded({ status: ['a', 'b'] })).toBe('?status[]=a&status[]=b')
