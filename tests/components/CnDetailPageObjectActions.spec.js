@@ -58,6 +58,23 @@ describe('CnDetailPage actionsFrom', () => {
 	})
 })
 
+describe('CnDetailPage actionsFrom beside a declared object-action', () => {
+	beforeEach(() => {
+		mockFetch.mockReset()
+		mockFetch.mockResolvedValue(ACTIONS)
+	})
+
+	it('gives the declared entry the listing\'s availability and adds no second entry for its key', async () => {
+		const declared = { id: 'publish-now', type: 'object-action', action: 'publish', label: 'Publish now', group: 'Status' }
+		const w = mountPage({ actionsFrom: 'openregister', headerActions: [declared] })
+		await flushPromises()
+		const actions = w.vm.effectiveHeaderActions.filter((e) => e.action === 'publish')
+		expect(actions).toHaveLength(1)
+		expect(actions[0]).toMatchObject({ id: 'publish-now', label: 'Publish now', group: 'Status', available: false, disabledReason: 'Only a decided decision can be published.', inputsSchema: ACTIONS[0].inputs })
+		expect(w.vm.effectiveHeaderActions.map((e) => e.id)).toContain('or-action-claim')
+	})
+})
+
 describe('CnDetailPage macro next', () => {
 	it('steps to the next record on next and says so to the host', () => {
 		const push = jest.fn()

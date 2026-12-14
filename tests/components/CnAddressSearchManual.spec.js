@@ -10,7 +10,7 @@
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
-import CnAddressSearch from '../../src/components/CnAddressSearch/CnAddressSearch.vue'
+import CnAddressSearch, { manualPartsOf } from '../../src/components/CnAddressSearch/CnAddressSearch.vue'
 
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (p) => `/index.php${p}` }))
@@ -61,5 +61,39 @@ describe('CnAddressSearch manual fallback', () => {
 		await flushPromises()
 		expect(w.find('[data-testid="cn-address-search-unavailable"]').text()).toBe('Address search is not available right now.')
 		expect(w.find('[data-testid="cn-address-search-manual"]').exists()).toBe(false)
+	})
+})
+
+describe('CnAddressSearch manual fields (dossiq#6054)', () => {
+	beforeEach(() => axios.get.mockReset())
+
+	it('gives every typed field a visible label its input is named by', async () => {
+		const w = mount(CnAddressSearch, {
+			props: { manual: true, manualCity: true },
+			global: { stubs: { CnSearchSelect: true, CnIcon: true, NcButton: true, NcTextField: { props: ['id', 'modelValue'], template: '<input :id="id" :value="modelValue">' } } },
+		})
+		const labels = w.findAll('label.cn-address-search__label')
+		expect(labels.map((l) => l.text())).toEqual(['Street and house number', 'Postcode', 'Place'])
+		for (const label of labels) {
+			const input = w.find(`input#${label.attributes('for')}`)
+			expect(input.exists()).toBe(true)
+		}
+	})
+
+	it('carries what was typed in the search into the fields', async () => {
+		axios.get.mockRejectedValue({ response: { status: 503 } })
+		const w = mountField({ manualFallback: true })
+		await w.vm.search('Molenweg 4 1234ab')
+		await flushPromises()
+		const inputs = w.findAll('[data-testid="cn-address-search-manual"] input')
+		expect(inputs[0].element.value).toBe('Molenweg 4')
+		expect(inputs[1].element.value).toBe('1234 AB')
+		expect(w.emitted('update:modelValue').at(-1)).toEqual(['Molenweg 4, 1234 AB'])
+		expect(w.emitted('unavailable')).toEqual([[true]])
+	})
+
+	it('keeps a term without a postcode as the street', () => {
+		expect(manualPartsOf('Molenweg 4')).toEqual({ street: 'Molenweg 4', postcode: '' })
+		expect(manualPartsOf('1234 AB, Molenweg 4')).toEqual({ street: 'Molenweg 4', postcode: '1234 AB' })
 	})
 })

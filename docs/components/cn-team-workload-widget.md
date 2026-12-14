@@ -36,7 +36,11 @@ Present means any status but offline. The viewer comes first, marked "(you)", th
 | Key | Description |
 |---|---|
 | `source` | `{ url, responsePath?, userField?, nameField?, countField? }`. The url goes through `generateUrl` and is read with the viewer's session. The rows are read at `responsePath` (else the body), each with the user id at `userField` (default `userId`), the name at `nameField` (default `displayName`) and the open count at `countField` (default `count`). |
+| `source.overdueField` | The part of a row's count that is overdue. The bar draws it as a second, red stretch after the rest, and `overdueLabel` names it after the count. |
+| `source.unassignedPath` | A path in the body to one object with the unassigned count (at `countField`) and its overdue part (at `overdueField`). It is listed last as one more row named `unassignedLabel`, without a status, never a button, and not counted in "present". Left out with a count of 0. |
 | `capacity` | The count at a full bar. Without it the highest count is. |
+| `overdueLabel` | `{ one, other }` with `{count}`, through the app's translate, shown after the count: "8 cases · 3 overdue". Without it the bar still splits. |
+| `unassignedLabel` | The unassigned row's name, through the app's translate. Without it the row is not drawn. |
 | `countLabel` | `{ one, other }` with `{count}`, through the app's translate. Without it the count reads "\{count\} open". |
 | `emptyText` | Shown without anyone to list, through the app's translate. |
 | `hideWhenEmpty` | Render nothing at all when there is no one to list, including when the read is refused (a 403 for someone who is not a coordinator). Default `false`. |

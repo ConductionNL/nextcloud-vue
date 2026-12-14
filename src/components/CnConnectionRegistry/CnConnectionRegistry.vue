@@ -181,6 +181,7 @@ import Magnify from 'vue-material-design-icons/Magnify.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../utils/headers.js'
+import { userLocale } from '../../utils/userLocale.js'
 import { CnIcon } from '../CnIcon/index.js'
 import { CnStatusBadge } from '../CnStatusBadge/index.js'
 
@@ -501,7 +502,7 @@ export default {
 		 * @return {string}
 		 */
 		formatTime(date) {
-			return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(date)
+			return new Intl.DateTimeFormat(userLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(date)
 		},
 
 		/**

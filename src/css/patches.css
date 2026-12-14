@@ -264,3 +264,14 @@
 	height: var(--default-clickable-area);
 	padding: 0;
 }
+
+/*
+ * @nextcloud/dialogs 8 toasts carry their status as a 3px coloured inline-start
+ * edge on a var(--border-radius) box, so the edge curls round the corners. The
+ * fleet rule bans an accent stripe on a rounded element (thinner than its
+ * radius): square the toast, keep the edge. Its classes are CSS-module hashed,
+ * hence the attribute selectors; the container match keeps it to toasts only.
+ */
+[class*='_toastContainer_'] > [class*='_toast_'] {
+	border-radius: 0;
+}

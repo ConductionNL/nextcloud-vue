@@ -79,6 +79,8 @@ test.describe('the navigation primary action', () => {
 		await openHarness(page, '?pixgaps2=nav', '[data-testid="cn-nav-primary-action"]')
 		// Store is no longer a footer entry; it moved into the settings foldout.
 		await expect(page.locator('.cn-app-nav__footer-list [data-testid="cn-nav-entry-store"]')).toHaveCount(0)
+		// The foldout builds its entries the first time it opens (#3492).
+		await page.locator('[data-testid="cn-nav-settings"] button').first().click()
 		await expect(page.locator('[data-testid="cn-nav-settings"] [data-testid="cn-nav-entry-store"]')).toHaveCount(1)
 		const settings = await page.getByTestId('cn-nav-settings').boundingBox()
 		const help = await page.getByTestId('cn-nav-help').boundingBox()

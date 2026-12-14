@@ -6,6 +6,7 @@
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { defineStore } from 'pinia'
+import { batchedTaskCount } from '../utils/batchedTaskCount.js'
 
 /**
  * The OpenRegister inbox read behind the `tasks` entity source.
@@ -104,6 +105,25 @@ function serverMessage(error) {
 }
 
 /**
+ * The inbox read's query parameters for a loader config: the defaults, then
+ * the allowlisted keys the config sets, boolean-ish ones as strings.
+ *
+ * @param {object} [config] Loader config.
+ * @return {object} The query parameters.
+ */
+function inboxParams(config = {}) {
+	const params = { scope: 'assigned', sort: '-dueAt' }
+	for (const key of ALLOWED_PARAMS) {
+		const value = config ? config[key] : undefined
+		if (value === undefined || value === null || value === '') {
+			continue
+		}
+		params[key] = (key === 'overdue' || key === 'isTerminal' || key === 'openFirst') ? String(value) : value
+	}
+	return params
+}
+
+/**
  * Internal Pinia store for the `tasks` index source (cn-tasks-entity-source).
  *
  * Deliberately NOT a public export: the public surface is the manifest line
@@ -113,6 +133,13 @@ function serverMessage(error) {
  *
  * @spec openspec/specs/cn-tasks-entity-source/spec.md
  */
+/**
+ * The number of the newest inbox load; an answer to an older one is dropped.
+ *
+ * @type {number}
+ */
+let loadSeq = 0
+
 export const useTaskInboxStore = defineStore('cnTaskInbox', {
 	state: () => ({
 		/** @type {Array<object>} The inbox rows as the endpoint returned them. */
@@ -177,17 +204,28 @@ export const useTaskInboxStore = defineStore('cnTaskInbox', {
 		 * @spec openspec/changes/archive/2026-12-05-tasks-tab-flow-task-source/tasks.md#task-1
 		 */
 		async fetchFor(config = {}) {
-			const params = { scope: 'assigned', sort: '-dueAt' }
-			for (const key of ALLOWED_PARAMS) {
-				const value = config ? config[key] : undefined
-				if (value === undefined || value === null || value === '') {
-					continue
-				}
-				params[key] = (key === 'overdue' || key === 'isTerminal' || key === 'openFirst') ? String(value) : value
-			}
-			const response = await axios.get(generateUrl(FLOW_TASKS_URL), { params })
+			const response = await axios.get(generateUrl(FLOW_TASKS_URL), { params: inboxParams(config) })
 			const results = response.data?.results || []
 			return { results, total: Number(response.data?.total ?? results.length) || 0 }
+		},
+
+		/**
+		 * The inbox total for a config, WITHOUT touching the store's state.
+		 *
+		 * Counts asked in the same task (a quick-filter bar's tabs) go out as
+		 * one `POST /api/flow-tasks/counts`; a count the batch cannot answer is
+		 * read as before, as the `total` of a one-row inbox read.
+		 *
+		 * @param {object} [config] Loader config, as for `load`.
+		 * @return {Promise<number>} The datastore total.
+		 * @spec openspec/changes/task-inbox-counts-in-one-request/specs/cn-tasks-entity-source/spec.md#requirement-inbox-counts-asked-together-go-out-as-one-request
+		 */
+		async countFor(config = {}) {
+			const batched = await batchedTaskCount(inboxParams(config))
+			if (batched !== undefined) {
+				return batched
+			}
+			return (await this.fetchFor({ ...(config || {}), limit: 1 })).total
 		},
 
 		/**
@@ -366,13 +404,24 @@ export const useTaskInboxStore = defineStore('cnTaskInbox', {
 				params[key] = (key === 'overdue' || key === 'isTerminal' || key === 'openFirst') ? String(value) : value
 			}
 
+			// Only the newest load may write the rows. A filter change fires a
+			// load while the previous one is still out, and the two answers
+			// arrive in any order: without this, an older answer landing last
+			// shows the previous filter's rows under the new filter's chip.
+			const seq = ++loadSeq
 			this.loading = true
 			this.error = null
 			try {
 				const response = await axios.get(generateUrl(FLOW_TASKS_URL), { params })
+				if (seq !== loadSeq) {
+					return
+				}
 				this.tasks = response.data?.results || []
 				this.total = Number(response.data?.total ?? this.tasks.length) || 0
 			} catch (error) {
+				if (seq !== loadSeq) {
+					return
+				}
 				// Surfaced, not swallowed: an empty inbox with no trace of why is
 				// indistinguishable from a healthy quiet one.
 				this.error = error?.message || String(error)
@@ -381,7 +430,9 @@ export const useTaskInboxStore = defineStore('cnTaskInbox', {
 				// eslint-disable-next-line no-console
 				console.error('[useTaskInboxStore] Loading the task inbox failed', error)
 			} finally {
-				this.loading = false
+				if (seq === loadSeq) {
+					this.loading = false
+				}
 			}
 		},
 	},

@@ -19,3 +19,7 @@ Config sub-form for the `chart` ([`CnChartWidget`](./cn-chart-widget.md)) dashbo
 
 - `validate()` requires `register` + `schema` + the relevant breakdown field, plus a value field for non-count metrics.
 - For "over time" charts the breakdown field must be a date property; `interval` buckets the series (day/week/month/…).
+
+## More props
+
+- `periodHint` (`string|null`): the line under an Over time breakdown about where its time range comes from. `null` keeps the built-in text; `''` hides it, for a host that explains its own period choice.

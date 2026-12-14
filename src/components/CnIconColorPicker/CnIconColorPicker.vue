@@ -504,8 +504,8 @@ export default {
 		linear-gradient(
 			to top right,
 			transparent calc(50% - 1px),
-			var(--color-error) calc(50% - 1px),
-			var(--color-error) calc(50% + 1px),
+			var(--color-element-error, var(--color-error)) calc(50% - 1px),
+			var(--color-element-error, var(--color-error)) calc(50% + 1px),
 			transparent calc(50% + 1px)
 		);
 	border-color: var(--color-border-dark);

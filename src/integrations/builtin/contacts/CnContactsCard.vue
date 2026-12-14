@@ -404,7 +404,7 @@ export default {
 }
 
 .cn-contacts-card__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	display: flex;
 	align-items: center;
 	justify-content: center;

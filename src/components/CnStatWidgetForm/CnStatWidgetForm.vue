@@ -118,7 +118,14 @@
 					:options="metricOptions"
 					:inputLabel="t('nextcloud-vue', 'Aggregation')"
 					:clearable="false"
-					@update:modelValue="updateField('metric', $event)" />
+					@update:modelValue="updateField('metric', $event)">
+					<template #option="{ label: id }">
+						{{ optionLabel(id) }}
+					</template>
+					<template #selected-option="{ label: id }">
+						{{ optionLabel(id) }}
+					</template>
+				</NcSelect>
 				<CnFieldPicker
 					v-if="metric && metric !== 'count'"
 					:value="field"
@@ -185,7 +192,7 @@
 
 		<CnIconBrowser
 			:value="icon"
-			:label="t('nextcloud-vue', 'Icon')"
+			:label="t('nextcloud-vue', 'Number icon')"
 			@input="updateField('icon', $event)" />
 
 		<NcSelect
@@ -344,7 +351,14 @@
 				:options="styleOptions"
 				:inputLabel="t('nextcloud-vue', 'Style')"
 				:clearable="false"
-				@update:modelValue="updateFormat('style', $event)" />
+				@update:modelValue="updateFormat('style', $event)">
+				<template #option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+				<template #selected-option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+			</NcSelect>
 			<NcTextField
 				v-if="format.style === 'currency'"
 				:modelValue="format.currency"
@@ -373,13 +387,15 @@ import CnPeriodFieldSelect from '../CnPeriodFieldSelect/CnPeriodFieldSelect.vue'
 import CnRegisterSchemaSelect from '../CnRegisterSchemaSelect/CnRegisterSchemaSelect.vue'
 import CnTranslatableTextField from '../CnTranslatableTextField/CnTranslatableTextField.vue'
 import { fetchSchemaProperties } from '../../utils/fetchSchemaProperties.js'
+import { widgetOptionLabel } from '../../utils/widgetOptionLabels.js'
 import { filterToRows, rowsToFilter } from '../CnFilterRowsEditor/filterRows.js'
 
 const DEFAULT_CONTENT = Object.freeze({
 	label: '',
 	icon: 'Cash',
 	iconColor: '',
-	valueColor: '#0082c9',
+	// Empty: the number takes the theme's colour (--color-primary-element), #3227.
+	valueColor: '',
 	caption: '',
 	format: { style: 'number', currency: 'EUR', decimals: 0 },
 	source: { register: '', schema: '', metric: 'count', field: '', filter: {} },
@@ -814,6 +830,16 @@ export default {
 	methods: {
 		t,
 
+		/**
+		 * The words a dropdown shows for a stored option value (#3221).
+		 *
+		 * @param {string} id The stored value.
+		 * @return {string} The label.
+		 */
+		optionLabel(id) {
+			return widgetOptionLabel(id)
+		},
+
 		/** Resolve the schema's field names for the dropdowns. */
 		async loadFields() {
 			this.availableFields = await fetchSchemaProperties(this.source.register, this.source.schema)
@@ -1097,6 +1123,12 @@ export default {
 	align-items: flex-end;
 }
 
+/* A text field's box ends 4 px lower than a select's in a bottom-aligned row: NcSelect keeps a
+   4 px margin under its box, NcTextField none. Give it the same (nextcloud-vue#3223). */
+.cn-stat-widget-form__rule > .input-field {
+	margin-block-end: var(--default-grid-baseline, 4px);
+}
+
 .cn-stat-widget-form__rule > :not(button) {
 	flex: 1 1 120px;
 	min-width: 0;
@@ -1106,6 +1138,12 @@ export default {
 	display: flex;
 	gap: 12px;
 	align-items: flex-end;
+}
+
+/* A text field's box ends 4 px lower than a select's in a bottom-aligned row: NcSelect keeps a
+   4 px margin under its box, NcTextField none. Give it the same (nextcloud-vue#3223). */
+.cn-stat-widget-form__row2 > .input-field {
+	margin-block-end: var(--default-grid-baseline, 4px);
 }
 
 .cn-stat-widget-form__row2 > * {

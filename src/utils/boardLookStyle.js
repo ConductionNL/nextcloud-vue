@@ -76,15 +76,63 @@ export function syncBoardOverlayFlag(target) {
 	return on
 }
 
+/** The surface classes {@link syncBoardOverlayFlag} reads. */
+const LOOK_SELECTOR = '.cn-look-board, .cn-look-nextcloud'
+const LOOK_CLASS = /(^|\s)cn-look-(board|nextcloud)(\s|$)/
+
+/**
+ * Whether an added or removed node is, or holds, a board-look or Nextcloud-look surface.
+ *
+ * @param {Node} node The node.
+ * @return {boolean} True when it can change the overlay flag.
+ */
+function holdsLookSurface(node) {
+	if (!node || node.nodeType !== 1) {
+		return false
+	}
+	return LOOK_CLASS.test(node.getAttribute('class') || '') || Boolean(node.querySelector(LOOK_SELECTOR))
+}
+
+/**
+ * Whether a batch of DOM changes can change {@link BOARD_OVERLAY_FLAG}: it adds
+ * or removes a look surface, or puts a look class on or off an element. A
+ * page load inserts thousands of other nodes, and asking the whole document
+ * again after each batch scanned it end to end (no `.cn-look-nextcloud` to
+ * stop at) dozens of times per load.
+ *
+ * @param {MutationRecord[]} records The observer's records.
+ * @return {boolean} True when the flag must be checked again.
+ * @spec openspec/specs/library-stylesheet/spec.md#requirement-the-overlay-flag-is-checked-again-only-when-a-look-surface-changes
+ */
+export function touchesLookSurface(records) {
+	for (const record of records || []) {
+		if (record.type === 'attributes') {
+			if (LOOK_CLASS.test(record.oldValue || '') || LOOK_CLASS.test(record.target?.getAttribute?.('class') || '')) {
+				return true
+			}
+			continue
+		}
+		for (const list of [record.addedNodes, record.removedNodes]) {
+			for (const node of list || []) {
+				if (holdsLookSurface(node)) {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
 /**
  * Keep {@link BOARD_OVERLAY_FLAG} in step with the page: once now, then after
- * every batch of DOM changes that adds, removes or reclasses an element. The
- * observer runs before the browser renders, so an overlay never paints in the
- * wrong look. Idempotent per document.
+ * every batch of DOM changes that adds, removes or reclasses a look surface
+ * (see {@link touchesLookSurface}). The observer runs before the browser
+ * renders, so an overlay never paints in the wrong look. Idempotent per document.
  *
  * @param {Document} target The document.
  * @return {boolean} True when this call started watching.
  * @spec openspec/specs/library-stylesheet/spec.md#requirement-teleported-overlays-follow-the-board-look-without-a-body-has-rule
+ * @spec openspec/specs/library-stylesheet/spec.md#requirement-the-overlay-flag-is-checked-again-only-when-a-look-surface-changes
  */
 export function watchBoardOverlays(target) {
 	if (!target || !target.documentElement || watched.has(target)) {
@@ -94,10 +142,15 @@ export function watchBoardOverlays(target) {
 	syncBoardOverlayFlag(target)
 	const View = target.defaultView
 	if (View && typeof View.MutationObserver === 'function') {
-		new View.MutationObserver(() => syncBoardOverlayFlag(target)).observe(target.documentElement, {
+		new View.MutationObserver((records) => {
+			if (touchesLookSurface(records)) {
+				syncBoardOverlayFlag(target)
+			}
+		}).observe(target.documentElement, {
 			subtree: true,
 			childList: true,
 			attributes: true,
+			attributeOldValue: true,
 			attributeFilter: ['class'],
 		})
 	}
@@ -109,7 +162,7 @@ export function watchBoardOverlays(target) {
  *
  * @param {Document} [doc] The document (defaults to the global one).
  * @return {boolean} True when the call switched the rules on, false when they already were or there is no document.
- * @spec openspec/changes/board-look-sheet-on-demand/specs/library-stylesheet/spec.md#requirement-the-board-look-rules-are-active-only-where-the-board-look-is-used
+ * @spec openspec/specs/library-stylesheet/spec.md#requirement-the-board-look-rules-are-active-only-where-the-board-look-is-used
  */
 export function enableBoardLookStyle(doc) {
 	const target = doc || (typeof document !== 'undefined' ? document : null)
@@ -147,7 +200,7 @@ export const BOARD_LOOK_SLOT = '/*! cn-board-look-slot */'
  * @param {string} css The board-look rules.
  * @param {string} built The build time of those rules.
  * @return {HTMLStyleElement} The added sheet.
- * @spec openspec/changes/board-look-sheet-in-app-bundles/specs/library-stylesheet/spec.md#requirement-an-app-bundle-carries-the-board-look-rules-switched-off
+ * @spec openspec/specs/library-stylesheet/spec.md#requirement-an-app-bundle-carries-the-board-look-rules-switched-off
  */
 export function addBoardSheet(target, css, built) {
 	const board = target.createElement('style')

@@ -17,6 +17,17 @@ Without `tiles` the cells SHALL stay flat in the card.
 - **GIVEN** DqTenant's Facturatie grid with `columns: 4` and `tiles: "box"`
 - **THEN** Oktober, Dit jaar, Verwacht dit jaar and Quota each sit on a grey tile, as the board draws them
 
+### Requirement: A stat grid can put its figures on cards
+
+A `stat-grid` with `tiles: "card"` SHALL draw each cell on a card of its own on the main background, with the card
+border, a 12px radius, padded 20px 22px, 16px between cards. With `tiles: "box"` or without `tiles` the cells SHALL be
+drawn as before.
+
+#### Scenario: Klachten: terugkerende patronen
+
+- **GIVEN** DqProcessAnalysis's complaint figures as a borderless widget with `columns: 4` and `tiles: "card"`
+- **THEN** Klachten per maand, Binnen de Awb-termijn afgehandeld, Gegrond verklaard and Gemiddelde afhandeltijd each sit on a card of their own, as the board draws them
+
 ### Requirement: A stat grid draws figures from a shared or their own source
 
 The `stat-grid` widget SHALL draw one flat, stacked stat per cell in `columns` columns (default 2, at most 4). A cell

@@ -27,28 +27,22 @@
 			@update:modelValue="updateField('selectionMode', $event)" />
 
 		<template v-if="selectionMode === 'new'">
-			<label class="cn-people-widget-form__field">
-				{{ t('nextcloud-vue', 'Started in the last (days, 1–90)') }}
-				<input
-					type="number"
-					class="cn-people-widget-form__input"
-					min="1"
-					max="90"
-					data-testid="cn-people-form-new-since"
-					:value="newSinceDays"
-					@input="updateWindow('newSinceDays', $event.target.value, 1, 90)">
-			</label>
-			<label class="cn-people-widget-form__field">
-				{{ t('nextcloud-vue', 'Starts within (days, 0–30)') }}
-				<input
-					type="number"
-					class="cn-people-widget-form__input"
-					min="0"
-					max="30"
-					data-testid="cn-people-form-new-until"
-					:value="newUntilDays"
-					@input="updateWindow('newUntilDays', $event.target.value, 0, 30)">
-			</label>
+			<NcTextField
+				type="number"
+				min="1"
+				max="90"
+				data-testid="cn-people-form-new-since"
+				:label="t('nextcloud-vue', 'Started in the last (days, 1–90)')"
+				:modelValue="String(newSinceDays)"
+				@update:modelValue="updateWindow('newSinceDays', $event, 1, 90)" />
+			<NcTextField
+				type="number"
+				min="0"
+				max="30"
+				data-testid="cn-people-form-new-until"
+				:label="t('nextcloud-vue', 'Starts within (days, 0–30)')"
+				:modelValue="String(newUntilDays)"
+				@update:modelValue="updateWindow('newUntilDays', $event, 0, 30)" />
 			<span v-if="windowError" class="cn-people-widget-form__error" role="alert">
 				{{ windowError }}
 			</span>
@@ -66,87 +60,64 @@
 			{{ sortByError }}
 		</p>
 
-		<label class="cn-people-widget-form__field">
-			{{ t('nextcloud-vue', 'Group filter (comma-separated, blank for all)') }}
-			<input
-				type="text"
-				class="cn-people-widget-form__input"
-				:value="groupFilterText"
-				:placeholder="t('nextcloud-vue', 'e.g. management, product')"
-				@input="updateGroupFilter($event.target.value)">
-		</label>
+		<NcTextField
+			:label="t('nextcloud-vue', 'Group filter (comma-separated, blank for all)')"
+			:modelValue="groupFilterText"
+			:placeholder="t('nextcloud-vue', 'e.g. management, product')"
+			@update:modelValue="updateGroupFilter($event)" />
 
-		<label class="cn-people-widget-form__field cn-people-widget-form__field--inline">
-			<input
-				type="checkbox"
-				:checked="excludeDisabled"
-				@change="updateField('excludeDisabled', $event.target.checked)">
+		<NcCheckboxRadioSwitch
+			:modelValue="excludeDisabled"
+			@update:modelValue="updateField('excludeDisabled', $event)">
 			{{ t('nextcloud-vue', 'Exclude disabled users') }}
-		</label>
+		</NcCheckboxRadioSwitch>
 
-		<label class="cn-people-widget-form__field cn-people-widget-form__field--inline">
-			<input
-				type="checkbox"
-				:checked="showBirthdays"
-				@change="updateField('showBirthdays', $event.target.checked)">
+		<NcCheckboxRadioSwitch
+			:modelValue="showBirthdays"
+			@update:modelValue="updateField('showBirthdays', $event)">
 			{{ t('nextcloud-vue', 'Show birthdays') }}
-		</label>
+		</NcCheckboxRadioSwitch>
 
-		<label class="cn-people-widget-form__field cn-people-widget-form__field--inline">
-			<input
-				type="checkbox"
-				data-testid="cn-people-form-show-status"
-				:checked="showFields.status === true"
-				@change="updateShowField('status', $event.target.checked)">
+		<NcCheckboxRadioSwitch
+			data-testid="cn-people-form-show-status"
+			:modelValue="showFields.status === true"
+			@update:modelValue="updateShowField('status', $event)">
 			{{ t('nextcloud-vue', 'Show presence') }}
-		</label>
+		</NcCheckboxRadioSwitch>
 
-		<label class="cn-people-widget-form__field cn-people-widget-form__field--inline">
-			<input
-				type="checkbox"
-				data-testid="cn-people-form-presence-summary"
-				:checked="presenceSummary"
-				@change="updateField('presenceSummary', $event.target.checked)">
+		<NcCheckboxRadioSwitch
+			data-testid="cn-people-form-presence-summary"
+			:modelValue="presenceSummary"
+			@update:modelValue="updateField('presenceSummary', $event)">
 			{{ t('nextcloud-vue', 'Show how many are present') }}
-		</label>
+		</NcCheckboxRadioSwitch>
 
-		<label v-if="showBirthdays" class="cn-people-widget-form__field">
-			{{ t('nextcloud-vue', 'Birthday window (days, 0–30)') }}
-			<input
+		<template v-if="showBirthdays">
+			<NcTextField
 				type="number"
-				class="cn-people-widget-form__input"
 				min="0"
 				max="30"
-				:value="birthdayWindowDays"
-				@input="updateBirthdayWindow($event.target.value)">
+				:label="t('nextcloud-vue', 'Birthday window (days, 0–30)')"
+				:modelValue="String(birthdayWindowDays)"
+				@update:modelValue="updateBirthdayWindow($event)" />
 			<span v-if="birthdayWindowError" class="cn-people-widget-form__error" role="alert">
 				{{ birthdayWindowError }}
 			</span>
-		</label>
+		</template>
 
-		<label v-if="layout !== 'list' && layout !== 'avatars'" class="cn-people-widget-form__field">
-			{{ t('nextcloud-vue', 'Columns') }}
-			<select
-				:value="columns"
-				class="cn-people-widget-form__input"
-				@change="updateField('columns', Number($event.target.value))">
-				<option :value="2">
-					2
-				</option>
-				<option :value="3">
-					3
-				</option>
-				<option :value="4">
-					4
-				</option>
-			</select>
-		</label>
+		<NcSelect
+			v-if="layout !== 'list' && layout !== 'avatars'"
+			:modelValue="columns"
+			:options="[2, 3, 4]"
+			:inputLabel="t('nextcloud-vue', 'Columns')"
+			:clearable="false"
+			@update:modelValue="updateField('columns', Number($event))" />
 	</div>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcSelect } from '@nextcloud/vue'
+import { NcCheckboxRadioSwitch, NcSelect, NcTextField } from '@nextcloud/vue'
 
 const SORT_KEYS = ['displayName', 'group']
 
@@ -193,7 +164,9 @@ export default {
 	name: 'CnPeopleWidgetForm',
 
 	components: {
+		NcCheckboxRadioSwitch,
 		NcSelect,
+		NcTextField,
 	},
 
 	inject: {
@@ -413,7 +386,7 @@ export default {
 		/**
 		 * Switch one `showFields` entry and notify the parent.
 		 *
-		 * @spec openspec/changes/people-presence/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
+		 * @spec openspec/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
 		 * @param {string} key the field key, e.g. `status`.
 		 * @param {boolean} on whether it shows.
 		 * @return {void}
@@ -508,28 +481,6 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
-}
-
-.cn-people-widget-form__field {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-	font-size: 14px;
-}
-
-.cn-people-widget-form__field--inline {
-	flex-direction: row;
-	align-items: center;
-	gap: 8px;
-}
-
-.cn-people-widget-form__input {
-	padding: 6px 10px;
-	border: 1px solid var(--color-border);
-	border-radius: var(--border-radius);
-	background: var(--color-main-background);
-	color: var(--color-main-text);
-	font: inherit;
 }
 
 .cn-people-widget-form__error {

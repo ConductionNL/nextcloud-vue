@@ -41,7 +41,7 @@ describe('look-board.css: delete buttons in settings rows', () => {
 	it('draws an error button in a settings table row white with a red edge', () => {
 		const body = ruleFor('.cn-look-board .settings-section:not(.cn-look-nextcloud *) td .button-vue.button-vue.button-vue--error')
 		expect(body).toContain('background-color: var(--color-main-background)')
-		expect(body).toContain('border: 1px solid var(--color-error)')
+		expect(body).toContain('border: 1px solid var(--color-element-error, var(--color-error))')
 		expect(body).toContain('color: var(--nldesign-component-status-badge-error-color, var(--nl-color-red-text, var(--color-error-text)))')
 	})
 
@@ -52,6 +52,6 @@ describe('look-board.css: delete buttons in settings rows', () => {
 	})
 
 	it('derives the tint from the theme error colour', () => {
-		expect(css).toMatch(/--cn-board-error-tint:\s*color-mix\(in srgb, var\(--color-error\)/)
+		expect(css).toMatch(/--cn-board-error-tint:\s*color-mix\(in srgb, var\(--color-element-error, var\(--color-error\)\)/)
 	})
 })

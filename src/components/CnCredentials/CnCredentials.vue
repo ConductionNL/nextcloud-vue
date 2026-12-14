@@ -27,6 +27,8 @@
   -   POST   /apps/openregister/api/credentials      { name, provider, allowedApps?, secret?, scope? }
   -   PUT    /apps/openregister/api/credentials/{id}  { name?, allowedApps?, secret? }
   -   DELETE /apps/openregister/api/credentials/{id}
+  -   GET|PUT /apps/openregister/api/credentials/{id}/shares   (personal: who else may use it)
+  -   GET    /apps/openregister/api/credentials/shared-with-me  (personal: what others shared with you)
   -
   - Provider presentation (title, colour, how-to text + link, secret label) is
   - a hardcoded catalogue in this file (PROVIDER_META): new providers get a
@@ -61,7 +63,13 @@
 				<li v-for="(req, index) in appCredentials"
 					:key="`req-${index}`"
 					class="cn-credentials__request">
-					<span class="cn-credentials__tile-dot" :style="dotStyle(req.provider)">{{ providerInitial(req.provider) }}</span>
+					<span class="cn-credentials__tile-dot" :style="dotStyle(req.provider)"><svg v-if="providerIconPath(req.provider)"
+						class="cn-credentials__tile-icon"
+						viewBox="0 0 24 24"
+						aria-hidden="true"><path :d="providerIconPath(req.provider)" /></svg><component :is="providerIconComponent(req.provider)"
+							v-else-if="providerIconComponent(req.provider)"
+							class="cn-credentials__tile-icon"
+							:size="20" /><template v-else>{{ providerInitial(req.provider) }}</template></span>
 					<span class="cn-credentials__request-body">
 						<span class="cn-credentials__request-provider">{{ providerTitle(req.provider) }}</span>
 						<span v-if="req.reason" class="cn-credentials__request-reason">{{ reasonText(req.reason) }}</span>
@@ -92,7 +100,13 @@
 						:key="cred.id"
 						class="cn-credentials__item">
 						<div class="cn-credentials__item-head">
-							<span class="cn-credentials__tile-dot" :style="dotStyle(cred.provider)">{{ providerInitial(cred.provider) }}</span>
+							<span class="cn-credentials__tile-dot" :style="dotStyle(cred.provider)"><svg v-if="providerIconPath(cred.provider)"
+								class="cn-credentials__tile-icon"
+								viewBox="0 0 24 24"
+								aria-hidden="true"><path :d="providerIconPath(cred.provider)" /></svg><component :is="providerIconComponent(cred.provider)"
+									v-else-if="providerIconComponent(cred.provider)"
+									class="cn-credentials__tile-icon"
+									:size="20" /><template v-else>{{ providerInitial(cred.provider) }}</template></span>
 							<div class="cn-credentials__item-meta">
 								<span class="cn-credentials__item-name">{{ cred.name }}</span>
 								<span class="cn-credentials__item-provider">{{ providerTitle(cred.provider) }}</span>
@@ -110,12 +124,21 @@
 										{{ t('nextcloud-vue', 'Cancel') }}
 									</NcButton>
 								</template>
-								<NcButton v-else
-									variant="tertiary"
-									:disabled="cred.saving"
-									@click="cred.confirmingDelete = true">
-									{{ t('nextcloud-vue', 'Delete') }}
-								</NcButton>
+								<template v-else>
+									<NcButton v-if="scope === 'personal'"
+										variant="tertiary"
+										:aria-expanded="cred.sharing ? 'true' : 'false'"
+										:disabled="cred.saving"
+										data-testid="credential-share-toggle"
+										@click="cred.sharing = !cred.sharing">
+										{{ t('nextcloud-vue', 'Share') }}
+									</NcButton>
+									<NcButton variant="tertiary"
+										:disabled="cred.saving"
+										@click="cred.confirmingDelete = true">
+										{{ t('nextcloud-vue', 'Delete') }}
+									</NcButton>
+								</template>
 							</div>
 						</div>
 
@@ -128,8 +151,8 @@
 							<span class="cn-credentials__custody-read">{{ lastReadText(cred) }}</span>
 						</p>
 
-						<!-- Personal: only toggle THIS app in/out of the credential. -->
-						<div v-if="scope === 'personal'" class="cn-credentials__item-toggle">
+						<!-- Personal inside an app: only toggle THIS app in/out of the credential. -->
+						<div v-if="!picksApps" class="cn-credentials__item-toggle">
 							<NcCheckboxRadioSwitch :modelValue="appAllowed(cred)"
 								:disabled="cred.saving"
 								type="switch"
@@ -141,7 +164,7 @@
 							</p>
 						</div>
 
-						<!-- Organisation: admin manages the full allowed-app list. -->
+						<!-- Organisation, or a personal wallet outside any app: the full allowed-app list. -->
 						<NcSelect v-else
 							class="cn-credentials__item-apps"
 							:options="appOptions"
@@ -153,6 +176,46 @@
 							:inputLabel="t('nextcloud-vue', 'Allowed apps')"
 							:placeholder="t('nextcloud-vue', 'No app may use this credential yet')"
 							@update:modelValue="onAllowedAppsChange(cred, $event)" />
+
+						<!-- Who else may use this credential (personal scope, owner only). -->
+						<CnCredentialSharePanel v-if="scope === 'personal' && cred.sharing"
+							:credentialId="cred.id"
+							:ownerId="currentUid" />
+					</li>
+				</ul>
+			</section>
+
+			<!-- Credentials other people shared with you: read only, you may use them, not change them. -->
+			<section v-if="scope === 'personal' && sharedWithMe.length > 0"
+				class="cn-credentials__section"
+				data-testid="credentials-shared-with-me">
+				<h4 class="cn-credentials__section-title">
+					{{ t('nextcloud-vue', 'Shared with you') }}
+				</h4>
+				<p class="cn-credentials__muted">
+					{{ t('nextcloud-vue', 'Others let your apps use these credentials. Only the owner can change or remove them.') }}
+				</p>
+				<ul class="cn-credentials__list">
+					<li v-for="cred in sharedWithMe"
+						:key="cred.id"
+						class="cn-credentials__item"
+						data-testid="credential-shared-row">
+						<div class="cn-credentials__item-head">
+							<span class="cn-credentials__tile-dot" :style="dotStyle(cred.provider)"><svg v-if="providerIconPath(cred.provider)"
+								class="cn-credentials__tile-icon"
+								viewBox="0 0 24 24"
+								aria-hidden="true"><path :d="providerIconPath(cred.provider)" /></svg><component :is="providerIconComponent(cred.provider)"
+									v-else-if="providerIconComponent(cred.provider)"
+									class="cn-credentials__tile-icon"
+									:size="20" /><template v-else>{{ providerInitial(cred.provider) }}</template></span>
+							<div class="cn-credentials__item-meta">
+								<span class="cn-credentials__item-name">{{ cred.name }}</span>
+								<span class="cn-credentials__item-provider">{{ sharedByText(cred) }}</span>
+							</div>
+						</div>
+						<p v-if="cred.allowedApps.length" class="cn-credentials__also muted">
+							{{ t('nextcloud-vue', 'Apps that may use it: {apps}', { apps: cred.allowedApps.join(', ') }) }}
+						</p>
 					</li>
 				</ul>
 			</section>
@@ -180,7 +243,13 @@
 								type="button"
 								class="cn-credentials__grid-tile"
 								@click="pickProvider(p.identifier)">
-								<span class="cn-credentials__tile-dot cn-credentials__tile-dot--lg" :style="dotStyle(p.identifier)">{{ providerInitial(p.identifier) }}</span>
+								<span class="cn-credentials__tile-dot cn-credentials__tile-dot--lg" :style="dotStyle(p.identifier)"><svg v-if="providerIconPath(p.identifier)"
+									class="cn-credentials__tile-icon"
+									viewBox="0 0 24 24"
+									aria-hidden="true"><path :d="providerIconPath(p.identifier)" /></svg><component :is="providerIconComponent(p.identifier)"
+										v-else-if="providerIconComponent(p.identifier)"
+										class="cn-credentials__tile-icon"
+										:size="20" /><template v-else>{{ providerInitial(p.identifier) }}</template></span>
 								<span class="cn-credentials__grid-title">{{ p.title }}</span>
 							</button>
 						</div>
@@ -200,7 +269,13 @@
 								</template>
 								{{ t('nextcloud-vue', 'Back') }}
 							</NcButton>
-							<span class="cn-credentials__tile-dot" :style="dotStyle(form.provider)">{{ providerInitial(form.provider) }}</span>
+							<span class="cn-credentials__tile-dot" :style="dotStyle(form.provider)"><svg v-if="providerIconPath(form.provider)"
+								class="cn-credentials__tile-icon"
+								viewBox="0 0 24 24"
+								aria-hidden="true"><path :d="providerIconPath(form.provider)" /></svg><component :is="providerIconComponent(form.provider)"
+									v-else-if="providerIconComponent(form.provider)"
+									class="cn-credentials__tile-icon"
+									:size="20" /><template v-else>{{ providerInitial(form.provider) }}</template></span>
 							<span class="cn-credentials__wizard-title">{{ providerTitle(form.provider) }}</span>
 						</div>
 
@@ -230,8 +305,8 @@
 								autocomplete="new-password"
 								required />
 
-							<!-- Organisation add: admin also chooses the allowed apps up-front. -->
-							<NcSelect v-if="scope === 'organisation'"
+							<!-- Organisation add, or a personal wallet outside any app: choose the allowed apps up-front. -->
+							<NcSelect v-if="picksApps"
 								:options="appOptions"
 								:modelValue="form.allowedApps"
 								:multiple="true"
@@ -264,16 +339,21 @@
 </template>
 
 <script>
+import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
 import ChevronLeft from 'vue-material-design-icons/ChevronLeft.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
+import { resolveIcon } from '../CnIcon/CnIcon.vue'
+import CnCredentialSharePanel from './CnCredentialSharePanel.vue'
 import { appShownName } from '../../utils/appShownName.js'
+import { isSvgPath } from '../../utils/iconUtils.js'
 
 const CREDENTIALS_PATH = '/apps/openregister/api/credentials'
 const PROVIDERS_PATH = '/apps/openregister/api/credentials/providers'
+const SHARED_WITH_ME_PATH = '/apps/openregister/api/credentials/shared-with-me'
 
 /**
  * The app ids the credential vault answers to, newest first. The app is being
@@ -327,6 +407,7 @@ export default {
 	name: 'CnCredentials',
 
 	components: {
+		CnCredentialSharePanel,
 		NcButton,
 		NcCheckboxRadioSwitch,
 		NcLoadingIcon,
@@ -403,7 +484,8 @@ export default {
 		 * merged over the built-in catalogue. An app that needs other access
 		 * than the default describes says so here, for example
 		 * `{ github: { setupHelp: 'Give the token Contents read and write.' } }`.
-		 * Recognised keys: `title`, `colour`, `setupUrl`, `setupHelp`,
+		 * Recognised keys: `title`, `colour`, `icon` (an MDI name or SVG path,
+		 * drawn in the tile instead of the initial), `setupUrl`, `setupHelp`,
 		 * `secretLabel`.
 		 *
 		 * @type {object}
@@ -420,6 +502,7 @@ export default {
 			error: false,
 			saving: false,
 			credentials: [],
+			sharedWithMe: [],
 			providers: [],
 			adding: false,
 			wizardStep: 'provider',
@@ -439,6 +522,10 @@ export default {
 		 *
 		 * @return {string} App display name.
 		 */
+		currentUid() {
+			return getCurrentUser()?.uid || ''
+		},
+
 		appDisplayName() {
 			return appShownName(this.appId, this.appName) || t('nextcloud-vue', 'This app')
 		},
@@ -528,7 +615,21 @@ export default {
 		},
 
 		/**
-		 * The union of app ids the organisation allowed-apps picker offers.
+		 * Whether the full allowed-apps picker is drawn (create form and per credential).
+		 *
+		 * The organisation scope always picks. A personal wallet that no app mounts
+		 * (no `appId`, e.g. OpenRegister's own personal settings) picks too: its
+		 * "this app" switch would have no app to toggle, and a credential no app may
+		 * use is refused by the broker (openregister#4517).
+		 *
+		 * @return {boolean} True when the picker replaces the this-app switch.
+		 */
+		picksApps() {
+			return this.scope === 'organisation' || !this.appId
+		},
+
+		/**
+		 * The union of app ids the allowed-apps picker offers.
 		 *
 		 * @return {Array<string>} Distinct app ids.
 		 */
@@ -600,6 +701,41 @@ export default {
 			} finally {
 				this.loading = false
 			}
+			await this.loadSharedWithMe()
+		},
+
+		/**
+		 * Load the credentials other people shared with the signed-in user.
+		 * Personal scope only; fails soft to an empty list (an OpenRegister
+		 * without credential sharing answers 404).
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/shared-credentials-and-flows/tasks.md#10-leaf-app-changes-separate-changes-dependent-on-this-one
+		 */
+		async loadSharedWithMe() {
+			if (this.scope !== 'personal') {
+				this.sharedWithMe = []
+				return
+			}
+			try {
+				const response = await axios.get(generateUrl(SHARED_WITH_ME_PATH))
+				this.sharedWithMe = this.mapCredentials(response?.data?.results)
+			} catch {
+				this.sharedWithMe = []
+			}
+		},
+
+		/**
+		 * The second line of a credential shared with you: who shared it.
+		 *
+		 * @param {object} cred A display row.
+		 * @return {string} The sentence.
+		 */
+		sharedByText(cred) {
+			const provider = this.providerTitle(cred.provider)
+			return cred.owner
+				? t('nextcloud-vue', '{provider}, shared by {owner}', { provider, owner: cred.owner })
+				: provider
 		},
 
 		/**
@@ -620,8 +756,10 @@ export default {
 				custody: typeof c.custody === 'string' ? c.custody : '',
 				vaultPath: typeof c.vaultRef?.path === 'string' ? c.vaultRef.path : '',
 				lastReadAt: typeof c.lastReadAt === 'string' ? c.lastReadAt : '',
+				owner: typeof c['@self']?.owner === 'string' ? c['@self'].owner : '',
 				saving: false,
 				confirmingDelete: false,
+				sharing: false,
 			}))
 		},
 
@@ -672,8 +810,9 @@ export default {
 		},
 
 		/**
-		 * Create a credential. Personal scope auto-adds the current app; org
-		 * scope sends the admin-chosen allowed apps and the organisation scope.
+		 * Create a credential. Inside an app the personal scope auto-adds that
+		 * app; the organisation scope and a personal wallet outside any app send
+		 * the chosen allowed apps, and the organisation scope says so.
 		 *
 		 * @return {Promise<void>}
 		 */
@@ -690,9 +829,11 @@ export default {
 				}
 				if (this.scope === 'organisation') {
 					body.scope = 'organisation'
+				}
+				if (this.picksApps) {
 					body.allowedApps = this.form.allowedApps.length ? this.form.allowedApps : (this.appId ? [this.appId] : [])
 				} else {
-					body.allowedApps = this.appId ? [this.appId] : []
+					body.allowedApps = [this.appId]
 				}
 				await axios.post(generateUrl(CREDENTIALS_PATH), body)
 				this.cancelAdd()
@@ -715,11 +856,29 @@ export default {
 			try {
 				await axios.delete(generateUrl(`${CREDENTIALS_PATH}/${encodeURIComponent(cred.id)}`))
 				await this.load()
-			} catch {
-				this.showError(t('nextcloud-vue', 'Could not delete the credential'))
+			} catch (error) {
+				this.showError(this.deleteRefusal(error) ?? t('nextcloud-vue', 'Could not delete the credential'))
 				cred.saving = false
 				cred.confirmingDelete = false
 			}
+		},
+
+		/**
+		 * The server's reason when a delete is refused because the credential is still in use.
+		 *
+		 * OpenRegister answers 409 with a translated message and the apps that still point at
+		 * the credential; both are shown so the owner knows what to repoint first.
+		 *
+		 * @param {object} error The axios error.
+		 * @return {string|null} The reason, or null for any other failure.
+		 */
+		deleteRefusal(error) {
+			const data = error?.response?.data
+			if (error?.response?.status !== 409 || typeof data?.message !== 'string') {
+				return null
+			}
+			const apps = [...new Set((data.references ?? []).map((reference) => reference?.app).filter(Boolean))]
+			return apps.length > 0 ? `${data.message} (${apps.join(', ')})` : data.message
 		},
 
 		/**
@@ -851,6 +1010,48 @@ export default {
 		},
 
 		/**
+		 * The icon a provider names (dossiq#5363): the app's providerMeta or the
+		 * library catalogue first, then OpenRegister's provider listing.
+		 *
+		 * @param {string} identifier The provider identifier.
+		 * @return {string} An MDI name or SVG path, or ''.
+		 */
+		providerIcon(identifier) {
+			const meta = this.metaFor(identifier)
+			if (typeof meta.icon === 'string' && meta.icon !== '') {
+				return meta.icon
+			}
+			const match = this.providers.find((p) => p.identifier === identifier)
+			return (match && typeof match.icon === 'string') ? match.icon : ''
+		},
+
+		/**
+		 * The provider's icon as an SVG path to draw, or ''.
+		 *
+		 * @param {string} identifier The provider identifier.
+		 * @return {string} The path data.
+		 */
+		providerIconPath(identifier) {
+			const icon = this.providerIcon(identifier)
+			return isSvgPath(icon) ? icon : ''
+		},
+
+		/**
+		 * The provider's icon as a component the icon registry resolves, or
+		 * null (then the tile keeps its initial).
+		 *
+		 * @param {string} identifier The provider identifier.
+		 * @return {object|null} The icon component.
+		 */
+		providerIconComponent(identifier) {
+			const icon = this.providerIcon(identifier)
+			if (icon === '' || isSvgPath(icon)) {
+				return null
+			}
+			return resolveIcon(icon) || null
+		},
+
+		/**
 		 * A one-letter badge for a provider tile.
 		 *
 		 * @param {string} identifier The provider identifier.
@@ -978,6 +1179,14 @@ export default {
 	font-weight: bold;
 	font-size: 0.95em;
 	line-height: 1;
+}
+
+/* A provider's own icon in place of its initial (dossiq#5363), white on its colour. */
+.cn-credentials__tile-icon {
+	width: 20px;
+	height: 20px;
+	display: inline-flex;
+	fill: currentColor;
 }
 
 .cn-credentials__tile-dot--lg {

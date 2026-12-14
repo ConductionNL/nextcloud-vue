@@ -28,7 +28,7 @@ for (const emblem of ['url', 'theme']) {
 
 		// The block is the header's first child; Nextcloud's nodes follow, untouched and in order.
 		const order = await page.evaluate(() => Array.from(document.getElementById('header').children).map((el) => el.className.split(' ')[0]))
-		expect(order).toEqual(['cn-brand-bar-host', 'app-menu', 'header-end'])
+		expect(order).toEqual(['cn-brand-bar-host', 'header-start', 'header-end'])
 
 		// The divider follows the brand link 12px on, inside the 50px header.
 		const divider = await page.locator('.cn-brand-bar__divider').boundingBox()
@@ -51,4 +51,27 @@ test('a re-rendered header gets the same block back, not a second one', async ({
 	await expect(page.locator('#header > .cn-brand-bar-host')).toHaveCount(1)
 	await expect(page.getByTestId('cn-brand-bar-brand')).toHaveCount(1)
 	await expect(page.getByTestId('cn-brand-bar-brand')).toBeVisible()
+})
+
+// dossiq#5287: the header showed the logo and the app name twice, and the
+// divider stood 14px left of the navigation's edge. Board DqKop: the brand link
+// 14px in, the divider 12px after it (on the 264px navigation's edge), then the
+// apps button; Nextcloud's own logo and current-app name are not drawn beside it.
+test('Nextcloud\'s own logo and current app give way to the block; the divider meets the navigation', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 })
+	await page.goto('/?brandbar=1')
+	const brand = page.getByTestId('cn-brand-bar-brand')
+	await expect(brand).toBeVisible()
+	await expect(page.getByTestId('nc-logo')).toBeHidden()
+	await expect(page.getByTestId('nc-current-app')).toBeHidden()
+	await expect(page.getByTestId('nc-waffle')).toBeVisible()
+	// Still in the DOM, untouched: only hidden by the stylesheet.
+	await expect(page.locator('#header #nextcloud')).toHaveCount(1)
+	const header = await page.locator('#header').boundingBox()
+	const box = await brand.boundingBox()
+	expect(Math.round(box.x - header.x)).toBe(14)
+	const divider = await page.locator('.cn-brand-bar__divider').boundingBox()
+	expect(Math.round(divider.x + divider.width - header.x)).toBe(264)
+	const waffle = await page.getByTestId('nc-waffle').boundingBox()
+	expect(Math.round(waffle.x - (divider.x + divider.width))).toBe(12)
 })

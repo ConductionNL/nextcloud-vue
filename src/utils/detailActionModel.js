@@ -290,7 +290,7 @@ export function nextStepSourceOf(config, object, stageField = 'status') {
  * {@link resolveCountPill} once its count is known. `values` limits a field
  * pill to those raw values: a priority pill drawn only for high and urgent.
  *
- * @param {{field?: string, text?: string, colorMap?: object, labels?: object, variant?: string, values?: Array<string>}|null} config The pill config.
+ * @param {{field?: string, fallbackField?: string, text?: string, colorMap?: object, labels?: object, variant?: string, values?: Array<string>}|null} config The pill config.
  * @param {object|null} object The record.
  * @return {{label: string, colorKey: string, colorMap: object|null, variant: string}|null} What CnStatusBadge needs, or null when the field is empty.
  * @spec openspec/specs/detail-action-model/spec.md#requirement-header-pills
@@ -311,7 +311,13 @@ export function resolvePill(config, object) {
 	if (typeof config.field !== 'string' || config.field === '') {
 		return null
 	}
-	const raw = stageOf(object, config.field)
+	let raw = stageOf(object, config.field)
+	// `fallbackField`: read this one while `field` is empty, so an
+	// organisation's pill says its legal form ("Vereniging") and a resident's
+	// its type ("Inwoner") (board PqOrganisation / PqCustomer).
+	if (raw === '' && typeof config.fallbackField === 'string' && config.fallbackField !== '') {
+		raw = stageOf(object, config.fallbackField)
+	}
 	if (raw === '') {
 		return null
 	}

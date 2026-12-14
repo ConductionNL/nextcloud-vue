@@ -149,10 +149,6 @@ import { hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFil
 import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
 import { switchIsOn, switchStoredValue } from '../../utils/switchValues.js'
 
-// The native file-picker modal ships its chrome styles here; without this the
-// spawned picker renders unstyled. Rules are scoped to the picker/dialog classes.
-import '@nextcloud/dialogs/style.css'
-
 const TYPES = ['text', 'textarea', 'select', 'switch', 'number', 'file', 'chips', 'reference']
 
 let uid = 0

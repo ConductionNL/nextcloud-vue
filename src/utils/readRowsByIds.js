@@ -117,3 +117,66 @@ async function readRowsByKey(register, schema, values, keyField) {
 	}
 	return rows
 }
+
+/** How many rows a key vocabulary read asks for. */
+export const KEY_VOCABULARY_LIMIT = 100
+
+/**
+ * Read the first rows of a collection whose rows are named by a key field (a
+ * vocabulary of codes such as ticket categories), by that key, before anyone
+ * knows which keys are wanted. A chart grouped on such a key starts this read
+ * beside its aggregation instead of after it, and uses it when it names every
+ * group (see {@link vocabularyCovers}).
+ *
+ * @param {string} register The register (slug or id).
+ * @param {string} schema The schema (slug or id).
+ * @param {string} keyField The field the rows are keyed on.
+ * @param {number} [limit] How many rows to ask for.
+ * @return {Promise<Map<string, object>>} The rows by key value; `answered` when the request was answered, `complete` when it holds the whole collection.
+ * @spec openspec/specs/chart-widget/spec.md#requirement-a-charts-keyed-reference-labels-are-read-beside-its-aggregation
+ */
+export async function readKeyVocabulary(register, schema, keyField, limit = KEY_VOCABULARY_LIMIT) {
+	const rows = new Map()
+	rows.answered = false
+	rows.complete = false
+	if (!register || !schema || typeof keyField !== 'string' || keyField === '' || keyField === 'id') {
+		return rows
+	}
+	const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}', { register, schema })
+	try {
+		const res = await axios.get(url, { params: { _limit: limit } })
+		const data = res && res.data
+		const list = Array.isArray(data) ? data : (data && Array.isArray(data.results) ? data.results : [])
+		for (const row of list) {
+			const value = row && typeof row === 'object' ? row[keyField] : undefined
+			if (value !== undefined && value !== null && value !== '' && !rows.has(String(value))) {
+				rows.set(String(value), row)
+			}
+		}
+		rows.answered = true
+		const total = data && !Array.isArray(data) ? Number(data.total) : NaN
+		rows.complete = Array.isArray(data) ? list.length < limit : (Number.isFinite(total) && total <= list.length)
+	} catch {
+		// The caller reads the keys it needs on its own.
+	}
+	return rows
+}
+
+/**
+ * Whether a vocabulary read names these keys: it holds every one of them, or
+ * it holds the whole collection (a key it lacks then names no row).
+ *
+ * @param {Map<string, object>|null} vocabulary From {@link readKeyVocabulary}.
+ * @param {Array<string|number|null>} keys The wanted keys; empty ones are ignored.
+ * @return {boolean} True when the vocabulary can stand in for a read of these keys.
+ * @spec openspec/specs/chart-widget/spec.md#requirement-a-charts-keyed-reference-labels-are-read-beside-its-aggregation
+ */
+export function vocabularyCovers(vocabulary, keys) {
+	if (!vocabulary || vocabulary.answered !== true) {
+		return false
+	}
+	if (vocabulary.complete === true) {
+		return true
+	}
+	return (keys || []).every((key) => key === null || key === undefined || key === '' || vocabulary.has(String(key)))
+}

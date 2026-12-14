@@ -1,8 +1,12 @@
-# files-compact-row-edges Specification
+---
+status: reviewed
+---
+
+# files-compact-row-edges
 
 ## Purpose
 
-Synced from the archived change files-compact-row-edges.
+Where the compact files list draws its row glyph, as the LpDepartment board draws it.
 
 ## Requirements
 

@@ -276,7 +276,7 @@ export default {
 }
 
 .cn-step-progress__dot--missed {
-	background: var(--cn-step-progress-missed, var(--color-error));
+	background: var(--cn-step-progress-missed, var(--color-element-error, var(--color-error)));
 }
 
 .cn-step-progress__dash {

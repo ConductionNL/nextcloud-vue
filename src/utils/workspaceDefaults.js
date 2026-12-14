@@ -26,7 +26,7 @@
  * also right then.
  *
  * @module utils/workspaceDefaults
- * @spec openspec/changes/workspace-defaults-before-widgets/specs/dashboard-page/spec.md#requirement-a-pages-workspace-filters-hold-their-values-before-its-widgets-read
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-pages-workspace-filters-hold-their-values-before-its-widgets-read
  */
 
 const KEY_PREFIX = /^@(workspace|page)\./

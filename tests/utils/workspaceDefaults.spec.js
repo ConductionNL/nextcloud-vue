@@ -4,7 +4,7 @@
  *
  * The workspace values a page's filters will hold, known before its widgets mount.
  *
- * @spec openspec/changes/workspace-defaults-before-widgets/specs/dashboard-page/spec.md#requirement-a-pages-workspace-filters-hold-their-values-before-its-widgets-read
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-pages-workspace-filters-hold-their-values-before-its-widgets-read
  */
 
 import { workspaceDefaults } from '../../src/utils/workspaceDefaults.js'

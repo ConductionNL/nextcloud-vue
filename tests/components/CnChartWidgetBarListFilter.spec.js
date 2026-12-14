@@ -85,7 +85,7 @@ describe('CnChartWidget bar-list: filter list', () => {
 
 	it('keeps its 22px line (32px rows) under the board look, after the board bar-line rule', () => {
 		const general = '.cn-look-board .cn-chart-widget__bar-line:not(.cn-look-nextcloud *)'
-		const filter = '.cn-look-board .cn-chart-widget__bar-list--filter:not(.cn-look-nextcloud *) .cn-chart-widget__bar-line'
+		const filter = '.cn-look-board .cn-chart-widget__bar-list--filter .cn-chart-widget__bar-line:not(.cn-look-nextcloud *)'
 		expect(rule(board, filter)).toContain('line-height: 22px;')
 		expect(board.indexOf(filter + ' {')).toBeGreaterThan(board.indexOf(general + ' {'))
 	})

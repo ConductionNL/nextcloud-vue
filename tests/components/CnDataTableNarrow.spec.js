@@ -7,7 +7,7 @@
  * cells carry their column names, and selection, row actions and row click
  * keep working. jsdom has no layout, so the box width is set by hand.
  *
- * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards
+ * @spec openspec/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards
  */
 import { mount } from '@vue/test-utils'
 import fs from 'fs'

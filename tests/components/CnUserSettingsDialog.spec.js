@@ -67,6 +67,32 @@ describe('CnUserSettingsDialog', () => {
 		w.unmount()
 	})
 
+	it('lists sections without an order as the pane stacks them, also one that registers late', async () => {
+		let late = null
+		const LATE = {
+			setup() {
+				const registration = inject(Symbol.for('NcAppSettingsDialog:registration'))
+				late = () => registration.registerSection('notifications', 'Notifications')
+				return () => h('section', { id: 'settings-section_notifications' }, 'Notifications')
+			},
+		}
+		const CONTACTS = section('contacts', 'Contacts')
+		const TIMER = section('timer', 'Timer')
+		const w = mount(CnUserSettingsDialog, {
+			props: { open: true, title: 'User settings', appName: 'Pipelinq' },
+			slots: { default: () => [h(LATE), h(CONTACTS), h(TIMER)] },
+			attachTo: document.body,
+		})
+		await w.vm.$nextTick()
+		late()
+		await w.vm.$nextTick()
+		await w.vm.$nextTick()
+		const links = w.findAll('.cn-user-settings-dialog__nav-link')
+		expect(links.map((l) => l.text())).toEqual(['Notifications', 'Contacts', 'Timer'])
+		expect(links[0].attributes('aria-current')).toBe('true')
+		w.unmount()
+	})
+
 	it('moves the current mark to a clicked section', async () => {
 		const w = mountDialog()
 		await w.vm.$nextTick()

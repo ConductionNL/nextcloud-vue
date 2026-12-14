@@ -36,10 +36,10 @@ const columns = [
 ]
 const rows = [{ id: 'a', title: 'Deal', status: 'open', value: 5, client: 'c1' }]
 
-function mountTable(props = {}) {
+function mountTable(props = {}, provide = {}) {
 	return mount(CnDataTable, {
 		props: { rows, columns, schema, filterable: true, filterRegister: 'pipelinq', ...props },
-		global: { stubs: { CnCellRenderer: { props: ['value'], template: '<span>{{ value }}</span>' } } },
+		global: { provide, stubs: { CnCellRenderer: { props: ['value'], template: '<span>{{ value }}</span>' } } },
 		attachTo: document.body,
 	})
 }
@@ -108,6 +108,19 @@ describe('CnDataTable header filters', () => {
 		await flushPromises()
 		expect(wrapper.emitted('column-filter')[0][0]).toEqual({ key: 'status', params: { status: ['won'] } })
 		expect(document.querySelector('[data-testid="cn-column-filter"]')).toBeNull()
+		wrapper.unmount()
+	})
+
+	it('shows the enum options in the reader\'s language, and still filters on the raw value', async () => {
+		const nl = { Open: 'Open (nl)', Won: 'Gewonnen' }
+		const wrapper = mountTable({}, { cnTranslate: (key) => nl[key] || key })
+		await headerFor(wrapper, 'Status').find('[data-testid="cn-table-header-filter"]').trigger('click')
+		const options = document.querySelectorAll('[data-testid="cn-column-filter-option"]')
+		expect([...options].map((o) => o.parentElement.textContent.trim())).toEqual(['Open (nl)', 'Gewonnen'])
+		options[1].click()
+		document.querySelector('[data-testid="cn-column-filter-apply"]').click()
+		await flushPromises()
+		expect(wrapper.emitted('column-filter')[0][0]).toEqual({ key: 'status', params: { status: ['won'] } })
 		wrapper.unmount()
 	})
 

@@ -16,7 +16,7 @@
 			{{ field.text }}
 		</NcNoteCard>
 		<div v-else-if="kind === 'note'" class="cn-settings-field__note">
-			<span class="cn-settings-field__note-label">{{ label }}</span>
+			<span v-if="label" class="cn-settings-field__note-label">{{ label }}</span>
 			<p class="cn-settings-field__note-text" :data-testid="`cn-settings-field-note-${field.key}`">
 				{{ field.text }}
 			</p>
@@ -444,6 +444,10 @@ export default {
 
 		/** @return {string} The label. */
 		label() {
+			// A note may go without a label (dossiq#6599); other kinds name themselves by key.
+			if (this.field.type === 'note' && !this.field.label) {
+				return ''
+			}
 			return String(this.field.label || this.field.key || '')
 		},
 

@@ -205,7 +205,7 @@
 			     headers. A leading sort icon replaces a visible "Sort by"
 			     label so the control stays on one line; the label is kept as
 			     the combobox's accessible name. -->
-			<div v-if="showSortSelect && sortOptions.length" class="cn-actions-bar__sort">
+			<div v-if="showSortSelect && sortOptions.length && !sortInMenu" class="cn-actions-bar__sort">
 				<SortVariant :size="20" class="cn-actions-bar__sort-icon" :aria-label="sortLabel" />
 				<NcSelect
 					class="cn-actions-bar__sort-select"
@@ -338,6 +338,22 @@
 					@description Additional NcActionButton-family items rendered inside the overflow menu, between the built-in Refresh entry and the mass-actions separator. Use for app-level page actions.
 				-->
 				<slot name="action-items" />
+
+				<!-- On a phone the sort select folds into this menu as one radio group. -->
+				<template v-if="sortInMenu">
+					<NcActionSeparator />
+					<NcActionCaption :name="sortLabel" />
+					<NcActionRadio
+						v-for="opt in sortOptions"
+						:key="'sort-' + opt.value"
+						:value="opt.value"
+						name="cn-actions-bar-sort"
+						:modelValue="sortValue"
+						class="cn-actions-bar__sort-option"
+						@update:modelValue="onSortChange">
+						{{ opt.label }}
+					</NcActionRadio>
+				</template>
 
 				<!-- Separator between primary and mass actions. Hidden when the
 				     inline-action-count hoists every pre-separator item out of the
@@ -665,7 +681,7 @@
 
 <script>
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
-import { NcActionButton, NcActionLink, NcActions, NcActionSeparator, NcButton, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
+import { NcActionButton, NcActionCaption, NcActionLink, NcActionRadio, NcActions, NcActionSeparator, NcButton, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
 import BookOpenVariantOutline from 'vue-material-design-icons/BookOpenVariantOutline.vue'
 import CalendarMonthOutline from 'vue-material-design-icons/CalendarMonthOutline.vue'
 import Close from 'vue-material-design-icons/Close.vue'
@@ -712,7 +728,9 @@ export default {
 		CnBuildiqEditButton,
 		NcActions,
 		NcActionButton,
+		NcActionCaption,
 		NcActionLink,
+		NcActionRadio,
 		NcActionSeparator,
 		NcButton,
 		NcLoadingIcon,
@@ -788,7 +806,7 @@ export default {
 		 * board and map). Ignored without the board look.
 		 *
 		 * @type {Array<string>}
-		 * @spec openspec/changes/screens-view-switch-parity/specs/view-switch-board-look/spec.md#requirement-the-manifest-can-draw-segments-the-page-cannot-open
+		 * @spec openspec/specs/view-switch-board-look/spec.md#requirement-the-manifest-can-draw-segments-the-page-cannot-open
 		 */
 		disabledViewModes: {
 			type: Array,
@@ -1465,6 +1483,8 @@ export default {
 				map: { label: this.mapLabel || t('nextcloud-vue', 'Map'), icon: this.mapIcon, fallback: MapMarkerOutline },
 				calendar: { label: t('nextcloud-vue', 'Calendar'), icon: '', fallback: CalendarMonthOutline },
 				tree: { label: t('nextcloud-vue', 'Tree'), icon: '', fallback: FileTreeOutline },
+				// In both looks: a page that offers its board needs a segment to reach it.
+				board: { label: t('nextcloud-vue', 'Board'), icon: '', fallback: ViewColumnOutline },
 				...this.customSegmentDefs,
 			}
 			const modes = [...this.availableViewModes]
@@ -1475,7 +1495,6 @@ export default {
 				// The board look's fixed order: table, cards, board, map, each
 				// only when the page offers it. A mode the board switch does not
 				// name (list, calendar) follows, so it is never lost.
-				defs.board = { label: t('nextcloud-vue', 'Board'), icon: '', fallback: ViewColumnOutline }
 				// The board's list icon: plain bullets, not the boxed ones.
 				defs.table.boardFallback = FormatListBulleted
 				// A mode that opens another page: a link, unless the page offers it in place.
@@ -1563,6 +1582,17 @@ export default {
 			return this.viewOverflow.find((entry) => entry.mode === this.viewMode) || null
 		},
 
+		/**
+		 * On a phone the sort select becomes a radio group in the Actions menu, so
+		 * only Add and search stay in the bar. Without a menu it stays a select.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/specs/phone-width-layout/spec.md#requirement-the-index-pages-controls-fit-a-phone
+		 */
+		sortInMenu() {
+			return this.phoneWidth && this.showActionsMenu && this.showSortSelect && this.sortOptions.length > 0
+		},
+
 		/** The full sort option object matching `sortValue` (for NcSelect). */
 		selectedSortOption() {
 			return this.sortOptions.find((o) => o.value === this.sortValue) || null
@@ -1626,7 +1656,7 @@ export default {
 		/**
 		 * Follow the phone breakpoint, so the inline actions fold into the menu on a phone.
 		 *
-		 * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-the-index-pages-controls-fit-a-phone
+		 * @spec openspec/specs/phone-width-layout/spec.md#requirement-the-index-pages-controls-fit-a-phone
 		 */
 		watchPhoneWidth() {
 			const query = typeof window !== 'undefined' && typeof window.matchMedia === 'function'

@@ -5,7 +5,7 @@
  * DqContacten: a grey person chip row with a second line is 66px. Read from
  * the stylesheet text.
  *
- * @spec openspec/changes/board-person-chip-row-height/specs/data-table/spec.md#requirement-a-board-person-chip-row-is-66px
+ * @spec openspec/specs/data-table/spec.md#requirement-a-board-person-chip-row-is-66px
  */
 const fs = require('fs')
 const path = require('path')

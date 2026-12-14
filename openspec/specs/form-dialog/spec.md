@@ -222,6 +222,20 @@ A field with `hintWidget` naming a registered component SHALL show that componen
 - **WHEN** the user enters "solar"
 - **THEN** CategoryRoutingHint under the field receives `value: 'solar'`
 
+### Requirement: A registered field control can follow and fill other answers
+
+A field whose `widget` names a registered component SHALL mount that component with every answer of the form as `formData`, besides the field's own value, so its choices can follow another field. The component SHALL be able to write an answer that goes with its value by emitting `set-field` with `{ key, value }`; the form SHALL write that answer as if the user had given it.
+
+#### Scenario: A stage list follows the chosen pipeline
+- **GIVEN** a ticket form whose `stage` field names a registered stage picker and whose `pipeline` answer is a pipeline's id
+- **WHEN** the form mounts the picker
+- **THEN** the picker SHALL receive `formData` holding that `pipeline` answer
+
+#### Scenario: Picking a stage writes its order too
+- **GIVEN** the stage picker of the scenario above
+- **WHEN** the user picks a stage and the picker emits `set-field` with `{ key: 'stageOrder', value: 2 }`
+- **THEN** the form SHALL hold the picked stage under `stage` and `2` under `stageOrder`
+
 ### Requirement: A create form offers a draft served for a chosen value
 
 CnFormDialog SHALL accept `draftFrom` with a field `key` and a `handler`. Whenever the `key` field of a create form holds
@@ -281,3 +295,30 @@ A field with `widget: 'object-switch'` SHALL render a switch. Turning it on SHAL
 - **WHEN** the reader turns on "Only in some cases" and picks "Field equals" with value "yes"
 - **THEN** the rule saves `condition: { kind: 'fieldEquals', value: 'yes' }`
 - **AND** turning it off again saves `condition: null`
+
+### Requirement: A record template can hold a date relative to today
+
+A record template value MAY be a relative date token: `@today`, `@today±Nd` (N calendar days) or `@today±Nwd` (N working days, Monday to Friday). When the template is picked in a create form, the token SHALL become that date on a field with a `date` or `datetime` widget, counted from the moment of picking with the time of day kept, in the format the field stores. On any other field the token SHALL be left out and named like any value that does not fit.
+
+#### Scenario: A callback template sets a deadline two working days ahead
+
+- **GIVEN** a task template whose `deadline` (format `date-time`) is `@today+2wd`
+- **WHEN** a handler picks it on Thursday 10 December 2026 at 10:30
+- **THEN** the form's deadline reads Monday 14 December 2026, 10:30
+
+#### Scenario: A token on a text field is left out
+
+- **GIVEN** a template whose `title` is `@today+2wd`
+- **WHEN** it is picked
+- **THEN** the title stays empty and the line under the picker names Title
+
+### Requirement: A record remembers the template it started from
+
+A schema property with `x-openregister-record-template: true` SHALL receive the id of the record template picked in a create form, so the record is saved with it and an app can count a template's use. Clearing the picker SHALL set it back to `null`. The property is normally `visible: false`, so the form never asks for it; a template's own value for it is ignored like any value of a field the form does not have.
+
+#### Scenario: A task started from a template keeps its id
+
+- **GIVEN** the crmTask schema has `recordTemplate` with `x-openregister-record-template: true` and `visible: false`
+- **WHEN** an agent picks the template `t1` on New task and saves
+- **THEN** the task is stored with `recordTemplate: "t1"`
+

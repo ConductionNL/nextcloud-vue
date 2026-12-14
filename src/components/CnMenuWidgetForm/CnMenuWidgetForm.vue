@@ -831,6 +831,21 @@ export default {
 	padding: 8px;
 }
 
+/* NcCheckboxRadioSwitch centres its radio and text on the card's height and
+   keeps its text from shrinking, so a card with less text sat its radio lower
+   and a long hint ran into the border (#2814): top-align, and let the text wrap. */
+.cn-menu-form__style-card :deep(.checkbox-content) {
+	align-items: flex-start;
+	width: 100%;
+	max-width: 100%;
+}
+
+.cn-menu-form__style-card :deep(.checkbox-content__text) {
+	flex-shrink: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
 /* The chosen style, as the board marks "Boom": a primary border on the tint. */
 .cn-menu-form__style-card:has(input:checked) {
 	border: 2px solid var(--color-primary-element);

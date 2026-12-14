@@ -36,6 +36,13 @@ import { CnConfigurationStore, CnNotificationPreferences } from '@conduction/nex
    (`GET /api/federated-config/discover?topic=`), each a link to the
    repository. Browsing only: installing stays on the app's own surface,
    because a discovered repository does not say which file is the bundle.
+4. **Publish configuration.** Shown once a GitHub credential is chosen. Pick a
+   shareable type, an `owner/name` repository and a file (suggested as
+   `<topic>.json`), optionally private, and publish
+   (`POST /api/federated-config/publish` with `type`, `repo`, `path`,
+   `visibility`). OpenRegister signs the bundle with the instance key and uses
+   the stored credential, never one from the request. The result links to the
+   written file; a refusal shows the engine's reason (403: not allowed).
 
 Each part fails soft on its own: an error from one endpoint shows a short note
 in that part and leaves the others working.
@@ -52,6 +59,7 @@ in that part and leaves the others working.
 | Event               | Payload  | Description |
 | ------------------- | -------- | ----------- |
 | `credential-change` | `string` | Emitted after the store credential was saved; `''` for none. |
+| `published`         | `{type: string, repo: string, path: string}` | Emitted after a configuration was published. |
 
 ## Slots
 

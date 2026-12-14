@@ -30,6 +30,16 @@ describe('CnCellRenderer refLabel widget', () => {
 		const w = mountCell('c1', { labels: { c1: 'Permit A' }, route: 'CaseDetail' })
 		expect(JSON.parse(w.find('.rl').attributes('data-to'))).toEqual({ name: 'CaseDetail', params: { id: 'c1' } })
 	})
+	it('names an extended reference by its own label field, not as a pending id', () => {
+		// A page that asks `_extend` for the reference gets the object; it stayed on '…'.
+		const client = { id: 'k1', name: 'Sportclub Zuiddrecht 1958', type: 'organization' }
+		const w = mountCell(client, { labels: {}, labelField: 'name', route: 'ClientDetail' })
+		expect(w.text()).toBe('Sportclub Zuiddrecht 1958')
+		expect(JSON.parse(w.find('.rl').attributes('data-to'))).toEqual({ name: 'ClientDetail', params: { id: 'k1' } })
+	})
+	it('falls back to the extended object\'s id when it has no label', () => {
+		expect(mountCell({ id: 'k2' }, { labels: { k2: 'Known' }, labelField: 'name' }).text()).toBe('Known')
+	})
 	it('joins several references', () => {
 		expect(mountCell(['a', 'b'], { labels: { a: 'A', b: 'B' } }).text()).toBe('A, B')
 	})

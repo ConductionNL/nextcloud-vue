@@ -299,7 +299,7 @@ export default {
 .cn-calendar-event-create__banner {
 	padding: 8px 12px;
 	border-radius: var(--border-radius);
-	background: var(--color-warning, #e9a40f);
+	background: var(--color-element-warning, var(--color-warning, #e9a40f));
 	color: var(--color-main-background);
 }
 

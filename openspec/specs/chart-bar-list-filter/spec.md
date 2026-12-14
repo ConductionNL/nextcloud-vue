@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Synced from the archived change chart-bar-list-filter.
+TBD - created by archiving change chart-bar-list-filter. Update Purpose after archive.
 
 ## Requirements
 

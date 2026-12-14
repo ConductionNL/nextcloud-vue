@@ -119,6 +119,10 @@ const routes = manifest.pages.map((page) => ({
 
 When `page.type` (or a registered `customComponents` name) is missing, the renderer logs `console.warn` once and mounts nothing rather than crashing.
 
+### A page behind a feature toggle
+
+Pages carry no `visibleIf`; their menu entries do. When at least one `menu[]` entry routes to the page (its `route` is the page's `id`) and every such entry, or one of its parents, names a `visibleIf.feature` that is off, the renderer shows "This feature has been disabled by your administrator" (`data-testid="cn-page-feature-disabled"`) instead of the page body. `CnAppNav` already hides those entries; this closes the same page to a bookmark or a typed address, so the route and the menu agree. A page that any ungated or switched-on entry reaches, or that no menu entry reaches, renders as before.
+
 ## Per-page sidebar visibility
 
 Each page entry MAY declare a top-level `sidebar` object (sibling of `config`) that gates the host App's `#sidebar` slot for the lifetime of that page mount. Currently `sidebar` exposes one field:

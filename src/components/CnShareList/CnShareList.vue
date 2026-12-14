@@ -376,7 +376,7 @@ export default {
 }
 
 .cn-share-list__status--warning {
-	background: var(--cn-board-notice-bg, var(--color-warning-light, #fff4de));
+	background: var(--cn-board-notice-bg, var(--cn-warning-ground, var(--color-warning-light, #fff4de)));
 	color: var(--cn-board-notice-ink, var(--color-warning-text, #7a4f00));
 }
 

@@ -10,7 +10,7 @@
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
-import CnAddressSearch, { addressCoordinates } from '../../src/components/CnAddressSearch/CnAddressSearch.vue'
+import CnAddressSearch, { addressCoordinates, documentId } from '../../src/components/CnAddressSearch/CnAddressSearch.vue'
 
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ __esModule: true, generateUrl: (p) => `/nc${p}` }))
@@ -121,6 +121,35 @@ describe('CnAddressSearch', () => {
 		await flushPromises()
 		expect(w.emitted('update:modelValue')).toEqual([[null]])
 		expect(w.emitted('select')).toEqual([[null]])
+	})
+
+	it('looks up a suggestion integriq normalised by its pdokId (dossiq#6052)', async () => {
+		const normalised = { pdokId: 'adr-2a8d', displayName: 'Dam 1, 1012JS Amsterdam', bagAddressId: null, location: null }
+		axios.get.mockImplementation((url) => {
+			if (url.endsWith('/suggest')) {
+				return Promise.resolve({ data: { docs: [normalised] } })
+			}
+			if (url.endsWith('/lookup/adr-2a8d')) {
+				return Promise.resolve({ data: { docs: [{ ...normalised, bagAddressId: '0363200000218908', location: { type: 'Point', coordinates: [4.8932, 52.3731] } }] } })
+			}
+			return Promise.reject(new Error('unexpected'))
+		})
+		const w = mountField()
+		await type(w, 'Dam 1')
+		expect(w.findComponent(SearchSelect).props('options')[0].id).toBe('adr-2a8d')
+		w.findComponent(SearchSelect).vm.$emit('update:modelValue', 'adr-2a8d')
+		await flushPromises()
+		const [[chosen]] = w.emitted('select')
+		expect(chosen.result.bagAddressId).toBe('0363200000218908')
+		expect(chosen.coordinates).toEqual({ lat: 52.3731, lng: 4.8932 })
+		expect(chosen.address).toBe('Dam 1, 1012JS Amsterdam')
+	})
+
+	it('takes PDOK\'s own id first, then pdokId, else none', () => {
+		expect(documentId({ id: 'a', pdokId: 'b' })).toBe('a')
+		expect(documentId({ pdokId: 'b' })).toBe('b')
+		expect(documentId({})).toBe('')
+		expect(documentId(null)).toBe('')
 	})
 
 	it('reads coordinates from a normalised location as well', () => {

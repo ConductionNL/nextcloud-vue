@@ -7,7 +7,7 @@
  *
  * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
  */
-import { countAskingOnlyNew } from '../../src/utils/countAskingOnlyNew.js'
+import { carryCountMemo, countAskingOnlyNew } from '../../src/utils/countAskingOnlyNew.js'
 
 const key = (t) => JSON.stringify({ r: 'dossiq', s: 'case', t })
 const entry = (k, filter) => ({ key: k, filter })
@@ -81,5 +81,28 @@ describe('countAskingOnlyNew', () => {
 
 	it('treats an unreadable count key as total 0', async () => {
 		expect(await countAskingOnlyNew({}, { register: 'r', schema: 's', requestKey: 'k', entries: [entry('tab:0', {})] }, countEach)).toEqual({ 'tab:0': 1 })
+	})
+
+	it('keeps the counts asked before the list\'s first total, so tabs added after it are asked alone', async () => {
+		const page = {}
+		const first = [entry('tab:0', { a: 1 }), entry('view:x', { x: 1 })]
+		await countAskingOnlyNew(page, { register: 'dossiq', schema: 'case', requestKey: key(0), entries: first }, countEach)
+		carryCountMemo(page, key(0), key(14))
+		const counts = await countAskingOnlyNew(page, { register: 'dossiq', schema: 'case', requestKey: key(14), entries: [...first, entry('view:y', { y: 1 })] }, countEach)
+		expect(counts).toEqual({ 'tab:0': 11, 'view:x': 11, 'view:y': 11 })
+		expect(countEach).toHaveBeenCalledTimes(2)
+		expect(countEach.mock.calls[1][0].entries.map((e) => e.key)).toEqual(['view:y'])
+	})
+
+	it('carries nothing when the memo belongs to another total or there is none', async () => {
+		const page = {}
+		carryCountMemo(page, key(0), key(14))
+		expect(page.countMemo).toBeUndefined()
+		await countAskingOnlyNew(page, { register: 'r', schema: 's', requestKey: key(3), entries: [entry('tab:0', { a: 1 })] }, countEach)
+		const scope = page.countMemo.scope
+		carryCountMemo(page, key(0), key(14))
+		expect(page.countMemo.scope).toBe(scope)
+		page.countMemo.scope = 'not json'
+		expect(() => carryCountMemo(page, key(3), key(14))).not.toThrow()
 	})
 })

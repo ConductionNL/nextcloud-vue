@@ -1,5 +1,7 @@
 import { generateUrl } from '@nextcloud/router'
+import { cnTransport, currentCredential, isPublicTransport } from './cnTransport.js'
 import { openRegisterApiPath } from './openRegisterApiPath.js'
+import { userLanguageTag } from './userLanguage.js'
 
 /**
  * Prefix an app-absolute URL path the way `generateUrl()` would: the instance
@@ -35,10 +37,15 @@ export function prefixUrl(path) {
  * The webroot and `/index.php` prefix of {@link prefixUrl}, without the
  * OpenRegister path mapping.
  *
+ * On a public host (`configureCnFetch({ host: 'public' })`) there is no
+ * Nextcloud to route through: an app-absolute path resolves from the
+ * configured `baseUrl` and `generateUrl` is not called.
+ *
  * @param {string} path URL path
  * @return {string} The path as the instance routes it
+ * @spec openspec/specs/public-manifest-runtime/spec.md#requirement-a-manifest-must-render-with-no-nextcloud-globals-present
  */
-function prefixAppPath(path) {
+export function prefixAppPath(path) {
 	if (typeof path !== 'string' || path === '') {
 		return path
 	}
@@ -49,6 +56,10 @@ function prefixAppPath(path) {
 	// Only app-absolute paths are ours to prefix.
 	if (!path.startsWith('/')) {
 		return path
+	}
+	if (isPublicTransport()) {
+		const base = cnTransport().baseUrl
+		return base && !path.startsWith(base + '/') ? base + path : path
 	}
 	// `generateUrl('/')` is `<webroot>[/index.php]/`; the webroot is that minus `/index.php`.
 	const prefix = generateUrl('/', {}).replace(/\/$/, '')
@@ -90,6 +101,7 @@ function prefixAppPath(path) {
  * @param {string} [opts.organisationUuid] Active organisation UUID for the request
  * @param {string} [opts.targetLanguage] BCP-47 target language for translation writes
  * @return {object} Headers object for use with fetch()
+ * @spec openspec/specs/public-manifest-runtime/spec.md#requirement-a-manifest-must-render-with-no-nextcloud-globals-present
  */
 export function buildHeaders(opts = 'application/json') {
 	let contentType = 'application/json'
@@ -115,12 +127,22 @@ export function buildHeaders(opts = 'application/json') {
 		}
 	}
 
-	const headers = {
-		requesttoken: typeof OC !== 'undefined' ? OC.requestToken : '',
-		'OCS-APIREQUEST': 'true',
-	}
+	// A public host has no Nextcloud session: the bearer credential, and no
+	// requesttoken or OCS header.
+	const credential = isPublicTransport() ? currentCredential() : ''
+	const headers = isPublicTransport()
+		? (credential ? { Authorization: `Bearer ${credential}` } : {})
+		: {
+				requesttoken: typeof OC !== 'undefined' ? OC.requestToken : '',
+				'OCS-APIREQUEST': 'true',
+			}
 	if (contentType) {
 		headers['Content-Type'] = contentType
+	}
+	// A signed-in page asks for its user's Nextcloud language, not the browser's (OpenRegister negotiates on it).
+	const language = isPublicTransport() ? '' : userLanguageTag()
+	if (language) {
+		headers['Accept-Language'] = language
 	}
 	if (organisationUuid) {
 		headers['X-OpenRegister-Organisation'] = organisationUuid

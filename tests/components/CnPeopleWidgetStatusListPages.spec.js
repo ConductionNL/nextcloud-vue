@@ -6,7 +6,7 @@
  * user_status answers a `limit` above 500 with a 500 error (Nextcloud 34),
  * which left everyone offline. The list is read in pages of 500.
  *
- * @spec openspec/changes/people-presence/specs/people-presence/spec.md
+ * @spec openspec/specs/people-presence/spec.md
  */
 const mockGet = jest.fn()
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a) } }))

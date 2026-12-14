@@ -31,7 +31,8 @@ jest.mock('@nextcloud/axios', () => ({
 	},
 }))
 
-jest.mock('@nextcloud/router', () => ({ generateUrl: (u) => u }))
+// Shaped like the real router: generateUrl puts /index.php in front.
+jest.mock('@nextcloud/router', () => ({ generateUrl: (u) => `/index.php${u}`, generateOcsUrl: (u) => `/ocs/v2.php/${u}` }))
 
 /**
  * Mount the editor over a step whose config is given.
@@ -195,6 +196,20 @@ describe('the principal picker', () => {
 		const types = wrapper.vm.principalChoices.map((o) => o.type)
 		expect(types).toContain('user')
 		expect(types).toContain('group')
+	})
+
+	it('🔴 asks the OCS autocomplete route, not one under /index.php', async () => {
+		const axios = (await import('@nextcloud/axios')).default
+		const wrapper = await mountEditor({ assignee: '' })
+		await wrapper.vm.searchPrincipals('be')
+		await wrapper.vm.loadUsers()
+
+		// generateUrl('/ocs/v2.php/...') yields /index.php/ocs/v2.php/..., which
+		// 404s on an instance without front-controller rewriting: the picker
+		// then stays empty and Run as offers only the signed-in user.
+		const urls = axios.get.mock.calls.map(([url]) => url)
+		expect(urls.length).toBeGreaterThan(0)
+		urls.forEach((url) => expect(url).toBe('/ocs/v2.php/core/autocomplete/get'))
 	})
 
 	it('a failed lookup does not clear what is already picked', async () => {

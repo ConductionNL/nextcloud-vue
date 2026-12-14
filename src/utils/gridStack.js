@@ -140,11 +140,18 @@ export function planClearRows(nodes) {
  * forecast).
  *
  * @spec openspec/specs/dashboard-grid/spec.md#requirement-the-cards-keep-their-row-order-after-a-change
+ * On a packing grid (`pack`, GridStack `float: false`) a card does not wait
+ * for its layout row: it goes right under the cards placed before it, so a
+ * card that shrank to its content, or one that is not shown, leaves no band
+ * (the contact centre dashboard, PqDashboard). The order still holds.
+ *
  * @param {Array<{x: number, y: number, w: number, h: number, row: number}>} nodes The grid's cards, each with its layout row in grid rows (`row`).
  * @param {number} columns The grid's column count.
+ * @param {{pack?: boolean}} [options] `pack`: close the gaps above the cards instead of keeping their layout rows.
  * @return {{down: Array<{node: object, y: number}>, up: Array<{node: object, y: number}>}} The moves: down bottom-most first, then up top-most first.
  */
-export function planRowOrder(nodes, columns) {
+export function planRowOrder(nodes, columns, options = {}) {
+	const pack = Boolean(options && options.pack)
 	const skyline = new Array(Math.max(1, columns)).fill(0)
 	const down = []
 	const up = []
@@ -152,7 +159,7 @@ export function planRowOrder(nodes, columns) {
 	for (const n of ordered) {
 		const from = Math.max(0, n.x)
 		const to = Math.min(skyline.length, n.x + n.w)
-		let y = Math.max(0, n.row)
+		let y = pack ? 0 : Math.max(0, n.row)
 		for (let c = from; c < to; c++) {
 			y = Math.max(y, skyline[c])
 		}

@@ -10,8 +10,15 @@ The chart widget can draw the boards' bar lists and matrices over its existing d
 
 CnChartWidget SHALL take type `bar-list` (manifest `chartKind`). It SHALL draw one row per category of the first
 series: the label, a track filled to the value's share of `barMax` (the largest value when unset, capped at 100%), and
-the value through `valueFormat`. When the `dataSource` declares an actionable `drilldown`, each row SHALL be a button
-that navigates as a bar click does. A `footnote` SHALL render under the rows.
+the value through `valueFormat`. When the `dataSource` declares an actionable `drilldown`, each row SHALL navigate as a bar click does: a link
+(`<a href>` to the filtered list, resolved by the router) that a plain click follows in place and a modified or middle
+click opens in a new tab or window (dossiq#5296). A row that toggles a selection (`selectable`), or a drilldown the
+router cannot resolve to an href, SHALL be a button. A `footnote` SHALL render under the rows.
+
+#### Scenario: A drilldown row is a link (dossiq#5296)
+
+- **GIVEN** a bar list whose source drills down to Cases filtered on `status`
+- **THEN** the row "closed" is a link to the Cases list with `status=closed`, and a ctrl-click opens it in a new tab
 
 #### Scenario: Board DqDashboard "Zaken per status"
 

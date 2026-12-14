@@ -5,7 +5,7 @@
  * The empty agenda names its window in words: one day ahead is today and
  * tomorrow, never "the next 1 days".
  *
- * @spec openspec/changes/agenda-empty-one-day-text/specs/calendar-widget/spec.md
+ * @spec openspec/specs/calendar-widget/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnCalendarWidget from '@/components/CnCalendarWidget/CnCalendarWidget.vue'

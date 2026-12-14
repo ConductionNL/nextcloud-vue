@@ -83,7 +83,7 @@ import { followLinkClick, resolveHref } from '../../utils/linkNavigation.js'
 import { readPath } from '../../utils/readPath.js'
 import { safeHref } from '../../utils/safeHref.js'
 import { nextUid } from '../../utils/uid.js'
-import { compareVisibleWhen, readVisibleWhenValue } from '../../utils/visibleWhen.js'
+import { compareVisibleWhen, namesConditionSubject, readVisibleWhenValue } from '../../utils/visibleWhen.js'
 
 /** Variants understood by NcNoteCard. */
 const VARIANTS = ['info', 'warning', 'error', 'success']
@@ -1084,10 +1084,11 @@ export default {
 				return
 			}
 			try {
-				const sink = {}
+				// Only a banner naming its subject needs the row; a count shares the page's counts batch.
+				const sink = namesConditionSubject(this.$props) ? {} : null
 				const ctx = this.tokenContext()
 				const value = await readVisibleWhenValue(cond, ctx, sink)
-				this.conditionRow = sink.row || (this.isLocalCondition && ctx ? ctx.object : null) || null
+				this.conditionRow = (sink && sink.row) || (this.isLocalCondition && ctx ? ctx.object : null) || null
 				this.conditionValue = value
 				this.conditionMet = compareVisibleWhen(value, cond.op || 'eq', cond.value)
 				this.conditionFailed = false

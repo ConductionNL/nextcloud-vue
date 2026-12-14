@@ -465,8 +465,8 @@ export default {
 		countLine() {
 			const values = { shown: this.entries.length, total: this.allEntries.length }
 			return this.readsToggleLabel && this.readsAllowed && !this.includeReads
-				? t('nextcloud-vue', '{shown} of {total} events, changes only', values)
-				: t('nextcloud-vue', '{shown} of {total} events', values)
+				? n('nextcloud-vue', '{shown} of {total} event, changes only', '{shown} of {total} events, changes only', values.total, values)
+				: n('nextcloud-vue', '{shown} of {total} event', '{shown} of {total} events', values.total, values)
 		},
 
 		/**

@@ -45,7 +45,7 @@
 									:title="getPropertyErrorMessage(key, resolvedValue(key, value))" />
 								<PencilOutline
 									v-else-if="validationDisplay === 'indicator' && isValueChanged(key) && getPropertyValidationState(key, resolvedValue(key, value)) !== 'invalid'"
-									:title="t('nextcloud-vue', 'This field has been changed — save to apply')"
+									:title="t('nextcloud-vue', 'This field has been changed. Save to apply')"
 									class="cn-advanced-form-dialog__validation-icon cn-advanced-form-dialog__validation-icon--edited"
 									:size="16" />
 								<Alert
@@ -356,7 +356,7 @@ export default {
 			const resolvedVal = this.resolvedValue(key, value)
 			const state = this.getPropertyValidationState(key, resolvedVal)
 			if (state === 'invalid') {
-				return { boxShadow: 'inset 3px 0 0 0 var(--color-error)' }
+				return { boxShadow: 'inset 3px 0 0 0 var(--color-element-error, var(--color-error))' }
 			}
 			if (this.isValueChanged(key)) {
 				return { boxShadow: 'inset 3px 0 0 0 var(--color-primary-element)' }
@@ -860,7 +860,7 @@ export default {
 }
 
 .cn-advanced-form-dialog__validation-icon--error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-advanced-form-dialog__validation-icon--edited {
