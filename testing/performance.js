@@ -234,6 +234,13 @@ function validateBudget(budget) {
 		if (typeof exception.expires !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(exception.expires)) {
 			problems.push(where + ' needs an "expires" date as YYYY-MM-DD')
 		}
+		if (exception.firstContentAllowanceMs !== undefined) {
+			if (exception.page === undefined) {
+				problems.push(where + ' has a "firstContentAllowanceMs", which only a "page" exception may carry')
+			} else if (!Number.isInteger(exception.firstContentAllowanceMs) || exception.firstContentAllowanceMs <= 0) {
+				problems.push(where + ' needs a positive integer "firstContentAllowanceMs"')
+			}
+		}
 	})
 	return problems
 }
@@ -269,10 +276,15 @@ function loadBudget(options = {}) {
  * scaled `budgetMs`) as before.
  *
  * The first useful content is held to 300 ms scaled by the same factor; an
- * exception does not change that. A page with its own floor passes
- * `options.floorFirstContentMs` (the floor page's first content in this run):
- * its first content may then be at most that plus the 150 ms allowance,
- * scaled, and never less than the 300 ms target.
+ * exception's `budgetMs` does not change that. A page with its own floor
+ * passes `options.floorFirstContentMs` (the floor page's first content in
+ * this run): its first content may then be at most that plus the 150 ms
+ * allowance, scaled, and never less than the 300 ms target. An unexpired page
+ * exception may carry its own `firstContentAllowanceMs` (ms over the own floor
+ * page's first content, at target scale), which replaces that 150 ms; without
+ * an own floor it has no effect (WSP4, 14 Dec 2026: a dashboard host mounts
+ * its widgets before its first useful content, which no total allowance
+ * reaches).
  *
  * @param {object} budget Loaded budget.
  * @param {string} pageName Page name.
@@ -299,9 +311,12 @@ function pageLimit(budget, pageName, options = {}) {
 	}
 	const allowanceMs = Math.round((exception ? exception.budgetMs : FLOOR_ALLOWANCE_MS) * factor)
 	const floorFirstContentMs = Number.isFinite(options.floorFirstContentMs) ? options.floorFirstContentMs : null
+	const firstContentAllowanceMs = exception && Number.isInteger(exception.firstContentAllowanceMs)
+		? exception.firstContentAllowanceMs
+		: FLOOR_ALLOWANCE_MS
 	const firstContentLimitMs = floorFirstContentMs === null
 		? targetFirstContentMs
-		: Math.max(targetFirstContentMs, floorFirstContentMs + Math.round(FLOOR_ALLOWANCE_MS * factor))
+		: Math.max(targetFirstContentMs, floorFirstContentMs + Math.round(firstContentAllowanceMs * factor))
 	return { limitMs: floorMs + allowanceMs, runBudgetMs, floorMs, allowanceMs, firstContentLimitMs, floorFirstContentMs, exception, expired }
 }
 

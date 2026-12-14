@@ -21,6 +21,8 @@ export interface PerfBudgetException {
 	page?: string
 	request?: string
 	budgetMs: number
+	/** Page exceptions only: ms the first useful content may add to the own floor page's first content (replaces the default 150). */
+	firstContentAllowanceMs?: number
 	reason: string
 	expires: string
 }
