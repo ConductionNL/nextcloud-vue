@@ -190,15 +190,15 @@ export default {
 				import('@nextcloud/axios'),
 				import('@nextcloud/router'),
 			])
-			return { axios, url: (path) => generateUrl(`/apps/${this.appId}/api/setup/${path}`) }
+			return { axios, generateUrl }
 		},
 
 		async refresh() {
 			this.loading = true
 			this.listError = ''
 			try {
-				const { axios, url } = await this.http()
-				const { data } = await axios.get(url('status'))
+				const { axios, generateUrl } = await this.http()
+				const { data } = await axios.get(generateUrl(`/apps/${this.appId}/api/setup/status`))
 				const sets = (data && Array.isArray(data.exampleSets)) ? data.exampleSets : []
 				this.sets = sets.filter((set) => set && set.id)
 			} catch {
@@ -222,8 +222,8 @@ export default {
 		},
 
 		async post(action, payload) {
-			const { axios, url } = await this.http()
-			const { data } = await axios.post(url(`action/${action}`), payload)
+			const { axios, generateUrl } = await this.http()
+			const { data } = await axios.post(generateUrl(`/apps/${this.appId}/api/setup/action/${action}`), payload)
 			return data || {}
 		},
 
