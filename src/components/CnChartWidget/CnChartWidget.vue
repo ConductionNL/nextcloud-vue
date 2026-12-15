@@ -101,8 +101,13 @@
 							<span class="cn-chart-widget__bar-value">{{ row.text }}</span>
 						</span>
 						<template v-else>
-							<span class="cn-chart-widget__bar-track" aria-hidden="true">
+							<span class="cn-chart-widget__bar-track" :class="{ 'cn-chart-widget__bar-track--weighted': row.weightedShare !== null }" aria-hidden="true">
 								<span class="cn-chart-widget__bar-fill" :style="{ width: `${row.share}%` }" />
+								<span
+									v-if="row.weightedShare !== null"
+									class="cn-chart-widget__bar-fill cn-chart-widget__bar-fill--weighted"
+									data-testid="cn-chart-widget-bar-weighted"
+									:style="{ width: `${row.weightedShare}%` }" />
 								<span
 									v-if="barNormShare !== null"
 									class="cn-chart-widget__bar-norm"
@@ -116,6 +121,10 @@
 									:title="row.flagTitle || null"
 									data-testid="cn-chart-widget-bar-flag-count">{{ row.flagText }}</span>
 								{{ row.text }}
+								<span
+									v-if="row.weightedText"
+									class="cn-chart-widget__bar-weighted-value"
+									data-testid="cn-chart-widget-bar-weighted-value">{{ row.weightedText }}</span>
 							</span>
 						</template>
 					</component>
@@ -701,6 +710,25 @@ export default {
 		 * @spec openspec/specs/chart-bar-list-norm/spec.md#requirement-a-bar-list-can-show-a-norm
 		 */
 		barNorm: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * A second, weighted bar in each `bar-list` row, drawn over the first
+		 * on the same scale: a stage's pipeline value and that value times the
+		 * stage's win chance. `factors` maps a row's key (its group key, else
+		 * its label) to its factor, as an object or as a list of
+		 * `{ key|id|name|title, probability|factor }`; `factorsPath` reads
+		 * that map or list from the endpoint answer instead. With `percent`
+		 * (the default) a factor of 30 is 30 %. `label` (translated, `{value}`
+		 * filled) writes the weighted value after the row's value. A row
+		 * without a factor draws no weighted bar; null draws the bar-list as
+		 * before. Not drawn with `barValueAtEnd`.
+		 *
+		 * @type {{factors?: (object|Array<object>), factorsPath?: string, percent?: boolean, label?: string}|null}
+		 */
+		barListWeighted: {
 			type: Object,
 			default: null,
 		},
@@ -1973,10 +2001,50 @@ export default {
 				initials: this.barListAvatars ? barListInitials(labels[index]) : '',
 				share: max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0,
 				text: this.formatPlain(value),
+				...this.barWeightedParts(value, index, max),
 				drill: drill && this.drilldownKeys[index] !== undefined && this.drilldownKeys[index] !== OTHER_BUCKET_KEY,
 				href: drill && !this.selectable && this.drilldownKeys[index] !== undefined && this.drilldownKeys[index] !== OTHER_BUCKET_KEY ? this.drilldownHref(this.drilldownKeys[index]) : null,
 				selected: this.selectedIndices.includes(index),
 			}))
+		},
+
+		/**
+		 * The `barListWeighted` factors as a map from row key to a fraction
+		 * (0.3 for 30 %), or null when no weighted bar is declared.
+		 *
+		 * @return {Map<string, number>|null}
+		 */
+		barWeightFactors() {
+			const def = this.barListWeighted
+			if (!def || typeof def !== 'object' || this.barValueAtEnd) {
+				return null
+			}
+			const raw = typeof def.factorsPath === 'string' && def.factorsPath !== ''
+				? (this.epData ? getByPath(this.epData, def.factorsPath) : null)
+				: def.factors
+			const divisor = def.percent === false ? 1 : 100
+			const map = new Map()
+			const put = (key, factor) => {
+				const n = Number(factor)
+				if (key !== undefined && key !== null && String(key) !== '' && factor !== null && factor !== '' && Number.isFinite(n)) {
+					map.set(String(key), n / divisor)
+				}
+			}
+			if (Array.isArray(raw)) {
+				for (const entry of raw) {
+					if (entry && typeof entry === 'object') {
+						const factor = entry.probability ?? entry.factor
+						for (const key of [entry.key, entry.id, entry.name, entry.title]) {
+							put(key, factor)
+						}
+					}
+				}
+			} else if (raw && typeof raw === 'object') {
+				for (const [key, factor] of Object.entries(raw)) {
+					put(key, factor)
+				}
+			}
+			return map
 		},
 
 		/**
@@ -2681,6 +2749,37 @@ export default {
 		 * @param {{value?: number, valuePath?: string}} line The line or norm.
 		 * @return {number}
 		 */
+		/**
+		 * The weighted bar of one `bar-list` row: its value, its share of the
+		 * track and its text, or nulls when the row has no factor.
+		 *
+		 * @param {number} value The row's value.
+		 * @param {number} index The row's position.
+		 * @param {number} max The value a full track stands for.
+		 * @return {{weighted: number|null, weightedShare: number|null, weightedText: string}}
+		 * @spec openspec/changes/chart-bar-list-weighted/specs/chart-bar-list-weighted/spec.md#requirement-a-bar-list-can-draw-a-weighted-second-bar
+		 */
+		barWeightedParts(value, index, max) {
+			const factors = this.barWeightFactors
+			const none = { weighted: null, weightedShare: null, weightedText: '' }
+			if (!factors) {
+				return none
+			}
+			const keys = [this.drilldownKeys[index], (Array.isArray(this.resolvedCategories) ? this.resolvedCategories : [])[index]]
+			const key = keys.find((candidate) => candidate !== undefined && candidate !== null && factors.has(String(candidate)))
+			if (key === undefined) {
+				return none
+			}
+			const weighted = value * factors.get(String(key))
+			const label = this.barListWeighted.label
+			const formatted = this.formatPlain(weighted)
+			return {
+				weighted,
+				weightedShare: max > 0 ? Math.min(100, Math.max(0, (weighted / max) * 100)) : 0,
+				weightedText: typeof label === 'string' && label !== '' ? this.hostTranslate(label).replace(/\{value\}/g, formatted) : formatted,
+			}
+		},
+
 		referenceValue(line) {
 			if (typeof line.valuePath === 'string' && line.valuePath !== '') {
 				const raw = this.epData ? getByPath(this.epData, line.valuePath) : null
@@ -3949,6 +4048,24 @@ export default {
    the grey track (chart-bar-norm-fill-visible). */
 .cn-chart-widget__bar-list .cn-chart-widget__bar-track {
 	position: relative;
+}
+
+/* A weighted second bar over the first: the total fades, the weighted part is solid. */
+.cn-chart-widget__bar-track--weighted .cn-chart-widget__bar-fill {
+	opacity: 0.35;
+}
+
+.cn-chart-widget__bar-track--weighted .cn-chart-widget__bar-fill--weighted {
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	opacity: 1;
+	position: absolute;
+}
+
+.cn-chart-widget__bar-weighted-value {
+	color: var(--color-text-maxcontrast);
+	font-weight: normal;
+	margin-inline-start: 4px;
 }
 
 .cn-chart-widget__bar-norm {
