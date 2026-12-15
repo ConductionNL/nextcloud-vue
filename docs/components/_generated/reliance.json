@@ -9,8 +9,8 @@
 			"page": "cn-action-auth-matrix"
 		},
 		"CnActionButtons": {
-			"direct": 4,
-			"transitive": 137,
+			"direct": 5,
+			"transitive": 141,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -22,6 +22,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -130,13 +131,14 @@
 		},
 		"CnAdminSettingsShell": {
 			"direct": 0,
-			"transitive": 21,
+			"transitive": 24,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
 				"CnAssignDialog",
 				"CnBulkJobProgress",
 				"CnCredentials",
+				"CnFlowDetail",
 				"CnIndexPage"
 			],
 			"page": "cn-admin-settings-shell"
@@ -209,7 +211,7 @@
 		},
 		"CnAppNav": {
 			"direct": 0,
-			"transitive": 138,
+			"transitive": 142,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -222,6 +224,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -262,7 +265,7 @@
 		},
 		"CnAppRoot": {
 			"direct": 11,
-			"transitive": 283,
+			"transitive": 284,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -602,7 +605,7 @@
 		},
 		"CnBulkEditDialog": {
 			"direct": 0,
-			"transitive": 137,
+			"transitive": 141,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -614,6 +617,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -808,7 +812,7 @@
 		},
 		"CnChildRecordsField": {
 			"direct": 1,
-			"transitive": 133,
+			"transitive": 137,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -820,6 +824,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
 				"CnContactPicker",
@@ -1149,10 +1154,12 @@
 			"page": "cn-create-form-widget"
 		},
 		"CnCredentials": {
-			"direct": 13,
-			"transitive": 0,
+			"direct": 19,
+			"transitive": 2,
 			"tier": "heavy",
-			"via": [],
+			"via": [
+				"CnFlowDetail"
+			],
 			"page": "cn-credentials"
 		},
 		"CnCronField": {
@@ -1432,7 +1439,7 @@
 		},
 		"CnDetailGrid": {
 			"direct": 0,
-			"transitive": 118,
+			"transitive": 122,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -1444,6 +1451,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
 				"CnContactPicker",
@@ -1603,7 +1611,7 @@
 		},
 		"CnDetailWidgetHost": {
 			"direct": 2,
-			"transitive": 156,
+			"transitive": 160,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -1617,6 +1625,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -1671,7 +1680,7 @@
 		},
 		"CnDeviceFramesWidget": {
 			"direct": 0,
-			"transitive": 158,
+			"transitive": 162,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -1685,6 +1694,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -1906,7 +1916,7 @@
 		},
 		"CnFactsWidget": {
 			"direct": 2,
-			"transitive": 140,
+			"transitive": 144,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1919,6 +1929,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -2406,7 +2417,7 @@
 		},
 		"CnFollowingWidgetHost": {
 			"direct": 0,
-			"transitive": 157,
+			"transitive": 161,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -2420,6 +2431,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -2482,7 +2494,7 @@
 		},
 		"CnFormDialog": {
 			"direct": 10,
-			"transitive": 133,
+			"transitive": 137,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -2494,6 +2506,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -2547,7 +2560,7 @@
 		},
 		"CnFormPage": {
 			"direct": 2,
-			"transitive": 135,
+			"transitive": 139,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -2559,6 +2572,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -2642,7 +2656,7 @@
 		},
 		"CnGroupedCardsWidget": {
 			"direct": 0,
-			"transitive": 138,
+			"transitive": 142,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2655,6 +2669,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -3063,7 +3078,7 @@
 		},
 		"CnIntegrationWidget": {
 			"direct": 8,
-			"transitive": 118,
+			"transitive": 122,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3076,6 +3091,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
 				"CnContactPicker",
@@ -3111,7 +3127,7 @@
 		},
 		"CnIntegrationWidgetGrid": {
 			"direct": 1,
-			"transitive": 117,
+			"transitive": 121,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3123,6 +3139,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
 				"CnContactPicker",
@@ -3174,7 +3191,7 @@
 		},
 		"CnJourney": {
 			"direct": 1,
-			"transitive": 136,
+			"transitive": 140,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3186,6 +3203,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -3228,7 +3246,7 @@
 		},
 		"CnJourneyDialog": {
 			"direct": 1,
-			"transitive": 137,
+			"transitive": 141,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3240,6 +3258,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -3393,7 +3412,7 @@
 		},
 		"CnLinkedWidget": {
 			"direct": 0,
-			"transitive": 117,
+			"transitive": 121,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3405,6 +3424,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
 				"CnContactPicker",
@@ -3468,7 +3488,7 @@
 		},
 		"CnLogsPage": {
 			"direct": 4,
-			"transitive": 147,
+			"transitive": 149,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3480,6 +3500,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -3908,7 +3929,7 @@
 		},
 		"CnObjectDataWidget": {
 			"direct": 9,
-			"transitive": 138,
+			"transitive": 142,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3921,6 +3942,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -4038,7 +4060,7 @@
 		},
 		"CnObjectListWidget": {
 			"direct": 12,
-			"transitive": 137,
+			"transitive": 141,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4050,6 +4072,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -4100,7 +4123,7 @@
 		},
 		"CnObjectMetadataModal": {
 			"direct": 0,
-			"transitive": 119,
+			"transitive": 123,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4112,6 +4135,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
 				"CnContactPicker",
@@ -4149,7 +4173,7 @@
 		},
 		"CnObjectMetadataWidget": {
 			"direct": 1,
-			"transitive": 118,
+			"transitive": 122,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4161,6 +4185,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
 				"CnContactPicker",
@@ -4238,7 +4263,7 @@
 		},
 		"CnObjectSidebar": {
 			"direct": 17,
-			"transitive": 137,
+			"transitive": 141,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4252,6 +4277,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -4517,7 +4543,7 @@
 		},
 		"CnPartyActionsWidget": {
 			"direct": 0,
-			"transitive": 138,
+			"transitive": 142,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4530,6 +4556,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -4744,7 +4771,7 @@
 		},
 		"CnRecordListWidget": {
 			"direct": 4,
-			"transitive": 119,
+			"transitive": 123,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4756,6 +4783,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
 				"CnContactPicker",
@@ -4827,7 +4855,7 @@
 		},
 		"CnRelatedCollections": {
 			"direct": 0,
-			"transitive": 138,
+			"transitive": 142,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4839,6 +4867,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -4895,7 +4924,7 @@
 		},
 		"CnRelatedObjectsWidget": {
 			"direct": 8,
-			"transitive": 124,
+			"transitive": 128,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4908,6 +4937,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
 				"CnContactPicker",
@@ -5224,7 +5254,7 @@
 		},
 		"CnSavedViewWidget": {
 			"direct": 0,
-			"transitive": 139,
+			"transitive": 143,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5236,6 +5266,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -5373,7 +5404,7 @@
 		},
 		"CnSectionsWidget": {
 			"direct": 0,
-			"transitive": 158,
+			"transitive": 162,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5387,6 +5418,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -5583,7 +5615,7 @@
 		},
 		"CnSlotGrid": {
 			"direct": 1,
-			"transitive": 139,
+			"transitive": 143,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -5596,6 +5628,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -5837,7 +5870,7 @@
 		},
 		"CnSubObjectsField": {
 			"direct": 0,
-			"transitive": 134,
+			"transitive": 138,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5849,6 +5882,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -5949,7 +5983,7 @@
 		},
 		"CnTabsWidget": {
 			"direct": 1,
-			"transitive": 158,
+			"transitive": 162,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5963,6 +5997,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -6061,7 +6096,7 @@
 		},
 		"CnTaskFormDialog": {
 			"direct": 1,
-			"transitive": 134,
+			"transitive": 138,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6073,6 +6108,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -6144,7 +6180,7 @@
 		},
 		"CnTasksWidget": {
 			"direct": 4,
-			"transitive": 135,
+			"transitive": 139,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6156,6 +6192,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
@@ -6510,7 +6547,7 @@
 		},
 		"CnWidgetFormRenderer": {
 			"direct": 0,
-			"transitive": 137,
+			"transitive": 141,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6523,6 +6560,7 @@
 				"CnCalendarEventCreate",
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
+				"CnChartWidget",
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
