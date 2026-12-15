@@ -3315,7 +3315,8 @@
     "Shared with you": "Shared with you",
     "Others let your apps use these credentials. Only the owner can change or remove them.": "Others let your apps use these credentials. Only the owner can change or remove them.",
     "Apps that may use it: {apps}": "Apps that may use it: {apps}",
-    "{provider}, shared by {owner}": "{provider}, shared by {owner}"
+    "{provider}, shared by {owner}": "{provider}, shared by {owner}",
+    "Previous year": "Previous year"
   },
   "plurals": {
     "{count} page found": [

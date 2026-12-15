@@ -118,6 +118,31 @@ bucket: {
 }
 ```
 
+#### More sources in one chart, and last year beside this year
+
+`bucket.sources` adds a series per further register query over the same interval and window. Each entry names its series and may set its own `register`, `schema`, `filter`, `field`, `metric` and `metricField`; what it leaves out comes from the first source. Its values are read on the first source's buckets (a bucket it lacks is 0), so with `options.chart.stacked` two registers stack in one chart. `bucket.name` names the first series (default: its metric field).
+
+`bucket.compare: 'previous-year'` adds the same query a year earlier as a dashed line called "Previous year", read on this year's buckets (a month without data last year leaves a gap). When last year cannot be read the chart still shows this year.
+
+```js
+dataSource: {
+  register: 'shillinq',
+  schema: 'ARInvoice',
+  bucket: {
+    field: 'invoiceDate',
+    interval: 'month',
+    metric: 'sum',
+    metricField: 'netAmount',
+    name: 'Gefactureerd',
+    sources: [{ name: 'Betaald', schema: 'Payment', field: 'paymentDate', metricField: 'amount' }],
+    compare: 'previous-year',
+  },
+},
+options: { chart: { stacked: true } },
+```
+
+Without `sources` or `compare` the chart fires one request and draws one series, as before.
+
 ### Raw GraphQL
 
 ```js
