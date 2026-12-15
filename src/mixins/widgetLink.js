@@ -59,7 +59,7 @@ export function widgetLinkOpensNewTab(href, openInNewTab) {
 	try {
 		const origin = typeof window !== 'undefined' && window.location ? window.location.origin : null
 		return !origin || new URL(href.trim()).origin !== origin
-	} catch (e) {
+	} catch {
 		return true
 	}
 }
