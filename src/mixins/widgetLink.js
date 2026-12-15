@@ -11,7 +11,9 @@
  * object or named-route string) — or its Wave-2 alias `clickRoute`, the name
  * the endpoint-bound KPI vocabulary uses; `route` wins when both are set —
  * the tile root renders as a `<router-link>` for SPA navigation; when it
- * carries an external `link` (string href) it renders as an `<a>`; otherwise
+ * carries a `link` (string href) it renders as an `<a>`, in the same tab for an
+ * address inside the workspace and in a new tab for another origin (or as
+ * `content.openInNewTab` says); otherwise
  * it stays a plain `<div>`. Mirrors the route → `<router-link>` precedent
  * already used by CnStatsBlock so metric tiles get a whole-card click target
  * without per-app coded wrappers.
@@ -34,6 +36,33 @@
  * a token that stays unresolved is still dropped from the URL.
  */
 import { resolveFilterValue } from '../utils/resolveFilterTokens.js'
+import { isExternalUrl } from '../utils/widgetUrl.js'
+
+/**
+ * Whether a tile's `link` opens in a new tab: `content.openInNewTab` when the
+ * tile sets it, else only an http(s) address on another origin. A link inside
+ * the workspace (`/index.php/apps/…`, or this origin spelled out) opens in the
+ * same tab, as every other in-app link does; the tile opened each one in a new
+ * tab, a new tab per KPI click (launchpad round 6, 15 Dec 2026).
+ *
+ * @param {string} href The tile's link.
+ * @param {unknown} openInNewTab The tile's explicit choice, if any.
+ * @return {boolean}
+ */
+export function widgetLinkOpensNewTab(href, openInNewTab) {
+	if (typeof openInNewTab === 'boolean') {
+		return openInNewTab
+	}
+	if (!isExternalUrl(href)) {
+		return false
+	}
+	try {
+		const origin = typeof window !== 'undefined' && window.location ? window.location.origin : null
+		return !origin || new URL(href.trim()).origin !== origin
+	} catch (e) {
+		return true
+	}
+}
 
 export default {
 	computed: {
@@ -76,7 +105,9 @@ export default {
 				return { to: this.linkRoute, tabindex: '0' }
 			}
 			if (this.linkHref) {
-				return { href: this.linkHref, target: '_blank', rel: 'noopener noreferrer', tabindex: '0' }
+				return widgetLinkOpensNewTab(this.linkHref, this.content && this.content.openInNewTab)
+					? { href: this.linkHref, target: '_blank', rel: 'noopener noreferrer', tabindex: '0' }
+					: { href: this.linkHref, tabindex: '0' }
 			}
 			return {}
 		},
