@@ -500,6 +500,18 @@ export default {
 		},
 
 		/**
+		 * A link under the empty state, `{ label, route }` (a URL or a
+		 * vue-router location). Forwarded to CnDataTable; null shows the
+		 * empty text alone.
+		 *
+		 * @type {{label: string, route: (string|object)}|null}
+		 */
+		emptyAction: {
+			type: Object,
+			default: undefined,
+		},
+
+		/**
 		 * App wording for an unavailable personal lens (a `source.filter._recent`
 		 * tile on an instance that does not log reads), keyed `<lens>.<reason>`
 		 * or `<reason>`. Forwarded to CnDataTable, which shows the library's

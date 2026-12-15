@@ -884,6 +884,14 @@
 	color: var(--color-text-maxcontrast);
 }
 
+/* The link under an empty state (`emptyAction`), in tables and charts. */
+.cn-empty-action {
+	display: block;
+	margin-top: calc(2 * var(--default-grid-baseline));
+	color: var(--color-primary-element);
+	text-decoration: underline;
+}
+
 /* The empty row holds a sentence (the empty text, or why a lens cannot
    answer), not a cell value: it wraps instead of being cut to one line. The
    selector carries the table class so it outranks the one-line cell rule. */

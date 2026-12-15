@@ -266,6 +266,12 @@
 								<template v-else>
 									{{ translateLabel(emptyText) }}
 								</template>
+								<a
+									v-if="emptyActionHref"
+									class="cn-empty-action"
+									:href="emptyActionHref"
+									data-testid="cn-empty-action"
+									@click="onEmptyAction">{{ translateLabel(emptyAction.label) }}</a>
 							</slot>
 						</td>
 					</tr>
@@ -995,6 +1001,18 @@ export default {
 		},
 
 		/**
+		 * A link under the empty state: `{ label, route }`, `route` a URL or a
+		 * vue-router location, `label` through the host's translate ("Add a
+		 * lead"). Null (the default) shows the empty text alone, as before.
+		 *
+		 * @type {{label: string, route: (string|object)}|null}
+		 */
+		emptyAction: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * App wording for an unavailable personal lens in self-fetch mode,
 		 * keyed `<lens>.<reason>` (`recent.audit-trail-disabled`) or
 		 * `<reason>`. Without it the library's object-neutral text is shown
@@ -1546,6 +1564,19 @@ export default {
 
 	computed: {
 		/**
+		 * The empty-state link's href, or '' when there is none to show.
+		 *
+		 * @return {string}
+		 */
+		emptyActionHref() {
+			const action = this.emptyAction
+			if (!action || typeof action.label !== 'string' || action.label === '' || !action.route) {
+				return ''
+			}
+			return resolveHref(action.route, this.$router)
+		},
+
+		/**
 		 * The row-actions header cell's width when its cells need more than
 		 * the stylesheet gives (see `measureActionsColumn`).
 		 *
@@ -2056,6 +2087,17 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Follow the empty-state link in the app's router; a modified click
+		 * or a plain URL is left to the browser.
+		 *
+		 * @param {MouseEvent} event The click.
+		 * @return {void}
+		 */
+		onEmptyAction(event) {
+			followLinkClick(event, this.emptyAction && this.emptyAction.route, this.$router)
+		},
+
 		t,
 
 		/**

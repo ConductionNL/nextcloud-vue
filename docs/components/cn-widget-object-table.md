@@ -151,6 +151,10 @@ An endpoint read that is refused (401/403) shows the server's `message` as a war
 
 Columns are CnDataTable columns, so `daysSince` (whole days from a date field to now) and dotted keys (`client.name`, read through an object the source extends inline with `extend`) work here too. See [CnDataTable](./cn-data-table.md#days-since-a-date-columnsdayssince).
 
+### A link under the empty state (`emptyAction`)
+
+`emptyAction: { label, route }` is forwarded to CnDataTable and draws a link under the empty text. See [CnDataTable](./cn-data-table.md#a-link-under-the-empty-state-emptyaction).
+
 ## Declarative actions
 
 `actions[]` (default `[]`) takes the unified manifest action shape
