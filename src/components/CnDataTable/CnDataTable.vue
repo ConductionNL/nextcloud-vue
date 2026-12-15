@@ -696,6 +696,24 @@ const ROW_ICON_TONES = ['primary', 'teal', 'neutral', 'warning']
 /** Below this width of its own box (px) the table draws its rows as cards. */
 const NARROW_BREAKPOINT = 600
 
+/**
+ * Whole days from a date to now, never negative; '' when the value is no date.
+ *
+ * @param {string|number|null|undefined} value An ISO date or timestamp.
+ * @param {number} [now] The clock in ms (tests only).
+ * @return {number|string} The days, or ''.
+ */
+function daysSince(value, now = Date.now()) {
+	if (value === null || value === undefined || value === '') {
+		return ''
+	}
+	const at = new Date(value).getTime()
+	if (Number.isNaN(at)) {
+		return ''
+	}
+	return Math.max(0, Math.floor((now - at) / (24 * 3600 * 1000)))
+}
+
 export default {
 	name: 'CnDataTable',
 
@@ -2931,6 +2949,11 @@ export default {
 					return typeof this.cnTranslate === 'function' ? this.cnTranslate(zeroLabel) : zeroLabel
 				}
 				return v
+			}
+			// `col.daysSince`: whole days from the row's date field to now (a lead's
+			// days open); '' when the field holds no date.
+			if (col && typeof col.daysSince === 'string' && col.daysSince !== '') {
+				return daysSince(this.getCellValue(row, col.daysSince))
 			}
 			// `col.template`: the cell reads a line built from the row's fields
 			// ("Shift {floatAt|date}, {drawer}"), in the host's translation.
