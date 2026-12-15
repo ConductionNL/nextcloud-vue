@@ -805,7 +805,14 @@ export default {
 		 * endpoint answer instead, `{value}` in the label writes it, and a
 		 * line without a value is not drawn.
 		 *
-		 * @type {Array<{value?: number, valuePath?: string, label?: string, color?: string}>}
+		 * A target that differs per category (a monthly target) takes
+		 * `values` instead: a list in category order, or a map from category
+		 * key to value; `valuesPath` reads that list or map from the endpoint
+		 * answer. It is drawn as a short line at each category's value on a
+		 * vertical bar, line or area chart; a category without a value gets
+		 * none, and the label sits on the last one.
+		 *
+		 * @type {Array<{value?: number, valuePath?: string, values?: (Array<number>|object), valuesPath?: string, label?: string, color?: string}>}
 		 */
 		referenceLines: {
 			type: Array,
@@ -2407,6 +2414,51 @@ export default {
 		},
 
 		/**
+		 * The per-category `referenceLines` (`values` / `valuesPath`) as
+		 * ApexCharts point annotations: a short line in the line's colour at
+		 * each category's value, the label on the last one. Empty on a pie
+		 * type or a horizontal bar chart.
+		 *
+		 * @return {Array<object>} The point annotations, possibly empty.
+		 * @spec openspec/changes/chart-reference-values-per-category/specs/chart-reference-values-per-category/spec.md#requirement-a-reference-line-can-differ-per-category
+		 */
+		referencePointAnnotations() {
+			if (['pie', 'donut', 'radialBar', 'bar-list', 'matrix'].includes(this.type) || (this.type === 'bar' && this.horizontal)) {
+				return []
+			}
+			const categories = Array.isArray(this.displayCategories) ? this.displayCategories : []
+			const keys = this.drilldownKeys
+			const fallback = themeColor('--color-error', '#e04224')
+			const points = []
+			for (const line of (Array.isArray(this.referenceLines) ? this.referenceLines : [])) {
+				const values = line ? this.referenceValuesPerCategory(line) : null
+				if (!values) {
+					continue
+				}
+				const color = line.color || fallback
+				const drawn = []
+				categories.forEach((category, index) => {
+					const raw = Array.isArray(values) ? values[index] : values[String(keys[index] ?? category)]
+					const value = raw === null || raw === undefined || raw === '' ? NaN : Number(raw)
+					if (Number.isFinite(value)) {
+						drawn.push({
+							x: category,
+							y: value,
+							marker: { size: 12, shape: 'line', strokeColor: color, strokeWidth: 3, fillColor: color },
+							label: { text: '' },
+						})
+					}
+				})
+				if (drawn.length > 0 && line.label) {
+					const last = drawn[drawn.length - 1]
+					last.label = { text: this.hostTranslate(line.label).replace(/\{value\}/g, String(last.y)), borderColor: color, style: { color: '#fff', background: color } }
+				}
+				points.push(...drawn)
+			}
+			return points
+		},
+
+		/**
 		 * The options and series the chart draws, as one value, so a data
 		 * change that moves both reaches the chart as one update.
 		 *
@@ -2574,6 +2626,10 @@ export default {
 			if (!isPieType && this.referenceAnnotations.length > 0) {
 				const axisKey = (this.type === 'bar' && this.horizontal) ? 'xaxis' : 'yaxis'
 				defaults.annotations = { [axisKey]: this.referenceAnnotations }
+			}
+			// A target per category: a short line at each category's value.
+			if (this.referencePointAnnotations.length > 0) {
+				defaults.annotations = { ...(defaults.annotations || {}), points: this.referencePointAnnotations }
 			}
 
 			// Add labels for pie/donut
@@ -2783,6 +2839,21 @@ export default {
 				return label
 			}
 			return this.hostTranslate(map[label])
+		},
+
+		/**
+		 * A per-category reference line's values: its `values`, or the list
+		 * or map at `valuesPath` in the endpoint answer; null when it has
+		 * neither (a single-value line).
+		 *
+		 * @param {{values?: (Array|object), valuesPath?: string}} line The reference line.
+		 * @return {Array|object|null}
+		 */
+		referenceValuesPerCategory(line) {
+			const raw = typeof line.valuesPath === 'string' && line.valuesPath !== ''
+				? (this.epData ? getByPath(this.epData, line.valuesPath) : null)
+				: line.values
+			return raw && typeof raw === 'object' ? raw : null
 		},
 
 		/**
