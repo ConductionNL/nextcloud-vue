@@ -63,11 +63,11 @@ describe('app-manifest-v2 — observability-only profile (ADR-040 Tier-0 adopter
 
 	it('a setup step may be example-sets with load and remove actions (2.250.0, openregister example-set-admin-http 5b)', () => {
 		const step = { id: 'example-sets', type: 'example-sets', title: 'Example sets', required: false, loadAction: 'load-example-set', removeAction: 'remove-example-set' }
-		const setupItem = schema.properties.setup.properties.steps.items
-		expect(setupItem.properties.type.enum).toContain('example-sets')
-		for (const key of Object.keys(step)) {
-			expect(Object.keys(setupItem.properties)).toContain(key)
-		}
+		const withSteps = (steps) => validateManifestV2({ ...MINIMAL_V2, setup: { enabled: true, version: 1, completionConfigKey: 'setup_complete', steps } })
+		expect(withSteps([step]).errors).toEqual([])
+		expect(withSteps([step]).valid).toBe(true)
+		expect(withSteps([{ ...step, removeAction: '' }]).valid).toBe(false)
+		expect(withSteps([{ ...step, type: 'example-set' }]).valid).toBe(false)
 	})
 
 	it('health takes upFollowsHealth as a boolean (2.249.0, OpenRegister production-observability)', () => {
