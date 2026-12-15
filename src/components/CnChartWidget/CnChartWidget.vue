@@ -55,6 +55,12 @@
 			:refusedText="endpointSource && endpointSource.refusedLabel ? hostTranslate(endpointSource.refusedLabel) : ''" />
 		<div v-else-if="showEmptyState" class="cn-chart-widget__empty" data-testid="cn-chart-widget-empty">
 			{{ hostTranslate(emptyLabel) }}
+			<a
+				v-if="emptyActionHref"
+				class="cn-empty-action"
+				:href="emptyActionHref"
+				data-testid="cn-empty-action"
+				@click="onEmptyAction">{{ hostTranslate(emptyAction.label) }}</a>
 		</div>
 		<!-- Sizing box for the apexcharts mount. apexcharts resolves a
 		     percentage `height` against its element's PARENT (Core.js
@@ -226,6 +232,7 @@ import { getAggregation } from '../../utils/batchedAggregation.js'
 import { fetchReferenceObjects } from '../../utils/boardReferenceColumns.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { safeCurrencyCode } from '../../utils/formatMetric.js'
+import { followLinkClick, resolveHref } from '../../utils/linkNavigation.js'
 import { cellsFromRecord, pivotCells } from '../../utils/matrixCells.js'
 import { readKeyVocabulary, readRowsByIds, vocabularyCovers } from '../../utils/readRowsByIds.js'
 import { hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
@@ -1030,6 +1037,18 @@ export default {
 		},
 
 		/**
+		 * A link under the empty state: `{ label, route }`, `route` a URL or a
+		 * vue-router location, `label` through the host's translate ("Add a
+		 * lead"). Null (the default) shows the empty text alone, as before.
+		 *
+		 * @type {{label: string, route: (string|object)}|null}
+		 */
+		emptyAction: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * `matrix`: the text of a cell without a value ("geen"), through the
 		 * host's translate. Empty (the default) leaves the cell blank.
 		 *
@@ -1301,6 +1320,19 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The empty-state link's href, or '' when there is none to show.
+		 *
+		 * @return {string}
+		 */
+		emptyActionHref() {
+			const action = this.emptyAction
+			if (!action || typeof action.label !== 'string' || action.label === '' || !action.route) {
+				return ''
+			}
+			return resolveHref(action.route, this.$router)
+		},
+
 		/**
 		 * The props of the plain chart a preview (gallery miniature) draws in
 		 * place of the widget: its kind and sample data from `content`, no
@@ -2635,6 +2667,17 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Follow the empty-state link in the app's router; a modified click
+		 * or a plain URL is left to the browser.
+		 *
+		 * @param {MouseEvent} event The click.
+		 * @return {void}
+		 */
+		onEmptyAction(event) {
+			followLinkClick(event, this.emptyAction && this.emptyAction.route, this.$router)
+		},
+
 		/**
 		 * An array endpoint answer in the order `endpointSource.sort` asks
 		 * for (by the first series' value), or as answered.

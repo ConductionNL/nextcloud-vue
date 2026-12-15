@@ -154,3 +154,11 @@ ApexCharts is drawn inside the canvas box's shadow root (`.cn-chart-widget__canv
 ## More props
 
 - `matrixColumnMinWidth` (`number|null`): a `matrix`'s smallest column width in px. `null` (default) lets every column take its share however narrow; with a width, a matrix of more columns than fit scrolls sideways instead of breaking its heads.
+
+## A link under the empty state
+
+`emptyAction: { label, route }` draws a link under the empty state: `route` is a URL or a vue-router location (followed in the app router), and `label` goes through the host's translate. Null, the default, leaves the empty state as before.
+
+```js
+{ emptyAction: { label: 'Add a lead', route: { name: 'lead-new' } } }
+```
