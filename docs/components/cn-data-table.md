@@ -86,6 +86,7 @@ Sortable data table with row selection, loading states, and schema-driven column
 | `selectedIds` | Array | `[]` | Array of currently selected row IDs (controlled) |
 | `rowKey` | String | `'id'` | Property name used as the unique row identifier |
 | `emptyText` | String | `'No items found'` | Message shown when `rows` is empty and no `#empty` slot is provided |
+| `emptyAction` | Object \| null | `null` | One call to action under the empty text, `{ label, route }`: `label` through the table's translate, `route` a URL (the browser follows it) or a vue-router location. Not shown when an `#empty` slot replaces the empty state. |
 | `lensReasonTexts` | Object \| null | `null` | App wording for an unavailable personal lens in self-fetch mode, keyed `<lens>.<reason>` or `<reason>`. When the response reports `@self.lenses.<lens>.available: false` (openregister#4514) the empty row says why instead of `emptyText`. |
 | `rowClass` | Function | `null` | Callback `(row) => cssClass` to add dynamic CSS classes to rows |
 | `cellClass` | Function | `null` | Callback `(row, col) => cssClass` to add dynamic CSS classes to individual data cells |

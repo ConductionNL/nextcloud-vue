@@ -266,6 +266,12 @@
 								<template v-else>
 									{{ translateLabel(emptyText) }}
 								</template>
+								<a
+									v-if="emptyActionHref"
+									class="cn-table-empty__action"
+									data-testid="cn-data-table-empty-action"
+									:href="emptyActionHref"
+									@click="onEmptyActionClick">{{ translateLabel(emptyAction.label) }}</a>
 							</slot>
 						</td>
 					</tr>
@@ -977,6 +983,18 @@ export default {
 		},
 
 		/**
+		 * A single call to action under the empty state: `{ label, route }`.
+		 * `label` goes through the table's translate; `route` is a URL (the
+		 * browser follows it) or a vue-router location. Null (the default) shows no action.
+		 *
+		 * @type {{label: string, route: (string|object)}|null}
+		 */
+		emptyAction: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * App wording for an unavailable personal lens in self-fetch mode,
 		 * keyed `<lens>.<reason>` (`recent.audit-trail-disabled`) or
 		 * `<reason>`. Without it the library's object-neutral text is shown
@@ -1528,6 +1546,20 @@ export default {
 
 	computed: {
 		/**
+		 * The href of `emptyAction`, or '' when it has no label or route.
+		 *
+		 * @return {string}
+		 */
+		emptyActionHref() {
+			const a = this.emptyAction
+			if (!a || typeof a.label !== 'string' || a.label === '' || !a.route) {
+				return ''
+			}
+			// A string is a URL the browser follows; a location goes through the router.
+			return resolveHref(a.route, typeof a.route === 'object' ? this.$router : undefined) || ''
+		},
+
+		/**
 		 * The row-actions header cell's width when its cells need more than
 		 * the stylesheet gives (see `measureActionsColumn`).
 		 *
@@ -2038,6 +2070,19 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Route a plain click on the empty state's action in the app when it
+		 * is a router location; a URL is left to the browser.
+		 *
+		 * @param {MouseEvent} event The click.
+		 * @return {void}
+		 */
+		onEmptyActionClick(event) {
+			if (typeof this.emptyAction.route === 'object') {
+				followLinkClick(event, this.emptyAction.route, this.$router)
+			}
+		},
+
 		t,
 
 		/**

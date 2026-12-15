@@ -500,6 +500,18 @@ export default {
 		},
 
 		/**
+		 * One call to action under the empty text: `{ label, route }`, the label
+		 * through the app's translate, the route a URL or a vue-router location.
+		 * Forwarded to CnDataTable. Null (the default) shows no action.
+		 *
+		 * @type {{label: string, route: (string|object)}|null}
+		 */
+		emptyAction: {
+			type: Object,
+			default: undefined,
+		},
+
+		/**
 		 * App wording for an unavailable personal lens (a `source.filter._recent`
 		 * tile on an instance that does not log reads), keyed `<lens>.<reason>`
 		 * or `<reason>`. Forwarded to CnDataTable, which shows the library's
@@ -883,6 +895,9 @@ export default {
 				if (typeof inner[key] === 'string' && inner[key] !== '') {
 					inner[key] = this.cnTranslate(inner[key])
 				}
+			}
+			if (inner.emptyAction && typeof inner.emptyAction.label === 'string') {
+				inner.emptyAction = { ...inner.emptyAction, label: this.cnTranslate(inner.emptyAction.label) }
 			}
 			// This widget's `schema` is a slug, while CnDataTable's `schema` is a
 			// schema object, so it is not forwarded. Nor is it mapped to `schemaId`:

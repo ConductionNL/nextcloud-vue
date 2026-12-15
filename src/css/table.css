@@ -893,6 +893,20 @@
 	overflow-wrap: anywhere;
 }
 
+/* `emptyAction`: one call to action under the empty text. */
+.cn-table-empty__action {
+	display: block;
+	margin-top: calc(2 * var(--default-grid-baseline));
+	color: var(--color-primary-element);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.cn-table-empty__action:hover,
+.cn-table-empty__action:focus-visible {
+	text-decoration: underline;
+}
+
 /* ========================================
    Backwards compatibility aliases
    (legacy OpenRegister CSS class names)

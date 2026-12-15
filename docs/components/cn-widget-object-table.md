@@ -192,6 +192,7 @@ An endpoint read that is refused (401/403) shows the server's `message` as a war
 | `pageSize` | `Number` | Rows per page: the board's pager under the table ("4 of 7", page buttons, Next), forwarded to CnDataTable. It pages the rows the widget holds; with a `source`, `source.limit` sets how many are read. `0` (default) shows no pager. |
 | `viewAllLabel` | `String` | Pre-translated "View all" label (CnDataTable default when unset). |
 | `emptyText` | `String` | Empty-state text (CnDataTable default when unset). |
+| `emptyAction` | `Object` | One call to action under the empty text, `{ label, route }`, label through the app's translate; forwarded to CnDataTable. |
 | `lensReasonTexts` | `Object` | App wording for an unavailable personal lens, keyed `<lens>.<reason>` or `<reason>`. A `source.filter._recent` tile whose response reports `@self.lenses.recent.available: false` (openregister#4514) says why it is empty, for example "This server does not keep track of what you open.", instead of `emptyText`. |
 | `rowIcon` | `String \| Function` | Leading per-row icon: MDI name or `(row) => iconName` (default `null`). |
 | `rowClass` | `Function \| Array` | Per-row CSS class binding (default `null`) — a host-supplied `(row) => string` function (pass-through), or a declarative rules[] array compiled here into that function. See [Declarative rowClass](#declarative-rowclass-91). |
