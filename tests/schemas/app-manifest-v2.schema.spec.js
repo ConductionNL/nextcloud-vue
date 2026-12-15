@@ -61,6 +61,15 @@ describe('app-manifest-v2 — observability-only profile (ADR-040 Tier-0 adopter
 		expect(result.errors).toEqual([])
 	})
 
+	it('a setup step may be example-sets with load and remove actions (2.250.0, openregister example-set-admin-http 5b)', () => {
+		const step = { id: 'example-sets', type: 'example-sets', title: 'Example sets', required: false, loadAction: 'load-example-set', removeAction: 'remove-example-set' }
+		const withSteps = (steps) => validateManifestV2({ ...MINIMAL_V2, setup: { enabled: true, version: 1, completionConfigKey: 'setup_complete', steps } })
+		expect(withSteps([step]).errors).toEqual([])
+		expect(withSteps([step]).valid).toBe(true)
+		expect(withSteps([{ ...step, removeAction: '' }]).valid).toBe(false)
+		expect(withSteps([{ ...step, type: 'example-set' }]).valid).toBe(false)
+	})
+
 	it('health takes upFollowsHealth as a boolean (2.249.0, OpenRegister production-observability)', () => {
 		const withUp = (upFollowsHealth) => validateManifestV2({
 			...OBSERVABILITY_ONLY,
@@ -1544,8 +1553,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.246.0: an open-form action takes `allowDraft` and `draftField` (dossiq#5329).
 		// 2.247.0: an optionsFrom block takes `emptyText`; `@item.`/`@group.` tokens for grouped-cards itemActions.
 		// 2.248.0: a metric source takes `zeroLabels` (openregister#2308).
-		// 2.249.0: a workspace-filter takes `style: 'input'`; observability.health takes `upFollowsHealth`.
-		expect(schema.version).toBe('2.249.0')
+		// 2.250.0: a setup step may be `example-sets` and carry `removeAction`.
+		expect(schema.version).toBe('2.250.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {

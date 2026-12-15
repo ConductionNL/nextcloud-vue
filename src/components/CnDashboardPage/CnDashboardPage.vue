@@ -1457,6 +1457,7 @@ const CHART_PROP_KEYS = [
 	'barListFilter',
 	'barListTotal',
 	'barNorm',
+	'barListWeighted',
 	'matrixLabelWidth',
 	'matrixColumnMinWidth',
 	'footnote',

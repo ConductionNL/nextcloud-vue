@@ -266,6 +266,12 @@
 								<template v-else>
 									{{ translateLabel(emptyText) }}
 								</template>
+								<a
+									v-if="emptyActionHref"
+									class="cn-empty-action"
+									:href="emptyActionHref"
+									data-testid="cn-empty-action"
+									@click="onEmptyAction">{{ translateLabel(emptyAction.label) }}</a>
 							</slot>
 						</td>
 					</tr>
@@ -696,6 +702,24 @@ const ROW_ICON_TONES = ['primary', 'teal', 'neutral', 'warning']
 /** Below this width of its own box (px) the table draws its rows as cards. */
 const NARROW_BREAKPOINT = 600
 
+/**
+ * Whole days from a date to now, never negative; '' when the value is no date.
+ *
+ * @param {string|number|null|undefined} value An ISO date or timestamp.
+ * @param {number} [now] The clock in ms (tests only).
+ * @return {number|string} The days, or ''.
+ */
+function daysSince(value, now = Date.now()) {
+	if (value === null || value === undefined || value === '') {
+		return ''
+	}
+	const at = new Date(value).getTime()
+	if (Number.isNaN(at)) {
+		return ''
+	}
+	return Math.max(0, Math.floor((now - at) / (24 * 3600 * 1000)))
+}
+
 export default {
 	name: 'CnDataTable',
 
@@ -974,6 +998,18 @@ export default {
 		emptyText: {
 			type: String,
 			default: () => t('nextcloud-vue', 'No items found'),
+		},
+
+		/**
+		 * A link under the empty state: `{ label, route }`, `route` a URL or a
+		 * vue-router location, `label` through the host's translate ("Add a
+		 * lead"). Null (the default) shows the empty text alone, as before.
+		 *
+		 * @type {{label: string, route: (string|object)}|null}
+		 */
+		emptyAction: {
+			type: Object,
+			default: null,
 		},
 
 		/**
@@ -1528,6 +1564,19 @@ export default {
 
 	computed: {
 		/**
+		 * The empty-state link's href, or '' when there is none to show.
+		 *
+		 * @return {string}
+		 */
+		emptyActionHref() {
+			const action = this.emptyAction
+			if (!action || typeof action.label !== 'string' || action.label === '' || !action.route) {
+				return ''
+			}
+			return resolveHref(action.route, this.$router)
+		},
+
+		/**
 		 * The row-actions header cell's width when its cells need more than
 		 * the stylesheet gives (see `measureActionsColumn`).
 		 *
@@ -2038,6 +2087,17 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Follow the empty-state link in the app's router; a modified click
+		 * or a plain URL is left to the browser.
+		 *
+		 * @param {MouseEvent} event The click.
+		 * @return {void}
+		 */
+		onEmptyAction(event) {
+			followLinkClick(event, this.emptyAction && this.emptyAction.route, this.$router)
+		},
+
 		t,
 
 		/**
@@ -2931,6 +2991,11 @@ export default {
 					return typeof this.cnTranslate === 'function' ? this.cnTranslate(zeroLabel) : zeroLabel
 				}
 				return v
+			}
+			// `col.daysSince`: whole days from the row's date field to now (a lead's
+			// days open); '' when the field holds no date.
+			if (col && typeof col.daysSince === 'string' && col.daysSince !== '') {
+				return daysSince(this.getCellValue(row, col.daysSince))
 			}
 			// `col.template`: the cell reads a line built from the row's fields
 			// ("Shift {floatAt|date}, {drawer}"), in the host's translation.
