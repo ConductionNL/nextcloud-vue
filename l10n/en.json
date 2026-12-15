@@ -1434,7 +1434,6 @@
     "Good evening": "Good evening",
     "Greet the user by name instead of showing the title": "Greet the user by name instead of showing the title",
     "Show the date of today above the heading": "Show the date of today above the heading",
-    "Plain header without a coloured background": "Plain header without a coloured background",
     "Loading…": "Loading…",
     "A register and schema are required": "A register and schema are required",
     "Change the search or try again.": "Change the search or try again.",
@@ -2977,7 +2976,6 @@
     "Video URL is required": "Video URL is required",
     "Nextcloud file ID is required": "Nextcloud file ID is required",
     "This app is not available to you": "This app is not available to you",
-    "Colour": "Colour",
     "Show the number of new items": "Show the number of new items",
     "Choose the app this tile opens": "Choose the app this tile opens",
     "Blue": "Blue",
@@ -2991,8 +2989,6 @@
     "Number per status": "Number per status",
     "Overdue since {date}": "Overdue since {date}",
     "Due {date}": "Due {date}",
-    "Tile colour": "Tile colour",
-    "Eight colours from the theme; the white icon keeps enough contrast on each colour.": "Eight colours from the theme; the white icon keeps enough contrast on each colour.",
     "Pin this tile": "Pin this tile",
     "{app}, outage": "{app}, outage",
     "{app}, pinned": "{app}, pinned",
@@ -3315,7 +3311,10 @@
     "Shared with you": "Shared with you",
     "Others let your apps use these credentials. Only the owner can change or remove them.": "Others let your apps use these credentials. Only the owner can change or remove them.",
     "Apps that may use it: {apps}": "Apps that may use it: {apps}",
-    "{provider}, shared by {owner}": "{provider}, shared by {owner}"
+    "{provider}, shared by {owner}": "{provider}, shared by {owner}",
+    "Plain header without a colored background": "Plain header without a colored background",
+    "Tile color": "Tile color",
+    "Eight colors from the theme; the white icon keeps enough contrast on each color.": "Eight colors from the theme; the white icon keeps enough contrast on each color."
   },
   "plurals": {
     "{count} page found": [

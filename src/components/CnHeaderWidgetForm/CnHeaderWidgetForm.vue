@@ -31,7 +31,7 @@
 		<NcCheckboxRadioSwitch
 			:modelValue="plain"
 			@update:modelValue="updateField('plain', $event)">
-			{{ t('nextcloud-vue', 'Plain header without a coloured background') }}
+			{{ t('nextcloud-vue', 'Plain header without a colored background') }}
 		</NcCheckboxRadioSwitch>
 
 		<!-- Pick a background image. Selection does NOT upload — the file is held

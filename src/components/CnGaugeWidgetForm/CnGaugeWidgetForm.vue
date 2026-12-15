@@ -120,7 +120,7 @@
 				:modelValue="invert"
 				type="switch"
 				@update:modelValue="updateField('invert', $event)">
-				{{ t('nextcloud-vue', 'Low is bad (invert colours)') }}
+				{{ t('nextcloud-vue', 'Low is bad (invert colors)') }}
 			</NcCheckboxRadioSwitch>
 			<NcSelect
 				:modelValue="formatStyle"

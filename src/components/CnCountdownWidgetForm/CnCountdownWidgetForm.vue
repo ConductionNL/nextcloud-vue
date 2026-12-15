@@ -36,7 +36,7 @@
 			:label="t('nextcloud-vue', 'Alert when this many days are left')"
 			@update:modelValue="updateThreshold('danger', $event)" />
 		<p class="cn-countdown-form__hint">
-			{{ t('nextcloud-vue', 'Leave both empty to keep the tile one colour. A date in the past always shows as overdue.') }}
+			{{ t('nextcloud-vue', 'Leave both empty to keep the tile one color. A date in the past always shows as overdue.') }}
 		</p>
 
 		<NcCheckboxRadioSwitch
