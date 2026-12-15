@@ -22,12 +22,30 @@
 				<span v-else-if="error" class="cn-kpi-card__value cn-gauge-widget__pct" :title="error">—</span>
 				<span v-else class="cn-kpi-card__value cn-gauge-widget__pct">{{ pctLabel }}</span>
 			</div>
-			<div class="cn-gauge-widget__track">
+			<div class="cn-gauge-widget__track" :class="{ 'cn-gauge-widget__track--marked': showTargetMark }">
+				<template v-if="hasSegments">
+					<div
+						v-for="segment in drawnSegments"
+						:key="segment.key"
+						class="cn-gauge-widget__fill cn-gauge-widget__segment"
+						:data-testid="`cn-gauge-segment-${segment.key}`"
+						:style="{ width: segment.width, backgroundColor: segment.color }" />
+				</template>
 				<div
+					v-else
 					class="cn-gauge-widget__fill"
 					:style="{ width: fillWidth, backgroundColor: barColor }" />
+				<span
+					v-if="showTargetMark"
+					class="cn-gauge-widget__mark"
+					data-testid="cn-gauge-target-mark"
+					:style="{ left: targetMarkLeft }"
+					aria-hidden="true" />
 			</div>
 			<span v-if="!loading && !error" class="cn-kpi-card__label cn-kpi-card__caption-line cn-gauge-widget__foot">
+				<span v-for="segment in segmentLegend" :key="`legend-${segment.key}`" class="cn-gauge-widget__legend">
+					<span class="cn-gauge-widget__swatch" :style="{ backgroundColor: segment.color }" aria-hidden="true" />{{ segment.label }} {{ segment.formatted }}
+				</span>
 				<span class="cn-gauge-widget__value">{{ formattedValue }}</span> <span class="cn-gauge-widget__target">/ {{ formattedTarget }}</span>
 			</span>
 		</div>
@@ -47,13 +65,31 @@
 			</span>
 		</div>
 
-		<div class="cn-gauge-widget__track">
+		<div class="cn-gauge-widget__track" :class="{ 'cn-gauge-widget__track--marked': showTargetMark }">
+			<template v-if="hasSegments">
+				<div
+					v-for="segment in drawnSegments"
+					:key="segment.key"
+					class="cn-gauge-widget__fill cn-gauge-widget__segment"
+					:data-testid="`cn-gauge-segment-${segment.key}`"
+					:style="{ width: segment.width, backgroundColor: segment.color }" />
+			</template>
 			<div
+				v-else
 				class="cn-gauge-widget__fill"
 				:style="{ width: fillWidth, backgroundColor: barColor }" />
+			<span
+				v-if="showTargetMark"
+				class="cn-gauge-widget__mark"
+				data-testid="cn-gauge-target-mark"
+				:style="{ left: targetMarkLeft }"
+				aria-hidden="true" />
 		</div>
 
 		<div v-if="!loading && !error" class="cn-gauge-widget__foot">
+			<span v-for="segment in segmentLegend" :key="`legend-${segment.key}`" class="cn-gauge-widget__legend">
+				<span class="cn-gauge-widget__swatch" :style="{ backgroundColor: segment.color }" aria-hidden="true" />{{ segment.label }} {{ segment.formatted }}
+			</span>
 			<span class="cn-gauge-widget__value">{{ formattedValue }}</span>
 			<span class="cn-gauge-widget__target">/ {{ formattedTarget }}</span>
 		</div>
@@ -98,6 +134,23 @@ import '../../css/kpi-card.css'
  *   thresholds: { warn: 80, danger: 100, invert: false },
  * }
  * ```
+ *
+ * Two (or more) sources can be summed and drawn as segments of one bar, with
+ * a mark where the target sits (board conduction/LpCommercial, "Prognose
+ * tegenover doel": invoiced plus weighted pipeline against the quarter's
+ * target). The target may count another schema than the source:
+ * ```js
+ * content: {
+ *   label: 'Forecast against target',
+ *   segments: [
+ *     { label: 'Invoiced', source: { register: 'shillinq', schema: 'ARInvoice', metric: 'sum', field: 'netAmount' } },
+ *     { label: 'Weighted pipeline', source: { register: 'pipelinq', schema: 'lead', metric: 'sum', field: 'weightedValue', filter: { status: 'open' } } },
+ *   ],
+ *   target: { kind: 'aggregate', register: 'pipelinq', schema: 'salesQuota', metric: 'sum', field: 'quota_amount' },
+ *   targetMark: true,
+ * }
+ * ```
+ * Without `segments` and `targetMark` the gauge draws exactly as before.
  */
 export default {
 	name: 'CnGaugeWidget',
@@ -137,7 +190,7 @@ export default {
 		 * (vue-router location) or `link` (external href) turns the whole
 		 * tile into a click-through target (see the widgetLink mixin).
 		 *
-		 * @type {{label?: string, route?: (object|string), link?: string, format?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, source?: {register?: string, schema?: string, metric?: string, field?: string, filter?: object}, target?: {kind?: ('static'|'aggregate'), value?: number, metric?: string, field?: string, filter?: object}, thresholds?: {warn?: number, danger?: number, invert?: boolean}}}
+		 * @type {{label?: string, route?: (object|string), link?: string, format?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, source?: {register?: string, schema?: string, metric?: string, field?: string, filter?: object}, target?: {kind?: ('static'|'aggregate'), value?: number, register?: string, schema?: string, metric?: string, field?: string, filter?: object}, segments?: Array<{label?: string, color?: string, source: {register: string, schema: string, metric?: string, field?: string, filter?: object}}>, targetMark?: boolean, thresholds?: {warn?: number, danger?: number, invert?: boolean}}}
 		 */
 		content: {
 			type: Object,
@@ -173,6 +226,7 @@ export default {
 		return {
 			value: null,
 			target: null,
+			segmentValues: [],
 			loading: false,
 			error: '',
 		}
@@ -300,6 +354,81 @@ export default {
 		},
 
 		/**
+		 * The declared `segments` that name a source, in order.
+		 *
+		 * @return {Array<object>}
+		 */
+		segmentSpecs() {
+			const list = Array.isArray(this.content.segments) ? this.content.segments : []
+			return list.filter((segment) => segment && segment.source && segment.source.register && segment.source.schema)
+		},
+
+		/** Whether the gauge sums segments instead of reading one source. */
+		hasSegments() {
+			return this.segmentSpecs.length > 0
+		},
+
+		/** Whether a mark is drawn where the target sits (`content.targetMark`). */
+		showTargetMark() {
+			return this.content.targetMark === true && this.ratio !== null
+		},
+
+		/**
+		 * The value the bar's full width stands for: the target, or the larger
+		 * of target and value while the target mark is drawn, so a value past
+		 * the target still shows where the target was.
+		 *
+		 * @return {number|null}
+		 */
+		barScale() {
+			const t = Number(this.target)
+			if (!Number.isFinite(t) || t === 0) {
+				return null
+			}
+			const v = Number(this.value)
+			return this.showTargetMark && Number.isFinite(v) ? Math.max(t, v) : t
+		},
+
+		/** Where the target mark sits along the bar, as a CSS length. */
+		targetMarkLeft() {
+			const scale = this.barScale
+			return scale ? Math.min(100, (Number(this.target) / scale) * 100) + '%' : '100%'
+		},
+
+		/**
+		 * The segments as drawn: each one's width along the bar (together never
+		 * past the full bar) and its colour.
+		 *
+		 * @return {Array<{key: number, width: string, color: string}>}
+		 */
+		drawnSegments() {
+			const scale = this.barScale
+			let used = 0
+			return this.segmentSpecs.map((segment, index) => {
+				const raw = Number(this.segmentValues[index])
+				const share = scale && Number.isFinite(raw) ? Math.max(0, (raw / scale) * 100) : 0
+				const width = Math.min(share, 100 - used)
+				used += width
+				return { key: index, width: width + '%', color: this.segmentColor(segment, index) }
+			})
+		},
+
+		/**
+		 * The segments' legend: label, colour and formatted value. Empty
+		 * without segments, so the foot reads as before.
+		 *
+		 * @return {Array<{key: number, label: string, color: string, formatted: string}>}
+		 */
+		segmentLegend() {
+			return this.segmentSpecs.map((segment, index) => ({
+				key: index,
+				label: segment.label ? this.effectiveTranslate(segment.label) : '',
+				color: this.segmentColor(segment, index),
+				formatted: this.formatNumber(this.segmentValues[index]),
+			}))
+		},
+
+		/**
 		 * Whether the app is drawn in the board look (`cnLook`), where the
 		 * gauge takes the stacked KPI tile of its siblings.
 		 *
@@ -322,7 +451,7 @@ export default {
 
 		/** Stable signature so the watcher only refetches on real change. */
 		sourceKey() {
-			return JSON.stringify({ s: this.content.source || {}, t: this.content.target || {} })
+			return JSON.stringify({ s: this.content.source || {}, t: this.content.target || {}, g: this.content.segments || [] })
 		},
 	},
 
@@ -337,6 +466,22 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * A segment's colour: its own `color`, else the primary colour for the
+		 * first and its light shade for the next ones.
+		 *
+		 * @param {object} segment The segment.
+		 * @param {number} index Its position.
+		 * @return {string} A CSS colour.
+		 */
+		segmentColor(segment, index) {
+			if (segment && typeof segment.color === 'string' && segment.color !== '') {
+				return segment.color
+			}
+			const palette = ['var(--color-primary-element)', 'var(--color-primary-element-light, var(--color-primary-light))', 'var(--color-text-maxcontrast)']
+			return palette[Math.min(index, palette.length - 1)]
+		},
+
 		/**
 		 * Format a number per the content.format spec (number/currency/percent).
 		 *
@@ -360,10 +505,12 @@ export default {
 				this.error = ''
 				return
 			}
-			const s = this.content.source || {}
+			const segments = this.segmentSpecs
+			const s = segments.length > 0 ? segments[0].source : (this.content.source || {})
 			if (!s.register || !s.schema) {
 				this.value = null
 				this.target = null
+				this.segmentValues = []
 				this.error = ''
 				return
 			}
@@ -371,17 +518,27 @@ export default {
 			this.error = ''
 			try {
 				const tgt = this.content.target || {}
-				const valuePromise = fetchAggregateValue(s)
+				// With segments the value is their sum; each is its own aggregate.
+				const valuePromise = segments.length > 0
+					? Promise.all(segments.map((segment) => fetchAggregateValue(segment.source)))
+					: fetchAggregateValue(s)
 				const targetPromise = (tgt.kind === 'aggregate')
-					? fetchAggregateValue({ register: s.register, schema: s.schema, metric: tgt.metric, field: tgt.field, filter: tgt.filter || {} })
+					? fetchAggregateValue({ register: tgt.register || s.register, schema: tgt.schema || s.schema, metric: tgt.metric, field: tgt.field, filter: tgt.filter || {} })
 					: Promise.resolve(Number(tgt.value))
 				const [v, t] = await Promise.all([valuePromise, targetPromise])
-				this.value = v
+				if (Array.isArray(v)) {
+					this.segmentValues = v
+					this.value = v.reduce((sum, part) => sum + (Number.isFinite(Number(part)) ? Number(part) : 0), 0)
+				} else {
+					this.segmentValues = []
+					this.value = v
+				}
 				this.target = t
 			} catch (e) {
 				this.error = (e && e.message) || 'error'
 				this.value = null
 				this.target = null
+				this.segmentValues = []
 			} finally {
 				this.loading = false
 			}
@@ -457,6 +614,43 @@ export default {
 	height: 100%;
 	border-radius: 5px;
 	transition: width 0.3s ease;
+}
+
+/* Segments sit side by side in the track; only the bar's ends are rounded. */
+.cn-gauge-widget__track:has(.cn-gauge-widget__segment),
+.cn-gauge-widget__track--marked {
+	display: flex;
+	position: relative;
+}
+
+.cn-gauge-widget__segment {
+	flex: none;
+	border-radius: 0;
+}
+
+/* The target mark: a 2px line across the track where the target sits. */
+.cn-gauge-widget__mark {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 2px;
+	margin-inline-start: -1px;
+	background: var(--color-main-text);
+}
+
+.cn-gauge-widget__legend {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	margin-inline-end: 8px;
+	color: var(--color-text-maxcontrast);
+}
+
+.cn-gauge-widget__swatch {
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	border-radius: 2px;
 }
 
 .cn-gauge-widget__foot {
