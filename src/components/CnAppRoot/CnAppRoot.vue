@@ -484,9 +484,13 @@
 			  provisionally, and a required unmet step then swaps it for the
 			  wizard, unmounting the dialog mid-transition (NcModal's focus trap
 			  then throws on its missing mask).
+			  Also held while the non-gating setup wizard is open: on a first
+			  run both qualify, and the note used to lie over the wizard and
+			  catch its clicks. One overlay at a time: wizard, then this note,
+			  then the walkthrough (which waits for both).
 			-->
 			<CnSupportDialog
-				v-if="cnSupportVisible && setupStatusSettled"
+				v-if="cnSupportVisible && setupStatusSettled && !setupWizardOpen"
 				:appName="cnSupportAppName"
 				:appSlug="appId"
 				:appStoreUrl="cnSupportAppStoreUrl"
