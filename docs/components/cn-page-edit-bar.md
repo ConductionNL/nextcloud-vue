@@ -75,6 +75,7 @@ The bar runs in the deep brand colour, `var(--color-primary-element-hover)` (an 
 | Variable | Default |
 |----------|---------|
 | `--cn-page-edit-bar-background` | `var(--color-primary-element-hover, var(--color-primary-element))` |
+| `--cn-page-edit-bar-hover-background` | `var(--color-primary-element)`, behind a hovered or focused button or column that is not selected |
 | `--cn-page-edit-bar-margin` | `0 0 16px` |
 | `--cn-page-edit-bar-padding` | `12px 28px` |
 | `--cn-page-edit-bar-padding-narrow` | `12px 16px` (at 640 px and below) |
