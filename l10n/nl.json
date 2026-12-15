@@ -1,5 +1,17 @@
 {
   "translations": {
+    "Reading the example sets…": "De voorbeeldsets worden gelezen…",
+    "This app has no example sets.": "Deze app heeft geen voorbeeldsets.",
+    "The example sets could not be read.": "De voorbeeldsets konden niet worden gelezen.",
+    "Creates users": "Maakt gebruikers aan",
+    "Loaded": "Geladen",
+    "Check what would be loaded": "Bekijk wat er geladen wordt",
+    "Working…": "Bezig…",
+    "Nothing is written yet. Loading would add:": "Er is nog niets geschreven. Laden voegt dit toe:",
+    "Not written:": "Niet geschreven:",
+    "These passwords are shown once. Write them down now.": "Deze wachtwoorden zie je maar één keer. Schrijf ze nu op.",
+    "Loading failed.": "Laden is mislukt.",
+    "Removing failed.": "Verwijderen is mislukt.",
     "This feature needs another app": "Voor deze functie is een andere app nodig",
     "\"{page}\" needs the following app to be installed and enabled.": "\"{page}\" heeft de volgende app nodig, geïnstalleerd en geactiveerd.",
     "This page needs the following app to be installed and enabled.": "Deze pagina heeft de volgende app nodig, geïnstalleerd en geactiveerd.",
