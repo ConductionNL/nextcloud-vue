@@ -25,6 +25,26 @@ SHALL still show. A tile without `captionSource` SHALL render as before.
 - **WHEN** the tile renders
 - **THEN** the caption reads "Niemand wacht lang" without the rule's colour
 
+### Requirement: A caption count can stand as a second figure
+
+When `content.captionFigure` is `true` and the caption has its own count (`captionSource`, not a share), the stat tile
+SHALL draw that count as a second figure after the tile's number, at about half the number's size and in the caption's
+colour (`captionVariantWhen` / `captionVariant`), and SHALL leave `{count}` out of the caption text. In a card narrower
+than about 230px the second figure SHALL stand below the number. While the count is zero or unread no second figure
+SHALL show and the caption SHALL behave as without the option. A tile without `captionFigure` SHALL render as before.
+
+#### Scenario: Environments with a fault
+
+- **GIVEN** a tile counting 3 active environments, caption "{count} met een storing", a `captionSource` that counts 1 and a `captionVariantWhen` rule `gt 0 -> error`
+- **WHEN** the tile renders with `captionFigure: true`
+- **THEN** it shows 3, then a smaller red 1, and the caption "met een storing"
+
+#### Scenario: No faults
+
+- **GIVEN** the same tile whose caption count is 0
+- **WHEN** the tile renders
+- **THEN** it shows 3 with no second figure, and the caption is left out (or reads `zeroText`)
+
 ### Requirement: A caption count is written in the reader's locale
 
 The `{count}` token of a stat caption with its own count (`content.captionSource`) SHALL be formatted with the reader's locale.

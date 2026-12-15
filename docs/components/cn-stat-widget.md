@@ -295,6 +295,18 @@ A caption can count something else than the tile does: "3" open requests with "1
   "captionVariantWhen": [{ "op": "gte", "value": 1, "variant": "error" }] }
 ```
 
+### The count as a second figure (`captionFigure`)
+
+With `captionFigure: true` the caption's count stands as a second, smaller figure after the tile's number ("3  1"), in the caption's colour, and `{count}` is left out of the caption text. In a card narrower than about 230px the figure goes below the number. At zero, or when the count cannot be read, there is no second figure and the caption behaves as above. Not for a share.
+
+```json
+{ "label": "Omgevingen", "variant": "success",
+  "source": { "register": "stackiq", "schema": "environment", "filter": { "status": ["active"] } },
+  "caption": "{count} met een storing", "captionFigure": true,
+  "captionSource": { "schema": "environmentCheck", "filter": { "state": ["failed", "warning"] } },
+  "captionVariantWhen": [{ "op": "gt", "value": 0, "variant": "error" }] }
+```
+
 ### A share (`captionSource.kind: "ratio"`)
 
 With `kind: "ratio"` the caption is a share: the `numerator` over the `denominator`, times 100. Each part is `{ metric?, field?, filter?, via? }`, as in the tile's own `ratio` source. Without a `numerator` the tile's own value is the numerator. `{ratio}` (and `{count}`) in the caption is the share, with `decimals` fraction digits (0 by default) in the reader's locale. A zero or unread denominator leaves the caption out.
