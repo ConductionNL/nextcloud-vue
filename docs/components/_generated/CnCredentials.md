@@ -2,7 +2,9 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 13 direct references, 0 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 19 direct references, 2 files reached through imports.
+
+Through: `CnFlowDetail`.
 
 See the [reliance overview](./index.md#openregister-reliance) for the filterable list.
 
