@@ -2743,13 +2743,6 @@ export default {
 		},
 
 		/**
-		 * The value of a reference line or norm: its `value`, or the number at
-		 * its `valuePath` in the endpoint answer. NaN when neither holds one.
-		 *
-		 * @param {{value?: number, valuePath?: string}} line The line or norm.
-		 * @return {number}
-		 */
-		/**
 		 * The weighted bar of one `bar-list` row: its value, its share of the
 		 * track and its text, or nulls when the row has no factor.
 		 *
@@ -2780,6 +2773,13 @@ export default {
 			}
 		},
 
+		/**
+		 * The value of a reference line or norm: its `value`, or the number at
+		 * its `valuePath` in the endpoint answer. NaN when neither holds one.
+		 *
+		 * @param {{value?: number, valuePath?: string}} line The line or norm.
+		 * @return {number}
+		 */
 		referenceValue(line) {
 			if (typeof line.valuePath === 'string' && line.valuePath !== '') {
 				const raw = this.epData ? getByPath(this.epData, line.valuePath) : null
