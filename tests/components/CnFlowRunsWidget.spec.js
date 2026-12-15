@@ -259,6 +259,22 @@ describe('CnFlowRunsWidget', () => {
 			expect(push).toHaveBeenCalledWith({ name: 'GraphDetail', params: { id: 'flow-9' } })
 		})
 
+		it('fill the param name the route declares', () => {
+			const push = jest.fn(() => Promise.resolve())
+			const router = {
+				...makeRouter(push),
+				resolve: () => ({ href: '/runs/run-9' }),
+				getRoutes: () => [{ name: 'RunDetail', path: '/runs/:runId' }],
+			}
+			const w = mountWidget({
+				payload: { results: [run({ flowId: 'flow-9', uuid: 'run-9' })], total: 1 },
+				content: { runRoute: 'RunDetail' },
+				router,
+			})
+			w.find('a.cn-flow-runs-widget__row-content').trigger('click')
+			expect(push).toHaveBeenCalledWith({ name: 'RunDetail', params: { runId: 'run-9' } })
+		})
+
 		it('still prefer runRoute, which addresses the run by path', () => {
 			const push = jest.fn(() => Promise.resolve())
 			const w = mountWidget({

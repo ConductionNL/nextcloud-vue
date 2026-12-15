@@ -2974,7 +2974,6 @@
     "Detected: Vimeo": "Detected: Vimeo",
     "Detected: PeerTube": "Detected: PeerTube",
     "Video URL is required": "Video URL is required",
-    "Nextcloud file ID is required": "Nextcloud file ID is required",
     "This app is not available to you": "This app is not available to you",
     "Show the number of new items": "Show the number of new items",
     "Choose the app this tile opens": "Choose the app this tile opens",
@@ -3258,7 +3257,6 @@
     "Detected: Nextcloud file": "Detected: Nextcloud file",
     "Poster image URL (optional)": "Poster image URL (optional)",
     "Aspect ratio": "Aspect ratio",
-    "Nextcloud file ID": "Nextcloud file ID",
     "This banner shows only under a condition the app sets. Change that condition in the app.": "This banner shows only under a condition the app sets. Change that condition in the app.",
     "The page a click on the banner opens.": "The page a click on the banner opens.",
     "Opens page (optional)": "Opens page (optional)",
@@ -3314,7 +3312,14 @@
     "{provider}, shared by {owner}": "{provider}, shared by {owner}",
     "Plain header without a colored background": "Plain header without a colored background",
     "Tile color": "Tile color",
-    "Eight colors from the theme; the white icon keeps enough contrast on each color.": "Eight colors from the theme; the white icon keeps enough contrast on each color."
+    "Eight colors from the theme; the white icon keeps enough contrast on each color.": "Eight colors from the theme; the white icon keeps enough contrast on each color.",
+    "Add a color": "Add a color",
+    "Color per value": "Color per value",
+    "Color property": "Color property",
+    "Leave both empty to keep the tile one color. A date in the past always shows as overdue.": "Leave both empty to keep the tile one color. A date in the past always shows as overdue.",
+    "Leave this empty when the color property already holds a color name.": "Leave this empty when the color property already holds a color name.",
+    "Low is bad (invert colors)": "Low is bad (invert colors)",
+    "When the record matches, the tile shows this label and color instead. The first match wins.": "When the record matches, the tile shows this label and color instead. The first match wins."
   },
   "plurals": {
     "{count} page found": [

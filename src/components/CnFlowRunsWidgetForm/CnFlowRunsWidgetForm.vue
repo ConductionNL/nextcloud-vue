@@ -159,7 +159,8 @@ export default {
 
 		/**
 		 * The pages a row or run can open: the router's named routes that take
-		 * an id, by the title the manifest gives them. A page already chosen
+		 * exactly one param, by the title the manifest gives them. A route that
+		 * needs more params cannot be opened from a dashboard row. A page already chosen
 		 * stays in the list even when the router no longer knows it.
 		 *
 		 * @return {Array<{value: string, label: string}>}
@@ -171,7 +172,7 @@ export default {
 			const translate = typeof this.cnTranslate === 'function' ? this.cnTranslate : (text) => text
 			const options = []
 			for (const route of routes) {
-				if (!route || typeof route.name !== 'string' || route.name === '' || routeParamNames(route.path).length === 0) {
+				if (!route || typeof route.name !== 'string' || route.name === '' || routeParamNames(route.path).length !== 1) {
 					continue
 				}
 				if (options.some((option) => option.value === route.name)) {

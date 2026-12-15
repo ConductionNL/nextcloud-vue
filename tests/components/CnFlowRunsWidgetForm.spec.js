@@ -53,6 +53,17 @@ describe('CnFlowRunsWidgetForm', () => {
 		expect(textLabels).not.toContain('Page a flow opens (optional)')
 	})
 
+	it('leaves out pages that need more than one param', () => {
+		const router = {
+			getRoutes: () => [
+				{ name: 'ObjectDetail', path: '/a/:register/:id' },
+				{ name: 'Application', path: '/b/:objectId' },
+			],
+		}
+		const wrapper = mount(CnFlowRunsWidgetForm, { propsData: {}, global: { mocks: { $router: router } } })
+		expect(wrapper.vm.pageOptions).toEqual([{ value: 'Application', label: 'Application' }])
+	})
+
 	it('leaves both page fields out when the app has no page that opens one item', () => {
 		const wrapper = mount(CnFlowRunsWidgetForm, { propsData: {} })
 		expect(wrapper.find('[data-testid="cn-flow-runs-form-row-route"]').exists()).toBe(false)

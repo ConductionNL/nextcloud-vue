@@ -289,8 +289,9 @@ export default {
 			this.videoUrl = value
 			const detected = detectVideoSource(value)
 			this.sourceType = detected
-			// A pasted Files link carries its file id (#3251).
-			this.fileId = detected === 'nc-file' ? ncFileIdFromUrl(value) : null
+			// A pasted Files link carries its file id (#3251); a Files link
+			// without one keeps the id the widget already had.
+			this.fileId = detected === 'nc-file' ? (ncFileIdFromUrl(value) ?? this.fileId) : null
 			this.pickedName = ''
 			this.$emit('update:content', this.assembledContent)
 		},

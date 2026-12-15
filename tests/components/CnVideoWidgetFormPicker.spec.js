@@ -59,6 +59,15 @@ describe('CnVideoWidgetForm file picker (#3251)', () => {
 		expect(wrapper.vm.validate()[0]).toContain('names no file')
 	})
 
+	it('keeps a stored file id when an edited Files link names none', () => {
+		const wrapper = shallowMount(CnVideoWidgetForm, { propsData: { editingWidget: { content: { videoUrl: '/apps/files/?dir=/Video', fileId: 77 } } } })
+		wrapper.vm.onUrlInput('/apps/files/?dir=/Videos')
+		expect(wrapper.vm.fileId).toBe(77)
+		expect(wrapper.vm.validate()).toEqual([])
+		wrapper.vm.onUrlInput('https://www.youtube.com/watch?v=abc123def45')
+		expect(wrapper.vm.fileId).toBeNull()
+	})
+
 	it('changes nothing when the picker is closed', async () => {
 		builder.pickNodes.mockRejectedValueOnce(new FilePickerClosed())
 		const wrapper = shallowMount(CnVideoWidgetForm, { propsData: {} })
