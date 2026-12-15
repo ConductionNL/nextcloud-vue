@@ -323,6 +323,42 @@ function parseBucketKey(key) {
 }
 
 /**
+ * An ISO date, date-time or bucket key moved by whole years, keeping the rest
+ * as written; 29 February lands on the 28th in a year without one.
+ *
+ * @param {string} value The date or bucket key.
+ * @param {number} years How many years to move (negative is earlier).
+ * @return {string} The moved value, or the value itself when it starts with no year.
+ */
+export function shiftYears(value, years) {
+	const m = /^(\d{4})(-\d{2}-\d{2})?/.exec(String(value))
+	if (!m) {
+		return value
+	}
+	const year = Number(m[1]) + years
+	let day = m[2] || ''
+	const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
+	if (day === '-02-29' && !leap) {
+		day = '-02-28'
+	}
+	return String(year).padStart(4, '0') + day + String(value).slice(m[0].length)
+}
+
+/**
+ * The values of a query's groups read on another query's bucket keys, in
+ * that order; a key the groups do not have gets `missing`.
+ *
+ * @param {string[]} keys The bucket keys to read on.
+ * @param {Array<{key: string, value: number}>} groups The groups to read.
+ * @param {number|null} missing The value for a key without a group.
+ * @return {Array<number|null>}
+ */
+export function bucketValuesOn(keys, groups, missing) {
+	const byKey = new Map(groups.map((g) => [String(g.key), Number(g.value) || 0]))
+	return keys.map((key) => (byKey.has(key) ? byKey.get(key) : missing))
+}
+
+/**
  * A theme colour by CSS variable name, as a literal: ApexCharts writes colours
  * into SVG attributes, where `var()` does not resolve.
  *
@@ -1112,6 +1148,14 @@ export default {
 		 *     injected `cnDashboardDateRange` ref; otherwise they come
 		 *     from `bucket.staticRange`. If neither is available no
 		 *     query is fired and the chart shows its fallback.
+		 *     `bucket.name` names its series (default the metric field).
+		 *     `bucket.sources: [{ name?, register?, schema?, filter?, field?,
+		 *     metric?, metricField? }]` adds a series per further register
+		 *     query over the same interval and window (unset keys come from
+		 *     the first source), read on the first source's buckets, so two
+		 *     registers stack in one chart with `options.chart.stacked`.
+		 *     `bucket.compare: 'previous-year'` adds the same query a year
+		 *     earlier as a dashed "Previous year" line on this year's buckets.
 		 * - Raw GraphQL: `{ graphql: { query, variables?, selectors } }`.
 		 * - Aggregation shorthand (Wave 3, #91): `aggregate` as an OBJECT —
 		 *   `{ groupBy, metric?: 'count'|'sum', sumField?, topN?,
@@ -1147,7 +1191,7 @@ export default {
 		 *   filter?: object,
 		 *   aggregate?: ('count'|{ groupBy: string, metric?: string, sumField?: string, topN?: number, otherBucket?: boolean, mergeByLabel?: boolean, labelResolve?: { register?: string, schema: string, labelField?: string, colorField?: string } }),
 		 *   drilldown?: { route: string, filterParam: string },
-		 *   bucket?: { field: string, interval: string, metric?: string, metricField?: string, fromVar?: string, toVar?: string, staticRange?: { from: string, to: string } },
+		 *   bucket?: { field: string, interval: string, metric?: string, metricField?: string, name?: string, sources?: Array<{ name?: string, register?: string, schema?: string, filter?: object, field?: string, metric?: string, metricField?: string }>, compare?: 'previous-year', fromVar?: string, toVar?: string, staticRange?: { from: string, to: string } },
 		 *   graphql?: { query: string, variables?: object, selectors: object }
 		 * }|null}
 		 */
@@ -2538,6 +2582,14 @@ export default {
 				},
 			}
 
+			// A previous-year line (`bucket.compare`) is dashed beside the chart's own series.
+			const series = Array.isArray(this.displayedSeries) ? this.displayedSeries : []
+			if (!isPieType && series.some((s) => s && s.cnCompare)) {
+				const width = defaults.stroke.width
+				defaults.stroke.width = series.map((s) => (s && s.cnCompare ? 2 : width))
+				defaults.stroke.dashArray = series.map((s) => (s && s.cnCompare ? 5 : 0))
+			}
+
 			if (isPieType && this.legendValues) {
 				defaults.legend.formatter = (name, opts) => {
 					const value = opts?.w?.globals?.series?.[opts.seriesIndex]
@@ -3129,44 +3181,100 @@ export default {
 					to = to || new Date().toISOString()
 					from = from || new Date(new Date(to).getTime() - (365 * 86400000)).toISOString()
 				}
-				const url = generateUrl(
-					'/apps/openregister/api/objects/aggregations/{register}/{schema}/timeseries',
-					{ register: ds.register, schema: ds.schema },
+				const fetchGroups = (source, bucket, rangeFrom, rangeTo) => this.fetchBucketGroups(
+					{ axios, generateUrl },
+					{ source, bucket, from: rangeFrom, to: rangeTo },
 				)
-				const params = {
-					field: b.field,
-					interval: String(b.interval || 'month').toUpperCase(),
-					metric: b.metric || 'count',
-					from,
-					to,
+				const groups = await fetchGroups(ds, b, from, to)
+				const keys = groups.map((g) => String(g.key))
+				const categories = groups.map((g) => this.formatBucketKey(g.key, b.interval))
+				const series = [{ name: b.name || b.metricField || b.metric || 'count', data: groups.map((g) => Number(g.value) || 0) }]
+				// Further sources share the interval and window; each is read on the first source's keys.
+				for (const extra of (Array.isArray(b.sources) ? b.sources : [])) {
+					const source = {
+						register: extra.register || ds.register,
+						schema: extra.schema || ds.schema,
+						filter: extra.filter || ds.filter,
+					}
+					const bucket = { ...b, field: extra.field || b.field, metric: extra.metric || b.metric, metricField: extra.metricField || b.metricField }
+					const values = bucketValuesOn(keys, await fetchGroups(source, bucket, from, to), 0)
+					series.push({ name: extra.name || bucket.metricField || bucket.metric || 'count', data: values })
 				}
-				if (b.metricField) {
-					params.metricField = b.metricField
-				}
-				const _f = resolveFilterTokens(ds.filter || {}, this.chartTokenCtx())
-				if (_f && typeof _f === 'object') {
-					for (const [k, v] of Object.entries(_f)) {
-						if (v && typeof v === 'object') {
-							for (const [op, ov] of Object.entries(v)) {
-								params[`filter[${k}][${op}]`] = ov
-							}
-						} else if (v !== '' && v !== null && v !== undefined) {
-							params[`filter[${k}]`] = v
-						}
+				if (b.compare === 'previous-year') {
+					const compared = await this.previousYearSeries(fetchGroups, { source: ds, bucket: b, from, to, keys })
+					if (compared) {
+						series.push(compared)
 					}
 				}
-				const res = await getAggregation(axios, url, { kind: 'timeseries', register: ds.register, schema: ds.schema }, params)
 				if (requestKey !== this.bucketKey) {
 					return
 				}
-				const groups = (res && res.data && res.data.groups) || []
-				const categories = groups.map((g) => this.formatBucketKey(g.key, b.interval))
-				const values = groups.map((g) => Number(g.value) || 0)
-				this.bucketData = { series: [{ name: b.metricField || b.metric || 'count', data: values }], categories, labels: categories }
+				this.bucketData = { series, categories, labels: categories }
 			} catch {
 				if (requestKey === this.bucketKey) {
 					this.bucketData = null
 				}
+			}
+		},
+
+		/**
+		 * The groups of one time-bucket query on OpenRegister's /timeseries endpoint.
+		 *
+		 * @param {{axios: object, generateUrl: (path: string, params: object) => string}} http The lazily imported http helpers.
+		 * @param {{source: object, bucket: object, from: string, to: string}} query The source, bucket and window.
+		 * @return {Promise<Array<{key: string, value: number}>>}
+		 */
+		async fetchBucketGroups({ axios, generateUrl }, { source, bucket, from, to }) {
+			const url = generateUrl(
+				'/apps/openregister/api/objects/aggregations/{register}/{schema}/timeseries',
+				{ register: source.register, schema: source.schema },
+			)
+			const params = {
+				field: bucket.field,
+				interval: String(bucket.interval || 'month').toUpperCase(),
+				metric: bucket.metric || 'count',
+				from,
+				to,
+			}
+			if (bucket.metricField) {
+				params.metricField = bucket.metricField
+			}
+			const _f = resolveFilterTokens(source.filter || {}, this.chartTokenCtx())
+			if (_f && typeof _f === 'object') {
+				for (const [k, v] of Object.entries(_f)) {
+					if (v && typeof v === 'object') {
+						for (const [op, ov] of Object.entries(v)) {
+							params[`filter[${k}][${op}]`] = ov
+						}
+					} else if (v !== '' && v !== null && v !== undefined) {
+						params[`filter[${k}]`] = v
+					}
+				}
+			}
+			const res = await getAggregation(axios, url, { kind: 'timeseries', register: source.register, schema: source.schema }, params)
+			return (res && res.data && res.data.groups) || []
+		},
+
+		/**
+		 * The same query a year earlier, as a dashed line on this year's buckets;
+		 * null when it cannot be read, so the chart still shows this year.
+		 *
+		 * @param {(source: object, bucket: object, from: string, to: string) => Promise<Array<object>>} fetchGroups Reads the groups of one source, bucket and window.
+		 * @param {{source: object, bucket: object, from: string, to: string, keys: string[]}} query The current query and its bucket keys.
+		 * @return {Promise<object|null>}
+		 */
+		async previousYearSeries(fetchGroups, { source, bucket, from, to, keys }) {
+			try {
+				const groups = await fetchGroups(source, bucket, shiftYears(from, -1), shiftYears(to, -1))
+				const moved = groups.map((g) => ({ ...g, key: shiftYears(String(g.key), 1) }))
+				return {
+					name: t('nextcloud-vue', 'Previous year'),
+					type: 'line',
+					data: bucketValuesOn(keys, moved, null),
+					cnCompare: true,
+				}
+			} catch {
+				return null
 			}
 		},
 

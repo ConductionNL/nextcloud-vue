@@ -4241,7 +4241,8 @@
     "Shared with you": "Gedeeld met jou",
     "Others let your apps use these credentials. Only the owner can change or remove them.": "Anderen laten je apps deze inloggegevens gebruiken. Alleen de eigenaar kan ze wijzigen of verwijderen.",
     "Apps that may use it: {apps}": "Apps die ze mogen gebruiken: {apps}",
-    "{provider}, shared by {owner}": "{provider}, gedeeld door {owner}"
+    "{provider}, shared by {owner}": "{provider}, gedeeld door {owner}",
+    "Previous year": "Vorig jaar"
   },
   "plurals": {
     "{count} page found": [
