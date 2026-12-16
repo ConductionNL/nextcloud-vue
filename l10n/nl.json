@@ -1658,6 +1658,7 @@
     "yesterday": "gisteren",
     "tomorrow": "morgen",
     "Filter by {column}": "Filteren op {column}",
+    "Sort by {column}": "Sorteren op {column}",
     "Filter by {column}, active": "Filteren op {column}, actief",
     "Turn notifications off": "Meldingen uitzetten",
     "Turn notifications on": "Meldingen aanzetten",
