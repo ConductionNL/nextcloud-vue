@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.250.0",
+	"version": "2.251.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -186,6 +186,8 @@
 							"trigger": { "type": "string", "enum": ["first-visit", "version-bump", "empty-index", "manual"], "default": "manual", "description": "When the tour auto-starts." },
 							"minAppVersion": { "type": "string", "description": "Semver; the tour is inert below this app version." },
 							"startOn": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1, "uniqueItems": true, "description": "Route names the tour may auto-start on. A user who first lands anywhere else, such as on a case opened from a link, does not get the tour there: it waits until they reach one of these routes. Without it a tour whose first step is centered starts wherever the user lands. Has no effect on a tour started by hand." },
+							"x-flows-stop": { "type": "string", "enum": ["not-applicable"], "description": "Declares that this tour cannot carry a stop at the Flows surface, for example because it runs on the admin settings page where the app navigation does not exist. Read by hydra gate 70 (walkthrough-flows-stop), which skips the tour only together with a non-empty x-flows-stop-reason. Has no runtime effect." },
+							"x-flows-stop-reason": { "type": "string", "minLength": 1, "description": "Why x-flows-stop is set; gate 70 prints it with the skipped tour, so the exemption stays reviewable." },
 							"steps": {
 								"type": "array",
 								"description": "Ordered steps.",
