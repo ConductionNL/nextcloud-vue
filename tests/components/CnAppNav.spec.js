@@ -82,6 +82,8 @@ function mountNav({
 			: {}),
 	}
 	return mount(CnAppNav, {
+		// The Settings foldout builds its entries on first open; these tests read them as opened.
+		data: () => ({ settingsOpened: true }),
 		propsData,
 		provide,
 		mocks: {

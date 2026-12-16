@@ -433,7 +433,7 @@ import CnSavedViewsPanel from '../CnSavedViewsPanel/CnSavedViewsPanel.vue'
 import CnSegmentedControl from '../CnSegmentedControl/CnSegmentedControl.vue'
 import { normalizeLook } from '../../composables/useLook.js'
 import { METADATA_COLUMNS } from '../../constants/metadata.js'
-import { facetOptions, MERGED_SEPARATOR, MISSING_VALUE } from '../../utils/facets.js'
+import { facetOptions, MERGED_SEPARATOR, mergeFacet, MISSING_VALUE } from '../../utils/facets.js'
 import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
 import { labelLang } from '../../utils/manifestTranslate.js'
 import { columnsFromSchema, filtersFromSchema } from '../../utils/schema.js'
@@ -760,6 +760,13 @@ export default {
 			/** Whether the sidebar has been open; the date-range pickers mount from then on. */
 			hasBeenOpen: this.open !== false,
 			internalActiveTab: this.defaultTab,
+			/**
+			 * Each facet as last seen while its own property was not filtered,
+			 * so a ticked value does not hide its siblings (disjunctive facets).
+			 *
+			 * @type {Record<string, object>}
+			 */
+			facetSnapshots: {},
 			/** Index of the column being dragged in the Order and pin list, or -1. */
 			dragFrom: -1,
 			propertiesExpanded: true,
@@ -790,7 +797,10 @@ export default {
 			if (this.currentSortValue) {
 				const chosen = this.sortOptions.find((o) => o.value === this.currentSortValue)
 				if (chosen) {
-					return { option: chosen, direction: 'asc' }
+					const chosenKeys = Array.isArray(chosen.keys) ? chosen.keys : []
+					const reversed = chosen.fixed !== true && chosenKeys.length > 0
+						&& sameSortKeys(reverseSortKeys(chosenKeys), Array.isArray(this.currentSort) ? this.currentSort : [])
+					return { option: chosen, direction: reversed ? 'desc' : 'asc' }
 				}
 			}
 			const current = Array.isArray(this.currentSort) ? this.currentSort : []
@@ -1039,6 +1049,14 @@ export default {
 	},
 
 	watch: {
+		facetData: {
+			handler() {
+				this.snapshotFacets()
+			},
+
+			immediate: true,
+		},
+
 		activeTab(tab) {
 			if (tab) {
 				this.internalActiveTab = tab
@@ -1317,13 +1335,57 @@ export default {
 		},
 
 		/**
+		 * Whether a filter currently holds a selection.
+		 *
+		 * @param {string} key The filter key.
+		 * @return {boolean} True when it narrows the list.
+		 */
+		hasSelection(key) {
+			const value = this.activeFilters[key]
+			if (Array.isArray(value)) {
+				return value.length > 0
+			}
+			return value !== undefined && value !== null && value !== ''
+		},
+
+		/**
+		 * Remember each facet whose own property is not filtered.
+		 *
+		 * @return {void}
+		 */
+		snapshotFacets() {
+			const next = { ...this.facetSnapshots }
+			for (const [key, facet] of Object.entries(this.facetData || {})) {
+				if (!this.hasSelection(key) && facet && Array.isArray(facet.values)) {
+					next[key] = facet
+				}
+			}
+			this.facetSnapshots = next
+		},
+
+		/**
+		 * The facet a filter's options are drawn from: the live one, or while
+		 * the filter holds a selection the one seen before it, with live counts.
+		 *
+		 * @param {string} key The filter key.
+		 * @return {object|undefined} The facet.
+		 */
+		facetFor(key) {
+			const live = this.facetData[key]
+			if (!this.hasSelection(key) || !this.facetSnapshots[key]) {
+				return live
+			}
+			return mergeFacet(this.facetSnapshots[key], live)
+		},
+
+		/**
 		 * Get filter options for a filter definition
 		 *
 		 * @param {object} filter Filter object
 		 */
 		getFilterOptions(filter) {
 			const live = facetOptions(
-				this.facetData[filter.key],
+				this.facetFor(filter.key),
 				(count) => t('nextcloud-vue', 'No value ({count})', { count }),
 			)
 			if (live !== null) {
@@ -1550,7 +1612,7 @@ export default {
 			if (!this.isBoardLook) {
 				return null
 			}
-			const facet = this.facetData[filter.key]
+			const facet = this.facetFor(filter.key)
 			const hasBuckets = Boolean(facet && Array.isArray(facet.values) && facet.values.length > 0)
 			if (filter.type === 'reference' && !hasBuckets) {
 				return null
@@ -1586,6 +1648,7 @@ export default {
 		 * One facet value as a reader reads it: the bucket's own label, else a
 		 * user's or a group's display name for a field that holds one (the
 		 * facet answers 'pieter', the board reads 'Pieter Jansen'), else the
+		 * field's own option label (a schema enum's `x-enum-labels`), else the
 		 * value. A name still loading shows the value until it arrives.
 		 *
 		 * @spec openspec/specs/index-sidebar/spec.md#requirement-the-board-look-draws-a-short-filter-as-a-checkbox-list-with-counts
@@ -1594,9 +1657,12 @@ export default {
 		 * @return {string} The label.
 		 */
 		facetValueLabel(filter, bucket) {
-			// A label that only repeats a user's or group's id is no name.
+			// A label that only repeats the value is no name: OpenRegister's
+			// facet buckets carry `label: value` for a plain field, and a user's
+			// or group's id is no name either. The display name or the field's
+			// own option label below says it in words.
 			const named = bucket.label !== undefined && bucket.label !== null
-				&& !(filter.valueKind && String(bucket.label) === String(bucket.value))
+				&& String(bucket.label) !== String(bucket.value)
 			if (named) {
 				return String(bucket.label)
 			}
@@ -1611,6 +1677,12 @@ export default {
 					return value
 				}
 				return name || value
+			}
+			// A schema enum names its values (`x-enum-labels`, in the reader's
+			// language): the field's own option reads 'In progress', not 'in_progress'.
+			const option = (filter.options || []).find((o) => String(o.id) === value)
+			if (option && option.label !== undefined && option.label !== null && String(option.label) !== '') {
+				return String(option.label)
 			}
 			return value
 		},

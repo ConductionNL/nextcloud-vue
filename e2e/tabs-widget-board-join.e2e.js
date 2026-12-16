@@ -102,8 +102,10 @@ test.describe('CnTabsWidget in the board look, narrow', () => {
 	// wider than its box keeps one row and hides the rest under a last tab.
 	test('tabs that exceed the width keep one row: the strip neither scrolls nor wraps', async ({ page }) => {
 		await openHarness(page)
+		// The two tabs need about 190px side by side; at 300px the strip is
+		// 198px wide and they fit, so the box is made narrower than that.
 		await page.evaluate(() => {
-			document.querySelector('.tabs-board').style.width = '300px'
+			document.querySelector('.tabs-board').style.width = '220px'
 		})
 		await page.waitForTimeout(200)
 		const strip = await page.evaluate(() => {

@@ -37,6 +37,14 @@ describe('CnFlowDryRunResult', () => {
 		expect(message.text()).toContain('About Case 7')
 	})
 
+	it('says a pinned step did not run and used its pinned output', () => {
+		const pinned = { status: 'completed', steps: [{ nodeId: 'tell', label: 'Tell the controller', type: 'openregister.send-email', status: 'pinned', preview: null }] }
+		const w = mount(CnFlowDryRunResult, { props: { result: pinned } })
+		const step = w.find('[data-testid="flow-dry-run-step"]')
+		expect(step.text()).toContain('The step did not run; its pinned output was used.')
+		expect(w.vm.outcomeOf(pinned.steps[0]).label).toBe('Pinned output used')
+	})
+
 	it('says nothing was changed or sent, and closes', async () => {
 		const w = mount(CnFlowDryRunResult, { props: { result: RESULT } })
 		expect(w.find('[data-testid="flow-dry-run-note"]').text()).toBe('Nothing was changed or sent.')

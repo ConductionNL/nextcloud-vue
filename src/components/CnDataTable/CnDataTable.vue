@@ -119,7 +119,7 @@
 			:aria-label="isScrollable ? scrollRegionLabel : undefined">
 			<table
 				class="cn-data-table"
-				:class="{ 'cn-data-table--fixed': fixedLayout, 'cn-data-table--fit': fitWidth, 'cn-data-table--stack': stackOnPhone, 'cn-data-table--narrow': isNarrow }"
+				:class="{ 'cn-data-table--fixed': fixedLayout, 'cn-data-table--fit': fitWidth, 'cn-data-table--stack': stackOnPhone, 'cn-data-table--narrow': isNarrow, 'cn-data-table--title-takes-rest': titleTakesRest }"
 				data-testid="cn-object-list-table">
 				<!-- Without a drawn header row the columns are still named for a
 				     screen reader: plain header cells, collapsed and visually
@@ -198,6 +198,7 @@
 								v-if="col.sortable"
 								type="button"
 								class="cn-table-header__sort"
+								:aria-label="sortButtonLabel(col)"
 								data-testid="cn-table-header-sort">
 								<span :class="col.description ? 'cn-table-header--described' : ''">{{ translateLabel(col.label) }}</span>
 								<span
@@ -266,6 +267,12 @@
 								<template v-else>
 									{{ translateLabel(emptyText) }}
 								</template>
+								<a
+									v-if="emptyActionHref"
+									class="cn-empty-action"
+									:href="emptyActionHref"
+									data-testid="cn-empty-action"
+									@click="onEmptyAction">{{ translateLabel(emptyAction.label) }}</a>
 							</slot>
 						</td>
 					</tr>
@@ -412,6 +419,20 @@
 									v-if="overlineValue(row, col)"
 									class="cn-table-cell__overline"
 									data-testid="cn-cell-overline">{{ overlineValue(row, col) }}</span>
+								<!-- Pills beside the value, from `col.pills`: each one whose
+								     condition holds on the row ("Geheimhouding", DqContacten).
+								     BEFORE the value in the DOM and floated to the end, so a short
+								     cell's ellipsis cuts the value, never the pill (dossiq#5820). -->
+								<span
+									v-if="cellPills(row, col).length > 0"
+									class="cn-table-cell__pills">
+									<CnStatusBadge
+										v-for="(pill, pillIndex) in cellPills(row, col)"
+										:key="pillIndex"
+										:label="pill.label"
+										:variant="pill.variant"
+										data-testid="cn-cell-pill" />
+								</span>
 								<!-- @slot Per-column cell override (`#column-<key>`), scoped with { row, value }. Wins over CnCellRenderer. -->
 								<slot :name="'column-' + col.key" :row="row" :value="cellValue(row, col)">
 									<!-- Every column renders through CnCellRenderer: it resolves
@@ -450,18 +471,6 @@
 										:row="row"
 										:rowKey="rowKey" />
 								</slot>
-								<!-- Pills beside the value, from `col.pills`: each one whose
-								     condition holds on the row ("Geheimhouding", DqContacten). -->
-								<span
-									v-if="cellPills(row, col).length > 0"
-									class="cn-table-cell__pills">
-									<CnStatusBadge
-										v-for="(pill, pillIndex) in cellPills(row, col)"
-										:key="pillIndex"
-										:label="pill.label"
-										:variant="pill.variant"
-										data-testid="cn-cell-pill" />
-								</span>
 								<!-- A second, muted line under the value, from `col.secondary`:
 								     a field key, a "{field} · {other}" template, or a function
 								     of the row. Lets one column read "title" over "number ·
@@ -470,6 +479,13 @@
 									v-if="col.widget !== 'avatar' && secondaryValue(row, col)"
 									class="cn-table-cell__secondary"
 									data-testid="cn-cell-secondary">{{ secondaryValue(row, col) }}</span>
+								<!-- A passage under the value, from `col.passage` (a field key),
+								     with the row's `col.passageTerm` field marked wherever it
+								     occurs: a search hit in a file's text. -->
+								<span
+									v-if="col.passage && passageParts(row, col).length > 0"
+									class="cn-table-cell__secondary cn-table-cell__passage"
+									data-testid="cn-cell-passage"><template v-for="(part, partIndex) in passageParts(row, col)"><mark v-if="part.hit" :key="partIndex" class="cn-table-cell__passage-hit">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></span>
 								<!-- A row that entered a file-content search through an attached
 								     file names it (OpenRegister `@self.matchedFile`): plain text,
 								     file name only, under the first cell. -->
@@ -588,6 +604,7 @@ import { rowGroupSections } from '../../utils/rowGroupSections.js'
 import { DEFAULT_ROW_INDICATOR_CAP, indicatorApplies, resolveRowIndicators } from '../../utils/rowIndicators.js'
 import { columnsFromSchema } from '../../utils/schema.js'
 import { loadSecondaryRefs, rowWithRefs } from '../../utils/secondaryRefs.js'
+import { valueFromList } from '../../utils/valueFromList.js'
 import { CnCellRenderer } from '../CnCellRenderer/index.js'
 import { CnIcon } from '../CnIcon/index.js'
 import { CnLockIndicator } from '../CnLockIndicator/index.js'
@@ -685,6 +702,24 @@ const ROW_ICON_TONES = ['primary', 'teal', 'neutral', 'warning']
 
 /** Below this width of its own box (px) the table draws its rows as cards. */
 const NARROW_BREAKPOINT = 600
+
+/**
+ * Whole days from a date to now, never negative; '' when the value is no date.
+ *
+ * @param {string|number|null|undefined} value An ISO date or timestamp.
+ * @param {number} [now] The clock in ms (tests only).
+ * @return {number|string} The days, or ''.
+ */
+function daysSince(value, now = Date.now()) {
+	if (value === null || value === undefined || value === '') {
+		return ''
+	}
+	const at = new Date(value).getTime()
+	if (Number.isNaN(at)) {
+		return ''
+	}
+	return Math.max(0, Math.floor((now - at) / (24 * 3600 * 1000)))
+}
 
 export default {
 	name: 'CnDataTable',
@@ -791,7 +826,7 @@ export default {
 		 * the row, batched over the rows. One template over references keeps
 		 * `secondaryLabels`, as a line without references does.
 		 *
-		 * `secondaryFormatter` names a host cell formatter (`cnFormatters`)
+		 * `passage` (a field key) draws a passage under the value, in the secondary look, with every occurrence of the row's `passageTerm` field marked (a search hit in a file's text). `secondaryFormatter` names a host cell formatter (`cnFormatters`)
 		 * whose answer for the cell is the second line, with
 		 * `secondaryFormatterOptions` as its options; it wins over `secondary`.
 		 *
@@ -964,6 +999,18 @@ export default {
 		emptyText: {
 			type: String,
 			default: () => t('nextcloud-vue', 'No items found'),
+		},
+
+		/**
+		 * A link under the empty state: `{ label, route }`, `route` a URL or a
+		 * vue-router location, `label` through the host's translate ("Add a
+		 * lead"). Null (the default) shows the empty text alone, as before.
+		 *
+		 * @type {{label: string, route: (string|object)}|null}
+		 */
+		emptyAction: {
+			type: Object,
+			default: null,
 		},
 
 		/**
@@ -1518,6 +1565,19 @@ export default {
 
 	computed: {
 		/**
+		 * The empty-state link's href, or '' when there is none to show.
+		 *
+		 * @return {string}
+		 */
+		emptyActionHref() {
+			const action = this.emptyAction
+			if (!action || typeof action.label !== 'string' || action.label === '' || !action.route) {
+				return ''
+			}
+			return resolveHref(action.route, this.$router)
+		},
+
+		/**
 		 * The row-actions header cell's width when its cells need more than
 		 * the stylesheet gives (see `measureActionsColumn`).
 		 *
@@ -1603,6 +1663,24 @@ export default {
 			return named === -1 ? 0 : named
 		},
 
+		/**
+		 * Whether the title column is the only one without a declared width, so
+		 * it takes the table's spare width. The board look's fixed layout then
+		 * leaves it auto instead of 18%: with every column sized, the spare width
+		 * was shared by all of them, and the selection and icon columns grew
+		 * with the screen, pulling the icon away from the name (dossiq#5826).
+		 *
+		 * @return {boolean}
+		 */
+		titleTakesRest() {
+			const cols = this.effectiveColumns
+			const title = cols[this.titleColumnIndex]
+			if (!title || title.width) {
+				return false
+			}
+			return cols.every((col, index) => index === this.titleColumnIndex || isSyntheticColumn(col) || Boolean(col && col.width))
+		},
+
 		growColumnKey() {
 			if (!this.fitWidth || this.effectiveColumns.length === 0) {
 				return null
@@ -1628,7 +1706,7 @@ export default {
 		 */
 		scrollRegionLabel() {
 			return this.title
-				? t('nextcloud-vue', '{title} — scrollable table', { title: this.title })
+				? t('nextcloud-vue', '{title}, scrollable table', { title: this.title })
 				: t('nextcloud-vue', 'Scrollable table')
 		},
 
@@ -2010,6 +2088,17 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Follow the empty-state link in the app's router; a modified click
+		 * or a plain URL is left to the browser.
+		 *
+		 * @param {MouseEvent} event The click.
+		 * @return {void}
+		 */
+		onEmptyAction(event) {
+			followLinkClick(event, this.emptyAction && this.emptyAction.route, this.$router)
+		},
+
 		t,
 
 		/**
@@ -2662,6 +2751,44 @@ export default {
 		},
 
 		/**
+		 * A cell's passage (`col.passage`, a field key) cut into plain and marked
+		 * parts: every occurrence of the row's `col.passageTerm` field, case
+		 * insensitive, is a marked part. Empty when the row holds no passage.
+		 *
+		 * @spec openspec/specs/search-content-passage/spec.md#requirement-a-search-kind-can-find-its-records-by-the-text-of-their-files
+		 * @param {object} row The row.
+		 * @param {object} col The column definition.
+		 * @return {Array<{text: string, hit: boolean}>} The parts.
+		 */
+		passageParts(row, col) {
+			const text = String(this.getCellValue(row, col.passage) ?? '')
+			if (text === '') {
+				return []
+			}
+			const term = typeof col.passageTerm === 'string' ? String(this.getCellValue(row, col.passageTerm) ?? '').trim() : ''
+			if (term === '') {
+				return [{ text, hit: false }]
+			}
+			const lower = text.toLowerCase()
+			const needle = term.toLowerCase()
+			const parts = []
+			let at = 0
+			let found = lower.indexOf(needle, at)
+			while (found !== -1) {
+				if (found > at) {
+					parts.push({ text: text.slice(at, found), hit: false })
+				}
+				parts.push({ text: text.slice(found, found + needle.length), hit: true })
+				at = found + needle.length
+				found = lower.indexOf(needle, at)
+			}
+			if (at < text.length) {
+				parts.push({ text: text.slice(at), hit: false })
+			}
+			return parts
+		},
+
+		/**
 		 * The secondary line of a cell, from `col.secondary`: a function is
 		 * called with the row; a string with `{field}` placeholders is a
 		 * template filled from the row (dotted paths allowed), where a
@@ -2866,6 +2993,11 @@ export default {
 				}
 				return v
 			}
+			// `col.daysSince`: whole days from the row's date field to now (a lead's
+			// days open); '' when the field holds no date.
+			if (col && typeof col.daysSince === 'string' && col.daysSince !== '') {
+				return daysSince(this.getCellValue(row, col.daysSince))
+			}
 			// `col.template`: the cell reads a line built from the row's fields
 			// ("Shift {floatAt|date}, {drawer}"), in the host's translation.
 			if (col && typeof col.template === 'string' && col.template !== '') {
@@ -2877,7 +3009,9 @@ export default {
 			if (ruled) {
 				return ruled.value
 			}
-			const value = Array.isArray(col && col.firstOf) ? this.firstValueOf(row, col.firstOf) : this.getCellValue(row, this.columnValueField(col))
+			const value = (col && col.fromList && typeof col.fromList === 'object')
+				? valueFromList(row, col.fromList)
+				: (Array.isArray(col && col.firstOf) ? this.firstValueOf(row, col.firstOf) : this.getCellValue(row, this.columnValueField(col)))
 			const empty = value === null || value === undefined || value === ''
 			// `emptyValueBy`: what an empty cell means depends on another field
 			// of the row (a retention period left empty on a result that is
@@ -3526,6 +3660,19 @@ export default {
 			this.localFilters = next
 		},
 
+		/**
+		 * Accessible name of a column's sort button, "Sort by <column>". A
+		 * column without a label falls back to its key, so the button is
+		 * never nameless.
+		 *
+		 * @param {object} col The column.
+		 * @return {string}
+		 */
+		sortButtonLabel(col) {
+			const column = this.translateLabel(col.label) || col.key
+			return t('nextcloud-vue', 'Sort by {column}', { column })
+		},
+
 		filterButtonLabel(col) {
 			const column = this.translateLabel(col.label)
 			return this.isColumnFiltered(col)
@@ -3544,6 +3691,10 @@ export default {
 			const state = this.columnFilterStateFor(col)
 			if (!def) {
 				return ''
+			}
+			// The "no value" choice (`filterEmpty`) reads as its own label.
+			if (state.empty === true) {
+				return def.emptyLabel
 			}
 			if (def.kind === 'enum') {
 				const labels = Object.fromEntries((def.options || []).map((o) => [o.value, o.label]))

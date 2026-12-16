@@ -171,7 +171,8 @@ export function capitalize(str) {
  * repeated `key=a&key=b` collapses to the last value in PHP. A plain object
  * under a filter key is a set of operators and goes out in bracket form
  * (`{ deadline: { lt: 'x' } }` becomes `deadline[lt]=x`); a key already
- * written that way (`'deadline[lt]'`) passes through unchanged. Reserved keys
+ * written that way (`'deadline[lt]'`) passes through unchanged, also when its
+ * range bound is a one-item list (`{ 'size[gte]': ['5'] }` becomes `size[gte]=5`). Reserved keys
  * that start with `_` keep their JSON form (`_order`). Skips
  * null/undefined/empty values.
  *
@@ -193,7 +194,15 @@ export function buildQueryString(params = {}) {
 		if (typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 0) {
 			continue
 		}
-		if (Array.isArray(value)) {
+		const operatorValues = Array.isArray(value) && /\[(gt|gte|lt|lte)\]$/.test(key)
+			? value.filter((item) => item !== undefined && item !== null && item !== '')
+			: null
+		if (operatorValues && operatorValues.length === 1) {
+			// A one-value operator key (`'size[gte]': ['5']`, a header range
+			// bound) goes out as `size[gte]=5`; `size[gte][]=5` reaches PHP as
+			// an array operand and the filter matches nothing.
+			queryParams.set(key, String(operatorValues[0]))
+		} else if (Array.isArray(value)) {
 			// PHP needs `key[]` to receive repeated params as an array;
 			// without the brackets only the last value survives server-side.
 			const arrayKey = key.endsWith('[]') ? key : `${key}[]`

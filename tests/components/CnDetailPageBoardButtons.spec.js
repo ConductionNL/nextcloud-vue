@@ -151,6 +151,23 @@ describe('CnDetailPage: a quick action button takes its action\'s variant', () =
 		])
 	})
 
+	it('draws an error-outline quick action as a secondary button with the red outline', async () => {
+		// kvk/DqCaseSoleProprietorship: "Weigeren (Hrb 5)" is a transition action with variant error-outline.
+		const wrapper = await mountPage({
+			showEditAction: false,
+			headerActions: [
+				{ id: 'ask', type: 'open-modal', label: 'Ask', target: 'X' },
+				{ id: 'refuse', type: 'open-modal', label: 'Refuse', target: 'X', variant: 'error-outline' },
+			],
+			quickActions: ['ask', 'refuse'],
+		})
+		const button = (id) => wrapper.find(`[data-testid="cn-detail-page-quick-${id}"]`)
+		expect(button('refuse').attributes('variant')).toBe('secondary')
+		expect(button('refuse').classes()).toContain('cn-button--error-outline')
+		expect(button('refuse').classes()).not.toContain('cn-button--outline')
+		expect(button('ask').classes()).not.toContain('cn-button--error-outline')
+	})
+
 	it('falls back to secondary for an unknown variant', async () => {
 		const wrapper = await mountPage({
 			headerActions: [{ id: 'odd', type: 'open-modal', label: 'Odd', target: 'X', variant: 'sparkly' }],

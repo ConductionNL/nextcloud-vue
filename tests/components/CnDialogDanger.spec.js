@@ -6,7 +6,7 @@
  * CnDialog and CnConfirmDialog, `error` read as `danger`, the danger fill on
  * the primary and the focus on Cancel when the dialog opens.
  *
- * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
+ * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
  */
 
 import { mount } from '@vue/test-utils'

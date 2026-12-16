@@ -26,6 +26,18 @@ first board-look surface's first render on, and SHALL update it before the brows
 - **WHEN** a menu opens on that page
 - **THEN** `<html>` does not carry `data-cn-board-overlays` and the menu keeps Nextcloud's own style
 
+### Requirement: The overlay flag is checked again only when a look surface changes
+
+After the first check, the library SHALL look the page over again for `cn-look-board` and `cn-look-nextcloud`
+elements only after a batch of DOM changes that adds or removes an element that has, or holds, one of those classes,
+or that puts one of those classes on or off an element. Other DOM changes SHALL NOT make it query the document.
+
+#### Scenario: Rows render on a board-look index page
+- **GIVEN** a board-look app root on the page and the flag set
+- **WHEN** a table inserts its rows
+- **THEN** the library does not query the document for look surfaces and the flag stays set
+- @e2e exclude {internal query count; covered by tests/utils/boardOverlayFlag.spec.js}
+
 ### Requirement: The library stylesheet is on a page once, the newest build winning
 
 The published ESM entry SHALL install the library stylesheet as one `<style data-cn-library>` element per page. When

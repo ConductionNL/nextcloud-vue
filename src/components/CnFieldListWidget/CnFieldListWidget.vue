@@ -250,7 +250,19 @@
 						:label="row.pill.label"
 						:variant="row.pill.variant"
 						size="small" />
-					<span v-if="row.code" class="cn-field-list-widget__code" :data-testid="`cn-field-list-code-${row.key}`">{{ row.code }}</span>
+					<!-- `code.editable`: the option's code as a short input that saves the code map. -->
+					<input
+						v-if="canEditCodes"
+						class="cn-field-list-widget__code-input"
+						type="text"
+						:value="row.code"
+						:maxlength="codeMaxLength"
+						:placeholder="codePlaceholder"
+						:aria-label="codeLabel(row)"
+						:disabled="busy !== ''"
+						:data-testid="`cn-field-list-code-input-${row.key}`"
+						@change="saveCode(row, $event.target.value)">
+					<span v-else-if="row.code" class="cn-field-list-widget__code" :data-testid="`cn-field-list-code-${row.key}`">{{ row.code }}</span>
 					<span v-if="row.aside" class="cn-field-list-widget__aside">{{ row.aside }}</span>
 					<NcButton
 						v-for="action in row.actions"
@@ -551,6 +563,8 @@ export default {
 			sourceMode: null,
 			/** The `source.field` value as last saved by this widget; undefined = read it off objectData. */
 			savedSource: undefined,
+			/** The `code.field` map as last saved by this widget; null = read it off objectData. */
+			savedCodes: null,
 		}
 	},
 
@@ -650,6 +664,31 @@ export default {
 		/** Whether the options can be moved: the options look on a list that saves. */
 		canReorder() {
 			return this.isOptions && !this.readOnly && !this.schemeMode && Boolean(this.content.field)
+		},
+
+		/**
+		 * Whether each option's code is an input (`code: { field, editable: true }`
+		 * on `variant: 'options'`): the codes live in one map on the record, from
+		 * the option's value to its code, and a change saves that map.
+		 *
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-choice-list-option-can-be-given-a-code
+		 * @return {boolean}
+		 */
+		canEditCodes() {
+			const spec = this.content.code
+			return this.isOptions && !this.readOnly && !this.schemeMode
+				&& Boolean(spec) && typeof spec === 'object' && spec.editable === true && typeof spec.field === 'string' && spec.field !== ''
+		},
+
+		/** @return {string} The code input's placeholder. */
+		codePlaceholder() {
+			return t('nextcloud-vue', 'Code')
+		},
+
+		/** @return {number} The longest code the input takes (`code.maxLength`, default 12). */
+		codeMaxLength() {
+			const max = this.content.code && Number(this.content.code.maxLength)
+			return Number.isInteger(max) && max > 0 ? max : 12
 		},
 
 		/** Whether the list is read-only. */
@@ -1381,6 +1420,53 @@ export default {
 		},
 
 		/**
+		 * Save one option's code: re-read the stored code map, set or clear the
+		 * option's entry, and PATCH that one field. An empty code removes it.
+		 *
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-choice-list-option-can-be-given-a-code
+		 * @param {object} row The option's row.
+		 * @param {string} value The code as typed.
+		 * @return {Promise<boolean>} Whether it saved.
+		 */
+		async saveCode(row, value) {
+			const field = this.content.code && this.content.code.field
+			if (!this.canEditCodes || !field) {
+				return false
+			}
+			if (!this.objectUrl) {
+				this.notify(this.tr('This list cannot be saved here.'))
+				return false
+			}
+			// The same key codeOf() reads the chip by.
+			const option = String((row.entry && row.entry.value) ?? row.item)
+			const code = String(value ?? '').trim().slice(0, this.codeMaxLength)
+			this.busy = 'code'
+			this.notice = ''
+			try {
+				const { axios } = await this.http()
+				const { data: stored } = await axios.get(prefixUrl(this.objectUrl))
+				const current = readPath(stored || {}, field)
+				const next = { ...(current && typeof current === 'object' && !Array.isArray(current) ? current : {}) }
+				if (code === '') {
+					delete next[option]
+				} else {
+					next[option] = code
+				}
+				const { data } = await axios.patch(prefixUrl(this.objectUrl), { [field]: next })
+				const written = readPath(data || {}, field)
+				this.savedCodes = written && typeof written === 'object' && !Array.isArray(written) ? written : next
+				this.$emit('saved', { field, value: this.savedCodes })
+				await this.runAfterSave(axios)
+				return true
+			} catch (e) {
+				this.notify(serverErrorMessage(e))
+				return false
+			} finally {
+				this.busy = ''
+			}
+		},
+
+		/**
 		 * Save a new list: re-read the stored value, apply the change to it, and
 		 * PATCH that one field.
 		 *
@@ -1611,9 +1697,19 @@ export default {
 			if (item && typeof item === 'object' && typeof spec.path === 'string') {
 				return String(readPath(item, spec.path) ?? '')
 			}
-			const map = typeof spec.field === 'string' ? readPath(this.objectData || {}, spec.field) : null
+			const map = typeof spec.field === 'string' ? (this.savedCodes || readPath(this.objectData || {}, spec.field)) : null
 			const code = map && typeof map === 'object' ? map[String(entry.value ?? item)] : ''
 			return typeof code === 'string' ? code : ''
+		},
+
+		/**
+		 * The code input's accessible name.
+		 *
+		 * @param {object} row The row.
+		 * @return {string}
+		 */
+		codeLabel(row) {
+			return t('nextcloud-vue', 'Code for {option}', { option: row.title })
 		},
 
 		/**
@@ -1827,6 +1923,14 @@ export default {
 	background: transparent;
 	color: var(--color-text-maxcontrast);
 	cursor: grab;
+}
+
+.cn-field-list-widget__code-input {
+	width: 6em;
+	min-height: 28px;
+	padding: 0 6px;
+	font-family: var(--font-face-monospace, monospace);
+	font-size: 0.9em;
 }
 
 .cn-field-list-widget__code {

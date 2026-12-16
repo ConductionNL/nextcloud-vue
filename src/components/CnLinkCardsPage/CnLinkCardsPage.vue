@@ -1264,7 +1264,7 @@ export default {
 }
 
 .cn-link-cards-page__status--warning {
-	background: var(--color-warning-light, #fff4de);
+	background: var(--cn-warning-ground, var(--color-warning-light, #fff4de));
 	color: var(--color-warning-text, #7a4f00);
 }
 

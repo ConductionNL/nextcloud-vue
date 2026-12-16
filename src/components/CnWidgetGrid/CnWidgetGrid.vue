@@ -72,6 +72,7 @@ import { reportDiagnosticOnce } from '../../utils/diagnostics.js'
 import { cnGridCellStyle, hasGridRow } from '../../utils/grid.js'
 import { initGridStack, readGridGeometry } from '../../utils/gridStack.js'
 import { resolveSlotColumns } from '../../utils/resolveSlotColumns.js'
+import { evaluateVisibleWhenLocal, isLocallyDecidableVisibleWhen } from '../../utils/visibleWhen.js'
 import { canonicalWidgetType } from '../../utils/widgetTypeAliases.js'
 import { BUILT_IN_WIDGETS } from './builtInWidgets.js'
 import { dashboardWidgetRegistry, getWidgetTypeEntry } from './dashboardWidgetRegistry.js'
@@ -106,6 +107,11 @@ export default {
 		 * the host app; the `host` prop wins.
 		 */
 		cnHost: { default: 'nextcloud' },
+		/**
+		 * Page-context rows a detail page publishes (`{ value: object|null }`),
+		 * read by a widget's `visibleWhen` as `@context.<name>`.
+		 */
+		cnDetailVisibilityRows: { default: null },
 	},
 
 	props: {
@@ -268,6 +274,12 @@ export default {
 			const result = []
 
 			for (const widget of this.widgets) {
+				// The read-only grid hides an entry whose own `visibleWhen` does not
+				// hold. The editable body keeps every entry: its geometry write-back
+				// pairs resolved widgets with `widgets` by index.
+				if (!this.editableBody && !this.entryVisible(widget)) {
+					continue
+				}
 				const key = widget.widgetKey
 
 				// Resolve component: consumer registry first (overrides built-ins),
@@ -431,6 +443,30 @@ export default {
 			 * @type {object}
 			 */
 			this.$emit('select-object', raw)
+		},
+
+		/**
+		 * Whether a widget entry's top-level `visibleWhen` holds against the
+		 * detail record (plus `@context` rows). Only locally decidable
+		 * conditions gate here; an `endpoint` / `source` condition is left to
+		 * the widget itself, as before. On a detail page an entry with a
+		 * condition stays hidden until the record has loaded.
+		 *
+		 * @param {object} widget The manifest widget entry.
+		 * @return {boolean}
+		 */
+		entryVisible(widget) {
+			const cond = widget ? widget.visibleWhen : null
+			if (cond === null || cond === undefined || !isLocallyDecidableVisibleWhen(cond)) {
+				return true
+			}
+			const holder = this.cnDetailObjectContext
+			const record = holder ? holder.value?.objectData : undefined
+			if (holder && (record === null || record === undefined)) {
+				return false
+			}
+			const rows = this.cnDetailVisibilityRows ? this.cnDetailVisibilityRows.value : null
+			return evaluateVisibleWhenLocal(cond, { ...(record || {}), '@context': rows || {} })
 		},
 
 		// Expose the shared grid helpers to the template.

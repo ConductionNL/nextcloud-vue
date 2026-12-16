@@ -319,7 +319,7 @@ export default {
 }
 
 .cn-dependency-missing__item-error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-dependency-missing__item-ask-admin {

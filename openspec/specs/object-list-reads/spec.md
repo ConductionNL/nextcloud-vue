@@ -51,3 +51,39 @@ the batch SHALL go out as its own GET, unchanged.
 #### Scenario: a refused read
 - **WHEN** the batch answers a read with 422 `batchable: false`
 - **THEN** that read SHALL be sent as its own GET and its widget SHALL receive the GET's answer
+
+### Requirement: The store's fetch list reads share the batch too
+
+The library SHALL send the OpenRegister object list GETs it reads with
+`fetch` (`useObjectStore`, `cnFetch`, through `trackedFetch`) by the same
+rules as the axios client's: a plain list GET asked in the same task as
+another goes out in the one `POST /api/objects/reads`, and its caller SHALL
+receive a `Response` with the read's status, headers and body. A read whose
+`init` carries anything but `method` and `headers`, or a header the batch
+request does not send with the same value (an organisation, a translation
+target, a bearer credential), SHALL go out as its own GET, unchanged. A
+header the batch request sends itself with the same value (the user-language
+`Accept-Language` that `registerTranslations()` also sets on the app's axios
+client) SHALL NOT keep a read, axios or fetch, out of the batch.
+
+#### Scenario: a facet read keeps its own request
+- **WHEN** an index page reads its rows (`_limit=20`) and, apart, its facets (`_limit=1&_facets=extend`) in the same task
+- **THEN** the facet read SHALL go out at once as its own GET and the rows read SHALL NOT wait for it in a batch
+- @e2e exclude {request shape; covered by tests/utils/fetchOrBatch.spec.js}
+
+#### Scenario: the client's user-language header
+- **GIVEN** the app's axios client carries the user's `Accept-Language` by default
+- **WHEN** two widgets ask list reads through it in the same task
+- **THEN** one `POST /api/objects/reads` SHALL carry both reads
+- @e2e exclude {request shape; covered by tests/utils/batchedObjectReads.spec.js}
+
+#### Scenario: a dashboard's store-read widgets read their lists together
+- **GIVEN** an OpenRegister that advertises `objectReadBatch`
+- **WHEN** three object-table widgets read `GET objects/dossiq/case?_limit=3&_watching=true`, `...&_recent=true` and a filtered list through `useObjectStore` in the same task
+- **THEN** one `POST /api/objects/reads` SHALL carry the three reads and each widget SHALL receive its rows
+- @e2e exclude {request shape; covered by tests/utils/batchedObjectReads.spec.js}
+
+#### Scenario: a read in an organisation
+- **WHEN** a store read carries `X-OpenRegister-Organisation`
+- **THEN** it SHALL go out as its own GET
+- @e2e exclude {request shape; covered by tests/utils/batchedObjectReads.spec.js}

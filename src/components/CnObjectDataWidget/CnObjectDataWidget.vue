@@ -9,7 +9,12 @@
   Supports per-property overrides for order, grid span, visibility, editability, and widget type.
 -->
 <template>
+	<CnObjectDataWidget
+		v-if="preview"
+		v-bind="previewWidget"
+		data-testid="cn-object-data-widget-preview" />
 	<CnWidgetWrapper
+		v-else
 		:title="title"
 		:showTitle="showTitle"
 		:showActions="showActions"
@@ -296,10 +301,18 @@
 							:value="displayValues[field.key]"
 							:raw="(objectData || {})[field.key]" />
 						<template v-else>
+							<!-- referenceType (AD-18): a property pointing at a registered
+							     integration (calendar, flow, contacts, ...) renders that
+							     integration's single-entity widget, not the raw value. -->
+							<component
+								:is="referenceWidgetOf(field)"
+								v-if="referenceWidgetOf(field) && !isValueEmpty(field.key)"
+								v-bind="referenceWidgetProps(field)"
+								:data-testid="`cn-object-data-reference-${field.key}`" />
 							<!-- `tagPills`: a tags field as pills, each with a remove
 							     button, and "+ Label" to add one (DqZaak Zaakgegevens). -->
 							<span
-								v-if="hasTagPills(field)"
+								v-else-if="hasTagPills(field)"
 								class="cn-object-data-widget__tags"
 								:data-testid="`cn-object-data-tags-${field.key}`">
 								<span
@@ -337,6 +350,16 @@
 								:variant="pillOf(field)"
 								size="small"
 								:data-testid="`cn-object-data-pill-${field.key}`" />
+							<!-- `widget: 'link'`: a web address as a link that opens in a
+							     new tab. It has no inline editor; the form dialog edits it. -->
+							<a
+								v-else-if="linkHrefOf(field)"
+								:href="linkHrefOf(field)"
+								target="_blank"
+								rel="noopener noreferrer"
+								class="cn-object-data-widget__link"
+								:data-testid="`cn-object-data-link-${field.key}`"
+								@click.stop>{{ displayValues[field.key] }}</a>
 							<!-- A Nextcloud group (or list): its display name, cached
 							     per id; the id while the name loads or when unknown. -->
 							<span
@@ -449,6 +472,12 @@
 						class="hidden-visually"
 						data-testid="cn-object-data-widget-edit-hint">{{ t('nextcloud-vue', 'Edit {title}', { title: field.label }) }}</span>
 					<span v-if="hintFor(field)" class="cn-object-data-widget__hint">{{ hintFor(field) }}</span>
+					<!-- A refused save names the field it refused under that field. -->
+					<span
+						v-if="saveFieldErrors[field.key]"
+						class="cn-object-data-widget__field-error"
+						role="alert"
+						:data-testid="`cn-object-data-field-error-${field.key}`">{{ saveFieldErrors[field.key] }}</span>
 				</div>
 			</div>
 			<NcButton
@@ -461,6 +490,14 @@
 				{{ expanded ? collapseFieldsLabel : showAllFieldsLabel }}
 			</NcButton>
 		</div>
+
+		<p
+			v-if="saveErrorMessage"
+			class="cn-object-data-widget__save-error"
+			role="alert"
+			data-testid="cn-object-data-widget-save-error">
+			{{ saveErrorMessage }}
+		</p>
 
 		<p v-if="footnote" class="cn-object-data-widget__footnote" data-testid="cn-object-data-widget-footnote">
 			{{ cnTranslate(footnote) }}
@@ -502,6 +539,7 @@ import InformationOutline from 'vue-material-design-icons/InformationOutline.vue
 import Pencil from 'vue-material-design-icons/Pencil.vue'
 import CnGroupNameCell from '../CnCellRenderer/CnGroupNameCell.vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
+import { useIntegrationRegistry } from '../../composables/useIntegrationRegistry.js'
 import { normalizeLook } from '../../composables/useLook.js'
 import { useObjectStore } from '../../store/index.js'
 import { isBadgeVariant } from '../../utils/badgeVariants.js'
@@ -627,6 +665,27 @@ export default {
 	},
 
 	props: {
+		/**
+		 * The widget's stored content. Only read in `preview`: `title`,
+		 * `columns`, `sampleSchema` and `sampleObject`.
+		 *
+		 * @type {{title?: string, columns?: number, sampleSchema?: object, sampleObject?: object}|null}
+		 */
+		content: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * The widget is a miniature in a widget picker: it shows
+		 * `content.sampleObject` through `content.sampleSchema`, read-only and
+		 * without actions, and reads nothing.
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
+		},
+
 		/** Widget title shown in the widget header. */
 		title: {
 			type: String,
@@ -978,8 +1037,21 @@ export default {
 
 	emits: ['discard', 'save', 'save-error', 'saved'],
 
+	setup() {
+		// Integration registry: properties with `referenceType: '<integration-id>'` (AD-18).
+		const { resolveWidget, getById } = useIntegrationRegistry()
+		return {
+			resolveRegistryWidget: resolveWidget,
+			getRegistryIntegration: getById,
+		}
+	},
+
 	data() {
 		return {
+			/** Per field, why the last save refused it (the server's validation message). */
+			saveFieldErrors: {},
+			/** Why the last save was refused, when the refusal names none of the shown fields. */
+			saveErrorMessage: '',
 			/** Whether the read-only metadata modal is open. */
 			metadataModalOpen: false,
 			/** Whether the full-form edit dialog is open. */
@@ -1014,6 +1086,29 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The props of the widget a preview (gallery miniature) draws in its
+		 * place: the sample object through the sample schema, read-only.
+		 *
+		 * @return {object}
+		 */
+		previewWidget() {
+			const content = this.content || {}
+			const props = {
+				schema: content.sampleSchema && typeof content.sampleSchema === 'object' ? content.sampleSchema : null,
+				objectData: content.sampleObject && typeof content.sampleObject === 'object' ? content.sampleObject : {},
+				editable: false,
+				showActions: false,
+			}
+			if (typeof content.title === 'string' && content.title !== '') {
+				props.title = content.title
+			}
+			if (Number(content.columns) > 0) {
+				props.columns = Number(content.columns)
+			}
+			return props
+		},
+
 		/**
 		 * The items this widget offers to a host surface's overflow menu.
 		 *
@@ -1388,6 +1483,10 @@ export default {
 	},
 
 	mounted() {
+		// A preview's own widget draws the sample; this one reads nothing.
+		if (this.preview) {
+			return
+		}
 		this.resolveRelations()
 		this.resolveUserNames()
 		this.publishPanelActions()
@@ -1409,6 +1508,23 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The address a `widget: 'link'` field opens: its value when that is an
+		 * http(s) address, '' otherwise (other schemes are not followed).
+		 *
+		 * @param {object} field The resolved field.
+		 * @return {string} The address, or ''.
+		 * @spec openspec/specs/object-data-widget/spec.md#requirement-a-field-can-show-its-value-as-a-link
+		 */
+		linkHrefOf(field) {
+			if (!field || field.widget !== 'link') {
+				return ''
+			}
+			const raw = this.rawOf(field)
+			const href = typeof raw === 'string' ? raw.trim() : ''
+			return /^https?:\/\/\S+$/i.test(href) ? href : ''
+		},
+
 		/**
 		 * The pill tone of a field whose override asks for a pill
 		 * (`pill: { variantMap }`): the raw value's variant, else `default`;
@@ -2109,6 +2225,10 @@ export default {
 			if (STRUCTURED_WIDGETS.includes(field.widget)) {
 				return true
 			}
+			// A link is followed on click, so the cell cannot also open an editor.
+			if (field.widget === 'link') {
+				return true
+			}
 			const prop = ((this.schema && this.schema.properties) || {})[field.key]
 			if (this.isRelationField(prop)) {
 				return false
@@ -2251,6 +2371,44 @@ export default {
 				return current === rule.equals
 			}
 			return false
+		},
+
+		/**
+		 * The single-entity widget of the integration a field's schema property
+		 * names in `referenceType` (AD-18, AD-19 fallback to its main widget);
+		 * null when the property has none or the integration is not registered.
+		 *
+		 * @spec openspec/specs/data-display/spec.md
+		 * @param {object} field Field descriptor.
+		 * @return {object|null} Vue component, or null.
+		 */
+		referenceWidgetOf(field) {
+			const prop = ((this.schema && this.schema.properties) || {})[field.key]
+			const type = prop && prop.referenceType
+			if (typeof type !== 'string' || type === '' || !this.getRegistryIntegration(type)) {
+				return null
+			}
+			return this.resolveRegistryWidget(type, 'single-entity') || null
+		},
+
+		/**
+		 * Props for a field's integration widget: the value, the surface, the
+		 * field as an item, and the detail-page object context.
+		 *
+		 * @spec openspec/specs/data-display/spec.md
+		 * @param {object} field Field descriptor.
+		 * @return {object} Props for the widget component.
+		 */
+		referenceWidgetProps(field) {
+			const c = this.cnObjectContext
+			const context = (c && typeof c === 'object' && 'value' in c) ? c.value : c
+			const prop = ((this.schema && this.schema.properties) || {})[field.key]
+			return {
+				surface: 'single-entity',
+				value: (this.objectData || {})[field.key],
+				item: { key: field.key, label: field.label, value: (this.objectData || {})[field.key], referenceType: prop.referenceType },
+				...(context && typeof context === 'object' ? context : {}),
+			}
 		},
 
 		/**
@@ -2416,7 +2574,35 @@ export default {
 			this.dirtyFields = {}
 			this.editData = {}
 			this.editingField = null
+			this.showSaveError(null)
 			this.$emit('discard')
+		},
+
+		/**
+		 * Show why a save was refused: under each field the refusal names, else
+		 * as one line under the grid. Null clears it.
+		 *
+		 * @param {object|null} error The store's error (parseResponseError shape: `message`, `fields`).
+		 */
+		showSaveError(error) {
+			if (!error) {
+				this.saveFieldErrors = {}
+				this.saveErrorMessage = ''
+				return
+			}
+			const shown = new Set(this.resolvedFields.map((field) => field.key))
+			const fields = {}
+			const named = error.fields && typeof error.fields === 'object' && !Array.isArray(error.fields) ? error.fields : {}
+			for (const [key, message] of Object.entries(named)) {
+				const text = Array.isArray(message) ? message.filter((m) => typeof m === 'string').join(' ') : message
+				if (shown.has(key) && typeof text === 'string' && text !== '') {
+					fields[key] = text
+				}
+			}
+			this.saveFieldErrors = fields
+			this.saveErrorMessage = Object.keys(fields).length > 0
+				? ''
+				: String(error.message || t('nextcloud-vue', 'The changes could not be saved.'))
 		},
 
 		/**
@@ -2444,9 +2630,11 @@ export default {
 						if (result) {
 							this.dirtyFields = {}
 							this.editData = {}
+							this.showSaveError(null)
 							this.$emit('saved', result)
 						} else {
 							const error = store.getError(this.objectType)
+							this.showSaveError(error)
 							this.$emit('save-error', error)
 						}
 						return
@@ -2544,12 +2732,15 @@ export default {
 		 * Accepts plain strings or objects with id/label properties.
 		 *
 		 * @param {string|object} val - Raw option value to normalize.
+		 * @param {object|null} labels - The field's enum labels (raw value -> English label), translated here.
 		 */
-		_normalizeOption(val) {
+		_normalizeOption(val, labels = null) {
 			if (val && typeof val === 'object' && val.id !== undefined) {
 				return { id: val.id, label: val.label || val.id }
 			}
-			return { id: val, label: String(val) }
+			// The picker reads the same label as the value beside it, not the stored code.
+			const label = labels && typeof labels[val] === 'string' && labels[val] !== '' ? this.cnTranslate(labels[val]) : String(val)
+			return { id: val, label }
 		},
 
 		/**
@@ -2597,7 +2788,7 @@ export default {
 				return sourced.map((option) => ({ id: option.id, label: option.label }))
 			}
 			if (field.enum) {
-				return field.enum.map((val) => this._normalizeOption(val))
+				return field.enum.map((val) => this._normalizeOption(val, field.enumLabels))
 			}
 			return []
 		},
@@ -2820,11 +3011,11 @@ export default {
 		getMultiselectOptions(field) {
 			// Check override enum first, then schema items.enum
 			if (field.enum) {
-				return field.enum.map((val) => this._normalizeOption(val))
+				return field.enum.map((val) => this._normalizeOption(val, field.enumLabels))
 			}
 			const itemsEnum = field.items && field.items.enum
 			if (itemsEnum) {
-				return itemsEnum.map((val) => this._normalizeOption(val))
+				return itemsEnum.map((val) => this._normalizeOption(val, field.enumLabels))
 			}
 			return []
 		},
@@ -2875,6 +3066,16 @@ export default {
 
 @media (prefers-reduced-motion: reduce) {
 	.cn-object-data-widget__skeleton { animation: none; }
+}
+
+.cn-object-data-widget__field-error,
+.cn-object-data-widget__save-error {
+	color: var(--color-error-text, var(--color-error));
+	font-size: var(--font-size-small, 13px);
+}
+
+.cn-object-data-widget__save-error {
+	margin: 8px 0 0;
 }
 
 .cn-object-data-widget__grid {
@@ -2982,6 +3183,12 @@ export default {
    which drew a horizontal scrollbar under every data widget in a tab (dossiq's
    case page, Data tab). The end padding drops by the same 4px so the text and
    the edit icon sit where they sat. */
+.cn-object-data-widget__link {
+	color: var(--color-primary-element);
+	text-decoration: underline;
+	overflow-wrap: anywhere;
+}
+
 .cn-object-data-widget__value--editable {
 	cursor: pointer;
 	border-radius: var(--border-radius);

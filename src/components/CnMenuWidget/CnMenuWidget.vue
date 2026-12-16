@@ -18,18 +18,21 @@
 			{{ heading }}
 		</h3>
 		<!-- Empty state -->
-		<div
+		<CnWidgetEmptyState
 			v-if="isEmpty"
 			class="cn-menu-widget__empty"
-			:class="{ 'cn-menu-widget__empty--clickable': isInEditMode }"
-			:role="isInEditMode ? 'button' : null"
-			:tabindex="isInEditMode ? 0 : -1"
-			@click="onEmptyStateClick"
-			@keyup.enter="onEmptyStateClick"
-			@keyup.space="onEmptyStateClick">
-			<span class="cn-menu-widget__empty-icon" aria-hidden="true">⚙</span>
-			<span>{{ t('nextcloud-vue', 'No menu items yet — click the gear icon to add some.') }}</span>
-		</div>
+			:name="t('nextcloud-vue', 'No menu items yet')"
+			:icon="emptyIcon"
+			compact>
+			<template v-if="isInEditMode" #action>
+				<NcButton
+					variant="secondary"
+					data-testid="cn-menu-widget-empty-add"
+					@click="onEmptyStateClick">
+					{{ t('nextcloud-vue', 'Add menu items') }}
+				</NcButton>
+			</template>
+		</CnWidgetEmptyState>
 
 		<!-- Tree style -->
 		<ul
@@ -244,8 +247,11 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
+import { NcButton } from '@nextcloud/vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
+import MenuIcon from 'vue-material-design-icons/Menu.vue'
 import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
+import CnWidgetEmptyState from '../CnWidgetEmptyState/CnWidgetEmptyState.vue'
 import CnMenuItemIcon from './CnMenuItemIcon.vue'
 import CnMenuTreeNode from './CnMenuTreeNode.vue'
 import { cnFetchJson } from '../../utils/cnFetch.js'
@@ -327,6 +333,8 @@ export default {
 	name: 'CnMenuWidget',
 
 	components: {
+		CnWidgetEmptyState,
+		NcButton,
 		CnMenuTreeNode,
 		CnMenuItemIcon,
 		ChevronDown,
@@ -384,7 +392,7 @@ export default {
 	},
 
 	emits: [
-		/** Fired when the empty-state gear is clicked in edit mode. */
+		/** Fired when the empty state's Add menu items is clicked (edit mode only). */
 		'edit-request',
 	],
 
@@ -404,6 +412,15 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The empty state's icon.
+		 *
+		 * @return {object}
+		 */
+		emptyIcon() {
+			return MenuIcon
+		},
+
 		/**
 		 * The configured menu items.
 		 *
@@ -1236,25 +1253,6 @@ export default {
 	clip-path: inset(50%);
 	white-space: nowrap;
 	border: 0;
-}
-
-.cn-menu-widget__empty {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	padding: 16px;
-	color: var(--color-text-maxcontrast);
-	font-style: italic;
-	border: 1px dashed var(--color-border);
-	border-radius: var(--border-radius);
-}
-
-.cn-menu-widget__empty--clickable {
-	cursor: pointer;
-}
-
-.cn-menu-widget__empty-icon {
-	font-size: 18px;
 }
 
 .cn-menu-widget__bar {

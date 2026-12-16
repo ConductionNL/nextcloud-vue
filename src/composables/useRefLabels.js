@@ -199,7 +199,14 @@ export function createRefLabelResolver(getStore) {
 					let label = stored ? pick(stored, labelField) : null
 					if (label === null && typeof store.knownRow === 'function') {
 						// A whole row an options read already fetched (under any type key).
-						label = pick(store.knownRow(id), labelField)
+						const row = store.knownRow(id)
+						label = pick(row, labelField)
+						// Without the field that row is the answer (a case type with no colour):
+						// a `_fields` read is the same collection read and answers it empty too.
+						if (label === null && row) {
+							hit.set(id, null)
+							continue
+						}
 					}
 					if (label !== null) {
 						hit.set(id, label)

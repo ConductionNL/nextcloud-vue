@@ -34,12 +34,15 @@ Export format selection dialog. Lets users pick a format and triggers export for
 | `cancelLabel` | String | `'Cancel'` | |
 | `closeLabel` | String | `'Close'` | Label for the close button shown in the result phase |
 | `confirmLabel` | String | `'Export'` | |
+| `personalDataOption` | Boolean | `false` | Show a switch that leaves out the fields the schema declares personal data (`x-openregister-personal: true`). The confirm payload then carries `excludePersonal`. `CnIndexPage` sets it when its schema has such a field. |
+| `excludePersonalLabel` | String | `'Leave out personal data'` | Label of the leave-out-personal-data switch |
+| `excludePersonalDescription` | String | `'Fields marked as personal data are not written to the file.'` | Helper text under that switch |
 
 ## Events
 
 | Event | Payload | Description |
 |-------|---------|-------------|
-| `confirm` | `\{ format, entity? \}` | Export confirmed — `entity` is present only when the `entities` picker is configured |
+| `confirm` | `\{ format, entity?, excludePersonal? \}` | Export confirmed — `entity` is present only when the `entities` picker is configured; `excludePersonal` only with `personalDataOption` (OpenRegister reads it as `_excludePersonal=true`) |
 | `close` | — | Dialog closed |
 
 ## Public Methods

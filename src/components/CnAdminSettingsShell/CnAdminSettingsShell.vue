@@ -583,8 +583,9 @@ export default {
 		 * Forward, a link to `#<id>`). The fleet admin page pattern (hydra
 		 * ADR-004 Settings) uses this: a link to a tab stays a plain fragment
 		 * that Nextcloud's settings router leaves alone. `tabQueryKey` is
-		 * ignored while it is on; `tabStorageKey` still fills in when the
-		 * fragment names no tab.
+		 * never written while it is on; when the fragment names no tab (an
+		 * anchor on a tab, `?tab=<id>#section-x`) the query's tab opens, else
+		 * the one `tabStorageKey` remembers.
 		 *
 		 * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-keep-the-open-tab-in-the-fragment
 		 */
@@ -932,6 +933,13 @@ export default {
 			setupWizardOpen: false,
 			// The open tab's id; empty until a tab is picked or the address names one.
 			chosenTabId: this.readTabFromOwnAddress() || readStoredTab(this.tabStorageKey),
+			// With `tabInFragment`, the tab to open when the fragment names no tab
+			// but an anchor on a tab (`?tab=integrations#section-kadaster`, a
+			// connection row's settings link): the query's tab, else the remembered one.
+			fallbackTabId: this.tabInFragment
+				? (readTabFromAddress(this.tabQueryKey) || readStoredTab(this.tabStorageKey))
+				: '',
+
 			// The tab open when the page was loaded; Back to the address without a fragment returns to it.
 			landingTabId: '',
 			// The open tab inside each tab, by tab id; the address names the one of the open tab.
@@ -976,7 +984,10 @@ export default {
 		 */
 		activeTabId() {
 			const ids = this.tabItems.map((tab) => tab.id)
-			return ids.includes(this.chosenTabId) ? this.chosenTabId : (ids[0] || '')
+			if (ids.includes(this.chosenTabId)) {
+				return this.chosenTabId
+			}
+			return ids.includes(this.fallbackTabId) ? this.fallbackTabId : (ids[0] || '')
 		},
 
 		/**

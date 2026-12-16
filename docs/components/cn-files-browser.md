@@ -20,6 +20,23 @@ The Files app registers its actions and menu entries only on pages that ask for 
 
 On a page that did nothing of this, the row menu holds only **Show in Files**, which is the honest fallback.
 
+### Loading those scripts only where files are shown
+
+Those scripts (with the Viewer's) weigh megabytes and run for about a second; a page that shows files in one tab pays for them on every load. A host can load them on demand instead, over the Nextcloud event bus:
+
+- the browser emits `cn:files:surfaces-needed` (payload `{ source: 'cn-files-browser', actions }`, `actions` false for an OpenRegister `source` listing, whose files still open in the Viewer) when it mounts;
+- the host loads the scripts and then emits `cn:files:surfaces-loaded`; every mounted browser reads its row actions and its New menu again.
+
+```js
+import { emit, subscribe } from '@nextcloud/event-bus'
+
+subscribe('cn:files:surfaces-needed', () => {
+	loadFilesScripts().then(() => emit('cn:files:surfaces-loaded'))
+})
+```
+
+A host that loads the scripts with the page needs neither event.
+
 ## What is not borrowed
 
 The Files app's list itself (column filters, selection bar, inline rename) is a Vue app bound to the Files router and stores, and so is its details sidebar on Nextcloud 34. Neither can be mounted elsewhere. The actions that need them are left out by name (`ACTIONS_NEEDING_THE_FILES_PAGE`) and **Show in Files** opens the Files app on the file for the rest.
@@ -311,7 +328,7 @@ and filters, because the host declared it.
 | `dropHint` | `Boolean` | `false` | Show a line under the list saying files can be dropped on it. |
 | `dropHintLabel` | `String` | `'Or drag files onto this list.'` | The line `dropHint` shows. |
 | `emptyLabel` | `String` | `'This folder is empty'` | Title of the empty state. |
-| `emptyHint` | `String` | `'Drop files here, or use New'` | Line under the empty state's title. |
+| `emptyHint` | `String` | `''` | Line under the empty state's title. Empty says what the bar offers: "Drop files here, or use New" with the New menu, the upload button's label with `uploadButton`, else "Drop files here". With an empty folder the `dropHint` line is left out, since the empty state already says it. |
 | `retryLabel` | `String` | `'Try again'` | Label of the retry button on a failed listing. |
 | `rowActions` | `Array` | `[]` | The host's own actions on each file row (never on a folder), declared like any manifest action: `{ id, label, icon?, type, target?, props?, handler?, args?, visibleIf? }`. Dispatched through the page's action runner (`cnDispatchAction`, provided by `CnPageRenderer`) with the file merged in: an `open-modal` action's props gain `fileId`, `fileName` and `path`; a `handler` action's args gain the node. `icon` is an MDI icon name. `visibleIf` (`{ extension?, mime? }`) offers the action only on the files it names. |
 | `comments` | `Boolean` | `false` | Offer the comments Nextcloud stores against each file: a Comments row action, a count beside the name, and a panel to read and add them. Asked once whether the comments endpoint answers; hidden when it does not. Not offered with a `source`. See *Comments on a file*. |
@@ -360,5 +377,7 @@ Exported alongside the component:
 - `ACTIONS_NEEDING_THE_FILES_PAGE` — the registered action ids that cannot run away from the Files page.
 
 ## Facets as a toolbar menu
+
+`facet-presentation="header"` draws each facet as a filter menu in its column's head instead, beside the column's label, with "all" and each value in use with its count, one value at a time (#2191). An active filter colours its button.
 
 `facet-presentation="menu"` draws each facet as a toolbar menu "\<column>: all" instead of a row of chips, as DqZaakDocumenten draws "Trefwoord: alle": the menu holds "all" and each value in use with its count, one value at a time. `facet-all-label` names "all". CnFilesTab forwards `facetPresentation`.

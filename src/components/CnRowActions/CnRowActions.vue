@@ -413,7 +413,7 @@ export default {
 
 <style scoped>
 .cn-row-action--destructive {
-	color: var(--color-error) !important;
+	color: var(--color-error-text, var(--color-error)) !important;
 }
 
 .cn-row-actions-inline {

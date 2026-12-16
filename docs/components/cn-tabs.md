@@ -75,7 +75,7 @@ A strip with no overflow tab renders no menu and is unchanged.
 | Slot | Description |
 | --- | --- |
 | `default` | The [`CnTab`](./cn-tab.md) children. Anything else is rendered into the panel area untouched. |
-| `nav-end` | Fills the right-hand end of the tab bar, beside the strip. Receives `activeIndex`. Use it for a control that belongs to the strip as a whole, such as one Actions menu serving whichever panel is showing. |
+| `nav-end` | Fills the right-hand end of the tab bar, beside the strip. Receives `activeIndex`, and `compact`: true while a fitting board strip's tabs would not all fit beside the slot's content at full size, so the content can draw its controls as icons before any tab moves under More. Use it for a control that belongs to the strip as a whole, such as one Actions menu serving whichever panel is showing. |
 
 ### Why `nav-end` sits outside the tablist
 

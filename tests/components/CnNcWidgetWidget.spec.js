@@ -8,6 +8,7 @@
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
 import CnNcWidgetWidget from '@/components/CnNcWidgetWidget/CnNcWidgetWidget.vue'
+import { resetNcDashboardWidgetList } from '@/utils/ncDashboardWidgetList.js'
 
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,
@@ -15,6 +16,10 @@ jest.mock('@nextcloud/axios', () => ({
 }))
 
 describe('CnNcWidgetWidget renderer', () => {
+	beforeEach(() => {
+		resetNcDashboardWidgetList()
+	})
+
 	afterEach(() => {
 		if (global.window) {
 			delete global.window.OCA
@@ -197,7 +202,7 @@ describe('CnNcWidgetWidget renderer', () => {
 		expect(wrapper.find('[data-testid="nc-widget-unsupported"]').exists()).toBe(true)
 	})
 
-	it('keeps "No items available" for a widget that answers with an empty list', async () => {
+	it('shows the widget\'s own empty text for a widget that answers with an empty list (nextcloud-vue#3260)', async () => {
 		// The shape measured for the Mail app's widget with an empty inbox:
 		// the widget IS in the response, and it has nothing right now.
 		axios.get.mockResolvedValueOnce({
@@ -207,7 +212,8 @@ describe('CnNcWidgetWidget renderer', () => {
 		const wrapper = mount(CnNcWidgetWidget, { propsData: { content: { widgetId: 'mail' } } })
 		await flushPromises()
 
-		expect(wrapper.find('.cn-nc-widget-widget__state').text()).toContain('No items available')
+		expect(wrapper.find('.cn-nc-widget-widget__state').text()).toContain('No message found yet')
+		expect(wrapper.find('.cn-nc-widget-widget__state').text()).not.toContain('No items available')
 		expect(wrapper.find('[data-testid="nc-widget-unsupported"]').exists()).toBe(false)
 	})
 

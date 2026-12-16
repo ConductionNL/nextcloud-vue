@@ -88,3 +88,30 @@ export function objectDisplayName(obj) {
 	}
 	return ''
 }
+
+/**
+ * The name a dialog shows for one item: the caller's `nameField` when it holds
+ * a string (or a number), else the shared `objectDisplayName`, else the id.
+ *
+ * A structured name (Haal Centraal gives a person `name: { givenNames,
+ * surname }`) is never shown as an object: "Copy of [object Object]" or raw
+ * JSON is a name nobody can read (dossiq#5822).
+ *
+ * @param {object} item The item.
+ * @param {string} [nameField] The field the caller names it by.
+ * @return {string} The name.
+ * @spec openspec/specs/dialog-item-names/spec.md#requirement-every-item-dialog-names-an-item-as-the-delete-dialog-does
+ */
+export function itemDisplayName(item, nameField = 'title') {
+	if (!item || typeof item !== 'object') {
+		return ''
+	}
+	const explicit = item[nameField]
+	if (typeof explicit === 'string' && explicit.trim() !== '') {
+		return explicit
+	}
+	if (typeof explicit === 'number') {
+		return String(explicit)
+	}
+	return objectDisplayName(item) || String(item.id ?? '')
+}

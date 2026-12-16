@@ -388,7 +388,7 @@
 			-->
 			<component
 				:is="cnIndexSidebarConfig.value.component"
-				v-if="cnIndexSidebarConfig.value"
+				v-if="mountsIndexSidebar"
 				v-bind="cnIndexSidebarConfig.value.props"
 				v-on="cnIndexSidebarConfig.value.listeners" />
 
@@ -484,9 +484,13 @@
 			  provisionally, and a required unmet step then swaps it for the
 			  wizard, unmounting the dialog mid-transition (NcModal's focus trap
 			  then throws on its missing mask).
+			  Also held while the non-gating setup wizard is open: on a first
+			  run both qualify, and the note used to lie over the wizard and
+			  catch its clicks. One overlay at a time: wizard, then this note,
+			  then the walkthrough (which waits for both).
 			-->
 			<CnSupportDialog
-				v-if="cnSupportVisible && setupStatusSettled"
+				v-if="cnSupportVisible && setupStatusSettled && !setupWizardOpen"
 				:appName="cnSupportAppName"
 				:appSlug="appId"
 				:appStoreUrl="cnSupportAppStoreUrl"
@@ -549,14 +553,14 @@
 			  The dialog draws its sections in the order
 			  `userSettingsSectionOrder()` returns: `app` (the app's own
 			  sections from the slots), `notifications`, `credentials`,
-			  `walkthrough` and `integrations`. A key that is left out is
-			  not drawn. Two slots carry the app's sections:
+			  `walkthrough`, `setup` (admins of an app with setup steps) and
+			  `integrations`. A key that is left out is not drawn. Two slots carry the app's sections:
 			  - `#user-settings-sections` adds them: the library's default
 			    sections stay unless `userSettingsSections` leaves them out.
 			  - `#user-settings` (the original slot) replaces the defaults,
-			    as it always did: only the app's content and the
-			    integrations section are drawn, unless `userSettingsSections`
-			    names more.
+			    as it always did: only the app's content, the setup restart
+			    (admins) and the integrations section are drawn, unless
+			    `userSettingsSections` names more.
 			-->
 			<component
 				:is="resolvedLook === 'board' ? 'CnUserSettingsDialog' : 'NcAppSettingsDialog'"
@@ -616,6 +620,11 @@
 						<p class="cn-app-root__walkthrough-hint">
 							{{ restartWalkthroughHint }}
 						</p>
+						<p v-if="walkthroughStepLine"
+							class="cn-app-root__walkthrough-step"
+							data-testid="cn-walkthrough-step">
+							{{ walkthroughStepLine }}
+						</p>
 						<div class="cn-app-root__walkthrough-actions">
 							<NcButton
 								v-if="walkthroughProgressValue"
@@ -637,6 +646,30 @@
 								{{ walkthroughProgressValue ? startOverWalkthroughLabel : restartWalkthroughLabel }}
 							</NcButton>
 						</div>
+					</NcAppSettingsSection>
+					<!--
+						Run the setup wizard again (admins only). Reopens the same
+						non-gating CnSetupWizard the address opens with
+						`?setup=open`; reopening changes nothing by itself.
+					-->
+					<NcAppSettingsSection v-else-if="section === 'setup' && userSettingsOpen && offersSetupRestart"
+						id="cn-setup-wizard"
+						:name="libraryCopy('Setup wizard')">
+						<template v-if="resolvedLook === 'board'" #icon>
+							<Restart :size="18" />
+						</template>
+						<p class="cn-app-root__setup-restart-hint">
+							{{ libraryCopy('Open the setup of this app again, for example to load example data. Steps that are done stay done.') }}
+						</p>
+						<NcButton
+							variant="secondary"
+							data-testid="cn-setup-wizard-restart"
+							@click="restartSetupWizardFromSettings">
+							<template #icon>
+								<Restart :size="20" />
+							</template>
+							{{ libraryCopy('Run the setup wizard again') }}
+						</NcButton>
 					</NcAppSettingsSection>
 					<!--
 						Integrations (ADR-110): the links that leave this app for
@@ -671,7 +704,9 @@
 									glyph on a link that works fine.
 								-->
 								<NcButton variant="tertiary"
-									:href="entry.href"
+									:href="integrationHref(entry.href)"
+									target="_blank"
+									rel="noopener noreferrer"
 									:aria-label="manifestTranslate(entry.label)">
 									<template #icon>
 										<OpenInNew :size="20" />
@@ -758,8 +793,10 @@ import {
 } from '../../composables/useWalkthrough.js'
 import { RegistryKindError } from '../../errors/RegistryKindError.js'
 import { useObjectStore } from '../../store/index.js'
+import { resolveManifestHref } from '../../utils/actionLink.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { appShownName } from '../../utils/appShownName.js'
+import { batchedListCount } from '../../utils/batchedListCount.js'
 import { enableBoardLookStyle } from '../../utils/boardLookStyle.js'
 import { BUILT_IN_FORMATTERS } from '../../utils/builtInFormatters.js'
 import { resolveModalEntry } from '../../utils/builtInModals.js'
@@ -850,7 +887,7 @@ const OR_STORE_LINK = '/index.php/settings/apps/integration/openregister'
  * The sections of the user-settings modal, in their default order. `app`
  * stands for the app's own slot content.
  */
-const USER_SETTINGS_SECTIONS = ['app', 'views', 'notifications', 'credentials', 'walkthrough', 'integrations']
+const USER_SETTINGS_SECTIONS = ['app', 'views', 'notifications', 'credentials', 'walkthrough', 'setup', 'integrations']
 
 /**
  * The server's merged feature map for the app (initial state `features`), or null.
@@ -867,6 +904,17 @@ function readFeatureState(appId) {
 	} catch {
 		return null
 	}
+}
+
+/**
+ * Whether a menu count's filter names the reader's team (`@myTeam`).
+ *
+ * @param {object} [filter] The count's filter.
+ * @return {boolean} True when the count waits for the team.
+ */
+function countsMyTeam(filter) {
+	return Boolean(filter) && typeof filter === 'object'
+		&& Object.values(filter).some((value) => value === MY_TEAM_TOKEN || (Array.isArray(value) && value.includes(MY_TEAM_TOKEN)))
 }
 
 export default {
@@ -1270,6 +1318,7 @@ export default {
 		 * `({ appId, pageId, widgetId, kind }) => string`, `kind` being
 		 * `component` or `evaluator`. The host serves the document; without a
 		 * resolver a code page or code widget shows a placeholder.
+		 *
 		 * @type {Function|null}
 		 */
 		codeFrameUrl: {
@@ -1831,8 +1880,9 @@ export default {
 		/**
 		 * The sections of the user-settings modal, in the order they are
 		 * drawn. Keys: `app` (the content of the `#user-settings-sections`
-		 * and `#user-settings` slots), `notifications`, `credentials`,
-		 * `walkthrough` and `integrations`. A key that is left out is not
+		 * and `#user-settings` slots), `views`, `notifications`,
+		 * `credentials`, `walkthrough`, `setup` (admins only: run the setup
+		 * wizard again) and `integrations`. A key that is left out is not
 		 * drawn, so `['app', 'credentials', 'walkthrough']` hides the
 		 * notifications pane and the integrations section. Unknown keys are
 		 * ignored. The app's slot content is always drawn: without `app` in
@@ -2068,6 +2118,8 @@ export default {
 			 * docs for the contract.
 			 */
 			cnIndexSidebarConfig: { value: null },
+			/** Whether the hoisted index sidebar has been open once (it mounts then and stays). */
+			indexSidebarOpened: false,
 			/**
 			 * Reactive AI context. Provided to all descendants via
 			 * provide('cnAiContext'). Page components overwrite fields
@@ -2321,6 +2373,26 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * Whether the hoisted index sidebar is open now.
+		 *
+		 * @return {boolean}
+		 */
+		indexSidebarOpenNow() {
+			const config = this.cnIndexSidebarConfig.value
+			return Boolean(config && config.props && config.props.open)
+		},
+
+		/**
+		 * Mount the hoisted index sidebar once it first opens: closed, it was
+		 * a hidden panel built on every index page.
+		 *
+		 * @return {boolean}
+		 */
+		mountsIndexSidebar() {
+			return Boolean(this.cnIndexSidebarConfig.value) && (this.indexSidebarOpened || this.indexSidebarOpenNow)
+		},
+
 		/**
 		 * Whether the AI companion is mounted: `aiCompanion` is on and its chat
 		 * backend app is installed for this user. Without the backend the
@@ -3043,6 +3115,19 @@ export default {
 		},
 
 		/**
+		 * Whether the user-settings dialog offers "Run the setup wizard again":
+		 * only to an admin, and only when the manifest declares enabled setup
+		 * steps.
+		 *
+		 * @return {boolean}
+		 */
+		offersSetupRestart() {
+			const setup = this.manifest && this.manifest.setup
+			return this.isAdmin && !!setup && setup.enabled !== false
+				&& Array.isArray(setup.steps) && setup.steps.length > 0
+		},
+
+		/**
 		 * Whether the manifest declares an enabled walkthrough with at least one
 		 * tour (ADR-043). Drives the non-gating CnWalkthrough overlay in the shell.
 		 *
@@ -3122,6 +3207,33 @@ export default {
 		 */
 		walkthroughPaused() {
 			return !!(this.walkthroughProgressValue && this.walkthroughProgressValue.paused)
+		},
+
+		/**
+		 * Where an unfinished tour stands, for the settings section: "You're at
+		 * step 3 of 7: Open a case" (dossiq#5345). Empty without progress or
+		 * when the step is no longer in the manifest.
+		 *
+		 * @return {string} The line.
+		 */
+		walkthroughStepLine() {
+			const progress = this.walkthroughProgressValue
+			const tours = this.manifest && this.manifest.walkthrough && this.manifest.walkthrough.tours
+			if (!progress || !Array.isArray(tours)) {
+				return ''
+			}
+			const tour = tours.find((entry) => entry && entry.id === progress.tourId)
+			const steps = tour && Array.isArray(tour.steps) ? tour.steps : []
+			const index = steps.findIndex((step) => step && step.id === progress.stepId)
+			if (index === -1) {
+				return ''
+			}
+			const vars = { n: index + 1, m: steps.length }
+			const title = steps[index].title ? this.translate(steps[index].title) : ''
+			if (!title) {
+				return t('nextcloud-vue', 'You\'re at step {n} of {m}', vars, undefined, { escape: false })
+			}
+			return t('nextcloud-vue', 'You\'re at step {n} of {m}: {title}', { ...vars, title }, undefined, { escape: false })
 		},
 
 		phase() {
@@ -3443,6 +3555,12 @@ export default {
 	},
 
 	watch: {
+		indexSidebarOpenNow(open) {
+			if (open) {
+				this.indexSidebarOpened = true
+			}
+		},
+
 		// The manifest's runtime block can arrive after the first render (the backend merge).
 		'manifest.runtime.features': function() {
 			this.syncFeatureFlags()
@@ -3658,6 +3776,17 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * An integration link's URL: an instance path through generateUrl(), so
+		 * it works without pretty URLs; anything unresolvable as written (dossiq#5364).
+		 *
+		 * @param {string} href The manifest href.
+		 * @return {string}
+		 */
+		integrationHref(href) {
+			return resolveManifestHref(href) || href
+		},
+
 		/**
 		 * Whether the shell's panels cover the whole content area, so the
 		 * backdrop blur NcContent puts behind them cannot show: the board look
@@ -3986,7 +4115,8 @@ export default {
 			if (Array.isArray(this.userSettingsSections)) {
 				order = [...new Set(this.userSettingsSections.filter((key) => USER_SETTINGS_SECTIONS.includes(key)))]
 			} else if (replaces) {
-				order = ['app', 'integrations']
+				// `setup` draws only for an admin of an app with setup steps.
+				order = ['app', 'setup', 'integrations']
 			} else {
 				order = [...USER_SETTINGS_SECTIONS]
 			}
@@ -4499,6 +4629,27 @@ export default {
 		},
 
 		/**
+		 * Reopen the setup wizard from the user-settings dialog (admins only).
+		 * Closes the dialog first, then opens the non-gating wizard at its own
+		 * start, exactly as `?setup=open` does. Steps the server reports done
+		 * stay done, so reopening writes nothing by itself.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/setup-wizard-restart-from-user-settings/specs/setup-wizard/spec.md
+		 */
+		restartSetupWizardFromSettings() {
+			this.userSettingsOpen = false
+			if (!this.offersSetupRestart) {
+				return
+			}
+			// Same pause as the walkthrough replay: let the dialog close first.
+			setTimeout(() => {
+				this.setupStartStep = ''
+				this.setupWizardOpen = true
+			}, 50)
+		},
+
+		/**
 		 * Replay the product tour from the user-settings dialog. Closes the
 		 * dialog first, then restarts the first declared tour on the next tick
 		 * — the modal must finish unmounting before the tour overlay paints, or
@@ -4692,7 +4843,9 @@ export default {
 		 * filter's tokens (`@me`, `@today`, ...) resolved at fetch time, the
 		 * total written to `cnMenuItemCounts[item.id]`: the answer of a counts
 		 * batch the page already has out for the same list and filter
-		 * (countsInFlight), else one `?_limit=1` read through axios, not the object store,
+		 * (countsInFlight), else the shared counts batch (batchedListCount: the
+		 * entries asked in the same task go out as one `POST objects/counts`),
+		 * else one `?_limit=1` read through axios, not the object store,
 		 * so the index page's whole-schema total in the store is left alone.
 		 * Failures leave the badge unrendered. Given a changed register and
 		 * schema, only the entries counting that list are read again.
@@ -4718,11 +4871,15 @@ export default {
 				}
 				return out
 			}
-			for (const item of [...collect(this.manifest?.menu), ...this._savedViewMenuCountItems()]) {
-				if ((register === null || item.count.register === register) && (schema === null || item.count.schema === schema)) {
-					this._fetchMenuItemCount(item)
-				}
+			const items = [...collect(this.manifest?.menu), ...this._savedViewMenuCountItems()]
+				.filter((item) => (register === null || item.count.register === register) && (schema === null || item.count.schema === schema))
+			// A badge counting `@myTeam` waits for the team; the others wait with it, so
+			// they are asked in one task and share one counts batch instead of a GET each.
+			if (items.some((item) => countsMyTeam(item.count.filter))) {
+				loadMyTeam().catch(() => '').then(() => items.forEach((item) => this._fetchMenuItemCount(item)))
+				return
 			}
+			items.forEach((item) => this._fetchMenuItemCount(item))
 		},
 
 		/**
@@ -4782,7 +4939,7 @@ export default {
 				const raw = filter && typeof filter === 'object' ? filter : {}
 				// `@myTeam` counts as the list filters: once the team is read,
 				// every team the app answers, and without one no team at all.
-				if (Object.values(raw).some((value) => value === MY_TEAM_TOKEN || (Array.isArray(value) && value.includes(MY_TEAM_TOKEN)))) {
+				if (countsMyTeam(raw)) {
 					await loadMyTeam()
 				}
 				const resolved = dropOptionalUnresolved(resolveFilterTokens(raw, {}))
@@ -4791,6 +4948,10 @@ export default {
 				await afterCurrentTask()
 				const onItsWay = countInFlight(countKey(register, schema, countFilterParams(resolved)))
 				let total = onItsWay === undefined ? undefined : await onItsWay
+				// The page's other badges asked in this task share one counts batch.
+				if (total === undefined) {
+					total = await batchedListCount(register, schema, resolved)
+				}
 				if (total === undefined) {
 					const url = generateUrl(`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}`)
 					const { data } = await axios.get(url, { params: { _limit: 1, ...resolved } })
@@ -4991,6 +5152,11 @@ export default {
 	color: var(--color-text-maxcontrast);
 }
 
+.cn-app-root__walkthrough-step {
+	margin-bottom: 12px;
+	font-weight: 600;
+}
+
 .cn-app-root__walkthrough-actions {
 	display: flex;
 	flex-wrap: wrap;
@@ -5014,7 +5180,7 @@ export default {
 
 .cn-app-root__or-missing-error {
 	margin: calc(2 * var(--default-grid-baseline)) 0 calc(1 * var(--default-grid-baseline));
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-app-root__or-missing-ask-admin {
@@ -5044,6 +5210,6 @@ export default {
 
 .cn-app-root__soft-dep-error {
 	margin: 0;
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 </style>

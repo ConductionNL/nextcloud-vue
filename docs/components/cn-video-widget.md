@@ -19,3 +19,4 @@ The iframe used for `youtube`/`vimeo`/`peertube` sources sets `referrerpolicy="s
 | `content`   | `object` |          | `\{\}`  | Persisted content blob `{sourceType, videoUrl, fileId, fileStreamingUrl, autoplay, muted, loop, controls, aspectRatio, posterUrl, error}`. `videoUrl` is the canonical embed URL; `error` (when set) triggers the error placeholder. |
 | `placement` | `object` |          | `null`  | The placement record (reserved — kept to match the renderer contract).                                                                                                                                                               |
 | `canEdit`   | `boolean` |         | `false` | Whether the viewer may edit this placement (the host's edit mode). The empty state then offers "Configure now", which emits `edit`. |
+| `preview`   | `boolean` |         | `false` | A miniature in a widget picker: draws a still frame with `content.sampleTitle` and loads no embed or file. |

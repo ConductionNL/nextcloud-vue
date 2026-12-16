@@ -37,7 +37,7 @@ test.describe('CnIconPicker — enriched (real browser)', () => {
 		await expect.poll(async () => grid.locator('.cn-icon-picker__icon').count()).toBeGreaterThan(100)
 		const before = await grid.locator('.cn-icon-picker__icon').count()
 		// The hint reports "Showing N of M" while more remain.
-		await expect(sec.locator('.cn-icon-picker__hint')).toContainText('scroll for more')
+		await expect(sec.locator('.cn-icon-picker__hint')).toContainText(/scroll for more/i)
 		// Scroll the grid to its bottom a few times to load further batches.
 		for (let i = 0; i < 3; i++) {
 			await grid.evaluate((el) => {

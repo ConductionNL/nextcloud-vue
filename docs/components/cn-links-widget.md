@@ -17,3 +17,9 @@ Part of the dashboard widget library (v2). Registered with the dashboard widget 
 | `content` | `object`  |          | `\{\}`  | Persisted widget content `{sections, columns, linkLayout, iconSize, openInNewTab, showSectionTitles, showLinkDescriptions}`. |
 | `isAdmin` | `boolean` |          | `false` | Whether the current user is an admin (pairs with `canEdit`).                                                                 |
 | `canEdit` | `boolean` |          | `false` | Whether the surrounding dashboard shell is in edit mode.                                                                     |
+
+### Events
+
+| Name   | Payload | Description                                                                                       |
+| ------ | ------- | ------------------------------------------------------------------------------------------------- |
+| `edit` | —       | Emitted when the empty state's Add links is clicked (edit mode only) so a host can open the widget settings. |

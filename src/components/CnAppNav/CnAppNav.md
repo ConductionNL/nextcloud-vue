@@ -28,6 +28,8 @@ export default {
 </script>
 ```
 
+A menu group (an entry with `children[]`) builds its child entries only while it is open: a closed group shows its collapse toggle and draws its children when it opens (its toggle, a title click, or the current page being one of them). On a page load only the open groups cost render time.
+
 Permission filtering — pass a `permissions` array to hide menu items the user does not hold. Items with a `permission` field only render when their permission string appears in the `permissions` prop. When `permissions` is omitted or empty, all items are shown regardless:
 
 ```vue {static}
@@ -190,3 +192,7 @@ export default {
 
 
 `look` is documented in the prop table of the component reference (board look, screens-chrome-parity).
+
+## More props
+
+- `pageSearch` (`boolean|null`): shows a "Find a page" search at the top of the navigation that finds every menu entry by name, entries inside groups included, as a second way to each page (WCAG 2.1 SC 2.4.5). `null` follows the manifest's `nav.pageSearch`.

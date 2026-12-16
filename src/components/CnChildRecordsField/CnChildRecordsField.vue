@@ -78,6 +78,7 @@
 							:modelValue="cellText(row, col)"
 							:label="`${col.label} ${index + 1}`"
 							:labelOutside="true"
+							:aria-label="`${col.label} ${index + 1}`"
 							:type="col.numeric ? 'number' : 'text'"
 							@update:modelValue="value => setCell(index, col, value)" />
 						<span v-else>{{ cellText(row, col) }}</span>
@@ -871,7 +872,7 @@ export default {
 }
 
 .cn-child-records-field__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	margin: 8px 0 0;
 }
 

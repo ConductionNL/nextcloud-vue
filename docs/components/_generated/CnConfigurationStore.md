@@ -18,3 +18,4 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | Name                | Payload | Description                                   |
 | ------------------- | ------- | --------------------------------------------- |
 | `credential-change` | —       | Emitted after the store credential was saved. |
+| `published`         | —       | Emitted after a configuration was published.  |

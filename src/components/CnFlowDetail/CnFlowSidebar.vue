@@ -144,7 +144,7 @@
 				<h4>{{ t('nextcloud-vue', 'Runs') }}</h4>
 
 				<p v-if="!store.flow.id" class="cn-flow-sidebar__hint">
-					{{ t('nextcloud-vue', 'Save the flow first — an unsaved flow has never run.') }}
+					{{ t('nextcloud-vue', 'Save the flow first. An unsaved flow has never run.') }}
 				</p>
 				<p v-else-if="!store.runs.length" class="cn-flow-sidebar__hint">
 					{{ t('nextcloud-vue', 'This flow has never run.') }}

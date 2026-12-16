@@ -1557,3 +1557,50 @@ a widget whose input did not change. When a value of the content changed, the wi
 - GIVEN the same dashboard
 - WHEN the list widget's stored `schema` is changed in place
 - THEN the widget receives content with the new `schema` and `allowCreate: false`
+
+### Requirement: A page's widget renderers load as soon as the page is known
+
+When the route resolves to a manifest page whose `config` names widgets (`widgets`, and the `widgets` of each of its
+`views`), the library SHALL start loading the registry renderer of each widget type it names, each type once, at that
+moment rather than when the widget's cell first renders. A type the registry does not know, or whose renderer is not
+a lazily loaded one, SHALL be skipped. Loading SHALL NOT change what the page shows.
+
+#### Scenario: A dashboard with record lists below the first screen
+- **GIVEN** a dashboard page whose `config.widgets` hold `record-list`, `saved-views` and `workspace-filter` widgets
+- **WHEN** the route resolves to that page
+- **THEN** the renderers of those three types start loading before the grid first renders, and each widget sends its read as soon as its cell mounts
+- @e2e exclude {load timing; covered by tests/utils/preloadWidgetRenderers.spec.js}
+
+### Requirement: A config.widgets dashboard mounts catalog widgets
+
+CnDashboardPage SHALL mount a `config.widgets` widget whose `type` is a
+dashboard catalog widget (such as `banner`, `table`, `stat`) through the
+widget registry, next to tile, chart and stats-block widgets, and
+`showWidgetActions: false` SHALL drop the Actions menu of every such widget
+that does not set `showActions` itself.
+
+#### Scenario: The PtDashboard shape
+
+- **GIVEN** a dashboard with a stats-block, a banner, a table and a stat widget and `showWidgetActions: false`
+- **WHEN** it renders
+- **THEN** every widget mounts and no widget wrapper shows the Actions menu
+
+### Requirement: A board dashboard without widget actions drops the Add footer
+
+In the board look, when `showWidgetActions` is `false`, CnDashboardPage SHALL
+pass `allowCreate: false` to a registry widget whose content has no
+`allowCreate` key, and SHALL pass the widget's own `allowCreate` when it has
+one. Without the board look, or with `showWidgetActions` on, the content
+SHALL pass unchanged.
+
+#### Scenario: A list card on PtDashboard
+
+- **GIVEN** the board look, `showWidgetActions: false` and a table widget without `allowCreate`
+- **WHEN** it renders
+- **THEN** the widget receives `allowCreate: false` and draws no Add footer
+
+#### Scenario: Without the board look
+
+- **GIVEN** no board look and the same page
+- **WHEN** it renders
+- **THEN** the widget receives its content unchanged

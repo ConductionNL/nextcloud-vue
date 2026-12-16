@@ -44,9 +44,12 @@ test.describe('CnNcWidgetWidget: a widget that cannot be shown vs a widget with 
 		await expect(tasks).not.toContainText('No items available')
 	})
 
+	// In its own words (the widget's emptyContentMessage), not the library's
+	// generic "No items available".
+	// @spec openspec/specs/nc-widget/spec.md#requirement-an-empty-nextcloud-widget-says-it-in-its-own-words
 	test('a widget that answers with an empty list still says it has no items', async ({ page }) => {
 		const mail = page.getByTestId('ncproxy-mail')
-		await expect(mail).toContainText('No items available', { timeout: 15_000 })
+		await expect(mail).toContainText('No message found yet', { timeout: 15_000 })
 		await expect(mail.getByTestId('nc-widget-unsupported')).toHaveCount(0)
 	})
 })

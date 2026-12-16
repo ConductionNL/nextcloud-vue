@@ -52,5 +52,5 @@ window.OCA.OpenRegister.integrations.register({
 ## See also
 
 - [`CnIntegrationTab`](./cn-integration-tab.md) — the matching sidebar tab
-- [`leafIntegrations`](../utilities/leaf-integrations.md) — the 18 leaf descriptors that use this component
+- [`leafIntegrations`](../utilities/leaf-integrations.md) — the 20 leaf descriptors that use this component
 - [Pluggable integration registry guide](../integrations/registry.md)

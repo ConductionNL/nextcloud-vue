@@ -13,4 +13,6 @@ const declaration = schema.properties.caseType[PREFILL_KEY]
 
 `fields` reads as `{ targetProperty: sourceProperty }`, resolved against the chosen record. Two rules keep it safe: only an EMPTY target is written, so a value someone typed survives; and it runs in create mode only, because in edit mode a blank field is a decision someone already made about an existing record.
 
+A source may also be `{ from: 'processingDeadline', as: 'dateAfter' }`: the record's ISO 8601 duration (`P28D`) becomes the date that long after today, as `YYYY-MM-DD`, so a case type's processing term fills a planned end date.
+
 See [fields the data decides](dynamic-form-fields.md) for the sibling mechanism, and `CnFormDialog` for the dialog behaviour both drive.

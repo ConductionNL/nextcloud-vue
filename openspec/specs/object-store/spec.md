@@ -32,6 +32,13 @@ A library edit save of an existing object SHALL send a PATCH carrying only the k
 - **WHEN** the reader saves a form without changing anything
 - **THEN** no request is sent
 
+#### Scenario: Clearing a key the read left out
+
+- **GIVEN** a consumer read without its write-only `authorizationConfiguration`
+- **WHEN** the edit sets `authorizationConfiguration: null` and saves
+- **THEN** the PATCH carries `authorizationConfiguration: null`
+- **AND** a key the edit leaves out (or sets `undefined`) is still not sent
+
 ### Requirement: The same options list asked twice at once is read once
 
 `fetchCollectionForOptions(type, params)` SHALL share a read that is still running for the same base URL, register, schema, schema fallback and params, in the same pinia. Each caller SHALL get its own copy of the rows. A read that has settled SHALL NOT be reused: the next call SHALL read again.

@@ -103,7 +103,7 @@
 							:data-testid="`cn-fi-answer-${q.questionId}`"
 							class="cn-field-inspection__input">
 							<option value="">
-								{{ t('nextcloud-vue', '— choose —') }}
+								{{ t('nextcloud-vue', 'Choose…') }}
 							</option>
 							<option value="yes">
 								{{ t('nextcloud-vue', 'Yes') }}
@@ -676,10 +676,10 @@ export default {
 	margin-top: 6px;
 }
 
-.cn-field-inspection__required { color: var(--color-error); }
+.cn-field-inspection__required { color: var(--color-error-text, var(--color-error)); }
 
 .cn-field-inspection__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	font-size: 0.85em;
 	display: block;
 	margin-top: 4px;

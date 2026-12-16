@@ -9,6 +9,7 @@ import { formatMoney, metricLocale } from './formatMetric.js'
 import { groupDisplayName, loadGroupDisplayName } from './groupAutocomplete.js'
 import { readPath } from './readPath.js'
 import { userDisplayName } from './userDisplayName.js'
+import { userLocale } from './userLocale.js'
 
 const TOKEN = /\{([^{}\s|]+)(?:\|([A-Za-z]+)(?::([^{}\s]+))?)?\}/g
 
@@ -36,7 +37,7 @@ export function formatBoardDateTime(value, now = new Date(), separator = ', ') {
 	try {
 		time = new Intl.DateTimeFormat(boardDateLocale(), { hour: '2-digit', minute: '2-digit' }).format(date)
 	} catch {
-		time = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' }).format(date)
+		time = new Intl.DateTimeFormat(userLocale(), { hour: '2-digit', minute: '2-digit' }).format(date)
 	}
 	return `${day}${separator}${time}`
 }
@@ -63,7 +64,7 @@ export function formatLongDate(value, now = new Date(), withYear = false) {
 	try {
 		return new Intl.DateTimeFormat(boardDateLocale(), options).format(date)
 	} catch {
-		return new Intl.DateTimeFormat(undefined, options).format(date)
+		return new Intl.DateTimeFormat(userLocale(), options).format(date)
 	}
 }
 
@@ -86,7 +87,7 @@ export function formatFullDate(value) {
 	try {
 		text = new Intl.DateTimeFormat(boardDateLocale(), options).format(date)
 	} catch {
-		text = new Intl.DateTimeFormat(undefined, options).format(date)
+		text = new Intl.DateTimeFormat(userLocale(), options).format(date)
 	}
 	return text.charAt(0).toLocaleUpperCase() + text.slice(1)
 }

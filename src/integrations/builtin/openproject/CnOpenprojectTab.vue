@@ -720,7 +720,7 @@ export default {
 }
 
 .cn-openproject-tab__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	font-size: 0.9em;
 	margin: 4px 0 8px;
 }
@@ -748,7 +748,7 @@ export default {
 /* High-priority work packages get a coloured left rail so case handlers
    spot them while scanning the list. */
 .cn-openproject-tab__row--high-priority {
-	border-left: 3px solid var(--color-error);
+	border-left: 3px solid var(--color-element-error, var(--color-error));
 }
 
 /* Type indicator: a rounded square chip echoing OpenProject's
@@ -820,7 +820,7 @@ export default {
 }
 
 .cn-openproject-tab__priority--high {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-openproject-tab__priority--medium {

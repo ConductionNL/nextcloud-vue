@@ -153,6 +153,8 @@ ignored and falls through to the browser.
 
 ### Edit in place: `editable`
 
+`formTitle` names the list's create/edit dialog instead of "Create \{schema\}" / "Edit \{schema\}": a string for both, or `{ create, edit }` per mode, through the host `cnTranslate`.
+
 `editable: true` gives every row an Edit action that opens the list's own form (the one Add opens, with `formFieldOverrides`, `formIncludeFields` and the rest) filled with the row. The save is a PATCH of the keys the form changed, so the keys it does not show keep their stored value, and nothing is written when nothing changed. A refusal shows the server's message in the dialog. The widget emits `updated` with `{ id, changes }`.
 
 `deletable: true` adds a Delete row action for the list's own schema. The toast offers Undo; a refusal toasts the server's message.
@@ -244,6 +246,19 @@ through the app's translate.
 
 The action's own work, including refreshing the list after it saved, is the
 action's: a modal emits the page refresh (`cn:page:refresh`) when it is done.
+
+#### A list locked by its record: `editableWhen`
+
+`content.editableWhen` is a condition on the record of the page the list sits
+on, in the `visibleWhen` grammar. While it fails the list is read-only: no Add
+(also no `addActions` or `createAction`), no Edit or Delete row action, no
+reorder. While the record is still loading the list stays locked. `lockedNote`
+is shown in the Add's place to say why, through the app's translate.
+
+```json
+"editableWhen": { "field": "status", "op": "eq", "value": "draft" },
+"lockedNote": "This quote is sent and cannot be edited. Create a new version to make changes."
+```
 
 #### A roll-up line: `summary`
 

@@ -305,9 +305,13 @@ export function liveUpdatesPlugin(opts = {}) {
 							store.fetchObject(type, id)
 						}
 					: () => {
-						// Dispatch fetchCollection with last stashed params + dedup
-							const lastParams = store.__lastCollectionParams?.get(type) || {}
-							store.fetchCollection(type, lastParams)
+						// Repeat the last fetch of this type. Nothing fetched yet means
+						// nothing on screen to refresh: an unbounded `{}` list read
+						// could wedge the loading state (#703).
+							if (!store.__lastCollectionParams?.has(type)) {
+								return
+							}
+							store.fetchCollection(type, store.__lastCollectionParams.get(type))
 						}
 				const coalesced = createHintCoalescer(dispatch, debounceMs)
 

@@ -279,11 +279,35 @@
 			v-bind="integrationProps" />
 
 		<!-- An integration whose leaf is not registered (its app is absent or
-		     its bundle did not load) says so, as CnIntegrationWidget does. -->
+		     its bundle did not load) keeps its card, title and subtitle, and
+		     says so in one muted line; only an administrator gets the set-up
+		     link. Inside a tab the strip supplies the label, so it is the line alone. -->
+		<CnWidgetWrapper
+			v-else-if="integrationAbsent && !isBare"
+			:headerWrap="widget.headerWrap === true"
+			v-bind="cardFold"
+			:title="leafCardTitle"
+			:showTitle="leafCardTitle !== ''"
+			:subtitle="widgetSubtitle"
+			titleIconPosition="left"
+			:titleTone="widgetTitleTone"
+			:showActions="false"
+			:showRefresh="false"
+			:showRequestFeature="false"
+			class="cn-detail-page__leaf-card"
+			data-testid="cn-detail-widget-integration-absent-card"
+			@toggleCollapse="onCardFold">
+			<CnIntegrationWidgetEmpty
+				:provider="absentIntegrationProvider"
+				:reason="absentIntegrationProvider.appName ? 'missing-app' : 'unknown'"
+				quiet
+				data-testid="cn-detail-widget-integration-absent" />
+		</CnWidgetWrapper>
 		<CnIntegrationWidgetEmpty
 			v-else-if="integrationAbsent"
 			:provider="absentIntegrationProvider"
 			:reason="absentIntegrationProvider.appName ? 'missing-app' : 'unknown'"
+			quiet
 			data-testid="cn-detail-widget-integration-absent" />
 
 		<!-- Content-only catalog widgets (object-list / table / files) render
@@ -1934,6 +1958,13 @@ export default {
 				return false
 			}
 			if (this.content.allowCreate === false) {
+				return false
+			}
+			// A list locked by `editableWhen` offers no Add here either (the list
+			// hides its own); locked while the record loads.
+			const editable = this.content.editableWhen
+			if (editable && typeof editable === 'object'
+				&& (!this.object || typeof this.object !== 'object' || !evaluateVisibleWhenLocal(editable, this.object))) {
 				return false
 			}
 			// A declared `createAction` shows only where its visibleWhen holds,

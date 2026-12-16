@@ -50,8 +50,8 @@
 
 		<!-- Main: title + subtitle -->
 		<span class="cn-object-row__main">
-			<span class="cn-object-row__title">{{ title }}</span>
-			<span v-if="subtitle" class="cn-object-row__subtitle">{{ subtitle }}</span>
+			<span class="cn-object-row__title" :title="title || undefined">{{ title }}</span>
+			<span v-if="subtitle" class="cn-object-row__subtitle" :title="subtitle">{{ subtitle }}</span>
 			<span
 				v-if="note"
 				class="cn-object-row__note"

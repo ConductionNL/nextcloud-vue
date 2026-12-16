@@ -151,6 +151,14 @@ header. `CnIndexPage` does this by default; turn it off for a page with
 | `$ref` or `fkResolve` | searchable list of the referenced objects | `key[]=<uuid>` |
 | text | contains | `key[like]=term` |
 
+A text, list or reference column can also offer "no value": set
+`filterEmpty` to the label the checkbox shows, such as
+`{ key: 'assignee', filterEmpty: t('myapp', 'Unassigned') }`. Checked, the
+filter clears the column's own term or values and puts the facet sidebar's
+missing-value marker on `key`, which the list sends as `key_isnull=true`; a
+text column with the choice owns `key` as well as `key[like]`. The label is
+shown as given, so pass it translated.
+
 A dotted key such as `address.place` filters the field inside an object
 property when the schema describes it, under the same dotted name
 (`address.place[like]=zuid`); OpenRegister filters such a path. A column can
@@ -251,6 +259,14 @@ The first column names the row: it carries the row link, the title look and the 
 "columns": [{ "key": "waiting", "label": "Wacht" }, { "key": "title", "label": "Zaak", "link": true }]
 ```
 
+## A passage with the term marked (`columns[].passage`)
+
+`passage` names a row field holding a passage; it is drawn under the value in the secondary look, wrapping, with every occurrence of the row's `passageTerm` field marked (case insensitive). The search source uses it for a hit in a file's text (DqZoekresultaten). A row without a passage draws nothing.
+
+```json
+{ "key": "title", "secondary": "subtitle", "passage": "passage", "passageTerm": "passageTerm" }
+```
+
 ## A second line in a cell (`columns[].secondary`)
 
 `secondary` on a column draws a muted second line under the cell's value: a field key (`"number"`), a template with `{field}` placeholders (`"{number} · {requester.name}"`, dotted paths allowed), or a function of the row. A line that resolves to nothing is not drawn.
@@ -290,6 +306,25 @@ A column sorts and filters on its `key`. With `valueField` its cell shows anothe
 ```json
 { "key": "priorityOrder", "valueField": "priority", "label": "Priority", "widget": "badge" }
 ```
+
+## A link under the empty state (`emptyAction`)
+
+`emptyAction: { label, route }` puts a link under the empty text, so an empty table says what to do next ("Add a lead"). `route` is a URL or a vue-router location (followed in the app's router; a ctrl/cmd click opens a new tab), and `label` goes through the host's translate. Without it, or without a label or route, the empty state is as before.
+
+```json
+{ "emptyText": "No open leads", "emptyAction": { "label": "Add a lead", "route": { "name": "lead-new" } } }
+```
+
+## Days since a date (`columns[].daysSince`)
+
+A column with `daysSince` names a date field of the row and shows the whole days from that date to now: a lead's days open, a ticket's days waiting. The count never goes below zero, and a row without a valid date shows an empty cell. The field may be a dotted path, so it reads through a linked object that the source extended inline (`source.extend`):
+
+```json
+{ "key": "daysOpen", "label": "Dagen open", "daysSince": "createdAt" }
+{ "key": "inStage", "label": "Dagen in fase", "daysSince": "stage.enteredAt" }
+```
+
+A column without `daysSince` renders as before. A dotted `key` such as `client.name` already reads a field of a linked object the same way.
 
 ## A system date as a column (`@self.created`)
 

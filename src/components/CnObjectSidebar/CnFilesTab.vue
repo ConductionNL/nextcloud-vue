@@ -471,7 +471,7 @@ export default {
 		 * @type {string[]}
 		 */
 		facets: { type: Array, default: () => [] },
-		/** How the facets are drawn: `chips` or `menu` (CnFilesBrowser `facetPresentation`). */
+		/** How the facets are drawn: `chips`, `menu` or `header` (CnFilesBrowser `facetPresentation`). */
 		facetPresentation: { type: String, default: 'chips' },
 		/** Forwarded to CnFilesBrowser: the host's own buttons in the bar. */
 		headerActions: { type: Array, default: () => [] },

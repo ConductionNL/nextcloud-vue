@@ -619,7 +619,7 @@ export default {
 }
 
 .cn-work-queue__item--late .cn-work-queue__link {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-work-queue__sub {

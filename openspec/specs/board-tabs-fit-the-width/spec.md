@@ -37,3 +37,22 @@ name, closed, and clicking it SHALL open that section again. With every tab fitt
 - **AND** the six tabs before it have not moved
 - **WHEN** the user then opens Overzicht
 - **THEN** the last tab still reads Contactpersonen, closed
+
+### Requirement: The Actions menu beside a full strip gives up its label
+
+When a fitting board strip's tabs do not all fit beside its `#nav-end` content at full size, CnTabs SHALL bind
+`compact: true` to the `#nav-end` slot, and CnTabsWidget SHALL then draw its Actions menu as its icon alone, with
+"Actions" as the trigger's accessible name. The judgement SHALL use the `#nav-end` content's full width, so giving up
+the label cannot undo it. The room the label gave back SHALL go to the tabs before any tab moves under More. With
+every tab fitting beside the full-size menu, the menu SHALL keep its label.
+
+#### Scenario: Six organisation tabs beside the Actions menu
+
+- **GIVEN** an organisation page whose six tabs need 719 pixels in a 784-pixel bar, with an Actions menu of 102 pixels
+- **THEN** the Actions menu draws as its icon, named "Actions"
+- **AND** the strip shows all six tabs and no More tab
+
+#### Scenario: Room for every tab and the labelled menu
+
+- **GIVEN** the same page in a bar of 1423 pixels
+- **THEN** the Actions menu reads "Actions"

@@ -41,6 +41,20 @@ key missing from an `_ids` read, and every key of a failed list read, SHALL be r
 - THEN one `GET objects/{register}/ticketCategory?key[]=...` request is sent and no `ticketCategory/<key>` read
 - AND each group shows the matching category's name, or its raw key when no category has it
 
+
+### Requirement: A chart's keyed reference labels are read beside its aggregation
+
+A chart whose `groupBy.reference` names a `keyField` other than the id SHALL start one list read of the referenced
+collection (its first 100 rows) together with its grouped aggregation, not after it. When that read was answered and
+holds every group key, or holds the whole collection, the chart SHALL take its labels from it and SHALL NOT send the
+read by key; a key the whole collection lacks SHALL show the raw key. Otherwise the chart SHALL read the keys as
+before.
+
+#### Scenario: ticket categories on an operations dashboard
+- GIVEN a chart grouped by `category` with `reference: { schema: "ticketCategory", keyField: "key", labelField: "name" }` and 12 categories
+- WHEN the chart loads
+- THEN `GET objects/{register}/ticketCategory?_limit=100` is sent beside the aggregation, no `ticketCategory?key[]=...` read follows, and each group shows its category's name
+- @e2e exclude {request order; covered by tests/utils/readKeyVocabulary.spec.js and the CnChartWidget groupBy tests}
 ### Requirement: A chart canvas does not scroll
 
 The chart widget's canvas box SHALL NOT be a scroll region, and the drawn chart SHALL end inside the box.

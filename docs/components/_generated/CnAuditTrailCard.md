@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 1 direct reference, 18 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 1 direct reference, 22 files reached through imports.
 
 Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnIndexPage`.
 
@@ -39,6 +39,7 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | `object`         | `object`                                                                                 |          | `null`                                                           | The audited record, for `{object.&lt;path&gt;}` in a label; null without one.                                                                                                                                                                                                                                                                                                                                                |
 | `relatedSources` | `Array<{as: string, register: string, schema: string, filter?: object, limit?: number}>` |          | `[]`                                                             | Records beside the object whose events belong in its history: `[{ as, register, schema, filter, limit? }]`. The card lists the objects matching `filter` (`@objectId` is this object; at most `limit`, default 5), reads their trails and merges the entries with the object's own, newest first. A related entry is labelled by `actionLabels["&lt;as&gt;.&lt;action&gt;"]` first. Object scope only.                       |
 | `failedLabel`    | `string`                                                                                 |          | `() =&gt; t('nextcloud-vue', 'The history could not be loaded')` | Shown when a `source` or `endpoint` read failed.                                                                                                                                                                                                                                                                                                                                                                             |
+| `sampleEntries`  | `Array<object>&#124;null`                                                                |          | `null`                                                           | Entries shown in place of a read, as a gallery miniature draws them: with these the card reads nothing. Give each an `actorDisplayName`, so no user lookup runs either.                                                                                                                                                                                                                                                      |
 
 ### Events
 

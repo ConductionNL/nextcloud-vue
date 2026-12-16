@@ -421,7 +421,7 @@
 					class="cn-cell-renderer__swatch-dot"
 					:style="{ backgroundColor: swatchColor }"
 					aria-hidden="true" />
-				<span v-if="hasValue" :title="rawTitle">{{ labelledValue }}</span>
+				<span v-if="hasValue" class="cn-cell-renderer__swatch-text" :title="rawTitle || labelledValue">{{ labelledValue }}</span>
 				<span v-else class="cn-cell-renderer__dash">—</span>
 			</span>
 		</template>
@@ -493,6 +493,7 @@
 
 <script>
 import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
+import { generateUrl } from '@nextcloud/router'
 import { NcAvatar, NcButton, NcCheckboxRadioSwitch, NcDateTime } from '@nextcloud/vue'
 import CheckBold from 'vue-material-design-icons/CheckBold.vue'
 import Lock from 'vue-material-design-icons/Lock.vue'
@@ -517,6 +518,7 @@ import { indicatorApplies } from '../../utils/rowIndicators.js'
 import { safeHref } from '../../utils/safeHref.js'
 import { formatValue, isGroupProp } from '../../utils/schema.js'
 import { userDisplayName } from '../../utils/userDisplayName.js'
+import { userLocale } from '../../utils/userLocale.js'
 import { evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
 import { isWithheld, withheldReason } from '../../utils/withheldValue.js'
 import { CnStatusBadge } from '../CnStatusBadge/index.js'
@@ -674,7 +676,9 @@ export default {
 		 * built-in `"link"` reads its target from here: `route` (a manifest
 		 * page id), `params` (route param to row field), `href` (URL with
 		 * `{field}` placeholders; a new tab unless `target: "_self"` or a `#`
-		 * anchor), and `routeField` + `routeMap` to pick the
+		 * anchor; with `base: "nextcloud"` a `/path` href is resolved against
+		 * the instance's web root and front controller), and `routeField` +
+		 * `routeMap` to pick the
 		 * page per row from a sibling field (`{ person: 'ContactDetail' }`),
 		 * with `route` as the fallback for a value the map does not hold.
 		 */
@@ -927,7 +931,13 @@ export default {
 		enumLabel() {
 			const raw = String(this.value)
 			const labels = (this.property && (this.property.enumLabels || this.property['x-enum-labels'])) || {}
-			return this.cnTranslate(labels[raw] || raw)
+			if (labels[raw]) {
+				return this.cnTranslate(labels[raw])
+			}
+			// A `oneOf` of `{const, title}` names its values too.
+			const options = this.property && Array.isArray(this.property.oneOf) ? this.property.oneOf : []
+			const option = options.find((o) => o && String(o.const) === raw && typeof o.title === 'string' && o.title !== '')
+			return this.cnTranslate(option ? option.title : raw)
 		},
 
 		/** True when the property is a date / date-time (rendered via NcDateTime). */
@@ -1863,8 +1873,8 @@ export default {
 		 * `{ name: route, params }`. Param map is `widgetProps.params`
 		 * (a map of route-param-name → row-field-name); when omitted,
 		 * defaults to `{ id: row[rowKey] }`. Returns null when no page id
-		 * resolves (the template falls through to `linkHref` or plain
-		 * text).
+		 * resolves, or when the row has no value for a param (the template
+		 * falls through to `linkHref` or plain text).
 		 *
 		 * @return {object|null}
 		 */
@@ -1880,7 +1890,15 @@ export default {
 				|| { id: this.rowKey || 'id' }
 			const params = {}
 			for (const [routeParam, rowField] of Object.entries(paramMap)) {
-				params[routeParam] = this.row && this.row[rowField]
+				const value = this.row && this.row[rowField]
+				// A row without the value a route param needs (a notice whose
+				// case is gone) cannot link anywhere: vue-router throws
+				// "Missing required param" while it resolves the link. The cell
+				// reads as plain text instead.
+				if (value === undefined || value === null || value === '') {
+					return null
+				}
+				params[routeParam] = value
 			}
 			return { name: route, params }
 		},
@@ -1894,6 +1912,7 @@ export default {
 		 * schemes: a `javascript:` or `data:` result renders as plain text
 		 * instead of a link. Returns null when `href` isn't set.
 		 *
+		 * @spec openspec/changes/cell-link-nextcloud-base/specs/cell-link-nextcloud-base/spec.md#requirement-a-link-cell-can-name-a-path-inside-nextcloud
 		 * @return {string|null}
 		 */
 		linkHref() {
@@ -1904,7 +1923,16 @@ export default {
 			if (!href) {
 				return null
 			}
-			const resolved = String(href).replace(/\{(\w+)\}/g, (_, key) => this.row && this.row[key] !== null && this.row[key] !== undefined ? String(this.row[key]) : '')
+			let resolved = String(href).replace(/\{(\w+)\}/g, (_, key) => this.row && this.row[key] !== null && this.row[key] !== undefined ? String(this.row[key]) : '')
+			// `base: "nextcloud"`: the href is a path inside this Nextcloud
+			// (`/settings/admin/dossiq?tab=advanced#section-kcc`). It goes through
+			// generateUrl, so it carries the web root and `/index.php` where the
+			// instance has no pretty URLs; as written it 404s there (dossiq#5868).
+			// The query and anchor are kept as they are.
+			if (this.widgetProps.base === 'nextcloud' && resolved.startsWith('/') && !resolved.startsWith('//')) {
+				const split = resolved.search(/[?#]/)
+				resolved = split === -1 ? generateUrl(resolved) : generateUrl(resolved.slice(0, split)) + resolved.slice(split)
+			}
 			// The safeHref retrofit (18700fd94) put this check here and a later
 			// lint pass (e5ea00d51) dropped it, leaving the docblock above
 			// promising a check the code no longer made: a template of `{url}`
@@ -2201,12 +2229,12 @@ export default {
 				body = formatMoney(num, { currency: fmt.currency, currencyField: fmt.currencyField, decimals }, this.row)
 			} else if (fmt.style === 'percent') {
 				// Values are stored as the literal percent (83.3), not a 0–1 ratio.
-				body = new Intl.NumberFormat(undefined, {
+				body = new Intl.NumberFormat(userLocale(), {
 					minimumFractionDigits: decimals,
 					maximumFractionDigits: decimals,
 				}).format(num) + '%'
 			} else {
-				body = new Intl.NumberFormat(undefined, {
+				body = new Intl.NumberFormat(userLocale(), {
 					minimumFractionDigits: decimals,
 					maximumFractionDigits: decimals,
 				}).format(num)
@@ -2532,7 +2560,7 @@ export default {
 .cn-cell-renderer__progress-badge--error {
 	color: var(--color-text-error, var(--color-error-text));
 	background: var(--color-error-hover, var(--color-background-dark));
-	background: color-mix(in srgb, var(--color-error) 12%, transparent);
+	background: color-mix(in srgb, var(--color-element-error, var(--color-error)) 12%, transparent);
 }
 
 .cn-cell-renderer__progress-badge--warning {
@@ -2648,6 +2676,15 @@ export default {
 	align-items: center;
 	gap: 8px;
 	vertical-align: top;
+	max-width: 100%;
+}
+
+/* A narrow column cuts the text with an ellipsis, not mid-letter (#2149). */
+.cn-cell-renderer__swatch-text {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .cn-cell-renderer__swatch-dot {

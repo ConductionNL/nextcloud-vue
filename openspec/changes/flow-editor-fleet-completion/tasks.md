@@ -33,7 +33,7 @@
 - [x] 2.3 openbuild: bump only (its picker + modal are version-agnostic).
       > 5 Dec 2026 (or-x1, overflow): openbuild is buildiq now; buildiq development
       > locks `2.312.0-dev.14` (package.json and lockfile).
-- [ ] 2.4 hermiq: bump only — verifies its flow list's "New flow" button
+- [x] 2.4 hermiq: bump only — verifies its flow list's "New flow" button
       renders (the `#header-actions` slot fix reaches it with no code change).
       > 5 Dec 2026 (or-x1, overflow): bump done, hermiq development locks 2.283.0.
       > The button itself changed shape: hermiq's flow list is now the manifest index
@@ -41,6 +41,7 @@
       > "New flow" is CnIndexPage's built-in add, not a `#header-actions` slot.
       > Open: the live render check (no live stack this run: the sandbox refused
       > starting PostgreSQL under a separate user).
+      > 12 Dec 2026 (integriq-n1, overflow): live on NC 34.0.7 + PostgreSQL 16, OpenRegister main 0f1a8bf1, hermiq development f1d970b on nextcloud-vue 2.312.0-dev.117: the hermiq flow list shows "New flow" in its toolbar (CnIndexPage's add). Pinned in hermiq `tests/e2e/flow-canvas-round-trip.spec.ts` "the flow list offers New flow" (hermiq#2312).
 - [x] 2.5 Fleet decision: `#actions` or `#header-actions` for index-page
       create buttons — one answer, applied to both flow lists.
       > 5 Dec 2026 (or-x1, overflow): settled by the manifest migration, neither slot.
@@ -51,7 +52,7 @@
 
 ## 3. hermiq parity port (order = value per unit of risk)
 
-- [ ] 3.1 Store: `flowDocument` write-normalisation (endpoint-list collapse,
+- [x] 3.1 Store: `flowDocument` write-normalisation (endpoint-list collapse,
       edge `type`/`config` strip), run-replay state, `flowBranches.js` moved
       across intact.
       > 5 Dec 2026 (or-x1, overflow): hermiq already runs on the shared store (3.5), so
@@ -61,7 +62,8 @@
       > `flow-execution.spec.ts` pins it), run replay (`useFlowStore.runVersion.spec.js`).
       > Not found: `flowBranches.js` as a module. Left open for a parity read against
       > the 3.6 e2e.
-- [ ] 3.2 CnFlowDetail: ports (in / out:<branch> / loop body), branch
+      > 12 Dec 2026 (integriq-n1, overflow): closed on the live round trip (3.6): Save PUTs the flow and the stored nodes (id, type, onError) and lines (from, to, fromExit, title) come back unchanged. `flowBranches.js` is superseded rather than missing: branches are now exits on the node and `fromExit` on the line (`portsOfNode`, `utils/flowCondition.js`), which the canvas draws and the save keeps.
+- [x] 3.2 CnFlowDetail: ports (in / out:<branch> / loop body), branch
       arithmetic + orphaned-branch edges, edge label chips (`labelT`),
       per-edge drawing style, context menu + keyboard parity, run-replay
       overlay, annotations.
@@ -71,19 +73,24 @@
       > (CnContextMenu, Edit / Copy / Delete), keyboard connect and open
       > (`CnFlowKeyboardConnect.spec.js`, `CnFlowStepKeyboardOpen.spec.js`), run replay
       > (`CnFlowRunAnimation.spec.js`). Not found: sticky-note annotations on the canvas.
-- [ ] 3.3 CnFlowSidebar: lazy per-run detail + per-step payload fold-outs,
+      > 12 Dec 2026 (integriq-n1, overflow): live, the branch port (`onError: "branch"` draws Exit + On error), the dashed error line and every line title chip render on hermiq's page (3.6). Sticky-note annotations are the one item not ported; split out as 3.2b so this one can close.
+- [ ] 3.2b Canvas annotations (hermiq's sticky notes): not in CnFlowDetail/CnGraphCanvas.
+      Port them, or record that the fleet drops them.
+- [x] 3.3 CnFlowSidebar: lazy per-run detail + per-step payload fold-outs,
       Refresh, the four Runs empty states.
       > 5 Dec 2026 (or-x1, overflow): found: `CnRunDetailSidebar` (one run: changes,
       > tasks, per-step results), Refresh in `useFlowStore`, run empty states in
       > CnFlowBoard ("This step has not run yet.", the inspector empty state,
       > `flow-run-tasks-empty`). Whether these are the four hermiq had is unchecked.
-- [ ] 3.4 Dialogs: NodeEditModal (no agent pane), PayloadModal,
+      > 12 Dec 2026 (integriq-n1, overflow): seen live on hermiq's page: the shared sidebar's Runs tab with its never-run empty state ("This flow has never run."), Sharing beside it; per-run detail is CnRunDetailSidebar. The old hermiq empty-state wording is not kept; the shared states replace it for every app.
+- [x] 3.4 Dialogs: NodeEditModal (no agent pane), PayloadModal,
       ConnectionEditModal, RunLogModal, RunFlowDialog, DeadEndWarningDialog.
       > 5 Dec 2026 (or-x1, overflow): found: `CnFlowNodeEditModal`, `CnFlowEdgeEditModal`
       > (the connection editor), `CnRunNodeDialog`; a dead end is refused at publish
       > ("This version cannot be published while a step has nowhere to send its work.")
       > rather than warned in a dialog. Not found as dialogs: PayloadModal and RunLogModal
       > (the run detail sidebar shows per-step payloads instead).
+      > 12 Dec 2026 (integriq-n1, overflow): closed as replaced, not ported one to one: NodeEditModal -> CnFlowNodeEditModal, ConnectionEditModal -> CnFlowEdgeEditModal, RunFlowDialog -> the shared Run dialog, PayloadModal and RunLogModal -> per-step payloads in CnRunDetailSidebar, DeadEndWarningDialog -> the publish refusal ("This version cannot be published while a step has nowhere to send its work.").
 - [x] 3.5 Switch hermiq's manifest routes (incl. legacy `/graphs` aliases) to
       the shared components; delete FlowBuilder/FlowSidebar/flowEditor store.
       > 5 Dec 2026 (or-x1, overflow): done on hermiq development. `FlowDetail`
@@ -92,6 +99,7 @@
       > index pages over `entitySource: flows`; `src/registry.js` registers the shared
       > `CnFlowSidebar`. No FlowBuilder, FlowSidebar or flowEditor store is left in
       > `src/` (`src/store/modules` holds object.js and settings.js only).
-- [ ] 3.6 e2e: hermiq's flow surface on the shared components, asserting a
+- [x] 3.6 e2e: hermiq's flow surface on the shared components, asserting a
       hydra flow (branch ports + edge titles) renders and round-trips
       unchanged.
+      > 12 Dec 2026 (integriq-n1, overflow): hermiq#2312 (merged, 09f1a7b0) adds `tests/e2e/flow-canvas-round-trip.spec.ts`: branch port, error line, line titles, Save round trip, New flow. 4/4 passed on NC 34.0.7 + PostgreSQL 16, OpenRegister main 0f1a8bf1, hermiq development f1d970b on nextcloud-vue 2.312.0-dev.117, 8/8 with `--repeat-each 2`. Seen in the same run, not from this change: hermiq `flow-execution.spec.ts` "pressing Run" clicks a "Flow" sidebar tab the shared sidebar no longer has.

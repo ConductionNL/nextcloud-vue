@@ -87,8 +87,14 @@ describe('CnAppNav: a group in the Settings foldout keeps its children', () => {
 		document.body.innerHTML = ''
 	})
 
-	it('renders the group and its visible children, ordered, in the foldout', async () => {
+	it('renders the group and, once opened, its visible children, ordered, in the foldout', async () => {
 		const { wrapper } = await mountOn({ name: 'Workspace', path: '/', query: {} })
+		await wrapper.find('[data-testid="cn-nav-settings"] [aria-expanded]').trigger('click')
+		await nextTick()
+		// Closed, the group builds no entries (app-nav: a closed menu group builds its entries when it opens).
+		expect(foldoutEntries(wrapper)).toEqual(['ConfiguratieGroup'])
+		wrapper.vm.setItemOpen(MANIFEST.menu[1], true)
+		await nextTick()
 		expect(foldoutEntries(wrapper)).toEqual(['ConfiguratieGroup', 'AdministrationsMenu', 'AccessGrantsMenu'])
 	})
 
@@ -107,6 +113,27 @@ describe('CnAppNav: a group in the Settings foldout keeps its children', () => {
 		expect(wrapper.vm.settingsHoldsActive).toBe(true)
 		expect(wrapper.find('[data-testid="cn-nav-settings"] [aria-expanded]').attributes('aria-expanded')).toBe('true')
 		expect(wrapper.vm.isItemOpen(MANIFEST.menu[1])).toBe(true)
+	})
+
+	it('builds the closed foldout\'s entries only when it first opens, and keeps them', async () => {
+		const { wrapper } = await mountOn({ name: 'Workspace', path: '/', query: {} })
+		const toggle = wrapper.find('[data-testid="cn-nav-settings"] [aria-expanded]')
+		expect(wrapper.find('.cn-app-nav__settings-list').exists()).toBe(false)
+		expect(foldoutEntries(wrapper)).toEqual([])
+		await toggle.trigger('click')
+		await nextTick()
+		expect(wrapper.find('.cn-app-nav__settings-list').exists()).toBe(true)
+		expect(foldoutEntries(wrapper)).toEqual(['ConfiguratieGroup'])
+		await toggle.trigger('click')
+		await nextTick()
+		expect(toggle.attributes('aria-expanded')).toBe('false')
+		expect(foldoutEntries(wrapper)).toEqual(['ConfiguratieGroup'])
+	})
+
+	it('builds the foldout\'s entries at once on a page it holds', async () => {
+		const { wrapper } = await mountOn({ name: 'AccessGrants', path: '/access-grants', query: {} })
+		expect(wrapper.find('.cn-app-nav__settings-list').exists()).toBe(true)
+		expect(foldoutEntries(wrapper)).toContain('AccessGrantsMenu')
 	})
 
 	it('leaves the foldout closed on a page outside it', async () => {

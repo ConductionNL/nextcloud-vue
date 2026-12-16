@@ -426,7 +426,7 @@
 
 .cn-schema-form__property-permission-remove-btn {
   font-size: 11px;
-  color: var(--color-error);
+  color: var(--color-error-text, var(--color-error));
 }
 
 /* Schema Extension Status Pill */

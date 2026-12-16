@@ -592,7 +592,7 @@ export default {
 }
 
 .cn-version-history__diff-row--removed .cn-version-history__diff-field {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-version-history__diff-row--changed .cn-version-history__diff-field {
@@ -605,8 +605,8 @@ export default {
 }
 
 .cn-version-history__diff-line--removed {
-	background-color: color-mix(in srgb, var(--color-error) 15%, transparent);
-	color: var(--color-error);
+	background-color: color-mix(in srgb, var(--color-element-error, var(--color-error)) 15%, transparent);
+	color: var(--color-error-text, var(--color-error));
 	text-decoration: line-through;
 }
 

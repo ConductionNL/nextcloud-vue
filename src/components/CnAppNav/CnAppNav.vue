@@ -213,12 +213,13 @@
 				<NcAppNavigationCaption
 					v-if="isCaption(item)"
 					:key="item.id"
+					:class="{ 'cn-app-nav__caption--bottom': item.id === savedViewCaptionId }"
 					:name="resolveLabel(item)"
 					:data-testid="`cn-nav-caption-${item.id}`">
 					<template v-if="item.href || item.action === 'user-settings'" #actions>
 						<NcActionLink
 							v-if="item.href"
-							:href="item.href"
+							:href="navHref(item.href)"
 							:aria-label="captionEditLabel(item)"
 							:data-testid="`cn-nav-caption-edit-${item.id}`">
 							<template #icon>
@@ -294,7 +295,7 @@
 						<slot :name="`item-${item.id}-actions`" :item="item" />
 					</template>
 					<NcAppNavigationItem
-						v-for="child in visibleChildren(item)"
+						v-for="child in renderedChildren(item)"
 						:key="renderKey(child)"
 						:name="resolveLabel(child)"
 						:to="linkTo(child)"
@@ -434,8 +435,12 @@
 				ref="settingsFoldout"
 				:name="settingsFoldoutLabel"
 				:class="{ 'cn-app-nav__settings--first': settingsFirst }"
-				data-testid="cn-nav-settings">
-				<ul class="cn-app-nav__settings-list">
+				data-testid="cn-nav-settings"
+				@click="buildSettingsList">
+				<!-- Built the first time the foldout opens (or holds the current
+				     entry): closed, its entries were dozens of hidden nodes on
+				     every page. -->
+				<ul v-if="settingsListBuilt" class="cn-app-nav__settings-list">
 					<NcAppNavigationItem
 						v-if="includePersonalSettings"
 						:name="personalSettingsLabel"
@@ -493,7 +498,7 @@
 							<template v-if="item.href || item.action === 'user-settings'" #actions>
 								<NcActionLink
 									v-if="item.href"
-									:href="item.href"
+									:href="navHref(item.href)"
 									:aria-label="captionEditLabel(item)"
 									:data-testid="`cn-nav-caption-edit-${item.id}`">
 									<template #icon>
@@ -549,7 +554,7 @@
 							<!-- A group in the foldout keeps its children, as in the
 							     main list (one level). -->
 							<NcAppNavigationItem
-								v-for="child in visibleChildren(item)"
+								v-for="child in renderedChildren(item)"
 								:key="renderKey(child)"
 								:name="resolveLabel(child)"
 								:to="linkTo(child)"
@@ -604,9 +609,11 @@ import ShieldAccountOutline from 'vue-material-design-icons/ShieldAccountOutline
 import { ICON_MAP } from '../CnIcon/CnIcon.vue'
 import CnMenuItemIcon from '../CnMenuWidget/CnMenuItemIcon.vue'
 import { useLook } from '../../composables/useLook.js'
+import { resolveManifestHref } from '../../utils/actionLink.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { isSvgPath } from '../../utils/iconUtils.js'
 import { resolveBrand } from '../../utils/resolveBrand.js'
+import { SAVED_VIEW_MENU_CAPTION, SAVED_VIEW_MENU_EMPTY, SAVED_VIEW_MENU_PREFIX } from '../../utils/savedViewMenu.js'
 import { passesContextPredicates } from '../../utils/visibleIfContext.js'
 import { CnActionButtons } from '../CnActionButtons/index.js'
 // The legacy `icon-*` → MDI bridge lives beside CnIcon now, so the menu EDITOR
@@ -616,6 +623,17 @@ import { CnActionButtons } from '../CnActionButtons/index.js'
 import { bridgedMdiForCssIcon } from '../CnIcon/cssIconBridge.js'
 import { getSemanticIconComponent } from '../CnIcon/semanticIcons.js'
 import { hasRegistryIcon, isCustomIconUrl } from '../CnWidgetGrid/widgetIcons.js'
+
+/**
+ * Whether a menu entry belongs to the My views group (savedViewMenu.js).
+ *
+ * @param {object} item A menu entry.
+ * @return {boolean}
+ */
+function isSavedViewMenuItem(item) {
+	const id = item && typeof item.id === 'string' ? item.id : ''
+	return id === SAVED_VIEW_MENU_CAPTION || id === SAVED_VIEW_MENU_EMPTY || id.startsWith(SAVED_VIEW_MENU_PREFIX)
+}
 
 /**
  * Order two menu entries by their manifest `order`.
@@ -925,6 +943,8 @@ export default {
 	 */
 	data() {
 		return {
+			/** Id of the My views caption, anchored at the bottom of the list. */
+			savedViewCaptionId: SAVED_VIEW_MENU_CAPTION,
 			/**
 			 * Per-item expand/collapse state for menu groups, keyed by
 			 * item id. Seeded lazily from the manifest's `item.open` by
@@ -948,6 +968,9 @@ export default {
 			 * @type {Record<string, string>}
 			 */
 			lastActiveEntryByRoute: {},
+
+			/** Whether the Settings foldout's entries have been built (first open). */
+			settingsOpened: false,
 		}
 	},
 
@@ -1056,7 +1079,7 @@ export default {
 					card.linkAttrs = { to: { name: link.route, ...(link.params && typeof link.params === 'object' ? { params: link.params } : {}) } }
 				} else if (typeof link.href === 'string' && link.href !== '') {
 					card.linkTag = 'a'
-					card.linkAttrs = { href: link.href }
+					card.linkAttrs = { href: resolveManifestHref(link.href) || link.href }
 				} else if (typeof link.action === 'string' && link.action !== '') {
 					card.linkTag = 'button'
 					card.linkAttrs = { type: 'button' }
@@ -1214,7 +1237,11 @@ export default {
 		 * from.
 		 */
 		mainItems() {
-			return this.visibleItems.filter((item) => (item.section ?? 'main') === 'main')
+			const main = this.visibleItems.filter((item) => (item.section ?? 'main') === 'main')
+			// The My views group ends the list even when an entry above it has no
+			// `order` (those sort after every ordered one, so after the group; dossiq#5289).
+			const mine = main.filter((item) => isSavedViewMenuItem(item))
+			return mine.length === 0 ? main : [...main.filter((item) => !isSavedViewMenuItem(item)), ...mine]
 		},
 
 		/**
@@ -1359,6 +1386,17 @@ export default {
 		 */
 		settingsHoldsActive() {
 			return this.settingsItems.some((item) => !this.isCaption(item) && (this.isActive(item) || this.hasActiveChild(item)))
+		},
+
+		/**
+		 * Whether the Settings foldout's list is rendered: once it has been
+		 * opened, or while it holds the current entry (it opens for it).
+		 *
+		 * @return {boolean}
+		 * @spec openspec/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
+		 */
+		settingsListBuilt() {
+			return this.settingsOpened || this.settingsHoldsActive
 		},
 
 		showSettingsFoldout() {
@@ -1710,6 +1748,17 @@ export default {
 
 	methods: {
 		/**
+		 * A menu entry's URL: an instance path through generateUrl(), so it
+		 * works without pretty URLs; anything unresolvable as written (dossiq#5364).
+		 *
+		 * @param {string} href The manifest href.
+		 * @return {string}
+		 */
+		navHref(href) {
+			return resolveManifestHref(href) || href
+		},
+
+		/**
 		 * Unfold the Settings foldout when it holds the current entry and is
 		 * closed. NcAppNavigationSettings keeps its open state to itself and
 		 * takes no prop for it, so this presses its own toggle, which is the
@@ -1718,6 +1767,17 @@ export default {
 		 * @return {void}
 		 * @spec openspec/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
 		 */
+		/**
+		 * Build the Settings foldout's entries on its first open (a click on its toggle).
+		 *
+		 * @return {void}
+		 */
+		buildSettingsList() {
+			if (!this.settingsOpened) {
+				this.settingsOpened = true
+			}
+		},
+
 		openSettingsForActive() {
 			if (!this.settingsHoldsActive) {
 				return
@@ -1960,6 +2020,25 @@ export default {
 		},
 
 		/**
+		 * The children a group draws: its visible children while it is
+		 * open, none while it is closed.
+		 *
+		 * NcAppNavigationItem only hides a closed group's list, so every
+		 * child of every closed group used to be built on each page load
+		 * (OpenRegister: 23 of its 40 entries, half the menu's elements,
+		 * ~20 ms of main thread per load). The chevron still follows
+		 * `visibleChildren`, so a closed group keeps its toggle and draws
+		 * its children the moment it opens.
+		 *
+		 * @param {object} item The group whose children to render.
+		 * @return {Array<object>} The children to render now, ordered.
+		 * @spec openspec/specs/app-nav/spec.md#requirement-a-closed-menu-group-builds-its-entries-when-it-opens
+		 */
+		renderedChildren(item) {
+			return this.isItemOpen(item) ? this.visibleChildren(item) : []
+		},
+
+		/**
 		 * The label an entry shows: run through the translate function, or
 		 * as written when the entry sets `translateLabel: false` (a
 		 * user-authored title that may equal a translation key). Every
@@ -2021,6 +2100,9 @@ export default {
 			if (item.href || !item.route) {
 				return false
 			}
+			if (this.activeWhenMatches(item)) {
+				return true
+			}
 			if (item.route !== this.activeRouteName) {
 				return false
 			}
@@ -2028,9 +2110,26 @@ export default {
 				return this.narrowingMatches(item)
 			}
 			return !this.flatEntries.some((entry) => entry !== item
-				&& entry.route === item.route
-				&& this.isNarrowed(entry)
-				&& this.narrowingMatches(entry))
+				&& ((entry.route === item.route && this.isNarrowed(entry) && this.narrowingMatches(entry))
+					|| this.activeWhenMatches(entry)))
+		},
+
+		/**
+		 * Whether one of an entry's `activeWhen` addresses is the current
+		 * one: a view of another page that belongs under this entry
+		 * ("Assigned to me" is a Cases view that belongs under My work).
+		 *
+		 * @param {object} item Menu entry.
+		 * @return {boolean} True when an `activeWhen` route and query match.
+		 */
+		activeWhenMatches(item) {
+			if (!Array.isArray(item?.activeWhen)) {
+				return false
+			}
+			const name = this.$route?.name
+			const current = this.$route?.query ?? {}
+			return item.activeWhen.some((when) => when && when.route === name
+				&& Object.entries(when.query ?? {}).every(([key, value]) => String(current[key] ?? '') === String(value)))
 		},
 
 		/**

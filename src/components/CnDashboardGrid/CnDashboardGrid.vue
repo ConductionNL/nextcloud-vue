@@ -15,7 +15,9 @@
 	<div ref="gridContainer"
 		class="cn-dashboard-grid"
 		:class="{ 'cn-dashboard-grid--side-column': sideColumnStyle !== null, 'cn-dashboard-grid--weighted': columnBounds !== null, 'cn-dashboard-grid--fill': filling }"
-		:style="sideColumnStyle">
+		:style="sideColumnStyle"
+		:data-cell-height="cellHeight"
+		:data-margin="margin">
 		<!--
 			Keyboard instructions, referenced by every grid item through
 			`aria-describedby`. Rendered once (not per item) so a screen
@@ -403,6 +405,15 @@ export default {
 		minHeight: {
 			type: Number,
 			default: 2,
+		},
+
+		/**
+		 * Keep a stored placement that is shorter than `minHeight` at its own height: its `gridHeight` becomes its
+		 * minimum, so a one-row heading stays one row instead of being drawn two rows tall.
+		 */
+		keepStoredHeight: {
+			type: Boolean,
+			default: false,
 		},
 
 		/**
@@ -955,14 +966,17 @@ export default {
 
 		/**
 		 * The smallest height an item may take, in layout rows: the item's own
-		 * `minHeight` (a divider may be one row), else the grid's.
+		 * `minHeight` (a divider may be one row), else the grid's; with `keepStoredHeight`, never more than its
+		 * stored `gridHeight`.
 		 *
 		 * @param {object} item The layout item.
 		 * @return {number} The minimum height in layout rows.
 		 */
 		itemMinHeight(item) {
 			const own = item && item.minHeight
-			return Number.isFinite(own) && own >= 1 ? Math.floor(own) : this.minHeight
+			const min = Number.isFinite(own) && own >= 1 ? Math.floor(own) : this.minHeight
+			const stored = item && item.gridHeight
+			return this.keepStoredHeight && Number.isFinite(stored) && stored >= 1 ? Math.min(min, Math.floor(stored)) : min
 		},
 
 		/**

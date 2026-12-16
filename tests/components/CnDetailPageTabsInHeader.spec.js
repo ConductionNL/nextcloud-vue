@@ -72,13 +72,14 @@ function mountPage(props = {}) {
  * sit in the page's body grid.
  *
  * @param {object} page The mounted page wrapper.
+ * @param {object} [content] The widget's content.
  * @return {object} The widget wrapper.
  */
-function mountWidgetUnder(page) {
+function mountWidgetUnder(page, content = TABS) {
 	const provides = page.vm.$.provides
 	return mount(CnTabsWidget, {
 		props: {
-			content: TABS,
+			content,
 			availableWidgets: WIDGETS,
 			objectId: 'id-1',
 			objectData: COMPANY,
@@ -210,5 +211,75 @@ describe('CnDetailPage tabsInHeader (kvk/DqCompany)', () => {
 		expect(validateManifestV2(manifest).errors).toEqual([])
 		manifest.pages[0].config.tabsInHeader = 'yes'
 		expect(validateManifestV2(manifest).valid).toBe(false)
+	})
+})
+
+/**
+ * @spec openspec/specs/detail-page/spec.md#requirement-the-header-strip-keeps-overflow-tabs-under-more
+ */
+describe('CnDetailPage tabsInHeader keeps overflow tabs under More (pipelinq/PqLead)', () => {
+	const MORE_TABS = {
+		ariaLabel: 'Onderdelen',
+		moreLabel: 'Meer',
+		tabs: [
+			{ label: 'Overzicht', widgetId: 'org-key-facts' },
+			{ widgetId: 'org-establishments', label: 'Vestigingen', countField: 'establishments' },
+			{ widgetId: 'org-officers', label: 'Functionarissen', countField: 'officers', overflow: true },
+		],
+	}
+	const moreEntries = (w) => w.findAll('[data-testid^="cn-detail-page-header-more-tab-"]')
+
+	it('draws the overflow tab under More at the strip\'s end, not as a tab', async () => {
+		const page = mountPage({ tabsInHeader: true })
+		mountWidgetUnder(page, MORE_TABS)
+		await nextTick()
+		await nextTick()
+
+		expect(headerTabs(page).map((tab) => tab.text().replace(/\s+/g, ' '))).toEqual(['Overzicht', 'Vestigingen 1'])
+		const more = page.find('[data-testid="cn-detail-page-header-tabs-more"]')
+		expect(more.exists()).toBe(true)
+		expect(more.attributes('aria-label')).toBe('Meer')
+		// More sits in the strip, after the tablist.
+		expect(page.find('[data-testid="cn-detail-page-header-tabs"]').element.lastElementChild).toBe(more.element)
+		expect(moreEntries(page).map((entry) => entry.text())).toEqual(['Functionarissen (2)'])
+	})
+
+	it('opens a More entry in the widget, which then shows it in the strip', async () => {
+		const page = mountPage({ tabsInHeader: true })
+		const widget = mountWidgetUnder(page, MORE_TABS)
+		await nextTick()
+
+		const entry = moreEntries(page)[0]
+		await (entry.find('button').exists() ? entry.find('button') : entry).trigger('click')
+		await nextTick()
+		await nextTick()
+
+		expect(widget.vm.activeIndex).toBe(2)
+		const tabs = headerTabs(page)
+		expect(tabs.map((tab) => tab.text().replace(/\s+/g, ' '))).toEqual(['Overzicht', 'Vestigingen 1', 'Functionarissen 2'])
+		expect(tabs[2].attributes('aria-selected')).toBe('true')
+		expect(page.find('[data-testid="cn-detail-page-header-tabs-more"]').exists()).toBe(false)
+	})
+
+	it('skips the tabs under More with the arrow keys', async () => {
+		const page = mountPage({ tabsInHeader: true })
+		const widget = mountWidgetUnder(page, MORE_TABS)
+		await nextTick()
+
+		const list = page.find('[data-testid="cn-detail-page-header-tabs"] [role="tablist"]')
+		await list.trigger('keydown', { key: 'End' })
+		await nextTick()
+		expect(widget.vm.activeIndex).toBe(1)
+		await list.trigger('keydown', { key: 'ArrowRight' })
+		await nextTick()
+		expect(widget.vm.activeIndex).toBe(0)
+	})
+
+	it('draws no More without overflow tabs', async () => {
+		const page = mountPage({ tabsInHeader: true })
+		mountWidgetUnder(page)
+		await nextTick()
+		expect(page.find('[data-testid="cn-detail-page-header-tabs-more"]').exists()).toBe(false)
+		expect(headerTabs(page).length).toBe(3)
 	})
 })

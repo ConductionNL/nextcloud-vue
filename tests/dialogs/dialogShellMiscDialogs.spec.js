@@ -7,7 +7,7 @@
  * REQ-DG-027). Cancel carries the danger focus marker and every loading icon
  * has an accessible name (REQ-DG-025). Read from the component source.
  *
- * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-027-every-library-dialog-adopts-the-shell
+ * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-027-every-library-dialog-adopts-the-shell
  */
 const fs = require('fs')
 const path = require('path')

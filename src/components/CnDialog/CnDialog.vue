@@ -21,6 +21,7 @@
 				:titleId="titleId"
 				:subtitle="subtitle"
 				:noClose="noClose || loading"
+				:hideClose="hideClose"
 				@close="onHeaderClose" />
 			<!-- @slot A tab strip under the header, part of the head that stays put while the body scrolls. -->
 			<slot name="tabs" />
@@ -172,6 +173,11 @@ export default {
 		size: { type: String, default: 'small' },
 		/** Block closing while an operation runs. */
 		noClose: { type: Boolean, default: false },
+		/**
+		 * Draw no close button in the board header: the dialog cannot be
+		 * closed at all, rather than for a moment (#2636). Use with noClose.
+		 */
+		hideClose: { type: Boolean, default: false },
 		/** The look; unset follows the injected `cnLook`. */
 		look: { type: String, default: undefined },
 		/** Width role in the board look (`confirm`, `form`, `wizard`). */
@@ -327,7 +333,7 @@ export default {
 		 * unless the dialog is headless. A filled `header` slot is the header too.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-022-one-dialog-shell-for-every-conduction-dialog
+		 * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-022-one-dialog-shell-for-every-conduction-dialog
 		 */
 		hasShellHeader() {
 			return !this.headless || Boolean(this.$slots.header)
@@ -337,7 +343,7 @@ export default {
 		 * Whether the head is drawn: a header, or a tab strip.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md
+		 * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md
 		 */
 		hasHead() {
 			return this.hasShellHeader || Boolean(this.$slots.tabs)
@@ -347,7 +353,7 @@ export default {
 		 * Whether this is a destructive confirm (REQ-DG-026).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
+		 * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
 		 */
 		isDanger() {
 			return this.variant === 'danger' || this.variant === 'error'
@@ -357,7 +363,7 @@ export default {
 		 * The built-in primary's NcButton variant: `error` for a danger dialog.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
+		 * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
 		 */
 		resolvedPrimaryVariant() {
 			return this.isDanger ? 'error' : this.primaryVariant
@@ -420,7 +426,7 @@ export default {
 		 * NcDialog's heading as the name.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-015-accessibility-focus-trap-aria-and-dismissal-prevention-during-loading
+		 * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-015-accessibility-focus-trap-aria-and-dismissal-prevention-during-loading
 		 */
 		labelByTitle() {
 			this.$nextTick(() => {
@@ -476,7 +482,7 @@ export default {
 		 * dialog within a second is sent back to Cancel. Runs once per mount.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
+		 * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
 		 */
 		focusCancelOnOpen() {
 			if (!this.isDanger || this.cancelFocusArmed || typeof document === 'undefined') {
@@ -530,7 +536,7 @@ export default {
 		 * Leaves the focus alone when something else already took it.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-015-accessibility-focus-trap-aria-and-dismissal-prevention-during-loading
+		 * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-015-accessibility-focus-trap-aria-and-dismissal-prevention-during-loading
 		 */
 		returnFocusToTrigger() {
 			const target = this.focusReturnTarget
@@ -554,7 +560,7 @@ export default {
 		 * called here). Blocked while `noClose` or `loading` is set.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line
+		 * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line
 		 */
 		onHeaderClose() {
 			if (this.noClose || this.loading) {

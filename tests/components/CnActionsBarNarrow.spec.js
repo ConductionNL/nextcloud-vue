@@ -71,7 +71,7 @@ describe('CnActionsBar at phone width', () => {
 
 	it('lets the board index sidebar cover the list below 512px', () => {
 		const css = fs.readFileSync(path.resolve(__dirname, '../../src/css/look-board-index.css'), 'utf8')
-		expect(css).toMatch(/@media \(max-width: 512px\) \{\s*\.cn-look-board:has\(\.cn-index-page\) > \.app-sidebar \{\s*--app-sidebar-width: 100vw;/)
+		expect(css).toMatch(/@media \(max-width: 512px\) \{\s*\.cn-look-board > \.app-content:has\(\.cn-index-page\) ~ \.app-sidebar \{\s*--app-sidebar-width: 100vw;/)
 	})
 })
 
