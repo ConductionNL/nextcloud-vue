@@ -422,7 +422,9 @@
 .cn-index-page__main--table .cn-data-table thead th {
 	position: sticky;
 	top: 0;
-	z-index: 1;
+	/* Above the row controls, which are lifted to z-index 1 in linked rows and
+	   come later in the DOM: at 1 they paint over the pinned header's buttons. */
+	z-index: 3;
 	/* The collapsed bottom border belongs to the table's border layer and stays
 	   behind when the cell pins, leaving the pinned header with no bottom rule —
 	   redraw it as an inset shadow, which travels with the cell. */
