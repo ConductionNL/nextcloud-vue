@@ -198,6 +198,7 @@
 								v-if="col.sortable"
 								type="button"
 								class="cn-table-header__sort"
+								:aria-label="sortButtonLabel(col)"
 								data-testid="cn-table-header-sort">
 								<span :class="col.description ? 'cn-table-header--described' : ''">{{ translateLabel(col.label) }}</span>
 								<span
@@ -3657,6 +3658,19 @@ export default {
 				}
 			}
 			this.localFilters = next
+		},
+
+		/**
+		 * Accessible name of a column's sort button, "Sort by <column>". A
+		 * column without a label falls back to its key, so the button is
+		 * never nameless.
+		 *
+		 * @param {object} col The column.
+		 * @return {string}
+		 */
+		sortButtonLabel(col) {
+			const column = this.translateLabel(col.label) || col.key
+			return t('nextcloud-vue', 'Sort by {column}', { column })
 		},
 
 		filterButtonLabel(col) {

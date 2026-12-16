@@ -1531,6 +1531,7 @@
     "yesterday": "yesterday",
     "tomorrow": "tomorrow",
     "Filter by {column}": "Filter by {column}",
+    "Sort by {column}": "Sort by {column}",
     "Filter by {column}, active": "Filter by {column}, active",
     "Turn notifications off": "Turn notifications off",
     "Turn notifications on": "Turn notifications on",
