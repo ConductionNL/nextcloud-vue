@@ -89,6 +89,25 @@ export function ncFileIdFromUrl(input) {
 }
 
 /**
+ * Whether two Nextcloud Files links open the same place: the same page and
+ * folder, with or without `/index.php`.
+ *
+ * @param {string} a the one URL.
+ * @param {string} b the other URL.
+ * @return {boolean} true when both parse and open the same place.
+ */
+export function isSameFilesLink(a, b) {
+	const [one, other] = [a, b].map((input) => {
+		const parsed = safeParseUrl(input)
+		return parsed && [
+			parsed.pathname.replace(/^\/index\.php(?=\/)/, '').replace(/\/$/, ''),
+			parsed.searchParams.get('dir') || '/',
+		].join('?')
+	})
+	return Boolean(one) && one === other
+}
+
+/**
  * Detect which source type a URL belongs to.
  *
  * @param {string} input the user-provided URL.
