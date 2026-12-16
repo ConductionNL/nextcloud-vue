@@ -2756,6 +2756,13 @@
 			"via": [],
 			"page": "cn-header-widget-form"
 		},
+		"CnHexWaveBackground": {
+			"direct": 0,
+			"transitive": 0,
+			"tier": "none",
+			"via": [],
+			"page": "cn-hex-wave-background"
+		},
 		"CnIcon": {
 			"direct": 0,
 			"transitive": 0,
