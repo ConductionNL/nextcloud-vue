@@ -468,7 +468,7 @@ export default {
 	/* Bottom padding restores the breathing room the NcDialog actions slot
 	   used to provide — the CTAs now live in the body, so without it the
 	   bottom row sits flush against the dialog edge. */
-	padding: 0 4px 12px;
+	padding: 0 0 12px;
 }
 
 .cn-support-dialog__paragraph {

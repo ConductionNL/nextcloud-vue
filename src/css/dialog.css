@@ -392,6 +392,13 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 	flex: none;
 }
 
+/* A dialog with no footer buttons (CnSupportDialog keeps its buttons in the
+   body) leaves NcDialog's actions row empty: it drew a blank strip under the
+   body. An empty row takes no space. */
+.cn-dialog--shell .dialog .dialog__actions:empty {
+	display: none;
+}
+
 /* Footer order (REQ-DG-025): the `actions` slot's tertiary buttons stand at
    the start, Cancel and the primary at the end.
    @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-025-the-footer-cancel-then-the-primary-action-right-aligned */
