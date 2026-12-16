@@ -11,7 +11,7 @@
 		data-testid="cn-modal"
 		data-testid-modal="cn-support-dialog"
 		@closing="onClose">
-		<div class="cn-support-dialog__body">
+		<div class="cn-support-dialog__body" :class="{ 'cn-support-dialog__body--board': isBoardLook }">
 			<!-- Host-provided override copy: plain paragraphs, no links. -->
 			<template v-if="hasBodyOverride">
 				<p
@@ -469,6 +469,11 @@ export default {
 	   used to provide — the CTAs now live in the body, so without it the
 	   bottom row sits flush against the dialog edge. */
 	padding: 0 4px 12px;
+}
+
+/* The board body already pads 22px under the buttons: no strip on top of it. */
+.cn-support-dialog__body--board {
+	padding-bottom: 0;
 }
 
 .cn-support-dialog__paragraph {
