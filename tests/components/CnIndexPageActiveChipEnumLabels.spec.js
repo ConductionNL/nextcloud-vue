@@ -18,17 +18,19 @@ jest.mock('../../src/utils/groupAutocomplete.js', () => ({
 
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'
 
-const page = (properties) => ({
-	filterLabels: {},
-	refLabels: {},
-	effectiveFacetData: {},
-	effectiveSchema: { properties },
-	cnTranslate: (text) => text,
-	isGroupFilter: () => false,
-	filterMenuFields: [],
-	sidebar: null,
-	sourceConfig: null,
-})
+function page(properties) {
+	return {
+		filterLabels: {},
+		refLabels: {},
+		effectiveFacetData: {},
+		effectiveSchema: { properties },
+		cnTranslate: (text) => text,
+		isGroupFilter: () => false,
+		filterMenuFields: [],
+		sidebar: null,
+		sourceConfig: null,
+	}
+}
 
 const label = (ctx, key, value) => CnIndexPage.methods.activeFilterValueLabel.call(ctx, key, value)
 
