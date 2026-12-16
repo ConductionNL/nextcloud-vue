@@ -14824,6 +14824,21 @@ export default {
 			if (typeof enumLabel === 'string' && enumLabel !== '') {
 				return this.cnTranslate(enumLabel)
 			}
+			// The schema property's own value words (`enumLabels`, or `valueLabels`
+			// as a register names them): "Open", not `open`.
+			for (const map of [prop && prop.enumLabels, prop && prop.valueLabels]) {
+				const label = map && typeof map === 'object' ? map[id] : undefined
+				if (typeof label === 'string' && label !== '') {
+					return this.cnTranslate(label)
+				}
+			}
+			// A yes/no filter reads Yes or No, never `false`.
+			const isBooleanProp = prop && prop.type === 'boolean'
+			if (id === 'true' || id === 'false') {
+				if (isBooleanProp || typeof value === 'boolean') {
+					return id === 'true' ? t('nextcloud-vue', 'Yes') : t('nextcloud-vue', 'No')
+				}
+			}
 			return id
 		},
 
