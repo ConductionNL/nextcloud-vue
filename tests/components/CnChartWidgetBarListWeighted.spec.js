@@ -5,7 +5,7 @@
  * `barListWeighted`: a bar list of the pipeline per stage with, inside each
  * bar, the stage's value weighted by its win chance (LpCommercial).
  *
- * @spec openspec/changes/chart-bar-list-weighted/specs/chart-bar-list-weighted/spec.md
+ * @spec openspec/specs/chart-bar-list-weighted/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnChartWidget from '../../src/components/CnChartWidget/CnChartWidget.vue'

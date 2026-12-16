@@ -2464,7 +2464,7 @@ export default {
 		 * type or a horizontal bar chart.
 		 *
 		 * @return {Array<object>} The point annotations, possibly empty.
-		 * @spec openspec/changes/chart-reference-values-per-category/specs/chart-reference-values-per-category/spec.md#requirement-a-reference-line-can-differ-per-category
+		 * @spec openspec/specs/chart-reference-values-per-category/spec.md#requirement-a-reference-line-can-differ-per-category
 		 */
 		referencePointAnnotations() {
 			if (['pie', 'donut', 'radialBar', 'bar-list', 'matrix'].includes(this.type) || (this.type === 'bar' && this.horizontal)) {
@@ -2916,7 +2916,7 @@ export default {
 		 * @param {number} index The row's position.
 		 * @param {number} max The value a full track stands for.
 		 * @return {{weighted: number|null, weightedShare: number|null, weightedText: string}}
-		 * @spec openspec/changes/chart-bar-list-weighted/specs/chart-bar-list-weighted/spec.md#requirement-a-bar-list-can-draw-a-weighted-second-bar
+		 * @spec openspec/specs/chart-bar-list-weighted/spec.md#requirement-a-bar-list-can-draw-a-weighted-second-bar
 		 */
 		barWeightedParts(value, index, max) {
 			const factors = this.barWeightFactors
