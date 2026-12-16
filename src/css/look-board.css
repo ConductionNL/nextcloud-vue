@@ -142,11 +142,14 @@
 	padding-inline-start: 0;
 }
 
-.cn-look-board .app-navigation--closed ~ .app-content .cn-page-header:not(.cn-look-nextcloud *),
-.cn-look-board .app-navigation--closed ~ .app-content .cn-store-page:not(.cn-look-nextcloud *) .cn-store-page__header,
-.cn-look-board .app-navigation--closed ~ .app-content .cn-link-cards-page:not(.cn-look-nextcloud *) .cn-link-cards-page__header,
-.cn-look-board .app-navigation--closed ~ .app-content .cn-detail-page:not(.cn-look-nextcloud *) .cn-detail-page__header,
-.cn-look-board .app-navigation--closed ~ .app-content .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-dashboard-page__header {
+/* The library's NcAppNavigation marks the closed state `app-navigation--close`;
+   `--closed` is kept for hosts that set it. Without the first the inset never
+   applied and the toggle sat on the title's first letter (phone, closed nav). */
+.cn-look-board .app-navigation:is(.app-navigation--close, .app-navigation--closed) ~ .app-content .cn-page-header:not(.cn-look-nextcloud *),
+.cn-look-board .app-navigation:is(.app-navigation--close, .app-navigation--closed) ~ .app-content .cn-store-page:not(.cn-look-nextcloud *) .cn-store-page__header,
+.cn-look-board .app-navigation:is(.app-navigation--close, .app-navigation--closed) ~ .app-content .cn-link-cards-page:not(.cn-look-nextcloud *) .cn-link-cards-page__header,
+.cn-look-board .app-navigation:is(.app-navigation--close, .app-navigation--closed) ~ .app-content .cn-detail-page:not(.cn-look-nextcloud *) .cn-detail-page__header,
+.cn-look-board .app-navigation:is(.app-navigation--close, .app-navigation--closed) ~ .app-content .cn-dashboard-page:not(.cn-look-nextcloud *) .cn-dashboard-page__header {
 	padding-inline-start: 56px;
 }
 
