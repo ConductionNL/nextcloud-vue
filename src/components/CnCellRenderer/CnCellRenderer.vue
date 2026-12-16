@@ -930,8 +930,18 @@ export default {
 		 */
 		enumLabel() {
 			const raw = String(this.value)
-			const labels = (this.property && (this.property.enumLabels || this.property['x-enum-labels'])) || {}
-			return this.cnTranslate(labels[raw] || raw)
+			return this.cnTranslate(this.valueLabelMap[raw] || raw)
+		},
+
+		/**
+		 * The property's value words by stored code: `enumLabels`, its
+		 * `x-enum-labels` form, or `valueLabels` as a register names them.
+		 *
+		 * @return {object} The labels by code ({} when it names none).
+		 */
+		valueLabelMap() {
+			const property = this.property || {}
+			return property.enumLabels || property['x-enum-labels'] || property.valueLabels || {}
 		},
 
 		/** True when the property is a date / date-time (rendered via NcDateTime). */
@@ -1657,7 +1667,8 @@ export default {
 		},
 
 		labelledValue() {
-			if (!this.hasFormatter && this.isEnum && this.hasValue && typeof this.value !== 'object') {
+			if (!this.hasFormatter && this.hasValue && typeof this.value !== 'object'
+				&& (this.isEnum || Object.hasOwn(this.valueLabelMap, String(this.value)))) {
 				return this.enumLabel
 			}
 			return String(this.formattedValue)

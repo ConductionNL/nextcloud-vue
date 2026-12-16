@@ -14826,7 +14826,7 @@ export default {
 			}
 			// The schema property's own value words (`enumLabels`, or `valueLabels`
 			// as a register names them): "Open", not `open`.
-			for (const map of [prop && prop.enumLabels, prop && prop.valueLabels]) {
+			for (const map of [prop && prop.enumLabels, prop && prop['x-enum-labels'], prop && prop.valueLabels]) {
 				const label = map && typeof map === 'object' ? map[id] : undefined
 				if (typeof label === 'string' && label !== '') {
 					return this.cnTranslate(label)
