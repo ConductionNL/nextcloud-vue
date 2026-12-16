@@ -334,6 +334,16 @@
 	white-space: nowrap;
 }
 
+/* Under `fitWidth` a title column that is not the growing one takes the width
+   of its content like every other column. The 200px floor of
+   `.cn-table-col--title` (#3593) pushed a narrow tile's table past the tile:
+   an identifier column marked as the title took 224px of a 344px tile, so the
+   trailing date ran out of view. */
+.cn-data-table--fit th.cn-table-col--title:not(.cn-table-col--grow),
+.cn-data-table--fit td.cn-table-col--title:not(.cn-table-col--grow) {
+	min-width: 0;
+}
+
 .cn-data-table--fit th:not(.cn-table-col--grow) .cn-table-header__sort {
 	max-width: none;
 }

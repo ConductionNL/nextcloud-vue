@@ -171,8 +171,10 @@ jobs:
       e2e-server: none
       playwright-test-path: e2e
       # `src/utils/validateManifestV2.compiled.js` is generated and gitignored,
-      # and the harness mounts SFCs that reach the manifest validator.
-      e2e-setup-command: npm run build:validators
+      # and the harness mounts SFCs that reach the manifest validator. The
+      # code-frame specs inline dist/code-frame/frame-runtime.js, so the two
+      # frame runtimes are built too (a few hundred ms, not the full build).
+      e2e-setup-command: npm run build:validators && npm run build:code-frame
       # The maximum the shared job takes, so a growing suite needs no change
       # here. Each leg is its own runner with its own Vite harness.
       e2e-shards: 8
