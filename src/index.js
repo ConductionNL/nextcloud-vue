@@ -804,3 +804,7 @@ export { RegistryKindError } from './errors/RegistryKindError.js'
 
 // V2 widget components are exported via the components barrel (src/components/index.js)
 export { AUDIO_FIELD_BITS_PER_SECOND, audioClipBytes } from './composables/audioFieldRate.js'
+
+// Hex grid with a heartbeat: the Vue component and its framework-free core
+export { CnHexWaveBackground } from './components/index.js'
+export { hexWaveGrid, mountHexWave } from './utils/hexWave.js'
