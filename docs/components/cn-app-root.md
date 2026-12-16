@@ -147,7 +147,7 @@ export default {
 | `userSettingsEyebrow` | `String` | `''` | Deprecated and ignored: the board user-settings dialog (DqPersoonlijkeInstellingen) draws its title alone, at the top of its navigation column. |
 | `userSettingsSubtitle` | `String` | `''` | Deprecated and ignored, for the same reason. |
 | `userSettingsNextcloudLinks` | `Array` | `[]` | Board look: Nextcloud's own personal settings, listed first in the user-settings navigation as links, `[{ label, section? \| href?, icon? }]` (`section` is a personal settings section id, opened at `/settings/user/<section>`). With any, the app's sections sit under one entry named after the app. Labels go through the app's `translate`. |
-| `userSettingsSections` | `Array` | `null` | The sections of the user-settings modal, in the order they are drawn: `app` (the app's own slot content), `notifications`, `credentials`, `walkthrough`, `integrations`. A key left out is not drawn, so `['app', 'credentials', 'walkthrough']` hides the notifications pane and the integrations section. The app's slot content always renders; without `app` it comes first. `null` keeps the defaults: every section after `#user-settings-sections` content, or only the `#user-settings` content and the integrations section. See [User-settings modal](#user-settings-modal). |
+| `userSettingsSections` | `Array` | `null` | The sections of the user-settings modal, in the order they are drawn: `app` (the app's own slot content), `notifications`, `credentials`, `walkthrough`, `setup` (admins only), `integrations`. A key left out is not drawn, so `['app', 'credentials', 'walkthrough']` hides the notifications pane and the integrations section. The app's slot content always renders; without `app` it comes first. `null` keeps the defaults: every section after `#user-settings-sections` content, or only the `#user-settings` content, the setup restart (admins) and the integrations section. See [User-settings modal](#user-settings-modal). |
 | `adminSettingsTitle` | `String` | `''` | Title shown at the top of the admin-settings `NcAppSettingsDialog`. Empty (the default) resolves to `translate('Administration')`. Override per app (e.g. `'Pipelinq administration'`). |
 | `requiresApps` | `Array<string>` | `['openregister']` | App ids that MUST be installed for the host app to function. Checked against the OCS capabilities API on mount. When any required app is missing, CnAppRoot renders the `or-missing` slot (default `<NcEmptyContent>`) instead of the renderer. Pass `[]` to opt out (e.g. launchpad, the docs/styleguide app). See [App-availability guard](../architecture/schemas-and-registers.md#app-availability-guard-opt-out). |
 | `brand` | `Object \| null` | `null` | The brand block (`{ logo?, emblem?, name?, caption?, alt?, placement? }`) the board look draws at the start of Nextcloud's header. Empty falls back to the manifest's `nav.brand`. |
@@ -189,13 +189,13 @@ CnAppRoot calls `provide()` with the following keys; descendants `inject` these:
 | `sidebar` | — | The resolved `cnPageSidebarComponent` when set, otherwise empty | Mounted next to `NcAppContent` (e.g. for `NcAppSidebar`). Gated by the `cnPageSidebarVisible` inject — when a descendant `CnPageRenderer` flips it to `false` (because the current manifest page declares `sidebar.show: false`), this slot stops rendering. The default (no provider) is value-true so the slot keeps rendering. The slot's **default content** is driven by the `cnPageSidebarComponent` inject — when the current page declares a `sidebarComponent` registry name, the resolved component renders here unless the consumer supplies a `#sidebar` slot override (override wins). See [Per-page sidebar visibility](./cn-page-renderer.md#per-page-sidebar-visibility) and [Per-page sidebar component](./cn-page-renderer.md#per-page-sidebar-component). |
 | `footer` | — | — | Mounted inside `NcAppContent`, after the default slot |
 | `user-settings-sections` | — | — | The app's own `NcAppSettingsSection` children, ADDED to the library's default sections (notifications, credentials, walkthrough replay, integrations). Place, order or hide the defaults with `userSettingsSections`. |
-| `user-settings` | — | — | The older slot: the app's own `NcAppSettingsSection` children, REPLACING the default sections. Filling it draws only this content and the integrations section, unless `userSettingsSections` names more. Prefer `user-settings-sections`. |
+| `user-settings` | — | — | The older slot: the app's own `NcAppSettingsSection` children, REPLACING the default sections. Filling it draws only this content, the setup restart (admins) and the integrations section, unless `userSettingsSections` names more. Prefer `user-settings-sections`. |
 
 ## User-settings modal
 
 CnAppRoot always mounts a single `NcAppSettingsDialog` and exposes a `cnOpenUserSettings` provide-injected method any descendant can call to open it. The default trigger is [CnAppNav](./cn-app-nav.md) — manifest entries declaring `action: "user-settings"` are wired to this method automatically.
 
-The modal draws five kinds of section, in this order by default:
+The modal draws these sections, in this order by default:
 
 | Key | Section | Drawn when |
 |---|---|---|
@@ -203,6 +203,7 @@ The modal draws five kinds of section, in this order by default:
 | `notifications` | The notification-preferences pane ([CnNotificationPreferences](./cn-notification-preferences.md)) | always |
 | `credentials` | The personal credential broker ([CnCredentials](./cn-credentials.md)) | always |
 | `walkthrough` | A **Walkthrough** section with a **Restart walkthrough** button (ADR-043): it closes the dialog and re-fires the tour from step 1 | the manifest declares an enabled `walkthrough` with at least one tour |
+| `setup` | A **Setup wizard** section with a **Run the setup wizard again** button: it closes the dialog and opens [CnSetupWizard](./cn-setup-wizard.md) at its start, as `?setup=open` does. Steps the server reports done stay done, so reopening writes nothing by itself; this is how an admin loads example data without occ | the user is an admin and the manifest declares enabled `setup.steps` |
 | `integrations` | The links that leave this app for another one (ADR-110) | the manifest declares `section: "integrations"` menu entries |
 
 An app adds its own sections through `#user-settings-sections` and keeps every default:
@@ -228,7 +229,7 @@ To place, order or hide the defaults, pass `userSettingsSections`. A board that 
 </CnAppRoot>
 ```
 
-The older `#user-settings` slot keeps what it always did: it replaces the defaults, so only its content and the integrations section are drawn. An app on that slot that draws credentials or the walkthrough by hand can drop its copies and pass `userSettingsSections` (for example `['app', 'credentials', 'walkthrough']`), or move to `#user-settings-sections`.
+The older `#user-settings` slot keeps what it always did: it replaces the defaults, so only its content, the setup restart (admins of an app with setup steps) and the integrations section are drawn. An app on that slot that draws credentials or the walkthrough by hand can drop its copies and pass `userSettingsSections` (for example `['app', 'credentials', 'walkthrough']`), or move to `#user-settings-sections`.
 
 The dialog's title and the names of the sections the library draws come from the library catalogue first ("Persoonlijke instellingen", "Inloggegevens", "Rondleiding" in Dutch), then from the app's `translate`.
 

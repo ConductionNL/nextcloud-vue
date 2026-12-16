@@ -307,6 +307,25 @@ A column sorts and filters on its `key`. With `valueField` its cell shows anothe
 { "key": "priorityOrder", "valueField": "priority", "label": "Priority", "widget": "badge" }
 ```
 
+## A link under the empty state (`emptyAction`)
+
+`emptyAction: { label, route }` puts a link under the empty text, so an empty table says what to do next ("Add a lead"). `route` is a URL or a vue-router location (followed in the app's router; a ctrl/cmd click opens a new tab), and `label` goes through the host's translate. Without it, or without a label or route, the empty state is as before.
+
+```json
+{ "emptyText": "No open leads", "emptyAction": { "label": "Add a lead", "route": { "name": "lead-new" } } }
+```
+
+## Days since a date (`columns[].daysSince`)
+
+A column with `daysSince` names a date field of the row and shows the whole days from that date to now: a lead's days open, a ticket's days waiting. The count never goes below zero, and a row without a valid date shows an empty cell. The field may be a dotted path, so it reads through a linked object that the source extended inline (`source.extend`):
+
+```json
+{ "key": "daysOpen", "label": "Dagen open", "daysSince": "createdAt" }
+{ "key": "inStage", "label": "Dagen in fase", "daysSince": "stage.enteredAt" }
+```
+
+A column without `daysSince` renders as before. A dotted `key` such as `client.name` already reads a field of a linked object the same way.
+
 ## A system date as a column (`@self.created`)
 
 A column may name one of the object's system dates in OpenRegister's `@self` block as its key: `@self.created`, `@self.updated`, `@self.published` or `@self.depublished`. The cell reads the value from `@self` and renders it as a date-time, unless the column declares its own `type` or `format`.

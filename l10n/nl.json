@@ -4225,7 +4225,25 @@
     "Leave both empty to keep the tile one color. A date in the past always shows as overdue.": "Laat beide leeg om de tegel één kleur te houden. Een datum in het verleden staat altijd als verlopen.",
     "Leave this empty when the color property already holds a color name.": "Laat dit leeg als de kleureigenschap al een kleurnaam bevat.",
     "Low is bad (invert colors)": "Laag is slecht (kleuren omdraaien)",
-    "When the record matches, the tile shows this label and color instead. The first match wins.": "Als het record klopt, toont de tegel in plaats daarvan dit label en deze kleur. De eerste die klopt wint."
+    "When the record matches, the tile shows this label and color instead. The first match wins.": "Als het record klopt, toont de tegel in plaats daarvan dit label en deze kleur. De eerste die klopt wint.",
+    "Reading the example sets…": "De voorbeeldsets worden gelezen…",
+    "This app has no example sets.": "Deze app heeft geen voorbeeldsets.",
+    "The example sets could not be read.": "De voorbeeldsets konden niet worden gelezen.",
+    "Creates users": "Maakt gebruikers aan",
+    "Loaded": "Geladen",
+    "Check what would be loaded": "Bekijk wat er geladen wordt",
+    "Working…": "Bezig…",
+    "Nothing is written yet. Loading would add:": "Er is nog niets geschreven. Laden voegt dit toe:",
+    "Not written:": "Niet geschreven:",
+    "These passwords are shown once. Write them down now.": "Deze wachtwoorden zie je maar één keer. Schrijf ze nu op.",
+    "Loading failed.": "Laden is mislukt.",
+    "Removing failed.": "Verwijderen is mislukt.",
+    "Setup wizard": "Installatiewizard",
+    "Run the setup wizard again": "Installatiewizard opnieuw starten",
+    "Open the setup of this app again, for example to load example data. Steps that are done stay done.": "Open de installatie van deze app opnieuw, bijvoorbeeld om voorbeelddata te laden. Stappen die klaar zijn, blijven klaar.",
+    "Sort by {column}": "Sorteren op {column}",
+    "The checklist could not be sent. Try again.": "De checklist kon niet worden verstuurd. Probeer het opnieuw.",
+    "Previous year": "Vorig jaar"
   },
   "plurals": {
     "{count} page found": [

@@ -484,9 +484,13 @@
 			  provisionally, and a required unmet step then swaps it for the
 			  wizard, unmounting the dialog mid-transition (NcModal's focus trap
 			  then throws on its missing mask).
+			  Also held while the non-gating setup wizard is open: on a first
+			  run both qualify, and the note used to lie over the wizard and
+			  catch its clicks. One overlay at a time: wizard, then this note,
+			  then the walkthrough (which waits for both).
 			-->
 			<CnSupportDialog
-				v-if="cnSupportVisible && setupStatusSettled"
+				v-if="cnSupportVisible && setupStatusSettled && !setupWizardOpen"
 				:appName="cnSupportAppName"
 				:appSlug="appId"
 				:appStoreUrl="cnSupportAppStoreUrl"
@@ -549,14 +553,14 @@
 			  The dialog draws its sections in the order
 			  `userSettingsSectionOrder()` returns: `app` (the app's own
 			  sections from the slots), `notifications`, `credentials`,
-			  `walkthrough` and `integrations`. A key that is left out is
-			  not drawn. Two slots carry the app's sections:
+			  `walkthrough`, `setup` (admins of an app with setup steps) and
+			  `integrations`. A key that is left out is not drawn. Two slots carry the app's sections:
 			  - `#user-settings-sections` adds them: the library's default
 			    sections stay unless `userSettingsSections` leaves them out.
 			  - `#user-settings` (the original slot) replaces the defaults,
-			    as it always did: only the app's content and the
-			    integrations section are drawn, unless `userSettingsSections`
-			    names more.
+			    as it always did: only the app's content, the setup restart
+			    (admins) and the integrations section are drawn, unless
+			    `userSettingsSections` names more.
 			-->
 			<component
 				:is="resolvedLook === 'board' ? 'CnUserSettingsDialog' : 'NcAppSettingsDialog'"
@@ -642,6 +646,30 @@
 								{{ walkthroughProgressValue ? startOverWalkthroughLabel : restartWalkthroughLabel }}
 							</NcButton>
 						</div>
+					</NcAppSettingsSection>
+					<!--
+						Run the setup wizard again (admins only). Reopens the same
+						non-gating CnSetupWizard the address opens with
+						`?setup=open`; reopening changes nothing by itself.
+					-->
+					<NcAppSettingsSection v-else-if="section === 'setup' && userSettingsOpen && offersSetupRestart"
+						id="cn-setup-wizard"
+						:name="libraryCopy('Setup wizard')">
+						<template v-if="resolvedLook === 'board'" #icon>
+							<Restart :size="18" />
+						</template>
+						<p class="cn-app-root__setup-restart-hint">
+							{{ libraryCopy('Open the setup of this app again, for example to load example data. Steps that are done stay done.') }}
+						</p>
+						<NcButton
+							variant="secondary"
+							data-testid="cn-setup-wizard-restart"
+							@click="restartSetupWizardFromSettings">
+							<template #icon>
+								<Restart :size="20" />
+							</template>
+							{{ libraryCopy('Run the setup wizard again') }}
+						</NcButton>
 					</NcAppSettingsSection>
 					<!--
 						Integrations (ADR-110): the links that leave this app for
@@ -859,7 +887,7 @@ const OR_STORE_LINK = '/index.php/settings/apps/integration/openregister'
  * The sections of the user-settings modal, in their default order. `app`
  * stands for the app's own slot content.
  */
-const USER_SETTINGS_SECTIONS = ['app', 'views', 'notifications', 'credentials', 'walkthrough', 'integrations']
+const USER_SETTINGS_SECTIONS = ['app', 'views', 'notifications', 'credentials', 'walkthrough', 'setup', 'integrations']
 
 /**
  * The server's merged feature map for the app (initial state `features`), or null.
@@ -1852,8 +1880,9 @@ export default {
 		/**
 		 * The sections of the user-settings modal, in the order they are
 		 * drawn. Keys: `app` (the content of the `#user-settings-sections`
-		 * and `#user-settings` slots), `notifications`, `credentials`,
-		 * `walkthrough` and `integrations`. A key that is left out is not
+		 * and `#user-settings` slots), `views`, `notifications`,
+		 * `credentials`, `walkthrough`, `setup` (admins only: run the setup
+		 * wizard again) and `integrations`. A key that is left out is not
 		 * drawn, so `['app', 'credentials', 'walkthrough']` hides the
 		 * notifications pane and the integrations section. Unknown keys are
 		 * ignored. The app's slot content is always drawn: without `app` in
@@ -3086,6 +3115,19 @@ export default {
 		},
 
 		/**
+		 * Whether the user-settings dialog offers "Run the setup wizard again":
+		 * only to an admin, and only when the manifest declares enabled setup
+		 * steps.
+		 *
+		 * @return {boolean}
+		 */
+		offersSetupRestart() {
+			const setup = this.manifest && this.manifest.setup
+			return this.isAdmin && !!setup && setup.enabled !== false
+				&& Array.isArray(setup.steps) && setup.steps.length > 0
+		},
+
+		/**
 		 * Whether the manifest declares an enabled walkthrough with at least one
 		 * tour (ADR-043). Drives the non-gating CnWalkthrough overlay in the shell.
 		 *
@@ -4073,7 +4115,8 @@ export default {
 			if (Array.isArray(this.userSettingsSections)) {
 				order = [...new Set(this.userSettingsSections.filter((key) => USER_SETTINGS_SECTIONS.includes(key)))]
 			} else if (replaces) {
-				order = ['app', 'integrations']
+				// `setup` draws only for an admin of an app with setup steps.
+				order = ['app', 'setup', 'integrations']
 			} else {
 				order = [...USER_SETTINGS_SECTIONS]
 			}
@@ -4582,6 +4625,27 @@ export default {
 				if (progress) {
 					wt.resumeAt(progress.tourId, progress.stepId)
 				}
+			}, 50)
+		},
+
+		/**
+		 * Reopen the setup wizard from the user-settings dialog (admins only).
+		 * Closes the dialog first, then opens the non-gating wizard at its own
+		 * start, exactly as `?setup=open` does. Steps the server reports done
+		 * stay done, so reopening writes nothing by itself.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/setup-wizard-restart-from-user-settings/specs/setup-wizard/spec.md
+		 */
+		restartSetupWizardFromSettings() {
+			this.userSettingsOpen = false
+			if (!this.offersSetupRestart) {
+				return
+			}
+			// Same pause as the walkthrough replay: let the dialog close first.
+			setTimeout(() => {
+				this.setupStartStep = ''
+				this.setupWizardOpen = true
 			}, 50)
 		},
 

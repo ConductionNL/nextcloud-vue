@@ -214,6 +214,17 @@
 					</p>
 				</template>
 
+				<!-- example-sets -->
+				<template v-else-if="step.type === 'example-sets'">
+					<NcNoteCard v-if="step.body" type="info">
+						{{ stepBody(step) }}
+					</NcNoteCard>
+					<CnExampleSetStep
+						:appId="appId"
+						:step="step"
+						@loaded="(payload) => onExampleSetsLoaded(step, payload)" />
+				</template>
+
 				<!-- run-action -->
 				<template v-else-if="step.type === 'run-action'">
 					<NcNoteCard v-if="step.body" type="info">
@@ -330,6 +341,7 @@ import Check from 'vue-material-design-icons/Check.vue'
 import CnChoiceCards from '../CnChoiceCards/CnChoiceCards.vue'
 import CnLeafDependencySettings from '../CnLeafDependencySettings/CnLeafDependencySettings.vue'
 import CnWizardDialog from '../CnWizardDialog/CnWizardDialog.vue'
+import CnExampleSetStep from './CnExampleSetStep.vue'
 import { checkDependencies, isDependencyResolved, missingRequiredApps, readServerAppStatuses } from '../../composables/useDependencyCheck.js'
 import { useLook } from '../../composables/useLook.js'
 import { useSetupStatus } from '../../composables/useSetupStatus.js'
@@ -368,6 +380,7 @@ export default {
 	name: 'CnSetupWizard',
 
 	components: {
+		CnExampleSetStep,
 		Check,
 		CnWizardDialog,
 		CnChoiceCards,
@@ -1562,6 +1575,20 @@ export default {
 				import('@nextcloud/router'),
 			])
 			await axios.post(generateUrl(`/apps/${this.appId}/api/setup/config`), patch)
+		},
+
+		/**
+		 * An `example-sets` step counts as done after a successful load.
+		 *
+		 * @param {object} step The example-sets step.
+		 * @param {object} payload The step's `loaded` payload.
+		 * @return {void}
+		 */
+		onExampleSetsLoaded(step, payload) {
+			if (payload && payload.success) {
+				this.localDone[step.id] = true
+			}
+			this.$emit('action-result', { stepId: step.id, action: step.loadAction || 'load-example-set', ...payload })
 		},
 
 		async runAction(step) {

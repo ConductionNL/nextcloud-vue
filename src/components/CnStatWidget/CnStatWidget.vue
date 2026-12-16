@@ -106,7 +106,7 @@
 				</span>
 			</div>
 
-			<div ref="valueRow" class="cn-kpi-card__value-row cn-stat-widget__value-row">
+			<div ref="valueRow" class="cn-kpi-card__value-row cn-stat-widget__value-row" :class="{ 'cn-stat-widget__value-row--figure': captionFigureText !== '' }">
 				<CnEndpointNotice
 					v-if="endpointMode && epAwaitingRequest"
 					:awaitingRequest="true"
@@ -163,6 +163,16 @@
 						class="cn-stat-widget__trend cn-stat-widget__trend--none"
 						data-testid="cn-stat-widget-no-previous">
 						{{ noPreviousText }}
+					</span>
+					<!-- `content.captionFigure`: the caption's own count as a
+					     second, smaller figure after the number ("3  1"); it wraps
+					     below the number in a narrow card. -->
+					<span
+						v-if="captionFigureText"
+						class="cn-stat-widget__figure"
+						:class="captionVariantClass"
+						data-testid="cn-stat-widget-figure">
+						{{ captionFigureText }}
 					</span>
 				</template>
 				<span
@@ -232,6 +242,7 @@ import { aggFilterParam } from '../../utils/fetchAggregate.js'
 import { fetchListTotal, needsListEndpoint } from '../../utils/fetchFilterCounts.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { formatMetricValue, metricLocale, unwrapAppConfig } from '../../utils/formatMetric.js'
+import { filterInWindow, previousPeriodWindows } from '../../utils/previousPeriod.js'
 import { dropOptionalUnresolved, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { sampleNumber } from '../../utils/sampleNumber.js'
 import { STATUS_TEXT_COLORS } from '../../utils/statusColors.js'
@@ -557,6 +568,10 @@ export default {
 		 * payload; `previousField` (previous-period value) or `deltaField`
 		 * (server-computed percent) renders the trend sublabel (arrow +
 		 * percent-vs-previous, tinted by `goodDirection`, default `'up'`);
+		 * on a plain register aggregate, `comparePrevious: { field, unit }`
+		 * reads the same query over the current `unit` (day, week, month,
+		 * quarter, year) so far and over the same stretch of the previous one,
+		 * limiting the date `field`, and draws the same trend sublabel;
 		 * `noPreviousText` replaces that sublabel when `previousField` is set
 		 * but the previous value is missing, not numeric or 0;
 		 * `variantWhen` (`[{ op, value, variant, icon? }]`, first match wins)
@@ -606,7 +621,7 @@ export default {
 		 * counted between LOCAL CALENDAR DAYS, not as elapsed milliseconds, so
 		 * the time of day on a deadline never moves the answer.
 		 *
-		 * @type {{label?: string, labelFrom?: string, icon?: string, iconPlacement?: ('start'|'top'|'end'), staticValue?: (number|string), iconColor?: string, valueColor?: string, caption?: string, route?: (object|string), clickRoute?: (object|string), link?: string, format?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, source?: {kind?: string, register?: string, schema?: string, metric?: string, field?: string, filter?: object, url?: string, path?: string, params?: object}, endpointSource?: {url: string, method?: string, params?: object, responsePath?: string}, valueField?: string, limitField?: string, limit?: number, dateRange?: {presets?: Array<{id: string, label?: string, from?: string, to?: string}>, default?: string}, previousField?: string, deltaField?: string, goodDirection?: ('up'|'down'), noPreviousText?: string, variant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), variantWhen?: Array<{op: string, value: unknown, variant: string, icon?: string}>, objectField?: (string|{field: string, resolve?: {register: string, schema: string, labelField?: string, variantField?: string, variantMap?: {[key: string]: string}}}), display?: ('text'|'badge'|'countdown'), countdown?: {unit?: 'days', warnAt?: number, dangerAt?: number, futureLabel?: string, todayLabel?: string, pastLabel?: string, emptyText?: string}, emptyText?: string, captionVariant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), captionEmptyText?: string, captionVariantWhen?: Array<{op: string, value: unknown, variant: string}>, captionSource?: {kind?: 'ratio', register?: string, schema?: string, metric?: string, field?: string, filter?: object, via?: string, zeroText?: string, numerator?: {metric?: string, field?: string, filter?: object, via?: string}, denominator?: {metric?: string, field?: string, filter?: object, via?: string}, decimals?: number}, overrides?: Array<{when: {field: string, op?: string, value?: unknown}, label?: string, variant?: string, icon?: string, caption?: string, captionVariant?: string}>}}
+		 * @type {{label?: string, labelFrom?: string, icon?: string, iconPlacement?: ('start'|'top'|'end'), staticValue?: (number|string), iconColor?: string, valueColor?: string, caption?: string, route?: (object|string), clickRoute?: (object|string), link?: string, format?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, source?: {kind?: string, register?: string, schema?: string, metric?: string, field?: string, filter?: object, url?: string, path?: string, params?: object}, endpointSource?: {url: string, method?: string, params?: object, responsePath?: string}, valueField?: string, limitField?: string, limit?: number, dateRange?: {presets?: Array<{id: string, label?: string, from?: string, to?: string}>, default?: string}, previousField?: string, deltaField?: string, comparePrevious?: {field: string, unit: ('day'|'week'|'month'|'quarter'|'year')}, goodDirection?: ('up'|'down'), noPreviousText?: string, variant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), variantWhen?: Array<{op: string, value: unknown, variant: string, icon?: string}>, objectField?: (string|{field: string, resolve?: {register: string, schema: string, labelField?: string, variantField?: string, variantMap?: {[key: string]: string}}}), display?: ('text'|'badge'|'countdown'), countdown?: {unit?: 'days', warnAt?: number, dangerAt?: number, futureLabel?: string, todayLabel?: string, pastLabel?: string, emptyText?: string}, emptyText?: string, captionVariant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), captionEmptyText?: string, captionVariantWhen?: Array<{op: string, value: unknown, variant: string}>, captionFigure?: boolean, captionSource?: {kind?: 'ratio', register?: string, schema?: string, metric?: string, field?: string, filter?: object, via?: string, zeroText?: string, numerator?: {metric?: string, field?: string, filter?: object, via?: string}, denominator?: {metric?: string, field?: string, filter?: object, via?: string}, decimals?: number}, overrides?: Array<{when: {field: string, op?: string, value?: unknown}, label?: string, variant?: string, icon?: string, caption?: string, captionVariant?: string}>}}
 		 */
 		content: {
 			type: Object,
@@ -711,6 +726,8 @@ export default {
 			// status badge saw `4f2b9c10-…` flash past where a state belonged.
 			referencePending: false,
 			value: null,
+			// The same query over the previous period (`content.comparePrevious`), null until read.
+			previousAgg: null,
 			// The caption's own count (`content.captionSource`), null until read.
 			captionValue: null,
 			// The limit `content.limitSource` counted, or null.
@@ -885,6 +902,10 @@ export default {
 				// `{count}` is the caption's own count; `{ratio}` the same
 				// for a ratio caption, as a percentage.
 				if ((path === 'count' || (path === 'ratio' && this.isCaptionRatio)) && counted) {
+					// With `captionFigure` the count stands as a figure of its own.
+					if (path === 'count' && this.captionFigureText !== '') {
+						return ''
+					}
 					return this.isCaptionRatio ? this.formatCaptionRatio(count) : new Intl.NumberFormat(metricLocale()).format(Number(count))
 				}
 				// `{value}` is the tile's own number, so a caption can read
@@ -905,6 +926,25 @@ export default {
 				return empty === '' ? '' : this.effectiveTranslate(empty)
 			}
 			return filled
+		},
+
+		/**
+		 * The caption's own count as a second figure (`content.captionFigure:
+		 * true`), in the reader's locale; '' when the option is off, the caption
+		 * has no count of its own, is a share, or its count is zero or unread.
+		 *
+		 * @return {string}
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-caption-count-can-stand-as-a-second-figure
+		 */
+		captionFigureText() {
+			if (this.content.captionFigure !== true || !this.hasCaptionSource || this.isCaptionRatio) {
+				return ''
+			}
+			const count = this.captionCount
+			if (!(Number(count) > 0)) {
+				return ''
+			}
+			return new Intl.NumberFormat(metricLocale()).format(Number(count))
 		},
 
 		/**
@@ -1481,12 +1521,31 @@ export default {
 		},
 
 		/**
-		 * The previous-period value plucked at `content.previousField`
-		 * (endpoint mode only), or null when not configured / not numeric.
+		 * `content.comparePrevious` when it names a date field and a known
+		 * unit and the tile reads a plain register aggregate, else null.
+		 *
+		 * @return {{field: string, unit: string}|null}
+		 */
+		comparePrevious() {
+			const c = this.content.comparePrevious
+			const s = this.content.source || {}
+			if (!c || typeof c !== 'object' || !c.field || !previousPeriodWindows(c.unit) || s.kind || !s.register || !s.schema) {
+				return null
+			}
+			return { field: c.field, unit: c.unit }
+		},
+
+		/**
+		 * The previous-period value: plucked at `content.previousField` in
+		 * endpoint mode, or read with `content.comparePrevious`; null when not
+		 * configured / not numeric.
 		 *
 		 * @return {number|null}
 		 */
 		previousValue() {
+			if (!this.endpointMode && this.comparePrevious) {
+				return this.previousAgg
+			}
 			if (!this.endpointMode || !this.content.previousField) {
 				return null
 			}
@@ -1504,10 +1563,10 @@ export default {
 		 * @return {number|null}
 		 */
 		trendPct() {
-			if (!this.endpointMode) {
+			if (!this.endpointMode && !this.comparePrevious) {
 				return null
 			}
-			if (this.content.deltaField) {
+			if (this.endpointMode && this.content.deltaField) {
 				const v = Number(getByPath(this.epData, this.content.deltaField))
 				return Number.isFinite(v) ? v : null
 			}
@@ -1527,10 +1586,11 @@ export default {
 		 */
 		noPreviousText() {
 			const text = this.content.noPreviousText
-			if (typeof text !== 'string' || text === '' || !this.endpointMode || !this.content.previousField || this.content.deltaField) {
+			const compares = this.endpointMode ? !!this.content.previousField && !this.content.deltaField : !!this.comparePrevious
+			if (typeof text !== 'string' || text === '' || !compares) {
 				return ''
 			}
-			if (this.displayLoading || this.displayError || !this.epData) {
+			if (this.displayLoading || this.displayError || (this.endpointMode && !this.epData)) {
 				return ''
 			}
 			// With no value there is nothing to compare: the empty text says it all.
@@ -2466,6 +2526,16 @@ export default {
 					this.value = evalFormula(s.formula || '', vars)
 				} else if (s.kind === 'weighted') {
 					this.value = await this.fetchWeighted(axios, generateUrl, s)
+				} else if (this.comparePrevious) {
+					const { field, unit } = this.comparePrevious
+					const windows = previousPeriodWindows(unit)
+					const [cur, prev] = await Promise.all([
+						this.fetchAggregate(axios, generateUrl, s, s.metric, s.field, filterInWindow(s.filter, field, windows.current), s.via),
+						this.fetchAggregate(axios, generateUrl, s, s.metric, s.field, filterInWindow(s.filter, field, windows.previous), s.via),
+					])
+					this.value = cur
+					const p = Number(prev)
+					this.previousAgg = prev === null || prev === undefined || !Number.isFinite(p) ? null : p
 				} else {
 					this.value = await this.fetchAggregate(axios, generateUrl, s, s.metric, s.field, s.filter || {}, s.via)
 				}
@@ -2715,6 +2785,26 @@ export default {
 	line-height: var(--cn-kpi-value-line, 1.1);
 	color: var(--cn-kpi-label-color, var(--color-text-maxcontrast));
 	white-space: nowrap;
+}
+
+/* `captionFigure`: the caption's count after the number, half its size, in
+   the caption's colour. In a card under ~230px it goes below the number. */
+.cn-stat-widget__figure {
+	flex: 0 0 auto;
+	font-size: calc(var(--cn-kpi-value-size, 2rem) * 0.5);
+	font-weight: var(--cn-kpi-value-weight, 700);
+	line-height: var(--cn-kpi-value-line, 1.1);
+	white-space: nowrap;
+}
+
+@container cn-kpi (max-width: 230px) {
+	.cn-stat-widget__value-row--figure {
+		flex-wrap: wrap;
+	}
+
+	.cn-stat-widget__figure {
+		flex-basis: 100%;
+	}
 }
 
 .cn-stat-widget__trend {

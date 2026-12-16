@@ -818,10 +818,13 @@
 	min-width: 200px;
 }
 
+/* The title column names the row, so it is the one that must not be cut
+   short: a 200px cap left "Factuurnummering na ..." while one-word chip
+   columns beside it stood half empty (design audit 15 Dec, X2). It takes at
+   least 200px and the shared cell cap, not less. */
 .cn-table-col--title {
-	min-width: 120px;
-	max-width: 200px;
-	overflow-wrap: break-word;
+	min-width: 200px;
+	max-width: var(--cn-table-cell-max-width, 22rem);
 	overflow: hidden;
 }
 
@@ -884,6 +887,14 @@
 	color: var(--color-text-maxcontrast);
 }
 
+/* The link under an empty state (`emptyAction`), in tables and charts. */
+.cn-empty-action {
+	display: block;
+	margin-top: calc(2 * var(--default-grid-baseline));
+	color: var(--color-primary-element);
+	text-decoration: underline;
+}
+
 /* The empty row holds a sentence (the empty text, or why a lens cannot
    answer), not a cell value: it wraps instead of being cut to one line. The
    selector carries the table class so it outranks the one-line cell rule. */
@@ -921,7 +932,7 @@
 
 .tableColumnExpanded { width: auto; min-width: 200px; }
 
-.tableColumnTitle { min-width: 120px; max-width: 200px; overflow-wrap: break-word; overflow: hidden; }
+.tableColumnTitle { min-width: 200px; max-width: var(--cn-table-cell-max-width, 22rem); overflow: hidden; }
 
 /* ========================================
    Tables inside widgets go EDGE TO EDGE

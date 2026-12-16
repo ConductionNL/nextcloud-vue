@@ -315,3 +315,11 @@ A list field on a `secondary` line names each value through `secondaryLabels` an
 | `notices` | Array | `[]` | State banners drawn above the rows, such as a source that is down or a bulk move that was partly done: each a `notice` content (`{ variant, role?, layout?, title?, text, actions?, dismissible?, visibleWhen? }`, see [CnCardNotices](../../../docs/components/cn-card-notices.md)). A notice shows only while its `visibleWhen` holds against the record. |
 
 The `#notice` slot replaces the drawn notices with your own markup. A notice's action button emits `notice-action` (`entry, notice`) and closing a dismissible notice emits `notice-dismiss` (`notice`).
+
+## A link under the empty state
+
+`emptyAction: { label, route }` draws a link under the empty state: `route` is a URL or a vue-router location (followed in the app router), and `label` goes through the host's translate. Null, the default, leaves the empty state as before.
+
+```js
+{ emptyAction: { label: 'Add a lead', route: { name: 'lead-new' } } }
+```

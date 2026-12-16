@@ -306,3 +306,16 @@ describe('CnDataTable — sort chevrons', () => {
 		expect(icons[0].attributes('aria-hidden')).toBe('true')
 	})
 })
+
+describe('CnDataTable — sort button name', () => {
+	it('names each sort button "Sort by <column>"', () => {
+		const wrapper = mountTable({})
+		const labels = wrapper.findAll('[data-testid="cn-table-header-sort"]').map((w) => w.attributes('aria-label'))
+		expect(labels).toEqual(['Sort by Name', 'Sort by Created', 'Sort by Status'])
+	})
+
+	it('falls back to the column key when the label is empty, so the button is never nameless', () => {
+		const wrapper = mountTable({ columns: [{ key: 'priority', label: '', sortable: true }] })
+		expect(wrapper.find('[data-testid="cn-table-header-sort"]').attributes('aria-label')).toBe('Sort by priority')
+	})
+})

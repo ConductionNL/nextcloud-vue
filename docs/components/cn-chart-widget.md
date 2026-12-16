@@ -118,6 +118,31 @@ bucket: {
 }
 ```
 
+#### More sources in one chart, and last year beside this year
+
+`bucket.sources` adds a series per further register query over the same interval and window. Each entry names its series and may set its own `register`, `schema`, `filter`, `field`, `metric` and `metricField`; what it leaves out comes from the first source. Its values are read on the first source's buckets (a bucket it lacks is 0), so with `options.chart.stacked` two registers stack in one chart. `bucket.name` names the first series (default: its metric field).
+
+`bucket.compare: 'previous-year'` adds the same query a year earlier as a dashed line called "Previous year", read on this year's buckets (a month without data last year leaves a gap). When last year cannot be read the chart still shows this year.
+
+```js
+dataSource: {
+  register: 'shillinq',
+  schema: 'ARInvoice',
+  bucket: {
+    field: 'invoiceDate',
+    interval: 'month',
+    metric: 'sum',
+    metricField: 'netAmount',
+    name: 'Gefactureerd',
+    sources: [{ name: 'Betaald', schema: 'Payment', field: 'paymentDate', metricField: 'amount' }],
+    compare: 'previous-year',
+  },
+},
+options: { chart: { stacked: true } },
+```
+
+Without `sources` or `compare` the chart fires one request and draws one series, as before.
+
 ### Raw GraphQL
 
 ```js
@@ -430,7 +455,7 @@ That override is why `options.tooltip.theme` has no visible effect: both apexcha
 | `matrixColumnMinWidth` | Number | `null` | `matrix`: the smallest width of a value column in px; a matrix with more columns than fit scrolls sideways (DqProcesanalyse heatmap, 28 weeks: 48). Null lets the columns share the width however narrow |
 | `footnote` | String | `''` | A line under the chart, through the host's translate: under the rows of a `bar-list` or `matrix`, under the plot of a `line`, `area` or `bar` chart |
 | `notice` | Object | `null` | A toned note card under the chart: `{ lead?, text?, values?, labels?, tone? }`. `{name}` in `lead` (bold) and `text` is filled from `values[name]`, a literal or a record token (`@object.<field>`); `labels[name]` (`"rows"`, `"columns"`, `"values"` or a map) turns a key into words. `tone`: info, success, warning, error. Hidden while a value is missing |
-| `referenceLines` | Array | `[]` | Dashed horizontal reference lines on the value axis of a line, area or bar chart, such as a norm: `[{ value, label?, color? }]`. The label goes through the host's translate; the colour defaults to the theme's error colour (board DqDoorlooptijd). `valuePath` reads the value from the endpoint answer instead, `{value}` in the label writes it, and a line without a value is not drawn. |
+| `referenceLines` | Array | `[]` | Dashed horizontal reference lines on the value axis of a line, area or bar chart, such as a norm: `[{ value, label?, color? }]`. The label goes through the host's translate; the colour defaults to the theme's error colour (board DqDoorlooptijd). `valuePath` reads the value from the endpoint answer instead, `{value}` in the label writes it, and a line without a value is not drawn. A target that differs per category takes `values` (a list in category order, or a map from category key to value) or `valuesPath` (that list or map in the endpoint answer): it is drawn as a short line at each category's value on a vertical bar, line or area chart, the label on the last one (board LpCommercial "Prognose per maand"). |
 | `categoryFormat` | String | `''` | How date categories read on the x-axis: `month` ("jan") or `month-year` ("jan 2026"), in the user's language, or `week` for ISO week keys ("2026-W40" as "w40"). Categories that are not dates are left as is; a bare year key stays a year. |
 | `emptyCellLabel` | String | `''` | `matrix`: the text of a cell without a value ("geen"), through the host's translate. Empty leaves the cell blank |
 | `highlight` | Object | `null` | `matrix`: the cell to outline, `{ row, column, columnKeys? }`, tokens such as `@object.behaviour` resolved |
@@ -439,6 +464,7 @@ That override is why `options.tooltip.theme` has no visible effect: both apexcha
 | `valueFormat` | String \| Object | `null` | Named value formatter applied to the VALUE axis labels AND the tooltip: `"currency"` (Intl currency, 0 decimals), `"currency-compact"` (compact notation, e.g. `€ 1,2K`), `"percent"`. Object form `{ name, currency?, decimals? }` overrides the ISO code (EUR default, guarded) and fraction digits. With `horizontal` bars the formatter moves to the x-axis (the value axis flips). |
 | `colorMap` | Object | `null` | Per-category colour map (`{ categoryLabel: cssColor }`) for pie/donut/radialBar slices and bar categories (bars switch to `distributed` rendering so each category gets its colour). Unmapped categories keep the default palette colour. |
 | `emptyLabel` | String | `''` | Empty-state message rendered INSTEAD of the chart when the resolved series contain no data points. Empty keeps the pre-existing empty-canvas behaviour. |
+| `emptyAction` | Object | `null` | A link under the empty-state message: `{ label, route }`, `route` a URL or a vue-router location, `label` through the host's translate ("Add an invoice"). Null shows the message alone. |
 | `endpointSource` | Object | `null` | Endpoint-bound series/labels — see [`endpointSource`](#endpointsource--endpoint-bound-serieslabels-wave-2-91) above. Exactly one of `dataSource` \| `endpointSource`. |
 | `views` | Array | `[]` | In-widget display switcher — see [`views`](#views--in-widget-display-switcher-wave-3-91) above. Each entry `{ key, label?, series?, valueFormat? }`. |
 
@@ -468,6 +494,7 @@ The tables below are generated from the SFC source via `vue-docgen-cli`. They re
 | `barListFilter` | Boolean | `false` | The `bar-list` of a filtering dashboard (LpDemoDrilldown "Provincies"): 150px labels, 18px bars, rows 32px tall and 4px apart, the chosen row bold with a darker bar instead of a ring, the footnote under a rule. False keeps the compact list. |
 | `barListTotal` | String | `''` | A line over a `bar-list` that sums its rows, in the host's words with `{total}` for the bold sum (`'Totaal {total} meldingen'`). With `groupBy.limit` the sum still covers every group. Empty draws no line. |
 | `barNorm` | Object | `null` | A norm for a `bar-list`: `{ value?, valuePath?, comparePath?, direction?: 'above'\|'below', tone?: 'warning'\|'error', mark?: boolean }`. A row past the norm draws its bar and value in the tone colour, and each track gets a mark at the norm. `valuePath` reads the norm from the endpoint answer. `comparePath` names a list in the answer, one number per row (a rise in percent beside the counts): each row is judged by that number instead of its drawn value, without a mark. `mark: false` keeps the colouring without the mark. Null draws no norm. |
+| `barListWeighted` | Object | `null` | A weighted second bar in each `bar-list` row: `{ factors?, factorsPath?, percent?, label? }`. A row whose key (group key, else label) has a factor gets a solid bar of its value times the factor over the first, faded, bar on the same scale, and the weighted value after its value. `factors` is a map or a list of `{ key\|id\|name\|title, probability\|factor }` (a pipeline's `stages[]`); `factorsPath` reads it from the endpoint answer. With `percent` (default true) 30 means 30 %. `label` is translated with `{value}` filled. Not drawn with `barValueAtEnd`. Null draws the bar list as before. |
 
 The chart also subscribes to `cn:page:refresh`, the channel the **page-level** Refresh action broadcasts on (`CnDashboardPage` / `CnDetailPage`). That one carries no widget id — a page refresh refreshes everything on the page — so a chart placed without a `widgetId` still reloads.
 

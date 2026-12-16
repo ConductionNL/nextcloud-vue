@@ -14813,6 +14813,11 @@ export default {
 			if (option) {
 				return this.cnTranslate(option.title)
 			}
+			// The schema's own value labels, on the property or on its items.
+			const valueLabels = prop ? (prop.enumLabels || prop['x-enum-labels'] || prop.items?.enumLabels || prop.items?.['x-enum-labels']) : null
+			if (valueLabels && typeof valueLabels[id] === 'string' && valueLabels[id] !== '') {
+				return this.cnTranslate(valueLabels[id])
+			}
 			if (this.isGroupFilter(key)) {
 				const name = groupDisplayName(id)
 				if (name) {
@@ -14823,6 +14828,10 @@ export default {
 			const enumLabel = field && field.enumLabels && field.enumLabels[id]
 			if (typeof enumLabel === 'string' && enumLabel !== '') {
 				return this.cnTranslate(enumLabel)
+			}
+			// A yes/no filter reads "Yes"/"No", never "true"/"false".
+			if (id === 'true' || id === 'false') {
+				return id === 'true' ? t('nextcloud-vue', 'Yes') : t('nextcloud-vue', 'No')
 			}
 			return id
 		},

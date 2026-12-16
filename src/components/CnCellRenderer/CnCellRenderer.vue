@@ -931,7 +931,13 @@ export default {
 		enumLabel() {
 			const raw = String(this.value)
 			const labels = (this.property && (this.property.enumLabels || this.property['x-enum-labels'])) || {}
-			return this.cnTranslate(labels[raw] || raw)
+			if (labels[raw]) {
+				return this.cnTranslate(labels[raw])
+			}
+			// A `oneOf` of `{const, title}` names its values too.
+			const options = this.property && Array.isArray(this.property.oneOf) ? this.property.oneOf : []
+			const option = options.find((o) => o && String(o.const) === raw && typeof o.title === 'string' && o.title !== '')
+			return this.cnTranslate(option ? option.title : raw)
 		},
 
 		/** True when the property is a date / date-time (rendered via NcDateTime). */

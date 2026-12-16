@@ -49,7 +49,7 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 	width: var(--cn-dialog-width);
 	max-width: min(var(--cn-dialog-width), calc(100% - 32px));
 	border-radius: var(--cn-board-card-radius, 12px);
-	box-shadow: 0 12px 40px color-mix(in srgb, var(--cn-backdrop-ink, var(--color-main-text)) 28%, transparent) !important;
+	box-shadow: 0 12px 40px color-mix(in srgb, var(--cn-backdrop-ink, rgb(0, 0, 0)) 28%, transparent) !important;
 	overflow: hidden;
 }
 
@@ -160,6 +160,17 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    KqBulkDelete): the head's 22px padding, without the 4px pull. */
 .cn-dialog-board .cn-dialog-header {
 	margin-top: 0;
+}
+
+/* Nextcloud look: NcModal pads its container 4px on top and 12px aside, so a
+   header at margin -4px set the title on the window's top edge and the close
+   button over its corner. The header takes its own 14px top padding (title 18px
+   under the edge) and 4px at the end, so the 36px close button sits 16px from the
+   corner, where the board draws it. */
+.cn-dialog--shell:not(.cn-dialog-board) .cn-dialog-header {
+	margin-top: 0;
+	padding-top: 14px;
+	padding-inline: 4px;
 }
 
 .cn-dialog-header__text {
