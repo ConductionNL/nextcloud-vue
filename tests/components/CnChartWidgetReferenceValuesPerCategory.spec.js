@@ -5,7 +5,7 @@
  * A target that differs per category (board conduction/LpCommercial
  * "Prognose per maand": a monthly target over stacked bars).
  *
- * @spec openspec/changes/chart-reference-values-per-category/specs/chart-reference-values-per-category/spec.md
+ * @spec openspec/specs/chart-reference-values-per-category/spec.md
  */
 
 jest.mock('../../src/composables/useDataSource.js', () => ({
