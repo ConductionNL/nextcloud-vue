@@ -45,6 +45,8 @@ function inject(appId, value) {
 describe('walkthrough preferences from initial state', () => {
 	afterEach(() => {
 		document.body.innerHTML = ''
+		// @nextcloud/initial-state 3 caches every value it read on the window.
+		delete window._nc_initial_state
 	})
 
 	it('hands out each carried part in the endpoint shape', () => {

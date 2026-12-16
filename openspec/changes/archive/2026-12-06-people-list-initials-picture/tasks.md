@@ -1,0 +1,4 @@
+- [x] `listAvatar: 'picture'` draws the initials as an image named after the person
+- [x] Frame variables with neutral defaults
+- [x] Unit test (CnPeopleWidgetListPicture.spec.js)
+- [x] Docs (docs/components/cn-people-widget.md) and l10n (en, nl)

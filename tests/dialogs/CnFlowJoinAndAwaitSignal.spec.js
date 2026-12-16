@@ -28,7 +28,7 @@ jest.mock('@nextcloud/axios', () => ({
 		delete: jest.fn(() => Promise.resolve({ data: {} })),
 	},
 }))
-jest.mock('@nextcloud/router', () => ({ generateUrl: (u) => u }))
+jest.mock('@nextcloud/router', () => ({ generateUrl: (u) => u, generateOcsUrl: (u) => `/ocs/v2.php/${u}` }))
 
 const AWAIT_SIGNAL = {
 	id: 'openregister.await-signal',

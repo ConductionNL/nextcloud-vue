@@ -7,7 +7,14 @@
 	<div
 		class="cn-video-widget"
 		:style="wrapperStyle">
-		<div v-if="!hasSource" class="cn-video-widget__placeholder">
+		<div
+			v-if="preview"
+			class="cn-video-widget__media cn-video-widget__still"
+			:style="mediaStyle">
+			<PlayCircleIcon :size="48" :fillColor="placeholderColor" />
+			<span v-if="sampleTitle" class="cn-video-widget__still-title">{{ sampleTitle }}</span>
+		</div>
+		<div v-else-if="!hasSource" class="cn-video-widget__placeholder">
 			<VideoIcon :size="48" :fillColor="placeholderColor" />
 			<span class="cn-video-widget__placeholder-label">{{ t('nextcloud-vue', 'No video URL configured') }}</span>
 			<span class="cn-video-widget__placeholder-help">{{ t('nextcloud-vue', 'Edit the widget to add a video') }}</span>
@@ -58,6 +65,7 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
+import PlayCircleIcon from 'vue-material-design-icons/PlayCircle.vue'
 import VideoIcon from 'vue-material-design-icons/Video.vue'
 
 const VALID_SOURCE_TYPES = ['youtube', 'vimeo', 'peertube', 'nc-file']
@@ -90,6 +98,7 @@ export default {
 	name: 'CnVideoWidget',
 
 	components: {
+		PlayCircleIcon,
 		VideoIcon,
 	},
 
@@ -114,6 +123,17 @@ export default {
 		 * @type {boolean}
 		 */
 		canEdit: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * A miniature in a widget picker: draws a still frame with
+		 * `content.sampleTitle` and loads no embed or file.
+		 *
+		 * @type {boolean}
+		 */
+		preview: {
 			type: Boolean,
 			default: false,
 		},
@@ -386,6 +406,16 @@ export default {
 		},
 
 		/**
+		 * The caption a miniature draws on its still frame.
+		 *
+		 * @return {string} `content.sampleTitle`, or `''`.
+		 */
+		sampleTitle() {
+			const value = this.content && this.content.sampleTitle
+			return typeof value === 'string' ? value : ''
+		},
+
+		/**
 		 * The placeholder icon colour (a theme variable).
 		 *
 		 * @return {string} the CSS colour.
@@ -525,6 +555,22 @@ export default {
 
 .cn-video-widget__media {
 	position: relative;
+}
+
+.cn-video-widget__still {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	background: var(--color-background-dark);
+	border-radius: var(--border-radius);
+}
+
+.cn-video-widget__still-title {
+	color: var(--color-text-maxcontrast);
+	font-size: 0.85em;
+	text-align: center;
 }
 
 .cn-video-widget__poster-fallback {

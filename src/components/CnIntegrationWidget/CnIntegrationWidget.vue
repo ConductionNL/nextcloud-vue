@@ -122,6 +122,7 @@
 				v-else-if="appName"
 				:provider="absentProvider"
 				reason="missing-app"
+				quiet
 				data-testid="cn-integration-widget-absent" />
 			<NcEmptyContent v-else :name="unknownLeafLabel" />
 		</template>

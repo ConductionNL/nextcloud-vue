@@ -102,7 +102,7 @@ export function createRefLabelResolver(getStore) {
 	 * @param {string[]} ids    Ids to read.
 	 * @param {string[]} fields Top-level fields the caller needs.
 	 * @return {Promise<Map<string, object>>} Row by id; empty when the read fails.
-	 * @spec openspec/changes/ref-labels-batched-per-tick/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-12-06-ref-labels-batched-per-tick/tasks.md#task-1
 	 */
 	const readBatched = (store, type, ids, fields) => {
 		if (!pending.has(store)) {
@@ -162,7 +162,7 @@ export function createRefLabelResolver(getStore) {
 		 * @param {{strict?: boolean}} [options] `strict`: read exactly that field, with no
 		 *   fallback to the title or name (a colour or an icon name).
 		 * @return {Promise<Object<string, string|null>>} Label by id.
-		 * @spec openspec/changes/ref-labels-batched-per-tick/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-06-ref-labels-batched-per-tick/tasks.md#task-1
 		 */
 		async resolve(register, schema, ids, labelField, options = {}) {
 			const strict = options.strict === true
@@ -199,7 +199,14 @@ export function createRefLabelResolver(getStore) {
 					let label = stored ? pick(stored, labelField) : null
 					if (label === null && typeof store.knownRow === 'function') {
 						// A whole row an options read already fetched (under any type key).
-						label = pick(store.knownRow(id), labelField)
+						const row = store.knownRow(id)
+						label = pick(row, labelField)
+						// Without the field that row is the answer (a case type with no colour):
+						// a `_fields` read is the same collection read and answers it empty too.
+						if (label === null && row) {
+							hit.set(id, null)
+							continue
+						}
 					}
 					if (label !== null) {
 						hit.set(id, label)

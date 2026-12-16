@@ -67,7 +67,7 @@ const ROUTE_QUERY = '$route.query.'
  * Manifest (index page): `config.relatedFieldFilters`
  * ```json
  * {
- *   "definitions": { "register": "dossiq", "schema": "propertyDefinition", "filter": { "caseType": "$route.query.caseType" } },
+ *   "definitions": { "register": "dossiq", "schema": "propertyDefinition", "filter": { "caseType": "$route.query.caseType" }, "labelKey": "definition" },
  *   "related": { "schema": "caseProperty", "backref": "case", "definitionKey": "propertyDefinition", "valueKey": "value" }
  * }
  * ```
@@ -77,6 +77,38 @@ const ROUTE_QUERY = '$route.query.'
  *
  * @spec openspec/specs/related-field-filters/spec.md
  */
+/**
+ * A select filter's choices. With `enumLabels` (`{ value: label }`) on the
+ * definition each choice shows its label and still filters on its value;
+ * without it the values are shown as they are.
+ *
+ * @param {object} definition The field definition.
+ * @return {Array<string|{id: string, label: string}>} The choices.
+ */
+function enumOptions(definition) {
+	const values = Array.isArray(definition.enumValues) ? definition.enumValues : []
+	const labels = definition.enumLabels && typeof definition.enumLabels === 'object' ? definition.enumLabels : null
+	if (labels === null) {
+		return values
+	}
+	return values.map((v) => ({ id: String(v), label: String(labels[v] ?? v) }))
+}
+
+/**
+ * The choice that matches the entered value, or the value itself for plain choices.
+ *
+ * @param {Array<string|{id: string, label: string}>} options The choices.
+ * @param {string|undefined} entered The entered value.
+ * @return {string|object|null} The selected choice.
+ */
+function selectedOption(options, entered) {
+	if (!entered) {
+		return null
+	}
+	const match = options.find((o) => o !== null && typeof o === 'object' && o.id === entered)
+	return match || entered
+}
+
 export default {
 	name: 'CnRelatedFieldFilters',
 
@@ -89,8 +121,10 @@ export default {
 
 	props: {
 		/**
-		 * Where the definitions are read: `{ register, schema, filter }`. A
-		 * filter value `$route.query.<key>` reads the route and scopes the bar.
+		 * Where the definitions are read: `{ register, schema, filter, labelKey? }`. A
+		 * filter value `$route.query.<key>` reads the route and scopes the bar;
+		 * `labelKey` names the definition field that labels a filter (else
+		 * `title`, else `name`).
 		 */
 		definitions: { type: Object, required: true },
 
@@ -120,7 +154,11 @@ export default {
 			const out = {}
 			for (const [key, value] of Object.entries(this.definitions.filter || {})) {
 				if (typeof value === 'string' && value.startsWith(ROUTE_QUERY)) {
-					const read = this.$route?.query?.[value.slice(ROUTE_QUERY.length)]
+					let read = this.$route?.query?.[value.slice(ROUTE_QUERY.length)]
+					// A list filter writes one value as a one-item array; several values are no single scope.
+					if (Array.isArray(read) && read.length === 1) {
+						read = read[0]
+					}
 					if (typeof read !== 'string' || read === '') {
 						return null
 					}
@@ -148,9 +186,10 @@ export default {
 				const id = definitionId(definition)
 				const control = controlFor(definition)
 				const entered = this.values[id] || {}
-				const base = { key: id, label: String(definition.name || id), type: control, testid: `field-filter-${id}` }
+				const base = { key: id, label: this.labelOf(definition, id), type: control, testid: `field-filter-${id}` }
 				if (control === 'select') {
-					return { ...base, options: definition.enumValues, value: entered.eq || null }
+					const options = enumOptions(definition)
+					return { ...base, options, value: selectedOption(options, entered.eq) }
 				}
 				if (control === 'text') {
 					return { ...base, value: entered.eq || '' }
@@ -219,6 +258,21 @@ export default {
 
 	methods: {
 		/**
+		 * The words a field filter is labelled with: the definition's
+		 * `definitions.labelKey` field when set, else its `title`, else its
+		 * `name` (a field's internal name is the last resort, not the label).
+		 *
+		 * @param {object} definition The field definition.
+		 * @param {string} id Its id, when it has no name either.
+		 * @return {string} The label.
+		 */
+		labelOf(definition, id) {
+			const key = this.definitions.labelKey
+			const label = (key && definition[key]) || definition.title || definition.name || id
+			return String(label)
+		},
+
+		/**
 		 * Read the definitions in scope. An unreadable list offers no filters,
 		 * the same as a type that declares none: nothing was applied.
 		 *
@@ -249,7 +303,8 @@ export default {
 			if (control === 'range' || control === 'dateRange') {
 				entered = { gte: value?.gte ?? '', lte: value?.lte ?? '' }
 			} else {
-				entered = { eq: value === null || value === undefined ? '' : String(value) }
+				const raw = value !== null && typeof value === 'object' ? value.id : value
+				entered = { eq: raw === null || raw === undefined ? '' : String(raw) }
 			}
 			this.values = { ...this.values, [key]: entered }
 			const related = buildRelatedFilters(

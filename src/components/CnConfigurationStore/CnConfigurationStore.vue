@@ -100,6 +100,64 @@
 					</li>
 				</ul>
 			</template>
+
+			<!-- 4. Publish one kind of this instance's configuration to a repository. -->
+			<component :is="innerHeadingTag" class="cn-config-store__heading cn-inner-heading">
+				{{ t('nextcloud-vue', 'Publish configuration') }}
+			</component>
+			<p v-if="!canPublish" class="cn-config-store__hint" data-testid="config-store-publish-unavailable">
+				{{ t('nextcloud-vue', 'Choose a GitHub credential above to publish configuration.') }}
+			</p>
+			<form v-else
+				class="cn-config-store__publish"
+				data-testid="config-store-publish"
+				@submit.prevent="publish">
+				<p class="cn-config-store__hint">
+					{{ t('nextcloud-vue', 'Publishing signs the configuration with the key of this instance and writes it to the repository. The repository is created when it does not exist.') }}
+				</p>
+				<NcSelect
+					v-model="publishType"
+					class="cn-config-store__select"
+					:options="types"
+					label="name"
+					:inputLabel="t('nextcloud-vue', 'Kind of configuration to publish')"
+					:placeholder="t('nextcloud-vue', 'Choose a kind')"
+					data-testid="config-store-publish-type"
+					@update:modelValue="suggestPath" />
+				<NcTextField
+					v-model="publishRepo"
+					class="cn-config-store__field"
+					:label="t('nextcloud-vue', 'Repository (owner/name)')"
+					placeholder="organisation/configuration"
+					data-testid="config-store-publish-repo" />
+				<NcTextField
+					v-model="publishPath"
+					class="cn-config-store__field"
+					:label="t('nextcloud-vue', 'File in the repository')"
+					data-testid="config-store-publish-path" />
+				<NcCheckboxRadioSwitch v-model="publishPrivate" data-testid="config-store-publish-private">
+					{{ t('nextcloud-vue', 'Create the repository as private') }}
+				</NcCheckboxRadioSwitch>
+				<NcButton variant="primary"
+					:disabled="!publishReady || publishing"
+					data-testid="config-store-publish-submit"
+					@click="publish">
+					{{ publishing ? t('nextcloud-vue', 'Publishing') : t('nextcloud-vue', 'Publish') }}
+				</NcButton>
+				<p v-if="publishedUrl"
+					class="cn-config-store__saved"
+					role="status"
+					data-testid="config-store-published">
+					{{ t('nextcloud-vue', 'Published.') }}
+					<a :href="publishedUrl" target="_blank" rel="noopener noreferrer">{{ publishedUrl }}</a>
+				</p>
+				<p v-if="publishError"
+					class="cn-config-store__error"
+					role="alert"
+					data-testid="config-store-publish-error">
+					{{ publishError }}
+				</p>
+			</form>
 		</div>
 	</NcAppSettingsSection>
 </template>
@@ -108,7 +166,7 @@
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcAppSettingsSection, NcButton, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
+import { NcAppSettingsSection, NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcSelect, NcTextField } from '@nextcloud/vue'
 import innerHeading from '../../mixins/innerHeading.js'
 
 /** The user preference the engine reads the store credential from (FederatedConfigController). */
@@ -118,7 +176,7 @@ const CREDENTIAL_PREFERENCE = 'federated-config-credential'
  * CnConfigurationStore: the person's own settings for OpenRegister's
  * federated configuration store, as one section of a user settings dialog.
  *
- * Three parts, each over an existing OpenRegister endpoint:
+ * Four parts, each over an existing OpenRegister endpoint:
  *
  * 1. **GitHub credential**: which of the person's GitHub credentials the store
  *    publishes and searches with. It is stored as the user preference
@@ -130,6 +188,10 @@ const CREDENTIAL_PREFERENCE = 'federated-config-credential'
  *    apps registered) and list the GitHub repositories published under its
  *    topic. Browsing only: installing stays on the app's own surface, because a
  *    discovered repository does not say which file in it is the bundle.
+ * 4. **Publish configuration**: once a credential is chosen, publish one
+ *    shareable type of this instance (signed) to a GitHub repository and file
+ *    (`POST /api/federated-config/publish`). The engine uses the stored
+ *    credential, never one from the request.
  *
  * ```vue
  * <NcAppSettingsDialog :open.sync="open" :name="t('openregister', 'Settings')">
@@ -140,7 +202,7 @@ const CREDENTIAL_PREFERENCE = 'federated-config-credential'
 export default {
 	name: 'CnConfigurationStore',
 
-	components: { NcAppSettingsSection, NcButton, NcLoadingIcon, NcSelect },
+	components: { NcAppSettingsSection, NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcSelect, NcTextField },
 
 	mixins: [innerHeading],
 
@@ -163,7 +225,7 @@ export default {
 		},
 	},
 
-	emits: ['credential-change'],
+	emits: ['credential-change', 'published'],
 
 	data() {
 		return {
@@ -185,6 +247,13 @@ export default {
 			results: [],
 			discovering: false,
 			discoverError: false,
+			publishType: null,
+			publishRepo: '',
+			publishPath: '',
+			publishPrivate: false,
+			publishing: false,
+			publishedUrl: '',
+			publishError: '',
 		}
 	},
 
@@ -220,6 +289,26 @@ export default {
 				return t('nextcloud-vue', 'Without a credential you can search, but not publish.')
 			}
 			return t('nextcloud-vue', 'Publishing creates the repository with this credential.')
+		},
+
+		/**
+		 * Whether a credential is chosen and there is a kind to publish.
+		 *
+		 * @return {boolean} True when the publish form can be used.
+		 */
+		canPublish() {
+			return !!this.selectedCredential && this.selectedCredential.id !== '' && this.types.length > 0
+		},
+
+		/**
+		 * Whether the form names a kind, an owner/name repository and a file.
+		 *
+		 * @return {boolean} True when publishing can start.
+		 */
+		publishReady() {
+			return !!this.publishType
+				&& /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(this.publishRepo.trim())
+				&& this.publishPath.trim() !== ''
 		},
 	},
 
@@ -361,6 +450,71 @@ export default {
 				this.discovering = false
 			}
 		},
+
+		/**
+		 * Suggest a file name after the chosen kind, unless one was typed.
+		 *
+		 * @param {{topic: string}|null} type The chosen type.
+		 * @return {void}
+		 */
+		suggestPath(type) {
+			if (type && type.topic && this.publishPath.trim() === '') {
+				this.publishPath = type.topic + '.json'
+			}
+		},
+
+		/**
+		 * Publish the chosen kind to the repository and file.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async publish() {
+			if (!this.publishReady || this.publishing) {
+				return
+			}
+			this.publishing = true
+			this.publishedUrl = ''
+			this.publishError = ''
+			const repo = this.publishRepo.trim()
+			const filePath = this.publishPath.trim()
+			try {
+				const res = await axios.post(this.url('/federated-config/publish'), {
+					type: this.publishType.id,
+					repo,
+					path: filePath,
+					visibility: this.publishPrivate ? 'private' : 'public',
+				})
+				const written = typeof res?.data?.path === 'string' && res.data.path !== '' ? res.data.path : filePath
+				this.publishedUrl = 'https://github.com/' + repo + '/blob/main/' + written
+				/**
+				 * @event published Emitted after a configuration was published.
+				 * @type {{type: string, repo: string, path: string}}
+				 */
+				this.$emit('published', { type: this.publishType.id, repo, path: written })
+			} catch (error) {
+				this.publishError = this.publishFailure(error)
+			} finally {
+				this.publishing = false
+			}
+		},
+
+		/**
+		 * What went wrong with a publish, in words.
+		 *
+		 * @param {object} error The axios error.
+		 * @return {string} The message.
+		 */
+		publishFailure(error) {
+			const status = error?.response?.status
+			if (status === 403) {
+				return t('nextcloud-vue', 'You are not allowed to publish configuration.')
+			}
+			const message = error?.response?.data?.error
+			if (typeof message === 'string' && message !== '') {
+				return t('nextcloud-vue', 'Publishing failed: {message}', { message })
+			}
+			return t('nextcloud-vue', 'Publishing failed. Try again later.')
+		},
 	},
 }
 </script>
@@ -378,6 +532,18 @@ export default {
 }
 
 .cn-config-store__select {
+	width: 100%;
+	max-width: 420px;
+}
+
+.cn-config-store__publish {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: calc(var(--default-grid-baseline) * 2);
+}
+
+.cn-config-store__field {
 	width: 100%;
 	max-width: 420px;
 }

@@ -14,6 +14,7 @@ import { mount } from '@vue/test-utils'
 // assertion's point — the SAME widget object is emitted, not a copy.
 import { toRaw } from 'vue'
 import CnWidgetStyleEditorModal from '../../src/dialogs/CnWidgetStyleEditorModal.vue'
+import { registerDashboardWidget } from '../../src/components/CnWidgetGrid/dashboardWidgetRegistry.js'
 
 /**
  * Mount the modal over a fresh widget object.
@@ -157,5 +158,16 @@ describe('CnWidgetStyleEditorModal', () => {
 		const widget = { title: 'Sales', styleConfig: {} }
 		const wrapper = mountModal(widget, { deletable: false })
 		expect(wrapper.find('[data-testid="cn-widget-style-delete"]').exists()).toBe(false)
+	})
+
+	it('leaves out Show title and Custom title for a type that owns its title (launchpad#3488)', () => {
+		registerDashboardWidget('test-owns-title', { renderer: { render: () => null }, displayName: 'Owns title', ownsTitle: true })
+		registerDashboardWidget('test-plain-title', { renderer: { render: () => null }, displayName: 'Plain' })
+		const owning = mountModal({ type: 'test-owns-title', title: 'X', styleConfig: {} })
+		expect(owning.find('[data-testid="cn-widget-style-title-section"]').exists()).toBe(false)
+		expect(owning.find('[data-testid="cn-widget-style-show-title"]').exists()).toBe(false)
+		const plain = mountModal({ type: 'test-plain-title', title: 'X', styleConfig: {} })
+		expect(plain.find('[data-testid="cn-widget-style-title-section"]').exists()).toBe(true)
+		expect(plain.find('[data-testid="cn-widget-style-show-title"]').exists()).toBe(true)
 	})
 })

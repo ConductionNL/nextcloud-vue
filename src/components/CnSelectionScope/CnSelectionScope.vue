@@ -29,6 +29,7 @@
 <script>
 import { translatePlural as n } from '@nextcloud/l10n'
 import { NcButton } from '@nextcloud/vue'
+import { fillWordForms } from '../../utils/fillCountLabel.js'
 
 /**
  * Whether the whole result can honestly be offered: only when its size is
@@ -56,7 +57,8 @@ export function canOfferWholeResult({ pageCount, total }) {
  *
  * Strings are pluralised library defaults ("items"); a host passes its own
  * noun through `labels` (`page`, `result`, `widen`, `narrow`, templates with
- * `{count}` and `{total}`).
+ * `{count}` and `{total}`; `{total|case|cases}` picks the word form for the
+ * number).
  *
  * ```vue
  * <CnSelectionScope
@@ -157,7 +159,7 @@ export default {
 				return fallback
 			}
 			const vars = { count: this.pageCount, total: this.matching }
-			return own.replace(/\{(\w+)\}/g, (match, name) => (name in vars ? String(vars[name]) : match))
+			return fillWordForms(own, vars)
 		},
 	},
 }

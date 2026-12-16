@@ -37,10 +37,12 @@
 			@update:modelValue="update('variant', $event)" />
 		<NcTextField
 			:modelValue="route"
-			:label="t('nextcloud-vue', 'Route (page id, optional)')"
+			:label="t('nextcloud-vue', 'Opens page (optional)')"
+			:helperText="t('nextcloud-vue', 'The page a click on the banner opens.')"
 			@update:modelValue="update('route', $event)" />
-		<p class="cn-banner-form__hint">
-			{{ t('nextcloud-vue', 'A conditional banner (visibleWhen) is declared in the manifest.') }}
+		<!-- Only for a banner that shows under a condition: that condition is set in the app, not here (#3235). -->
+		<p v-if="visibleWhen" class="cn-banner-form__hint" data-testid="cn-banner-form-condition-note">
+			{{ t('nextcloud-vue', 'This banner shows only under a condition the app sets. Change that condition in the app.') }}
 		</p>
 		<p v-if="layout === 'attention'" class="cn-banner-form__hint">
 			{{ t('nextcloud-vue', 'The actions of an attention card are declared in the manifest.') }}

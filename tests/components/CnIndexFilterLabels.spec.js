@@ -70,9 +70,9 @@ describe('a page names its filters', () => {
 		expect(w.vm.activeFilterChips.map((c) => c.label)).toEqual(['Status: Open'])
 	})
 
-	it('names a value filterLabels lists only the field of, as before', () => {
+	it('names a yes/no value filterLabels lists only the field of in words', () => {
 		const w = mountPage({ activeFilters: { isFinalStatus: 'true' }, filterLabels: { isFinalStatus: { label: 'Status' } } })
-		expect(w.vm.activeFilterChips.map((c) => c.label)).toEqual(['Status: true'])
+		expect(w.vm.activeFilterChips.map((c) => c.label)).toEqual(['Status: Yes'])
 	})
 
 	it('falls back to a named source\'s sidebar field title and enumLabels', () => {

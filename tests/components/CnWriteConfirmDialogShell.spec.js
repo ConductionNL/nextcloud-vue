@@ -5,7 +5,7 @@
  * CnWriteConfirmDialog renders on the dialog shell (dialog-shell 2.1,
  * REQ-DG-027): CnDialog, Cancel then Confirm, danger for `error`.
  *
- * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-027-every-library-dialog-adopts-the-shell
+ * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-027-every-library-dialog-adopts-the-shell
  */
 
 import { mount } from '@vue/test-utils'

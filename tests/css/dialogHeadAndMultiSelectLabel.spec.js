@@ -46,7 +46,16 @@ describe('dialog head and multiple select label', () => {
 
 	it('stands a multiple select\'s label above its field in a board dialog', () => {
 		const label = declsOf('.cn-dialog-board .dialog__content .nc-select.v-select.select.vs--multiple .select__label.select__label')
-		expect(label.position).toBe('static')
+		expect(label.position).toBe('absolute')
+		expect(label['inset-block-end']).toBe('calc(100% + 6px)')
 		expect(label.transform).toBe('none')
+	})
+
+	it('gives a multiple select the room a single select has, so the two line up', () => {
+		const select = declsOf('.cn-dialog-board .dialog__content .v-select.select.vs--multiple:has(.select__label)')
+		// a single select: 21px of room plus its control's 2px focus inset
+		expect(select['margin-block-start']).toBe('23px')
+		const single = declsOf('.cn-dialog-board .dialog__content .v-select:has(.input-field__label)')
+		expect(single['margin-block-start']).toBe('21px')
 	})
 })

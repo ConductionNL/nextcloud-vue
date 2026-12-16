@@ -28,6 +28,8 @@ registerDashboardWidget('link', {
 		listItemGap: 'normal',
 		links: [],
 	},
+	// What the picker's miniature draws with `preview` set (shared-widget-gallery REQ-SWG-014).
+	sampleContent: { label: 'Open the handbook', url: '#', icon: '', actionType: 'external', displayMode: 'button', listOrientation: 'vertical', listItemGap: 'normal', links: [] },
 	displayName: 'Link Button',
 	translatable: ['label', 'links[].label'],
 	icon: 'LinkVariant',

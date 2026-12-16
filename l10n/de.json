@@ -1,5 +1,13 @@
 {
   "translations": {
+    "This feature needs another app": "Diese Funktion benötigt eine andere App",
+    "\"{page}\" needs the following app to be installed and enabled.": "\"{page}\" benötigt die folgende App, installiert und aktiviert.",
+    "This page needs the following app to be installed and enabled.": "Diese Seite benötigt die folgende App, installiert und aktiviert.",
+    "Required apps are missing": "Benötigte Apps fehlen",
+    "This app needs the following Nextcloud apps to be installed and enabled.": "Diese App benötigt die folgenden Nextcloud-Apps, installiert und aktiviert.",
+    "Install and enable": "Installieren und aktivieren",
+    "Enable": "Aktivieren",
+    "Ask your administrator to enable {name}": "Bitte deine Administration, {name} zu aktivieren",
     "Export {format}": "{format} exportieren",
     "Export failed": "Export fehlgeschlagen",
     "The export runs in the background. You get a notification when it is ready.": "Der Export läuft im Hintergrund. Du erhältst eine Benachrichtigung, sobald er fertig ist.",

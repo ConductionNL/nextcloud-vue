@@ -99,7 +99,7 @@
 
 <script>
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import InformationOutline from 'vue-material-design-icons/InformationOutline.vue'
@@ -138,7 +138,7 @@ export default {
 		/** @spec openspec/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages */
 		countLine() {
 			const installed = this.packages.filter((item) => item.installed).length
-			return t('nextcloud-vue', '{count} packages · {installed} installed', { count: this.packages.length, installed })
+			return n('nextcloud-vue', '{count} package · {installed} installed', '{count} packages · {installed} installed', this.packages.length, { count: this.packages.length, installed })
 		},
 
 		/** @spec openspec/specs/store-shipped-packages/spec.md#requirement-without-a-registry-the-board-store-lists-the-shipped-packages */

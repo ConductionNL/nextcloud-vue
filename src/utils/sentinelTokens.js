@@ -100,6 +100,9 @@ export const SENTINEL_TOKEN_PATTERNS = Object.freeze({
 	// What was typed into a facts widget's `input` field (`@input.<key>`), read by
 	// its actions' url and payload.
 	input: '^@input\\.[A-Za-z][A-Za-z0-9_]*$',
+	// A field of the card an item action runs on, or of its group (`@item.<path>`,
+	// `@group.<path>`), read by the grouped-cards widget's `itemActions`.
+	item: '^@(?:item|group)\\.[A-Za-z][A-Za-z0-9_.@]*$',
 	// Deprecated-but-not-yet-removed tokens. Kept in the schema union so
 	// deployed manifests still validate during the migration window; the gate
 	// downgrades them to a WARN (see SENTINEL_DEPRECATIONS).
@@ -205,6 +208,11 @@ export const SENTINEL_VOCABULARY = Object.freeze({
 		resolver: 'CnFactsWidget (action url and payload)',
 		description: 'What the user typed into a facts widget\'s `input` field, read when one of its actions runs; \'\' when nothing was typed.',
 		members: ['@input.<key>'],
+	},
+	item: {
+		resolver: 'CnGroupedCardsWidget (itemActions strings)',
+		description: 'A field of the card an item action runs on, or of the group it sits in, read when the grouped-cards widget fills its itemActions. Dot paths are allowed (`@item.owner.id`).',
+		members: ['@item.<path>', '@group.<path>'],
 	},
 })
 

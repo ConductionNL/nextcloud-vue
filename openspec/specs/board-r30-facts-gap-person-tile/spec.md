@@ -1,8 +1,14 @@
-# board-r30-facts-gap-person-tile Specification
+---
+status: reviewed
+---
+
+# Board r30 facts gap person tile Specification
 
 ## Purpose
 
-TBD - created by archiving change board-r30-facts-gap-person-tile. Update Purpose after archive.
+How facts cards and person tiles draw in the board look.
+
+---
 
 ## Requirements
 

@@ -102,7 +102,7 @@ describe('look-board.css: the page frame', () => {
 
 	it('keeps the 56px header inset only while the navigation is closed', () => {
 		expect(rulesFor('.cn-look-board .cn-page-header:not')).toContain('padding-inline-start: 0')
-		const closed = rulesFor(':has(.app-navigation--closed) .cn-page-header')
+		const closed = rulesFor('.app-navigation--closed ~ .app-content .cn-page-header')
 		expect(closed).toContain('padding-inline-start: 56px')
 	})
 

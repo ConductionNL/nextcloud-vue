@@ -16,6 +16,8 @@ const LazyCnStatWidgetForm = lazyComponent(() => import('../CnStatWidgetForm/CnS
 const LazyCnStatWidget = lazyComponent(() => import('./CnStatWidget.vue'), 'CnStatWidget')
 
 registerDashboardWidget('stat', {
+	// Its form has an icon of its own (the number's), so Appearance names its icon the card's (#3226).
+	formHasIcon: true,
 	placeholder: 'counter',
 	renderer: LazyCnStatWidget,
 	form: LazyCnStatWidgetForm,
@@ -23,7 +25,7 @@ registerDashboardWidget('stat', {
 		label: '',
 		icon: 'Cash',
 		iconColor: '',
-		valueColor: '#0082c9',
+		valueColor: '',
 		caption: '',
 		format: { style: 'number', currency: 'EUR', decimals: 0 },
 		source: { register: '', schema: '', metric: 'count', field: '', filter: {} },

@@ -6,7 +6,7 @@
  * fields. A column with a search field behind it gets a funnel built from that
  * field; one without gets none; a header choice is the sidebar's own filter.
  *
- * @spec openspec/changes/named-source-header-filters/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
+ * @spec openspec/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
  */
 
 import { mount } from '@vue/test-utils'

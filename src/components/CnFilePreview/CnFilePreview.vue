@@ -66,7 +66,7 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcDialog, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { fileContentUrl, previewKindOf } from '../../composables/useFileOpener.js'
@@ -197,7 +197,7 @@ export default {
 		countLabel() {
 			const shown = this.body.length
 			if (!this.sampleTruncated) {
-				return t('nextcloud-vue', 'Showing all {count} rows', { count: shown })
+				return n('nextcloud-vue', 'Showing {count} row', 'Showing all {count} rows', shown, { count: shown })
 			}
 			const size = this.totalBytes || Number(this.file?.size) || 0
 			const perRow = this.bytesRead > 0 && shown > 0 ? this.bytesRead / (shown + 1) : 0
@@ -208,7 +208,7 @@ export default {
 					total: estimate.toLocaleString(userLocale()),
 				})
 			}
-			return t('nextcloud-vue', 'Showing the first {shown} rows', { shown })
+			return n('nextcloud-vue', 'Showing the first {shown} row', 'Showing the first {shown} rows', shown, { shown })
 		},
 	},
 

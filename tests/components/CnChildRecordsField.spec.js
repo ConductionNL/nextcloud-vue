@@ -33,6 +33,17 @@ describe('CnChildRecordsField', () => {
 		expect(w.findAll('th').map((th) => th.text()).slice(0, 2)).toEqual(['Product', 'Quantity'])
 	})
 
+	it('names every cell input for a screen reader', async () => {
+		axios.get.mockImplementation((url) => Promise.resolve({ data: url.includes('/schemas/') ? SCHEMA : { results: [], total: 0 } }))
+		const w = shallowMount(CnChildRecordsField, {
+			propsData: { config, register: 'shop', modelValue: [{ product: 'a', qty: 1 }] },
+			stubs: { NcTextField: { inheritAttrs: false, props: ['modelValue', 'label', 'labelOutside'], template: '<input v-bind="$attrs" :value="modelValue" />' }, NcButton: true, NcLoadingIcon: true },
+		})
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		const labels = w.findAll('input').map((i) => i.attributes('aria-label'))
+		expect(labels).toEqual(['Product 1', 'Quantity 1'])
+	})
+
 	it('loads the children of an existing parent and reports them as loaded', async () => {
 		const w = await mountField({ parentId: 'o-1' }, [{ id: 1, product: 'a', qty: 2 }])
 		expect(axios.get.mock.calls.some(([u]) => u.includes('order=o-1'))).toBe(true)

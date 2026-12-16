@@ -101,7 +101,7 @@ Every change is ONE `PATCH` of that one field on the object, after re-reading th
 | Key | Meaning |
 |-----|---------|
 | `variant` | `"table"` (needs `columns`). |
-| `columns[]` | `{ header, path, map?, format?, strong?, pill?, variantMap? }`: a cell reads the entry like a row part (`map`, `format`); `pill` draws a status pill (`variantMap` picks the colour); `strong` makes the cell bold. |
+| `columns[]` | `{ header, path, map?, format?, strong?, pill?, variantMap? }`: a cell reads the entry like a row part (`map`, `format`); `pill` draws a status pill (`variantMap` picks the colour); `strong` makes the cell bold. `format` is `date`, `date-long`, or `currency` (money such as "€ 95,00": the code in `currency`, else at `currencyField` on the entry or the record, else the app's reporting currency; `decimals` optional). |
 | menu | Each row gets a "..." menu named after the row with its row actions (not those with `placement: "band"`) and remove. |
 | `row.detail` | In the table variant: a warning band under the table, one per matching row, with the row actions marked `placement: "band"` as buttons. |
 | `rowActions[].placement` | `"band"` puts the action in the warning band instead of the menu; `"inline"` draws it as a button in the row, named by `ariaLabel` (a template filled from the row, such as `"Compare {fileName} with the original"`). |
@@ -166,3 +166,29 @@ A side card that lists contact channels (board PqKlant "Contactkanalen": "E-mail
 | `mirror` | `{ field, path, prefer? }`: every save also writes `field`, in the same PATCH, with the `path` of the entry whose `prefer` flag is true, else of the first entry, else `""`. Keeps a plain `email` in step with `emails[]`. |
 
 Several of these lists in one card with one Add menu is the [`field-groups`](./cn-field-groups-widget.md) widget.
+
+## Where a choice list's options come from (`source`)
+
+On `variant: "options"`, `source` draws a switch under the options: the own list, or an OpenRegister concept scheme
+whose concepts are the options (board DqCaseTypeFields, "Bron van de opties: Eigen lijst | Begrippenlijst").
+
+```json
+"source": {
+  "field": "conceptScheme",
+  "label": "Source of the options",
+  "hint": "With Concept scheme the options come from a concept scheme in OpenRegister.",
+  "schemes": { "url": "/apps/openregister/api/objects/vocabulary/conceptScheme", "path": "results", "valuePath": "uri", "labelPath": "title" },
+  "concepts": { "url": "/apps/openregister/api/vocabulary/options?scheme={value}", "path": "results", "codePath": "notation" }
+}
+```
+
+| Key | Meaning |
+|---|---|
+| `field` | The record field that holds the scheme reference. Stored: the scheme mode; empty: the own list. |
+| `label`, `ownLabel`, `schemeOptionLabel`, `schemeLabel`, `hint`, `winsText` | The switch's heading, its two options, the scheme picker's label, the line under it and the warning when both are set. |
+| `schemes` | `{ url, path?, valuePath?, labelPath? }` (default `uri`, `title`; a per-language label map reads in the page language). |
+| `concepts` | `{ url, path?, valuePath?, labelPath?, codePath? }`, `{value}` in the url is the scheme (default `value`, `label`). |
+
+With the scheme chosen, the own rows, add and remove give way to the scheme picker and the scheme's concepts, read-only.
+Choosing a scheme saves `field` with one PATCH; "Own list" clears it and the own options come back as they were. When
+both are set the scheme wins and `winsText` shows. Outside `variant: "options"` the key is ignored.

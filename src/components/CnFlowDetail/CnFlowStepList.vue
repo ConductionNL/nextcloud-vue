@@ -335,7 +335,7 @@ export default {
 }
 
 .cn-flow-step-list__badge--trigger {
-	background: var(--color-success);
+	background: var(--color-element-success, var(--color-success));
 	color: var(--color-success-text-on-success, var(--color-primary-element-text));
 }
 

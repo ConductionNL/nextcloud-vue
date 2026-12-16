@@ -128,12 +128,15 @@ export function configuredVisibleColumnKeys(columns) {
  * @param {typeof import('vue').inject} inject Pass Vue's `inject`.
  * @param {{activeFolderSchema?: import('vue').Ref<?{schema: string, register?: string}>}} [extras] `activeFolderSchema`: a ref the page sets to the selected folder's `{ schema, register? }`, switching the loaded object type while it is non-null.
  * @return {object} { isSelfFetch, list, selfObjectStore, selfObjectType, activeQuickFilterIndex }
+ * @spec openspec/specs/manifest-index-self-fetch/spec.md#requirement-req-misf-3-cnindexpage-must-self-fetch-its-collection-in-the-manifest-path
  */
 export function useSelfFetchList(props, instance, inject, extras = {}) {
-	const objectsProvided = !!(
-		instance && instance.proxy && instance.proxy.$options && instance.proxy.$options.propsData
-		&& Object.hasOwn(instance.proxy.$options.propsData, 'objects')
-	)
+	// The props the parent passed: `vnode.props` in Vue 3. `$options.propsData` is
+	// Vue 2 and only exists under Vue Test Utils, so a real mount that passed
+	// `objects` used to self-fetch as well (a second list read on every open).
+	const passed = (instance && instance.vnode && instance.vnode.props)
+		|| (instance && instance.proxy && instance.proxy.$options && instance.proxy.$options.propsData)
+	const objectsProvided = !!(passed && Object.hasOwn(passed, 'objects'))
 	// A named source wins over register/schema. Without this the page would
 	// fire an OpenRegister request whose rows it then discards in favour of the
 	// source's — wasted, but worse than wasted if the manifest names both by

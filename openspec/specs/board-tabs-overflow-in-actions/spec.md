@@ -47,3 +47,14 @@ open, SHALL take focus, and SHALL leave the menu while it is open. CnTabs SHALL 
 - **GIVEN** the DqZaakMeer strip
 - **WHEN** the user picks Decisions from the Actions menu
 - **THEN** the strip reads Overview, Files, Contact, Tasks, Decisions, History with Decisions selected
+
+### Requirement: A separate More tabs control on request
+
+With `content.overflowMenu: "separate"`, a board-look CnTabsWidget SHALL list the tabs that are not in the strip under a control of their own beside the Actions menu, named by `moreLabel` or "More tabs", and the Actions menu SHALL list no tabs. A tab picked there SHALL join the strip before the last tab, as from the Actions menu. Without the key (or with `"actions"`) the tabs SHALL stay at the top of the Actions menu.
+
+#### Scenario: The case page separates tabs from acts (dossiq#5373)
+
+- **GIVEN** a board-look tabs widget with five pinned tabs, three overflow tabs and `overflowMenu: "separate"`
+- **WHEN** the page renders
+- **THEN** a "More tabs" control lists Notes, Decisions and Archiving, and the Actions menu lists none of them
+- **AND** picking Decisions puts it in the strip before History

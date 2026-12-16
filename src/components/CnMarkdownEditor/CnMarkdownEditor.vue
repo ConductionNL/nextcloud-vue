@@ -6,10 +6,11 @@
 				:key="tool.id"
 				type="button"
 				class="cn-markdown-editor__tool"
-				:title="tool.tooltip || tool.label"
+				:title="toolName(tool)"
+				:aria-label="toolName(tool)"
 				:data-testid="'tool-' + tool.id"
 				@click="invokeTool(tool)">
-				<span>{{ tool.label }}</span>
+				<span aria-hidden="true">{{ tool.label }}</span>
 			</button>
 			<span class="cn-markdown-editor__spacer" />
 			<button v-if="!hideModeSwitch"
@@ -96,7 +97,7 @@ const DEFAULT_TOOLBAR = Object.freeze([
 	{ id: 'h1', label: 'H1', prefix: '# ', suffix: '', placeholder: 'Heading', tooltip: 'Heading 1', linePrefix: true },
 	{ id: 'h2', label: 'H2', prefix: '## ', suffix: '', placeholder: 'Heading', tooltip: 'Heading 2', linePrefix: true },
 	{ id: 'link', label: '🔗', prefix: '[', suffix: '](https://)', placeholder: 'link text', tooltip: 'Link' },
-	{ id: 'code', label: '`</>`', prefix: '`', suffix: '`', placeholder: 'code', tooltip: 'Inline code' },
+	{ id: 'code', label: '</>', prefix: '`', suffix: '`', placeholder: 'code', tooltip: 'Inline code' },
 	{ id: 'list', label: '•', prefix: '- ', suffix: '', placeholder: 'item', tooltip: 'List', linePrefix: true },
 	{ id: 'quote', label: '“”', prefix: '> ', suffix: '', placeholder: 'quote', tooltip: 'Quote', linePrefix: true },
 ])
@@ -509,6 +510,27 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The name a toolbar button is read and hovered by, in the reader's
+		 * language (#3253). A host tool keeps its own tooltip or label.
+		 *
+		 * @param {{id: string, tooltip?: string, label: string}} tool The tool.
+		 * @return {string}
+		 */
+		toolName(tool) {
+			const names = {
+				bold: t('nextcloud-vue', 'Bold (Ctrl+B)'),
+				italic: t('nextcloud-vue', 'Italic (Ctrl+I)'),
+				h1: t('nextcloud-vue', 'Heading 1'),
+				h2: t('nextcloud-vue', 'Heading 2'),
+				link: t('nextcloud-vue', 'Link'),
+				code: t('nextcloud-vue', 'Inline code'),
+				list: t('nextcloud-vue', 'List'),
+				quote: t('nextcloud-vue', 'Quote'),
+			}
+			return names[tool.id] || tool.tooltip || tool.label
+		},
+
 		t,
 		writeVariable,
 		/**

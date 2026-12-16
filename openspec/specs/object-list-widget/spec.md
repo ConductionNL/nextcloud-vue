@@ -168,3 +168,33 @@ A list without register and schema SHALL read its rows from `content.endpointSou
 - **WHEN** a member of ai-oversight opens case-1
 - **THEN** the card's Download SHALL open the export URL with subjectId case-1
 - **AND** a reader outside the group SHALL see no Download
+
+### Requirement: A refused save names its field
+
+When the server refuses a create or an edit made in the list's form and the refusal names a field (a hook's `errors.property`, `errors.fields`, or a validation list `errors: [{ property, message }]`), the form SHALL show the refusal's message under that field and keep the message as the form's note, with the typing intact. A refusal that names no field SHALL stay the form's own message, in the server's words.
+
+#### Scenario: a status name the case type already has
+- **GIVEN** a statuses list whose server refuses a save with `errors: { message: "This case type already has a status called Ontvangen", property: "name" }`
+- **WHEN** the person saves the form
+- **THEN** the message SHALL show under the Name field
+- **AND** the form SHALL stay open with what was typed
+
+#### Scenario: a refusal without a field
+- **GIVEN** a refusal `{ message: "A case type keeps one final status" }`
+- **WHEN** the person saves the form
+- **THEN** the form SHALL show that message as its result
+
+### Requirement: A list can be locked by the record it sits on
+
+`content.editableWhen` is a condition on the page record in the `visibleWhen` grammar. While it does not hold, the list MUST offer no Add (nor its extra adds or `createAction`), no Edit or Delete row action and no reorder, and MUST show `content.lockedNote` (through the host translate) in the Add's place. While the page record is still loading, the list MUST stay locked without a note. A list without `editableWhen` is unchanged.
+
+#### Scenario: The lines of a sent quote are read-only
+- GIVEN a quote page whose lines list has `editableWhen` `{ "field": "status", "op": "eq", "value": "draft" }` and a `lockedNote`
+- WHEN the quote's status is `sent`
+- THEN the list MUST show no Add, Add own line, Edit, Delete or Move up/down
+- AND the locked note MUST be shown
+
+#### Scenario: A draft quote's lines stay editable
+- GIVEN the same list
+- WHEN the quote's status is `draft`
+- THEN Add, the extra adds, Edit, Delete and reorder MUST be offered and no note shown

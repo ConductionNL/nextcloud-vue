@@ -108,6 +108,7 @@ import CnDialog from '../CnDialog/CnDialog.vue'
 import { confirmValueMixin } from '../../mixins/confirmValue.js'
 import { dialogBoardMixin } from '../../mixins/dialogBoard.js'
 import { splitAroundPlaceholder } from '../../utils/dialogSentence.js'
+import { itemDisplayName } from '../../utils/objectName.js'
 import { CnIcon } from '../CnIcon/index.js'
 
 /**
@@ -299,7 +300,7 @@ export default {
 			if (this.nameFormatter) {
 				return this.nameFormatter(item)
 			}
-			return item[this.nameField] || item.name || item.title || item.id
+			return itemDisplayName(item, this.nameField)
 		},
 
 		removeItem(id) {
@@ -346,8 +347,11 @@ export default {
 }
 </script>
 
-<style scoped>
-/* Every preset keeps the cn-mass-delete class names: apps style against them. */
+<style>
+/* Every preset keeps the cn-mass-delete class names: apps style against them.
+   NOT scoped: the presets (CnMassDeleteDialog) `extends` this component, and an
+   extending component renders without this file's scope id, so scoped rules
+   never reached "Delete items" (dossiq#5824). The BEM names keep them local. */
 /* @dialog-shell fixed-height list: the selected items keep their own
    300px scroll area inside the body (REQ-DG-024 allows a fixed-height list). */
 .cn-mass-delete__list {

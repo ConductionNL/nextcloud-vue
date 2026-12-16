@@ -417,13 +417,23 @@ export default {
 		},
 
 		/**
-		 * Whether the block takes the stacked board look (`layout`).
+		 * Whether the block takes the stacked board look (`layout`, or the
+		 * board look when the block names no layout).
+		 *
+		 * @spec openspec/specs/kpi-card-family/spec.md#requirement-the-one-number-widgets-share-the-board-tile
 		 *
 		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-stats-block-can-take-the-stacked-board-look
 		 * @return {boolean}
 		 */
 		isStacked() {
-			return this.layout === 'stacked'
+			if (this.layout === 'stacked') {
+				return true
+			}
+			// Board look: every KPI tile on the screens is stacked, as
+			// CnStatWidget's, so a block that names no layout takes it and the
+			// one-number widgets read as one family (nextcloud-vue#3225). An
+			// explicit `vertical` or `horizontal` stays.
+			return this.isBoardLook && !this.layout && !this.vertical && !this.horizontal
 		},
 
 		rootClasses() {

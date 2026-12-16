@@ -15,7 +15,6 @@
 
 const { mount } = require('@vue/test-utils')
 const CnIndexPage = require('../../src/components/CnIndexPage/CnIndexPage.vue').default
-const { stubLocationMethod } = require('../support/stubLocation.js')
 
 const stubs = {
 	CnDataTable: true,
@@ -47,17 +46,21 @@ function mountPage(propsData, routeQuery = {}) {
 }
 
 describe('CnIndexPage — native Export menu', () => {
-	let assignSpy
+	let fetchMock
 
 	beforeEach(() => {
-		// jsdom's own `pathname` is already `/`, which is what this spec used
-		// to set by hand, so only `assign` needs faking. See
-		// `tests/support/stubLocation.js`.
-		assignSpy = stubLocationMethod('assign')
+		// The export is fetched and saved, so the button can show it is busy
+		// (dossiq#5314); the URL is what the browser used to navigate to.
+		fetchMock = jest.fn().mockResolvedValue({ ok: true, blob: async () => new Blob(['x']), headers: { get: () => null } })
+		global.fetch = fetchMock
+		window.URL.createObjectURL = jest.fn(() => 'blob:x')
+		window.URL.revokeObjectURL = jest.fn()
+		jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
 	})
 
 	afterEach(() => {
-		assignSpy.mockRestore()
+		jest.restoreAllMocks()
+		delete global.fetch
 	})
 
 	it('does not render the Export menu when allowExport is unset (default false)', () => {
@@ -77,15 +80,15 @@ describe('CnIndexPage — native Export menu', () => {
 		expect(wrapper.find('[data-testid="cn-index-export-excel"]').exists()).toBe(true)
 	})
 
-	it('navigates to the CSV export URL with route-query filters on click', async () => {
+	it('downloads the CSV export URL with route-query filters on click', async () => {
 		const wrapper = mountPage({ schema: exportableSchema, allowExport: true }, { status: 'open', assignee: 'me' })
 		await wrapper.find('[data-testid="cn-index-export-csv"]').trigger('click')
-		expect(assignSpy).toHaveBeenCalledWith('/apps/openregister/api/objects/procest/case/export?format=csv&status=open&assignee=me')
+		expect(fetchMock.mock.calls[0][0]).toBe('/apps/openregister/api/objects/procest/case/export?format=csv&status=open&assignee=me')
 	})
 
-	it('navigates to the Excel export URL on click', async () => {
+	it('downloads the Excel export URL on click', async () => {
 		const wrapper = mountPage({ schema: exportableSchema, allowExport: true })
 		await wrapper.find('[data-testid="cn-index-export-excel"]').trigger('click')
-		expect(assignSpy).toHaveBeenCalledWith('/apps/openregister/api/objects/procest/case/export?format=excel')
+		expect(fetchMock.mock.calls[0][0]).toBe('/apps/openregister/api/objects/procest/case/export?format=excel')
 	})
 })

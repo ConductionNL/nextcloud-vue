@@ -6,7 +6,7 @@
  * not add a 34px line under every note, and it shows on keyboard focus too.
  * Read from the component's style text.
  *
- * @spec openspec/changes/board-note-rows-tile-room/specs/task-cards/spec.md#requirement-a-board-note-row-keeps-its-tile-room-and-two-lines
+ * @spec openspec/specs/task-cards/spec.md#requirement-a-board-note-row-keeps-its-tile-room-and-two-lines
  */
 const fs = require('fs')
 const path = require('path')

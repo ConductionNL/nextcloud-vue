@@ -931,6 +931,6 @@ export default {
 .cn-contacts-tab__unlink:hover,
 .cn-contacts-tab__unlink:focus {
 	background-color: var(--color-background-dark);
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 </style>

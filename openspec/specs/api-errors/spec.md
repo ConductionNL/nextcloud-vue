@@ -20,4 +20,18 @@ TBD - created by archiving change conflict-shows-server-reason. Update Purpose a
 - **WHEN** the error is parsed for a client
 - **THEN** the message SHALL read "This client was modified by another user. Please reload."
 
+### Requirement: A refusal names the server's reason
+
+`parseResponseError` SHALL use the human sentence a 403 response carries (`detail`, then `message`, then `error`; a value without a space is a machine slug and is skipped) as the error message, and SHALL fall back to "You do not have permission to perform this action" only when the body carries no sentence.
+
+#### Scenario: A refusal that says what to do instead
+- **GIVEN** OpenRegister answers 403 to deleting an nc-organisation object with a sentence that says it cannot be deleted through the object API and to merge it instead
+- **WHEN** the error is parsed
+- **THEN** the message SHALL be that sentence
+
+#### Scenario: A bare refusal keeps the permission text
+- **GIVEN** a 403 with an empty body, or only a slug such as `forbidden`
+- **WHEN** the error is parsed for a client
+- **THEN** the message SHALL read "You do not have permission to perform this action"
+
 @e2e exclude Asserted in tests/utils/errors.spec.js; the live journey is pipelinq tests/e2e/record-lock.spec.ts.

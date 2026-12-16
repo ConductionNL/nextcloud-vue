@@ -1,0 +1,5 @@
+- [x] `nextAction` built-in in CnCellRenderer
+- [x] docs section in docs/components/cn-cell-renderer.md
+- [x] jest tests/components/CnCellRendererNextAction.spec.js
+- [x] checked live on a launchpad team lead page
+  - Verified live 6 Dec 2026 (pipelinq overflow) on NC 34.0.6 + PostgreSQL 16, OpenRegister main e669b32a, dossiq development (kvk packages + kvk example set), launchpad development 6bcc4eb on nextcloud-vue 2.312.0-dev.27, launchpad kvk-boards seed, Dutch, 1440 wide: kvk/LpTeamLead as ruud.hofstede, "Termijnen in gevaar" Actie column: HR-2026-0412 (due vandaag) shows "Voorrang geven", HR-2026-0380 (due 9 december) shows "Volgen", both bordered small buttons linking to /index.php/apps/dossiq/#/cases/<uuid>; a click on "Voorrang geven" opens that case.

@@ -27,36 +27,37 @@
 
 		<NcTextField
 			:modelValue="rowRoute"
-			:label="t('nextcloud-vue', 'Open route on row click (optional)')"
-			placeholder="GraphDetail"
+			:label="t('nextcloud-vue', 'Page a flow opens (optional)')"
 			@update:value="updateField('rowRoute', $event)" />
 
 		<NcTextField
 			:modelValue="runRoute"
-			:label="t('nextcloud-vue', 'Open route on run click (optional, receives the run id)')"
-			placeholder="RunDetail"
+			:label="t('nextcloud-vue', 'Page a run opens (optional)')"
+			:helperText="t('nextcloud-vue', 'That page gets the run it was opened for.')"
 			@update:value="updateField('runRoute', $event)" />
 
-		<!-- Scoping the widget to ONE object. On a detail page the token
-		     @objectId binds the current object, so a manifest never hardcodes
-		     a uuid. Empty keeps the org-wide dashboard behaviour. -->
-		<NcTextField
-			:modelValue="subject"
-			:label="t('nextcloud-vue', 'Subject object (uuid or @objectId, optional)')"
-			placeholder="@objectId"
-			@update:value="updateField('subject', $event)" />
+		<!-- Scoping the widget to ONE object: on a detail page the token
+		     @objectId binds the current record. A switch, not a typed uuid
+		     (#3243); a subject a manifest set stays until it is switched off. -->
+		<NcCheckboxRadioSwitch
+			:modelValue="subject !== ''"
+			type="switch"
+			data-testid="cn-flow-runs-form-this-record"
+			@update:modelValue="updateField('subject', $event ? '@objectId' : '')">
+			{{ t('nextcloud-vue', 'Only the flows of the record this page shows') }}
+		</NcCheckboxRadioSwitch>
 
 		<NcTextField
 			:modelValue="emptyText"
 			:label="t('nextcloud-vue', 'Text when nothing is running')"
-			placeholder="No flows are running"
+			:placeholder="t('nextcloud-vue', 'No flows are running')"
 			@update:value="updateField('emptyText', $event)" />
 	</div>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcTextField } from '@nextcloud/vue'
+import { NcCheckboxRadioSwitch, NcTextField } from '@nextcloud/vue'
 
 const DEFAULT_CONTENT = Object.freeze({
 	limit: 6,
@@ -84,7 +85,7 @@ const DEFAULT_CONTENT = Object.freeze({
 export default {
 	name: 'CnFlowRunsWidgetForm',
 
-	components: { NcTextField },
+	components: { NcCheckboxRadioSwitch, NcTextField },
 
 	props: {
 		/**

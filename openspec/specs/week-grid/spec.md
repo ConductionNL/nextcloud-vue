@@ -32,6 +32,16 @@ Without rows the grid SHALL say "Nothing planned this week" or `emptyText`.
 - **THEN** the entry shows the pill "Cancelled" and its title struck through
 - @e2e exclude {component test: tests/components/CnWeekGrid.spec.js}
 
+#### Scenario: A break between lesson hours
+- **GIVEN** the rows hold `{ key: 'p1', label: 'Pauze', start: '10:10', end: '10:30', kind: 'break' }` between the second and third hour
+- **WHEN** the grid draws the week
+- **THEN** that row is one cell across all days reading "Pauze · 10:10–10:30", without a row header or day cells, and an entry for it is not drawn
+
+#### Scenario: A register filled in and the next lesson
+- **GIVEN** Monday's first hour has `pill: { label: 'Ingevuld', variant: 'done' }` and the fourth hour `current: true`
+- **WHEN** the grid draws the week
+- **THEN** the first draws a done (success) pill and the fourth is outlined as current with `aria-current="true"`
+
 ### Requirement: The week grid navigates by week
 
 With `navigation` (the default) the grid SHALL show Previous week, This week and Next week. They

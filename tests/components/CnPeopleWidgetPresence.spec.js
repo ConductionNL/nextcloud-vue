@@ -5,7 +5,7 @@
  * A team lead's "Team vandaag": each colleague with role and Nextcloud user
  * status, and "9 of 11 present" over the list.
  *
- * @spec openspec/changes/people-presence/specs/people-presence/spec.md
+ * @spec openspec/specs/people-presence/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnPeopleWidget from '@/components/CnPeopleWidget/CnPeopleWidget.vue'

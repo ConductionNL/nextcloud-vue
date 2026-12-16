@@ -268,7 +268,7 @@ export default {
 
 .cn-task-form-fields__error {
 	margin: 4px 0 0;
-	color: var(--color-text-error, var(--color-error));
+	color: var(--color-text-error, var(--color-error-text, var(--color-error)));
 	font-size: 13px;
 }
 

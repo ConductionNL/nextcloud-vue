@@ -1,6 +1,6 @@
 # registerLeafIntegrations
 
-Registers the 18 leaf integrations ([`leafIntegrations`](./leaf-integrations.md)) onto an integration registry: `calendar`, `contacts`, `email`, `talk`, `bookmarks`, `collectives`, `maps`, `photos`, `activity`, `analytics`, `cospend`, `deck`, `flow`, `forms`, `polls`, `time-tracker`, `shares`, `openproject`.
+Registers the 20 leaf integrations ([`leafIntegrations`](./leaf-integrations.md)) onto an integration registry: `calendar`, `contacts`, `email`, `talk`, `bookmarks`, `collectives`, `maps`, `photos`, `activity`, `analytics`, `cospend`, `deck`, `flow`, `forms`, `polls`, `time-tracker`, `shares`, `openproject`, `kvk`, `opencorporates`.
 
 Consuming apps that pre-register the integration set call this once at bootstrap, right after [`installIntegrationRegistry()`](./install-integration-registry.md) and [`registerBuiltinIntegrations()`](./register-builtin-integrations.md), so every leaf surfaces in the sidebar / admin UI / OCS capabilities before any per-app overrides land.
 

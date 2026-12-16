@@ -28,7 +28,7 @@ jest.mock('../../src/store/useObjectStore.js', () => ({
 
 const axios = require('@nextcloud/axios').default
 const CnChartWidget = require('../../src/components/CnChartWidget/CnChartWidget.vue').default
-const { readRowsByIds } = require('../../src/utils/readRowsByIds.js')
+const { readKeyVocabulary, readRowsByIds, vocabularyCovers } = require('../../src/utils/readRowsByIds.js')
 
 const { resolveGroupByLabels, displayString } = CnChartWidget.methods
 const ctx = { displayString }
@@ -120,5 +120,58 @@ describe('readRowsByIds', () => {
 		await readRowsByIds('r', 's', Array.from({ length: 250 }, (_, i) => `id${i}`))
 		expect(axios.get).toHaveBeenCalledTimes(3)
 		expect(axios.get.mock.calls[2][1].params._limit).toBe(50)
+	})
+})
+
+describe('keyed reference labels read beside the aggregation', () => {
+	// @spec openspec/specs/chart-widget/spec.md#requirement-a-charts-keyed-reference-labels-are-read-beside-its-aggregation
+	const categories = { results: [{ id: 'u1', key: 'vergunningen', name: 'Permits' }, { id: 'u2', key: 'sales', name: 'Sales' }], total: 2 }
+
+	beforeEach(() => {
+		axios.get.mockReset()
+	})
+
+	it('reads the first hundred rows by key and says whether that is the whole collection', async () => {
+		axios.get.mockResolvedValueOnce({ data: categories })
+		const vocabulary = await readKeyVocabulary('pipelinq', 'ticketCategory', 'key')
+		expect(axios.get.mock.calls[0][0]).toBe('/nc/apps/openregister/api/objects/pipelinq/ticketCategory')
+		expect(axios.get.mock.calls[0][1].params).toEqual({ _limit: 100 })
+		expect([...vocabulary.keys()]).toEqual(['vergunningen', 'sales'])
+		expect(vocabulary.answered).toBe(true)
+		expect(vocabulary.complete).toBe(true)
+		axios.get.mockResolvedValueOnce({ data: { results: categories.results, total: 500 } })
+		expect((await readKeyVocabulary('pipelinq', 'ticketCategory', 'key')).complete).toBe(false)
+		expect((await readKeyVocabulary('pipelinq', 'ticketCategory', 'id')).answered).toBe(false)
+		axios.get.mockRejectedValueOnce(new Error('down'))
+		expect((await readKeyVocabulary('pipelinq', 'ticketCategory', 'key')).answered).toBe(false)
+	})
+
+	it('covers keys it holds, or any key when it is the whole collection', () => {
+		const partial = new Map([['a', {}]])
+		partial.answered = true
+		partial.complete = false
+		expect(vocabularyCovers(partial, ['a', null, ''])).toBe(true)
+		expect(vocabularyCovers(partial, ['a', 'b'])).toBe(false)
+		partial.complete = true
+		expect(vocabularyCovers(partial, ['a', 'b'])).toBe(true)
+		expect(vocabularyCovers(null, ['a'])).toBe(false)
+	})
+
+	it('takes the labels from a vocabulary that covers the groups, with no read by key', async () => {
+		axios.get.mockResolvedValueOnce({ data: categories })
+		const vocabularyRead = readKeyVocabulary('pipelinq', 'ticketCategory', 'key')
+		const labels = await resolveGroupByLabels.call(ctx, 'pipelinq', { schema: 'ticketCategory', keyField: 'key', labelField: 'name' }, [{ key: 'vergunningen' }, { key: 'sales' }, { key: 'bezwaar' }], vocabularyRead)
+		expect(labels).toEqual(['Permits', 'Sales', 'bezwaar'])
+		expect(axios.get).toHaveBeenCalledTimes(1)
+	})
+
+	it('reads by key when a partial vocabulary lacks a group', async () => {
+		axios.get.mockImplementation((url, config) => (config && config.params && config.params.key
+			? Promise.resolve({ data: { results: [{ key: 'bezwaar', name: 'Objections' }] } })
+			: Promise.resolve({ data: { results: categories.results, total: 300 } })))
+		const vocabularyRead = readKeyVocabulary('pipelinq', 'ticketCategory', 'key')
+		const labels = await resolveGroupByLabels.call(ctx, 'pipelinq', { schema: 'ticketCategory', keyField: 'key', labelField: 'name' }, [{ key: 'sales' }, { key: 'bezwaar' }], vocabularyRead)
+		expect(labels).toEqual(['sales', 'Objections'])
+		expect(axios.get).toHaveBeenCalledTimes(2)
 	})
 })

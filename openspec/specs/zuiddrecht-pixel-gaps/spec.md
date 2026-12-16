@@ -53,6 +53,12 @@ SHALL behave as before.
 - **WHEN** CnAppRoot hydrates menu counts
 - **THEN** it registers a store type that is not the index page's slug and fetches with `_limit: 1` plus the resolved filter
 
+#### Scenario: Badges asked with a team badge share one counts batch
+- **GIVEN** a menu with a count on `assignee: @me` and a count whose filter names `@myTeam`
+- **WHEN** the app root reads the menu counts
+- **THEN** both counts SHALL be asked once the team is read, in the same task, so they go out as one `POST objects/counts` rather than a GET each
+- @e2e exclude {request shape; covered by tests/components/CnAppRootMenuCountMyTeam.spec.js}
+
 ### Requirement: A dashboard page can hide its header
 
 CnDashboardPage SHALL take a `showHeader` prop (default `true`). With

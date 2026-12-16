@@ -86,6 +86,7 @@ function renderReport(items, opts = {}) {
 		'data-binding keys renamed to dataSource': items.filter((i) => i.kind === 'rename-datasource'),
 		'sidebar tabs normalised to slot:sidebar': items.filter((i) => i.kind === 'normalize-sidebar'),
 		'custom dashboards promoted to type:dashboard': items.filter((i) => i.kind === 'promote-dashboard'),
+		'widget ids backfilled': items.filter((i) => i.kind === 'backfill-widget-ids'),
 	}
 
 	lines.push('## Summary')
@@ -259,6 +260,8 @@ function formatItemMessage(item) {
 			return `Normalised ${item.data?.count || 0} sidebar tab widget(s) to slot "sidebar"`
 		case 'promote-dashboard':
 			return 'Promoted custom-dashboard page to type: "dashboard"'
+		case 'backfill-widget-ids':
+			return `Gave ${item.data?.count || 0} widget entr${item.data?.count === 1 ? 'y' : 'ies'} an id: ${(item.data?.ids || []).join(', ')}`
 		default:
 			return item.message || String(item.kind)
 	}

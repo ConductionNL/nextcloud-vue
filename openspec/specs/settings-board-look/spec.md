@@ -499,13 +499,19 @@ re-import primary, 10px apart. The support lines SHALL follow the footer row.
 
 With `tabInFragment`, CnAdminSettingsShell SHALL read the open tab from the address fragment (`#<id>`) on mount,
 SHALL write `#<id>` as a new history entry when the reader picks a tab (so Back returns to the tab open before it), and SHALL open the tab the fragment
-names when the fragment changes. It SHALL NOT read or write `tabQueryKey` while `tabInFragment` is on. Without
-`tabInFragment` the query parameter behaviour is unchanged.
+names when the fragment changes. It SHALL NOT write `tabQueryKey` while `tabInFragment` is on. A fragment that
+names no tab (an anchor on a tab, `?tab=<id>#section-x`) SHALL open the tab `tabQueryKey` names, else the remembered
+tab, else the first. Without `tabInFragment` the query parameter behaviour is unchanged.
 
 #### Scenario: The fragment names a tab
 
 - **GIVEN** an address ending in `#delen` and a shell with `tabInFragment` and a tab `delen`
 - **THEN** the `delen` tab is open
+
+#### Scenario: A fragment that is an anchor opens the query's tab
+
+- **GIVEN** an address `?tab=delen#section-kadaster` and a shell with `tabInFragment` and a tab `delen` holding `section-kadaster`
+- **THEN** the `delen` tab is open and the fragment stays `#section-kadaster`
 
 #### Scenario: Picking a tab writes the fragment
 

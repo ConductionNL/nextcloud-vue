@@ -639,8 +639,8 @@ export default {
 		 * is left out.
 		 *
 		 * @return {object|null} The panel.
-		 * @spec openspec/changes/link-cards-status-and-panel/specs/link-cards-page/spec.md#requirement-a-links-page-can-close-with-a-panel
-		 * @spec openspec/changes/link-cards-settings-action/specs/link-cards-page/spec.md#requirement-the-panel-badge-takes-a-tone
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-links-page-can-close-with-a-panel
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-the-panel-badge-takes-a-tone
 		 */
 		resolvedPanel() {
 			const panel = this.config.panel
@@ -715,7 +715,7 @@ export default {
 		 *
 		 * @param {object} card The resolved card.
 		 * @return {string} The status, or ''.
-		 * @spec openspec/changes/link-cards-status-and-panel/specs/link-cards-page/spec.md#requirement-a-link-card-can-carry-a-status
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-link-card-can-carry-a-status
 		 */
 		statusOf(card) {
 			const { text } = this.statusVariant(card)
@@ -744,7 +744,7 @@ export default {
 		 *
 		 * @param {object} card The resolved card.
 		 * @return {{text: string, tone: string}} The text and its tone.
-		 * @spec openspec/changes/link-cards-status-and-panel/specs/link-cards-page/spec.md#requirement-a-link-card-can-carry-a-status
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-link-card-can-carry-a-status
 		 */
 		statusVariant(card) {
 			const declared = card.status
@@ -773,7 +773,7 @@ export default {
 		 * fetch leaves that status out.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/link-cards-status-and-panel/specs/link-cards-page/spec.md#requirement-a-link-card-can-carry-a-status
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-link-card-can-carry-a-status
 		 */
 		async loadStatusValues() {
 			for (const card of this.visibleCards) {
@@ -888,7 +888,7 @@ export default {
 		 * @param {object} card The card.
 		 * @return {{external: boolean, location: object|null, url: string, action?: string}} The target; `url` is '' when it cannot be resolved.
 		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-card-is-a-real-link
-		 * @spec openspec/changes/link-cards-settings-action/specs/link-cards-page/spec.md#requirement-a-link-card-can-open-the-user-settings
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-link-card-can-open-the-user-settings
 		 */
 		targetOf(card) {
 			if (card.action === 'user-settings') {
@@ -922,7 +922,7 @@ export default {
 		 * @param {MouseEvent|KeyboardEvent} event The click or key press.
 		 * @return {void}
 		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-card-is-a-real-link
-		 * @spec openspec/changes/link-cards-settings-action/specs/link-cards-page/spec.md#requirement-a-link-card-can-open-the-user-settings
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-link-card-can-open-the-user-settings
 		 */
 		open(card, event) {
 			if (card.action === 'user-settings') {
@@ -1264,7 +1264,7 @@ export default {
 }
 
 .cn-link-cards-page__status--warning {
-	background: var(--color-warning-light, #fff4de);
+	background: var(--cn-warning-ground, var(--color-warning-light, #fff4de));
 	color: var(--color-warning-text, #7a4f00);
 }
 

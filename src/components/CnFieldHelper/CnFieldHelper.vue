@@ -152,7 +152,7 @@ export default {
 }
 
 .cn-field-helper--error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 /* The button sits inside NcPopover's wrapper, so it is that wrapper — not the

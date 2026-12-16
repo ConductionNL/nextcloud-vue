@@ -447,7 +447,7 @@ export default {
 .cn-image-widget-form__error {
 	margin: 0;
 	font-size: 12px;
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-image-widget-form__preview-wrap {

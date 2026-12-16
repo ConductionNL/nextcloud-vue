@@ -17,7 +17,18 @@
   the widget template stays focused on tab/panel orchestration.
 -->
 <template>
-	<NcEmptyContent :name="name" :description="description">
+	<!-- Quiet: one muted line inside the card that keeps its title, and the
+	     set-up link only for an administrator, who can act on it. -->
+	<p v-if="quiet" class="cn-integration-widget-empty--quiet">
+		<span>{{ quietLine }}</span>
+		<a
+			v-if="isAdmin"
+			class="cn-integration-widget-empty__setup"
+			:href="docsUrl"
+			target="_blank"
+			rel="noopener noreferrer">{{ setupLabel }}</a>
+	</p>
+	<NcEmptyContent v-else :name="name" :description="description">
 		<template #icon>
 			<CnIcon v-if="provider.icon" :name="provider.icon" :size="64" />
 		</template>
@@ -36,6 +47,7 @@
 </template>
 
 <script>
+import { getCurrentUser } from '@nextcloud/auth'
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcEmptyContent } from '@nextcloud/vue'
 import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
@@ -69,6 +81,16 @@ export default {
 		reason: {
 			type: String,
 			default: 'unknown',
+		},
+
+		/**
+		 * Draw one muted line instead of the empty-state block: for a card
+		 * that keeps its own title and subtitle. The set-up link then shows
+		 * to administrators only.
+		 */
+		quiet: {
+			type: Boolean,
+			default: false,
 		},
 	},
 
@@ -111,6 +133,27 @@ export default {
 			return this.provider.docsUrl || `https://openregister.conduction.nl/docs/Integrations/${this.provider.id}/`
 		},
 
+		/**
+		 * The quiet line: the part is not available, the rest stays.
+		 *
+		 * @return {string}
+		 */
+		quietLine() {
+			if (this.reason === 'not-configured') {
+				return t('nextcloud-vue', '{app} is not configured. Everything else on this page stays as it is.', { app: this.appName })
+			}
+			return t('nextcloud-vue', '{app} is not available. Everything else on this page stays as it is.', { app: this.appName })
+		},
+
+		/**
+		 * Whether the reader is an administrator, who can set the app up.
+		 *
+		 * @return {boolean}
+		 */
+		isAdmin() {
+			return getCurrentUser()?.isAdmin === true
+		},
+
 		/** Pre-translated CTA label. */
 		setupLabel() {
 			return t('nextcloud-vue', 'Set up {app}', { app: this.appName })
@@ -118,3 +161,19 @@ export default {
 	},
 }
 </script>
+
+<style scoped>
+.cn-integration-widget-empty--quiet {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0;
+	padding: 8px 0;
+	color: var(--color-text-maxcontrast);
+}
+
+.cn-integration-widget-empty__setup {
+	color: var(--color-primary-element);
+	text-decoration: underline;
+}
+</style>

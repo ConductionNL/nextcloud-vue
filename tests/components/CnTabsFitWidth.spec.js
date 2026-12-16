@@ -108,6 +108,29 @@ describe('CnTabs fits the width in the board look', () => {
 		expect(menuTitles(w)).toEqual(['Owners', 'Cases', 'Contacts', 'Persons', 'Files', 'History'])
 	})
 
+	it('holds the menu to the room above the window\'s bottom edge, so a long list scrolls', async () => {
+		const realHeight = window.innerHeight
+		try {
+			// The More tab's bottom is at 37px, so the menu starts at 41px.
+			window.innerHeight = 300
+			const w = mountStrip(520)
+			await settle()
+			await w.find('[data-testid="cn-tabs-fit-more"]').trigger('click')
+			await settle()
+			expect(w.find('[data-testid="cn-tabs-fit-menu"]').element.style.maxHeight).toBe('251px')
+			await w.find('[data-testid="cn-tabs-fit-menu"]').trigger('keydown', { key: 'Escape' })
+			await settle()
+
+			// Near the bottom edge it keeps room for about three items.
+			window.innerHeight = 100
+			await w.find('[data-testid="cn-tabs-fit-more"]').trigger('click')
+			await settle()
+			expect(w.find('[data-testid="cn-tabs-fit-menu"]').element.style.maxHeight).toBe('120px')
+		} finally {
+			window.innerHeight = realHeight
+		}
+	})
+
 	it('a picked section opens and the last tab takes its name; the visible tabs do not move', async () => {
 		const w = mountStrip(520)
 		await settle()

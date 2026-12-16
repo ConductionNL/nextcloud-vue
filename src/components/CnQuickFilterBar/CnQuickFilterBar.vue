@@ -428,7 +428,7 @@ export default {
 		/** @return {string} Accessible name for the overflow chip. */
 		overflowAriaLabel() {
 			if (this.overflowLabel) {
-				return t('nextcloud-vue', '{label} — show the other filters', { label: this.overflowLabel })
+				return t('nextcloud-vue', '{label}: show the other filters', { label: this.overflowLabel })
 			}
 			const count = this.overflowEntries.length
 			return n('nextcloud-vue', '{count} more filter', '{count} more filters', count, { count })

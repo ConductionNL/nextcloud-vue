@@ -5,7 +5,7 @@
  * layout-phone-width task 3: a dashboard reflows to one column at phone width
  * by default; a page's own `columnOpts` wins and `responsive: false` opts out.
  *
- * @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-a-dashboard-reflows-to-one-column-at-phone-width
+ * @spec openspec/specs/phone-width-layout/spec.md#requirement-a-dashboard-reflows-to-one-column-at-phone-width
  */
 import { mount } from '@vue/test-utils'
 import CnDashboardPage from '@/components/CnDashboardPage/CnDashboardPage.vue'

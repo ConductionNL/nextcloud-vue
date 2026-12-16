@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 // SPDX-License-Identifier: EUPL-1.2
 //
-// @spec openspec/changes/layout-phone-width/specs/phone-width-layout/spec.md#requirement-forms-are-full-screen-at-phone-width
+// @spec openspec/specs/phone-width-layout/spec.md#requirement-forms-are-full-screen-at-phone-width
 //
 // A detail page at 360 by 740 stacks its header, tabs and widgets in one
 // column without sideways scrolling, in the board look and the Nextcloud

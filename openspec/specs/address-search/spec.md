@@ -12,7 +12,7 @@ Requirements first introduced by the `address-search-manual-fallback` change.
 
 ### Requirement: An unavailable address search falls back to typed fields
 
-With `manualFallback`, an address search that answers 404 or 503 SHALL show a stacked warning notice (`unavailableTitle`, default "Address search is not available right now"; `unavailableText`, default "Type the address yourself.") and fields for street and house number and postcode (and the place with `manualCity`), labelled by `manualLabels`. `manual` SHALL show the fields from the start. Typing SHALL emit `update:modelValue` with the joined address and `select` with `{ result: null, coordinates: null, address, manual }`. Without `manualFallback` the field SHALL keep its one-line note.
+With `manualFallback`, an address search that answers 404 or 503 SHALL show a stacked warning notice (`unavailableTitle`, default "Address search is not available right now"; `unavailableText`, default "Type the address yourself.") and fields for street and house number and postcode (and the place with `manualCity`), labelled by `manualLabels`. `manual` SHALL show the fields from the start. Typing SHALL emit `update:modelValue` with the joined address and `select` with `{ result: null, coordinates: null, address, manual }`. Each typed field SHALL have a visible label that names its input, and the last search term SHALL carry over into the fields when they open (a Dutch postcode to the postcode field, the rest to street and house number). The field SHALL emit `unavailable` with true when the search stops answering and false when it answers again. Without `manualFallback` the field SHALL keep its one-line note.
 
 #### Scenario: The search is down
 
@@ -20,6 +20,13 @@ With `manualFallback`, an address search that answers 404 or 503 SHALL show a st
 - **WHEN** the address search answers 503
 - **THEN** a warning notice says "Address search is not available right now" and fields for street, house number and postcode show
 - **AND** typing in them emits `select` with `result: null` and the joined address
+
+#### Scenario: What was typed carries over (dossiq#6054)
+
+- **GIVEN** an address field with `manualFallback`
+- **WHEN** the reader types "Molenweg 4 1234ab" and the search answers 503
+- **THEN** the field labelled "Street and house number" holds "Molenweg 4" and the field labelled "Postcode" holds "1234 AB"
+- **AND** the field emits `unavailable` with true
 
 #### Scenario: Without manualFallback the note stays
 
