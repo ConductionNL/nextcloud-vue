@@ -18,7 +18,7 @@ whether the dialog was opened through CnDialog or as an app's own NcDialog or Nc
 
 ### Requirement: A dark theme shades and warns on dark grounds
 
-In a dark Nextcloud theme (`data-themes` naming dark, `data-theme-dark`, or the default theme under a dark system preference) a warning drawn on the library's fixed light warning ground SHALL take a ground tinted from the theme's own warning colour (20% into the main background), so the theme's warning text stays readable (dossiq#5356). The light theme SHALL keep the #fff4de ground. An app's `--color-warning-light` SHALL win in both. The board dialog's, the actions menu's and the search select dropdown's shadows SHALL be built from `--cn-backdrop-ink` (the text colour in a light theme, black in a dark one), so they are dark in a dark theme rather than a white glow (dossiq#5307).
+In a dark Nextcloud theme (`data-themes` naming dark, `data-theme-dark`, or the default theme under a dark system preference) a warning drawn on the library's fixed light warning ground SHALL take a ground tinted from the theme's own warning colour (20% into the main background), so the theme's warning text stays readable (dossiq#5356). The light theme SHALL keep the #fff4de ground. An app's `--color-warning-light` SHALL win in both. The board dialog's, the actions menu's and the search select dropdown's shadows SHALL be built from `--cn-backdrop-ink` (the text colour in a light theme, black in a dark one), so they are dark in a dark theme rather than a white glow (dossiq#5307). Where `--cn-backdrop-ink` is not defined, such as a bundle that carries only part of the stylesheet, these shadows SHALL be black.
 
 #### Scenario: New case in the dark theme
 

@@ -72,9 +72,9 @@ describe('board shadows in a dark theme', () => {
 	it('builds the dialog, actions menu and search dropdown shadows from the backdrop ink', () => {
 		const dialog = fs.readFileSync(path.resolve(__dirname, '../../src/css/dialog.css'), 'utf8')
 		const board = fs.readFileSync(path.resolve(__dirname, '../../src/css/look-board.css'), 'utf8')
-		expect(dialog).toContain('box-shadow: 0 12px 40px color-mix(in srgb, var(--cn-backdrop-ink, var(--color-main-text)) 28%, transparent) !important;')
-		expect(board).toContain('box-shadow: 0 12px 32px color-mix(in srgb, var(--cn-backdrop-ink, var(--color-main-text)) 18%, transparent);')
-		expect(board).toContain('box-shadow: 0 6px 16px color-mix(in srgb, var(--cn-backdrop-ink, var(--color-main-text)) 12%, transparent) !important;')
+		expect(dialog).toContain('box-shadow: 0 12px 40px color-mix(in srgb, var(--cn-backdrop-ink, rgb(0, 0, 0)) 28%, transparent) !important;')
+		expect(board).toContain('box-shadow: 0 12px 32px color-mix(in srgb, var(--cn-backdrop-ink, rgb(0, 0, 0)) 18%, transparent);')
+		expect(board).toContain('box-shadow: 0 6px 16px color-mix(in srgb, var(--cn-backdrop-ink, rgb(0, 0, 0)) 12%, transparent) !important;')
 	})
 })
 

@@ -22,7 +22,7 @@ describe('panel shadows in a dark theme', () => {
 		['CnWalkthrough/CnWalkthrough.vue', '0 16px 48px', 28],
 	])('%s shades with --cn-backdrop-ink', (file, offset, pct) => {
 		const sfc = read(file)
-		expect(sfc).toContain(`box-shadow: ${offset} color-mix(in srgb, var(--cn-backdrop-ink, var(--color-main-text)) ${pct}%, transparent);`)
+		expect(sfc).toContain(`box-shadow: ${offset} color-mix(in srgb, var(--cn-backdrop-ink, rgb(0, 0, 0)) ${pct}%, transparent);`)
 	})
 
 	it.each([
