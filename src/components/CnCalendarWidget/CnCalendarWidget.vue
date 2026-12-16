@@ -226,7 +226,7 @@ const SLOW_AFTER_MS = 30000
  * No event field is ever rendered via `v-html` — all values flow through Vue
  * interpolation, so a malicious ICS feed cannot inject markup.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnCalendarWidget',
@@ -286,7 +286,7 @@ export default {
 		/**
 		 * Whether the "Calendar" sub-heading renders (`content.showTitle`).
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-agenda-placement-can-drop-the-calendar-chrome
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-agenda-placement-can-drop-the-calendar-chrome
 		 * @return {boolean}
 		 */
 		showsTitle() {
@@ -297,7 +297,7 @@ export default {
 		 * Whether the Month / Week / Agenda buttons render
 		 * (`content.showViewModes`).
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-agenda-placement-can-drop-the-calendar-chrome
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-agenda-placement-can-drop-the-calendar-chrome
 		 * @return {boolean}
 		 */
 		showsViewModes() {
@@ -434,10 +434,15 @@ export default {
 		 * The empty-agenda message.
 		 *
 		 * @return {string} the empty message.
+		 * @spec openspec/specs/calendar-widget/spec.md
 		 */
 		emptyMessage() {
 			if (this.daysAhead === 0) {
 				return t('nextcloud-vue', 'No events today')
+			}
+			// One day ahead is today and tomorrow (computeRange); "the next 1 days" read wrong.
+			if (this.daysAhead === 1) {
+				return t('nextcloud-vue', 'No events today or tomorrow')
 			}
 			return t('nextcloud-vue', 'No events in the next {n} days').replace('{n}', String(this.daysAhead))
 		},
@@ -852,18 +857,53 @@ export default {
 		 * @return {object} the style object (empty when colouring is off).
 		 */
 		/**
-		 * The bar colour of a marked-list row: the event's calendar colour,
-		 * else the row-mark colour of the theme.
+		 * The bar colour of a marked-list row: the variant of the first
+		 * `content.markVariantWhen` rule the event matches, else the event's
+		 * calendar colour, else the row-mark colour of the theme.
 		 *
 		 * @param {object} event the event.
 		 * @return {object} the style object.
 		 */
 		markStyle(event) {
+			const variant = this.markVariant(event)
+			if (variant) {
+				return { 'background-color': `var(--cn-calendar-mark-${variant}, var(--cn-row-mark-ok, var(--color-primary-element)))` }
+			}
 			const color = event.color
 			if (this.colorByCalendar && typeof color === 'string' && color !== '') {
 				return { 'background-color': color }
 			}
 			return {}
+		},
+
+		/**
+		 * The mark variant of an event (`content.markVariantWhen`): a list of
+		 * `{ field: 'location'|'title', contains: string, variant: string }`;
+		 * the first rule whose field contains the text (case-insensitive) names
+		 * the variant, coloured by `--cn-calendar-mark-<variant>`.
+		 *
+		 * @param {object} event the event.
+		 * @return {string|null} the variant, or null when no rule matches.
+		 */
+		markVariant(event) {
+			const rules = this.content && this.content.markVariantWhen
+			if (!Array.isArray(rules)) {
+				return null
+			}
+			for (const rule of rules) {
+				if (!rule || !['location', 'title'].includes(rule.field)) {
+					continue
+				}
+				if (typeof rule.variant !== 'string' || !/^[a-z0-9-]+$/.test(rule.variant)) {
+					continue
+				}
+				const needle = typeof rule.contains === 'string' ? rule.contains.trim().toLowerCase() : ''
+				const value = typeof event[rule.field] === 'string' ? event[rule.field].toLowerCase() : ''
+				if (needle !== '' && value.includes(needle)) {
+					return rule.variant
+				}
+			}
+			return null
 		},
 
 		eventStyle(event) {
@@ -1173,23 +1213,36 @@ export default {
 	font-size: 13px;
 }
 
+/* The start-time list reads --cn-calendar-start-* so a theme or a placement
+   can set its row rhythm and type; each fallback is the list's own look. */
 .cn-calendar-widget__list--start .cn-calendar-widget__list-row {
-	grid-template-columns: 48px minmax(0, 1fr);
-	gap: 12px;
-	padding: 10px 0;
-	line-height: 1.2;
+	grid-template-columns: var(--cn-calendar-start-time-width, 48px) minmax(0, 1fr);
+	gap: var(--cn-calendar-start-gap, 12px);
+	padding: var(--cn-calendar-start-row-padding, 10px 0);
+	line-height: var(--cn-calendar-start-line-height, 1.2);
+}
+
+.cn-calendar-widget__list--start .cn-calendar-widget__list-row + .cn-calendar-widget__list-row {
+	margin-top: var(--cn-calendar-start-row-gap, 0);
 }
 
 .cn-calendar-widget__list--start .cn-calendar-widget__list-time {
-	font-size: 14px;
+	color: var(--cn-calendar-start-time-color, inherit);
+	font-size: var(--cn-calendar-start-time-size, 14px);
+	font-weight: var(--cn-calendar-start-time-weight, 600);
+}
+
+.cn-calendar-widget__list--start .cn-calendar-widget__list-text {
+	gap: var(--cn-calendar-start-text-gap, 0);
 }
 
 .cn-calendar-widget__list--start .cn-calendar-widget__list-title {
-	font-weight: 600;
+	font-size: var(--cn-calendar-start-title-size, 15px);
+	font-weight: var(--cn-calendar-start-title-weight, 600);
 }
 
 .cn-calendar-widget__list--start .cn-calendar-widget__list-place {
-	font-size: 13px;
+	font-size: var(--cn-calendar-start-place-size, 13px);
 }
 
 .cn-calendar-widget__list-row--join {
@@ -1227,7 +1280,7 @@ export default {
 }
 
 .cn-calendar-widget__list--start .cn-calendar-widget__list-row--join {
-	grid-template-columns: 48px minmax(0, 1fr) auto;
+	grid-template-columns: var(--cn-calendar-start-time-width, 48px) minmax(0, 1fr) auto;
 }
 
 .cn-calendar-widget__list-join {

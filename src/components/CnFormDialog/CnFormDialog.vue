@@ -6,7 +6,7 @@
 		:eyebrow="eyebrow"
 		:subtitle="subtitle"
 		:name="resolvedTitle"
-		:size="size"
+		:size="dialogSize"
 		:noClose="loading || noClose"
 		@closing="$emit('close')">
 		<!-- Result phase -->
@@ -49,7 +49,7 @@
 			     that fills itself is indistinguishable from one the server
 			     prefilled, and somebody submits last week's answers. -->
 			<NcNoteCard
-				v-if="draftOffer !== null"
+				v-if="draftOffer !== null || servedDraftOffer !== null"
 				type="info"
 				data-testid="cn-form-dialog-draft-offer">
 				{{ t('nextcloud-vue', 'You have unsaved changes from an earlier visit.') }}
@@ -127,6 +127,14 @@
 							{{ sectionStarts[field.key] }}
 						</template>
 					</h3>
+					<!-- A section the chosen record opens (`x-openregister-extends-form`
+					     `section.note`) says where its fields come from. -->
+					<p
+						v-if="sectionStarts[field.key] && field.sectionNote"
+						class="cn-form-dialog__section-note"
+						data-testid="cn-form-dialog-section-note">
+						{{ typeof cnTranslate === 'function' ? cnTranslate(field.sectionNote) : field.sectionNote }}
+					</p>
 					<div
 						v-if="!isInFoldedSection(field)"
 						:data-cn-field="field.key"
@@ -161,19 +169,22 @@
 
 						<!-- A `widget` naming a registered component (v2 registry or
 						     customComponents) mounts that component as the control.
-						     It gets `value`/`modelValue`, `field`, `error` and
-						     `disabled`, and writes back with `input` or
-						     `update:modelValue`. -->
+						     It gets `value`/`modelValue`, `field`, `formData`, `error`
+						     and `disabled`, and writes back with `input` or
+						     `update:modelValue`; `set-field` ({ key, value }) writes
+						     another answer the value goes with. -->
 						<component
 							:is="resolveFieldComponent(field)"
 							v-else-if="resolveFieldComponent(field)"
 							:value="formData[field.key]"
 							:modelValue="formData[field.key]"
 							:field="field"
+							:formData="formData"
 							:error="errors[field.key] || ''"
 							:disabled="!!field.readOnly"
 							@input="value => updateField(field.key, value)"
-							@update:modelValue="value => updateField(field.key, value)" />
+							@update:modelValue="value => updateField(field.key, value)"
+							@setField="payload => setFieldFromWidget(payload)" />
 
 						<!-- referenceType (AD-18): render the integration's
 						     single-entity widget instead of a plain input. -->
@@ -516,7 +527,10 @@
 												class="cn-form-dialog__option-swatch"
 												:style="{ background: optionSwatch(field, optionProps) }"
 												aria-hidden="true" />
-											<CnIcon v-else-if="optionIcon(field, optionProps)" :name="optionIcon(field, optionProps)" :size="16" />
+											<CnIcon v-else-if="optionIcon(field, optionProps)"
+												class="cn-form-dialog__option-icon"
+												:name="optionIcon(field, optionProps)"
+												:size="16" />
 											<span v-if="optionProps.group" class="cn-form-dialog__option-group">{{ optionProps.group }} ·</span>
 											{{ optionText(optionProps) }}
 										</span>
@@ -537,7 +551,10 @@
 												class="cn-form-dialog__option-swatch"
 												:style="{ background: optionSwatch(field, optionProps) }"
 												aria-hidden="true" />
-											<CnIcon v-else-if="optionIcon(field, optionProps)" :name="optionIcon(field, optionProps)" :size="16" />
+											<CnIcon v-else-if="optionIcon(field, optionProps)"
+												class="cn-form-dialog__option-icon"
+												:name="optionIcon(field, optionProps)"
+												:size="16" />
 											{{ optionText(optionProps) }}
 										</span>
 									</template>
@@ -582,7 +599,7 @@
 										<slot :name="'field-' + field.key + '-selected-option'" v-bind="optionProps" />
 									</template>
 									<template v-else #selected-option="optionProps">
-										<span class="cn-form-dialog__option">{{ optionText(optionProps) }}</span>
+										<span class="cn-form-dialog__option cn-form-dialog__option--chip" :title="optionText(optionProps)">{{ optionText(optionProps) }}</span>
 									</template>
 								</NcSelect>
 								<CnFieldHelper
@@ -627,7 +644,7 @@
 										<slot :name="'field-' + field.key + '-selected-option'" v-bind="optionProps" />
 									</template>
 									<template v-else #selected-option="optionProps">
-										<span class="cn-form-dialog__option">{{ optionText(optionProps) }}</span>
+										<span class="cn-form-dialog__option cn-form-dialog__option--chip" :title="optionText(optionProps)">{{ optionText(optionProps) }}</span>
 									</template>
 								</NcSelect>
 								<CnFieldHelper
@@ -668,8 +685,9 @@
 								<NcDateTimePickerNative
 									:id="'cn-form-' + field.key"
 									:type="field.widget === 'datetime' ? 'datetime-local' : 'date'"
-									:label="field.label"
+									:label="announcedLabel(field)"
 									:hideLabel="true"
+									:required="!!field.required"
 									:modelValue="dateValueFor(field)"
 									:disabled="field.readOnly"
 									@update:modelValue="date => onDateFieldInput(field, date)" />
@@ -767,7 +785,7 @@
 									:modelValue="Array.isArray(formData[field.key]) ? formData[field.key] : []"
 									:config="field.childRecords"
 									:register="register"
-									:parentId="item ? (item.id || item.uuid || '') : ''"
+									:parentId="itemId"
 									:inputLabel="fieldLabelText(field)"
 									:disabled="field.readOnly"
 									:error="errors[field.key] || ''"
@@ -815,6 +833,30 @@
 									:error="!!errors[field.key]"
 									@update:modelValue="value => updateField(field.key, value)"
 									@resolved="payload => onPropertySourceResolved(field, payload)" />
+								<CnFieldHelper
+									:id="helpId(field)"
+									:text="field.description"
+									:more="field.descriptionLong"
+									:help="field.help"
+									:label="field.label"
+									:error="helperError(field)" />
+							</div>
+
+							<!-- Condition group (widget: 'conditionGroup'): CnConditionGroupEditor over the
+							     field's `conditionGroup` config; the value is the group tree. -->
+							<div v-else-if="field.widget === 'conditionGroup'" class="cn-form-dialog__condition-group-wrapper">
+								<label v-if="!showsOuterLabel(field)" :for="'cn-form-' + field.key" class="cn-form-dialog__label">
+									{{ field.label }}{{ requiredSuffix(field) }}
+								</label>
+								<CnConditionGroupEditor
+									:id="'cn-form-' + field.key"
+									:value="conditionGroupValue(field)"
+									:fields="conditionGroupFields(field)"
+									:operators="conditionGroupOperators(field)"
+									:maxDepth="conditionGroupMaxDepth(field)"
+									:errors="conditionGroupErrors(field)"
+									:emptyText="(field.conditionGroup && field.conditionGroup.emptyText) || ''"
+									@input="value => updateField(field.key, value)" />
 								<CnFieldHelper
 									:id="helpId(field)"
 									:text="field.description"
@@ -890,12 +932,16 @@
 							:value="formData[field.key]"
 							:formData="formData" />
 						<!-- `hintWidget` names a registered component mounted under the field. -->
+						<!-- It may report `invalid` (a message that holds Save, or null) and
+						     `node-errors` (messages by node path for a condition group). -->
 						<component
 							:is="resolveHintComponent(field)"
 							v-else
 							:field="field"
 							:value="formData[field.key]"
-							:formData="formData" />
+							:formData="formData"
+							@invalid="message => setHintInvalid(field.key, message)"
+							@nodeErrors="nodeErrors => setHintNodeErrors(field.key, nodeErrors)" />
 					</div>
 					<!-- `warnWhen`: notes under the field that do not block the save. -->
 					<p
@@ -1016,10 +1062,24 @@
 				@click="goToFirstMissingField">
 				{{ missingRequiredLabel }}
 			</button>
+			<span
+				v-else-if="result === null && !loading && unfinishedConditionGroups.length > 0"
+				class="cn-form-dialog__missing-required"
+				aria-live="polite"
+				data-testid="cn-form-dialog-unfinished-conditions">
+				{{ t('nextcloud-vue', 'Complete every condition, or remove it.') }}
+			</span>
+			<span
+				v-else-if="result === null && !loading && hintInvalidMessage !== ''"
+				class="cn-form-dialog__missing-required"
+				aria-live="polite"
+				data-testid="cn-form-dialog-hint-invalid">
+				{{ hintInvalidMessage }}
+			</span>
 			<NcButton
 				v-if="result === null"
 				variant="primary"
-				:disabled="loading || confirmDisabled || !requiredFieldsFilled || !jsonFieldsValid"
+				:disabled="loading || confirmDisabled || !requiredFieldsFilled || !jsonFieldsValid || unfinishedConditionGroups.length > 0 || hintInvalidMessage !== ''"
 				@click="executeConfirm">
 				<template #icon>
 					<NcLoadingIcon v-if="loading" :size="20" />
@@ -1047,6 +1107,7 @@ import InformationOutline from 'vue-material-design-icons/InformationOutline.vue
 import Plus from 'vue-material-design-icons/Plus.vue'
 import CnReplaceValuesDialog from '../../dialogs/CnReplaceValuesDialog.vue'
 import CnChildRecordsField from '../CnChildRecordsField/CnChildRecordsField.vue'
+import CnConditionGroupEditor from '../CnConditionGroupEditor/CnConditionGroupEditor.vue'
 import CnDialog from '../CnDialog/CnDialog.vue'
 import CnDurationField from '../CnDurationField/CnDurationField.vue'
 import CnFieldHelper from '../CnFieldHelper/CnFieldHelper.vue'
@@ -1060,7 +1121,7 @@ import CnPropertySourceField from '../CnPropertySourceField/CnPropertySourceFiel
 import CnResourceSelect from '../CnResourceSelect/CnResourceSelect.vue'
 import CnSearchSelect from '../CnSearchSelect/CnSearchSelect.vue'
 import CnSubObjectsField from '../CnSubObjectsField/CnSubObjectsField.vue'
-import { describeRowProblem, useChildRecords } from '../../composables/useChildRecords.js'
+import { describeRowProblem, diffChildren, useChildRecords } from '../../composables/useChildRecords.js'
 import { fetchEndpointSource } from '../../composables/useEndpointSource.js'
 import { clearAnonymousDrafts, draftIndicatorText, draftKey, formDraftMixin, hasDraftChanges, readDraft, resolveDraftUserId } from '../../composables/useFormDraft.js'
 import { heldFromFailures, splitHeldFiles, uploadHeldFiles } from '../../composables/useHeldFileUpload.js'
@@ -1070,7 +1131,7 @@ import { useWriteFeedback } from '../../composables/useWriteFeedback.js'
 import { cnSelectAria } from '../../directives/cnSelectAria.js'
 import { dialogBoardMixin } from '../../mixins/dialogBoard.js'
 import { useObjectStore } from '../../store/useObjectStore.js'
-import { resolveCreateOverrideHandler } from '../../utils/actionsDispatcher.js'
+import { resolveCreateOverrideHandler, resolveRegisteredHandler } from '../../utils/actionsDispatcher.js'
 import { loadCurrentUserProfile } from '../../utils/currentUserProfile.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { foldDottedFields, spreadDottedFields } from '../../utils/dottedFields.js'
@@ -1088,6 +1149,7 @@ import {
 	usesArrayValues,
 } from '../../utils/dynamicProperties.js'
 import { conditionHolds, shouldShow } from '../../utils/fieldCondition.js'
+import { fieldErrorsFrom } from '../../utils/fieldErrors.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { computeAssignments } from '../../utils/formAssign.js'
 import { resolveNextcloudGroup, searchNextcloudGroups } from '../../utils/groupAutocomplete.js'
@@ -1101,21 +1163,24 @@ import { pruneRows } from '../../utils/pruneRows.js'
 import { readPath } from '../../utils/readPath.js'
 import { resolveFilterValue } from '../../utils/resolveFilterTokens.js'
 import { resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
+import { objectIdOf } from '../../utils/saveEdited.js'
 import { fieldsFromSchema, isTenantProperty } from '../../utils/schema.js'
 import { resolveSemanticType } from '../../utils/semanticResolve.js'
+import { isTemplateDateToken, resolveTemplateDate } from '../../utils/templateDate.js'
 import { resolveNextcloudUser, searchNextcloudUsers } from '../../utils/userAutocomplete.js'
+import { asConditionGroup, conditionTreeTally } from '../CnConditionGroupEditor/conditionTree.js'
 
 /**
  * Widgets that take the full width of a two-column form.
  *
- * These are the multi-line ones: a textarea, the JSON editor and the code
- * editor are unusable in half a dialog. Every other widget in the template's
+ * These are the multi-line ones: a textarea, the JSON editor, the code
+ * editor and a condition group's rule tree are unusable in half a dialog. Every other widget in the template's
  * vocabulary (text, number, select, date, switch, checkbox and friends) is a
  * single line and pairs happily.
  *
  * @type {string[]}
  */
-const WIDE_WIDGETS = ['textarea', 'json', 'code']
+const WIDE_WIDGETS = ['textarea', 'json', 'code', 'conditionGroup']
 
 // The widget names the form draws itself; a registered component cannot take one over.
 const BUILT_IN_WIDGETS = new Set([
@@ -1149,6 +1214,7 @@ const BUILT_IN_WIDGETS = new Set([
 	'timezone',
 	'party',
 	'resource',
+	'conditionGroup',
 ])
 
 /** Largest file carried inline in the saved payload; bigger ones upload after save. */
@@ -1266,6 +1332,25 @@ const INLINE_FILE_CAP = 1024 * 1024
  *   formData holds the selected icon value (registry key, source value, URL, or
  *   raw SVG). The bundled NL-government sets are offered alongside the catalogues.
  *
+ * ## Condition group field
+ *
+ * - `widget: 'conditionGroup'` — Renders a `CnConditionGroupEditor`; formData holds the
+ *   group tree (`{ type: 'AND'|'OR', children: [...] }`). The field's `conditionGroup`
+ *   config forwards `fields` (an array, or a function of the form's values so the
+ *   fields can follow another field), `operators` (both may also name a function
+ *   registered on CnAppRoot, for a manifest), `maxDepth` (default 1), `errors`
+ *   and `emptyText`. `valuelessOperators` names operators that take no value. A
+ *   condition without a field, operator or value, or an empty inner group, blocks the
+ *   submit with "Complete every condition, or remove it."; an empty root is no value.
+ *   A stored bare condition, or a list of them, opens as one AND group.
+ *
+ * ## Fields that depend on the create
+ *
+ * - `readOnlyOnEdit: true` — the field may be set on create only; editing an existing
+ *   object shows it read-only (a segment's audience).
+ * - `clearsOnChange: ['<key>', ...]` — changing this field empties those fields (a
+ *   condition group back to an empty AND group, others to their default or null).
+ *
  * The dialog does NOT perform the save itself — it emits a `confirm` event
  * with the form data. The parent performs the actual API call and calls
  * `setResult()` via a ref.
@@ -1322,6 +1407,22 @@ const INLINE_FILE_CAP = 1024 * 1024
  */
 
 /**
+ * The plain, non-empty values a new record opens with, by field key.
+ *
+ * @param {object} data The opening form data.
+ * @return {object} Field key -> string or number value.
+ */
+function openingValues(data) {
+	const opened = {}
+	for (const [key, value] of Object.entries(data || {})) {
+		if ((typeof value === 'string' && value !== '') || typeof value === 'number') {
+			opened[key] = value
+		}
+	}
+	return opened
+}
+
+/**
  * Whether a template value still fits its property: the JSON type the
  * property declares (an integer for `integer`), any value for a property
  * that declares none.
@@ -1358,6 +1459,7 @@ export default {
 	components: {
 		CnFileField,
 		CnDurationField,
+		CnConditionGroupEditor,
 		CnPropertySourceField,
 		CnSearchSelect,
 		CnReplaceValuesDialog,
@@ -1495,7 +1597,7 @@ export default {
 		 * `x-openregister-extends-form` query answers, unchanged.
 		 *
 		 * @type {object}
-		 * @spec openspec/changes/preloaded-form-definitions/specs/preloaded-form-definitions/spec.md#requirement-a-form-takes-definitions-its-caller-already-read
+		 * @spec openspec/specs/preloaded-form-definitions/spec.md#requirement-a-form-takes-definitions-its-caller-already-read
 		 */
 		preloadedDefinitions: {
 			type: Object,
@@ -1598,6 +1700,50 @@ export default {
 		},
 
 		/**
+		 * Extra required field keys from the host, merged with the schema's
+		 * `required` for marking and checking (an administration that requires
+		 * a cost centre on supplier invoices).
+		 * @type {string[]}
+		 */
+		requiredFields: {
+			type: Array,
+			default: () => [],
+		},
+
+		/**
+		 * A layout served for the value one field holds, laid over
+		 * `fieldOverrides`. `{ key, handler }`: whenever the form's `key`
+		 * field changes, `handler(value, formData)` is called and answers a
+		 * per-field overrides map (`order`, `section`, `label`, … as in
+		 * `fieldOverrides`) or null. `handler` is a function or the name of a
+		 * registry handler. Nothing chosen, a null answer or a failed call
+		 * leaves the form as `fieldOverrides` built it, so a layout service
+		 * that is absent or down never blocks the form.
+		 *
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-form-takes-a-layout-served-for-a-chosen-value
+		 */
+		layoutFrom: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * A draft kept elsewhere for the value one field holds, offered like
+		 * a draft from an earlier visit. `{ key, handler }`: whenever the
+		 * form's `key` field changes on a create form, `handler(value,
+		 * formData)` is called and answers `{ values, updated }` or null. The
+		 * draft is offered with Restore and Discard, never applied by itself;
+		 * a draft this browser kept is offered first. Discard only hides it:
+		 * the draft stays where it is kept.
+		 *
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-create-form-offers-a-draft-served-for-a-chosen-value
+		 */
+		draftFrom: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * Object context forwarded to integration single-entity
 		 * widgets rendered for fields that declare a `referenceType`
 		 * (AD-18): `{ register, schema, objectId }`. Optional.
@@ -1688,7 +1834,7 @@ export default {
 		 * status wijzig je hier niet: ..."). The host translates it. Empty
 		 * shows none.
 		 *
-		 * @spec openspec/changes/form-dialog-footnote/specs/form-dialog/spec.md#requirement-a-form-can-close-on-a-note
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-form-can-close-on-a-note
 		 */
 		footnote: {
 			type: String,
@@ -1741,10 +1887,19 @@ export default {
 
 	data() {
 		return {
+			/** The window is phone width (640px or less): the dialog opens full screen. */
+			phoneWidth: false,
 			formData: {},
 			errors: {},
 			/** Field key -> label of the answer a rule filled it in from (`assign`). */
 			assignedFrom: {},
+			/**
+			 * Field key -> the plain value a NEW record opened with (a field
+			 * default or a `createDefaults` seed). A prefill may replace it while
+			 * nobody has touched the field: the chosen record is the more
+			 * specific answer (a case type's handler over the generic `@me`).
+			 */
+			openedWith: {},
 			/** The signed-in user's profile for `@me.*` defaults. */
 			meProfile: {},
 			/** Files over the inline cap, by property key, uploaded once the object is saved. */
@@ -1774,6 +1929,9 @@ export default {
 			jsonDrafts: {},
 			/** Per-field parse-error messages for `json` widgets (blocks confirm) */
 			jsonErrors: {},
+			// What a hint widget reported: a message that holds Save, and errors by condition-group node path.
+			hintInvalid: {},
+			hintNodeErrors: {},
 			/** Child rows as loaded, per child-records field, to diff against on save. */
 			childOriginals: {},
 			/** Row problems reported by each child-records field. */
@@ -1792,6 +1950,7 @@ export default {
 			sourcedOptions: {},
 			// Whether a field's `optionsFrom` failed or gave no options, by field key: it falls back to text.
 			sourcedFailed: {},
+			sourcedErrored: {},
 			// The resolved source each field's options were read from, by field key.
 			sourcedSignatures: {},
 			// Set while a save that passed its uniqueness check goes on.
@@ -1829,6 +1988,8 @@ export default {
 			 * all of them.
 			 */
 			dynamicOwners: {},
+			/** The chosen record's title per driving field, for a declaration's `section.heading`. */
+			dynamicSectionLabels: {},
 			/** Definition records behind the dynamic fields, for the confirm payload. */
 			dynamicDefinitions: [],
 			/** Whether a definitions fetch is in flight (the fields are announced as loading rather than absent). */
@@ -1840,6 +2001,14 @@ export default {
 			 * overwritten by the first pick's slower response.
 			 */
 			dynamicToken: '',
+			/** The overrides `layoutFrom` answered for the current driving value. */
+			servedOverrides: {},
+			/** The driving value the last `layoutFrom` call was made for. */
+			servedLayoutToken: '',
+			/** The draft `draftFrom` answered for the current driving value, or null. */
+			servedDraftOffer: null,
+			/** The driving value the last `draftFrom` call was made for. */
+			servedDraftToken: '',
 			/**
 			 * The prefill signature the most recent prefill ran for. A slower
 			 * earlier fetch is discarded against this, the same way
@@ -1859,6 +2028,26 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The edited record's id, wherever it carries it: its own `id`, an
+		 * OpenRegister object's `@self.id`, or its `uuid`. '' for a create.
+		 *
+		 * @return {string} The id.
+		 */
+		itemId() {
+			return objectIdOf(this.item)
+		},
+
+		/**
+		 * The dialog size: full at phone width, so Save stays in view while
+		 * the fields scroll; the `size` prop otherwise.
+		 *
+		 * @return {string}
+		 */
+		dialogSize() {
+			return this.phoneWidth ? 'full' : this.size
+		},
+
 		/**
 		 * Where this form's draft lives, or '' when recovery is off.
 		 *
@@ -1881,7 +2070,7 @@ export default {
 		 * Who the draft belongs to: `draftUserId`, else the signed-in user.
 		 *
 		 * @return {string} The user id, or '' when nobody is signed in.
-		 * @spec openspec/changes/form-draft-on-change-and-help-text-spacing/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-belongs-to-the-signed-in-user
+		 * @spec openspec/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-belongs-to-the-signed-in-user
 		 */
 		draftUserOwner() {
 			return resolveDraftUserId(this.draftUserId)
@@ -1912,7 +2101,7 @@ export default {
 		 * server save that just failed.
 		 *
 		 * @return {string} The text.
-		 * @spec openspec/changes/cell-labels-and-draft-indicator/specs/cell-labels-and-draft-indicator/spec.md#requirement-the-draft-indicator-never-reads-as-a-server-save-after-a-failed-save
+		 * @spec openspec/specs/cell-labels-and-draft-indicator/spec.md#requirement-the-draft-indicator-never-reads-as-a-server-save-after-a-failed-save
 		 */
 		draftIndicatorLabel() {
 			const saveFailed = this.result !== null && typeof this.result === 'object'
@@ -1990,8 +2179,32 @@ export default {
 					if (val === null || val === undefined || val === '') {
 						return true
 					}
+					if (f.widget === 'conditionGroup') {
+						return conditionTreeTally(val).conditions === 0
+					}
 					return Array.isArray(val) && val.length === 0
 				})
+		},
+
+		/**
+		 * The first message a visible field's hint widget reported as holding Save, or ''.
+		 *
+		 * @return {string}
+		 */
+		hintInvalidMessage() {
+			const field = this.visibleFields.find((f) => typeof this.hintInvalid[f.key] === 'string' && this.hintInvalid[f.key] !== '')
+			return field ? this.hintInvalid[field.key] : ''
+		},
+
+		/**
+		 * The visible condition-group fields holding an unfinished condition or an empty inner group.
+		 *
+		 * @return {object[]} The field definitions.
+		 */
+		unfinishedConditionGroups() {
+			return this.visibleFields
+				.filter((f) => f.widget === 'conditionGroup' && this.formData[f.key] && typeof this.formData[f.key] === 'object')
+				.filter((f) => conditionTreeTally(this.formData[f.key], (f.conditionGroup && f.conditionGroup.valuelessOperators) || []).unfinished > 0)
 		},
 
 		/** Whether all required fields have a non-empty value (hidden fields are skipped) */
@@ -2153,10 +2366,68 @@ export default {
 			if (Object.keys(this.dynamicProperties).length === 0) {
 				return []
 			}
-			return fieldsFromSchema(
+			const fields = fieldsFromSchema(
 				{ properties: this.dynamicProperties, required: this.dynamicRequired },
 				{ translate: this.cnTranslate },
 			)
+			return fields.map((field) => this.withDeclaredSection(field))
+		},
+
+		/**
+		 * `fieldOverrides` with the served layout laid over it, key by key:
+		 * what the layout says for a field wins, what it leaves out stays.
+		 *
+		 * @return {object} The per-field overrides the form is built with.
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-form-takes-a-layout-served-for-a-chosen-value
+		 */
+		effectiveFieldOverrides() {
+			const served = this.servedOverrides || {}
+			if (Object.keys(served).length === 0) {
+				return this.fieldOverrides
+			}
+			const merged = { ...(this.fieldOverrides || {}) }
+			for (const [key, override] of Object.entries(served)) {
+				merged[key] = { ...(merged[key] || {}), ...override }
+			}
+			return merged
+		},
+
+		/**
+		 * The value of the field `layoutFrom` follows, as a string ('' when
+		 * unset or when no layout is asked for).
+		 *
+		 * @return {string} The driving value.
+		 */
+		servedLayoutDriver() {
+			const key = this.layoutFrom && typeof this.layoutFrom.key === 'string' ? this.layoutFrom.key : ''
+			if (key === '') {
+				return ''
+			}
+			return this.dynamicDriverValue(this.formData[key])
+		},
+
+		/**
+		 * The value of the field `draftFrom` follows, as a string ('' when
+		 * unset, when no draft is asked for, or when editing a record).
+		 *
+		 * @return {string} The driving value.
+		 */
+		servedDraftDriver() {
+			const key = this.draftFrom && typeof this.draftFrom.key === 'string' ? this.draftFrom.key : ''
+			if (key === '' || !this.isCreateMode) {
+				return ''
+			}
+			return this.dynamicDriverValue(this.formData[key])
+		},
+
+		/**
+		 * The resolved field keys as one string, so a watcher sees when the
+		 * form goes from no fields to its fields (see `resolvedFieldKeys`).
+		 *
+		 * @return {string}
+		 */
+		resolvedFieldKeys() {
+			return this.resolvedFields.map((field) => field.key).join('\u0000')
 		},
 
 		resolvedFields() {
@@ -2166,19 +2437,27 @@ export default {
 				: fieldsFromSchema(this.schema, {
 						exclude: this.excludeFields,
 						include: this.includeFields,
-						overrides: this.fieldOverrides,
+						overrides: this.effectiveFieldOverrides,
 						hideTenant: true,
 						form: true,
 						translate: this.cnTranslate,
 						language: getLanguage(),
 					}).concat(this.dynamicFields)
 
+			// `readOnlyOnEdit`: a field that may be set on create only (a segment's audience).
+			const editable = this.isCreateMode
+				? base
+				: base.map((field) => (field.readOnlyOnEdit === true ? { ...field, readOnly: true } : field))
+			// `requiredFields`: the host requires these too.
+			const marked = this.requiredFields.length
+				? editable.map((field) => (this.requiredFields.includes(field.key) ? { ...field, required: true } : field))
+				: editable
 			// Render locked fields (parent references seeded via initialData) as
 			// read-only so the disabled binding on every widget branch applies.
 			if (!this.lockedFields.length) {
-				return base
+				return marked
 			}
-			return base.map((field) => (
+			return marked.map((field) => (
 				this.lockedFields.includes(field.key)
 					? { ...field, readOnly: true }
 					: field
@@ -2204,7 +2483,7 @@ export default {
 				.filter((field) => !(field.optionsFrom && field.optionsFrom.hideWhenEmpty === true && Array.isArray(this.sourcedOptions[field.key]) && this.sourcedOptions[field.key].length === 0))
 				// `requiredWhen`: required while its condition holds, so the
 				// asterisk, the board look's aria-required and validation follow.
-				.map((field) => (field.requiredWhen ? { ...field, required: conditionHolds(field.requiredWhen, this.formData, field.key) } : field))
+				.map((field) => (field.requiredWhen ? { ...field, required: this.requiredFields.includes(field.key) || conditionHolds(field.requiredWhen, this.formData, field.key) } : field))
 				.map((field) => this.applySemanticResolution(field))
 				.map((field) => this.degradeUnresolvableReference(field))
 				.map((field) => this.applyCodePicker(field))
@@ -2215,7 +2494,7 @@ export default {
 		 * of their fields (`true` opens them folded, `false` open).
 		 *
 		 * @return {Array<string>}
-		 * @spec openspec/changes/form-small-features/specs/form-dialog/spec.md#requirement-a-section-can-be-folded
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-section-can-be-folded
 		 */
 		foldableSections() {
 			return [...new Set(this.resolvedFields
@@ -2270,7 +2549,7 @@ export default {
 		 * A controlling field changed: clear what a dependent field holds
 		 * that its new table row does not allow (`x-openregister-dependent-values`).
 		 *
-		 * @spec openspec/changes/form-dependent-values/specs/form-dialog/spec.md#requirement-a-field-offers-only-the-values-its-controlling-field-allows
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-field-offers-only-the-values-its-controlling-field-allows
 		 */
 		dependentValuesToken() {
 			for (const field of this.resolvedFields) {
@@ -2354,7 +2633,7 @@ export default {
 			 * @param {object|null} newItem The record now bound.
 			 * @param {object|null} oldItem The record previously bound.
 			 * @return {void}
-			 * @spec openspec/changes/dynamic-answers-on-edit/specs/dynamic-answers-on-edit/spec.md#requirement-the-edit-form-shows-the-stored-answers
+			 * @spec openspec/specs/dynamic-answers-on-edit/spec.md#requirement-the-edit-form-shows-the-stored-answers
 			 */
 			handler(newItem, oldItem) {
 				// Scoped to the record the values were typed into. Swapping
@@ -2370,6 +2649,34 @@ export default {
 		},
 
 		/**
+		 * A new-item form that opened before its schema had any fields is
+		 * seeded once the fields arrive.
+		 *
+		 * CnIndexPage mounts the dialog as soon as Add is pressed, and on a
+		 * page reached through the app's own navigation the schema can still
+		 * be on its way. The `item` watcher then seeds `formData` from zero
+		 * fields: every `default` is lost, a conditionGroup is not a group,
+		 * and the footer asks for a field that should have opened filled
+		 * (pipelinq's New segment opened without its Audience in about one
+		 * run in six). Only the zero-fields case: a form that already had
+		 * fields keeps what it holds when more arrive (dynamic fields seed
+		 * themselves). What was typed in the meantime is kept, as in the
+		 * `item` watcher.
+		 *
+		 * @param {string} keys The resolved field keys now, joined.
+		 * @param {string} oldKeys The resolved field keys before, joined.
+		 * @return {void}
+		 */
+		resolvedFieldKeys(keys, oldKeys) {
+			if (this.item || oldKeys !== '' || keys === '') {
+				return
+			}
+			const pending = this.pendingUserEdits()
+			this.initFormData(null)
+			this.restoreUserEdits(pending)
+		},
+
+		/**
 		 * Load the fields a newly-chosen driving value brings with it.
 		 *
 		 * Immediate, because edit mode opens with the value already set and
@@ -2381,6 +2688,31 @@ export default {
 			immediate: true,
 			handler(token) {
 				this.loadDynamicProperties(token)
+			},
+		},
+
+		/**
+		 * Ask for the layout of a newly chosen driving value. Immediate, so a
+		 * form opened with the value already set is laid out at once.
+		 *
+		 * @param {string} value The new driving value.
+		 */
+		servedLayoutDriver: {
+			immediate: true,
+			handler(value) {
+				this.loadServedLayout(value)
+			},
+		},
+
+		/**
+		 * Ask `draftFrom` for a draft whenever its driving value changes.
+		 *
+		 * @param {string} value The new driving value.
+		 */
+		servedDraftDriver: {
+			immediate: true,
+			handler(value) {
+				this.loadServedDraft(value)
 			},
 		},
 
@@ -2508,9 +2840,13 @@ export default {
 		// (unresolved).
 		this.resolveSemanticReferences()
 		this.loadRecordTemplates()
+		this.watchPhoneWidth()
 	},
 
 	beforeUnmount() {
+		if (this._phoneQuery) {
+			this._phoneQuery.removeEventListener?.('change', this._onPhoneQuery)
+		}
 		for (const state of Object.values(this.asyncState)) {
 			if (state.searchTimeout) {
 				clearTimeout(state.searchTimeout)
@@ -2522,6 +2858,26 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Follow the phone breakpoint, so the dialog asks for its full size on a phone.
+		 *
+		 * @spec openspec/specs/phone-width-layout/spec.md#requirement-forms-are-full-screen-at-phone-width
+		 */
+		watchPhoneWidth() {
+			const query = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+				? window.matchMedia('(max-width: 640px)')
+				: null
+			if (!query) {
+				return
+			}
+			this._phoneQuery = query
+			this._onPhoneQuery = (event) => {
+				this.phoneWidth = Boolean(event.matches)
+			}
+			this.phoneWidth = Boolean(query.matches)
+			query.addEventListener?.('change', this._onPhoneQuery)
+		},
+
 		/**
 		 * A `resource` field's scope with its `value` token read against the
 		 * page's object: `@object.caseType` on a case's page is that case's type,
@@ -2543,6 +2899,21 @@ export default {
 			}
 			value = typeof value === 'string' && !value.startsWith('@') ? value : (typeof value === 'number' ? String(value) : '')
 			return { ...scope, value }
+		},
+
+		/**
+		 * Writes an answer a registered field component sets beside its own
+		 * value, such as a stage's order next to the stage.
+		 *
+		 * @spec openspec/specs/form-dialog/spec.md
+		 * @param {{key: string, value: unknown}} payload The answer to write.
+		 */
+		setFieldFromWidget(payload) {
+			const key = payload && payload.key
+			if (typeof key !== 'string' || key === '') {
+				return
+			}
+			this.updateField(key, payload.value)
 		},
 
 		/**
@@ -2571,7 +2942,7 @@ export default {
 		 * The registered component a field shows under its control
 		 * (`hintWidget`), or null.
 		 *
-		 * @spec openspec/changes/pl4-form-field-create-modal/specs/form-dialog/spec.md
+		 * @spec openspec/specs/form-dialog/spec.md
 		 * @param {object} field A resolved field descriptor.
 		 * @return {object|null} Vue component, or null.
 		 */
@@ -2585,7 +2956,7 @@ export default {
 		 * (`pickerFilter`), each `@answer.<key>` replaced by that form value.
 		 * The picker drops empty entries, so an unanswered field scopes to nothing.
 		 *
-		 * @spec openspec/changes/pl4-form-field-create-modal/specs/form-dialog/spec.md
+		 * @spec openspec/specs/form-dialog/spec.md
 		 * @param {object} field A resolved field descriptor.
 		 * @return {object} The filters.
 		 */
@@ -2598,7 +2969,7 @@ export default {
 		 * The dialog a reference field creates its objects with: the component
 		 * of the `kind: 'modal'` registry entry its `createModal` names, or null.
 		 *
-		 * @spec openspec/changes/pl4-form-field-create-modal/specs/form-dialog/spec.md
+		 * @spec openspec/specs/form-dialog/spec.md
 		 * @param {object} field A resolved field descriptor.
 		 * @return {object|null} The dialog component, or null.
 		 */
@@ -2704,7 +3075,7 @@ export default {
 		 * any error (including a 404 when the route isn't present yet) —
 		 * never crashes the form.
 		 *
-		 * @spec openspec/changes/semantic-resolve-once-per-page/specs/semantic-resolve-once-per-page/spec.md#requirement-a-semantic-type-is-resolved-once-per-page
+		 * @spec openspec/specs/semantic-resolve-once-per-page/spec.md#requirement-a-semantic-type-is-resolved-once-per-page
 		 * @param {string} uri The canonical semantic-type URI.
 		 * @return {Promise<{resolved: boolean, registerSlug: string|null, schemaSlug: string|null, appId: string|null}>}
 		 */
@@ -2917,6 +3288,13 @@ export default {
 				}
 				this.formData = data
 			}
+			this.openedWith = this.item ? {} : openingValues(this.formData)
+			// A condition group opens as a group: a stored bare condition or list reads as one AND group.
+			for (const field of this.resolvedFields) {
+				if (field.widget === 'conditionGroup') {
+					this.formData[field.key] = asConditionGroup(this.formData[field.key])
+				}
+			}
 			// Multi-tenancy auto-fill (multi-tenancy-context REQ-MT-4).
 			// When the schema declares an `organisation` field and the
 			// active form data does NOT already carry a value for it,
@@ -2929,6 +3307,8 @@ export default {
 			this.formError = null
 			this.jsonDrafts = {}
 			this.jsonErrors = {}
+			this.hintInvalid = {}
+			this.hintNodeErrors = {}
 			this.touchedFields = {}
 			this.assignedFrom = {}
 			this.referenceLabels = {}
@@ -3020,17 +3400,21 @@ export default {
 
 		/**
 		 * The line under a choice drawn as a text input: the source's
-		 * `missingText` when its `requiresApp` is missing, else that the list
-		 * could not be loaded.
+		 * `missingText` when its `requiresApp` is missing, its `emptyText` when
+		 * it answered with no options, else that the list could not be loaded.
 		 *
 		 * @param {object} field The field.
 		 * @return {string} The hint.
-		 * @spec openspec/changes/options-from-requires-app/specs/form-dialog/spec.md#requirement-a-source-from-a-missing-app-falls-back-to-a-text-field
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-source-from-a-missing-app-falls-back-to-a-text-field
 		 */
 		codedFallbackHint(field) {
 			const from = field.optionsFrom
 			if (optionsFromAppMissing(from) && typeof from.missingText === 'string' && from.missingText !== '') {
 				return this.cnTranslate(from.missingText)
+			}
+			// A source that answered, with no options yet, did not fail to load.
+			if (from && this.sourcedErrored[field.key] === false && typeof from.emptyText === 'string' && from.emptyText !== '') {
+				return this.cnTranslate(from.emptyText)
 			}
 			return t('nextcloud-vue', 'The list of choices could not be loaded. Enter the value by hand.')
 		},
@@ -3043,7 +3427,7 @@ export default {
 		 * @param {object} field The field.
 		 * @param {string} query The search text.
 		 * @return {Promise<Array<{id: (string|number), label: string}>>} The options, in the source's order.
-		 * @spec openspec/changes/form-field-options-from/specs/form-dialog/spec.md#requirement-a-select-field-can-read-its-options-from-a-source
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-select-field-can-read-its-options-from-a-source
 		 */
 		async fetchSourcedOptions(field, query) {
 			// A source that reads another field (`@answer.<key>`) is read again
@@ -3052,11 +3436,14 @@ export default {
 			const signature = JSON.stringify(from)
 			let all = this.sourcedSignatures[field.key] === signature ? this.sourcedOptions[field.key] : null
 			if (!all) {
+				let errored = false
 				try {
 					all = await loadOptionsFrom(from, resolveObjectTokenContext(this.cnObjectContext, this.cnDetailObjectContext) || {})
 				} catch {
 					all = []
+					errored = true
 				}
+				this.sourcedErrored = { ...this.sourcedErrored, [field.key]: errored }
 				this.sourcedSignatures = { ...this.sourcedSignatures, [field.key]: signature }
 				this.sourcedOptions = { ...this.sourcedOptions, [field.key]: all }
 				this.sourcedFailed = { ...this.sourcedFailed, [field.key]: all.length === 0 }
@@ -3177,7 +3564,7 @@ export default {
 		 * Resolve a stored group id to its display name and cache it in
 		 * `referenceLabels`. No-op once cached; falls back to the gid.
 		 *
-		 * @spec openspec/changes/form-pickers-from-schema/specs/schema-utilities/spec.md
+		 * @spec openspec/specs/schema-utilities/spec.md
 		 * @param {string} gid The stored group id.
 		 * @return {Promise<void>}
 		 */
@@ -3269,49 +3656,18 @@ export default {
 		 * Evaluate a field's conditional-visibility predicate (#327).
 		 *
 		 * A field is visible when it has no `condition`/`visibleWhen`, or when
-		 * its predicate evaluates true against the current `formData`. The
-		 * predicate references another field via `field` and one of the
-		 * supported operators: `equals`, `notEquals`, `in`, `notIn`,
-		 * `truthy`, `falsy`. An unrecognised predicate keeps the field visible
-		 * and logs a warning (fail-open — better to show a field than hide it
-		 * by accident).
+		 * its predicate holds against the current `formData` (see
+		 * `utils/fieldCondition.js`: the `equals`/`in`/`truthy` shapes and the
+		 * shared `{ field, op, value }` grammar). An unrecognised predicate
+		 * keeps the field visible and logs a warning.
 		 *
 		 * @param {object} field A resolved field descriptor.
 		 * @return {boolean} Whether the field should be shown.
 		 */
 		fieldVisible(field) {
-			const condition = field.condition || field.visibleWhen
-			if (!condition || typeof condition !== 'object') {
-				return true
-			}
-
-			const target = this.formData[condition.field]
-
-			if (Object.hasOwn(condition, 'equals')) {
-				return target === condition.equals
-			}
-			if (Object.hasOwn(condition, 'notEquals')) {
-				return target !== condition.notEquals
-			}
-			if (Object.hasOwn(condition, 'in')) {
-				return Array.isArray(condition.in) && condition.in.includes(target)
-			}
-			if (Object.hasOwn(condition, 'notIn')) {
-				return !(Array.isArray(condition.notIn) && condition.notIn.includes(target))
-			}
-			if (Object.hasOwn(condition, 'truthy')) {
-				return condition.truthy ? !!target : !target
-			}
-			if (Object.hasOwn(condition, 'falsy')) {
-				return condition.falsy ? !target : !!target
-			}
-
-			// eslint-disable-next-line no-console
-			console.warn(
-				`[CnFormDialog] Field "${field.key}" has a condition with no recognised predicate; keeping it visible.`,
-				condition,
-			)
-			return true
+			// One predicate with `visibleFields`: the old shapes and the shared
+			// `{ field, op, value }` grammar both go through `shouldShow`.
+			return shouldShow(field, this.formData)
 		},
 
 		/**
@@ -3320,7 +3676,7 @@ export default {
 		 *
 		 * @param {object} field The party field.
 		 * @param {object|null} choice The picker's `select` payload.
-		 * @spec openspec/changes/party-picker-kind-switch/specs/party-picker-kind-switch/spec.md#requirement-a-form-keeps-the-whole-choice
+		 * @spec openspec/specs/party-picker-kind-switch/spec.md
 		 */
 		onPartySelect(field, choice) {
 			if (field.choiceKey) {
@@ -3329,8 +3685,18 @@ export default {
 		},
 
 		updateField(key, value) {
+			const changed = this.formData[key] !== value
 			this.formData[key] = value
 			this.touchedFields[key] = true
+			// `clearsOnChange`: a changed answer empties the fields that depend on it (a segment's audience its rules).
+			const own = this.resolvedFields.find((f) => f.key === key)
+			if (changed && own && Array.isArray(own.clearsOnChange)) {
+				for (const other of this.resolvedFields.filter((f) => own.clearsOnChange.includes(f.key))) {
+					this.formData[other.key] = other.widget === 'conditionGroup'
+						? { type: 'AND', children: [] }
+						: (other.default !== undefined ? other.default : null)
+				}
+			}
 			// Clear errors when a field is edited
 			if (this.errors[key]) {
 				delete this.errors[key]
@@ -3723,7 +4089,7 @@ export default {
 		 * The text a select option shows: its label, else a display name, a
 		 * name or the id. A plain string option (a tag) is its own text.
 		 *
-		 * @spec openspec/changes/audit-round-lib-fixes/specs/schema-utilities/spec.md
+		 * @spec openspec/specs/schema-utilities/spec.md
 		 * @param {object|string} option The option (slot props).
 		 * @return {string} The text.
 		 */
@@ -3746,6 +4112,24 @@ export default {
 		 */
 		fieldLabelText(field) {
 			return field.label + this.requiredSuffix(field)
+		},
+
+		/**
+		 * The name a control announces itself by when it carries its own
+		 * aria-label (NcDateTimePickerNative with a hidden label), which a
+		 * screen reader reads instead of the board label above it. In the board
+		 * look that label says "(optional)" for an optional field, so the
+		 * announced name says it too (WCAG 3.3.2, 2.5.3).
+		 *
+		 * @param {object} field The field definition.
+		 * @return {string} The name.
+		 * @spec openspec/specs/dialog-system/spec.md
+		 */
+		announcedLabel(field) {
+			if (this.showsOuterLabel(field) && !field.required) {
+				return field.label + ' (' + this.optionalLabel + ')'
+			}
+			return this.fieldLabelText(field)
 		},
 
 		/**
@@ -3823,7 +4207,7 @@ export default {
 		 *
 		 * @param {object} field The field definition.
 		 * @return {string} The placeholder, or '' when the help line says it.
-		 * @spec openspec/changes/form-draft-on-change-and-help-text-spacing/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-field-description-shows-once
+		 * @spec openspec/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-field-description-shows-once
 		 */
 		fieldPlaceholder(field) {
 			const description = field.description || ''
@@ -3844,7 +4228,7 @@ export default {
 		 *
 		 * @param {string} text The textarea's text.
 		 * @return {Array<string>}
-		 * @spec openspec/changes/form-small-features/specs/form-dialog/spec.md#requirement-a-list-of-strings-is-edited-one-per-line
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-list-of-strings-is-edited-one-per-line
 		 */
 		linesOf(text) {
 			return String(text || '').split('\n').map((line) => line.trim()).filter((line) => line !== '')
@@ -3856,7 +4240,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {Array<string>} The warning texts, translated.
-		 * @spec openspec/changes/form-small-features/specs/form-dialog/spec.md#requirement-a-field-can-warn-without-blocking-the-save
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-field-can-warn-without-blocking-the-save
 		 */
 		fieldWarnings(field) {
 			const list = Array.isArray(field.warnWhen) ? field.warnWhen : (field.warnWhen ? [field.warnWhen] : [])
@@ -3870,7 +4254,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {boolean}
-		 * @spec openspec/changes/form-small-features/specs/form-dialog/spec.md#requirement-a-section-can-be-folded
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-section-can-be-folded
 		 */
 		isInFoldedSection(field) {
 			return typeof field.section === 'string' && field.section !== '' && this.foldedSections.includes(field.section)
@@ -3953,7 +4337,7 @@ export default {
 		 * @param {object} field The field.
 		 * @param {object} option The option.
 		 * @return {string}
-		 * @spec openspec/changes/form-small-features/specs/form-dialog/spec.md#requirement-an-option-can-show-a-colour-or-an-icon
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-an-option-can-show-a-colour-or-an-icon
 		 */
 		optionSwatch(field, option) {
 			const map = field.optionSwatches && typeof field.optionSwatches === 'object' ? field.optionSwatches : null
@@ -4006,7 +4390,7 @@ export default {
 		 * Whether a field is a single Nextcloud group (`format: 'nc-group'` or
 		 * `referenceType: 'nextcloud-group'`). Stores the group id.
 		 *
-		 * @spec openspec/changes/form-pickers-from-schema/specs/schema-utilities/spec.md
+		 * @spec openspec/specs/schema-utilities/spec.md
 		 * @param {object} field The field definition
 		 * @return {boolean}
 		 */
@@ -4017,7 +4401,7 @@ export default {
 		/**
 		 * Whether a field is an array of Nextcloud groups.
 		 *
-		 * @spec openspec/changes/form-pickers-from-schema/specs/schema-utilities/spec.md
+		 * @spec openspec/specs/schema-utilities/spec.md
 		 * @param {object} field The field definition
 		 * @return {boolean}
 		 */
@@ -4041,7 +4425,7 @@ export default {
 		 *
 		 * @param {object} field The field definition
 		 * @return {boolean}
-		 * @spec openspec/changes/form-field-options-from/specs/form-dialog/spec.md#requirement-a-select-field-can-read-its-options-from-a-source
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-select-field-can-read-its-options-from-a-source
 		 */
 		isSourcedField(field) {
 			return isOptionsFrom(field.optionsFrom) && field.type !== 'array'
@@ -4052,7 +4436,7 @@ export default {
 		 *
 		 * @param {object} field The field definition
 		 * @return {boolean}
-		 * @spec openspec/changes/form-field-options-from/specs/form-dialog/spec.md#requirement-a-select-field-can-read-its-options-from-a-source
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-select-field-can-read-its-options-from-a-source
 		 */
 		isSourcedArrayField(field) {
 			return isOptionsFrom(field.optionsFrom) && field.type === 'array'
@@ -4093,7 +4477,7 @@ export default {
 		 * a fixed code list: labels in the user's language, the code stored.
 		 * Other fields pass through unchanged.
 		 *
-		 * @spec openspec/changes/form-pickers-from-schema/specs/schema-utilities/spec.md
+		 * @spec openspec/specs/schema-utilities/spec.md
 		 * @param {object} field A resolved field descriptor.
 		 * @return {object} The field, as a `select` when it is a code picker.
 		 */
@@ -4231,8 +4615,7 @@ export default {
 		 * button: that page's `createOverride` saves it and its form settings
 		 * shape it, with the typed term in the name.
 		 *
-		 * @spec openspec/changes/form-pickers-from-schema/specs/schema-utilities/spec.md
-		 * @spec openspec/changes/nested-create-uses-page-config/specs/schema-utilities/spec.md
+		 * @spec openspec/specs/schema-utilities/spec.md
 		 * @param {object} field The reference field descriptor.
 		 * @param {string} term The typed search term.
 		 * @return {Promise<object|null>} The created object, or null.
@@ -4309,7 +4692,7 @@ export default {
 		 * or label. Visibility is decided by the form (a page `fieldOverrides`
 		 * entry can make a read-only name editable), not here.
 		 *
-		 * @spec openspec/changes/nested-create-uses-page-config/specs/schema-utilities/spec.md
+		 * @spec openspec/specs/schema-utilities/spec.md
 		 * @param {object} schema The referenced schema.
 		 * @param {string} labelField The reference's label field.
 		 * @return {string|null} The property key, or null when none fits.
@@ -4326,7 +4709,7 @@ export default {
 		 * CnIndexPage hands its own Add form, so creating from a picker shows
 		 * the form the page shows. Without a page, the form's defaults.
 		 *
-		 * @spec openspec/changes/nested-create-uses-page-config/specs/schema-utilities/spec.md
+		 * @spec openspec/specs/schema-utilities/spec.md
 		 * @param {object|null} config The page's `config`, or null.
 		 * @return {{excludeFields: string[], includeFields: (string[]|null), fieldOverrides: object, size: string, columns: number}} The form settings.
 		 */
@@ -4354,7 +4737,7 @@ export default {
 		 * holding the referenced schema can pass its slug, id and uuid: the
 		 * manifest names a schema by slug, a stored `$ref` often by id.
 		 *
-		 * @spec openspec/changes/nested-create-uses-page-config/specs/schema-utilities/spec.md
+		 * @spec openspec/specs/schema-utilities/spec.md
 		 * @param {string} register The reference's register.
 		 * @param {string|Array<string|number>} schemaRefs The schema's slug, id or uuid, one or several.
 		 * @return {{page: (object|null), override: (((formData: object, ctx: object) => Promise<object>)|null), modal: (string|null), form: (object|null)}} What the app declared.
@@ -4397,7 +4780,7 @@ export default {
 		 * `created` event; `close` without one resolves null so the field stays
 		 * as it was. A reported id is fetched so the picker can label it.
 		 *
-		 * @spec openspec/changes/review-round-two/specs/schema-utilities/spec.md
+		 * @spec openspec/specs/schema-utilities/spec.md
 		 * @param {string|object} key The registry key of the modal, or the dialog component for `open`.
 		 * @param {object} store The object store.
 		 * @param {string} slug The object type slug.
@@ -4453,7 +4836,7 @@ export default {
 		 * the waiting picker and close the nested form. A refused save keeps
 		 * the nested form open with the server's message.
 		 *
-		 * @spec openspec/changes/form-pickers-from-schema/specs/schema-utilities/spec.md
+		 * @spec openspec/specs/schema-utilities/spec.md
 		 * @param {object} formData The nested form's values.
 		 * @return {Promise<void>}
 		 */
@@ -4523,18 +4906,21 @@ export default {
 				return
 			}
 			const [head, ...rest] = key.split('.')
-			if (isPrototypeKey(head) || rest.some(isPrototypeKey)) {
+			const leaf = rest.pop()
+			// The leaf is compared inline because CodeQL does not follow an imported guard.
+			if (leaf === '__proto__' || leaf === 'constructor' || leaf === 'prototype'
+				|| isPrototypeKey(head) || rest.some(isPrototypeKey)) {
 				return
 			}
 			const clone = JSON.parse(JSON.stringify(this.formData[head] ?? {}))
 			let cur = clone
-			rest.slice(0, -1).forEach((k) => {
+			rest.forEach((k) => {
 				if (cur[k] === null || typeof cur[k] !== 'object') {
 					cur[k] = {}
 				}
 				cur = cur[k]
 			})
-			cur[rest[rest.length - 1]] = value
+			cur[leaf] = value
 			this.updateField(head, clone)
 		},
 
@@ -4642,7 +5028,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {boolean}
-		 * @spec openspec/changes/sub-objects-editor/specs/form-dialog/spec.md#requirement-an-optional-object-has-a-switch
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-an-optional-object-has-a-switch
 		 */
 		isObjectOn(field) {
 			const value = this.formData[field.key]
@@ -4656,7 +5042,7 @@ export default {
 		 * @param {object} field The field, with optional `defaults`.
 		 * @param {boolean} on Whether the object is wanted.
 		 * @return {void}
-		 * @spec openspec/changes/sub-objects-editor/specs/form-dialog/spec.md#requirement-an-optional-object-has-a-switch
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-an-optional-object-has-a-switch
 		 */
 		setObjectOn(field, on) {
 			const defaults = field.defaults && typeof field.defaults === 'object' ? field.defaults : {}
@@ -4756,12 +5142,73 @@ export default {
 		},
 
 		/**
+		 * A dynamic field placed in the section its declaration names.
+		 *
+		 * An `x-openregister-extends-form` block may carry `section: { heading,
+		 * note, fallback }`: the fields it adds then open a section of their own
+		 * under `heading`, where `{label}` is the chosen record's title (or
+		 * `fallback` while the title is unknown), with `note` as a line under it.
+		 *
+		 * @param {object} field A field built from the dynamic properties.
+		 * @return {object} The field, with `section` and `sectionNote` when declared.
+		 * @spec openspec/specs/extends-form-section/spec.md#requirement-a-chosen-records-fields-can-open-a-section-named-after-it
+		 */
+		withDeclaredSection(field) {
+			const owner = this.dynamicOwners[field.key]
+			const declaration = owner ? this.extendsDeclarations.find(({ key }) => key === owner) : null
+			const section = declaration && declaration.config && declaration.config.section
+			if (!section || typeof section !== 'object' || typeof section.heading !== 'string' || section.heading === '') {
+				return field
+			}
+			const tr = (text) => (typeof this.cnTranslate === 'function' ? this.cnTranslate(text) : text)
+			const label = this.dynamicSectionLabels[owner] || ''
+			const heading = label !== ''
+				? tr(section.heading).replace('{label}', label)
+				: tr(typeof section.fallback === 'string' && section.fallback !== '' ? section.fallback : section.heading.replace('{label}', '').trim())
+			return { ...field, section: heading, sectionNote: typeof section.note === 'string' ? section.note : '' }
+		},
+
+		/**
+		 * The title of the record a driving field holds, for its section heading.
+		 *
+		 * A picker holding the chosen option object answers from it; a bare id
+		 * is read from the store, as the prefill reads it.
+		 *
+		 * @param {string} key The driving field.
+		 * @param {object} store The object store.
+		 * @return {Promise<string>} The title, '' when it cannot be read.
+		 * @spec openspec/specs/extends-form-section/spec.md#requirement-a-chosen-records-fields-can-open-a-section-named-after-it
+		 */
+		async drivingRecordLabel(key, store) {
+			const value = this.formData[key]
+			if (value && typeof value === 'object') {
+				const own = value.label || value.title || value.name
+				if (typeof own === 'string' && own !== '') {
+					return own
+				}
+			}
+			const field = this.resolvedFields.find((f) => f.key === key)
+			const schemaSlug = field && field.reference && field.reference.schema
+			const register = field ? this.referenceRegister(field) : this.register
+			if (!schemaSlug || !register) {
+				return ''
+			}
+			const slug = store.createObjectTypeSlug(register, schemaSlug)
+			if (!store.objectTypeRegistry[slug]) {
+				store.registerObjectType(slug, schemaSlug, register)
+			}
+			const record = await store.fetchObject(slug, this.dynamicDriverValue(value))
+			const title = record && (record.title || record.name)
+			return typeof title === 'string' ? title : ''
+		},
+
+		/**
 		 * The definition records the caller handed over for a driving field,
 		 * when the field holds the value they were read for; null otherwise.
 		 *
 		 * @param {string} key The driving field.
 		 * @return {Array<object>|null} The records, or null to read them.
-		 * @spec openspec/changes/preloaded-form-definitions/specs/preloaded-form-definitions/spec.md#requirement-a-form-takes-definitions-its-caller-already-read
+		 * @spec openspec/specs/preloaded-form-definitions/spec.md#requirement-a-form-takes-definitions-its-caller-already-read
 		 */
 		preloadedRecordsFor(key) {
 			const preloaded = this.preloadedDefinitions && this.preloadedDefinitions[key]
@@ -4773,6 +5220,78 @@ export default {
 				return null
 			}
 			return preloaded.records
+		},
+
+		/**
+		 * Ask `layoutFrom` for the layout of a driving value and install it.
+		 * An empty value, a missing handler, a null or non-object answer and
+		 * a failed call all clear it; a slower earlier answer never replaces
+		 * a later choice's.
+		 *
+		 * @param {string} value The driving value.
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-form-takes-a-layout-served-for-a-chosen-value
+		 */
+		async loadServedLayout(value) {
+			this.servedLayoutToken = value
+			const name = this.layoutFrom ? this.layoutFrom.handler : null
+			const handler = typeof name === 'function'
+				? name
+				: resolveRegisteredHandler(name, this.cnRegistry, this.cnCustomComponents)
+			if (value === '' || typeof handler !== 'function') {
+				this.servedOverrides = {}
+				return
+			}
+			let answer = null
+			try {
+				answer = await handler(value, { ...this.formData })
+			} catch (err) {
+				// eslint-disable-next-line no-console
+				console.error('CnFormDialog: could not read the layout for this selection:', err)
+			}
+			if (this.servedLayoutToken !== value) {
+				return
+			}
+			this.servedOverrides = answer && typeof answer === 'object' && !Array.isArray(answer) ? answer : {}
+		},
+
+		/**
+		 * Ask `draftFrom` for the draft kept for a driving value and offer it.
+		 * An empty value, a missing handler, an answer without values and a
+		 * failed call all withdraw the offer; a slower earlier answer never
+		 * replaces a later choice's.
+		 *
+		 * @param {string} value The driving value.
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-create-form-offers-a-draft-served-for-a-chosen-value
+		 */
+		async loadServedDraft(value) {
+			this.servedDraftToken = value
+			this.servedDraftOffer = null
+			const name = this.draftFrom ? this.draftFrom.handler : null
+			const handler = typeof name === 'function'
+				? name
+				: resolveRegisteredHandler(name, this.cnRegistry, this.cnCustomComponents)
+			if (value === '' || typeof handler !== 'function') {
+				return
+			}
+			let answer = null
+			try {
+				answer = await handler(value, { ...this.formData })
+			} catch (err) {
+				// eslint-disable-next-line no-console
+				console.error('CnFormDialog: could not read the draft for this selection:', err)
+			}
+			if (this.servedDraftToken !== value) {
+				return
+			}
+			const values = answer && typeof answer === 'object' && answer.values && typeof answer.values === 'object' && !Array.isArray(answer.values)
+				? answer.values
+				: null
+			if (values === null || Object.keys(values).length === 0) {
+				return
+			}
+			this.servedDraftOffer = { values: { ...values }, updated: typeof answer.updated === 'string' ? answer.updated : '' }
 		},
 
 		/**
@@ -4792,6 +5311,7 @@ export default {
 				this.dynamicProperties = {}
 				this.dynamicRequired = []
 				this.dynamicOwners = {}
+				this.dynamicSectionLabels = {}
 				this.dynamicLoading = false
 				return
 			}
@@ -4805,8 +5325,12 @@ export default {
 			const required = []
 			const owners = {}
 			const definitions = []
+			const labels = {}
 			try {
 				for (const { key, config } of active) {
+					if (config.section && typeof config.section === 'object') {
+						labels[key] = await this.drivingRecordLabel(key, store).catch(() => '')
+					}
 					const schemaSlug = config.definitions && config.definitions.schema
 					// A definitions schema normally lives beside the object's own,
 					// so the form's register is the default; `register` names
@@ -4856,6 +5380,7 @@ export default {
 				return
 			}
 			this.dynamicDefinitions = definitions
+			this.dynamicSectionLabels = labels
 			this.dynamicProperties = properties
 			this.dynamicRequired = required
 			this.dynamicOwners = owners
@@ -4871,7 +5396,7 @@ export default {
 		 * so once it holds the edit lock) would otherwise leave them empty.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/dynamic-answers-on-edit/specs/dynamic-answers-on-edit/spec.md#requirement-the-edit-form-shows-the-stored-answers
+		 * @spec openspec/specs/dynamic-answers-on-edit/spec.md#requirement-the-edit-form-shows-the-stored-answers
 		 */
 		reseedDynamicAnswers() {
 			if (this.dynamicLoading || this.dynamicToken !== this.dynamicDriverToken) {
@@ -4977,7 +5502,7 @@ export default {
 		 *
 		 * @param {object} field The field descriptor.
 		 * @return {object|null} The style binding.
-		 * @spec openspec/changes/form-textarea-follows-rows/specs/form-dialog/spec.md#requirement-a-board-text-area-is-as-many-lines-as-its-rows
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-board-text-area-is-as-many-lines-as-its-rows
 		 */
 		textareaRowsStyle(field) {
 			const rows = Number(field && field.rows)
@@ -5055,7 +5580,12 @@ export default {
 				const current = this.formData[target]
 				const empty = current === null || current === undefined || current === ''
 					|| (Array.isArray(current) && current.length === 0)
-				if (empty) {
+				// A new record's untouched opening value gives way too; what the
+				// person typed or picked never does.
+				const opening = !this.item && !this.touchedFields[target]
+					&& Object.hasOwn(this.openedWith, target)
+					&& this.openedWith[target] === current
+				if (empty || opening) {
 					this.formData[target] = value
 				}
 			}
@@ -5150,7 +5680,7 @@ export default {
 		 *
 		 * @param {object} field The field definition.
 		 * @param {string} uuid The stored UUID.
-		 * @spec openspec/changes/reference-label-from-the-store-cache/specs/reference-label-from-the-store-cache/spec.md#requirement-a-reference-label-comes-from-the-stores-cached-object-first
+		 * @spec openspec/specs/reference-label-from-the-store-cache/spec.md#requirement-a-reference-label-comes-from-the-stores-cached-object-first
 		 */
 		async resolveReferenceLabel(field, uuid) {
 			const register = this.referenceRegister(field)
@@ -5314,7 +5844,7 @@ export default {
 		 * `optionSecondary` template (filled from the option), `optionIcon` and
 		 * `optionAvatar`.
 		 *
-		 * @spec openspec/changes/search-select-look/specs/search-select/spec.md#requirement-a-single-picker-can-take-the-search-look
+		 * @spec openspec/specs/search-select/spec.md#requirement-a-single-picker-can-take-the-search-look
 		 * @param {object} field The field definition.
 		 * @return {Array<object>}
 		 */
@@ -5332,7 +5862,7 @@ export default {
 		 * Pick the option a CnSearchSelect field emitted by its id, and hand
 		 * it to the select change handler.
 		 *
-		 * @spec openspec/changes/search-select-look/specs/search-select/spec.md#requirement-a-single-picker-can-take-the-search-look
+		 * @spec openspec/specs/search-select/spec.md#requirement-a-single-picker-can-take-the-search-look
 		 * @param {object} field The field definition.
 		 * @param {string|number|null} id The chosen option's id.
 		 */
@@ -5360,7 +5890,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {{controlledBy: string, allowed: object}|null}
-		 * @spec openspec/changes/form-dependent-values/specs/form-dialog/spec.md#requirement-a-field-offers-only-the-values-its-controlling-field-allows
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-field-offers-only-the-values-its-controlling-field-allows
 		 */
 		dependentValuesOf(field) {
 			const prop = (this.schema && this.schema.properties && this.schema.properties[field.key]) || null
@@ -5378,7 +5908,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {Array<string>|null} The allowed values, or null for any.
-		 * @spec openspec/changes/form-dependent-values/specs/form-dialog/spec.md#requirement-a-field-offers-only-the-values-its-controlling-field-allows
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-field-offers-only-the-values-its-controlling-field-allows
 		 */
 		dependentAllowed(field) {
 			const decl = this.dependentValuesOf(field)
@@ -5555,6 +6085,82 @@ export default {
 		},
 
 		/**
+		 * A condition group's errors by node path: the config's, then what its hint widget reported.
+		 *
+		 * @param {object} field The field.
+		 * @return {object} Messages by node path.
+		 */
+		conditionGroupErrors(field) {
+			return { ...((field.conditionGroup && field.conditionGroup.errors) || {}), ...(this.hintNodeErrors[field.key] || {}) }
+		},
+
+		/**
+		 * Record what a field's hint widget says about the value: a message holds Save, null releases it.
+		 *
+		 * @param {string} key The field key.
+		 * @param {string|null} message The message, or null.
+		 */
+		setHintInvalid(key, message) {
+			this.hintInvalid = { ...this.hintInvalid, [key]: typeof message === 'string' ? message : null }
+		},
+
+		/**
+		 * Record the node errors a condition group's hint widget reported.
+		 *
+		 * @param {string} key The field key.
+		 * @param {object|null} errors Messages by node path, or null.
+		 */
+		setHintNodeErrors(key, errors) {
+			this.hintNodeErrors = { ...this.hintNodeErrors, [key]: errors && typeof errors === 'object' ? errors : {} }
+		},
+
+		/**
+		 * The tree a condition-group field edits: the stored value, or an empty AND group.
+		 *
+		 * @param {object} field The field.
+		 * @return {object|Array} The tree.
+		 */
+		conditionGroupValue(field) {
+			return asConditionGroup(this.formData[field.key])
+		},
+
+		/**
+		 * The fields a condition may name; `conditionGroup.fields` may be a function of the form's values.
+		 *
+		 * @param {object} field The field.
+		 * @return {Array<object>} The fields.
+		 */
+		conditionGroupFields(field) {
+			const given = field.conditionGroup ? field.conditionGroup.fields : null
+			const fields = typeof given === 'string' ? resolveRegisteredHandler(given, this.cnRegistry, this.cnCustomComponents) : given
+			const list = typeof fields === 'function' ? fields(this.formData) : fields
+			return Array.isArray(list) ? list : []
+		},
+
+		/**
+		 * The operators a condition offers: a map or function, or the name of a registered function.
+		 *
+		 * @param {object} field The field.
+		 * @return {object|function(object): Array<object>|null} The operators, or null for the editor's own.
+		 */
+		conditionGroupOperators(field) {
+			const given = field.conditionGroup ? field.conditionGroup.operators : null
+			if (typeof given === 'string') {
+				return resolveRegisteredHandler(given, this.cnRegistry, this.cnCustomComponents)
+			}
+			return given && (typeof given === 'object' || typeof given === 'function') ? given : null
+		},
+
+		/**
+		 * @param {object} field The field.
+		 * @return {number} The deepest level Add group may build (default 1).
+		 */
+		conditionGroupMaxDepth(field) {
+			const depth = field.conditionGroup ? field.conditionGroup.maxDepth : undefined
+			return typeof depth === 'number' ? depth : 1
+		},
+
+		/**
 		 * Run client-side validation on all form fields.
 		 * Checks required, minLength, maxLength, pattern, minimum, maximum.
 		 *
@@ -5571,6 +6177,17 @@ export default {
 					const problems = this.childProblems[field.key]
 					if (Array.isArray(problems) && problems.length > 0) {
 						newErrors[field.key] = describeRowProblem(problems)
+					}
+					continue
+				}
+
+				// Condition group: an empty root is no value; an unfinished condition or an empty group blocks the submit.
+				if (field.widget === 'conditionGroup') {
+					const tally = conditionTreeTally(value, (field.conditionGroup && field.conditionGroup.valuelessOperators) || [])
+					if (tally.unfinished > 0) {
+						newErrors[field.key] = t('nextcloud-vue', 'Complete every condition, or remove it.')
+					} else if (field.required && tally.conditions === 0) {
+						newErrors[field.key] = `${field.label} is required.`
 					}
 					continue
 				}
@@ -5678,7 +6295,7 @@ export default {
 		 *
 		 * @param {Array<object>} fields The fields to check.
 		 * @return {Promise<boolean>} Whether every value is free.
-		 * @spec openspec/changes/list-reorder-order-field/specs/object-list-widget/spec.md#requirement-an-order-is-unique-among-its-siblings
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-an-order-is-unique-among-its-siblings
 		 */
 		async checkUnique(fields) {
 			const register = this.register
@@ -5791,17 +6408,19 @@ export default {
 		 * @return {void}
 		 */
 		restoreDraft() {
-			if (this.draftOffer === null) {
+			const offer = this.draftOffer !== null ? this.draftOffer : this.servedDraftOffer
+			if (offer === null) {
 				return
 			}
 
-			this.formData = { ...this.formData, ...this.draftOffer.values }
+			this.formData = { ...this.formData, ...offer.values }
 			// What the person typed last time is their edit now: it counts for
 			// the next draft write and survives the record arriving late.
-			for (const key of Object.keys(this.draftOffer.values)) {
+			for (const key of Object.keys(offer.values)) {
 				this.touchedFields[key] = true
 			}
 			this.draftOffer = null
+			this.servedDraftOffer = null
 		},
 
 		/**
@@ -5810,6 +6429,11 @@ export default {
 		 * @return {void}
 		 */
 		discardDraft() {
+			if (this.draftOffer === null && this.servedDraftOffer !== null) {
+				// A served draft is kept elsewhere; declining it only hides it.
+				this.servedDraftOffer = null
+				return
+			}
 			this.forgetDraft(this.formDraftKey)
 		},
 
@@ -5971,11 +6595,18 @@ export default {
 		 * Set the result of the save operation. Call this from the parent
 		 * after the API call completes.
 		 *
-		 * @param {{ success?: boolean, error?: string }} resultData - Result data to pass to the dialog
+		 * `{ cancelled: true }` means the save was called off on purpose (a
+		 * create hook's own dialog was dismissed): the form stays open and
+		 * editable, with no result and no toast.
+		 *
+		 * @param {{ success?: boolean, error?: string, cancelled?: boolean }} resultData - Result data to pass to the dialog
 		 * @public
 		 */
 		setResult(resultData) {
 			this.loading = false
+			if (resultData && resultData.cancelled === true) {
+				return undefined
+			}
 			if (resultData && resultData.success && Object.keys(this.heldFiles).length > 0) {
 				const rows = this.resolvedFields.some((f) => f.widget === 'child-records') ? this.saveChildRecords(resultData) : Promise.resolve(resultData)
 				return rows.then((merged) => this.uploadHeld(merged)).then((merged) => this.applyResult(merged))
@@ -6043,9 +6674,11 @@ export default {
 			if (fields.length === 0) {
 				return resultData
 			}
-			const parentId = resultData.id || resultData.object?.id || resultData.object?.uuid || this.item?.id || this.item?.uuid
+			const parentId = resultData.id || objectIdOf(resultData.object) || this.itemId
 			if (!parentId) {
-				return resultData
+				// Rows with nowhere to hang are named, never dropped in silence.
+				const pending = fields.some((field) => diffChildren(this.childOriginals[field.key] || [], Array.isArray(this.formData[field.key]) ? this.formData[field.key] : []).toSave.length > 0)
+				return pending ? { ...resultData, error: [resultData.error, t('nextcloud-vue', 'Saved, but the rows were not saved: the record has no id.')].filter(Boolean).join(' ') } : resultData
 			}
 			const { save } = useChildRecords()
 			const lines = []
@@ -6074,7 +6707,7 @@ export default {
 		 * create form only. A failed read offers none.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/form-start-from-template/specs/form-dialog/spec.md#requirement-a-create-form-can-start-from-a-saved-template
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-create-form-can-start-from-a-saved-template
 		 */
 		async loadRecordTemplates() {
 			const source = this.templateSource
@@ -6097,19 +6730,35 @@ export default {
 		 * left out and named; a field the person already changed keeps what
 		 * they typed.
 		 *
-		 * @param {{name: string, values: object}|null} template The template.
-		 * @spec openspec/changes/form-start-from-template/specs/form-dialog/spec.md#requirement-a-create-form-can-start-from-a-saved-template
+		 * A property marked `x-openregister-record-template` records the id of
+		 * the template the record started from; clearing the picker clears it.
+		 *
+		 * @param {{id: string, name: string, values: object}|null} template The template.
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-create-form-can-start-from-a-saved-template
 		 */
 		applyRecordTemplate(template) {
+			const properties = (this.schema && this.schema.properties) || {}
+			for (const [key, prop] of Object.entries(properties)) {
+				if (prop && prop['x-openregister-record-template'] === true) {
+					this.formData[key] = template && template.id !== undefined && template.id !== null ? String(template.id) : null
+				}
+			}
 			if (!template || !template.values) {
+				this.appliedTemplate = null
+				this.templateDropped = []
 				return
 			}
-			const properties = (this.schema && this.schema.properties) || {}
 			const fields = new Map(this.resolvedFields.map((field) => [field.key, field]))
 			const dropped = []
-			for (const [key, value] of Object.entries(template.values)) {
+			for (const [key, stored] of Object.entries(template.values)) {
 				const field = fields.get(key)
-				if (!field || !templateValueFits(value, properties[key])) {
+				// A relative date (`@today+2wd`) becomes a date on a date field; anywhere else it does not fit.
+				let value = stored
+				if (isTemplateDateToken(stored)) {
+					const date = field && (field.widget === 'date' || field.widget === 'datetime') ? resolveTemplateDate(stored) : null
+					value = date ? this.formatDateValue(field.widget, date) : undefined
+				}
+				if (!field || value === undefined || !templateValueFits(value, properties[key])) {
 					dropped.push((field && field.label) || key)
 					continue
 				}
@@ -6126,14 +6775,15 @@ export default {
 		 * so the user can correct the data. Call this from the parent (instead
 		 * of `setResult`) when the API returns a validation error.
 		 *
-		 * @param {object} [fieldErrors] Object keyed by field key with per-field error messages
+		 * @param {object|Array} [fieldErrors] Object keyed by field key with per-field error messages,
+		 *   or OpenRegister's `errors` array (`[{ property, message }]`), each shown under its field
 		 * @param {string} [message] Form-level message shown in an error note above the fields
 		 * @public
 		 */
 		setValidationErrors(fieldErrors = {}, message = null) {
 			this.loading = false
 			this.result = null
-			this.errors = { ...this.errors, ...fieldErrors }
+			this.errors = { ...this.errors, ...fieldErrorsFrom(fieldErrors) }
 			this.formError = message
 			if (this.feedback && message) {
 				useWriteFeedback().error(message)
@@ -6166,6 +6816,15 @@ export default {
 
 .cn-form-dialog__option-group {
 	color: var(--color-text-maxcontrast);
+}
+
+/* The icon of an `optionIcons` option sits on the option's line, like the
+   swatch: an MDI icon is a flex box in Nextcloud's CSS and took a line of its
+   own above the name (dossiq#6337). */
+.cn-form-dialog__option .cn-form-dialog__option-icon {
+	display: inline-flex;
+	vertical-align: middle;
+	margin-inline-end: 6px;
 }
 
 .cn-form-dialog__warning {
@@ -6226,6 +6885,29 @@ export default {
 	hyphens: manual;
 }
 
+/* A chosen value of a multiselect or tags field is a chip of fixed height
+   (NcSelect). The wrapping option text above made a long label three lines
+   tall inside a one-line chip, so it spilled over the chips below it. A chip
+   keeps one line, ends in an ellipsis (full label in its title) and the chips
+   wrap as whole chips, one per line when the label is long. */
+.cn-form-dialog__select-wrapper :deep(.vs__selected-options) {
+	flex-wrap: wrap;
+	min-width: 0;
+}
+
+.cn-form-dialog__select-wrapper :deep(.vs__selected) {
+	max-width: calc(100% - var(--default-grid-baseline, 4px));
+	min-width: 0;
+}
+
+.cn-form-dialog__option--chip {
+	display: block;
+	flex: 1 1 auto;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
 .cn-form-dialog__draft-actions {
 	display: flex;
 	gap: 8px;
@@ -6270,6 +6952,12 @@ export default {
 	border-top: 1px solid var(--color-border);
 	font-size: 15px;
 	font-weight: 700;
+}
+
+/* The line under a section heading that says where its fields come from. */
+.cn-form-dialog__section-note {
+	margin: 0;
+	color: var(--color-text-maxcontrast);
 }
 
 /* The first heading opens the form: no rule above it. */
@@ -6355,7 +7043,7 @@ export default {
 }
 
 .cn-form-dialog__helper--error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-form-dialog__dynamic-loading {

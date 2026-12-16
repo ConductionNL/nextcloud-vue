@@ -1,6 +1,6 @@
 # CnJourneyDialog
 
-The journey renderer in a modal: a `NcDialog` around `CnJourney`. Closing the dialog never discards staged answers. They are saved to the run as each step completes and the dialog keeps its run store, so opening it again (`open` back to true) resumes at the recorded step with the same answers. A run started here resumes in a page with `CnJourney :run-id`.
+The journey renderer in a modal: a `CnDialog` (the dialog shell) around `CnJourney`. Closing the dialog never discards staged answers. They are saved to the run as each step completes and the dialog keeps its run store, so opening it again (`open` back to true) resumes at the recorded step with the same answers. A run started here resumes in a page with `CnJourney :run-id`.
 
 ## Usage
 
@@ -16,6 +16,7 @@ The journey renderer in a modal: a `NcDialog` around `CnJourney`. Closing the di
 | `open` | Boolean | `true` | Whether the dialog is shown. Closing keeps the run. |
 | `runId` | String | `''` | A recorded run to resume, for example one started in a page. |
 | `endpoint` | String | `''` | Run API base. Empty: OpenRegister's journey-run API. |
+| `runHeaders` | Object \| Function | `null` | Headers every run request carries, or a function answering them per request (a portal host's own session credential). Empty: none. |
 | `submitLabel` | String | `''` | Label of the final Submit button. Empty: "Submit". |
 
 ## Events

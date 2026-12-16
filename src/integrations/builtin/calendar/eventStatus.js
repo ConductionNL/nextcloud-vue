@@ -48,7 +48,7 @@ export function eventStatusLabel(ev) {
  *
  * @param {object} ev The event.
  * @return {string} `declined`, `needs-action`, `tentative`, `accepted` or ''.
- * @spec openspec/changes/calendar-invitee-answer/specs/calendar-integration/spec.md#requirement-an-appointment-without-a-status-shows-where-its-invitees-stand
+ * @spec openspec/specs/calendar-integration/spec.md#requirement-an-appointment-without-a-status-shows-where-its-invitees-stand
  */
 export function inviteeAnswer(ev) {
 	const answers = (Array.isArray(ev?.attendees) ? ev.attendees : [])

@@ -138,7 +138,7 @@ export default {
 		 * A muted line under the label, filled from the referenced object
 		 * (`"{type}"`): a destination's kind under its name.
 		 *
-		 * @spec openspec/changes/fk-resolve-secondary-line/specs/fk-resolve-secondary-line/spec.md#requirement-a-reference-cell-can-carry-a-muted-line-from-the-record-it-resolves
+		 * @spec openspec/specs/fk-resolve-secondary-line/spec.md#requirement-a-reference-cell-can-carry-a-muted-line-from-the-record-it-resolves
 		 */
 		secondaryTemplate: {
 			type: String,
@@ -195,7 +195,7 @@ export default {
 		 * `matchField` to find the record by, and `key` its label slot.
 		 *
 		 * @return {Array<{key: string, ref: string, match: string}>}
-		 * @spec openspec/changes/fk-resolve-lookup/specs/fk-resolve-lookup/spec.md#requirement-a-reference-cell-can-look-its-record-up-by-a-property
+		 * @spec openspec/specs/fk-resolve-lookup/spec.md#requirement-a-reference-cell-can-look-its-record-up-by-a-property
 		 */
 		lookups() {
 			const values = asIds(this.value)
@@ -326,7 +326,7 @@ export default {
 		 *
 		 * @param {object|null} obj The referenced object.
 		 * @return {string} The line, or ''.
-		 * @spec openspec/changes/fk-resolve-secondary-line/specs/fk-resolve-secondary-line/spec.md#requirement-a-reference-cell-can-carry-a-muted-line-from-the-record-it-resolves
+		 * @spec openspec/specs/fk-resolve-secondary-line/spec.md#requirement-a-reference-cell-can-carry-a-muted-line-from-the-record-it-resolves
 		 */
 		pickSecondary(obj) {
 			if (!this.secondaryTemplate || !obj || typeof obj !== 'object') {

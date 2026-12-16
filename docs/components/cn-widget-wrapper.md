@@ -239,7 +239,7 @@ The component picks no colour of its own (ADR-003). A theme that says nothing ab
 |------|------|---------|-------------|
 | `collapsible` | `Boolean` | `false` | Draws a chevron in the header that folds the card to its header. In a manifest: `collapsible: true` on the widget definition (or its layout entry); CnDashboardPage passes it on. |
 | `collapsed` | `Boolean` | `false` | Whether the card is folded. The host owns the state. Ignored without `collapsible`. |
-| `collapseLabel` / `expandLabel` | `String` | `''` | The chevron's label; defaults to "Collapse {title}" / "Expand {title}". |
+| `collapseLabel` / `expandLabel` | `String` | `''` | The chevron's label; defaults to "Collapse \{title\}" / "Expand \{title\}". |
 
 Event `toggle-collapse` carries the state asked for (`true` = fold). On a dashboard page that keeps a per-user layout (`userLayout` or `layoutPanel`), CnDashboardPage stores the fold with the user's layout (`collapsed: true` on the layout record), so the card is still folded after a reload; Back to default opens it again. Without a user layout the fold lasts for the visit. Give a collapsible widget `sizeToContent: true`, so the grid row shrinks with it.
 
@@ -255,11 +255,17 @@ Event `toggle-collapse` carries the state asked for (`true` = fold). On a dashbo
 |---|---|---|---|
 | `headerWrap` | `Boolean` | `false` | Lets the header actions drop to a row of their own when the title and subtitle fill the header, instead of squeezing them. A widget definition sets it as `headerWrap: true` (DqZaaktypeOverzicht Rechten). |
 
+## One row (`singleRow`)
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `singleRow` | `Boolean` | `false` | Lays the card out as one wrapping row: the title group (icon, title, `title-meta`), then the body, then the header actions (header link, `actions` slot, menu) at the far end. The header band's padding and rule give way to one card padding. For a strip such as a team bar (kvk/LpStart: title, presence line, initials, "Ruud Hofstede is teamleider · weekstart ..."). Theme hooks: `--cn-widget-single-row-padding` (`18px 22px`), `--cn-widget-single-row-gap` (`16px`), `--cn-widget-single-row-body-offset` (`0`), `--cn-widget-single-row-title-grow` (`1`: the title group takes the free space, so the body sits next to the actions; `0`: the body follows the title group and the actions take the free space). |
+
 ## A text link in the header (`headerLink`)
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `headerLink` | `Object \| null` | `null` | One text link in the header's actions group, before the overflow menu: `{ label, tab?, route?, params?, query?, href? }`. A `tab` opens that tab of the same page (a `#<tab>` anchor the tab strip follows), a `route` is a named router link (needs a router), an `href` a plain anchor. The label goes through the host translate function. With `placement: "title"` the link sits under the title instead, at the title's edge (DqDashboard "Alles bekijken"). With `placement: "footer"` it sits at the foot of the card, start-aligned under a rule (LpVandaag "Agenda openen"). In a manifest: `headerLink` on the widget definition or its layout entry. |
+| `headerLink` | `Object \| null` | `null` | One text link in the header's actions group, before the overflow menu: `{ label, tab?, route?, params?, query?, href? }`. A `tab` opens that tab of the same page (a `#<tab>` anchor the tab strip follows), a `route` is a named router link (needs a router), an `href` a plain anchor. The label goes through the host translate function. With `placement: "title"` the link sits under the title instead, at the title's edge (DqDashboard "Alles bekijken"). With `placement: "footer"` it sits at the foot of the card, start-aligned under a rule (LpVandaag "Agenda openen"). In the header, `lead` is plain text drawn right before the link, through the same translate (kvk/LpStart "Ruud Hofstede is teamleider · " before "weekstart om 09:30 in kamer 3.08"). In a manifest: `headerLink` on the widget definition or its layout entry. |
 
 ```json
 { "id": "week", "type": "custom", "title": "Deadlines this week", "headerLink": { "label": "All deadlines", "route": "Cases", "query": { "due": "7d" } } }

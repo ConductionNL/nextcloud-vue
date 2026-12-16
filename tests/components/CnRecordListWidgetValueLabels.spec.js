@@ -6,7 +6,7 @@
  * pipelinq's My work printed "{channel}" as stored, and its data holds both
  * "phone" and "telefoon".
  *
- * @spec openspec/changes/screens-record-list-value-labels/specs/record-list-value-labels/spec.md#requirement-a-record-list-template-can-show-a-label-for-a-stored-value
+ * @spec openspec/specs/record-list-value-labels/spec.md#requirement-a-record-list-template-can-show-a-label-for-a-stored-value
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

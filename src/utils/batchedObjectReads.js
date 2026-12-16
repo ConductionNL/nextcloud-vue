@@ -21,20 +21,26 @@
  *
  * A read that is alone, carries a header of its own (other than the ones the
  * batch request carries too), has an abort signal or a non-JSON response
- * type, is not answered 2xx by the batch (a refusal, a read the batch sends
- * back with `batchable: false`), every read of a batch that fails, and every
- * read on an OpenRegister without the batch go out as their own GET, exactly
- * as before, so their errors are the GET's errors.
+ * type, is answered by the batch with a status the GET could answer
+ * differently (a read the batch sends back with `batchable: false`, an
+ * authentication, request-token or rate-limit answer, a server error), every
+ * read of a batch that fails, and every read on an OpenRegister without the
+ * batch go out as their own GET, exactly as before, so their errors are the
+ * GET's errors. A read the batch refuses with a final status
+ * ({@link FINAL_REFUSALS}: not found, forbidden, bad request, gone) is that
+ * GET's answer already, so the caller gets it as the GET's error without
+ * sending the GET again.
  *
  * Installed on the app's client by {@link applyOpenRegisterReadBatching}
  * (registerTranslations() calls it). It sets a per-request axios adapter, so
  * every other request is untouched.
  *
  * @module utils/batchedObjectReads
- * @spec openspec/changes/object-list-reads-in-one-request/specs/object-list-reads/spec.md#requirement-object-list-reads-asked-together-go-out-as-one-request
+ * @spec openspec/specs/object-list-reads/spec.md#requirement-object-list-reads-asked-together-go-out-as-one-request
  */
 
 import { getCapabilities } from '@nextcloud/capabilities'
+import { isPublicTransport } from './cnTransport.js'
 import { buildHeaders, prefixUrl } from './headers.js'
 
 /**
@@ -47,9 +53,44 @@ export const LIST_READ_PATH = /\/apps\/openregister\/api\/(?:v1\/)?objects\/([^/
 /**
  * Path segments that name an action, not a schema: `/objects/{register}/{segment}` reads of these are not lists.
  *
+ * `available-actions` and `stats` are OpenRegister's two other two-segment
+ * GETs (`/objects/{id}/available-actions`, `/objects/vectorize/stats`). Read as
+ * a list of schema `available-actions` in register `{id}`, the lifecycle read
+ * went into the batch, never reached OpenRegister's own route, and the stages
+ * widget drew every stage ahead as unreachable.
+ *
  * @type {string[]}
  */
-const NOT_A_SCHEMA = ['reads', 'counts', 'aggregations', 'batch']
+const NOT_A_SCHEMA = ['reads', 'counts', 'aggregations', 'batch', 'available-actions', 'stats']
+
+/**
+ * Statuses a batched read can be refused with that its own GET would answer
+ * the same: OpenRegister answers each read through index() as the same
+ * caller, with its middlewares. Sending the GET again only repeats the
+ * refusal a wave later (a board widget on a register that is not installed).
+ *
+ * @type {number[]}
+ */
+export const FINAL_REFUSALS = [400, 403, 404, 410]
+
+/**
+ * Whether a batch result is the read's answer: a 2xx, or a final refusal
+ * the batch did not mark `batchable: false`.
+ *
+ * @param {object} result One entry of the batch answer's `results`.
+ * @return {boolean} True when the caller can take it as its GET's answer.
+ * @spec openspec/specs/object-list-reads/spec.md#requirement-a-read-the-batch-refuses-for-good-is-not-sent-again
+ */
+export function isFinalBatchAnswer(result) {
+	if (!result || typeof result.status !== 'number') {
+		return false
+	}
+	if (result.status >= 200 && result.status < 300) {
+		return true
+	}
+	const unbatchable = result.batchable === false || (result.data && typeof result.data === 'object' && result.data.batchable === false)
+	return FINAL_REFUSALS.includes(result.status) && !unbatchable
+}
 
 /**
  * Request headers the batch request carries itself (or that do not change a read's answer).
@@ -69,6 +110,18 @@ const CARRIED_HEADERS = ['accept', 'content-type', 'requesttoken', 'x-requested-
  * @type {string[]}
  */
 export const REQUEST_READ_PARAMS = ['_translations', '_translationMeta', '_lang', 'language', '_purpose', '_validate', 'recurrenceOccurrences']
+
+/**
+ * Query parameters that keep a read out of the batch, sent at once as its own GET.
+ *
+ * OpenRegister answers a batch's reads one after another in one request.
+ * The facet read (`_facets`) costs a list most of its time, which is why the
+ * store sends it apart from the rows: batched, the rows would wait for it
+ * (pipelinq Tickets ~50 ms later), so it keeps its own request in parallel.
+ *
+ * @type {string[]}
+ */
+export const SOLO_PARAMS = ['_facets']
 
 let pending = null
 let served
@@ -105,6 +158,10 @@ export function carriedQueryOf(query) {
  * @return {boolean} True when the batch may be posted.
  */
 export function objectReadBatchServed() {
+	// A public host has no session or request token: its reads keep their own GET.
+	if (isPublicTransport()) {
+		return false
+	}
 	if (served !== undefined) {
 		return served
 	}
@@ -132,25 +189,48 @@ export function resetObjectReadBatch() {
 }
 
 /**
- * Whether every header of the request is one the batch request carries too.
+ * Whether every header of a read is one the batch request carries too: a
+ * {@link CARRIED_HEADERS} header, or one the batch request sends itself with
+ * the same value (the `Accept-Language` that {@link buildHeaders} and the
+ * app's axios defaults both set to the user's language). Any other header
+ * (an organisation or translation target, a bearer credential, a cache
+ * validator) can change the answer, so such a read goes out as its own GET.
  *
- * @param {object} headers The request's headers (AxiosHeaders or a plain object).
+ * @param {object|Headers} headers The request's headers (AxiosHeaders, fetch Headers or a plain object).
  * @return {boolean} True when dropping them does not change the read.
+ * @spec openspec/specs/object-list-reads/spec.md#requirement-the-stores-fetch-list-reads-share-the-batch-too
  */
 export function onlyCarriedHeaders(headers) {
 	if (!headers || typeof headers !== 'object') {
 		return true
 	}
-	const plain = typeof headers.toJSON === 'function' ? headers.toJSON() : headers
-	for (const [name, value] of Object.entries(plain)) {
+	let entries
+	if (typeof headers.toJSON === 'function') {
+		entries = Object.entries(headers.toJSON())
+	} else if (typeof Headers !== 'undefined' && headers instanceof Headers) {
+		entries = [...headers.entries()]
+	} else {
+		entries = Object.entries(headers)
+	}
+	let own = null
+	for (const [name, value] of entries) {
 		if (value === undefined || value === null || value === false) {
 			continue
 		}
 		const lower = name.toLowerCase()
-		if (!CARRIED_HEADERS.includes(lower)) {
+		if (CARRIED_HEADERS.includes(lower)) {
+			if (lower === 'accept' && !/json|\*\/\*/i.test(String(value))) {
+				return false
+			}
+			continue
+		}
+		if (lower === 'authorization') {
 			return false
 		}
-		if (lower === 'accept' && !/json|\*\/\*/i.test(String(value))) {
+		if (own === null) {
+			own = Object.fromEntries(Object.entries(buildHeaders()).map(([key, val]) => [key.toLowerCase(), String(val)]))
+		}
+		if (!Object.hasOwn(own, lower) || own[lower] !== String(value)) {
 			return false
 		}
 	}
@@ -201,6 +281,10 @@ export function listReadOf(config, getUri) {
 		return null
 	}
 	const query = queryAt === -1 ? '' : uri.slice(queryAt + 1).split('#')[0]
+	const keys = [...new URLSearchParams(query).keys()]
+	if (keys.some((key) => SOLO_PARAMS.some((name) => key === name || key.startsWith(name + '[')))) {
+		return null
+	}
 	return { register, schema, query }
 }
 
@@ -267,11 +351,7 @@ async function flushGroup(batch, carried) {
 		if (response.ok) {
 			const data = await response.json()
 			if (data && Array.isArray(data.results) && data.results.length === reads.length) {
-				answers = data.results.map((result) => (
-					result && typeof result.status === 'number' && result.status >= 200 && result.status < 300
-						? result
-						: undefined
-				))
+				answers = data.results.map((result) => (isFinalBatchAnswer(result) ? result : undefined))
 			}
 		}
 	} catch {
@@ -336,15 +416,108 @@ export function batchingAdapter(client) {
 			const { adapter, ...unbatched } = config
 			return client.request({ ...unbatched, adapter: config.cnDefaultAdapter, cnObjectReadBatch: false })
 		}
-		return {
+		const response = {
 			data: answer.data,
 			status: answer.status,
-			statusText: 'OK',
+			statusText: answer.status >= 200 && answer.status < 300 ? 'OK' : '',
 			headers: lowerCaseHeaders(answer.headers),
 			config,
 			request: null,
 		}
+		const valid = typeof config.validateStatus === 'function'
+			? config.validateStatus(answer.status)
+			: answer.status >= 200 && answer.status < 300
+		if (!valid) {
+			throw refusalError(response)
+		}
+		return response
 	}
+}
+
+/**
+ * The batch read of a `fetch(url, init)` call, or null when it is not a plain list GET.
+ *
+ * Only a GET whose `init` holds nothing but `method` and `headers` (no
+ * signal, body, cache or credentials mode of its own) is a batch read.
+ *
+ * @param {string} url The request URL.
+ * @param {object} [init] The fetch options.
+ * @return {{register: string, schema: string, query: string}|null} The read.
+ * @spec openspec/specs/object-list-reads/spec.md#requirement-the-stores-fetch-list-reads-share-the-batch-too
+ */
+export function fetchListReadOf(url, init) {
+	if (typeof url !== 'string') {
+		return null
+	}
+	if (init !== undefined && init !== null) {
+		if (typeof init !== 'object' || Object.keys(init).some((key) => key !== 'method' && key !== 'headers')) {
+			return null
+		}
+		if (String(init.method || 'GET').toUpperCase() !== 'GET' || !onlyCarriedHeaders(init.headers)) {
+			return null
+		}
+	}
+	return listReadOf({ url, method: 'get' }, (config) => config.url)
+}
+
+/**
+ * A batched read's answer as the `Response` its own GET would give.
+ *
+ * @param {{status: number, data: (object|Array|string|number|boolean|null), headers: object}} answer One read's batch answer.
+ * @return {Response} The response.
+ */
+export function responseOfAnswer(answer) {
+	const headers = {}
+	for (const [name, value] of Object.entries(lowerCaseHeaders(answer.headers))) {
+		headers[name] = Array.isArray(value) ? value.join(', ') : String(value)
+	}
+	const bodyless = [204, 205, 304].includes(answer.status)
+	return new Response(bodyless ? null : JSON.stringify(answer.data ?? null), { status: answer.status, headers })
+}
+
+/**
+ * `fetch`, except that a plain OpenRegister list GET asked in the same task
+ * as others shares their one `POST /api/objects/reads`.
+ *
+ * The store and `cnFetch` read with `fetch`, not the app's axios client, so
+ * {@link applyOpenRegisterReadBatching} never sees their reads. A read the
+ * batch does not answer (alone, refused back, no batch on the instance, a
+ * failed batch) is sent as its own GET, exactly as before.
+ *
+ * @param {string} url The request URL.
+ * @param {object} [init] The fetch options.
+ * @return {Promise<Response>} The response.
+ * @spec openspec/specs/object-list-reads/spec.md#requirement-the-stores-fetch-list-reads-share-the-batch-too
+ */
+export async function fetchOrBatch(url, init) {
+	const read = typeof Response === 'undefined' ? null : fetchListReadOf(url, init)
+	const answer = read === null ? undefined : await batchedObjectRead(read)
+	if (answer !== undefined) {
+		return responseOfAnswer(answer)
+	}
+	return fetch(url, init)
+}
+
+/**
+ * The error axios rejects a GET's refusal with (its `settle`), built for a
+ * refusal the batch answered: same message, code and `response`, and
+ * `isAxiosError`, so the caller's error handling sees the GET's error.
+ *
+ * @param {object} response The refused read's response.
+ * @return {Error} The error.
+ * @spec openspec/specs/object-list-reads/spec.md#requirement-a-read-the-batch-refuses-for-good-is-not-sent-again
+ */
+export function refusalError(response) {
+	const error = new Error('Request failed with status code ' + response.status)
+	error.name = 'AxiosError'
+	error.code = response.status >= 500 ? 'ERR_BAD_RESPONSE' : 'ERR_BAD_REQUEST'
+	error.isAxiosError = true
+	error.config = response.config
+	error.request = response.request
+	error.response = response
+	error.status = response.status
+	error.toJSON = () => ({ message: error.message, name: error.name, code: error.code, status: error.status })
+	return error
 }
 
 /**

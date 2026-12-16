@@ -7,7 +7,7 @@
  * and dispatched through the page's action dispatcher with the record's
  * tokens resolved.
  *
- * @spec openspec/changes/widget-header-actions/specs/widget-header-actions/spec.md#requirement-a-widget-declares-buttons-for-its-card-header
+ * @spec openspec/specs/widget-header-actions/spec.md#requirement-a-widget-declares-buttons-for-its-card-header
  */
 import { resolveWidgetHeaderActions } from '../../src/utils/widgetHeaderActions.js'
 

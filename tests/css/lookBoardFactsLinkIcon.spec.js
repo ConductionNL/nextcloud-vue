@@ -6,7 +6,7 @@
  * board look (Werkinstructie on the Dq case boards; r31 drew the icon above
  * the text). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-facts-link-icon-beside-text/specs/facts-widget/spec.md
+ * @spec openspec/specs/facts-widget/spec.md
  */
 const fs = require('fs')
 const path = require('path')

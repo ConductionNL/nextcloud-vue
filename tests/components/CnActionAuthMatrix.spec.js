@@ -8,7 +8,7 @@
  * @nextcloud/axios), and keeps the admin's ticks on screen when a save is
  * refused, saying why.
  *
- * @spec openspec/changes/action-auth-matrix/specs/action-auth-matrix/spec.md
+ * @spec openspec/specs/action-auth-matrix/spec.md
  */
 
 jest.mock('@nextcloud/l10n', () => ({

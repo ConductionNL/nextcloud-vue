@@ -6,7 +6,7 @@
  * (DqDocumentenBeheer): 10px 14px, radius 10, the count in the band's ink,
  * 34px buttons with words only. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-files-bulk-bar/specs/board-files-bulk-bar/spec.md
+ * @spec openspec/specs/board-files-bulk-bar/spec.md
  */
 const fs = require('fs')
 const path = require('path')

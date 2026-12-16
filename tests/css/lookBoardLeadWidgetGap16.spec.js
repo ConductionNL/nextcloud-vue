@@ -4,7 +4,7 @@
  *
  * A lead widget stands 16px above the card's body (DqZaakDocumenten r29). Read from the stylesheet.
  *
- * @spec openspec/changes/board-lead-widget-gap-16/specs/board-lead-widget-gap-16/spec.md
+ * @spec openspec/specs/board-lead-widget-gap-16/spec.md
  */
 const fs = require('fs')
 const path = require('path')

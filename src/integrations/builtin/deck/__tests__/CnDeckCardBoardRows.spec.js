@@ -4,7 +4,7 @@
  * list, assignees) and its first label at the end, with "Open Deck" under
  * the rows, instead of the mini-kanban.
  *
- * @spec openspec/changes/board-deck-calendar-rows/specs/integrations/spec.md
+ * @spec openspec/specs/integrations/spec.md
  */
 
 const { flushPromises, mount } = require('@vue/test-utils')

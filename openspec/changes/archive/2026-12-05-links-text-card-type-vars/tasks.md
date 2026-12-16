@@ -1,0 +1,3 @@
+- [x] CnLinksWidget text-card: line-height and label colour variables
+- [x] docs/components/cn-links-widget.md lists them
+- [x] CnLinksWidgetTextCard.spec.js asserts the declarations and defaults

@@ -10,6 +10,7 @@
  */
 import { shallowMount } from '@vue/test-utils'
 import CnPageRenderer from '../../src/components/CnPageRenderer/CnPageRenderer.vue'
+import manifestSchema from '../../src/schemas/app-manifest-v2.schema.json'
 import { buildManifestRoutes } from '../../src/utils/buildManifestRoutes.js'
 import { applyQueryPreset, matchQueryPreset } from '../../src/utils/queryPresets.js'
 import { validateManifestV2 } from '../../src/utils/validateManifest.js'
@@ -23,7 +24,7 @@ const WOO = {
 }
 
 const manifest = {
-	$schema: 'https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json',
+	$schema: manifestSchema.$id,
 	version: '1.0.0',
 	menu: [],
 	pages: [{

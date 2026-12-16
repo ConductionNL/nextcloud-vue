@@ -4,7 +4,7 @@
  *
  * The mail card's description runs on the normal line height (DqZaakEmail r29, probed after REFRESH-4b). Read from the stylesheet.
  *
- * @spec openspec/changes/board-mail-subtitle-line-height/specs/board-mail-subtitle-line-height/spec.md
+ * @spec openspec/specs/board-mail-subtitle-line-height/spec.md
  */
 const fs = require('fs')
 const path = require('path')

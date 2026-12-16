@@ -36,6 +36,8 @@ function ctx(activeFilters) {
 		filter: {},
 		$route: { params: {} },
 		selfFetchTokenCtx: () => ({}),
+		countKeyCarried: null,
+		countAnswersCurrentKey: CnIndexPage.methods.countAnswersCurrentKey,
 		countEntries: [{ key: 'tab:0', filter: { status: 'open' } }],
 		effectiveActiveFilters: activeFilters,
 		tabCounts: null,

@@ -7,7 +7,7 @@ import axios from '@nextcloud/axios'
  * record in its path: DqContact's Tickets card links "Alle 2 tickets bekijken"
  * to `/apps/pipelinq/tickets/party/{ref}` with the party's master entity.
  *
- * @spec openspec/changes/record-list-header-href-params/specs/record-widgets/spec.md#requirement-a-record-list-header-link-can-fill-its-url-from-the-record
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-list-header-link-can-fill-its-url-from-the-record
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'

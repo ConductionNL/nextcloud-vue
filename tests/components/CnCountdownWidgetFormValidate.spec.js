@@ -5,7 +5,7 @@
  * CnCountdownWidgetForm exposes validate() so CnAddWidgetModal can enable Save,
  * and reads the config the modal hands it (`value`, `editingWidget`).
  *
- * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+ * @spec openspec/specs/widget-config-dialog-board/spec.md
  */
 
 import { mount } from '@vue/test-utils'

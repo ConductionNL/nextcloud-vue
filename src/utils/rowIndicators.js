@@ -74,8 +74,8 @@ function numberWithin(value, bounds) {
  * @param {object} row The row.
  * @param {Date} [now] The current moment, for `"now"`.
  * @return {boolean} True when the indicator applies.
- * @spec openspec/changes/cell-config-growth/specs/cell-config-growth/spec.md#requirement-a-row-indicator-can-compare-a-date
- * @spec openspec/changes/pl4-cell-rules/specs/pl4-cell-rules/spec.md#requirement-a-row-condition-can-compare-a-number
+ * @spec openspec/specs/cell-config-growth/spec.md#requirement-a-row-indicator-can-compare-a-date
+ * @spec openspec/specs/pl4-cell-rules/spec.md#requirement-a-row-condition-can-compare-a-number
  */
 export function indicatorApplies(indicator, row, now = new Date()) {
 	if (!indicator || typeof indicator !== 'object' || typeof indicator.field !== 'string') {

@@ -192,6 +192,25 @@
 			</NcNoteCard>
 		</slot>
 
+		<NcNoteCard v-if="issuedWebhooks.length > 0"
+			type="warning"
+			class="cn-flow-board__notice"
+			data-testid="flow-board-webhook-secrets">
+			<p>{{ t('nextcloud-vue', 'Save the key now. After you close this, it is not shown again; it is stored encrypted.') }}</p>
+			<dl v-for="hook in issuedWebhooks"
+				:key="hook.node"
+				class="cn-flow-board__webhook"
+				:data-testid="`flow-board-webhook-${hook.node}`">
+				<dt>{{ t('nextcloud-vue', 'Address') }}</dt>
+				<dd><code>{{ hook.address }}</code></dd>
+				<dt>{{ t('nextcloud-vue', 'Key') }}</dt>
+				<dd><code data-testid="flow-board-webhook-secret">{{ hook.secret }}</code></dd>
+			</dl>
+			<NcButton variant="secondary" data-testid="flow-board-webhook-secrets-close" @click="store.dismissWebhookSecrets()">
+				{{ t('nextcloud-vue', 'Close') }}
+			</NcButton>
+		</NcNoteCard>
+
 		<div class="cn-flow-board__body">
 			<aside v-if="showPalette"
 				class="cn-flow-board__card cn-flow-board__palette"
@@ -498,6 +517,35 @@
 							{{ t('nextcloud-vue', 'Open the last run on the canvas') }}
 						</NcButton>
 					</div>
+					<section v-if="store.flow.id" class="cn-flow-board__step-pin" data-testid="flow-board-step-pin">
+						<h4 class="cn-flow-board__subtitle">
+							{{ t('nextcloud-vue', 'Pinned output for tests') }}
+						</h4>
+						<span class="cn-flow-board__setting-help">{{ t('nextcloud-vue', 'A test uses this output instead of running the step. A live run always runs the step.') }}</span>
+						<NcTextArea :modelValue="pinText"
+							:label="t('nextcloud-vue', 'Output as JSON')"
+							:disabled="stepLocked || store.pinning"
+							resize="vertical"
+							data-testid="flow-board-step-pin-field"
+							@update:modelValue="pinDraft = $event" />
+						<NcNoteCard v-if="pinError" type="error" data-testid="flow-board-step-pin-error">
+							{{ pinError }}
+						</NcNoteCard>
+						<div class="cn-flow-board__step-actions">
+							<NcButton :disabled="stepLocked || store.pinning || pinText.trim() === ''"
+								data-testid="flow-board-step-pin-save"
+								@click="savePin">
+								{{ t('nextcloud-vue', 'Pin output') }}
+							</NcButton>
+							<NcButton v-if="selectedPin !== null"
+								variant="tertiary"
+								:disabled="stepLocked || store.pinning"
+								data-testid="flow-board-step-pin-remove"
+								@click="removePin">
+								{{ t('nextcloud-vue', 'Remove pin') }}
+							</NcButton>
+						</div>
+					</section>
 					<section v-if="canvasLayout" class="cn-flow-board__step-log cn-flow-board__step-log--open" data-testid="flow-board-step-log">
 						<h4 class="cn-flow-board__subtitle">
 							{{ t('nextcloud-vue', 'Recent log lines of this step') }}
@@ -558,7 +606,7 @@
 
 <script>
 import { getCurrentUser } from '@nextcloud/auth'
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { NcActionButton, NcActions, NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcSelect, NcTextArea, NcTextField } from '@nextcloud/vue'
 import ArrowLeft from 'vue-material-design-icons/ArrowLeft.vue'
 import Autorenew from 'vue-material-design-icons/Autorenew.vue'
@@ -711,12 +759,26 @@ export default {
 	},
 
 	data() {
-		return { payloadText: typeof this.testPayload === 'string' ? this.testPayload : '', activeView: this.listMode && this.view === 'list' ? 'list' : 'canvas', nameDraft: null, legendTitleId: `cn-flow-board-legend-${Math.random().toString(36).slice(2)}`, panelOpen: false, runPanelClosed: false, runTab: 'step', testOpen: false, testRecord: null, appNames: {}, showRuns: false, stepPickerOpen: false, drafts: {}, loadedOptions: {}, toggleLabelId: `cn-flow-board-toggle-${Math.random().toString(36).slice(2)}` }
+		return { payloadText: typeof this.testPayload === 'string' ? this.testPayload : '', activeView: this.listMode && this.view === 'list' ? 'list' : 'canvas', nameDraft: null, pinDraft: null, pinError: '', legendTitleId: `cn-flow-board-legend-${Math.random().toString(36).slice(2)}`, panelOpen: false, runPanelClosed: false, runTab: 'step', testOpen: false, testRecord: null, appNames: {}, showRuns: false, stepPickerOpen: false, drafts: {}, loadedOptions: {}, toggleLabelId: `cn-flow-board-toggle-${Math.random().toString(36).slice(2)}` }
 	},
 
 	computed: {
 		/**
-		 * @spec openspec/changes/flow-board-canvas-layout/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
+		 * The incoming-webhook triggers the last save gave a new key, with
+		 * their address; shown once, the server never returns the key again.
+		 *
+		 * @spec openspec/changes/flow-calendar-and-webhook-triggers/specs/flow-engine/spec.md#requirement-an-incoming-webhook-trigger-starts-a-flow-from-a-signed-call-by-another-system
+		 * @return {Array<{node: string, address: string, secret: string}>} The issued hooks
+		 */
+		issuedWebhooks() {
+			const issued = this.store?.issuedWebhookSecrets || {}
+			return Object.entries(issued)
+				.filter(([, hook]) => hook && typeof hook.secret === 'string')
+				.map(([node, hook]) => ({ node, address: String(hook.address || ''), secret: hook.secret }))
+		},
+
+		/**
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
 		 * @return {boolean} Whether the page is laid out as a canvas page.
 		 */
 		canvasLayout() {
@@ -728,7 +790,7 @@ export default {
 		 * page while a run is open (until closed), or while a step, a test
 		 * result or the runs are shown, or the toggle opened it.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-layout/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
 		 * @return {boolean}
 		 */
 		inspectorShown() {
@@ -879,7 +941,7 @@ export default {
 		 * The path's links before the flow: the declared trail, else the one
 		 * list link.
 		 *
-		 * @spec openspec/changes/flow-board-trail/specs/flow-board/spec.md#requirement-the-flow-board-path-names-every-level-and-carries-the-pill
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-path-names-every-level-and-carries-the-pill
 		 * @return {Array<{label: string, href: string, path: string}>} The crumbs.
 		 */
 		trailCrumbs() {
@@ -895,7 +957,7 @@ export default {
 		/**
 		 * The notice with `{name}` filled with the flow's name.
 		 *
-		 * @spec openspec/changes/flow-board-trail/specs/flow-board/spec.md#requirement-the-flow-board-notice-can-name-the-flow
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-notice-can-name-the-flow
 		 * @return {string} The notice text.
 		 */
 		noticeText() {
@@ -997,7 +1059,7 @@ export default {
 				return { tone: 'error', text: result.message || this.t('nextcloud-vue', 'The flow cannot run as it is. See the messages on the canvas.') }
 			}
 			if (warnings > 0) {
-				return { tone: 'warning', text: this.t('nextcloud-vue', 'The flow is valid, with {count} warnings.', { count: warnings }) }
+				return { tone: 'warning', text: this.n('nextcloud-vue', 'The flow is valid, with {count} warning.', 'The flow is valid, with {count} warnings.', warnings, { count: warnings }) }
 			}
 			return { tone: 'success', text: this.t('nextcloud-vue', 'The flow is valid.') }
 		},
@@ -1013,7 +1075,7 @@ export default {
 		 * app's display name (its id when Nextcloud names none), the app that
 		 * owns this flow first.
 		 *
-		 * @spec openspec/changes/flow-board-palette-groups/specs/flow-board/spec.md#requirement-a-flow-page-can-curate-its-palette
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-curate-its-palette
 		 * @return {Array<{app: string, name: string, entries: Array<object>}>} The groups.
 		 */
 		paletteSections() {
@@ -1113,7 +1175,7 @@ export default {
 		 * textarea or an object value a text area; the rest a text field.
 		 * Every other setting stays behind Edit step.
 		 *
-		 * @spec openspec/changes/flow-board-inspector-fields/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
 		 * @return {Array<object>} The fields.
 		 */
 		stepFields() {
@@ -1159,7 +1221,7 @@ export default {
 		 * ("Ja", "Nee"), else by the exit it leaves by (its label, else its id
 		 * with a capital), else "Next", with the step it leads to.
 		 *
-		 * @spec openspec/changes/flow-board-inspector-fields/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
 		 * @return {Array<{id: string, label: string, target: string}>} The outcomes.
 		 */
 		stepOutcomes() {
@@ -1230,7 +1292,7 @@ export default {
 		 * The newest run as the path line's first pill on a canvas page: "Last
 		 * run today 08:41 done".
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-a-canvas-flow-page-has-a-more-menu-and-names-its-last-run
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {string} The pill text, or '' when there is none to show.
 		 */
 		lastRunPill() {
@@ -1251,7 +1313,7 @@ export default {
 		 * The outcomes the canvas legend card names; a step that did not run
 		 * reads from the "Not taken" route instead.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-a-canvas-run-shows-its-legend-as-one-card-with-the-zoom
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {Array<object>} The levels.
 		 */
 		canvasLegend() {
@@ -1262,7 +1324,7 @@ export default {
 		/**
 		 * The selected step's kind and type: "Action · Send an e-mail".
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-the-canvas-inspector-and-run-panel-read-as-the-boards-draw-them
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {string} The line.
 		 */
 		stepKindText() {
@@ -1278,7 +1340,7 @@ export default {
 		 * The selected step in the run on screen: its outcome pill, its timing
 		 * and whether the run went on after it failed.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-the-canvas-inspector-and-run-panel-read-as-the-boards-draw-them
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {{label: string, variant: string, timing: string, wentOn: boolean}|null} The step, or null.
 		 */
 		selectedRunStep() {
@@ -1299,15 +1361,42 @@ export default {
 		lastRunUuid() {
 			return (this.store.runs && this.store.runs[0] && this.store.runs[0].uuid) || ''
 		},
+
+		/** @return {Array|object|null} The output pinned on the selected step, or null. */
+		selectedPin() {
+			const pins = this.store.flow?.pins
+			const id = this.store.selectedNodeId
+			if (!id || !pins || typeof pins !== 'object' || !Object.hasOwn(pins, id)) {
+				return null
+			}
+
+			return pins[id]
+		},
+
+		/** @return {string} The pinned output as the author is typing it, or as stored. */
+		pinText() {
+			if (this.pinDraft !== null) {
+				return this.pinDraft
+			}
+
+			return this.selectedPin === null ? '' : JSON.stringify(this.selectedPin, null, 2)
+		},
 	},
 
 	watch: {
 		// A field's typing belongs to the step it was typed for.
+		// A selected step takes the panel back from the run history. (One
+		// watcher: a second key of the same name would silently replace this one.)
 		'store.selectedNodeId': {
-			handler() {
+			handler(id) {
 				this.drafts = {}
 				this.nameDraft = null
+				this.pinDraft = null
+				this.pinError = ''
 				this.loadStepOptions()
+				if (id) {
+					this.showRuns = false
+				}
 			},
 		},
 
@@ -1316,13 +1405,6 @@ export default {
 			handler(on) {
 				this.store.savesAsVersion = on === true
 			},
-		},
-
-		// A selected step takes the panel back from the run history.
-		'store.selectedNodeId': function(id) {
-			if (id) {
-				this.showRuns = false
-			}
 		},
 	},
 
@@ -1361,7 +1443,7 @@ export default {
 		 * Load the choices of the selected step's select fields that name a
 		 * url (`optionsFrom`), once per url. A row's `key` stays on its option.
 		 *
-		 * @spec openspec/changes/flow-board-inspector-fields/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
 		 * @return {Promise<void>}
 		 */
 		async loadStepOptions() {
@@ -1433,7 +1515,7 @@ export default {
 		/**
 		 * Write one setting of the selected step, as one undoable edit.
 		 *
-		 * @spec openspec/changes/flow-board-inspector-fields/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
 		 * @param {object} field A step field.
 		 * @param {string|boolean|object} value The new value.
 		 * @return {void}
@@ -1451,7 +1533,7 @@ export default {
 		 * type when it gives one, in the palette group's tone (the app that owns
 		 * the flow in the primary tone); "Start" on a start step.
 		 *
-		 * @spec openspec/changes/flow-board-node-card/specs/flow-board/spec.md#requirement-a-flow-step-on-the-board-canvas-is-a-card-with-its-app-pill
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-step-on-the-board-canvas-is-a-card-with-its-app-pill
 		 * @param {object} node A flow node.
 		 * @return {{label: string, variant: string}} The pill.
 		 */
@@ -1473,7 +1555,7 @@ export default {
 		 * Close the canvas page's side panel: in a run it hides the logs, in
 		 * the editor it clears the selected step, the test result and the runs.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-layout/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
 		 */
 		closePanel() {
 			if (this.store.inRunView) {
@@ -1491,7 +1573,7 @@ export default {
 		/**
 		 * The canvas toolbar's side panel toggle.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-layout/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
 		 */
 		togglePanel() {
 			if (this.store.inRunView) {
@@ -1521,7 +1603,7 @@ export default {
 		 * per-step result shows beside the canvas.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/flow-test-with-a-record/specs/flow-test-with-a-record/spec.md#requirement-testing-a-flow-with-a-record-changes-nothing
+		 * @spec openspec/specs/flow-test-with-a-record/spec.md#requirement-testing-a-flow-with-a-record-changes-nothing
 		 */
 		async runTest() {
 			const subject = this.testRunSubject()
@@ -1556,6 +1638,7 @@ export default {
 			await this.store.dryRun(this.store.dryRunResult.subject)
 		},
 
+		n,
 		t,
 
 		/**
@@ -1619,10 +1702,53 @@ export default {
 		},
 
 		/**
+		 * Pin the typed JSON as the selected step's output for tests.
+		 *
+		 * A test (OpenRegister's dry-run) then uses it instead of running the
+		 * step; a live run always runs the step.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async savePin() {
+			const id = this.store.selectedNodeId
+			let items
+			try {
+				items = JSON.parse(this.pinText)
+			} catch {
+				this.pinError = t('nextcloud-vue', 'This is not valid JSON.')
+				return
+			}
+			if (items === null || typeof items !== 'object') {
+				this.pinError = t('nextcloud-vue', 'Enter a list of items or one record.')
+				return
+			}
+			this.pinError = ''
+			if (await this.store.pinStep(id, items)) {
+				this.pinDraft = null
+			} else {
+				this.pinError = this.store.pinError || t('nextcloud-vue', 'The pin could not be saved.')
+			}
+		},
+
+		/**
+		 * Remove the selected step's pinned output.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async removePin() {
+			this.pinError = ''
+			if (await this.store.unpinStep(this.store.selectedNodeId)) {
+				this.pinDraft = null
+			} else {
+				this.pinError = this.store.pinError || t('nextcloud-vue', 'The pin could not be removed.')
+			}
+		},
+
+		/**
 		 * Write the step name field's typing to the selected step when the
 		 * field is left.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-the-canvas-inspector-and-run-panel-read-as-the-boards-draw-them
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {void}
 		 */
 		commitStepName() {
@@ -1638,7 +1764,7 @@ export default {
 		/**
 		 * Leave the run for the flow with the step of the run tab selected.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-the-canvas-inspector-and-run-panel-read-as-the-boards-draw-them
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {void}
 		 */
 		onEditRunStep() {
@@ -1678,6 +1804,18 @@ export default {
 </script>
 
 <style scoped>
+.cn-flow-board__webhook {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 2px 12px;
+	margin: 8px 0;
+}
+
+.cn-flow-board__webhook dd {
+	margin: 0;
+	word-break: break-all;
+}
+
 /* The board page's padding, so the title stands where every board page puts it (DqFlow). */
 .cn-flow-board {
 	display: flex;
@@ -2037,6 +2175,12 @@ export default {
 
 .cn-flow-board__inspector-empty p {
 	margin: 0;
+}
+
+.cn-flow-board__step-pin {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
 }
 
 .cn-flow-board__step-actions,

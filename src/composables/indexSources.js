@@ -7,13 +7,17 @@ import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
 import { generateOcsUrl, generateUrl } from '@nextcloud/router'
 import { reactive } from 'vue'
 import AccountOutline from 'vue-material-design-icons/AccountOutline.vue'
+import ArrowRight from 'vue-material-design-icons/ArrowRight.vue'
 import CalendarClock from 'vue-material-design-icons/CalendarClock.vue'
 import Cancel from 'vue-material-design-icons/Cancel.vue'
 import Check from 'vue-material-design-icons/Check.vue'
+import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
 import EmailOutline from 'vue-material-design-icons/EmailOutline.vue'
 import HandBackRight from 'vue-material-design-icons/HandBackRight.vue'
 import LightningBolt from 'vue-material-design-icons/LightningBolt.vue'
+import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
 import Pencil from 'vue-material-design-icons/Pencil.vue'
+import Play from 'vue-material-design-icons/Play.vue'
 import Undo from 'vue-material-design-icons/Undo.vue'
 import { formatRelativeDate } from '../utils/boardDate.js'
 import { fetchReferenceObjects } from '../utils/boardReferenceColumns.js'
@@ -135,17 +139,23 @@ function flowsSource(config = {}) {
 		const lastOutcome = flowRunOutcome(lastRun)
 		const lastStatus = lastRun ? statuses[lastOutcome] : null
 		const trigger = flowTriggerCell(flow, store.eventCatalog)
+		// A flow refused to run (a dead end, REQ-FS-011) has no runs; it must not read as healthy.
+		const refused = flow.status === 'error'
 		return {
 			...flow,
 			triggerLabel: trigger.label,
 			triggerDetail: trigger.detail,
 			triggerIcon: trigger.icon,
 			lastRunStatus: lastOutcome,
-			lastRunLabel: lastRun
-				? ((lastStatus && lastStatus.label) || lastOutcome)
-				: t('nextcloud-vue', 'Not run yet'),
-			lastRunAt: lastRun ? formatRelativeDate(lastRun.created, { withTime: true }) : '',
-			lastRunFailed: FLOW_RUN_ERROR_STATUSES.includes(lastOutcome),
+			lastRunLabel: refused
+				? t('nextcloud-vue', 'Cannot run')
+				: (lastRun
+						? ((lastStatus && lastStatus.label) || lastOutcome)
+						: t('nextcloud-vue', 'Not run yet')),
+			lastRunAt: refused
+				? String(flow.statusMessage || '')
+				: (lastRun ? formatRelativeDate(lastRun.created, { withTime: true }) : ''),
+			lastRunFailed: refused || FLOW_RUN_ERROR_STATUSES.includes(lastOutcome),
 			runsThisWeek: Number(summary.runsSince) || 0,
 			// The switch reads `enabled`; the label is what a screen reader and
 			// an export see. A flow with no owner is enabled but cannot start,
@@ -160,6 +170,7 @@ function flowsSource(config = {}) {
 	Object.values(statuses).forEach((entry) => {
 		lastRunColors[entry.label] = entry.variant
 	})
+	lastRunColors[t('nextcloud-vue', 'Cannot run')] = 'error'
 
 	const filters = {
 		all: () => true,
@@ -185,8 +196,14 @@ function flowsSource(config = {}) {
 			view.owners = [].concat(config?.owner ?? []).map(String).filter((owner) => owner !== '')
 			view.runsRoute = config?.runsRoute || '/flow-runs'
 			view.flowsRoute = config?.flowsRoute || '/flows'
-			await store.load({ app: config?.app })
-			await store.loadRunSummary((store.flows || []).map((flow) => flow.id || flow.uuid), startOfWeek())
+			// The list carries its run summary (one request instead of two
+			// chained ones); an OpenRegister without that answers the plain
+			// list and the summary is read as before.
+			const since = startOfWeek()
+			await store.load({ app: config?.app, runSummarySince: since })
+			if (store.runSummaryCarriedSince !== since) {
+				await store.loadRunSummary((store.flows || []).map((flow) => flow.id || flow.uuid), since)
+			}
 		},
 
 		/**
@@ -305,6 +322,15 @@ function flowsSource(config = {}) {
 		// render empty).
 		rowActions: [
 			{ id: 'edit', label: t('nextcloud-vue', 'Edit'), icon: Pencil, action: 'open' },
+			// `handler` is a REGISTRY NAME, not a function: a named source is
+			// shared across apps (Integriq, Hermiq, ...) and must not import one
+			// app's handler. An app enables this action by registering
+			// 'runFlowHandler', which is called with { actionId, item } (the
+			// clicked row) — same contract as any other app-registered row
+			// action. An app that registers nothing never sees the action: an
+			// unresolvable source handler is dropped rather than rendered dead
+			// (see CnIndexPage's mergedActions).
+			{ id: 'run', label: t('nextcloud-vue', 'Force run'), icon: Play, handler: 'runFlowHandler' },
 		],
 
 		/**
@@ -350,7 +376,7 @@ function flowsSource(config = {}) {
 		detailRoute: '/flows',
 		addRoute: '/flows/new',
 		addLabel: t('nextcloud-vue', 'New flow'),
-		description: t('nextcloud-vue', 'A flow runs a series of steps when something happens — an object changes, a schedule fires, or you run it yourself.'),
+		description: t('nextcloud-vue', 'A flow runs a series of steps when something happens: an object changes, a schedule fires, or you run it yourself.'),
 		title: t('nextcloud-vue', 'Flows'),
 	}
 }
@@ -405,10 +431,13 @@ function flowRunsSource(config = {}) {
 		load: async (config) => {
 			view.runsRoute = config?.runsRoute || '/flow-runs'
 			view.flowsRoute = config?.flowsRoute || '/flows'
-			await store.load({ app: config?.app })
-			const ids = config?.flowId ? [config.flowId] : (store.flows || []).map((flow) => flow.id || flow.uuid)
 			const since = startOfWeek()
-			await Promise.all([store.loadRecentRuns(ids, since), store.loadRunSummary(ids, since)])
+			await store.load({ app: config?.app, runSummarySince: config?.flowId ? null : since })
+			const ids = config?.flowId ? [config.flowId] : (store.flows || []).map((flow) => flow.id || flow.uuid)
+			await Promise.all([
+				store.loadRecentRuns(ids, since),
+				store.runSummaryCarriedSince === since ? Promise.resolve() : store.loadRunSummary(ids, since),
+			])
 		},
 
 		/**
@@ -533,7 +562,7 @@ const TASK_SORT_FIELDS = { dueAt: 'dueAt', dueLabel: 'dueAt', priority: 'priorit
  *
  * @param {object} task The task.
  * @return {{schema: object, item: object, fieldOverrides: object}} The form.
- * @spec openspec/changes/task-edit-action/specs/record-source-verbs/spec.md#requirement-a-record-source-verb-can-ask-for-values-first
+ * @spec openspec/specs/record-source-verbs/spec.md#requirement-a-record-source-verb-can-ask-for-values-first
  */
 function taskEditForm(task) {
 	const due = typeof task.dueAt === 'string' ? task.dueAt.slice(0, 10) : ''
@@ -637,7 +666,7 @@ function tasksSource() {
 		 *
 		 * @param {string} id The task uuid.
 		 * @return {Promise<object|null>} The task, or null when it could not be read.
-		 * @spec openspec/changes/tasks-record-source/specs/tasks-record-source/spec.md#requirement-the-tasks-source-reads-one-task
+		 * @spec openspec/specs/tasks-record-source/spec.md#requirement-the-tasks-source-reads-one-task
 		 */
 		loadRecord: (id) => store.fetchRecord(id),
 
@@ -665,7 +694,7 @@ function tasksSource() {
 		 *
 		 * @param {object|null} task The task on the page.
 		 * @return {Array<{id: string, label: string, icon: object, menu: boolean, successMessage?: string}>} The verbs, buttons first.
-		 * @spec openspec/changes/record-source-verbs/specs/record-source-verbs/spec.md#requirement-a-record-source-offers-header-verbs
+		 * @spec openspec/specs/record-source-verbs/spec.md#requirement-a-record-source-offers-header-verbs
 		 */
 		verbs: (task) => {
 			if (!task || TASK_TERMINAL_STATES.includes(String(task.state || ''))) {
@@ -709,7 +738,7 @@ function tasksSource() {
 		 * @param {string} itemId The item id.
 		 * @param {boolean} checked The new state.
 		 * @return {Promise<{ok: boolean, record: (object|null), message: string}>} The outcome.
-		 * @spec openspec/changes/record-checklist-widget/specs/record-checklist-widget/spec.md#requirement-a-checklist-widget-ticks-items-through-the-record-source
+		 * @spec openspec/specs/record-checklist-widget/spec.md#requirement-a-checklist-widget-ticks-items-through-the-record-source
 		 */
 		checkItem: (id, itemId, checked) => store.checkRecordItem(id, itemId, checked),
 
@@ -734,7 +763,7 @@ function tasksSource() {
 		 * @param {object} config The merged config, as for `load`.
 		 * @return {Promise<number>} The datastore total.
 		 */
-		count: async (config) => (await store.fetchFor({ ...(config || {}), limit: 1 })).total,
+		count: async (config) => store.countFor(config || {}),
 
 		columns: [
 			{ key: 'title', label: t('nextcloud-vue', 'Task') },
@@ -755,8 +784,8 @@ function tasksSource() {
 		 * Open tasks come before finished ones (`openFirst`), each in that order.
 		 *
 		 * @return {{sort: string, openFirst: boolean}|null} The parameters, or null for a column the inbox cannot sort by.
-		 * @spec openspec/changes/tasks-source-sorts-on-server/specs/index-sources/spec.md#requirement-a-named-source-can-sort-on-the-server
-		 * @spec openspec/changes/tasks-source-open-first/specs/index-sources/spec.md#requirement-a-sorted-task-list-puts-open-tasks-first
+		 * @spec openspec/specs/index-sources/spec.md#requirement-a-named-source-can-sort-on-the-server
+		 * @spec openspec/specs/index-sources/spec.md#requirement-a-sorted-task-list-puts-open-tasks-first
 		 */
 		sortParam: (key, order) => {
 			const field = TASK_SORT_FIELDS[key]
@@ -833,6 +862,11 @@ function tasksSource() {
 		// stayed as it was (found live on a task list, 30 Nov 2026).
 		searchParam: '_search',
 
+		// The address query keys a link into the inbox may narrow it with:
+		// the flow progress report links a step's overdue count as
+		// `?scope=all&flow=&node=&overdue=true&isTerminal=false`.
+		queryParams: ['scope', 'flow', 'node', 'overdue', 'isTerminal', 'state', 'priority', 'kind', 'objectUuid'],
+
 		// The column headers filter through these same search fields: a column
 		// with a field behind it gets a funnel, the others none.
 		headerFilters: 'searchFields',
@@ -865,7 +899,7 @@ function readRowsPath(body, path) {
  * @param {object|Array|null} body The endpoint's answer.
  * @param {object|null} attach The declared map, `{ <record key>: <answer path> }`.
  * @return {object} The parts found, by record key.
- * @spec openspec/changes/detail-endpoint-answer-parts/specs/detail-page/spec.md#requirement-a-detail-page-over-an-app-endpoint-keeps-the-other-parts-of-the-answer
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-over-an-app-endpoint-keeps-the-other-parts-of-the-answer
  */
 function attachedParts(body, attach) {
 	if (!attach || typeof attach !== 'object' || Array.isArray(attach)) {
@@ -939,7 +973,7 @@ const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'se
  * @param {object} [declared] The page's `sourceConfig`, for `searchParam` and `searchFields`.
  * @param {object} [context] The page's helpers; `translate` is the app's catalogue.
  * @return {object} The source adapter.
- * @spec openspec/changes/index-endpoint-source/specs/index-page/spec.md#requirement-an-index-page-can-list-rows-from-an-app-endpoint
+ * @spec openspec/changes/archive/2026-12-05-index-endpoint-source/specs/index-page/spec.md#requirement-an-index-page-can-list-rows-from-an-app-endpoint
  */
 function endpointSource(declared = {}, context = {}) {
 	const state = reactive({ rows: [], total: 0, loading: false, refusal: '', failed: false, note: '', facets: {}, records: {}, recordErrors: {} })
@@ -952,6 +986,11 @@ function endpointSource(declared = {}, context = {}) {
 	let seq = 0
 	let warned = false
 	let recordConfig = null
+	// The request the rows on screen came from, and its total: a count of
+	// that same request is that total, not a second read. dossiq's Inbox
+	// counted its "all" tab with the very GET its list had just made (live,
+	// 8 Dec 2026: 2x the same /api/intake/triage on every open).
+	let answered = null
 
 	/**
 	 * The declared facets read off an answer: `{ <field>: [{ value, count }] }`.
@@ -979,7 +1018,7 @@ function endpointSource(declared = {}, context = {}) {
 	 * @param {Array|undefined} rows The rows read off it.
 	 * @param {string} [totalPath] Where the total sits.
 	 * @return {number} The total, or NaN when the answer holds neither.
-	 * @spec openspec/changes/index-endpoint-source-total/specs/index-page/spec.md#requirement-an-endpoint-index-reports-its-total
+	 * @spec openspec/changes/archive/2026-12-05-index-endpoint-source-total/specs/index-page/spec.md#requirement-an-endpoint-index-reports-its-total
 	 */
 	const totalOf = (body, rows, totalPath) => {
 		const total = body && typeof body === 'object' && !Array.isArray(body) ? readRowsPath(body, totalPath || 'total') : undefined
@@ -1007,6 +1046,15 @@ function endpointSource(declared = {}, context = {}) {
 		}
 		return params
 	}
+
+	/**
+	 * One request as a key: the url and its parameters in a fixed order.
+	 *
+	 * @param {string} url The app path.
+	 * @param {object} params The query parameters.
+	 * @return {string} The key.
+	 */
+	const requestKeyOf = (url, params) => `${url}?${JSON.stringify(Object.keys(params).sort().map((key) => [key, params[key]]))}`
 
 	/**
 	 * Whether a config can be requested: it names a url and is not the page
@@ -1103,6 +1151,7 @@ function endpointSource(declared = {}, context = {}) {
 					state.rows = Array.isArray(rows) ? rows : []
 					const total = totalOf(body, state.rows, totalPath)
 					state.total = Number.isFinite(total) ? total : state.rows.length
+					answered = { key: requestKeyOf(url, params), total: state.total }
 					state.refusal = ''
 					state.failed = false
 					state.note = noteOf(body, notePath, noteText)
@@ -1112,6 +1161,7 @@ function endpointSource(declared = {}, context = {}) {
 				if (mine !== seq) {
 					return
 				}
+				answered = null
 				state.rows = []
 				state.total = 0
 				state.note = ''
@@ -1130,18 +1180,25 @@ function endpointSource(declared = {}, context = {}) {
 
 		/**
 		 * Count the rows for a config without touching the rows on screen, for
-		 * a quick-filter tab with `showCount`.
+		 * a quick-filter tab with `showCount`. A config that asks exactly what
+		 * the rows on screen were last read with is answered with their total,
+		 * without a request.
 		 *
 		 * @param {object} config The page's source config with the tab's filter merged in.
 		 * @return {Promise<number>} The total, or NaN when nothing can be requested.
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-a-named-source-counts-its-quick-filters
 		 */
 		count: async (config) => {
 			if (!requestable(config)) {
 				return Number.NaN
 			}
 			const { url, rowsPath, totalPath } = config
+			const params = paramsOf(config)
+			if (answered !== null && answered.key === requestKeyOf(url, params)) {
+				return answered.total
+			}
 			const { default: axios } = await import('@nextcloud/axios')
-			const res = await axios.get(generateUrl(url), { params: paramsOf(config) })
+			const res = await axios.get(generateUrl(url), { params })
 			const body = res ? res.data : null
 			const rows = Array.isArray(body) ? body : readRowsPath(body, rowsPath || 'results')
 			return totalOf(body, rows, totalPath)
@@ -1158,7 +1215,7 @@ function endpointSource(declared = {}, context = {}) {
 		 * footer note.
 		 *
 		 * @return {number} The total.
-		 * @spec openspec/changes/index-endpoint-source-total/specs/index-page/spec.md#requirement-an-endpoint-index-reports-its-total
+		 * @spec openspec/changes/archive/2026-12-05-index-endpoint-source-total/specs/index-page/spec.md#requirement-an-endpoint-index-reports-its-total
 		 */
 		total: () => state.total,
 
@@ -1195,7 +1252,7 @@ function endpointSource(declared = {}, context = {}) {
 		 * record (`{ messages: 'messages' }`).
 		 *
 		 * @param {object|null} config The detail page's `sourceConfig`.
-		 * @spec openspec/changes/detail-endpoint-source/specs/detail-page/spec.md#requirement-a-detail-page-can-read-its-record-from-an-app-endpoint
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-can-read-its-record-from-an-app-endpoint
 		 */
 		configure: (config) => {
 			recordConfig = config && typeof config === 'object' ? config : null
@@ -1206,7 +1263,7 @@ function endpointSource(declared = {}, context = {}) {
 		 *
 		 * @param {string} id The record id.
 		 * @return {Promise<object|null>} The record, or null when it could not be read.
-		 * @spec openspec/changes/detail-endpoint-source/specs/detail-page/spec.md#requirement-a-detail-page-can-read-its-record-from-an-app-endpoint
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-can-read-its-record-from-an-app-endpoint
 		 */
 		loadRecord: async (id) => {
 			const key = String(id)
@@ -1276,8 +1333,13 @@ function fillRowTemplate(template, row) {
  * `sourceConfig.kinds` lists what is searched:
  * `{ id, label, register, schema, titleField?, subtitleField?, subtitleTemplate?, statusField?, statusResolve?, linkedField?, linkedTemplate?, linkedUser?, href?, limit? }`
  * for objects (OpenRegister's `_search`, so the reader sees what they may
- * read), or `{ id, label, files: true, limit? }` for the reader's files
- * (Nextcloud's unified search). The term is `sourceConfig.term`, else the
+ * read), or `{ id, label, files: true, limit?, folderObject? }` for the
+ * reader's files (Nextcloud's unified search). `folderObject: { register,
+ * schema, subtitleTemplate?, linkedTemplate? }` reads the OpenRegister object
+ * whose uuid names a file's folder (as the reader, once per folder) and fills
+ * the file's line and its Linked cell from it ("dossier zaak {identifier}",
+ * translated); a file outside such a folder, or whose object cannot be read,
+ * keeps the search's own line. The term is `sourceConfig.term`, else the
  * address's `?q=` (or `sourceConfig.termQuery`). A kind that fails shows no
  * rows and no count; the others still answer.
  *
@@ -1293,7 +1355,20 @@ function fillRowTemplate(template, row) {
  * as }`) names a referenced object for it as `{as}`. `sourceConfig.titleWrap`
  * wraps a long result title instead of cutting it.
  * `linkedUser: true` reads that value as a user id and shows the user's
- * display name. `sourceConfig.columnWidths` sets a width per column key.
+ * display name. `relatedThrough` (`{ schema, field, target, targetSchema,
+ * register?, as }`) reads the object a result belongs to through a join
+ * schema, as the reader, for the linked, subtitle and href templates as
+ * `{as}`; a result without a readable owner keeps no link. `sourceConfig.columnWidths` sets a width per column key.
+ * `contentSearch: true` on an object kind also searches the text of the files
+ * attached to its records (OpenRegister's unified search provider, file arm,
+ * read as the reader): a record found only in a file's text joins the kind's
+ * results, and a record with a file hit shows the matching passage under its
+ * title with the term marked; `contentNote` (translated) is the line under its
+ * Kind ("hit in the content"). `contentOwner` (`{ schema, register?,
+ * fileField }`) is for records whose files sit in another record's folder (a
+ * case document's file in its case's folder): the file arm is asked for that
+ * owner's schema, and each hit's file id finds the kind's record through
+ * `fileField`, as the reader.
  * The page's title and count line can name the term as `{term}`, and the
  * count is the active kind's total. Kind, link and status are filterable.
  *
@@ -1301,7 +1376,7 @@ function fillRowTemplate(template, row) {
  * @param {object} [context] The page's helpers.
  * @param {Function} [context.translate] The app's translate.
  * @return {object} The source adapter.
- * @spec openspec/changes/index-search-source/specs/index-page/spec.md#requirement-an-index-page-can-search-several-schemas-and-files
+ * @spec openspec/changes/archive/2026-12-05-index-search-source/specs/index-page/spec.md#requirement-an-index-page-can-search-several-schemas-and-files
  */
 /**
  * Columns with the widths a page names per column key
@@ -1311,7 +1386,7 @@ function fillRowTemplate(template, row) {
  * @param {Array<object>} columns The columns.
  * @param {object|undefined} widths The widths by key.
  * @return {Array<object>} The columns.
- * @spec openspec/changes/search-linked-user-and-widths/specs/search-linked-user-and-widths/spec.md
+ * @spec openspec/specs/search-linked-user-and-widths/spec.md
  */
 function withColumnWidths(columns, widths) {
 	if (!widths || typeof widths !== 'object') {
@@ -1325,14 +1400,22 @@ function searchSource(config = {}, context = {}) {
 	const kinds = (Array.isArray(config && config.kinds) ? config.kinds : [])
 		.filter((kind) => kind && typeof kind.id === 'string' && kind.id !== '' && (kind.files === true || (kind.register && kind.schema)))
 		.map((kind) => ({ ...kind, label: translate(String(kind.label || kind.id)) }))
-	const hasLinked = kinds.some((kind) => kind.linkedTemplate || kind.linkedField)
+	const hasLinked = kinds.some((kind) => kind.linkedTemplate || kind.linkedField || (kind.folderObject && kind.folderObject.linkedTemplate))
 	// The All tab in the app's word when it has one ("Alles" in dossiq, as its
 	// other lists say), else the library's.
 	const allLabel = () => {
 		const own = translate('All')
 		return own !== 'All' ? own : t('nextcloud-vue', 'All')
 	}
-	const state = reactive({ rows: [], totals: {}, loading: false, kind: 'all', term: '', filters: {} })
+	const state = reactive({ rows: [], totals: {}, loading: false, kind: 'all', term: '', filters: {}, note: '' })
+
+	// OpenRegister answers a term its parser cannot read with a 400 that names
+	// the reason and the position ({ error, position, term }).
+	const refusedTerm = (error) => {
+		const response = error && error.response
+		const body = response && response.data
+		return response && response.status === 400 && body && typeof body.error === 'string' && body.error !== '' ? body : null
+	}
 	let seq = 0
 	// Once the page's search box has sent a term, an empty box means no term,
 	// not the address's `?q=` again.
@@ -1445,18 +1528,124 @@ function searchSource(config = {}, context = {}) {
 		return new Map(ids.map((id, index) => [id, (options[index] && options[index].label) || id]))
 	}
 
+	// @spec openspec/changes/search-related-through/specs/search-related-through/spec.md#requirement-a-search-result-names-the-object-it-belongs-to-through-a-join
+	// `relatedThrough`: `{ schema, field, target, targetSchema, register?, as }`
+	// finds the object a result belongs to through a join schema: the join row
+	// whose `field` is the result's id names the owner in `target`, which is read
+	// from `targetSchema` as the reader and handed to the templates as `{as}`
+	// ("Case {case.identifier}", href "/apps/dossiq/cases/{case.id}"). A result
+	// without a join row, or whose owner the reader may not read, keeps no link.
+	const relatedObjects = async (axios, kind, results) => {
+		const spec = kind.relatedThrough
+		if (!spec || !spec.schema || !spec.field || !spec.target || !spec.targetSchema) {
+			return null
+		}
+		const register = spec.register || kind.register
+		const joinUrl = generateUrl('/apps/openregister/api/objects/{register}/{schema}', { register, schema: spec.schema })
+		const ids = results.map((object) => String(object.id || object.uuid || (object['@self'] && object['@self'].id) || '')).filter((id) => id !== '')
+		const targets = await Promise.all(ids.map(async (id) => {
+			const res = await axios.get(joinUrl, { params: { [spec.field]: id, _limit: 1 } }).catch(() => null)
+			const rows = (res && res.data && Array.isArray(res.data.results)) ? res.data.results : []
+			const value = rows.length > 0 ? readPath(rows[0], spec.target) : undefined
+			const targetId = value && typeof value === 'object' ? (value.id || value.uuid) : value
+			return [id, targetId ? String(targetId) : '']
+		}))
+		const owners = new Map()
+		await Promise.all([...new Set(targets.map(([, targetId]) => targetId).filter((targetId) => targetId !== ''))].map(async (targetId) => {
+			const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}/{id}', { register, schema: spec.targetSchema, id: targetId })
+			const res = await axios.get(url).catch(() => null)
+			const owner = res && res.data && typeof res.data === 'object' && !Array.isArray(res.data) ? res.data : null
+			if (owner && (owner.id || (owner['@self'] && owner['@self'].id))) {
+				owners.set(targetId, { ...owner, id: owner.id || owner['@self'].id })
+			}
+		}))
+		return new Map(targets.map(([id, targetId]) => [id, owners.get(targetId) || null]))
+	}
+
+	// @spec openspec/specs/search-content-passage/spec.md#requirement-a-search-kind-can-find-its-records-by-the-text-of-their-files
+	// `contentSearch`: the file arm of OpenRegister's unified search, narrowed to
+	// the kind's register and schema; each hit names its passage and the record
+	// the file is attached to (`excerpt`, `object`). A failing arm finds nothing.
+	// `contentOwner: { schema, register?, fileField }`: the kind's files sit in
+	// another record's folder (a case document's file in its case's folder), so
+	// the file arm names that owner; ask it narrowed to the owner's schema and
+	// find the kind's record by the file id it holds in `fileField`, as the reader.
+	const contentHits = async (axios, kind, term) => {
+		const owner = kind.contentOwner && kind.contentOwner.schema && kind.contentOwner.fileField ? kind.contentOwner : null
+		const res = await axios.get(generateOcsUrl('search/providers/openregister_objects/search'), {
+			params: {
+				term,
+				limit: kind.limit || 20,
+				register: owner ? (owner.register || kind.register) : kind.register,
+				schema: owner ? owner.schema : kind.schema,
+				scopes: 'files',
+				format: 'json',
+			},
+			headers: { 'OCS-APIRequest': 'true' },
+		}).catch(() => null)
+		const entries = (res && res.data && res.data.ocs && res.data.ocs.data && res.data.ocs.data.entries) || []
+		const hits = new Map()
+		for (const entry of entries) {
+			const attributes = (entry && entry.attributes) || {}
+			const key = owner ? String(attributes.fileId ?? '') : (typeof attributes.object === 'string' ? attributes.object : '')
+			if (attributes.kind === 'file' && key !== '' && !hits.has(key)) {
+				hits.set(key, String(attributes.excerpt || ''))
+			}
+		}
+		if (!owner) {
+			return hits
+		}
+		const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}', { register: kind.register, schema: kind.schema })
+		const passages = new Map()
+		await Promise.all([...hits.entries()].map(async ([fileId, excerpt]) => {
+			const found = await axios.get(url, { params: { [owner.fileField]: fileId, _limit: 1 } }).catch(() => null)
+			const record = found && found.data && Array.isArray(found.data.results) ? found.data.results[0] : null
+			const id = record ? String(record.id || record.uuid || (record['@self'] && record['@self'].id) || '') : ''
+			if (id !== '' && !passages.has(id)) {
+				passages.set(id, excerpt)
+			}
+		}))
+		return passages
+	}
+
+	// The records only a file's text found, read as the reader; one the reader
+	// may not read stays out.
+	const contentOnlyRecords = async (axios, kind, ids) => {
+		const found = await Promise.all(ids.map(async (id) => {
+			const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}/{id}', { register: kind.register, schema: kind.schema, id })
+			const res = await axios.get(url).catch(() => null)
+			const object = res && res.data && typeof res.data === 'object' && !Array.isArray(res.data) ? res.data : null
+			return object && (object.id || object.uuid || (object['@self'] && object['@self'].id)) ? object : null
+		}))
+		return found.filter(Boolean)
+	}
+
 	const searchObjects = async (axios, kind, term) => {
 		const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}', { register: kind.register, schema: kind.schema })
-		const res = await axios.get(url, { params: { _search: term, _limit: kind.limit || 20 } })
+		const [res, passages] = await Promise.all([
+			axios.get(url, { params: { _search: term, _limit: kind.limit || 20 } }),
+			kind.contentSearch === true ? contentHits(axios, kind, term) : Promise.resolve(new Map()),
+		])
 		const body = (res && res.data) || {}
-		const results = Array.isArray(body.results) ? body.results : (Array.isArray(body) ? body : [])
+		const fieldResults = Array.isArray(body.results) ? body.results : (Array.isArray(body) ? body : [])
+		const idOf = (object) => String(object.id || object.uuid || (object['@self'] && object['@self'].id) || '')
+		const fieldIds = new Set(fieldResults.map(idOf))
+		const extra = await contentOnlyRecords(axios, kind, [...passages.keys()].filter((id) => !fieldIds.has(id)))
+		const results = [...fieldResults, ...extra]
+		const contentNote = kind.contentNote ? translate(kind.contentNote) : ''
 		const labels = kind.statusResolve && kind.statusField ? await statusLabels(kind) : null
 		const userNames = kind.linkedUser === true ? await linkedUserNames(kind, results) : null
 		const subtitleNames = await subtitleLabels(kind)
+		const related = await relatedObjects(axios, kind, results)
 		return {
-			total: typeof body.total === 'number' ? body.total : results.length,
-			rows: results.map((object) => {
-				const id = object.id || object.uuid || (object['@self'] && object['@self'].id)
+			total: (typeof body.total === 'number' ? body.total : fieldResults.length) + extra.length,
+			rows: results.map((found) => {
+				const id = found.id || found.uuid || (found['@self'] && found['@self'].id)
+				const owner = related ? related.get(String(id)) : undefined
+				// With relatedThrough the templates read the owner as `{as}`; a
+				// result without a readable owner keeps no link and no href.
+				const object = owner ? { ...found, [kind.relatedThrough.as || kind.relatedThrough.target]: owner } : found
+				const unlinked = related !== null && !owner
 				const rawStatus = kind.statusField ? readPath(object, kind.statusField) : undefined
 				const status = rawStatus === undefined || rawStatus === null
 					? ''
@@ -1467,14 +1656,50 @@ function searchSource(config = {}, context = {}) {
 					kindLabel: kind.label,
 					kindText: kindTextOf(kind, object),
 					title: String(readPath(object, kind.titleField || 'title') ?? object.name ?? id ?? ''),
-					subtitle: subtitleOf(kind, object, subtitleNames),
+					// Without its owner the subtitle template would name nobody; the plain field stands in.
+					subtitle: unlinked ? (kind.subtitleField ? String(readPath(object, kind.subtitleField) ?? '') : '') : subtitleOf(kind, object, subtitleNames),
 					status,
-					linked: userNames ? (userNames.get(linkedOf(kind, object)) || linkedOf(kind, object)) : linkedOf(kind, object),
-					href: kind.href ? generateUrl(fillRowTemplate(kind.href, { ...object, id })) : '',
+					linked: unlinked ? '' : (userNames ? (userNames.get(linkedOf(kind, object)) || linkedOf(kind, object)) : linkedOf(kind, object)),
+					href: kind.href && !unlinked ? generateUrl(fillRowTemplate(kind.href, { ...object, id })) : '',
+					// A file hit's passage, drawn under the title with the term marked.
+					passage: passages.get(String(id)) || '',
+					passageTerm: passages.has(String(id)) ? term : '',
+					kindNote: passages.has(String(id)) ? contentNote : '',
 					object,
 				}
 			}),
 		}
+	}
+
+	// A file in an OpenRegister object's folder: the folder is named by the
+	// object's uuid, which the files search writes as its line ("in <uuid>").
+	const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
+	const folderUuidOf = (entry) => {
+		const found = String(entry.subline || '').match(UUID) || String(entry.resourceUrl || '').match(UUID)
+		return found ? found[0].toLowerCase() : ''
+	}
+
+	// `folderObject`: read each folder's object once, as the reader; one that
+	// cannot be read leaves its files as the search wrote them.
+	const folderObjects = async (axios, kind, entries) => {
+		const spec = kind.folderObject
+		const found = new Map()
+		if (!spec || !spec.register || !spec.schema) {
+			return found
+		}
+		const uuids = [...new Set(entries.map(folderUuidOf).filter(Boolean))]
+		await Promise.all(uuids.map(async (uuid) => {
+			try {
+				const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}/{id}', { register: spec.register, schema: spec.schema, id: uuid })
+				const res = await axios.get(url)
+				if (res && res.data && typeof res.data === 'object') {
+					found.set(uuid, res.data)
+				}
+			} catch {
+				// Not an object of this schema, or not readable: keep the line as it was.
+			}
+		}))
+		return found
 	}
 
 	const searchFiles = async (axios, kind, term) => {
@@ -1483,19 +1708,28 @@ function searchSource(config = {}, context = {}) {
 			headers: { 'OCS-APIRequest': 'true' },
 		})
 		const entries = (res && res.data && res.data.ocs && res.data.ocs.data && res.data.ocs.data.entries) || []
+		const owners = await folderObjects(axios, kind, entries)
+		const spec = kind.folderObject || {}
+		const filled = (template, object, fallback) => {
+			const text = template && object ? fillTemplate(translate(template), object) : ''
+			return text !== '' ? text : fallback
+		}
 		return {
 			total: entries.length,
-			rows: entries.map((entry, index) => ({
-				id: `${kind.id}:${entry.resourceUrl || index}`,
-				kind: kind.id,
-				kindLabel: kind.label,
-				kindText: kindTextOf(kind, entry),
-				title: entry.title || '',
-				subtitle: entry.subline || '',
-				status: '',
-				linked: '',
-				href: entry.resourceUrl || '',
-			})),
+			rows: entries.map((entry, index) => {
+				const owner = owners.get(folderUuidOf(entry)) || null
+				return {
+					id: `${kind.id}:${entry.resourceUrl || index}`,
+					kind: kind.id,
+					kindLabel: kind.label,
+					kindText: kindTextOf(kind, entry),
+					title: entry.title || '',
+					subtitle: filled(spec.subtitleTemplate, owner, entry.subline || ''),
+					status: '',
+					linked: filled(spec.linkedTemplate, owner, ''),
+					href: entry.resourceUrl || '',
+				}
+			}),
 		}
 	}
 
@@ -1523,18 +1757,35 @@ function searchSource(config = {}, context = {}) {
 			boxUsed = boxUsed || typed !== ''
 			const term = typed || (boxUsed ? '' : String((cfg && cfg.term) || addressTerm()).trim())
 			const mine = ++seq
+			const previousTerm = state.term
 			state.term = term
 			if (term === '' || kinds.length === 0) {
+				state.note = ''
 				state.rows = []
 				state.totals = {}
 				return
 			}
 			state.loading = true
 			const { default: axios } = await import('@nextcloud/axios')
-			const answers = await Promise.all(kinds.map((kind) => (kind.files === true ? searchFiles(axios, kind, term) : searchObjects(axios, kind, term)).catch(() => null)))
+			let refused = null
+			const answers = await Promise.all(kinds.map((kind) => (kind.files === true ? searchFiles(axios, kind, term) : searchObjects(axios, kind, term)).catch((error) => {
+				refused = refused || refusedTerm(error)
+				return null
+			})))
 			if (mine !== seq) {
 				return
 			}
+			// A refused term is not "nothing found": say why next to the search
+			// box and keep the previous search's results on screen.
+			if (refused) {
+				state.note = typeof refused.position === 'number'
+					? t('nextcloud-vue', 'This search cannot be read: {reason} (at character {position}). The results of the previous search are still shown.', { reason: refused.error, position: refused.position })
+					: t('nextcloud-vue', 'This search cannot be read: {reason}. The results of the previous search are still shown.', { reason: refused.error })
+				state.term = previousTerm
+				state.loading = false
+				return
+			}
+			state.note = ''
 			const totals = {}
 			const rows = []
 			answers.forEach((answer, index) => {
@@ -1559,6 +1810,11 @@ function searchSource(config = {}, context = {}) {
 		 */
 		term: () => state.term,
 
+		/**
+		 * @return {string} Why the last term was refused, shown above the results; empty otherwise.
+		 */
+		note: () => state.note,
+
 		// The page's search box searches again, and starts out holding the
 		// term from the address; the term shows as a removable chip.
 		searchParam: 'searchTerm',
@@ -1578,11 +1834,11 @@ function searchSource(config = {}, context = {}) {
 		loading: () => state.loading,
 
 		columns: withColumnWidths([
-			{ key: 'title', label: t('nextcloud-vue', 'Result'), secondary: 'subtitle', sortable: true, ...(config && config.titleWrap === true ? { cellClass: 'cn-cell--wrap' } : {}) },
+			{ key: 'title', label: t('nextcloud-vue', 'Result'), secondary: 'subtitle', passage: 'passage', passageTerm: 'passageTerm', sortable: true, ...(config && config.titleWrap === true ? { cellClass: 'cn-cell--wrap' } : {}) },
 			// `kindAsText`: what one row is, as plain text ("Zaak", "Lantaarnpaal",
 			// DqZoekresultaten), instead of the plural kind as a pill.
 			config && config.kindAsText === true
-				? { key: 'kindText', label: t('nextcloud-vue', 'Kind'), sortable: true }
+				? { key: 'kindText', label: t('nextcloud-vue', 'Kind'), secondary: 'kindNote', sortable: true }
 				: { key: 'kindLabel', label: t('nextcloud-vue', 'Kind'), enum: kinds.map((kind) => kind.label), sortable: true },
 			...(hasLinked ? [{ key: 'linked', label: config.linkedLabel ? translate(config.linkedLabel) : t('nextcloud-vue', 'Linked'), sortable: true }] : []),
 			{
@@ -1646,6 +1902,35 @@ function searchSource(config = {}, context = {}) {
 		 * @return {string|null} The URL the row opens, for a new tab.
 		 */
 		rowTarget: (row) => (row && row.href) || null,
+
+		/**
+		 * A result's row menu: open it, open it in a new tab, copy its link.
+		 * Only on rows that have somewhere to open (#2193).
+		 */
+		rowActions: [
+			{ id: 'open', label: t('nextcloud-vue', 'Open'), icon: ArrowRight, action: 'open', visible: (row) => Boolean(row && row.href) },
+			{ id: 'open-new-tab', label: t('nextcloud-vue', 'Open in new tab'), icon: OpenInNew, href: (row) => (row && row.href) || '', linkTarget: '_blank', visible: (row) => Boolean(row && row.href) },
+			{ id: 'copy-link', label: t('nextcloud-vue', 'Copy link'), icon: ContentCopy, handler: (row) => copyRowLink(row), visible: (row) => Boolean(row && row.href) },
+		],
+	}
+}
+
+/**
+ * Copy a row's link, made absolute, to the clipboard.
+ *
+ * @param {object} row The row with `href`.
+ * @return {Promise<void>}
+ */
+async function copyRowLink(row) {
+	const href = row && row.href
+	if (!href || typeof navigator === 'undefined' || !navigator.clipboard) {
+		return
+	}
+	const absolute = typeof window !== 'undefined' ? new URL(href, window.location.href).href : href
+	try {
+		await navigator.clipboard.writeText(absolute)
+	} catch {
+		// A refused clipboard leaves nothing to undo.
 	}
 }
 
@@ -1707,7 +1992,7 @@ function membersPage(members, config = {}) {
  * not read every member's presence again.
  *
  * @return {object} The source adapter.
- * @spec openspec/changes/index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
+ * @spec openspec/changes/archive/2026-12-05-index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
  */
 function usersSource() {
 	const state = reactive({ rows: [], loading: false, total: 0 })
@@ -1831,9 +2116,12 @@ function usersSource() {
 		loading: () => state.loading,
 
 		columns: [
-			{ key: 'displayname', label: t('nextcloud-vue', 'Employee'), secondary: 'function', sortable: true, cellClass: 'cn-cell--lead' },
+			// Board DqDepartments: the name and the address get the room they need
+			// (172 and 233 px of a 788 px table); Roles and Today share the rest.
+			// Split evenly, the name, the address and the Employee head were cut.
+			{ key: 'displayname', label: t('nextcloud-vue', 'Employee'), secondary: 'function', sortable: true, cellClass: 'cn-cell--lead', width: '172px' },
 			{ key: 'roles', label: t('nextcloud-vue', 'Roles'), sortable: true },
-			{ key: 'email', label: t('nextcloud-vue', 'E-mail'), sortable: true },
+			{ key: 'email', label: t('nextcloud-vue', 'E-mail'), sortable: true, width: '233px' },
 			{ key: 'today', label: t('nextcloud-vue', 'Today'), widget: 'badge', widgetProps: { colorMap: presenceColors, variant: 'info' }, sortable: true },
 		],
 
@@ -1853,7 +2141,7 @@ function usersSource() {
 		 * e-mail when they have an address. Both are links.
 		 */
 		rowActions: [
-			{ id: 'open-profile', label: t('nextcloud-vue', 'Open profile'), icon: AccountOutline, href: (row) => generateUrl(`/u/${encodeURIComponent(row.id)}`) },
+			{ id: 'open-profile', label: t('nextcloud-vue', 'Open profile'), icon: AccountOutline, href: (row) => (row && row.id ? generateUrl(`/u/${encodeURIComponent(row.id)}`) : ''), visible: (row) => Boolean(row && row.id) },
 			{ id: 'send-email', label: t('nextcloud-vue', 'Send email'), icon: EmailOutline, href: (row) => `mailto:${row.email}`, visible: (row) => Boolean(row && row.email) },
 		],
 
@@ -1875,7 +2163,7 @@ function usersSource() {
  * page has.
  *
  * @return {object} The source adapter.
- * @spec openspec/changes/organisations-entity-source/specs/organisations-entity-source/spec.md
+ * @spec openspec/specs/organisations-entity-source/spec.md
  */
 function organisationsSource() {
 	const store = useOrganisationStore()
@@ -2011,7 +2299,7 @@ export function resolveIndexSource(name, config, context) {
  *
  * @param {string} name The source name from `config.entitySource`.
  * @return {object|null} The adapter, or null.
- * @spec openspec/changes/organisations-entity-source/specs/organisations-entity-source/spec.md
+ * @spec openspec/specs/organisations-entity-source/spec.md
  */
 export function resolveRecordSource(name) {
 	const key = String(name || '')

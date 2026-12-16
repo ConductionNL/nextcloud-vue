@@ -444,6 +444,12 @@ export default {
 		 * @return {string} The label a screen reader announces for the node.
 		 */
 		ariaLabel() {
+			// A host that draws its own body names it too, so the name holds
+			// the visible text (WCAG 2.5.3). A function keeps it reactive.
+			const own = typeof this.data?.ariaLabel === 'function' ? this.data.ariaLabel() : this.data?.ariaLabel
+			if (own) {
+				return own
+			}
 			const kind = this.data?.type ? ` (${this.data.type})` : ''
 			return `${this.label}${kind}`
 		},

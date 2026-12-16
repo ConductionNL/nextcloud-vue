@@ -135,7 +135,7 @@ function idOf(body) {
  *                                 root passes one so it sends its own rows
  *                                 and leaves another app's on the device.
  *
- * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
+ * @spec openspec/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
  * @return {Promise<{ processed: number, synced: number, conflicts: number, failed: number }>}
  */
 export async function drainQueue(deviceId, offlineConfig = {}, options = {}) {

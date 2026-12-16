@@ -15,7 +15,7 @@ sanitized markdown body, and filtered label chips.
 
 ## Reference
 
-- Spec: `openspec/changes/add-features-roadmap-menu/specs/features-roadmap-component/spec.md`
+- Spec: `openspec/specs/features-roadmap-component/spec.md`
   → Requirement "CnRoadmapItem"
 - Implementation: [src/components/CnRoadmapItem/CnRoadmapItem.vue](../../src/components/CnRoadmapItem/CnRoadmapItem.vue)
 - Related utilities: [SAFE_MARKDOWN_DOMPURIFY_CONFIG](../utilities/safe-markdown-dompurify-config.md), [ROADMAP_LABEL_BLOCKLIST](../utilities/roadmap-label-blocklist.md)

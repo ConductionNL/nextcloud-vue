@@ -7,7 +7,7 @@
  * it with the 8px element radius. jsdom draws no layout, so the rule is read
  * from the stylesheet text.
  *
- * @spec openspec/changes/board-saved-view-menu-round/specs/board-saved-view-menu-round/spec.md#requirement-a-saved-view-rows-menu-trigger-is-round
+ * @spec openspec/specs/board-saved-view-menu-round/spec.md#requirement-a-saved-view-rows-menu-trigger-is-round
  */
 const fs = require('fs')
 const path = require('path')

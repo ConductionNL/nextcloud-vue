@@ -253,7 +253,7 @@ function blankItem() {
  * Show icons / Show headings open switches. The stored `orientation` is kept
  * but no longer offered. `validate()` mirrors the depth check.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnMenuWidgetForm',
@@ -815,7 +815,7 @@ export default {
 	width: 1px;
 	height: 1px;
 	overflow: hidden;
-	clip: rect(0 0 0 0);
+	clip-path: inset(50%);
 	white-space: nowrap;
 }
 
@@ -829,6 +829,21 @@ export default {
 	border: 1px solid var(--color-border);
 	border-radius: var(--border-radius-large, 8px);
 	padding: 8px;
+}
+
+/* NcCheckboxRadioSwitch centres its radio and text on the card's height and
+   keeps its text from shrinking, so a card with less text sat its radio lower
+   and a long hint ran into the border (#2814): top-align, and let the text wrap. */
+.cn-menu-form__style-card :deep(.checkbox-content) {
+	align-items: flex-start;
+	width: 100%;
+	max-width: 100%;
+}
+
+.cn-menu-form__style-card :deep(.checkbox-content__text) {
+	flex-shrink: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 
 /* The chosen style, as the board marks "Boom": a primary border on the tint. */

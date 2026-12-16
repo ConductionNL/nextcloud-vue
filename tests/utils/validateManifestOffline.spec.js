@@ -6,7 +6,7 @@
  * the schema's caps, the register a take-along entry may leave out, and the
  * rule that an offline form writes to a register and schema.
  *
- * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-the-manifest-declares-what-goes-offline
+ * @spec openspec/specs/manifest-offline/spec.md#requirement-the-manifest-declares-what-goes-offline
  */
 
 import {
@@ -133,6 +133,11 @@ describe('offline manifest readers', () => {
 		expect(isObjectUrlFor('/apps/openregister/api/objects/toezicht/report/extra/path', 'toezicht', 'report')).toBe(false)
 		expect(isObjectUrlFor('/apps/openregister/api/objects/other/report', 'toezicht', 'report')).toBe(false)
 		expect(isObjectUrlFor('', 'toezicht', 'report')).toBe(false)
+	})
+
+	it('reads an object URL with trailing slashes as the same URL', () => {
+		expect(isObjectUrlFor('/apps/openregister/api/objects/toezicht/report///', 'toezicht', 'report')).toBe(true)
+		expect(isObjectUrlFor('/apps/openregister/api/objects/toezicht/report' + '/'.repeat(50000) + 'x', 'toezicht', 'report')).toBe(false)
 	})
 
 	it('lists only the offline forms the validator accepts', () => {

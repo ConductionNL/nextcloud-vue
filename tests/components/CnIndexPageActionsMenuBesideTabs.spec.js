@@ -8,7 +8,7 @@ import { mount } from '@vue/test-utils'
  * as PqBiExport and PqFlows draw "Acties" beside their tab strip. Without page
  * tabs it stays in the header.
  *
- * @spec openspec/changes/index-actions-menu-beside-tabs/specs/index-header/spec.md#requirement-the-header-actions-menu-can-stand-beside-the-page-tabs
+ * @spec openspec/specs/index-header/spec.md#requirement-the-header-actions-menu-can-stand-beside-the-page-tabs
  */
 import { readFileSync } from 'fs'
 import { resolve } from 'path'

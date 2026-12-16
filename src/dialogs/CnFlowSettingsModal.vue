@@ -50,7 +50,7 @@
   SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcDialog :name="t('nextcloud-vue', 'Flow settings')"
+	<CnDialog :name="t('nextcloud-vue', 'Flow settings')"
 		size="normal"
 		data-testid="flow-settings-modal"
 		@closing="$emit('close')">
@@ -78,18 +78,19 @@
 				{{ t('nextcloud-vue', 'Off by default. A queued run is picked up by the background worker, which keeps a slow flow from holding up whatever started it.') }}
 			</p>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcCheckboxRadioSwitch, NcDialog, NcTextField } from '@nextcloud/vue'
+import { NcCheckboxRadioSwitch, NcTextField } from '@nextcloud/vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 import { useFlowStore } from '../composables/useFlowStore.js'
 
 export default {
 	name: 'CnFlowSettingsModal',
 
-	components: { NcCheckboxRadioSwitch, NcDialog, NcTextField },
+	components: { NcCheckboxRadioSwitch, CnDialog, NcTextField },
 
 	emits: ['close'],
 

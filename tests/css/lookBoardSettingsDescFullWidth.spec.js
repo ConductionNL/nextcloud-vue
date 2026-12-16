@@ -5,7 +5,7 @@
  * A board settings card's title and subtitle run the card's width, wide or
  * not (r29 DqBeheerGeavanceerd: subtitle capped at 900px). Read as text.
  *
- * @spec openspec/changes/board-settings-desc-full-width/specs/settings-board-look/spec.md
+ * @spec openspec/specs/settings-board-look/spec.md
  */
 const fs = require('fs')
 const path = require('path')

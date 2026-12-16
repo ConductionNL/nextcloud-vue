@@ -164,7 +164,7 @@ let orderedListUid = 0
  *   :options="caseTypes" />
  * ```
  *
- * @spec openspec/changes/ordered-list-field/specs/ordered-list-field/spec.md#requirement-a-user-keeps-an-ordered-list-with-the-keyboard
+ * @spec openspec/specs/ordered-list-field/spec.md#requirement-a-user-keeps-an-ordered-list-with-the-keyboard
  */
 export default {
 	name: 'CnOrderedListField',

@@ -16,7 +16,7 @@ import { translatePlural as n } from '@nextcloud/l10n'
  * @param {(text: string) => string} [options.translate] The app's translate.
  * @param {string} [options.appId] The app id, for its plural forms.
  * @return {string} The line, '' for a declaration without both forms.
- * @spec openspec/changes/index-count-plural/specs/index-header/spec.md#requirement-the-count-line-takes-a-singular-and-a-plural-form
+ * @spec openspec/specs/index-header/spec.md#requirement-the-count-line-takes-a-singular-and-a-plural-form
  */
 export function countLine(subtitle, total, options = {}) {
 	const shown = options.shown === undefined ? null : options.shown
@@ -48,7 +48,7 @@ export function countLine(subtitle, total, options = {}) {
  * @param {string} view The open view.
  * @param {string} footerNote The page's note.
  * @return {string} The note template, untranslated.
- * @spec openspec/changes/footer-note-per-view/specs/footer-note-per-view/spec.md
+ * @spec openspec/specs/footer-note-per-view/spec.md
  */
 export function footerNoteForView(byView, view, footerNote) {
 	const own = byView && typeof byView === 'object' ? byView[view] : undefined

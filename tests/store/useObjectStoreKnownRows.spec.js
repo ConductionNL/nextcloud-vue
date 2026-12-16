@@ -6,7 +6,7 @@
  * for a short while; rows cut down by `_fields` are not remembered, and any
  * write through the store forgets them.
  *
- * @spec openspec/changes/ref-labels-read-known-rows/specs/store/spec.md#requirement-a-reference-lookup-reads-rows-the-store-already-fetched
+ * @spec openspec/specs/store/spec.md
  */
 import { createPinia, setActivePinia } from 'pinia'
 import { createObjectStore } from '../../src/store/useObjectStore.js'

@@ -9,7 +9,7 @@
  * also caught them (COMPDIFF r24 h 34>40). It now leaves the title row alone.
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-settings-title-actions-34/specs/board-settings-title-actions-34/spec.md
+ * @spec openspec/specs/board-settings-title-actions-34/spec.md
  */
 const fs = require('fs')
 const path = require('path')

@@ -68,7 +68,7 @@
 					<CnWidgetIcon :name="resolvedIcon" :size="18" />
 				</span>
 				<span v-if="content.label" class="cn-kpi-card__title-text" :title="resolvedLabel">
-					<template v-if="labelParts"><strong class="cn-kpi-card__title-source">{{ labelParts.source }}</strong> · {{ labelParts.rest }}</template>
+					<template v-if="labelParts"><strong class="cn-kpi-card__title-source">{{ labelParts.source }}</strong><span class="cn-kpi-card__title-sep"> · </span><span class="cn-kpi-card__title-rest">{{ labelParts.rest }}</span></template>
 					<template v-else>{{ resolvedLabel }}</template>
 				</span>
 
@@ -106,7 +106,7 @@
 				</span>
 			</div>
 
-			<div ref="valueRow" class="cn-kpi-card__value-row cn-stat-widget__value-row">
+			<div ref="valueRow" class="cn-kpi-card__value-row cn-stat-widget__value-row" :class="{ 'cn-stat-widget__value-row--figure': captionFigureText !== '' }">
 				<CnEndpointNotice
 					v-if="endpointMode && epAwaitingRequest"
 					:awaitingRequest="true"
@@ -114,13 +114,15 @@
 					:requestHint="content.endpointSource.requestHint ? effectiveTranslate(content.endpointSource.requestHint) : ''"
 					:requestDisabled="epBlocked"
 					@request="epRequest" />
-				<!-- The spinner sits in a box of the number's line height, so the
-				     tile is as tall loading as loaded (no layout shift). -->
+				<!-- While loading, a grey bone the shape of the number (and of its
+				     caption beside it) in a box of the number's line height: the
+				     tile is as tall loading as loaded and shows where the figure
+				     comes, not a spinner in an empty box. -->
 				<span
 					v-else-if="displayLoading"
 					class="cn-kpi-card__value cn-stat-widget__loading"
 					data-testid="cn-stat-widget-loading">
-					<NcLoadingIcon :size="22" />
+					<span class="cn-stat-widget__bone cn-stat-widget__bone--value" aria-hidden="true" />
 				</span>
 				<span v-else-if="displayError" class="cn-stat-widget__error" :title="displayError">—</span>
 				<template v-else>
@@ -137,7 +139,7 @@
 						ref="value"
 						class="cn-kpi-card__value cn-stat-widget__value"
 						:data-testid="isCountdown ? 'cn-stat-widget-countdown' : null"
-						:class="{ 'cn-kpi-card__value--text': isTextValue || shownValueIsText }"
+						:class="{ 'cn-kpi-card__value--text': isTextValue || shownValueIsText, 'cn-stat-widget__value--empty': isEmptyMessage }"
 						:title="shownValueIsText ? shownValue : (isTextValue ? String(displayValue) : null)"
 						:style="valueStyle">
 						{{ limitOfText || shownValue }}
@@ -162,7 +164,21 @@
 						data-testid="cn-stat-widget-no-previous">
 						{{ noPreviousText }}
 					</span>
+					<!-- `content.captionFigure`: the caption's own count as a
+					     second, smaller figure after the number ("3  1"); it wraps
+					     below the number in a narrow card. -->
+					<span
+						v-if="captionFigureText"
+						class="cn-stat-widget__figure"
+						:class="captionVariantClass"
+						data-testid="cn-stat-widget-figure">
+						{{ captionFigureText }}
+					</span>
 				</template>
+				<span
+					v-if="displayLoading && !isStacked && captionSourceText"
+					class="cn-stat-widget__bone cn-stat-widget__bone--caption"
+					aria-hidden="true" />
 				<span
 					v-if="!isStacked && !displayLoading && !displayError && resolvedCaption"
 					class="cn-kpi-card__label cn-stat-widget__caption"
@@ -185,7 +201,7 @@
 			<span
 				v-if="displayLoading && isStacked && captionSourceText"
 				class="cn-kpi-card__label cn-stat-widget__caption cn-kpi-card__caption-line cn-stat-widget__line--placeholder"
-				aria-hidden="true">&nbsp;</span>
+				aria-hidden="true">&nbsp;<span class="cn-stat-widget__bone cn-stat-widget__bone--caption" /></span>
 			<span
 				v-if="displayLoading && resolvedNote"
 				class="cn-kpi-card__label cn-stat-widget__note cn-kpi-card__caption-line cn-stat-widget__line--placeholder"
@@ -206,7 +222,6 @@
 <script>
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { translate as t } from '@nextcloud/l10n'
-import { NcLoadingIcon } from '@nextcloud/vue'
 import { inject, ref } from 'vue'
 import TrendingDown from 'vue-material-design-icons/TrendingDown.vue'
 import TrendingNeutral from 'vue-material-design-icons/TrendingNeutral.vue'
@@ -219,6 +234,7 @@ import widgetLink from '../../mixins/widgetLink.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { useObjectStore } from '../../store/useObjectStore.js'
 import { resolveObjectOpType } from '../../utils/actionsDispatcher.js'
+import { getAggregation } from '../../utils/batchedAggregation.js'
 import { batchedListCount } from '../../utils/batchedListCount.js'
 import { daysUntil } from '../../utils/dateVariant.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
@@ -226,6 +242,7 @@ import { aggFilterParam } from '../../utils/fetchAggregate.js'
 import { fetchListTotal, needsListEndpoint } from '../../utils/fetchFilterCounts.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { formatMetricValue, metricLocale, unwrapAppConfig } from '../../utils/formatMetric.js'
+import { filterInWindow, previousPeriodWindows } from '../../utils/previousPeriod.js'
 import { dropOptionalUnresolved, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { sampleNumber } from '../../utils/sampleNumber.js'
 import { STATUS_TEXT_COLORS } from '../../utils/statusColors.js'
@@ -458,7 +475,6 @@ export default {
 	name: 'CnStatWidget',
 
 	components: {
-		NcLoadingIcon,
 		CnEndpointNotice,
 		CnWidgetIcon,
 		CnStatusBadge,
@@ -481,7 +497,7 @@ export default {
 		 * The look the app is drawn in (`board` or `nextcloud`), provided by
 		 * CnAppRoot. The board look draws the screens' KPI tile.
 		 *
-		 * @spec openspec/changes/screens-dashboard-parity/specs/dashboard-page/spec.md#requirement-the-board-kpi-tile
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-board-kpi-tile
 		 */
 		cnLook: { default: 'nextcloud' },
 		/**
@@ -552,6 +568,10 @@ export default {
 		 * payload; `previousField` (previous-period value) or `deltaField`
 		 * (server-computed percent) renders the trend sublabel (arrow +
 		 * percent-vs-previous, tinted by `goodDirection`, default `'up'`);
+		 * on a plain register aggregate, `comparePrevious: { field, unit }`
+		 * reads the same query over the current `unit` (day, week, month,
+		 * quarter, year) so far and over the same stretch of the previous one,
+		 * limiting the date `field`, and draws the same trend sublabel;
 		 * `noPreviousText` replaces that sublabel when `previousField` is set
 		 * but the previous value is missing, not numeric or 0;
 		 * `variantWhen` (`[{ op, value, variant, icon? }]`, first match wins)
@@ -601,7 +621,7 @@ export default {
 		 * counted between LOCAL CALENDAR DAYS, not as elapsed milliseconds, so
 		 * the time of day on a deadline never moves the answer.
 		 *
-		 * @type {{label?: string, icon?: string, iconPlacement?: ('start'|'top'|'end'), staticValue?: (number|string), iconColor?: string, valueColor?: string, caption?: string, route?: (object|string), clickRoute?: (object|string), link?: string, format?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, source?: {kind?: string, register?: string, schema?: string, metric?: string, field?: string, filter?: object, url?: string, path?: string, params?: object}, endpointSource?: {url: string, method?: string, params?: object, responsePath?: string}, valueField?: string, limitField?: string, limit?: number, dateRange?: {presets?: Array<{id: string, label?: string, from?: string, to?: string}>, default?: string}, previousField?: string, deltaField?: string, goodDirection?: ('up'|'down'), noPreviousText?: string, variant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), variantWhen?: Array<{op: string, value: unknown, variant: string, icon?: string}>, objectField?: (string|{field: string, resolve?: {register: string, schema: string, labelField?: string, variantField?: string, variantMap?: {[key: string]: string}}}), display?: ('text'|'badge'|'countdown'), countdown?: {unit?: 'days', warnAt?: number, dangerAt?: number, futureLabel?: string, todayLabel?: string, pastLabel?: string, emptyText?: string}, emptyText?: string, captionVariant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), captionVariantWhen?: Array<{op: string, value: unknown, variant: string}>, captionSource?: {kind?: 'ratio', register?: string, schema?: string, metric?: string, field?: string, filter?: object, via?: string, zeroText?: string, numerator?: {metric?: string, field?: string, filter?: object, via?: string}, denominator?: {metric?: string, field?: string, filter?: object, via?: string}, decimals?: number}, overrides?: Array<{when: {field: string, op?: string, value?: unknown}, label?: string, variant?: string, icon?: string, caption?: string, captionVariant?: string}>}}
+		 * @type {{label?: string, labelFrom?: string, icon?: string, iconPlacement?: ('start'|'top'|'end'), staticValue?: (number|string), iconColor?: string, valueColor?: string, caption?: string, route?: (object|string), clickRoute?: (object|string), link?: string, format?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, source?: {kind?: string, register?: string, schema?: string, metric?: string, field?: string, filter?: object, url?: string, path?: string, params?: object}, endpointSource?: {url: string, method?: string, params?: object, responsePath?: string}, valueField?: string, limitField?: string, limit?: number, dateRange?: {presets?: Array<{id: string, label?: string, from?: string, to?: string}>, default?: string}, previousField?: string, deltaField?: string, comparePrevious?: {field: string, unit: ('day'|'week'|'month'|'quarter'|'year')}, goodDirection?: ('up'|'down'), noPreviousText?: string, variant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), variantWhen?: Array<{op: string, value: unknown, variant: string, icon?: string}>, objectField?: (string|{field: string, resolve?: {register: string, schema: string, labelField?: string, variantField?: string, variantMap?: {[key: string]: string}}}), display?: ('text'|'badge'|'countdown'), countdown?: {unit?: 'days', warnAt?: number, dangerAt?: number, futureLabel?: string, todayLabel?: string, pastLabel?: string, emptyText?: string}, emptyText?: string, captionVariant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), captionEmptyText?: string, captionVariantWhen?: Array<{op: string, value: unknown, variant: string}>, captionFigure?: boolean, captionSource?: {kind?: 'ratio', register?: string, schema?: string, metric?: string, field?: string, filter?: object, via?: string, zeroText?: string, numerator?: {metric?: string, field?: string, filter?: object, via?: string}, denominator?: {metric?: string, field?: string, filter?: object, via?: string}, decimals?: number}, overrides?: Array<{when: {field: string, op?: string, value?: unknown}, label?: string, variant?: string, icon?: string, caption?: string, captionVariant?: string}>}}
 		 */
 		content: {
 			type: Object,
@@ -706,6 +726,8 @@ export default {
 			// status badge saw `4f2b9c10-…` flash past where a state belonged.
 			referencePending: false,
 			value: null,
+			// The same query over the previous period (`content.comparePrevious`), null until read.
+			previousAgg: null,
 			// The caption's own count (`content.captionSource`), null until read.
 			captionValue: null,
 			// The limit `content.limitSource` counted, or null.
@@ -722,7 +744,7 @@ export default {
 		/**
 		 * Whether the app takes the board look (`cnLook` is `board`).
 		 *
-		 * @spec openspec/changes/screens-dashboard-parity/specs/dashboard-page/spec.md#requirement-the-board-kpi-tile
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-board-kpi-tile
 		 * @return {boolean}
 		 */
 		isBoardLook() {
@@ -742,10 +764,21 @@ export default {
 		/**
 		 * The tile label, run through the host translate function so a
 		 * manifest-authored source string localises to the user's language.
+		 * With `labelFrom` (a dot-path into the endpoint payload) the payload's
+		 * text names the tile once read, as the board names the month itself
+		 * ("Oktober"); `label` stands until then and when that text is empty.
 		 *
 		 * @return {string}
+		 * @spec openspec/specs/tile-widget/spec.md
 		 */
 		resolvedLabel() {
+			const from = this.content.labelFrom
+			if (typeof from === 'string' && from !== '' && this.endpointMode && this.epData) {
+				const read = getByPath(this.epData, from)
+				if (typeof read === 'string' && read.trim() !== '') {
+					return read.trim()
+				}
+			}
 			const label = this.content.label
 			return label ? this.effectiveTranslate(label) : ''
 		},
@@ -772,7 +805,7 @@ export default {
 		 * caption's own count, or by the tile's number when it has none.
 		 *
 		 * @return {string} The source string, '' for none.
-		 * @spec openspec/changes/stat-caption-plural/specs/stat-widget/spec.md#requirement-a-stat-caption-can-take-a-singular-and-a-plural-form
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-caption-can-take-a-singular-and-a-plural-form
 		 */
 		captionSourceText() {
 			const override = this.activeOverride
@@ -819,8 +852,8 @@ export default {
 		 * and showing a reader a raw token is worse than showing them less.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/stat-caption-formats/specs/stat-widget/spec.md#requirement-a-stat-caption-token-can-carry-a-format
-		 * @spec openspec/changes/stat-caption-object-token/specs/stat-caption-object-token/spec.md#requirement-a-stat-caption-can-name-a-field-of-the-pages-record
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-caption-token-can-carry-a-format
+		 * @spec openspec/specs/stat-caption-object-token/spec.md#requirement-a-stat-caption-can-name-a-field-of-the-pages-record
 		 */
 		resolvedCaption() {
 			const caption = this.captionSourceText
@@ -845,12 +878,21 @@ export default {
 				return translated
 			}
 			const payload = this.endpointMode ? this.epData : null
-			return translated.replace(/\{([A-Za-z0-9_.]+)(\|[A-Za-z]+(?::[^{}\s]+)?)?\}/g, (whole, path, format) => {
+			// A field token the answer has no value for: the caption would read
+			// "days on average" without its number (dossiq#5299). A tile that
+			// declares `captionEmptyText` ('' to show none) shows that instead of
+			// the half sentence; without it the token reads as nothing, as before.
+			let missing = false
+			const filled = translated.replace(/\{([A-Za-z0-9_.]+)(\|[A-Za-z]+(?::[^{}\s]+)?)?\}/g, (whole, path, format) => {
 				// `{path|tile}`: the value written as the tile writes its own
 				// number (`content.format`), e.g. a previous period's rate.
 				if (format === '|tile') {
 					const v = payload === null ? undefined : getByPath(payload, path)
-					return (v === undefined || v === null || v === '') ? '' : String(formatMetricValue(v, this.content.format, this.configCtx, this.objectCtx?.object || null, this.effectiveTranslate))
+					if (v === undefined || v === null || v === '') {
+						missing = true
+						return ''
+					}
+					return String(formatMetricValue(v, this.content.format, this.configCtx, this.objectCtx?.object || null, this.effectiveTranslate))
 				}
 				// `{path|format}`: the token formatted as a template token is
 				// (`{annualValue|currency}`, `{noticeDate|longdate}`).
@@ -860,6 +902,10 @@ export default {
 				// `{count}` is the caption's own count; `{ratio}` the same
 				// for a ratio caption, as a percentage.
 				if ((path === 'count' || (path === 'ratio' && this.isCaptionRatio)) && counted) {
+					// With `captionFigure` the count stands as a figure of its own.
+					if (path === 'count' && this.captionFigureText !== '') {
+						return ''
+					}
 					return this.isCaptionRatio ? this.formatCaptionRatio(count) : new Intl.NumberFormat(metricLocale()).format(Number(count))
 				}
 				// `{value}` is the tile's own number, so a caption can read
@@ -868,16 +914,44 @@ export default {
 				if (path === 'value' && (payload === null || getByPath(payload, path) === undefined)) {
 					return this.formattedValue === undefined || this.formattedValue === null ? '' : String(this.formattedValue)
 				}
-				const v = getByPath(payload, path)
-				return (v === undefined || v === null) ? '' : String(v)
+				const v = payload === null ? undefined : getByPath(payload, path)
+				if (v === undefined || v === null || v === '') {
+					missing = true
+					return ''
+				}
+				return String(v)
 			}).replace(/\s{2,}/g, ' ').trim()
+			const empty = this.content.captionEmptyText
+			if (missing && typeof empty === 'string') {
+				return empty === '' ? '' : this.effectiveTranslate(empty)
+			}
+			return filled
+		},
+
+		/**
+		 * The caption's own count as a second figure (`content.captionFigure:
+		 * true`), in the reader's locale; '' when the option is off, the caption
+		 * has no count of its own, is a share, or its count is zero or unread.
+		 *
+		 * @return {string}
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-caption-count-can-stand-as-a-second-figure
+		 */
+		captionFigureText() {
+			if (this.content.captionFigure !== true || !this.hasCaptionSource || this.isCaptionRatio) {
+				return ''
+			}
+			const count = this.captionCount
+			if (!(Number(count) > 0)) {
+				return ''
+			}
+			return new Intl.NumberFormat(metricLocale()).format(Number(count))
 		},
 
 		/**
 		 * Whether the caption is a share (`captionSource.kind: "ratio"`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/stat-caption-ratio/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-show-a-share
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-show-a-share
 		 */
 		isCaptionRatio() {
 			const own = this.content.captionSource
@@ -891,7 +965,7 @@ export default {
 		 * denominator.
 		 *
 		 * @return {number|null}
-		 * @spec openspec/changes/stat-caption-ratio/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-show-a-share
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-show-a-share
 		 */
 		captionCount() {
 			if (!this.isCaptionRatio) {
@@ -913,7 +987,7 @@ export default {
 		 * Whether the limit is a count of its own (`content.limitSource` with
 		 * a register and schema, its own or the tile's).
 		 *
-		 * @spec openspec/changes/stat-limit-of-a-count/specs/stat-widget/spec.md#requirement-a-stat-tile-can-read-its-limit-as-a-count-and-show-value-of-limit
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-tile-can-read-its-limit-as-a-count-and-show-value-of-limit
 		 * @return {boolean}
 		 */
 		hasLimitSource() {
@@ -926,7 +1000,7 @@ export default {
 		 * `content.limitStyle: "of"`: the value and the limit as one
 		 * headline, "9 of 12". Empty without a limit or that style.
 		 *
-		 * @spec openspec/changes/stat-limit-of-a-count/specs/stat-widget/spec.md#requirement-a-stat-tile-can-read-its-limit-as-a-count-and-show-value-of-limit
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-tile-can-read-its-limit-as-a-count-and-show-value-of-limit
 		 * @return {string}
 		 */
 		limitOfText() {
@@ -940,7 +1014,7 @@ export default {
 		 * Whether the caption has a count of its own (`content.captionSource`
 		 * with a register and schema, its own or the tile's).
 		 *
-		 * @spec openspec/changes/screens-stat-caption-source/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-carry-its-own-count
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-carry-its-own-count
 		 * @return {boolean}
 		 */
 		hasCaptionSource() {
@@ -955,7 +1029,7 @@ export default {
 		 * null. Colours the caption on the value without recolouring the
 		 * tile: "1 due today" turns red while the number stays ink.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-stat-tile-colours-its-caption-by-a-rule
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-stat-tile-colours-its-caption-by-a-rule
 		 * @return {object|null}
 		 */
 		activeCaptionRule() {
@@ -975,7 +1049,7 @@ export default {
 		 * The second caption line: `content.note` through the host translate
 		 * function, or '' without it.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-stat-tile-can-carry-a-second-caption-line
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-stat-tile-can-carry-a-second-caption-line
 		 * @return {string}
 		 */
 		resolvedNote() {
@@ -987,7 +1061,7 @@ export default {
 		 * The colour class of the second caption line (`content.noteVariant`,
 		 * the same names as `captionVariant`), or '' for the muted default.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-stat-tile-can-carry-a-second-caption-line
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-stat-tile-can-carry-a-second-caption-line
 		 * @return {string}
 		 */
 		noteVariantClass() {
@@ -1004,7 +1078,7 @@ export default {
 		 * `cn-kpi-card__label--<variant>`. '' for `default` or an unknown
 		 * variant, so an uncoloured caption is what it always was.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-stat-tile-colours-its-caption-by-a-rule
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-stat-tile-colours-its-caption-by-a-rule
 		 * @return {string}
 		 */
 		captionVariantClass() {
@@ -1306,6 +1380,18 @@ export default {
 		},
 
 		/**
+		 * Whether the tile shows its `emptyText` instead of a value. That is
+		 * a message ("Matomo niet gekoppeld"), not a figure: it reads in the
+		 * caption's size and colour instead of the headline's, where a 28px
+		 * stacked value cut it to "Mato mo…".
+		 *
+		 * @return {boolean}
+		 */
+		isEmptyMessage() {
+			return this.emptyValueText !== '' && this.shownValue === this.emptyValueText
+		},
+
+		/**
 		 * The variant the RESOLVED ROW asks for through
 		 * `objectField.resolve.variantField` / `variantMap`, or ''.
 		 *
@@ -1435,12 +1521,31 @@ export default {
 		},
 
 		/**
-		 * The previous-period value plucked at `content.previousField`
-		 * (endpoint mode only), or null when not configured / not numeric.
+		 * `content.comparePrevious` when it names a date field and a known
+		 * unit and the tile reads a plain register aggregate, else null.
+		 *
+		 * @return {{field: string, unit: string}|null}
+		 */
+		comparePrevious() {
+			const c = this.content.comparePrevious
+			const s = this.content.source || {}
+			if (!c || typeof c !== 'object' || !c.field || !previousPeriodWindows(c.unit) || s.kind || !s.register || !s.schema) {
+				return null
+			}
+			return { field: c.field, unit: c.unit }
+		},
+
+		/**
+		 * The previous-period value: plucked at `content.previousField` in
+		 * endpoint mode, or read with `content.comparePrevious`; null when not
+		 * configured / not numeric.
 		 *
 		 * @return {number|null}
 		 */
 		previousValue() {
+			if (!this.endpointMode && this.comparePrevious) {
+				return this.previousAgg
+			}
 			if (!this.endpointMode || !this.content.previousField) {
 				return null
 			}
@@ -1458,10 +1563,10 @@ export default {
 		 * @return {number|null}
 		 */
 		trendPct() {
-			if (!this.endpointMode) {
+			if (!this.endpointMode && !this.comparePrevious) {
 				return null
 			}
-			if (this.content.deltaField) {
+			if (this.endpointMode && this.content.deltaField) {
 				const v = Number(getByPath(this.epData, this.content.deltaField))
 				return Number.isFinite(v) ? v : null
 			}
@@ -1481,10 +1586,15 @@ export default {
 		 */
 		noPreviousText() {
 			const text = this.content.noPreviousText
-			if (typeof text !== 'string' || text === '' || !this.endpointMode || !this.content.previousField || this.content.deltaField) {
+			const compares = this.endpointMode ? !!this.content.previousField && !this.content.deltaField : !!this.comparePrevious
+			if (typeof text !== 'string' || text === '' || !compares) {
 				return ''
 			}
-			if (this.displayLoading || this.displayError || !this.epData) {
+			if (this.displayLoading || this.displayError || (this.endpointMode && !this.epData)) {
+				return ''
+			}
+			// With no value there is nothing to compare: the empty text says it all.
+			if (this.emptyValueText !== '') {
 				return ''
 			}
 			const prev = this.previousValue
@@ -1611,7 +1721,7 @@ export default {
 		 * above a centred number for a tile taller than it is wide;
 		 * `content.layout: 'stacked'` is the board look (see `isStacked`).
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-stat-tile-can-take-the-stacked-board-look
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-stat-tile-can-take-the-stacked-board-look
 		 * @return {'horizontal'|'vertical'|'stacked'}
 		 */
 		cardLayout() {
@@ -1632,7 +1742,7 @@ export default {
 		 * right of the label row (`content.iconPlacement: "end"`), as the
 		 * DqDashboard tiles. Off without the board look and without an icon.
 		 *
-		 * @spec openspec/changes/screens-stat-tile-parity/specs/dashboard-page/spec.md#requirement-the-board-kpi-tile-can-carry-its-icon-at-the-end
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-board-kpi-tile-can-carry-its-icon-at-the-end
 		 * @return {boolean}
 		 */
 		hasEndBadge() {
@@ -1646,7 +1756,7 @@ export default {
 		 * the label (`content.iconPlacement: "top"`), as the learniq Today
 		 * tiles. Off without the board look and without an icon.
 		 *
-		 * @spec openspec/changes/board-stat-tile-icon-top/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-can-carry-its-icon-in-a-circle-above-the-label
+		 * @spec openspec/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-can-carry-its-icon-in-a-circle-above-the-label
 		 * @return {boolean}
 		 */
 		hasTopBadge() {
@@ -1661,7 +1771,7 @@ export default {
 		 * (`content.iconPlacement: "start"`), as the LpDemo boards' counters.
 		 * Off without the board look and without an icon.
 		 *
-		 * @spec openspec/changes/showcase-widget-looks/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-can-carry-its-icon-in-a-square-at-the-start
+		 * @spec openspec/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-can-carry-its-icon-in-a-square-at-the-start
 		 * @return {boolean}
 		 */
 		hasStartBadge() {
@@ -1675,7 +1785,7 @@ export default {
 		 * value colour comes from (`success`, `warning`, `error`), else
 		 * `primary`. A custom `valueColor` has no tone and reads as primary.
 		 *
-		 * @spec openspec/changes/screens-stat-tile-parity/specs/dashboard-page/spec.md#requirement-the-board-kpi-tile-can-carry-its-icon-at-the-end
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-board-kpi-tile-can-carry-its-icon-at-the-end
 		 * @return {'primary'|'success'|'warning'|'error'}
 		 */
 		stateTone() {
@@ -1693,7 +1803,7 @@ export default {
 		 * colour, the caption on a line of its own, and no icon circle. Off by
 		 * default.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-stat-tile-can-take-the-stacked-board-look
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-stat-tile-can-take-the-stacked-board-look
 		 * @return {boolean}
 		 */
 		isStacked() {
@@ -1892,7 +2002,7 @@ export default {
 		 * keeps its own size; text values wrap and clamp on their own.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/stat-value-fits/specs/stat-tile-board-look/spec.md#requirement-a-stat-value-shrinks-instead-of-clipping
+		 * @spec openspec/specs/stat-tile-board-look/spec.md#requirement-a-stat-value-shrinks-instead-of-clipping
 		 */
 		fitValue() {
 			const row = this.$refs.valueRow
@@ -1925,7 +2035,7 @@ export default {
 		 * Fit the value once in the next frame, however often it changes before then.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/stat-value-fits/specs/stat-tile-board-look/spec.md#requirement-a-stat-value-shrinks-instead-of-clipping
+		 * @spec openspec/specs/stat-tile-board-look/spec.md#requirement-a-stat-value-shrinks-instead-of-clipping
 		 */
 		scheduleFit() {
 			if (typeof requestAnimationFrame !== 'function') {
@@ -2201,7 +2311,13 @@ export default {
 				params.field = field
 			}
 			this.flattenFilter(params, filter)
-			const res = await axios.get(url, { params })
+			const res = await getAggregation(axios, url, { kind: 'value', register: s.register, schema: s.schema }, params)
+			// OpenRegister answers SQL's NULL for a sum over no rows. The sum of
+			// nothing is 0 (board PqProduct: "Waarde op deals € 0"); an average,
+			// minimum or maximum of nothing stays empty.
+			if (params.metric === 'sum' && res?.data && res.data.value === null) {
+				return 0
+			}
 			return res?.data?.value ?? null
 		},
 
@@ -2213,7 +2329,7 @@ export default {
 		 * when one is named, as the tile's `ratio` source does. A failed read
 		 * leaves the caption out; it never shows a zero it did not count.
 		 *
-		 * @spec openspec/changes/screens-stat-caption-source/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-carry-its-own-count
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-carry-its-own-count
 		 * @return {Promise<void>}
 		 */
 		async fetchCaptionValue() {
@@ -2256,7 +2372,7 @@ export default {
 		 * One list read, ordered by the field, of the first record that has
 		 * it. 0 when no record matches, null when the date cannot be read.
 		 *
-		 * @spec openspec/changes/stat-caption-days-since-earliest/specs/stat-caption-days-since-earliest/spec.md#requirement-a-stat-caption-can-count-the-days-since-the-earliest-date
+		 * @spec openspec/specs/stat-caption-days-since-earliest/spec.md#requirement-a-stat-caption-can-count-the-days-since-the-earliest-date
 		 * @param {object} axios The axios instance.
 		 * @param {(url: string, params?: object) => string} generateUrl The router helper.
 		 * @param {object} s The source (register/schema).
@@ -2299,7 +2415,7 @@ export default {
 		 * schema?, metric?, field?, filter?, via? }`, register and schema
 		 * default to the tile's source). A failed read leaves the limit out.
 		 *
-		 * @spec openspec/changes/stat-limit-of-a-count/specs/stat-widget/spec.md#requirement-a-stat-tile-can-read-its-limit-as-a-count-and-show-value-of-limit
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-tile-can-read-its-limit-as-a-count-and-show-value-of-limit
 		 * @return {Promise<void>}
 		 */
 		async fetchLimitCount() {
@@ -2328,7 +2444,7 @@ export default {
 		 *
 		 * @param {number} share The percentage.
 		 * @return {string}
-		 * @spec openspec/changes/stat-caption-ratio/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-show-a-share
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-show-a-share
 		 */
 		formatCaptionRatio(share) {
 			const raw = Number(this.content.captionSource && this.content.captionSource.decimals)
@@ -2410,6 +2526,16 @@ export default {
 					this.value = evalFormula(s.formula || '', vars)
 				} else if (s.kind === 'weighted') {
 					this.value = await this.fetchWeighted(axios, generateUrl, s)
+				} else if (this.comparePrevious) {
+					const { field, unit } = this.comparePrevious
+					const windows = previousPeriodWindows(unit)
+					const [cur, prev] = await Promise.all([
+						this.fetchAggregate(axios, generateUrl, s, s.metric, s.field, filterInWindow(s.filter, field, windows.current), s.via),
+						this.fetchAggregate(axios, generateUrl, s, s.metric, s.field, filterInWindow(s.filter, field, windows.previous), s.via),
+					])
+					this.value = cur
+					const p = Number(prev)
+					this.previousAgg = prev === null || prev === undefined || !Number.isFinite(p) ? null : p
 				} else {
 					this.value = await this.fetchAggregate(axios, generateUrl, s, s.metric, s.field, s.filter || {}, s.via)
 				}
@@ -2434,7 +2560,7 @@ export default {
 		 * @param {(url: string, params?: object) => string} generateUrl The router helper.
 		 * @param {object} s The elapsed source.
 		 * @return {Promise<number|null>} The average, in `unit`.
-		 * @spec openspec/changes/screens-ratio-stat/specs/ratio-stat/spec.md#requirement-a-stat-can-average-the-time-between-two-dates
+		 * @spec openspec/specs/ratio-stat/spec.md#requirement-a-stat-can-average-the-time-between-two-dates
 		 */
 		async fetchElapsed(axios, generateUrl, s) {
 			if (!s.from || !s.to) {
@@ -2661,6 +2787,26 @@ export default {
 	white-space: nowrap;
 }
 
+/* `captionFigure`: the caption's count after the number, half its size, in
+   the caption's colour. In a card under ~230px it goes below the number. */
+.cn-stat-widget__figure {
+	flex: 0 0 auto;
+	font-size: calc(var(--cn-kpi-value-size, 2rem) * 0.5);
+	font-weight: var(--cn-kpi-value-weight, 700);
+	line-height: var(--cn-kpi-value-line, 1.1);
+	white-space: nowrap;
+}
+
+@container cn-kpi (max-width: 230px) {
+	.cn-stat-widget__value-row--figure {
+		flex-wrap: wrap;
+	}
+
+	.cn-stat-widget__figure {
+		flex-basis: 100%;
+	}
+}
+
 .cn-stat-widget__trend {
 	display: inline-flex;
 	align-items: center;
@@ -2689,6 +2835,44 @@ export default {
 /* The place of a caption or note line that arrives with the data. */
 .cn-stat-widget__line--placeholder {
 	visibility: hidden;
+}
+
+/* Loading bones: the number and its caption in grey, pulsing as the widget
+ * placeholders do (css/widget-placeholder.css); no spinner. */
+.cn-stat-widget__bone {
+	display: inline-block;
+	visibility: visible;
+	border-radius: var(--border-radius, 3px);
+	background-color: var(--color-background-dark);
+	animation: cn-stat-widget-bone 1.8s ease-in-out infinite alternate;
+}
+
+.cn-stat-widget__bone--value {
+	width: 2.2em;
+	height: 0.8em;
+}
+
+.cn-stat-widget__bone--caption {
+	flex: 0 1 7em;
+	min-width: 3em;
+	height: 0.75em;
+	align-self: center;
+}
+
+@keyframes cn-stat-widget-bone {
+	from {
+		opacity: 1;
+	}
+
+	to {
+		opacity: 0.55;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cn-stat-widget__bone {
+		animation: none;
+	}
 }
 
 .cn-stat-widget__error {

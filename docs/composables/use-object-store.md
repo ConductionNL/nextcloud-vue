@@ -128,7 +128,7 @@ reading a translation, not the source. See the
   factory option table.
 - [`docs/composables/use-tenant-context.md`](./use-tenant-context.md)
   — `organisationUuidGetter` deep-dive.
-- `openspec/changes/i18n-language-negotiation-getters/` — the change
+- `openspec/changes/archive/2026-12-05-i18n-language-negotiation-getters/` — the change
   introducing the two language getters.
-- `openspec/changes/multi-tenancy-context/` — the change introducing
+- `openspec/changes/archive/2026-12-05-multi-tenancy-context/` — the change introducing
   `organisationUuidGetter`.

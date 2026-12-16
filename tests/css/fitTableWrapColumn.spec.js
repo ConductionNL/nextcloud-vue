@@ -7,7 +7,7 @@
  * met risico": the title column was squeezed to 24px). jsdom draws no layout,
  * so the rule is read from the stylesheet.
  *
- * @spec openspec/changes/fit-table-wrap-column-keeps-width/specs/fit-table-wrap-column-keeps-width/spec.md#requirement-a-wrapping-growing-column-keeps-a-readable-width
+ * @spec openspec/specs/fit-table-wrap-column-keeps-width/spec.md#requirement-a-wrapping-growing-column-keeps-a-readable-width
  */
 const fs = require('fs')
 const path = require('path')

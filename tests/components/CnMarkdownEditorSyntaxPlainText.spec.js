@@ -5,7 +5,7 @@
  * CnMarkdownEditor writes variables in another syntax, and works as a
  * plain-text field.
  *
- * @spec openspec/changes/markdown-editor-variable-syntax-plain-text/specs/markdown-editor/spec.md
+ * @spec openspec/specs/markdown-editor/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnMarkdownEditor from '@/components/CnMarkdownEditor/CnMarkdownEditor.vue'

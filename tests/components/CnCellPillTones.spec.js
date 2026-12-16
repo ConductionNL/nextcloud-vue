@@ -7,7 +7,7 @@
  * in warning. The library had six tones and no way to declare the colours
  * on a manifest column, so every pipelinq pill rendered the same grey.
  *
- * @spec openspec/changes/screens-cell-pill-parity/specs/cell-pill-tones/spec.md
+ * @spec openspec/specs/cell-pill-tones/spec.md
  */
 const { mount } = require('@vue/test-utils')
 const fs = require('fs')
@@ -123,6 +123,6 @@ describe('pill ink', () => {
 		expect(rule).toContain('padding: 3px 10px')
 		expect(rule).toContain('border-radius: 12px')
 		expect(rule).toContain('font-size: 13px')
-		expect(rule).toContain('font-weight: 600')
+		expect(rule).toContain('font-weight: var(--cn-board-tag-font-weight, 600)')
 	})
 })

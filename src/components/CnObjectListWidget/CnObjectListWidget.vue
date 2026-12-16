@@ -36,7 +36,7 @@
 		     deliberate, and stays `compact` inside a fit-measured cell so it
 		     cannot outgrow a short tile (ADR-062). -->
 		<CnWidgetEmptyState
-			v-else-if="!loading && rows.length === 0 && readOnlyRows.length === 0"
+			v-else-if="!loading && rows.length === 0 && readOnlyRows.length === 0 && !hasHeaderFilters"
 			:name="resolvedEmptyText"
 			:compact="fitRows !== null && fitRows < 3"
 			class="cn-object-list-widget__empty">
@@ -153,11 +153,14 @@
 						:sortOrder="localSort.dir || 'asc'"
 						borderless
 						:rowTitle="rowTitle"
+						:showUnread="showUnreadRows"
 						:rowMark="rowMark"
 						:fitWidth="fitWidthActive"
+						:stackOnNarrow="content.stackOnNarrow === true"
 						:fixedLayout="fixedLayoutActive"
 						:hideHeader="content.hideHeader === true"
 						:filterable="content.filterable === true"
+						:filterSchema="content.filterable === true ? createSchema : null"
 						:activeFilters="headerFilters"
 						@rowClick="onRowClick"
 						@rowAuxClick="onRowAuxClick"
@@ -174,8 +177,21 @@
 									:schema="previewColumn.schema"
 									:fetchRecord="fetchPreviewRecord"
 									@openRecord="openRowRoute(row)">
-									{{ previewLabelOf(value) }}
+									{{ previewLabelOf(value, previewColumn.format) }}
 								</CnReferencePreview>
+							</span>
+						</template>
+						<!-- Count columns (`countFrom`): the row's count as a pill, "None" for 0. -->
+						<template
+							v-for="col in rowCountColumns"
+							#[`column-${col.key}`]="{ row }">
+							<span
+								v-if="rowCountOf(col, row) !== undefined && rowCountOf(col, row) !== null"
+								:key="col.key"
+								class="cn-object-list-widget__row-count"
+								:class="{ 'cn-object-list-widget__row-count--none': rowCountOf(col, row) === 0 }"
+								data-testid="cn-row-count">
+								{{ rowCountOf(col, row) === 0 ? t('nextcloud-vue', 'None') : rowCountOf(col, row) }}
 							</span>
 						</template>
 						<template v-if="mappedRowActions.length > 0" #row-actions="{ row }">
@@ -191,6 +207,8 @@
 					:rows="facetedRows"
 					:rowClass="selectionRowClass"
 					:loading="loading"
+					:loadingPlaceholder="rowMark ? 'marked' : 'rows'"
+					:loadingRows="Math.min(pageSize, 6)"
 					:emptyText="emptyText"
 					:selectable="content.selectable === true"
 					:selectedIds="selectedIds"
@@ -198,11 +216,14 @@
 					:sortOrder="localSort.dir || 'asc'"
 					borderless
 					:rowTitle="rowTitle"
+					:showUnread="showUnreadRows"
 					:rowMark="rowMark"
 					:fitWidth="fitWidthActive"
+					:stackOnNarrow="content.stackOnNarrow === true"
 					:fixedLayout="fixedLayoutActive"
 					:hideHeader="content.hideHeader === true"
 					:filterable="content.filterable === true"
+					:filterSchema="content.filterable === true ? createSchema : null"
 					:activeFilters="headerFilters"
 					@rowClick="onRowClick"
 					@rowAuxClick="onRowAuxClick"
@@ -210,6 +231,17 @@
 					@sort="onSort"
 					@columnFilter="onHeaderFilter"
 					@rowMove="onRowMove">
+					<!-- A column filter that matches nothing keeps the header (and so
+					     the filter) on screen, with a way to clear it (#2143). -->
+					<template v-if="hasHeaderFilters" #empty>
+						<span class="cn-object-list-widget__filter-empty">{{ t('nextcloud-vue', 'No items match this filter') }}</span>
+						<button type="button"
+							class="cn-object-list-widget__facet-clear"
+							data-testid="object-list-clear-header-filters"
+							@click="clearHeaderFilters">
+							{{ t('nextcloud-vue', 'Clear filter') }}
+						</button>
+					</template>
 					<!-- Declarative per-row actions (`content.rowActions`).
 					     CnDataTable only paints the trailing actions column
 					     when this slot is supplied, so a widget without
@@ -224,8 +256,21 @@
 								:schema="previewColumn.schema"
 								:fetchRecord="fetchPreviewRecord"
 								@openRecord="openRowRoute(row)">
-								{{ previewLabelOf(value) }}
+								{{ previewLabelOf(value, previewColumn.format) }}
 							</CnReferencePreview>
+						</span>
+					</template>
+					<!-- Count columns (`countFrom`): the row's count as a pill, "None" for 0. -->
+					<template
+						v-for="col in rowCountColumns"
+						#[`column-${col.key}`]="{ row }">
+						<span
+							v-if="rowCountOf(col, row) !== undefined && rowCountOf(col, row) !== null"
+							:key="col.key"
+							class="cn-object-list-widget__row-count"
+							:class="{ 'cn-object-list-widget__row-count--none': rowCountOf(col, row) === 0 }"
+							data-testid="cn-row-count">
+							{{ rowCountOf(col, row) === 0 ? t('nextcloud-vue', 'None') : rowCountOf(col, row) }}
 						</span>
 					</template>
 					<template v-if="mappedRowActions.length > 0" #row-actions="{ row }">
@@ -415,6 +460,7 @@
 			:register="content.register || ''"
 			:initialData="editingRow ? null : createInitialData"
 			:lockedFields="createLockedFields"
+			:dialogTitle="formTitle"
 			:size="formSize"
 			:columns="formColumns"
 			:includeFields="formIncludeFields"
@@ -427,9 +473,11 @@
 
 <script>
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
-import { translate as t } from '@nextcloud/l10n'
+import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton } from '@nextcloud/vue'
+import ArrowDown from 'vue-material-design-icons/ArrowDown.vue'
+import ArrowUp from 'vue-material-design-icons/ArrowUp.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import CnDataTable from '../CnDataTable/CnDataTable.vue'
 import CnFkResolveCell from '../CnFkResolveCell/CnFkResolveCell.vue'
@@ -447,22 +495,29 @@ import { readSchemaShared } from '../../store/useObjectStore.js'
 import { actionLink, dispatchAction, hasActionTargetTokens } from '../../utils/actionsDispatcher.js'
 import { createConfirmationFor } from '../../utils/createConfirmation.js'
 import { dueStateForRow } from '../../utils/dueRule.js'
+import { fetchListTotals } from '../../utils/fetchFilterCounts.js'
+import { refusalFieldErrors } from '../../utils/fieldErrors.js'
 import { fillCountLabel } from '../../utils/fillCountLabel.js'
 import { formatMoney } from '../../utils/formatMetric.js'
 import { headerFilterParams, nextHeaderFilters } from '../../utils/headerFilterState.js'
 import { buildExportUrl } from '../../utils/indexExportHelpers.js'
 import { interpolateUrlTokens } from '../../utils/interpolateUrlTokens.js'
+import { dateTimeFormat } from '../../utils/intlCache.js'
 import { lazyComponent } from '../../utils/lazyComponent.js'
 import { followLinkClick, openRowTarget, resolveHref } from '../../utils/linkNavigation.js'
 import { createActionState, listAddActions } from '../../utils/listCreateAction.js'
 import { objectDisplayName, objectFieldValue } from '../../utils/objectName.js'
+import { dispatchObjectsChanged } from '../../utils/objectSignals.js'
 import { readPath } from '../../utils/readPath.js'
 import { moveIndex, renumberRows, rowIdOf } from '../../utils/reorderRows.js'
 import { requestLanguage } from '../../utils/requestLanguage.js'
 import { dropOptionalUnresolved, hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { markNewTabHandled } from '../../utils/rowAuxClick.js'
+import { ruleHolds } from '../../utils/rowClassRules.js'
+import { countColumnsOf, fillRowTokens as fillCountTokens } from '../../utils/rowCountColumns.js'
 import { actionForRow, fillRowTokens, hasRowTokens, resolveRowFilter, rowTokenField } from '../../utils/rowTokens.js'
 import { changedKeys } from '../../utils/saveEdited.js'
+import { normalizeRef } from '../../utils/schema.js'
 import { evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
 import { dispatchObjectCreated } from '../../utils/walkthroughSignals.js'
 import { HOST_WIDGET_ID, WIDGET_SELECTION } from '../../utils/widgetSelection.js'
@@ -646,12 +701,13 @@ export default {
 		 * inside the card's padding, a white head with a rule under it and
 		 * 18px outer insets (PqKassabon "Regels").
 		 * `headerSubtitle` is a line under the card title with the list's
-		 * counts: `{total}` and `{count:<field>=<value>}` ("{total} vastgelegd").
+		 * counts: `{total}`, `{count:<field>=<value>}` and `{sum:<field>}`
+		 * ("{total} vastgelegd").
 		 * `headerNote` takes the same counts beside the card title instead.
 		 * `headerCount: true` reports the list's total to the card, which draws
 		 * it right after its title (as CnRecordListWidget's `headerCount`).
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-small-opt-ins-from-the-decidiq-and-learniq-lanes
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-small-opt-ins-from-the-decidiq-and-learniq-lanes
 		 * @type {{register?: string, schema?: string, filter?: object, sort?: {field?: string, dir?: string}, limit?: number, extend?: Array<string>, columns?: Array, rowActions?: Array<object>, dropZone?: object, upload?: boolean, groupBy?: string, groupLabel?: string, groupLabelResolve?: {register: string, schema: string, labelField?: string}, selectable?: boolean, bulkActions?: Array<object>, sortable?: boolean, facet?: {field: string, label?: string}, rowRoute?: string, rowIdField?: string, prompt?: string, emptyText?: string, footnote?: string, viewAllRoute?: string, viewAllQuery?: object, hideHeader?: boolean, export?: {label?: string, format?: ('csv'|'excel'), group?: string}, tableBleed?: boolean, tableFrame?: boolean}}
 		 * `children` (`{ register?, schema, filter, columns, reorder, rowActions,
 		 * … }`) shows each row's child records under it, as a list of the same
@@ -659,7 +715,7 @@ export default {
 		 * (`{ courseId: "@row.id" }`). The children of every row come from one
 		 * query on the list of parent values.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-small-opt-ins-from-the-decidiq-and-learniq-lanes
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-small-opt-ins-from-the-decidiq-and-learniq-lanes
 		 * @type {{register?: string, schema?: string, filter?: object, sort?: {field?: string, dir?: string}, limit?: number, extend?: Array<string>, columns?: Array, rowActions?: Array<object>, dropZone?: object, upload?: boolean, groupBy?: string, groupLabel?: string, groupLabelResolve?: {register: string, schema: string, labelField?: string}, selectable?: boolean, bulkActions?: Array<object>, sortable?: boolean, facet?: {field: string, label?: string}, rowRoute?: string, rowIdField?: string, prompt?: string, emptyText?: string, footnote?: string, viewAllRoute?: string, viewAllQuery?: object, hideHeader?: boolean, export?: {label?: string, format?: ('csv'|'excel'), group?: string}, children?: object}}
 		 * @type {{register?: string, schema?: string, filter?: object, sort?: {field?: string, dir?: string}, limit?: number, extend?: Array<string>, columns?: Array, rowActions?: Array<object>, dropZone?: object, upload?: boolean, groupBy?: string, groupOrder?: Array<string>, groupLabel?: string, groupLabelResolve?: {register: string, schema: string, labelField?: string}, selectable?: boolean, bulkActions?: Array<object>, sortable?: boolean, facet?: {field: string, label?: string}, rowRoute?: string, rowRouteField?: string, rowRouteMap?: object, rowIdField?: string, rowRouteIdField?: string, createEndpoint?: {url: string, bodyKey?: string, extra?: object}, prompt?: string, emptyText?: string, footnote?: string, viewAllRoute?: string, viewAllQuery?: object, hideHeader?: boolean, export?: {label?: string, format?: ('csv'|'excel'), group?: string}}}
 		 */
@@ -689,6 +745,8 @@ export default {
 			footerGroups: null,
 			/** What the last reorder did, for the live region: the new place, or the server's refusal. */
 			reorderStatus: '',
+			/** Per-row counts of the `countFrom` columns, by column key and row id (null: unreadable). */
+			rowCounts: {},
 			rows: [],
 			/** Colour and icon per referenced id for each `badge` column that resolves them (`refLookSpecs`). */
 			refLooks: {},
@@ -732,6 +790,13 @@ export default {
 			 */
 			createSchema: null,
 			/**
+			 * The properties of each `extend`-inlined reference a dotted column
+			 * reads, by the reference's key (`{ informatieobject: { status: … } }`),
+			 * so `informatieobject.status` takes that property's enum labels,
+			 * format and title (#1132).
+			 */
+			extendProps: {},
+			/**
 			 * Depth of nested dragenter/dragleave pairs over the widget.
 			 * A single counter, because `dragleave` fires when the pointer
 			 * crosses into a CHILD element: tracking a boolean instead makes
@@ -758,11 +823,32 @@ export default {
 
 	computed: {
 		/**
+		 * The rendered columns that count related objects per row (`countFrom`).
+		 *
+		 * @return {Array<object>}
+		 */
+		rowCountColumns() {
+			return countColumnsOf(this.resolvedColumns)
+		},
+
+		/**
+		 * What the per-row counts depend on: the counting columns and the shown rows.
+		 *
+		 * @return {string}
+		 */
+		rowCountRequest() {
+			if (this.rowCountColumns.length === 0) {
+				return ''
+			}
+			return JSON.stringify([this.rowCountColumns.map((col) => [col.key, col.countFrom]), this.facetedRows.map((row) => rowIdOf(row))])
+		},
+
+		/**
 		 * The class that marks the selected row (`content.rowSelection`), or
 		 * null when this list offers no row selection.
 		 *
 		 * @return {((row: object) => string)|null} The class per row.
-		 * @spec openspec/changes/side-card-follows-row/specs/side-card-follows-row/spec.md#requirement-a-list-publishes-its-rows-and-its-selected-row
+		 * @spec openspec/specs/side-card-follows-row/spec.md#requirement-a-list-publishes-its-rows-and-its-selected-row
 		 */
 		selectionRowClass() {
 			if (this.content.rowSelection !== true || !this.cnWidgetSelection || typeof this.cnHostWidgetId !== 'function') {
@@ -778,26 +864,43 @@ export default {
 		 * text or strong), link when unset or unknown.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/board-log-table-plain-cells/specs/board-log-table-plain-cells/spec.md#requirement-a-tables-title-column-can-read-as-plain-text
+		 * @spec openspec/specs/board-log-table-plain-cells/spec.md#requirement-a-tables-title-column-can-read-as-plain-text
 		 */
 		rowTitle() {
 			return ['plain', 'text', 'strong'].includes(this.content.rowTitle) ? this.content.rowTitle : 'link'
 		},
 
 		/**
+		 * Whether the table marks an unread record (`@self.unread`) with the
+		 * unread dot and a bold row (`content.showUnreadRows`). On unless the
+		 * placement sets it to false.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/specs/object-list-show-unread-rows/spec.md#requirement-a-placement-can-turn-off-the-unread-marking
+		 */
+		showUnreadRows() {
+			return this.content?.showUnreadRows !== false
+		},
+
+		/**
 		 * The row mark (`content.rowMark`, a due rule `{ field, soonDays?,
-		 * variantWhen? }`): each row draws a bar in the colour of its date's
-		 * state (overdue, soon, ok); a row without a readable date draws none.
-		 * Null without a field.
+		 * variantWhen?, mutedWhen? }`): each row draws a bar in the colour of its
+		 * date's state (overdue, soon, ok); a row without a readable date draws
+		 * none. A row matching `mutedWhen` (a condition or list of conditions,
+		 * the rowClass `when` shape) draws the muted bar instead, whatever its
+		 * date. Null without a field.
 		 *
 		 * @return {Function|null}
+		 * @spec openspec/specs/data-table-row-mark/spec.md#requirement-a-row-mark-can-be-muted-by-a-condition-on-the-row
 		 */
 		rowMark() {
 			const rule = this.content?.rowMark
 			if (!rule || typeof rule.field !== 'string' || rule.field === '') {
 				return null
 			}
-			return (row) => dueStateForRow(row, rule)
+			const muted = rule.mutedWhen
+			const hasMuted = Array.isArray(muted) ? muted.length > 0 : (muted !== null && typeof muted === 'object')
+			return (row) => (hasMuted && row && ruleHolds(muted, row)) ? 'muted' : dueStateForRow(row, rule)
 		},
 
 		/**
@@ -933,12 +1036,10 @@ export default {
 		 *
 		 * `enumLabels` travels alongside `enum` for the same reason `enum`
 		 * itself is here: a list column often addresses a DOTTED path into an
-		 * `extend`-inlined reference (e.g. `informatieobject.direction`), and
-		 * this widget never fetches that reference's own schema to feed
-		 * CnDataTable's live `:schema` prop — only `openCreate()`'s create-form
-		 * schema is ever fetched. A column that needs its raw enum code
-		 * (`"incoming"`) to render as a human label (`"Incoming"`) has to carry
-		 * that mapping itself, the same way it already carries `enum`. This is
+		 * `extend`-inlined reference (e.g. `informatieobject.direction`). The
+		 * widget reads that reference's schema when the key's head is in
+		 * `extend` (#1132, `loadExtendSchemas`); a column can still carry the
+		 * mapping itself, which wins, the same way it already carries `enum`. This is
 		 * the same generic mechanism CnCellRenderer already applies to a real
 		 * schema property's `x-enum-labels`, completed here for the
 		 * manifest-column path rather than special-cased per column.
@@ -948,7 +1049,7 @@ export default {
 		 * they point at (`widgetProps.resolve: { register, schema, colorField?, iconField? }`).
 		 *
 		 * @return {Array<{key: string, register: string, schema: string, colorField: string, iconField: string}>}
-		 * @spec openspec/changes/object-list-badge-tone-from-record/specs/object-list-badge-tone-from-record/spec.md
+		 * @spec openspec/specs/object-list-badge-tone-from-record/spec.md
 		 */
 		refLookSpecs() {
 			const cols = Array.isArray(this.content.columns) ? this.content.columns : []
@@ -966,7 +1067,7 @@ export default {
 		 * unless it draws its cell with a widget or a formatter. Else null.
 		 *
 		 * @return {{key: string, register: string, schema: string}|null}
-		 * @spec openspec/changes/reference-preview-from-page/specs/reference-preview-from-page/spec.md#requirement-an-object-list-row-shows-its-records-summary
+		 * @spec openspec/specs/reference-preview-from-page/spec.md#requirement-an-object-list-row-shows-its-records-summary
 		 */
 		previewColumn() {
 			const preview = this.cnReferencePreview
@@ -981,7 +1082,7 @@ export default {
 			if (!target || !first || first.widget || first.formatter) {
 				return null
 			}
-			return { key: first.key, register: target.register, schema: target.schema }
+			return { key: first.key, register: target.register, schema: target.schema, format: first.format }
 		},
 
 		resolvedColumns() {
@@ -993,9 +1094,23 @@ export default {
 			// and "Date received" — the same data, labelled twice, differently.
 			// The schema already holds the answer, so ask it, and keep the key
 			// only when it has nothing to say.
-			const props = (this.createSchema && this.createSchema.properties) || {}
+			const ownProps = (this.createSchema && this.createSchema.properties) || {}
+			const extendProps = this.extendProps
+			// A dotted key into an `extend`-inlined reference reads the
+			// reference's own schema (#1132); every other key the list's.
+			const propOf = (key) => {
+				if (typeof key !== 'string') {
+					return undefined
+				}
+				if (key in ownProps) {
+					return ownProps[key]
+				}
+				const dot = key.indexOf('.')
+				const nested = dot > 0 ? extendProps[key.slice(0, dot)] : null
+				return nested ? nested[key.slice(dot + 1)] : undefined
+			}
 			const headingFor = (key) => {
-				const prop = props[key]
+				const prop = propOf(key)
 				const title = prop && typeof prop.title === 'string' ? prop.title.trim() : ''
 				return title !== '' ? title : key
 			}
@@ -1003,13 +1118,17 @@ export default {
 			// schema property's `format` and enum (with its labels) itself,
 			// unless it says its own or draws a widget or formatter.
 			const withSchemaPresentation = (out) => {
-				const prop = props[out.key]
+				const prop = propOf(out.key)
 				// A formatter draws the cell itself, but one that prints an enum's
 				// label reads it from the cell's property: hand it the schema's.
-				if (prop && out.formatter !== undefined && out.enum === undefined && Array.isArray(prop.enum) && prop.enum.length > 0) {
+				// A free string with labels and no enum (pipelinq ticket.channel:
+				// "email" -> "Email") takes the labels alone.
+				if (prop && out.formatter !== undefined && out.enum === undefined && out.enumLabels === undefined) {
 					const labels = prop.enumLabels || prop['x-enum-labels']
 					if (labels && typeof labels === 'object') {
-						out.enum = prop.enum
+						if (Array.isArray(prop.enum) && prop.enum.length > 0) {
+							out.enum = prop.enum
+						}
 						out.enumLabels = labels
 					}
 					return out
@@ -1038,7 +1157,9 @@ export default {
 				// `secondary` (a second, muted line under the cell) rides
 				// along too: the table draws it, and dropping it here took the
 				// list rows' second line away (zuiddrecht-pixel-gaps-3).
-				for (const k of ['format', 'widget', 'widgetProps', 'formatter', 'formatterOptions', 'align', 'width', 'type', 'enum', 'enumLabels', 'sortable', 'secondary', 'colorMap', 'grow', 'cellClass', 'filterable', 'filterField', 'emptyValue', 'emptyValueBy', 'emptyLabel', 'firstOf', 'secondaryLabels', 'secondaryRefs']) {
+				// `template` (the cell as a line of the row's fields) and
+				// `valueWhen` (a value named by row rules) ride along as well.
+				for (const k of ['format', 'widget', 'widgetProps', 'formatter', 'formatterOptions', 'align', 'width', 'type', 'enum', 'enumLabels', 'sortable', 'secondary', 'colorMap', 'grow', 'cellClass', 'filterable', 'filterField', 'emptyValue', 'emptyValueBy', 'emptyLabel', 'firstOf', 'secondaryLabels', 'secondaryRefs', 'secondaryFormatter', 'secondaryFormatterOptions', 'template', 'valueWhen', 'countFrom']) {
 					if (c[k] !== undefined) {
 						out[k] = c[k]
 					}
@@ -1057,6 +1178,11 @@ export default {
 				if (out.sortable === undefined && sortableConfig !== undefined) {
 					out.sortable = sortableConfig === true
 						|| (Array.isArray(sortableConfig) && sortableConfig.includes(out.key))
+				}
+				// A reorderable list is always fetched in its order field, so a
+				// header sort would do nothing (#2141).
+				if (this.reorderField !== '') {
+					out.sortable = false
 				}
 				if (out.widget === 'badge' && this.refLooks[out.key]) {
 					out.widgetProps = { ...(out.widgetProps || {}), looks: this.refLooks[out.key] }
@@ -1105,6 +1231,9 @@ export default {
 					...this.rowActionLink(action),
 					handler: (row) => this.runRowAction(action, row),
 				}))
+			if (this.listLocked) {
+				return mapped
+			}
 			if (this.content.editable === true) {
 				mapped.unshift({ label: t('nextcloud-vue', 'Edit'), icon: 'Pencil', handler: (row) => this.openEdit(row) })
 			}
@@ -1117,8 +1246,8 @@ export default {
 			// The keyboard half of the drag: one place up or down.
 			return [
 				...mapped,
-				{ label: t('nextcloud-vue', 'Move up'), icon: 'ArrowUp', handler: (row) => this.moveRowBy(row, -1) },
-				{ label: t('nextcloud-vue', 'Move down'), icon: 'ArrowDown', handler: (row) => this.moveRowBy(row, 1) },
+				{ label: t('nextcloud-vue', 'Move up'), icon: ArrowUp, handler: (row) => this.moveRowBy(row, -1) },
+				{ label: t('nextcloud-vue', 'Move down'), icon: ArrowDown, handler: (row) => this.moveRowBy(row, 1) },
 			]
 		},
 
@@ -1127,12 +1256,12 @@ export default {
 		 * or '' when the list does not reorder. A grouped list does not.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/list-reorder-order-field/specs/object-list-widget/spec.md#requirement-a-list-can-be-reordered-by-its-order-field
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-be-reordered-by-its-order-field
 		 */
 		reorderField() {
 			const reorder = this.content && this.content.reorder
 			const field = reorder && typeof reorder === 'object' ? reorder.field : ''
-			return typeof field === 'string' && field !== '' && !this.isGrouped ? field : ''
+			return typeof field === 'string' && field !== '' && !this.isGrouped && !this.listLocked ? field : ''
 		},
 
 		/**
@@ -1140,7 +1269,7 @@ export default {
 		 * list shows no children.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/object-list-children/specs/object-list-widget/spec.md#requirement-a-list-can-show-each-rows-child-records-under-it
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-show-each-rows-child-records-under-it
 		 */
 		childrenConfig() {
 			const children = this.content && this.content.children
@@ -1155,7 +1284,7 @@ export default {
 		 * is an `@row.<field>` token, and that row field. Null without one.
 		 *
 		 * @return {{key: string, field: string}|null}
-		 * @spec openspec/changes/object-list-children/specs/object-list-widget/spec.md#requirement-a-list-can-show-each-rows-child-records-under-it
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-show-each-rows-child-records-under-it
 		 */
 		childLink() {
 			const filter = (this.childrenConfig && this.childrenConfig.filter) || {}
@@ -1361,6 +1490,15 @@ export default {
 				.map(({ key }) => byKey.get(key))
 		},
 
+		/**
+		 * Whether a column-head filter (`content.filterable`) is active.
+		 *
+		 * @return {boolean}
+		 */
+		hasHeaderFilters() {
+			return Object.keys(this.headerFilters || {}).length > 0
+		},
+
 		/** Empty-state text (overridable via `content.emptyText`). */
 		emptyText() {
 			return this.content.emptyText || t('nextcloud-vue', 'No items')
@@ -1386,7 +1524,7 @@ export default {
 		 * `href` as given. A link with `group` shows only to that group's
 		 * members, and not before the groups are known.
 		 *
-		 * @spec openspec/changes/object-list-footer-links/specs/object-list/spec.md#requirement-an-object-list-can-end-with-a-row-of-links
+		 * @spec openspec/specs/object-list/spec.md#requirement-an-object-list-can-end-with-a-row-of-links
 		 * @return {Array<{key: string, label: string, note: string, href: string, location: object|null}>}
 		 */
 		footerLinks() {
@@ -1548,6 +1686,9 @@ export default {
 		/** Whether the create affordance renders (on by default; `content.allowCreate: false` opts out). */
 		allowCreate() {
 			const c = this.content || {}
+			if (this.listLocked) {
+				return false
+			}
 			if (this.createState.action) {
 				return c.allowCreate !== false && this.createState.visible
 			}
@@ -1570,9 +1711,29 @@ export default {
 		 * @return {string}
 		 */
 		createHiddenNote() {
-			const note = this.createState.note
 			const fn = typeof this.cnTranslate === 'function' ? this.cnTranslate : (k) => k
+			if (this.listLocked) {
+				const locked = this.content && this.content.lockedNote
+				return typeof locked === 'string' && locked !== '' && this.objectCtx && this.objectCtx.object ? fn(locked) : ''
+			}
+			const note = this.createState.note
 			return note ? fn(note) : ''
+		},
+
+		/**
+		 * Whether `content.editableWhen` locks the list on this page's record:
+		 * no Add, no Edit, Delete or reorder. Locked while the record loads.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-be-locked-by-the-record-it-sits-on
+		 */
+		listLocked() {
+			const cond = this.content && this.content.editableWhen
+			if (!cond || typeof cond !== 'object') {
+				return false
+			}
+			const record = this.objectCtx ? this.objectCtx.object : null
+			return !record || typeof record !== 'object' || !evaluateVisibleWhenLocal(cond, record)
 		},
 
 		/**
@@ -1598,7 +1759,7 @@ export default {
 		 * card title ("4 vastgelegd"), or '' without one.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/object-list-header-note/specs/object-list-header-note/spec.md#requirement-an-object-list-can-say-its-counts-beside-its-card-title
+		 * @spec openspec/specs/object-list-header-note/spec.md#requirement-an-object-list-can-say-its-counts-beside-its-card-title
 		 */
 		headerNoteText() {
 			return this.countLine(this.content.headerNote)
@@ -1608,7 +1769,7 @@ export default {
 		 * The total for the card title (`content.headerCount: true`), or null.
 		 *
 		 * @return {number|null}
-		 * @spec openspec/changes/object-list-header-count/specs/object-list-header-count/spec.md#requirement-an-object-list-can-report-its-total-beside-its-card-title
+		 * @spec openspec/specs/object-list-header-count/spec.md#requirement-an-object-list-can-report-its-total-beside-its-card-title
 		 */
 		headerCountValue() {
 			if (this.content?.headerCount !== true || this.error) {
@@ -1646,6 +1807,22 @@ export default {
 			return c.formSize || 'normal'
 		},
 
+		/**
+		 * The create/edit dialog's title (`content.formTitle`): a string for
+		 * both, or `{ create, edit }` per mode, as CnIndexPage takes it. The
+		 * dialog translates it; '' keeps its own "Create/Edit <schema>".
+		 *
+		 * @return {string}
+		 */
+		formTitle() {
+			const value = (this.content || {}).formTitle
+			if (value && typeof value === 'object') {
+				const picked = this.editingRow ? value.edit : value.create
+				return typeof picked === 'string' ? picked : ''
+			}
+			return typeof value === 'string' ? value : ''
+		},
+
 		/** How many columns the create dialog flows its fields into (`content.formColumns`). */
 		formColumns() {
 			const c = this.content || {}
@@ -1671,8 +1848,8 @@ export default {
 		 *
 		 * `content.createDefaults` merges over it for values a filter cannot express.
 		 *
-		 * @spec openspec/changes/form-pickers-from-schema/specs/schema-utilities/spec.md
-		 * @spec openspec/changes/object-list-create-with-initial-data/tasks.md#task-1
+		 * @spec openspec/specs/schema-utilities/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-object-list-create-with-initial-data/tasks.md#task-1
 		 * @return {object}
 		 */
 		createInitialData() {
@@ -1708,7 +1885,7 @@ export default {
 		 * translate, then their `{path}` tokens are filled from the record
 		 * ("Btw {vatRate}%").
 		 *
-		 * @spec openspec/changes/object-list-add-actions/specs/object-list/spec.md#requirement-a-list-can-end-in-the-totals-of-the-record-it-sits-on
+		 * @spec openspec/specs/object-list/spec.md#requirement-a-list-can-end-in-the-totals-of-the-record-it-sits-on
 		 * @return {Array<{key: string, label: string, value: string, emphasis: boolean}>}
 		 */
 		totalRows() {
@@ -1739,7 +1916,7 @@ export default {
 		 * (`content.addVariant: "tonal"`, board PqLead "Product toevoegen")
 		 * instead of the wide tertiary button.
 		 *
-		 * @spec openspec/changes/board-tonal-card-actions/specs/board-tonal-card-actions/spec.md#requirement-an-object-list-add-can-be-the-tonal-pill
+		 * @spec openspec/specs/board-tonal-card-actions/spec.md#requirement-an-object-list-add-can-be-the-tonal-pill
 		 * @return {boolean}
 		 */
 		addTonal() {
@@ -1750,7 +1927,7 @@ export default {
 		 * Whether the Add sits in the card's title row (`content.addPlacement:
 		 * "header"`) instead of below the rows.
 		 *
-		 * @spec openspec/changes/list-add-in-panel-heading/specs/object-list/spec.md#requirement-a-list-can-put-its-add-in-the-title-row
+		 * @spec openspec/specs/object-list/spec.md#requirement-a-list-can-put-its-add-in-the-title-row
 		 * @return {boolean}
 		 */
 		addInHeader() {
@@ -1761,7 +1938,7 @@ export default {
 		 * The title-row Add reported to the card, or null: an outlined button
 		 * with `content.addIcon` (default Plus).
 		 *
-		 * @spec openspec/changes/list-add-in-panel-heading/specs/object-list/spec.md#requirement-a-list-can-put-its-add-in-the-title-row
+		 * @spec openspec/specs/object-list/spec.md#requirement-a-list-can-put-its-add-in-the-title-row
 		 * @return {object|null}
 		 */
 		headerAddAction() {
@@ -1784,7 +1961,7 @@ export default {
 		 * app's translate. Empty without create, or while a declared
 		 * `createAction` replaces the form.
 		 *
-		 * @spec openspec/changes/object-list-add-actions/specs/object-list/spec.md#requirement-a-list-can-offer-more-than-one-add
+		 * @spec openspec/specs/object-list/spec.md#requirement-a-list-can-offer-more-than-one-add
 		 * @return {Array<{label: string, icon: string, createDefaults: object|null}>}
 		 */
 		addActions() {
@@ -1838,7 +2015,7 @@ export default {
 		 * The Add label: `content.addLabel` through the app's translate
 		 * function, else the library's "Add".
 		 *
-		 * @spec openspec/changes/r4-object-lock-url-and-credentials-copy/specs/object-list-add-label/spec.md
+		 * @spec openspec/specs/object-list-add-label/spec.md
 		 * @return {string}
 		 */
 		addLabel() {
@@ -1875,11 +2052,44 @@ export default {
 				headerFilters: this.headerFilters,
 				limit: c.limit || 25,
 				objectId: this.objectCtx ? this.objectCtx.objectId : null,
+				// An endpoint list (`content.endpointSource`, no register/schema)
+				// reads page state through its url and params (`@page.portal`):
+				// the RESOLVED request is part of the query, so choosing another
+				// page filter value refetches the rows. Without it only the
+				// OpenRegister keys above changed the key, and the table kept the
+				// first answer (portaliq PtAvailability, live 1 Dec 2026).
+				endpoint: this.endpointRequestKey,
 			})
+		},
+
+		/**
+		 * The resolved url and params of `content.endpointSource` when the list
+		 * reads its rows from an app endpoint, else null.
+		 *
+		 * @return {{url: string, params: object}|null}
+		 * @spec openspec/specs/object-list-widget/spec.md
+		 */
+		endpointRequestKey() {
+			const c = this.content || {}
+			const source = c.endpointSource
+			if ((c.register && c.schema) || !source || typeof source.url !== 'string' || source.url === '') {
+				return null
+			}
+			const request = resolveEndpointRequest({ url: source.url, method: source.method, params: source.params || {} }, this.tokenCtx)
+			return { url: request.url, params: request.params }
 		},
 	},
 
 	watch: {
+		/** The shown rows or the counting columns changed: count the rows again. */
+		rowCountRequest: {
+			handler() {
+				this.loadRowCounts()
+			},
+
+			immediate: true,
+		},
+
 		rows() {
 			this.loadRefLooks()
 		},
@@ -2014,12 +2224,63 @@ export default {
 
 	methods: {
 		/**
+		 * One row's count for a `countFrom` column: a number, null when it could
+		 * not be read, undefined while unread.
+		 *
+		 * @param {object} col The column.
+		 * @param {object} row The row.
+		 * @return {number|null|undefined} The count.
+		 */
+		rowCountOf(col, row) {
+			return this.rowCounts[`${col.key}|${rowIdOf(row)}`]
+		},
+
+		/**
+		 * Count every `countFrom` column for the shown rows, as one batch.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadRowCounts() {
+			const columns = this.rowCountColumns
+			if (columns.length === 0) {
+				return
+			}
+			const keys = []
+			const lists = []
+			for (const row of this.facetedRows) {
+				for (const col of columns) {
+					const key = `${col.key}|${rowIdOf(row)}`
+					const filter = fillCountTokens(col.countFrom.filter, row)
+					if (filter === null || key in this.rowCounts || keys.includes(key)) {
+						continue
+					}
+					keys.push(key)
+					lists.push({ register: col.countFrom.register, schema: col.countFrom.schema, filter })
+				}
+			}
+			if (lists.length === 0) {
+				return
+			}
+			let totals = []
+			try {
+				totals = await fetchListTotals(lists)
+			} catch {
+				totals = []
+			}
+			const next = { ...this.rowCounts }
+			keys.forEach((key, i) => {
+				next[key] = typeof totals[i] === 'number' ? totals[i] : null
+			})
+			this.rowCounts = next
+		},
+
+		/**
 		 * Read the colour and icon names the `refLookSpecs` columns need for
 		 * the ids in the rows, one batch per column. A failed read leaves the
 		 * badge as declared.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-list-badge-tone-from-record/specs/object-list-badge-tone-from-record/spec.md
+		 * @spec openspec/specs/object-list-badge-tone-from-record/spec.md
 		 */
 		async loadRefLooks() {
 			if (this.refLookSpecs.length === 0) {
@@ -2062,7 +2323,7 @@ export default {
 		 * button, and the export endpoint still decides what anyone may read.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/widget-subtitle-and-list-export/specs/object-list-widget/spec.md#requirement-a-list-can-offer-its-rows-as-an-export
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-offer-its-rows-as-an-export
 		 */
 		/**
 		 * The content of one row's child list: the declared `children` with
@@ -2071,7 +2332,7 @@ export default {
 		 *
 		 * @param {object} row The parent row.
 		 * @return {object}
-		 * @spec openspec/changes/object-list-children/specs/object-list-widget/spec.md#requirement-a-list-can-show-each-rows-child-records-under-it
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-show-each-rows-child-records-under-it
 		 */
 		childContentFor(row) {
 			const children = this.childrenConfig || {}
@@ -2102,7 +2363,7 @@ export default {
 		 * row values, page by page) and file them under their row.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-list-children/specs/object-list-widget/spec.md#requirement-a-list-can-show-each-rows-child-records-under-it
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-show-each-rows-child-records-under-it
 		 */
 		/**
 		 * Read the rows `content.readOnlyRows` adds after the list's own:
@@ -2112,7 +2373,7 @@ export default {
 		 * fails adds nothing.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-list-read-only-rows/specs/object-list-widget/spec.md#requirement-a-list-can-add-read-only-rows-from-an-endpoint
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-add-read-only-rows-from-an-endpoint
 		 */
 		async fetchReadOnlyRows() {
 			const config = this.content && this.content.readOnlyRows
@@ -2212,7 +2473,7 @@ export default {
 		 *
 		 * @param {{url: string, params?: object}} config The export config.
 		 * @return {string} The URL under the Nextcloud base, or ''.
-		 * @spec openspec/changes/object-list-endpoint-rows/specs/object-list-widget/spec.md#requirement-a-list-can-read-its-rows-from-an-app-endpoint
+		 * @spec openspec/specs/object-list-widget/spec.md
 		 */
 		endpointExportUrl(config) {
 			const request = resolveEndpointRequest({ url: config.url, params: config.params || {} }, this.tokenCtx)
@@ -2230,7 +2491,7 @@ export default {
 		 *
 		 * @param {{url: string, params?: object, responsePath?: string}} source The endpoint.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-list-endpoint-rows/specs/object-list-widget/spec.md#requirement-a-list-can-read-its-rows-from-an-app-endpoint
+		 * @spec openspec/specs/object-list-widget/spec.md
 		 */
 		async fetchEndpointRows(source) {
 			this.loading = true
@@ -2303,7 +2564,7 @@ export default {
 		 * (`content.headerSubtitle`) and the note beside it
 		 * (`content.headerNote`). Nothing when the list has none of them.
 		 *
-		 * @spec openspec/changes/widget-header-subtitle-counts/specs/widget-header-subtitle-counts/spec.md#requirement-a-list-can-say-its-counts-under-its-card-title
+		 * @spec openspec/specs/widget-header-subtitle-counts/spec.md#requirement-a-list-can-say-its-counts-under-its-card-title
 		 */
 		emitHeader() {
 			const subtitle = this.headerSubtitleText
@@ -2338,7 +2599,7 @@ export default {
 		 * @param {object} row The row.
 		 * @param {number} delta -1 for up, 1 for down.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/list-reorder-order-field/specs/object-list-widget/spec.md#requirement-a-list-can-be-reordered-by-its-order-field
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-be-reordered-by-its-order-field
 		 */
 		moveRowBy(row, delta) {
 			const from = this.rows.findIndex((r) => rowIdOf(r) === rowIdOf(row))
@@ -2364,7 +2625,7 @@ export default {
 		 * @param {number} from The index moved from.
 		 * @param {number} to The index moved to.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/list-reorder-order-field/specs/object-list-widget/spec.md#requirement-a-list-can-be-reordered-by-its-order-field
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-be-reordered-by-its-order-field
 		 */
 		async reorderTo(from, to) {
 			const field = this.reorderField
@@ -2607,6 +2868,7 @@ export default {
 		 */
 		forgetCreateSchema() {
 			this.createSchema = null
+			this.extendProps = {}
 			this.schemaRequest = null
 			this.showCreate = false
 			this.editingRow = null
@@ -2626,9 +2888,12 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-list-edit-in-place/specs/object-list-widget/spec.md#requirement-a-list-can-edit-a-row-in-its-own-form
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-edit-a-row-in-its-own-form
 		 */
 		async openEdit(row) {
+			if (this.listLocked) {
+				return
+			}
 			try {
 				await this.ensureSchema()
 				this.showCreate = false
@@ -2644,9 +2909,12 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-list-edit-in-place/specs/object-list-widget/spec.md#requirement-a-list-can-edit-a-row-in-its-own-form
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-edit-a-row-in-its-own-form
 		 */
 		async deleteRow(row) {
+			if (this.listLocked) {
+				return
+			}
 			const c = this.content || {}
 			const id = rowIdOf(row)
 			if (id === '') {
@@ -2664,7 +2932,9 @@ export default {
 				return true
 			})()
 			await this.reportDelete(row, pending)
-			await pending.catch(() => {})
+			if (await pending.catch(() => false)) {
+				dispatchObjectsChanged({ register: c.register, schema: c.schema, id })
+			}
 			this.fetchRows()
 		},
 
@@ -2685,7 +2955,7 @@ export default {
 		 *
 		 * @param {object} formData The edited values.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-list-edit-in-place/specs/object-list-widget/spec.md#requirement-a-list-can-edit-a-row-in-its-own-form
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-edit-a-row-in-its-own-form
 		 */
 		async onEditConfirm(formData) {
 			const c = this.content || {}
@@ -2709,14 +2979,39 @@ export default {
 				 * @type {object}
 				 */
 				this.$emit('updated', { id, changes })
+				if (Object.keys(changes).length > 0) {
+					dispatchObjectsChanged({ register: c.register, schema: c.schema, id })
+				}
 				this.fetchRows()
 			} catch (e) {
-				const data = e && e.response && e.response.data
-				const refusal = data && (data.message || data.error)
-				if (this.$refs.createDialog) {
-					this.$refs.createDialog.setResult({ error: (typeof refusal === 'string' && refusal) || (e && e.message) || 'error' })
-				}
+				this.showSaveRefusal(e)
 			}
+		},
+
+		/**
+		 * Show a refused create or edit in the open form: under the field the
+		 * refusal names (`errors.property`, `errors.fields` or a validation
+		 * list), with its message as the form's note; otherwise as the form's
+		 * result. The server's words say more than the transport's
+		 * "Request failed with status 422".
+		 *
+		 * @param {Error} e The failed request.
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-refused-save-names-its-field
+		 */
+		showSaveRefusal(e) {
+			const dialog = this.$refs.createDialog
+			if (!dialog) {
+				return
+			}
+			const data = e && e.response && e.response.data
+			const refusal = data && (data.message || data.error)
+			const message = (typeof refusal === 'string' && refusal) || (e && e.message) || 'error'
+			const fields = refusalFieldErrors(data)
+			if (Object.keys(fields).length > 0 && typeof dialog.setValidationErrors === 'function') {
+				dialog.setValidationErrors(fields, message)
+				return
+			}
+			dialog.setResult({ error: message })
 		},
 
 		/**
@@ -2724,7 +3019,7 @@ export default {
 		 * (`content.addActions`) merged over the list's.
 		 *
 		 * @param {object|null} defaults The extra add's `createDefaults`.
-		 * @spec openspec/changes/object-list-add-actions/specs/object-list/spec.md#requirement-a-list-can-offer-more-than-one-add
+		 * @spec openspec/specs/object-list/spec.md#requirement-a-list-can-offer-more-than-one-add
 		 */
 		async openCreateWith(defaults) {
 			await this.startCreate(defaults && typeof defaults === 'object' && !Array.isArray(defaults) ? defaults : null)
@@ -2741,6 +3036,9 @@ export default {
 		 * @param {object|null} defaults The extra add's `createDefaults`, or null.
 		 */
 		async startCreate(defaults) {
+			if (this.listLocked) {
+				return
+			}
 			this.addActionDefaults = defaults
 			const c = this.content || {}
 			const { action, visible } = this.createState
@@ -2841,12 +3139,14 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async loadHeadingsIfNeeded() {
+			this.loadExtendSchemas()
 			const cols = Array.isArray(this.content.columns) ? this.content.columns : []
 			const needsSchema = cols.some((c) => (typeof c === 'string')
 				|| !c.label
 				|| (typeof c.key === 'string' && !c.key.includes('.') && !c.key.startsWith('@')
 					&& c.enum === undefined && (c.formatter !== undefined || (c.format === undefined && c.widget === undefined))))
-			if (needsSchema === false) {
+			// Column-head filters read the property's type and enum (#2142).
+			if (needsSchema === false && this.content.filterable !== true) {
 				return
 			}
 
@@ -2855,6 +3155,62 @@ export default {
 			} catch {
 				// Headings only. Swallowed on purpose; see the docblock.
 			}
+		},
+
+		/**
+		 * Read the schema of each `extend`-inlined reference a dotted column
+		 * reads (`informatieobject.status` with `extend: ['informatieobject']`),
+		 * so its enum labels, format and title reach the column (#1132). The
+		 * reference's schema comes from the list schema's `$ref` (or
+		 * `items.$ref`) on that key. Silent on failure, as the headings are.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadExtendSchemas() {
+			const c = this.content || {}
+			const extend = Array.isArray(c.extend) ? c.extend.filter((e) => typeof e === 'string' && e !== '') : []
+			const cols = Array.isArray(c.columns) ? c.columns : []
+			const heads = new Set()
+			for (const col of cols) {
+				const key = typeof col === 'string' ? col : (col && col.key)
+				if (typeof key !== 'string' || key.startsWith('@') || !key.includes('.')) {
+					continue
+				}
+				const head = key.slice(0, key.indexOf('.'))
+				if (extend.includes(head) && !(head in this.extendProps)) {
+					heads.add(head)
+				}
+			}
+			if (heads.size === 0) {
+				return
+			}
+			try {
+				await this.ensureSchema()
+			} catch {
+				return
+			}
+			const listKey = `${c.register || ''}/${c.schema}`
+			const own = (this.createSchema && this.createSchema.properties) || {}
+			await Promise.all([...heads].map(async (head) => {
+				const prop = own[head] || {}
+				const ref = normalizeRef(prop.$ref) !== null ? normalizeRef(prop.$ref) : normalizeRef(prop.items && prop.items.$ref)
+				if (ref === null) {
+					return
+				}
+				const read = (cfg) => this.fetchSchema(cfg).catch(() => null)
+				let schema = await read({ register: c.register, schema: String(ref) })
+				if (!schema && c.register) {
+					// The reference may live in another register.
+					schema = await read({ schema: String(ref) })
+				}
+				const now = this.content || {}
+				if (`${now.register || ''}/${now.schema}` !== listKey) {
+					return
+				}
+				if (schema && schema.properties && typeof schema.properties === 'object') {
+					this.extendProps = { ...this.extendProps, [head]: schema.properties }
+				}
+			}))
 		},
 
 		/**
@@ -2869,7 +3225,7 @@ export default {
 		 *
 		 * @param {object|string} column The declared column.
 		 * @return {object|null} The widget props, or null without a toggle.
-		 * @spec openspec/changes/cell-toggle-request/specs/object-list-widget/spec.md#requirement-a-column-can-toggle-a-value-through-an-endpoint
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-column-can-toggle-a-value-through-an-endpoint
 		 */
 		cellToggleProps(column) {
 			const cfg = column && typeof column === 'object' ? column.toggle : null
@@ -2992,6 +3348,8 @@ export default {
 				const body = endpoint && endpoint.bodyKey ? { ...(endpoint.extra || {}), [endpoint.bodyKey]: payload } : { ...((endpoint && endpoint.extra) || {}), ...payload }
 				const response = await axios.post(url, body)
 				dispatchObjectCreated({ register: c.register, schema: c.schema, object: (response && response.data) || payload })
+				// Tell the page: a tab counting this list (`countFrom`) counts again.
+				dispatchObjectsChanged({ register: c.register, schema: c.schema, id: rowIdOf((response && response.data) || {}) })
 				if (this.$refs.createDialog) {
 					this.$refs.createDialog.setResult({ success: true })
 				}
@@ -3002,13 +3360,7 @@ export default {
 				this.$emit('created', payload)
 				this.fetchRows()
 			} catch (e) {
-				// The server's own refusal ("a case type keeps one final status")
-				// says more than the transport's "Request failed with status 422".
-				const data = e && e.response && e.response.data
-				const refusal = data && (data.message || data.error)
-				if (this.$refs.createDialog) {
-					this.$refs.createDialog.setResult({ error: (typeof refusal === 'string' && refusal) || (e && e.message) || 'error' })
-				}
+				this.showSaveRefusal(e)
 			}
 		},
 
@@ -3110,7 +3462,7 @@ export default {
 		 * follows them (`content.rowSelection`).
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/side-card-follows-row/specs/side-card-follows-row/spec.md#requirement-a-list-publishes-its-rows-and-its-selected-row
+		 * @spec openspec/specs/side-card-follows-row/spec.md#requirement-a-list-publishes-its-rows-and-its-selected-row
 		 */
 		publishSelectionRows() {
 			if (this.content.rowSelection !== true || !this.cnWidgetSelection || typeof this.cnHostWidgetId !== 'function') {
@@ -3152,14 +3504,25 @@ export default {
 		},
 
 		/**
-		 * What a previewed cell reads as: its value, or the empty-cell dash.
+		 * What a previewed cell reads as: its value (a date column's value as
+		 * the reader's date), or the empty-cell dash.
 		 *
 		 * @param {unknown} value The cell value.
+		 * @param {string} [format] The column's format (`date`, `date-time`).
 		 * @return {string}
 		 */
-		previewLabelOf(value) {
+		previewLabelOf(value, format) {
 			if (value === null || value === undefined || value === '') {
 				return '—'
+			}
+			// A date column keeps its format when its cell is the preview: the
+			// reader's own date, not the stored ISO timestamp.
+			if ((format === 'date' || format === 'date-time') && typeof value !== 'object') {
+				const date = new Date(value)
+				if (!Number.isNaN(date.getTime())) {
+					const options = format === 'date' ? { dateStyle: 'medium' } : { dateStyle: 'medium', timeStyle: 'short' }
+					return dateTimeFormat(getCanonicalLocale() || undefined, options).format(date)
+				}
 			}
 			return typeof value === 'object' ? objectDisplayName(value) || '—' : String(value)
 		},
@@ -3209,9 +3572,17 @@ export default {
 		 * @return {void}
 		 */
 		runRowAction(action, row) {
-			const pending = this.dispatch(actionForRow(action, row), [row], { row })
+			const pending = this.dispatch(actionForRow(action, row), [row], { row }, this.objectOpContext(action, row))
 			if (action && action.type === 'object-op' && action.op === 'delete') {
 				this.reportDelete(row, pending)
+			}
+			if (action && action.type === 'object-op' && pending && typeof pending.then === 'function') {
+				// The store only updates its own cache; the list reads its rows itself.
+				pending.then((outcome) => {
+					if (outcome !== false) {
+						this.fetchRows()
+					}
+				}, () => {})
 			}
 		},
 
@@ -3250,6 +3621,7 @@ export default {
 							try {
 								const [{ default: axios }, { generateUrl }] = await Promise.all([import('@nextcloud/axios'), import('@nextcloud/router')])
 								await axios.post(generateUrl('/apps/openregister/api/deleted/{id}/restore', { id }))
+								dispatchObjectsChanged({ register: (this.content || {}).register, schema: (this.content || {}).schema, id: String(id) })
 								this.fetchRows()
 							} catch (e) {
 								feedback.error((e && e.message) || t('nextcloud-vue', 'The row could not be restored'))
@@ -3321,9 +3693,10 @@ export default {
 		 * @param {object} action The declared action.
 		 * @param {Array} extraArgs Arguments appended for a `handler` action.
 		 * @param {object} extraProps Props merged for an `open-modal` action.
+		 * @param {object} extraContext Dispatch context merged over the page's (an `object-op`'s store, source and row).
 		 * @return {unknown} Whatever the dispatcher returns (a promise for a write).
 		 */
-		dispatch(action, extraArgs = [], extraProps = {}) {
+		dispatch(action, extraArgs = [], extraProps = {}, extraContext = {}) {
 			if (!action || typeof action !== 'object') {
 				return undefined
 			}
@@ -3335,9 +3708,42 @@ export default {
 				wrapped = { ...action, props: { ...(action.props || {}), ...extraProps } }
 			}
 			if (typeof this.cnDispatchAction === 'function') {
-				return this.cnDispatchAction(wrapped)
+				return Object.keys(extraContext).length > 0
+					? this.cnDispatchAction(wrapped, extraContext)
+					: this.cnDispatchAction(wrapped)
 			}
-			return dispatchAction(wrapped, { router: this.$router || null })
+			return dispatchAction(wrapped, { router: this.$router || null, ...extraContext })
+		},
+
+		/**
+		 * Dispatch context an `object-op` row action needs: the shared object
+		 * store, the list's register/schema as the source, the row and the
+		 * page tokens. Without it a declared Delete did nothing (#2148).
+		 *
+		 * @param {object} action The declared row action.
+		 * @param {object|null} row The row the action was triggered on.
+		 * @return {object} Extra dispatch context, `{}` for other action types.
+		 */
+		objectOpContext(action, row) {
+			if (!action || action.type !== 'object-op') {
+				return {}
+			}
+			const c = this.content || {}
+			const self = (row && row['@self']) || {}
+			const register = action.register || c.register || self.register
+			const schema = action.schema || c.schema || self.schema
+			let objectStore
+			try {
+				objectStore = useObjectStore()
+			} catch {
+				objectStore = null
+			}
+			return {
+				objectStore,
+				source: register && schema ? { register, schema } : null,
+				row,
+				tokenCtx: this.tokenCtx,
+			}
 		},
 
 		/**
@@ -3513,10 +3919,19 @@ export default {
 		 *
 		 * @param {{key: string, params: object}} payload The column's filter.
 		 * @return {void}
-		 * @spec openspec/changes/table-widget-header-controls/specs/table-widget-header-controls/spec.md
+		 * @spec openspec/specs/table-widget-header-controls/spec.md
 		 */
 		onHeaderFilter(payload) {
 			this.headerFilters = nextHeaderFilters(this.headerFilters, payload)
+		},
+
+		/**
+		 * Drop every column-head filter; the list fetches again.
+		 *
+		 * @return {void}
+		 */
+		clearHeaderFilters() {
+			this.headerFilters = {}
 		},
 
 		/**
@@ -3547,6 +3962,24 @@ export default {
 </script>
 
 <style scoped>
+/* A `countFrom` column: the row's count as a pill; "None" quieter. */
+.cn-object-list-widget__row-count {
+	display: inline-block;
+	min-width: 24px;
+	padding: 0 8px;
+	border-radius: var(--border-radius-pill);
+	background-color: var(--color-primary-element-light);
+	color: var(--color-primary-element-light-text);
+	font-size: 0.9em;
+	line-height: 22px;
+	text-align: center;
+}
+
+.cn-object-list-widget__row-count--none {
+	background-color: transparent;
+	color: var(--color-text-maxcontrast);
+}
+
 /* The row a following card describes (content.rowSelection). */
 .cn-object-list-widget :deep(.cn-object-list-widget__row--selected) {
 	background: var(--color-primary-element-light, #eaf0f7);
@@ -3786,6 +4219,10 @@ export default {
 	padding: 2px 4px;
 }
 
+.cn-object-list-widget__filter-empty {
+	margin-inline-end: 8px;
+}
+
 .cn-object-list-widget__facet-clear:hover,
 .cn-object-list-widget__bulk-clear:hover {
 	text-decoration: underline;
@@ -3816,8 +4253,8 @@ export default {
 }
 
 .cn-object-list-widget__bulk-action--destructive {
-	border-color: var(--color-error);
-	color: var(--color-error);
+	border-color: var(--color-element-error, var(--color-error));
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-object-list-widget__groups {

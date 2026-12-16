@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 0 direct references, 12 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 0 direct references, 16 files reached through imports.
 
 Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnIndexPage`.
 
@@ -19,7 +19,7 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Events
 
-| Name      | Payload | Description |
-| --------- | ------- | ----------- |
-| `action`  | —       |             |
-| `dismiss` | —       |             |
+| Name      | Payload | Description                                                       |
+| --------- | ------- | ----------------------------------------------------------------- |
+| `action`  | —       | A notice button was pressed, before its action is dispatched.     |
+| `dismiss` | —       | The notice was closed; it stays hidden until its content changes. |

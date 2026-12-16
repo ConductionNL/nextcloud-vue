@@ -5,7 +5,7 @@
  * The History card widget keeps an action label that depends on the record
  * (a list of `{ when?, text }`) and translates each of its texts.
  *
- * @spec openspec/changes/audit-label-when/specs/audit-trail/spec.md#requirement-an-action-label-can-depend-on-the-record
+ * @spec openspec/specs/audit-trail/spec.md#requirement-an-action-label-can-depend-on-the-record
  */
 describe('CnAuditTrailWidget labels by condition', () => {
 	it('keeps a list label and translates each of its texts', () => {

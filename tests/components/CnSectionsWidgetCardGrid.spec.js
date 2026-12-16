@@ -6,8 +6,8 @@
  * side (DqDoorlooptijd "Naleving": four charts, three to a row), a side
  * column keeps its two-column layout, and `footnote` closes the group.
  *
- * @spec openspec/changes/sections-card-grid/specs/sections-card-grid/spec.md#requirement-a-sections-widget-can-lay-its-cards-out-in-columns
- * @spec openspec/changes/sections-card-grid/specs/sections-card-grid/spec.md#requirement-a-sections-widget-can-close-with-a-footnote
+ * @spec openspec/specs/sections-card-grid/spec.md#requirement-a-sections-widget-can-lay-its-cards-out-in-columns
+ * @spec openspec/specs/sections-card-grid/spec.md#requirement-a-sections-widget-can-close-with-a-footnote
  */
 import { mount } from '@vue/test-utils'
 

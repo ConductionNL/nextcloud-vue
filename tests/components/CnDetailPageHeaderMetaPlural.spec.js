@@ -6,7 +6,7 @@
  * for two: `headerMeta` may be `{ count, one, other, zero? }`, the form
  * chosen by the named count, each form translated on its own.
  *
- * @spec openspec/changes/header-meta-plural/specs/detail-page/spec.md#requirement-a-header-line-can-name-a-count-in-the-singular-or-the-plural
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-header-line-can-name-a-count-in-the-singular-or-the-plural
  */
 const mockTotal = jest.fn()
 const mockSource = { load: jest.fn(async () => {}), rows: jest.fn(() => [{}, {}, {}, {}, {}, {}]) }

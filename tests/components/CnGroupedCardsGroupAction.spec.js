@@ -5,7 +5,7 @@
  * Every group of a grouped-cards widget can carry an action, its `@group.<path>`
  * tokens read from that group (DqZaaktype "Taak toevoegen" on a phase).
  *
- * @spec openspec/changes/grouped-cards-group-action/specs/grouped-cards-group-action/spec.md#requirement-every-group-can-carry-an-action
+ * @spec openspec/specs/grouped-cards-group-action/spec.md#requirement-every-group-can-carry-an-action
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

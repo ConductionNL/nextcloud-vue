@@ -7,7 +7,7 @@
  * beside them, and a side column with the installed items, the update check
  * and what ships with the app.
  *
- * @spec openspec/changes/store-page-board-shell/specs/store-page/spec.md
+ * @spec openspec/specs/store-page/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnStorePage from '../../src/components/CnStorePage/CnStorePage.vue'

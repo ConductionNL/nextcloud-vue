@@ -76,7 +76,7 @@ const TICK_MS = 1000
  * @event refreshed A refresh arrived, with the whole response.
  * @event refresh-error A refresh failed, with the error. The last code stays and the component tries again.
  * @event expired `refreshSeconds` passed without a new value, when there is no `refreshUrl`.
- * @spec openspec/changes/qr-code/specs/qr-code/spec.md
+ * @spec openspec/specs/qr-code/spec.md
  */
 export default {
 	name: 'CnQrCode',
@@ -242,6 +242,9 @@ export default {
 				}
 			} else if (this.secondsLeft === 0 && !this.expiredSaid) {
 				this.expiredSaid = true
+				/**
+				 * @event expired `refreshSeconds` passed without a new value, when there is no `refreshUrl`.
+				 */
 				this.$emit('expired')
 			}
 		},
@@ -270,6 +273,10 @@ export default {
 				const left = Number(mapped.secondsLeft ?? this.refreshSeconds)
 				this.restartCountdown(left)
 				this.nextReadAt = Date.now() + Math.min(Math.max(left, 1), this.refreshSeconds) * 1000
+				/**
+				 * @event refreshed A refresh arrived, with the whole response.
+				 * @type {object}
+				 */
 				this.$emit('refreshed', data)
 			} catch (error) {
 				if (number !== this.readNumber) {
@@ -277,6 +284,10 @@ export default {
 				}
 				this.failed = true
 				this.nextReadAt = Date.now() + this.refreshSeconds * 1000
+				/**
+				 * @event refresh-error A refresh failed, with the error. The last code stays and the component tries again.
+				 * @type {Error}
+				 */
 				this.$emit('refresh-error', error)
 			} finally {
 				if (number === this.readNumber) {

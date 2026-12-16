@@ -8,7 +8,7 @@
  * invite fields 3.8px lower. jsdom draws no layout, so the rule is read from
  * the stylesheet.
  *
- * @spec openspec/changes/board-dialog-help-normal-leading/specs/board-dialog-help-normal-leading/spec.md#requirement-a-board-dialog-fields-help-line-stands-on-the-fonts-own-leading
+ * @spec openspec/specs/board-dialog-help-normal-leading/spec.md#requirement-a-board-dialog-fields-help-line-stands-on-the-fonts-own-leading
  */
 const fs = require('fs')
 const path = require('path')

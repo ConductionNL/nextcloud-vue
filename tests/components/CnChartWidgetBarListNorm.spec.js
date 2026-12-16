@@ -5,7 +5,7 @@
  * `barNorm`: a bar list against a norm (a team lead's lead time per case
  * type), and `endpointSource.series[].scale`.
  *
- * @spec openspec/changes/chart-bar-list-norm/specs/chart-bar-list-norm/spec.md
+ * @spec openspec/specs/chart-bar-list-norm/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnChartWidget from '../../src/components/CnChartWidget/CnChartWidget.vue'

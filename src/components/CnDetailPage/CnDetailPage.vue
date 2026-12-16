@@ -44,11 +44,12 @@
 		<!-- Breadcrumb line (manifest `config.breadcrumb`): the list the record
 		     belongs to, then the record itself as the current crumb. -->
 		<CnBreadcrumbs
-			v-if="breadcrumbCrumbs.length > 0 && !objectNotFound && !contentWithheld && !isBoard"
+			v-if="breadcrumbCrumbs.length > 0 && !objectNotFound && !contentWithheld && (!isBoard || breadcrumbAbove)"
 			class="cn-detail-page__breadcrumbs"
+			:class="{ 'cn-detail-page__breadcrumbs--above': breadcrumbAbove }"
 			:crumbs="breadcrumbCrumbs"
 			:rootText="breadcrumbCrumbs[0].icon === undefined"
-			:separator="breadcrumbSeparator"
+			:separator="breadcrumbAbove ? (breadcrumbSeparator || '/') : breadcrumbSeparator"
 			data-testid="cn-detail-page-breadcrumbs" />
 		<!-- Offline: the record is the copy downloaded to this device (manifest offline.takeAlong). -->
 		<p v-if="takeAlongActive"
@@ -61,7 +62,8 @@
 		<div
 			v-if="!objectNotFound && !contentWithheld"
 			class="cn-detail-page__header"
-			:class="{ 'cn-detail-page__header--card': headerCard && !isBoard, 'cn-detail-page__header--with-widget': headerWidgetShown, 'cn-detail-page__header--board': isBoard, 'cn-detail-page__header--actions-below': headerActionsBelow }"
+			:class="[{ 'cn-detail-page__header--card': headerCard && !isBoard, 'cn-detail-page__header--with-widget': headerWidgetShown, 'cn-detail-page__header--board': isBoard, 'cn-detail-page__header--actions-below': actionsBelow, 'cn-detail-page__header--with-tile': headerTileShown, 'cn-detail-page__header--with-tabs': headerTabsShown }, headerStateClasses]"
+			:data-header-state="headerStateNames.length > 0 ? headerStateNames.join(' ') : null"
 			data-testid="cn-detail-page-header">
 			<!-- Header (left block) — overridable via #header slot. Default
 			     renders the icon + title + description. The right-hand
@@ -95,6 +97,15 @@
 							:size="iconSize"
 							class="cn-detail-page__icon" />
 					</slot>
+					<!-- A tile beside the record's name (manifest `config.headerTile`),
+					     as kvk/DqCompany draws the company's building tile. -->
+					<span
+						v-if="headerTileShown"
+						class="cn-detail-page__header-tile"
+						aria-hidden="true"
+						data-testid="cn-detail-page-header-tile">
+						<CnIcon :name="headerTile.icon" :size="34" />
+					</span>
 					<div class="cn-detail-page__header-text">
 						<!-- Type and status pills (manifest `config.typePill` /
 						     `config.statusPill`). What kind of record this is and
@@ -146,6 +157,31 @@
 								<CnFollowToggle v-bind="followToggleProps" />
 							</span>
 						</div>
+						<!-- A line under the name filled from the record (manifest
+						     `config.headerLine`), as the KVK case boards draw who filed
+						     the case and when. -->
+						<p
+							v-if="headerLineText"
+							class="cn-detail-page__header-line"
+							data-testid="cn-detail-page-header-line">
+							{{ headerLineText }}
+						</p>
+						<!-- Labelled facts under the name (manifest `config.headerFacts`),
+						     as kvk/DqCompany draws its KVK number, main establishment
+						     and visiting address. -->
+						<dl
+							v-if="headerFactRows.length > 0"
+							class="cn-detail-page__header-facts"
+							data-testid="cn-detail-page-header-facts">
+							<div
+								v-for="fact in headerFactRows"
+								:key="fact.key"
+								class="cn-detail-page__header-fact"
+								:data-testid="`cn-detail-page-header-fact-${fact.key}`">
+								<dt>{{ fact.label }}</dt>
+								<dd>{{ fact.text }}</dd>
+							</div>
+						</dl>
 						<!--
 							@slot translation-badge
 							@description Replace the default `CnTranslatedBadge` rendered when the
@@ -167,7 +203,9 @@
 							:fields="shownHeaderFields"
 							:object="resolvedObject"
 							:schema="currentSchema"
-							:register="register" />
+							:register="register"
+							:plain="headerFieldsPlain"
+							:translate="effectiveTranslate" />
 						<!-- Declarative cross-schema summary chips (manifest
 						     `config.summaryAggregates`). Count/sum/avg over a
 						     related schema scoped to this object via @objectId. -->
@@ -298,7 +336,8 @@
 				<NcButton
 					v-for="entry in quickActionEntries"
 					:key="`quick-${entry.id}`"
-					variant="secondary"
+					:variant="quickActionVariant(entry)"
+					:class="quickActionClass(entry)"
 					:href="entry.href || undefined"
 					:target="entry.href ? (entry.linkTarget || undefined) : undefined"
 					:disabled="entry.disabled"
@@ -412,6 +451,7 @@
 					:href="headerRecordPrimaryEntry.href || undefined"
 					:target="headerRecordPrimaryEntry.href ? (headerRecordPrimaryEntry.linkTarget || undefined) : undefined"
 					:disabled="headerRecordPrimaryEntry.disabled"
+					:title="(headerRecordPrimaryEntry.disabled && headerRecordPrimaryEntry.disabledReason) || undefined"
 					data-testid="cn-detail-page-record-primary"
 					@click="onRecordPrimaryClick">
 					<template v-if="headerRecordPrimaryEntry.iconName" #icon>
@@ -464,7 +504,8 @@
 									:href="entry.href"
 									:target="entry.linkTarget || undefined"
 									:data-testid="entry.testid"
-									:data-cn-admin-tag="adminTagFor(group)">
+									:data-cn-admin-tag="adminTagFor(group)"
+									:style="adminTagStyle(group)">
 									<template v-if="entry.iconName || entry.iconClass" #icon>
 										<CnIcon v-if="entry.iconName" :name="entry.iconName" :size="20" />
 										<span v-else :class="entry.iconClass" />
@@ -477,9 +518,11 @@
 									:data-testid="entry.testid"
 									:disabled="entry.disabled"
 									:title="entry.disabledReason || undefined"
+									:description="(entry.disabled && entry.disabledReason) || undefined"
 									:aria-pressed="entry.pressed === null ? null : String(entry.pressed)"
 									:closeAfterClick="true"
 									:data-cn-admin-tag="adminTagFor(group)"
+									:style="adminTagStyle(group)"
 									@click="entry.run()">
 									<template v-if="entry.iconName || entry.iconClass" #icon>
 										<CnIcon v-if="entry.iconName" :name="entry.iconName" :size="20" />
@@ -550,7 +593,7 @@
 					</CnStatusBadge>
 				</div>
 				<CnBreadcrumbs
-					v-if="breadcrumbCrumbs.length > 0"
+					v-if="breadcrumbInRow2"
 					class="cn-detail-page__breadcrumbs cn-detail-page__breadcrumbs--row2"
 					:crumbs="breadcrumbCrumbs"
 					:rootText="breadcrumbCrumbs[0].icon === undefined"
@@ -561,9 +604,11 @@
 					:fields="shownHeaderFields"
 					:object="resolvedObject"
 					:schema="currentSchema"
-					:register="register" />
+					:register="register"
+					:plain="headerFieldsPlain"
+					:translate="effectiveTranslate" />
 				<span
-					v-if="(breadcrumbCrumbs.length > 0 || shownHeaderFields.length > 0) && headerMetaText"
+					v-if="(breadcrumbInRow2 || shownHeaderFields.length > 0) && headerMetaText"
 					class="cn-detail-page__header-dot"
 					aria-hidden="true"
 					data-testid="cn-detail-page-header-dot">&middot;</span>
@@ -583,7 +628,11 @@
 					v-if="presenceSentence"
 					class="cn-detail-page__presence"
 					data-testid="cn-detail-page-presence">
-					<CnPresenceAvatars :present="presentOthers" :max="3" :size="24" />
+					<CnPresenceAvatars
+						:present="presentOthers"
+						:max="3"
+						:size="24"
+						:showLabel="false" />
 					<span>{{ presenceSentence }}</span>
 					<span aria-hidden="true">·</span>
 				</span>
@@ -635,6 +684,61 @@
 						@openIntegration="onAutoBodyOpenIntegration"
 						@selectObject="onRelatedObjectSelect" />
 				</slot>
+			</div>
+			<!-- The body's tab strip at the foot of the header card
+			     (`tabsInHeader`, kvk/DqCompany). The `tabs` widget keeps its
+			     panels and its open tab; a click here opens the tab there. -->
+			<div
+				v-if="headerTabsShown"
+				class="cn-detail-page__header-tabs"
+				data-testid="cn-detail-page-header-tabs">
+				<div
+					class="cn-detail-page__header-tablist"
+					role="tablist"
+					:aria-label="headerTabs.ariaLabel || null"
+					@keydown="onHeaderTabsKeydown">
+					<button
+						v-for="{ tab, index } in headerStripTabs"
+						:key="tab.key"
+						type="button"
+						role="tab"
+						class="cn-detail-page__header-tab"
+						:class="{ 'cn-detail-page__header-tab--active': index === headerTabs.activeIndex }"
+						:aria-selected="index === headerTabs.activeIndex ? 'true' : 'false'"
+						:tabindex="index === headerTabs.activeIndex ? 0 : -1"
+						:disabled="tab.disabled || null"
+						:data-testid="`cn-detail-page-header-tab-${tab.key}`"
+						@click="chooseHeaderTab(index)">
+						<!-- The space before the count keeps the name "Vestigingen 1". -->
+						{{ tab.label }} <span
+							v-if="tab.count !== null && tab.count !== undefined && tab.count !== ''"
+							class="cn-detail-page__header-tab-count"
+							:aria-hidden="tab.countLabel ? 'true' : null">{{ tab.count }}</span><span
+								v-if="tab.countLabel && tab.count !== null && tab.count !== undefined && tab.count !== ''"
+								class="hidden-visually">{{ tab.countLabel }}</span>
+					</button>
+				</div>
+				<!-- The tabs marked `overflow` (other than the open one) stay
+				     under More at the strip's end, as in the widget's own strip. -->
+				<NcActions
+					v-if="headerMoreTabs.length"
+					:forceMenu="true"
+					:forceName="true"
+					:menuName="headerMoreLabel"
+					:aria-label="headerMoreLabel"
+					variant="tertiary"
+					class="cn-detail-page__header-tabs-more"
+					data-testid="cn-detail-page-header-tabs-more">
+					<NcActionButton
+						v-for="{ tab, index } in headerMoreTabs"
+						:key="tab.key"
+						:disabled="tab.disabled || null"
+						:closeAfterClick="true"
+						:data-testid="`cn-detail-page-header-more-tab-${tab.key}`"
+						@click="chooseHeaderTab(index)">
+						{{ headerMoreTabLabel(tab) }}
+					</NcActionButton>
+				</NcActions>
 			</div>
 		</div>
 
@@ -826,12 +930,12 @@
 				@cancel="accessPurposeAsking = false" />
 			<NcEmptyContent
 				v-else-if="accessPurposeRequired && !accessPurposeChecking"
-				:name="t('nextcloud-vue', 'State a purpose to open this')"
-				:description="t('nextcloud-vue', 'This record holds special categories of personal data. It opens once your purpose is recorded.')"
+				:name="accessPurposeText('closedTitle') || t('nextcloud-vue', 'State a purpose to open this')"
+				:description="accessPurposeText('closedDescription') || t('nextcloud-vue', 'This record holds special categories of personal data. It opens once your purpose is recorded.')"
 				data-testid="cn-detail-page-access-purpose-refused">
 				<template #action>
 					<NcButton variant="primary" data-testid="cn-detail-page-access-purpose-ask" @click="accessPurposeAsking = true">
-						{{ t('nextcloud-vue', 'State a purpose') }}
+						{{ accessPurposeText('closedAction') || t('nextcloud-vue', 'State a purpose') }}
 					</NcButton>
 				</template>
 			</NcEmptyContent>
@@ -930,6 +1034,27 @@
 				:context="sectionContext"
 				placement="before-body"
 				data-testid="cn-detail-body-sections-before-body" />
+
+			<!-- A body supplied whole by the host (CnPageRenderer hosts a page's
+			     ADR-036 `widgets[]` here, #1265). It owns the body: no auto
+			     Data + Related grid and no create form beside it. -->
+			<div v-if="hasBodySlot" class="cn-detail-page__body-slot" data-testid="cn-detail-page-body-slot">
+				<!--
+					@slot body
+					@description Replaces the whole body (grid, auto Data + Related,
+					create form) with the host's own content while the header, actions,
+					sidebar and page states stay. CnPageRenderer puts a page's
+					page-level body widgets here.
+					@binding {object} object The resolved record.
+					@binding {object} schema The resolved schema.
+					@binding {string} objectId The resolved object id.
+				-->
+				<slot
+					name="body"
+					:object="resolvedObject"
+					:schema="currentSchema"
+					:objectId="objectId" />
+			</div>
 
 			<!-- Adjustable widget grid (GridStack). The detail body is, at its
 			     core, a real drag/resize grid: by default it is seeded with the
@@ -1433,7 +1558,7 @@
 import { getCurrentUser } from '@nextcloud/auth'
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { getLanguage, translatePlural as n, translate as t } from '@nextcloud/l10n'
-import { NcActionButton, NcActionCaption, NcActionLink, NcActionSeparator, NcButton, NcEmptyContent, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
+import { NcActionButton, NcActionCaption, NcActionLink, NcActions, NcActionSeparator, NcButton, NcEmptyContent, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
 import { computed, markRaw, provide, ref, watch } from 'vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import ArrowLeft from 'vue-material-design-icons/ArrowLeft.vue'
@@ -1489,6 +1614,7 @@ import { defaultDetailGrid } from '../../utils/defaultDetailGrid.js'
 import {
 	groupMenuEntries,
 	MAX_QUICK_ACTIONS,
+	nextStepSourceOf,
 	normalisePinnedAction,
 	onTab,
 	pillCountSource,
@@ -1508,9 +1634,10 @@ import { fetchListTotals } from '../../utils/fetchFilterCounts.js'
 import { fillTemplate, firstFilled } from '../../utils/fillTemplate.js'
 import { cnGridCellStyle, hasGridRow } from '../../utils/grid.js'
 import { isActivityWidget, resolveHeaderMeta } from '../../utils/headerMeta.js'
-import { prefixUrl } from '../../utils/headers.js'
+import { buildHeaders, prefixUrl } from '../../utils/headers.js'
 import { HEADING_LEVEL } from '../../utils/headingLevel.js'
 import { interpolateUrlTokens } from '../../utils/interpolateUrlTokens.js'
+import { languageMapText } from '../../utils/languageMapText.js'
 import { lazyComponent } from '../../utils/lazyComponent.js'
 import { followLinkClick } from '../../utils/linkNavigation.js'
 import { parentCrumb } from '../../utils/parentCrumb.js'
@@ -1617,6 +1744,39 @@ function isDefaultColumnOpts(opts) {
  * and an app's own dialog emits it after a successful write.
  */
 const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
+const OBJECT_ACTION_NEXT_CHANNEL = 'cn:object-action:next'
+
+/**
+ * The declared header actions plus the actions OpenRegister lists. A declared
+ * `object-action` entry for a listed key takes the listing's availability,
+ * reason and inputs, and the listing adds no second entry for that key.
+ *
+ * @param {Array<object>} declared The page's own header actions.
+ * @param {Array<object>} listed The object-action entries `actionsFrom` lists.
+ * @return {Array<object>} The actions in menu order.
+ * @spec openspec/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
+ */
+function withListedObjectActions(declared, listed) {
+	if (listed.length === 0) {
+		return declared
+	}
+	const byKey = new Map(listed.map((entry) => [entry.action, entry]))
+	const taken = new Set()
+	const merged = declared.map((action) => {
+		const entry = action && action.type === 'object-action' ? byKey.get(action.action) : undefined
+		if (!entry) {
+			return action
+		}
+		taken.add(entry.action)
+		return {
+			inputsSchema: entry.inputsSchema,
+			...action,
+			available: entry.available,
+			disabledReason: action.disabledReason || entry.disabledReason,
+		}
+	})
+	return [...merged, ...listed.filter((entry) => !taken.has(entry.action))]
+}
 
 /** Header-action roles that change the record, off while the record refuses updates. */
 const EDIT_ROLES = ['edit', 'update']
@@ -1733,7 +1893,7 @@ function readGrantedPurposes() {
  * @param {string} label The translated label.
  * @param {object|null} object The record.
  * @return {string} The label to show.
- * @spec openspec/changes/detail-pill-label-tokens/specs/detail-page/spec.md#requirement-a-header-pill-label-can-name-the-records-fields
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-header-pill-label-can-name-the-records-fields
  */
 function pillLabelFilled(label, object) {
 	if (typeof label !== 'string' || !label.includes('{')) {
@@ -1746,6 +1906,27 @@ function pillLabelFilled(label, object) {
 	return label.replace(/\{[^{}]*\}/g, '').replace(/\s+/g, ' ').trim()
 }
 
+/**
+ * The picked tabs with every declared `pinned: true` tab the pick left out put
+ * back, right after the nearest declared tab before it that was picked (first
+ * when there is none).
+ *
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-pinned-tab-stays-when-a-record-picks-its-tabs
+ * @param {Array<string|object>} declared The declared tabs.
+ * @param {Array<string|object>} picked The tabs the record picked, in its order.
+ * @return {Array<string|object>} The tabs to draw.
+ */
+function withPinnedTabs(declared, picked) {
+	const tabs = [...picked]
+	declared.forEach((tab, index) => {
+		if (!tab || typeof tab !== 'object' || tab.pinned !== true || tabs.includes(tab)) {
+			return
+		}
+		const before = declared.slice(0, index).reverse().find((other) => tabs.includes(other))
+		tabs.splice(before === undefined ? 0 : tabs.indexOf(before) + 1, 0, tab)
+	})
+	return tabs
+}
 export default {
 	name: 'CnDetailPage',
 
@@ -1756,6 +1937,7 @@ export default {
 		NcActionButton,
 		NcActionCaption,
 		NcActionLink,
+		NcActions,
 		NcActionSeparator,
 		NcButton,
 		NcEmptyContent,
@@ -1815,6 +1997,14 @@ export default {
 		 * this one, which is half of why the two paths disagreed.
 		 */
 		cnRegistry: { default: () => ({}) },
+		/**
+		 * The app's named formatters CnAppRoot provides, so a header line can
+		 * name a referenced record (`{parentCaseType|caseTypeName}`) the way a
+		 * record-list row does.
+		 *
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-header-meta-line-formats-users-long-dates-and-enum-labels
+		 */
+		cnFormatters: { default: () => ({}) },
 		objectSidebarState: { default: null },
 		/**
 		 * Reactive AI context holder provided by CnAppRoot. This page
@@ -1852,7 +2042,7 @@ export default {
 	 * `visibilityContext` names. Getter objects, so the widget reads them live.
 	 *
 	 * @return {object} The provided values.
-	 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-folder-tabs-take-the-board-strip
+	 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-folder-tabs-take-the-board-strip
 	 */
 	provide() {
 		const isBoard = computed(() => this.isBoard)
@@ -1865,6 +2055,7 @@ export default {
 		const recordCan = computed(() => this.recordCan)
 		const lastChange = computed(() => this.lastChange)
 		const tabInAddress = computed(() => this.tabInAddress === true)
+		const tabsInHeaderOn = computed(() => this.tabsInHeader === true)
 		return {
 			// The page's own record edit form, for a widget header button whose
 			// action is `edit-record` (DqZaaktype "Termijnen" Bewerken).
@@ -1930,6 +2121,16 @@ export default {
 			// with `tabs` shows only beside those tabs.
 			cnDetailReportTab: (id) => {
 				this.activeBodyTab = typeof id === 'string' ? id : ''
+			},
+
+			// The header's tab strip (`tabsInHeader`): the first `tabs` widget
+			// that publishes hands the page its tabs, and the page draws them.
+			cnDetailHeaderTabs: {
+				get enabled() {
+					return tabsInHeaderOn.value
+				},
+
+				publish: (owner, strip) => this.onHeaderTabsPublish(owner, strip),
 			},
 
 			// The address's `_tab` (`tabInAddress`), for a `tabs` widget in the
@@ -2497,7 +2698,7 @@ export default {
 		 * ook naar deze zaak"); `count: false` draws no follower count.
 		 *
 		 * @type {{presence?: boolean, count?: boolean}|null}
-		 * @spec openspec/changes/follow-row-presence/specs/board-follow-row/spec.md#requirement-the-follow-row-can-say-who-else-is-looking
+		 * @spec openspec/specs/board-follow-row/spec.md#requirement-the-follow-row-can-say-who-else-is-looking
 		 */
 		followRow: {
 			type: Object,
@@ -2572,7 +2773,7 @@ export default {
 		 * `visibilityContext` records as `@context.<name>.<path>`. Null
 		 * (the default) changes nothing.
 		 *
-		 * @spec openspec/changes/detail-read-only-when/specs/detail-page/spec.md#requirement-a-detail-page-can-make-a-record-read-only-by-a-condition
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-can-make-a-record-read-only-by-a-condition
 		 */
 		readOnlyWhen: {
 			type: Object,
@@ -2724,7 +2925,7 @@ export default {
 		 * (PqTicketBewerken "De status wijzig je hier niet: ..."), run through
 		 * the host translate. Empty shows none.
 		 *
-		 * @spec openspec/changes/form-dialog-footnote/specs/form-dialog/spec.md#requirement-a-form-can-close-on-a-note
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-form-can-close-on-a-note
 		 */
 		editFootnote: {
 			type: String,
@@ -2836,6 +3037,17 @@ export default {
 		inlineActions: {
 			type: Number,
 			default: null,
+		},
+
+		/**
+		 * Put this page's Edit in the Actions menu instead of a button, in every
+		 * look. Unlike `inlineActions`, which the board look ignores, this folds
+		 * Edit in there too, for a board whose header row draws only the
+		 * record's own moves (the kvk cases and companies). Default keeps Edit a button.
+		 */
+		editInMenu: {
+			type: Boolean,
+			default: false,
 		},
 
 		/**
@@ -3043,6 +3255,10 @@ export default {
 		 * which then leaves the Actions menu. `{ id, tabs?, notTabs? }` names
 		 * a declared action that is a button only beside those body tabs, as
 		 * a side card follows them; elsewhere it stays in the Actions menu.
+		 * A button takes its action's `variant`: `primary`, `tertiary` and
+		 * `error` as NcButton draws them, `outline` a white button with a
+		 * primary-coloured border and label, `tonal` the tonal pill; any
+		 * other value or none is secondary.
 		 *
 		 * @type {Array<string|object>}
 		 */
@@ -3075,7 +3291,9 @@ export default {
 		 * `stagesFrom` is a field path read like a `visibleWhen` field
 		 * (`@context.caseType.nextStep`): when it holds a stages map (or an
 		 * object with `stages`), that map replaces `stages` for this record, so
-		 * a case type keeps its own stage texts. Otherwise `stages` stays.
+		 * a case type keeps its own stage texts. Otherwise `stages` stays. An
+		 * object with `stages` may also name `field`, the dot-path its stages
+		 * are keyed on, for a record type whose steps share the page's stage.
 		 * Rendered above the body for a stage that declares a checklist, with
 		 * the primary button inside it. `tabs` / `notTabs` tie the card to
 		 * body tabs as a side card. See `CnNextStepCard`.
@@ -3123,14 +3341,57 @@ export default {
 		/**
 		 * Fields shown as chips under the title (manifest `config.headerFields`):
 		 * each entry a property key, or `{ key, format, labelField, colorField,
-		 * warnWhenPast }`. `format` is `text` (default), `mono`, `strong` (bold text, no chip frame), `badge`, `user`
-		 * or `date`. An empty value shows no chip; no row without chips.
+		 * warnWhenPast, text }`. `format` is `text` (default), `mono`, `strong` (bold text, no chip frame), `badge`, `user`
+		 * or `date`. `text` is a template filled from the record as `headerMeta`
+		 * is ("behandelaar {assignee|user}"). An empty value shows no chip; no row without chips.
 		 *
-		 * @type {Array<string|{key: string, format?: string, labelField?: string, colorField?: string, warnWhenPast?: boolean}>}
+		 * @type {Array<string|{key: string, format?: string, labelField?: string, colorField?: string, warnWhenPast?: boolean, text?: string}>}
 		 */
 		headerFields: {
 			type: Array,
 			default: () => [],
+		},
+
+		/**
+		 * Leaf id of a page-layout provider (manifest `config.layoutLeaf`), for
+		 * example `buildiq-page-layout`. When set, the page reads
+		 * `{layoutApiBase}/objects/{register}/{schema}/{id}/integrations/{layoutLeaf}`
+		 * once the record has loaded and lets the first answered layout replace,
+		 * part by part, `headerFields` (`header.fields`), the order and labels of
+		 * `sidebarTabs` (`tabs`) and the body `widgets` (`widgets`). A part the
+		 * answer does not carry keeps the manifest's. Empty (default) makes no
+		 * request; a failing read or no item renders the manifest unchanged.
+		 *
+		 * @type {string}
+		 */
+		layoutLeaf: {
+			type: String,
+			default: '',
+		},
+
+		/**
+		 * API base the `layoutLeaf` read goes through, the same base
+		 * `CnIntegrationCard` reads leaves from.
+		 *
+		 * @type {string}
+		 */
+		layoutApiBase: {
+			type: String,
+			default: '/apps/openregister/api',
+		},
+
+		/**
+		 * Draw the header fields as one plain line of muted text with a middle
+		 * dot between the values, without chip frames (manifest
+		 * `config.headerFieldsPlain`): "HR-2026-0412 · stap 4 van 5 ·
+		 * behandelaar Sanne Verhoeven", as the KVK case boards draw it beside
+		 * the pills.
+		 *
+		 * @spec openspec/changes/detail-header-fields-plain/specs/detail-page/spec.md#requirement-a-detail-header-can-draw-its-fields-as-one-plain-line
+		 */
+		headerFieldsPlain: {
+			type: Boolean,
+			default: false,
 		},
 
 		/**
@@ -3139,7 +3400,7 @@ export default {
 		 * `config.showTypeEyebrow: false`) drops it for a header that says
 		 * the type in a pill instead.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-detail-page-drops-its-eyebrow-and-shows-a-breadcrumb
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-detail-page-drops-its-eyebrow-and-shows-a-breadcrumb
 		 */
 		showTypeEyebrow: {
 			type: Boolean,
@@ -3159,9 +3420,9 @@ export default {
 		 * the crumbs instead of the chevron. Null (the default) draws no
 		 * trail.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-detail-page-drops-its-eyebrow-and-shows-a-breadcrumb
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-declared-breadcrumb-label-shows-as-text
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-breadcrumb-can-name-the-record-by-a-field-and-use-a-text-separator
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-detail-page-drops-its-eyebrow-and-shows-a-breadcrumb
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-declared-breadcrumb-label-shows-as-text
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-breadcrumb-can-name-the-record-by-a-field-and-use-a-text-separator
 		 * A list of such crumbs draws a deeper trail ("Settings / Case types /"
 		 * and then the record); `currentField` and `separator` may sit on any
 		 * of them. A crumb with `parent` (a `visibilityContext` name) instead
@@ -3169,8 +3430,8 @@ export default {
 		 * name), linked by `route` + `param` (default `id`) or `href` with
 		 * `{id}`; it drops out when the record has no parent.
 		 *
-		 * @spec openspec/changes/detail-parent-crumb/specs/detail-page/spec.md#requirement-a-sub-record-trail-can-show-its-parent-record
-		 * @spec openspec/changes/detail-breadcrumb-trail/specs/detail-page/spec.md#requirement-a-record-page-breadcrumb-can-name-more-than-one-level
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-sub-record-trail-can-show-its-parent-record
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-record-page-breadcrumb-can-name-more-than-one-level
 		 * @type {{label: string, route?: string, params?: object, href?: string, icon?: string, currentField?: string, separator?: string}|Array<object>|null}
 		 */
 		breadcrumb: {
@@ -3187,7 +3448,7 @@ export default {
 		 * an Add action keeps the menu that holds it. When the key is not set
 		 * it is true, and false under the board look.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-detail-page-can-drop-the-widget-actions-menu
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-detail-page-can-drop-the-widget-actions-menu
 		 */
 		showWidgetActions: {
 			type: Boolean,
@@ -3200,10 +3461,12 @@ export default {
 		 * like a `visibleWhen` field: `@context.caseType.tabs` reads the list a
 		 * case type keeps. A non-empty list of tab ids (a tab's `id`, else its
 		 * `widgetId`, or the string entry itself) keeps those tabs in that
-		 * order and leaves the rest out. Any other value keeps the declared
-		 * tabs. Edit mode shows them all.
+		 * order and leaves the rest out. An entry `{ id, label }` also renames
+		 * that tab (a string, or a language map). Any other value keeps the
+		 * declared tabs. Edit mode shows them all. A tab declared
+		 * `pinned: true` stays when the pick leaves it out.
 		 *
-		 * @spec openspec/changes/detail-tabs-from/specs/detail-page/spec.md#requirement-a-record-can-pick-its-tabs-and-their-order
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-record-can-pick-its-tabs-and-their-order
 		 */
 		tabsFrom: {
 			type: String,
@@ -3238,7 +3501,7 @@ export default {
 		 * follows its `visibleWhen`. Empty (the default) draws no band.
 		 *
 		 * @type {Array<string|object>}
-		 * @spec openspec/changes/detail-band/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-a-band-across-the-page-above-the-body-and-the-side-column
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-a-band-across-the-page-above-the-body-and-the-side-column
 		 */
 		band: {
 			type: Array,
@@ -3252,7 +3515,7 @@ export default {
 		 * tile (13px label over a 20px value). Empty keeps the default band.
 		 *
 		 * @type {'' | 'compact'}
-		 * @spec openspec/changes/detail-band-compact/specs/detail-page/spec.md#requirement-a-detail-band-can-be-compact
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-band-can-be-compact
 		 */
 		bandDensity: {
 			type: String,
@@ -3268,7 +3531,7 @@ export default {
 		 * widgets (PtPortal "Periode").
 		 *
 		 * @type {Array<{key: string, label?: string, type?: string, control?: ('select'|'segmented'), options?: Array<{value: (string|number), label: string}>, optionsFrom?: object, clearable?: boolean, placeholder?: string, default?: (string|number)}>}
-		 * @spec openspec/changes/detail-page-filters/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-page-filters-that-its-widgets-read
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-page-filters-that-its-widgets-read
 		 */
 		pageFilters: {
 			type: Array,
@@ -3284,7 +3547,7 @@ export default {
 		 * its own `visibleWhen`. Any other value keeps `sideColumn` as
 		 * declared, so a record whose list is empty changes nothing.
 		 *
-		 * @spec openspec/changes/detail-side-column-from/specs/detail-page/spec.md#requirement-a-record-can-pick-the-side-column-and-its-order
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-record-can-pick-the-side-column-and-its-order
 		 */
 		sideColumnFrom: {
 			type: String,
@@ -3298,7 +3561,7 @@ export default {
 		 * board that draws History on top. A list the record picks
 		 * (`sideColumnFrom`) keeps its own order either way.
 		 *
-		 * @spec openspec/changes/detail-side-column-order/specs/detail-page/spec.md#requirement-a-detail-page-can-keep-its-side-column-in-the-declared-order
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-can-keep-its-side-column-in-the-declared-order
 		 */
 		sideColumnOrder: {
 			type: String,
@@ -3316,8 +3579,8 @@ export default {
 		 * order and the first that names a declared action wins, so a newer
 		 * key (`@context.caseType.headerActions`) can lead an older one.
 		 *
-		 * @spec openspec/changes/detail-quick-actions-from/specs/detail-page/spec.md#requirement-a-record-can-pick-its-quick-actions
-		 * @spec openspec/changes/detail-header-row-from-record/specs/detail-page/spec.md#requirement-quick-actions-can-be-read-from-more-than-one-path
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-record-can-pick-its-quick-actions
+		 * @spec openspec/specs/detail-page/spec.md#requirement-quick-actions-can-be-read-from-more-than-one-path
 		 */
 		quickActionsFrom: {
 			type: [String, Array],
@@ -3333,7 +3596,7 @@ export default {
 		 * so the record's data never defines or widens an action. Otherwise
 		 * the stage's primary action and `primaryAction` stay.
 		 *
-		 * @spec openspec/changes/detail-header-row-from-record/specs/detail-page/spec.md#requirement-a-record-can-name-its-primary-action
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-record-can-name-its-primary-action
 		 */
 		primaryActionFrom: {
 			type: String,
@@ -3345,8 +3608,9 @@ export default {
 		 * transition actions joins this record's header actions (manifest
 		 * `config.transitionActionsFrom`, e.g.
 		 * `@context.caseType.transitionActions`). Each entry is
-		 * `{ id, label, to | transition, reason?, icon?, successMessage? }`
-		 * and becomes a header action of type `transition`; nothing else the
+		 * `{ id, label, to | transition, reason?, icon?, successMessage?, variant? }`
+		 * (`variant` styles its button like any header action's, e.g.
+		 * `error-outline` for a refusal) and becomes a header action of type `transition`; nothing else the
 		 * data says becomes an action. A transition action is offered only
 		 * while OpenRegister's `/available-actions` offers its move, and the
 		 * move goes through the same transition endpoint a stage click uses,
@@ -3354,7 +3618,7 @@ export default {
 		 * be named by `quickActionsFrom` and `primaryActionFrom`; an id the
 		 * page already declares keeps the page's action.
 		 *
-		 * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-record-can-declare-its-transition-actions
+		 * @spec openspec/specs/transition-header-action/spec.md#requirement-a-record-can-declare-its-transition-actions
 		 */
 		transitionActionsFrom: {
 			type: String,
@@ -3367,7 +3631,7 @@ export default {
 		 * a bordered, rounded box, as the board's case header. Off by default,
 		 * which keeps the header on the page ground.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-detail-header-can-be-a-card-that-holds-a-widget
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-detail-header-can-be-a-card-that-holds-a-widget
 		 */
 		headerCard: {
 			type: Boolean,
@@ -3379,11 +3643,128 @@ export default {
 		 * `config.headerActionsBelow`), as board PqLead draws them, instead of
 		 * beside it.
 		 *
-		 * @spec openspec/changes/detail-actions-below-title/specs/detail-actions-below-title/spec.md#requirement-a-detail-page-can-put-its-header-buttons-under-the-title
+		 * @spec openspec/specs/detail-actions-below-title/spec.md#requirement-a-detail-page-can-put-its-header-buttons-under-the-title
 		 */
 		headerActionsBelow: {
 			type: Boolean,
 			default: false,
+		},
+
+		/**
+		 * Put the header buttons under the title only for the records this
+		 * local `visibleWhen` holds for (manifest `config.headerActionsBelowWhen`),
+		 * so one detail page can follow two boards: kvk/DqCaseAnnualAccounts
+		 * draws a filing case's actions under the header line, and
+		 * kvk/DqCaseSoleProprietorship draws them on the pills row. `null` (the
+		 * default) leaves it to `headerActionsBelow`; `headerActionsBelow: true`
+		 * puts them below for every record.
+		 *
+		 * @type {object|null}
+		 * @spec openspec/changes/detail-header-line-tile-state/specs/detail-page/spec.md#requirement-a-detail-header-can-put-its-actions-below-for-some-records
+		 */
+		headerActionsBelowWhen: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * Where the board look draws the breadcrumb (manifest
+		 * `config.breadcrumbPlacement`): `'row2'` (the default) in the header's
+		 * second row beside the pills, as DqZaak draws it, or `'above'` on a
+		 * line of its own above the header, as the KVK detail boards draw it.
+		 * The Nextcloud look always draws it above.
+		 *
+		 * @spec openspec/changes/detail-breadcrumb-above-header/specs/detail-page/spec.md#requirement-the-board-look-can-draw-the-breadcrumb-above-the-header
+		 */
+		breadcrumbPlacement: {
+			type: String,
+			default: 'row2',
+			validator: (value) => ['row2', 'above'].includes(value),
+		},
+
+		/**
+		 * Labelled facts under the record's name (manifest `config.headerFacts`):
+		 * `[{ label, text, when? }]`, each `text` a template filled from the
+		 * record as `headerLine` is ("{address.postcode|postcode}"), the label
+		 * muted and the value bold, as kvk/DqCompany draws "KVK-nummer 90733105
+		 * Hoofdvestiging 990000733101 Bezoekadres Veenbloemweg 5, 3812 ZX
+		 * Amersfoort". A fact whose `when` does not hold, or whose template
+		 * fills no token, is left out.
+		 *
+		 * @type {Array<{label: string, text: string, when?: object}>}
+		 * @spec openspec/changes/detail-header-facts/specs/detail-page/spec.md#requirement-a-detail-header-can-draw-labelled-facts-under-the-name
+		 */
+		headerFacts: {
+			type: Array,
+			default: () => [],
+		},
+
+		/**
+		 * Draw the tab strip of the body's `tabs` widget at the foot of the
+		 * header card (manifest `config.tabsInHeader`), across the card's full
+		 * width above the body and the side column, as kvk/DqCompany draws it.
+		 * The widget keeps its panels and its open tab; only its strip moves.
+		 * Tabs marked `overflow` (other than the open one) go under a More
+		 * menu at the strip's end, named by the widget's `moreLabel`; the
+		 * widget's Actions menu beside the strip is not drawn. Off (the
+		 * default), or with no `tabs` widget on the page, the strip stays in the
+		 * widget.
+		 *
+		 * @type {boolean}
+		 * @spec openspec/changes/detail-tabs-in-header/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-its-tab-strip-in-the-header
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-header-strip-keeps-overflow-tabs-under-more
+		 */
+		tabsInHeader: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * A line under the record's name, filled from the record (manifest
+		 * `config.headerLine`): a template like `headerMeta`'s (`{path}`,
+		 * `{path|format}`; an empty token drops itself and its separator), or
+		 * `[{ when?, text }]`, where the first entry whose local `visibleWhen`
+		 * holds for the record (or that has no `when`) gives the template. No
+		 * entry, or a line with no value, draws nothing. Both looks draw it.
+		 *
+		 * @type {string|Array<{when?: object, text: string}>}
+		 * @spec openspec/changes/detail-header-line-tile-state/specs/detail-page/spec.md#requirement-a-detail-header-can-draw-a-line-under-the-name
+		 */
+		headerLine: {
+			type: [String, Array],
+			default: '',
+		},
+
+		/**
+		 * A square tile with an icon beside the record's name (manifest
+		 * `config.headerTile`): `{ icon, when? }`, `icon` an icon name CnIcon
+		 * resolves, `when` an optional local `visibleWhen` on the record. Its
+		 * colours are `--cn-detail-header-tile-background` and
+		 * `--cn-detail-header-tile-color`. `null` (the default) draws none.
+		 *
+		 * @type {{icon: string, when?: object}|null}
+		 * @spec openspec/changes/detail-header-line-tile-state/specs/detail-page/spec.md#requirement-a-detail-header-can-draw-a-tile-beside-the-name
+		 */
+		headerTile: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * States the header carries for the record (manifest
+		 * `config.headerStateWhen`): `[{ when, state }]`. Every entry whose
+		 * local `visibleWhen` holds adds the class
+		 * `cn-detail-page__header--state-<state>` and its name to the header's
+		 * `data-header-state`, so a theme can style a late case's header
+		 * (kvk/DqCaseAnnualAccounts draws its top line red). A state is
+		 * lowercase letters, digits and dashes; anything else is ignored.
+		 *
+		 * @type {Array<{when: object, state: string}>}
+		 * @spec openspec/changes/detail-header-line-tile-state/specs/detail-page/spec.md#requirement-a-detail-header-carries-the-states-its-record-is-in
+		 */
+		headerStateWhen: {
+			type: Array,
+			default: () => [],
 		},
 
 		/**
@@ -3393,7 +3774,7 @@ export default {
 		 * card of its own and leaves the body grid. Empty (the default), or an
 		 * id that names no widget, renders nothing extra.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-detail-header-can-be-a-card-that-holds-a-widget
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-detail-header-can-be-a-card-that-holds-a-widget
 		 */
 		headerWidget: {
 			type: String,
@@ -3412,7 +3793,7 @@ export default {
 		 * A record that cannot be read is absent, so its condition fails safe.
 		 * Empty (the default) reads nothing extra.
 		 *
-		 * @spec openspec/changes/detail-widgets-visible-when/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-page-can-load-records-a-condition-names
+		 * @spec openspec/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-page-can-load-records-a-condition-names
 		 */
 		visibilityContext: {
 			type: Object,
@@ -3438,8 +3819,11 @@ export default {
 		 * recorded the purpose itself, as for the case's own handler); any
 		 * other answer, or a failure, shows the dialog. An option's `hint`
 		 * is a line under it saying what choosing it does besides recording it.
+		 * `closedTitle`, `closedDescription` and `closedAction` replace the
+		 * library's wording of the closed page after the dialog is cancelled
+		 * ("This record ..."), so the app can name its own kind of record.
 		 *
-		 * @spec openspec/changes/detail-access-purpose/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
+		 * @spec openspec/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
 		 * @type {object|null}
 		 */
 		accessPurpose: {
@@ -3465,7 +3849,7 @@ export default {
 		 * default) takes the app's look, which CnAppRoot or CnPageRenderer
 		 * provides, so a manifest's `look` reaches the page without a prop.
 		 *
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md
+		 * @spec openspec/specs/detail-page-board-look/spec.md
 		 */
 		look: {
 			type: String,
@@ -3483,8 +3867,8 @@ export default {
 		 * total named `count` ("1 lopende zaak" / "2 lopende zaken"); each form
 		 * is translated on its own, and `zero` (when given) is used for none.
 		 *
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-the-detail-header-is-two-rows-on-the-ground
-		 * @spec openspec/changes/header-meta-plural/specs/detail-page/spec.md#requirement-a-header-line-can-name-a-count-in-the-singular-or-the-plural
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-detail-header-is-two-rows-on-the-ground
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-header-line-can-name-a-count-in-the-singular-or-the-plural
 		 */
 		headerMeta: {
 			type: [String, Object],
@@ -3498,7 +3882,7 @@ export default {
 		 * entry whose condition holds replaces `headerMeta`; none leaves it.
 		 * PqOfferte: "not sent yet" on a draft.
 		 *
-		 * @spec openspec/changes/header-meta-when/specs/detail-page/spec.md#requirement-a-header-line-can-depend-on-the-record
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-header-line-can-depend-on-the-record
 		 */
 		headerMetaWhen: {
 			type: Array,
@@ -3512,7 +3896,7 @@ export default {
 		 * {count:organisations} organisaties op deze omgeving", DqTenant). While
 		 * a count loads, or when it fails, the line is left out.
 		 *
-		 * @spec openspec/changes/detail-header-meta-counts/specs/detail-page/spec.md#requirement-a-record-page-header-line-can-count-a-list
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-record-page-header-line-can-count-a-list
 		 * @type {Record<string, object>|null}
 		 */
 		headerMetaCounts: {
@@ -3528,7 +3912,7 @@ export default {
 		 * does not say who changed it last; its trail does. A trail that
 		 * cannot be read leaves the tokens empty.
 		 *
-		 * @spec openspec/changes/header-meta-last-change/specs/detail-page/spec.md#requirement-the-header-meta-line-can-name-who-changed-the-record-last
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-header-meta-line-can-name-who-changed-the-record-last
 		 */
 		headerMetaLastChange: {
 			type: Boolean,
@@ -3542,7 +3926,7 @@ export default {
 		 * ("Laatst gewijzigd op 3 oktober door Pieter Jansen", DqContact
 		 * "Historie"). `headerMetaLastChange` provides it as well.
 		 *
-		 * @spec openspec/changes/record-last-change-in-widgets/specs/record-last-change-in-widgets/spec.md#requirement-a-widget-can-read-who-changed-the-record-last
+		 * @spec openspec/specs/record-last-change-in-widgets/spec.md#requirement-a-widget-can-read-who-changed-the-record-last
 		 */
 		recordLastChange: {
 			type: Boolean,
@@ -3554,7 +3938,7 @@ export default {
 		 * `config.tabsLabel`). Empty gives "<type> parts", for example "Case
 		 * parts", from the page title.
 		 *
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-folder-tabs-take-the-board-strip
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-folder-tabs-take-the-board-strip
 		 */
 		tabsLabel: {
 			type: String,
@@ -3566,7 +3950,7 @@ export default {
 		 * `config.identifierField`, for example `identifier`). Under the board
 		 * look the side column's History card ends with a line naming it.
 		 *
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-body-and-side-cards-take-the-board-anatomy
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-body-and-side-cards-take-the-board-anatomy
 		 */
 		identifierField: {
 			type: String,
@@ -3579,7 +3963,7 @@ export default {
 		 * page names the invoice number. An empty value falls back to the
 		 * display name. Empty (the default) changes nothing.
 		 *
-		 * @spec openspec/changes/detail-title-field/specs/detail-page/spec.md#requirement-a-detail-page-can-name-the-record-by-a-field
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-can-name-the-record-by-a-field
 		 */
 		titleField: {
 			type: String,
@@ -3604,6 +3988,7 @@ export default {
 		'edited',
 		'geo-saved',
 		'layout-change',
+		'layout-resolved',
 		'marked-unread',
 		'open-integration',
 		'refresh',
@@ -3621,6 +4006,7 @@ export default {
 		 * is `{ event, to }`.
 		 */
 		'next-record',
+		'action-next',
 		/** The reader asked for the previous record of that same list. Payload as `next-record`. */
 		'previous-record',
 		/** The page's declared primary action was pressed. Payload is the declaration. */
@@ -3778,6 +4164,8 @@ export default {
 
 	data() {
 		return {
+			/** The first layout the `layoutLeaf` answered for this record, or null. */
+			resolvedLayout: null,
 			/** The `headerMetaCounts` totals, by name; a failed one is null. */
 			headerMetaCountValues: {},
 			/** The newest create or update entry of the record's audit trail (`headerMetaLastChange`). */
@@ -3802,6 +4190,11 @@ export default {
 			accessPurposeError: '',
 			/** The id of the open body tab a `tabs` widget reported, '' before one did. */
 			activeBodyTab: '',
+			/**
+			 * The strip a `tabs` widget hands the header (`tabsInHeader`):
+			 * `{ owner, ariaLabel, tabs, activeIndex, choose }`, null while none does.
+			 */
+			headerTabs: null,
 			// A `tabs` widget in the body keeps the tab in the address (see
 			// `cnDetailTabAddress`), so the sidebar does not.
 			bodyTabsOwnAddress: false,
@@ -3823,6 +4216,9 @@ export default {
 			// The values the header's endpoint pills read, by pill key (detail-pill-from-endpoint).
 			pillEndpointValues: {},
 			pillEndpointSeq: 0,
+			/** What the "what now" stage's `source` answered, or null while unknown. */
+			nextStepSourceAnswer: null,
+			nextStepSourceSeq: 0,
 			/** Sequence of the last pill count round, so a late answer does not overwrite a newer one. */
 			pillCountSeq: 0,
 			/** The labels of the records pills with `resolve` point at, by pill key. */
@@ -3842,6 +4238,14 @@ export default {
 			 * form. Empty whenever the form opened.
 			 */
 			editLockRefusal: '',
+			/**
+			 * Whether this page took the lock for the open edit. Kept apart
+			 * from `lockedByMe`, which reads the cached record: a save writes
+			 * the server's reply into that cache, and a reply without
+			 * `@self.locked` made the page skip its release and leave the
+			 * lock behind.
+			 */
+			editLockHeld: false,
 			/**
 			 * Whether a lock release is in flight, so the locked card's Unlock
 			 * button can disable itself for the round trip. Without it a slow
@@ -3936,7 +4340,7 @@ export default {
 		 * header action entries of type `object-action`.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
+		 * @spec openspec/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
 		 */
 		objectActionEntries() {
 			if (this.actionsFrom !== 'openregister') {
@@ -3970,7 +4374,7 @@ export default {
 		 * else the look the app provides.
 		 *
 		 * @return {boolean} True in the board look.
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md
+		 * @spec openspec/specs/detail-page-board-look/spec.md
 		 */
 		isBoard() {
 			return normalizeLook(this.look || this.cnLook) === 'board'
@@ -3981,7 +4385,7 @@ export default {
 		 * whether the look came from the app or from this page's own prop.
 		 *
 		 * @return {string} `cn-look-board` or ''.
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md
+		 * @spec openspec/specs/detail-page-board-look/spec.md
 		 */
 		boardClass() {
 			return this.isBoard ? 'cn-look-board' : ''
@@ -3993,7 +4397,7 @@ export default {
 		 * board look (side cards have no Actions menu).
 		 *
 		 * @return {boolean} True when the menu shows.
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-body-and-side-cards-take-the-board-anatomy
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-body-and-side-cards-take-the-board-anatomy
 		 */
 		effectiveShowWidgetActions() {
 			if (typeof this.showWidgetActions === 'boolean') {
@@ -4008,7 +4412,7 @@ export default {
 		 * while that count is missing.
 		 *
 		 * @return {string|null} The untranslated template, or null.
-		 * @spec openspec/changes/header-meta-plural/specs/detail-page/spec.md#requirement-a-header-line-can-name-a-count-in-the-singular-or-the-plural
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-header-line-can-name-a-count-in-the-singular-or-the-plural
 		 */
 		headerMetaForm() {
 			const record = this.resolvedObject || {}
@@ -4033,10 +4437,163 @@ export default {
 		},
 
 		/**
+		 * The line under the name, translated and filled from the record.
+		 *
+		 * @return {string} The line, or ''.
+		 * @spec openspec/changes/detail-header-line-tile-state/specs/detail-page/spec.md#requirement-a-detail-header-can-draw-a-line-under-the-name
+		 */
+		headerLineText() {
+			const record = this.resolvedObject
+			if (!record || typeof record !== 'object') {
+				return ''
+			}
+			const line = this.headerLine
+			const form = Array.isArray(line)
+				? (line.find((entry) => entry && typeof entry.text === 'string' && (!entry.when || evaluateVisibleWhenLocal(entry.when, record))) || {}).text
+				: line
+			if (typeof form !== 'string' || form === '') {
+				return ''
+			}
+			return resolveHeaderMeta(this.effectiveTranslate(form), record, { schema: this.currentSchema, translate: this.effectiveTranslate, formatters: this.cnFormatters })
+		},
+
+		/**
+		 * The header facts to draw, translated and filled from the record.
+		 *
+		 * @return {Array<{key: string, label: string, text: string}>}
+		 * @spec openspec/changes/detail-header-facts/specs/detail-page/spec.md#requirement-a-detail-header-can-draw-labelled-facts-under-the-name
+		 */
+		headerFactRows() {
+			const record = this.resolvedObject
+			if (!record || typeof record !== 'object' || !Array.isArray(this.headerFacts)) {
+				return []
+			}
+			return this.headerFacts
+				.map((fact, index) => {
+					if (!fact || typeof fact.label !== 'string' || typeof fact.text !== 'string' || (fact.when && !evaluateVisibleWhenLocal(fact.when, record))) {
+						return null
+					}
+					const text = resolveHeaderMeta(this.effectiveTranslate(fact.text), record, { schema: this.currentSchema, translate: this.effectiveTranslate, formatters: this.cnFormatters })
+					return text === '' ? null : { key: String(fact.key || index), label: this.effectiveTranslate(fact.label), text }
+				})
+				.filter(Boolean)
+		},
+
+		/**
+		 * Whether the header draws the body's tab strip (`tabsInHeader`).
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/detail-tabs-in-header/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-its-tab-strip-in-the-header
+		 */
+		headerTabsShown() {
+			return this.tabsInHeader === true
+				&& this.headerTabs !== null
+				&& Array.isArray(this.headerTabs.tabs)
+				&& this.headerTabs.tabs.length > 0
+		},
+
+		/**
+		 * The header strip's tabs drawn as tabs: all but the ones marked
+		 * `overflow`, which stay under More unless open.
+		 *
+		 * @return {Array<{tab: object, index: number}>} Tab and its index in the widget.
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-header-strip-keeps-overflow-tabs-under-more
+		 */
+		headerStripTabs() {
+			const strip = this.headerTabs
+			return (strip?.tabs || [])
+				.map((tab, index) => ({ tab, index }))
+				.filter(({ tab, index }) => tab.overflow !== true || index === strip.activeIndex)
+		},
+
+		/**
+		 * The header strip's tabs under More: marked `overflow` and not open.
+		 *
+		 * @return {Array<{tab: object, index: number}>} Tab and its index in the widget.
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-header-strip-keeps-overflow-tabs-under-more
+		 */
+		headerMoreTabs() {
+			const strip = this.headerTabs
+			return (strip?.tabs || [])
+				.map((tab, index) => ({ tab, index }))
+				.filter(({ tab, index }) => tab.overflow === true && index !== strip.activeIndex)
+		},
+
+		/**
+		 * The header More menu's name: the widget's `moreLabel`, else "More".
+		 *
+		 * @return {string} The label.
+		 */
+		headerMoreLabel() {
+			return this.headerTabs?.moreLabel || t('nextcloud-vue', 'More')
+		},
+
+		/**
+		 * Whether the header draws its tile: an icon is named and its
+		 * condition, if any, holds for the loaded record.
+		 *
+		 * @return {boolean}
+		 */
+		headerTileShown() {
+			const tile = this.headerTile
+			if (!tile || typeof tile.icon !== 'string' || tile.icon === '') {
+				return false
+			}
+			return !tile.when || evaluateVisibleWhenLocal(tile.when, this.resolvedObject || {})
+		},
+
+		/**
+		 * The states whose condition holds for the loaded record, in
+		 * declaration order, once each.
+		 *
+		 * @return {string[]}
+		 * @spec openspec/changes/detail-header-line-tile-state/specs/detail-page/spec.md#requirement-a-detail-header-carries-the-states-its-record-is-in
+		 */
+		headerStateNames() {
+			const record = this.resolvedObject
+			if (!record || typeof record !== 'object' || !Array.isArray(this.headerStateWhen)) {
+				return []
+			}
+			const names = this.headerStateWhen
+				.filter((entry) => entry && typeof entry.state === 'string' && /^[a-z0-9-]+$/.test(entry.state) && entry.when && evaluateVisibleWhenLocal(entry.when, record))
+				.map((entry) => entry.state)
+			return [...new Set(names)]
+		},
+
+		/**
+		 * Whether the header buttons sit on a row under the title for the
+		 * loaded record: always with `headerActionsBelow`, else when
+		 * `headerActionsBelowWhen` holds for the record.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/detail-header-line-tile-state/specs/detail-page/spec.md#requirement-a-detail-header-can-put-its-actions-below-for-some-records
+		 */
+		actionsBelow() {
+			if (this.headerActionsBelow === true) {
+				return true
+			}
+			const when = this.headerActionsBelowWhen
+			const record = this.resolvedObject
+			if (!when || typeof when !== 'object' || !record || typeof record !== 'object') {
+				return false
+			}
+			return evaluateVisibleWhenLocal(when, record)
+		},
+
+		/**
+		 * The header's state classes.
+		 *
+		 * @return {string[]}
+		 */
+		headerStateClasses() {
+			return this.headerStateNames.map((name) => `cn-detail-page__header--state-${name}`)
+		},
+
+		/**
 		 * The meta line of row 2, translated and filled from the record.
 		 *
 		 * @return {string} The line, or ''.
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-the-detail-header-is-two-rows-on-the-ground
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-detail-header-is-two-rows-on-the-ground
 		 */
 		headerMetaText() {
 			const record = this.lastChange && this.resolvedObject ? { ...this.resolvedObject, _lastChange: this.lastChange } : this.resolvedObject
@@ -4053,13 +4610,13 @@ export default {
 				}
 				return String(value)
 			})
-			return missing ? '' : resolveHeaderMeta(template, record, { schema: this.currentSchema, translate: this.effectiveTranslate })
+			return missing ? '' : resolveHeaderMeta(template, record, { schema: this.currentSchema, translate: this.effectiveTranslate, formatters: this.cnFormatters })
 		},
 
 		/**
 		 * What the header line's counts depend on, as one key.
 		 *
-		 * @spec openspec/changes/detail-header-meta-counts/specs/detail-page/spec.md#requirement-a-record-page-header-line-can-count-a-list
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-record-page-header-line-can-count-a-list
 		 * @return {string}
 		 */
 		headerMetaCountKey() {
@@ -4086,7 +4643,7 @@ export default {
 		/**
 		 * What the last-change read depends on.
 		 *
-		 * @spec openspec/changes/header-meta-last-change/specs/detail-page/spec.md#requirement-the-header-meta-line-can-name-who-changed-the-record-last
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-header-meta-line-can-name-who-changed-the-record-last
 		 * @return {string} The key, '' when nothing is to be read.
 		 */
 		lastChangeKey() {
@@ -4101,7 +4658,7 @@ export default {
 		 * breadcrumb.
 		 *
 		 * @return {boolean} True with meta or chips.
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-the-detail-header-is-two-rows-on-the-ground
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-detail-header-is-two-rows-on-the-ground
 		 */
 		hasHeaderMeta() {
 			return this.headerMetaText !== '' || this.shownHeaderFields.length > 0
@@ -4111,10 +4668,31 @@ export default {
 		 * Whether row 2 of the header has anything to draw.
 		 *
 		 * @return {boolean} True when a pill, the breadcrumb, meta or chips exist.
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-the-detail-header-is-two-rows-on-the-ground
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-detail-header-is-two-rows-on-the-ground
 		 */
 		showsHeaderRow2() {
-			return this.headerPills.length > 0 || this.breadcrumbCrumbs.length > 0 || this.hasHeaderMeta
+			return this.headerPills.length > 0 || this.breadcrumbInRow2 || this.hasHeaderMeta
+		},
+
+		/**
+		 * Whether the board look draws the breadcrumb above the header
+		 * (`breadcrumbPlacement: 'above'`, the KVK detail boards).
+		 *
+		 * @return {boolean} True in the board look with the breadcrumb placed above.
+		 * @spec openspec/changes/detail-breadcrumb-above-header/specs/detail-page/spec.md#requirement-the-board-look-can-draw-the-breadcrumb-above-the-header
+		 */
+		breadcrumbAbove() {
+			return this.isBoard && this.breadcrumbPlacement === 'above'
+		},
+
+		/**
+		 * Whether row 2 of the board look's header carries the breadcrumb.
+		 *
+		 * @return {boolean} True when there are crumbs and they are not drawn above.
+		 * @spec openspec/changes/detail-breadcrumb-above-header/specs/detail-page/spec.md#requirement-the-board-look-can-draw-the-breadcrumb-above-the-header
+		 */
+		breadcrumbInRow2() {
+			return this.breadcrumbCrumbs.length > 0 && !this.breadcrumbAbove
 		},
 
 		/**
@@ -4122,7 +4700,7 @@ export default {
 		 * page title, else "Details".
 		 *
 		 * @return {string} The accessible name.
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-folder-tabs-take-the-board-strip
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-folder-tabs-take-the-board-strip
 		 */
 		resolvedTabsLabel() {
 			if (this.tabsLabel) {
@@ -4136,7 +4714,7 @@ export default {
 		 * The record's identifier, read from `identifierField`.
 		 *
 		 * @return {string} The identifier, or ''.
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-body-and-side-cards-take-the-board-anatomy
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-body-and-side-cards-take-the-board-anatomy
 		 */
 		identifierLine() {
 			if (!this.identifierField) {
@@ -4150,11 +4728,11 @@ export default {
 		 * The ids of the widgets a `tabs` widget on this page holds as tabs.
 		 *
 		 * @return {Set<string>} The widget ids.
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-history-is-the-last-tab
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-history-is-the-last-tab
 		 */
 		tabbedWidgetIds() {
 			const ids = new Set()
-			const declared = Array.isArray(this.widgets) ? this.widgets : []
+			const declared = Array.isArray(this.effectiveWidgets) ? this.effectiveWidgets : []
 			declared
 				.filter((widget) => widget && widget.type === 'tabs')
 				.forEach((widget) => {
@@ -4174,7 +4752,7 @@ export default {
 		 * one that ends with the identifier line.
 		 *
 		 * @return {string} The widget id, or ''.
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-body-and-side-cards-take-the-board-anatomy
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-body-and-side-cards-take-the-board-anatomy
 		 */
 		sideHistoryId() {
 			const history = this.sideColumnWidgets.find((widget) => isActivityWidget(widget))
@@ -4189,7 +4767,7 @@ export default {
 		 * what gates both the button and the skip link.
 		 *
 		 * @return {string} The label, or an empty string.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		primaryActionLabel() {
 			const label = this.primaryAction?.label
@@ -4203,7 +4781,7 @@ export default {
 		 * the split view makes possible, cannot both answer to `#primary`.
 		 *
 		 * @return {string} The element id.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		primaryActionAnchorId() {
 			const scope = this.stagePrimaryEntry?.id || this.primaryAction?.id || this.pageId || this.objectId || 'record'
@@ -4223,8 +4801,8 @@ export default {
 		 * round 3), and a fragment cannot be put in Dutch word order anyway.
 		 *
 		 * @return {string} The link text.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
-		 * @spec openspec/changes/detail-page-strings-dutch/specs/detail-page-strings-dutch/spec.md#requirement-the-detail-page-speaks-the-readers-language
+		 * @spec openspec/specs/index-page/spec.md
+		 * @spec openspec/specs/detail-page-strings-dutch/spec.md#requirement-the-detail-page-speaks-the-readers-language
 		 */
 		skipLinkLabel() {
 			return t('nextcloud-vue', 'Skip to {action}', { action: this.effectivePrimaryLabel })
@@ -4236,7 +4814,7 @@ export default {
 		 * The record's stage, as `primaryActionByStage` and `nextStep` key it.
 		 *
 		 * @return {string} The stage, or '' while the record has none.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
 		 */
 		recordStage() {
 			return stageOf(this.currentObject, this.stageField)
@@ -4247,7 +4825,7 @@ export default {
 		 * map carries one inline.
 		 *
 		 * @return {{id: string, inline: object|null}|null} The pinned action, or null when this stage declares none.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
 		 */
 		stagePrimary() {
 			const fromRecord = this.recordPrimaryShown
@@ -4262,7 +4840,7 @@ export default {
 		 * it (the menu lists it), else null.
 		 *
 		 * @return {{id: string, inline: null}|null} The named action, or null.
-		 * @spec openspec/changes/detail-header-row-from-record/specs/detail-page/spec.md#requirement-a-record-can-name-its-primary-action
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-record-can-name-its-primary-action
 		 */
 		recordPrimaryShown() {
 			const fromRecord = this.recordPrimary
@@ -4276,7 +4854,7 @@ export default {
 		 * null when the stage names the same action, so it is drawn once.
 		 *
 		 * @return {object|null} The menu entry, or null.
-		 * @spec openspec/changes/record-primary-beside-the-next-step-card/specs/detail-page/spec.md#requirement-the-records-primary-stays-in-the-header-beside-a-next-step-card
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-records-primary-stays-in-the-header-beside-a-next-step-card
 		 */
 		headerRecordPrimaryEntry() {
 			const fromRecord = this.recordPrimaryShown
@@ -4293,7 +4871,7 @@ export default {
 		 * an id the page declares itself is left out.
 		 *
 		 * @return {Array<object>} The actions.
-		 * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-record-can-declare-its-transition-actions
+		 * @spec openspec/specs/transition-header-action/spec.md#requirement-a-record-can-declare-its-transition-actions
 		 */
 		recordTransitionActions() {
 			if (!this.transitionActionsFrom || !this.widgetVisibilityData) {
@@ -4319,6 +4897,7 @@ export default {
 					...(typeof entry.icon === 'string' && entry.icon !== '' ? { icon: entry.icon } : {}),
 					...(typeof entry.successMessage === 'string' ? { successMessage: entry.successMessage } : {}),
 					...(typeof entry.group === 'string' ? { group: entry.group } : {}),
+					...(typeof entry.variant === 'string' && entry.variant !== '' ? { variant: entry.variant } : {}),
 				}))
 		},
 
@@ -4327,7 +4906,7 @@ export default {
 		 * transition actions the record declares.
 		 *
 		 * @return {Array<object>} The actions.
-		 * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-record-can-declare-its-transition-actions
+		 * @spec openspec/specs/transition-header-action/spec.md#requirement-a-record-can-declare-its-transition-actions
 		 */
 		declaredHeaderActions() {
 			const declared = Array.isArray(this.headerActions) ? this.headerActions : []
@@ -4341,7 +4920,7 @@ export default {
 		 * (`stagePrimary` only takes it while the menu lists it).
 		 *
 		 * @return {{id: string, inline: null}|null} The named action, or null.
-		 * @spec openspec/changes/detail-header-row-from-record/specs/detail-page/spec.md#requirement-a-record-can-name-its-primary-action
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-record-can-name-its-primary-action
 		 */
 		recordPrimary() {
 			if (!this.primaryActionFrom || !this.widgetVisibilityData) {
@@ -4362,7 +4941,7 @@ export default {
 		 * an id no header action declares is dropped.
 		 *
 		 * @return {Array<string|object>} The entries.
-		 * @spec openspec/changes/detail-quick-actions-from/specs/detail-page/spec.md#requirement-a-record-can-pick-its-quick-actions
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-record-can-pick-its-quick-actions
 		 */
 		effectiveQuickActions() {
 			const declared = Array.isArray(this.quickActions) ? this.quickActions : []
@@ -4389,19 +4968,19 @@ export default {
 		},
 
 		/**
-		 * The quick actions as ids, plus definitions for the inline ones.
-		 * Capped at three, and never the action that is already the primary
-		 * button.
+		 * The quick actions as ids, plus definitions for the inline ones,
+		 * never the action that is already the primary button. Not capped
+		 * here: the cap of three counts only the ones that show (see
+		 * `quickActionEntries`).
 		 *
 		 * @return {Array<{id: string, inline: object|null}>} The pinned actions.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-quick-actions
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-quick-actions
 		 */
 		pinnedQuickActions() {
 			const primaryIds = [this.stagePrimary?.id, this.showsNextStepCard ? this.recordPrimaryShown?.id : null]
 			return this.effectiveQuickActions
 				.map((entry, index) => normalisePinnedAction(entry, `cn-quick-${index}`))
 				.filter((pinned) => pinned && !primaryIds.includes(pinned.id))
-				.slice(0, MAX_QUICK_ACTIONS)
 		},
 
 		/**
@@ -4411,7 +4990,7 @@ export default {
 		 * It stays in the Actions menu either way.
 		 *
 		 * @return {boolean} true when the button may show.
-		 * @spec openspec/changes/stage-primary-follows-tab/specs/detail-page/spec.md#requirement-a-stage-action-can-follow-the-open-tab
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-stage-action-can-follow-the-open-tab
 		 */
 		stagePrimaryOnTab() {
 			return !this.stagePrimaryEntry || onTab(this.stagePrimary, this.activeBodyTab)
@@ -4424,7 +5003,7 @@ export default {
 		 * falls back to `primaryAction`.
 		 *
 		 * @return {object|null} The entry, or null.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
 		 */
 		stagePrimaryEntry() {
 			const id = this.stagePrimary?.id
@@ -4433,24 +5012,27 @@ export default {
 
 		/**
 		 * The quick actions in dispatchable form, in declaration order, less
-		 * the ones the open body tab leaves out.
+		 * the ones the open body tab or their own `visibleWhen` leaves out,
+		 * capped at three after that filter: an action that shows only while
+		 * another is hidden can take its place.
 		 *
 		 * @return {Array<object>} The entries that are visible.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-quick-actions
-		 * @spec openspec/changes/detail-actions-per-tab/specs/detail-page/spec.md#requirement-quick-actions-and-the-next-step-card-can-follow-the-open-tab
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-quick-actions
+		 * @spec openspec/specs/detail-page/spec.md#requirement-quick-actions-and-the-next-step-card-can-follow-the-open-tab
 		 */
 		quickActionEntries() {
 			return this.pinnedQuickActions
 				.filter((pinned) => onTab(pinned, this.activeBodyTab))
 				.map((pinned) => this.menuHeaderActions.find((entry) => entry.id === pinned.id))
 				.filter(Boolean)
+				.slice(0, MAX_QUICK_ACTIONS)
 		},
 
 		/**
 		 * The icon of the stage's primary action, as a quick action draws it.
 		 *
 		 * @return {string} An MDI icon name, or '' for none.
-		 * @spec openspec/changes/stage-primary-icon/specs/detail-page/spec.md#requirement-the-stage-primary-button-draws-its-actions-icon
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-stage-primary-button-draws-its-actions-icon
 		 */
 		primaryActionIconName() {
 			return this.stagePrimaryEntry?.iconName || ''
@@ -4464,7 +5046,7 @@ export default {
 		 * {phone}"); the button falls back to `label` when nothing fills it.
 		 *
 		 * @return {string} The label, or an empty string.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
 		 */
 		effectivePrimaryLabel() {
 			if (!this.stagePrimaryEntry) {
@@ -4475,7 +5057,7 @@ export default {
 				|| this.declaredHeaderActions.find((action) => action && action.id === id)
 			const template = definition && typeof definition.primaryLabel === 'string' ? definition.primaryLabel : ''
 			const filled = template
-				? resolveHeaderMeta(this.effectiveTranslate(template), this.resolvedObject, { schema: this.currentSchema, translate: this.effectiveTranslate })
+				? resolveHeaderMeta(this.effectiveTranslate(template), this.resolvedObject, { schema: this.currentSchema, translate: this.effectiveTranslate, formatters: this.cnFormatters })
 				: ''
 			return filled || this.stagePrimaryEntry.label
 		},
@@ -4484,7 +5066,7 @@ export default {
 		 * The URL the primary button links to, when its action is a link.
 		 *
 		 * @return {string} The href, or '' for an action that is dispatched.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
 		 */
 		primaryActionHref() {
 			if (this.stagePrimaryEntry) {
@@ -4500,7 +5082,7 @@ export default {
 		 * routes to (PtPortal "Nieuwe pagina" opens the page create flow).
 		 *
 		 * @return {{href: string, to: object|null, target: string}|null} The link, or null.
-		 * @spec openspec/changes/detail-band/specs/detail-page/spec.md#requirement-a-detail-pages-own-primary-action-is-a-link
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-pages-own-primary-action-is-a-link
 		 */
 		primaryActionLink() {
 			const action = this.primaryAction
@@ -4523,7 +5105,7 @@ export default {
 		 * The token context a header link resolves its URL against: this record.
 		 *
 		 * @return {{objectId: (string|number), object: object}} The context.
-		 * @spec openspec/changes/detail-band/specs/detail-page/spec.md#requirement-a-detail-header-link-builds-its-url-from-the-record
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-header-link-builds-its-url-from-the-record
 		 */
 		headerLinkTokenCtx() {
 			return { objectId: this.objectId, object: this.resolvedObject || {} }
@@ -4533,7 +5115,7 @@ export default {
 		 * The link target that goes with `primaryActionHref`.
 		 *
 		 * @return {string|undefined} The target, or undefined.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
 		 */
 		primaryActionTarget() {
 			if (this.stagePrimaryEntry) {
@@ -4546,7 +5128,7 @@ export default {
 		 * Whether the primary button waits for its own request.
 		 *
 		 * @return {boolean} True while the stage's action is in flight.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
 		 */
 		primaryActionDisabled() {
 			return Boolean(this.stagePrimaryEntry?.disabled)
@@ -4559,7 +5141,7 @@ export default {
 		 * that does not say why sends the handler looking for the cause.
 		 *
 		 * @return {string} The sentence, or ''.
-		 * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-header-action-can-move-the-record-through-its-lifecycle
+		 * @spec openspec/specs/transition-header-action/spec.md#requirement-a-header-action-can-move-the-record-through-its-lifecycle
 		 */
 		primaryActionDisabledReason() {
 			return this.primaryActionDisabled ? String(this.stagePrimaryEntry?.disabledReason || '') : ''
@@ -4570,7 +5152,7 @@ export default {
 		 * actions. The prop wins; otherwise Nextcloud says.
 		 *
 		 * @return {boolean} True for an instance admin.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-grouped-and-admin-only-menu-actions
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-grouped-and-admin-only-menu-actions
 		 */
 		viewerIsAdmin() {
 			if (this.isAdmin !== null) {
@@ -4588,7 +5170,7 @@ export default {
 		 * entry does not carry itself.
 		 *
 		 * @return {Record<string, object>} The lookup.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-grouped-and-admin-only-menu-actions
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-grouped-and-admin-only-menu-actions
 		 */
 		headerActionsById() {
 			return Object.fromEntries(this.effectiveHeaderActions
@@ -4602,7 +5184,7 @@ export default {
 		 * admins only. A page that groups nothing gets one captionless group.
 		 *
 		 * @return {Array<{key: string, label: string, entries: Array<object>}>} The groups.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-grouped-and-admin-only-menu-actions
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-grouped-and-admin-only-menu-actions
 		 */
 		headerMenuGroups() {
 			const groups = groupMenuEntries(this.headerMenuEntries, this.headerActionsById, {
@@ -4625,7 +5207,7 @@ export default {
 		 * Whether Refresh renders in the Actions menu.
 		 *
 		 * @return {boolean} The existing rule, unless `actionsMenu.showRefresh` is false.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-actions-menu-built-ins-are-optional
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-actions-menu-built-ins-are-optional
 		 */
 		menuShowsRefresh() {
 			return this.actionsMenu?.showRefresh === false ? false : this.effectiveHeaderShowRefresh
@@ -4635,7 +5217,7 @@ export default {
 		 * Whether the help links render in the Actions menu.
 		 *
 		 * @return {boolean} True unless `actionsMenu.showHelpLinks` is false.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-actions-menu-built-ins-are-optional
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-actions-menu-built-ins-are-optional
 		 */
 		menuShowsHelpLinks() {
 			return this.actionsMenu?.showHelpLinks !== false
@@ -4645,7 +5227,7 @@ export default {
 		 * The Actions menu's name.
 		 *
 		 * @return {string|undefined} `actionsMenu.label` translated, or undefined for the default "Actions".
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-actions-menu-built-ins-are-optional
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-actions-menu-built-ins-are-optional
 		 */
 		actionsMenuName() {
 			const label = this.actionsMenu?.label
@@ -4657,7 +5239,7 @@ export default {
 		 * a label ("More" unless the manifest names it), never icon-only.
 		 *
 		 * @return {string|undefined} The label, or undefined for the default "Actions".
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-the-detail-header-buttons-follow-one-order
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-detail-header-buttons-follow-one-order
 		 */
 		boardMenuLabel() {
 			if (this.actionsMenuName) {
@@ -4672,7 +5254,7 @@ export default {
 		 * siblings of the body and follow it.
 		 *
 		 * @return {boolean} True when the body renders.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-next-step-card
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-next-step-card
 		 */
 		showsBody() {
 			return !this.objectNotFound && !this.contentWithheld && !this.showLoadingState && !this.error && !this.empty
@@ -4683,7 +5265,7 @@ export default {
 		 * (`accessPurpose.when` holds for it). Undecided, and so withheld,
 		 * while the record or the records its condition reads are on their way.
 		 *
-		 * @spec openspec/changes/detail-access-purpose/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
+		 * @spec openspec/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
 		 * @return {boolean}
 		 */
 		accessPurposeRequired() {
@@ -4699,7 +5281,7 @@ export default {
 		 * none is recorded for this record in this session yet, or it cannot
 		 * tell yet whether it asks.
 		 *
-		 * @spec openspec/changes/detail-access-purpose/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
+		 * @spec openspec/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
 		 * @return {boolean}
 		 */
 		contentWithheld() {
@@ -4745,7 +5327,7 @@ export default {
 		 * replaces the declared title and stages (a contact moment's own
 		 * steps on the ticket page); without one that holds, as declared.
 		 *
-		 * @spec openspec/changes/detail-record-kind-variants/specs/detail-page/spec.md#requirement-the-next-step-can-differ-per-kind-of-record
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-next-step-can-differ-per-kind-of-record
 		 * @return {object|null}
 		 */
 		nextStepVariant() {
@@ -4765,9 +5347,11 @@ export default {
 
 		/**
 		 * `nextStep` with its stages read from the record when `stagesFrom`
-		 * names a stages map there (a case type's own texts), else as declared.
+		 * names a stages map there (a case type's own texts), with the `field`
+		 * a wrapped map names, else as declared.
 		 *
-		 * @spec openspec/changes/detail-next-step-from-record/specs/detail-page/spec.md#requirement-the-next-step-stages-can-come-from-the-record
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-next-step-stages-can-come-from-the-record
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-record-may-name-the-field-its-stages-are-keyed-on
 		 * @return {object|null}
 		 */
 		effectiveNextStep() {
@@ -4776,39 +5360,91 @@ export default {
 				return config
 			}
 			const found = readVisibleWhenPath(this.widgetVisibilityData, config.stagesFrom)
-			const stages = found && typeof found === 'object' && !Array.isArray(found)
-				? (found.stages && typeof found.stages === 'object' && !Array.isArray(found.stages) ? found.stages : found)
-				: null
-			return stages && Object.keys(stages).length > 0 ? { ...config, stages } : config
+			const wrapped = found && typeof found === 'object' && !Array.isArray(found)
+				&& found.stages && typeof found.stages === 'object' && !Array.isArray(found.stages)
+			const stages = found && typeof found === 'object' && !Array.isArray(found) ? (wrapped ? found.stages : found) : null
+			if (!stages || Object.keys(stages).length === 0) {
+				return config
+			}
+			// A wrapped map may say which field its stages are keyed on (a complaint's own steps).
+			const field = wrapped && typeof found.field === 'string' && found.field !== '' ? found.field : null
+			return field ? { ...config, stages, field } : { ...config, stages }
 		},
 
 		/**
 		 * The "what now" card for the record's stage, labels translated.
 		 *
 		 * @return {{stage: string, title: string, items: Array<object>, after: string}|null} The card, or null when the stage declares no checklist.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-next-step-card
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-next-step-card
 		 */
 		nextStepCard() {
-			const card = resolveNextStep(this.effectiveNextStep, this.currentObject, this.stageField)
+			const data = this.nextStepData
+			const card = resolveNextStep(this.effectiveNextStep, data, this.stageField)
 			if (!card) {
 				return null
 			}
 			const tr = (text) => (text ? this.effectiveTranslate(text) : '')
+			// An item whose every candidate misses a value is left out, as an empty line would read as a step.
+			const items = card.items
+				.map((item) => ({ ...item, label: firstFilled(item.label, data, tr), hint: firstFilled(item.hint, data, tr) }))
+				.filter((item) => item.label !== '')
+			if (items.length === 0) {
+				return null
+			}
 			return {
 				...card,
-				title: firstFilled(card.title, this.currentObject, tr),
-				after: firstFilled(card.after, this.currentObject, tr),
-				afterTitle: firstFilled(card.afterTitle, this.currentObject, tr),
-				items: card.items.map((item) => ({ ...item, label: tr(item.label), hint: tr(item.hint) })),
+				title: firstFilled(card.title, data, tr),
+				after: firstFilled(card.after, data, tr),
+				afterTitle: firstFilled(card.afterTitle, data, tr),
+				items,
 			}
+		},
+
+		/**
+		 * The endpoint the "what now" stage reads its counts from, or null.
+		 *
+		 * @return {object|null}
+		 * @spec openspec/specs/next-step-checklist-tokens/spec.md#requirement-a-what-now-stage-can-read-its-counts-from-an-endpoint
+		 */
+		nextStepSource() {
+			return nextStepSourceOf(this.effectiveNextStep, this.currentObject, this.stageField)
+		},
+
+		/**
+		 * The request behind `nextStepSource` for this record and its last save, so
+		 * a score handed in reads again; '' without a source or a record id.
+		 *
+		 * @return {string}
+		 */
+		nextStepSourceKey() {
+			if (!this.nextStepSource || this.objectId === null || this.objectId === undefined || this.objectId === '') {
+				return ''
+			}
+			const ctx = { objectId: this.objectId, object: this.resolvedObject || undefined }
+			const updated = this.currentObject && this.currentObject['@self'] ? this.currentObject['@self'].updated : null
+			return JSON.stringify([resolveEndpointRequest(this.nextStepSource, ctx), updated || null])
+		},
+
+		/**
+		 * The record the "what now" card reads, with the stage source's answer
+		 * under `@source` once it is known.
+		 *
+		 * @return {object|null}
+		 * @spec openspec/specs/next-step-checklist-tokens/spec.md#requirement-a-what-now-checklist-item-can-name-record-fields-and-counts
+		 */
+		nextStepData() {
+			if (this.nextStepSourceAnswer === null || this.nextStepSourceAnswer === undefined) {
+				return this.currentObject
+			}
+			return { ...(this.currentObject || {}), '@source': this.nextStepSourceAnswer }
 		},
 
 		/**
 		 * Whether the "what now" card renders.
 		 *
 		 * @return {boolean} True when the stage has a checklist, the body is showing and the open tab allows it.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-next-step-card
-		 * @spec openspec/changes/detail-actions-per-tab/specs/detail-page/spec.md#requirement-quick-actions-and-the-next-step-card-can-follow-the-open-tab
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-next-step-card
+		 * @spec openspec/specs/detail-page/spec.md#requirement-quick-actions-and-the-next-step-card-can-follow-the-open-tab
 		 */
 		showsNextStepCard() {
 			return Boolean(this.nextStepCard) && this.showsBody && onTab(this.nextStep, this.activeBodyTab)
@@ -4818,7 +5454,7 @@ export default {
 		 * The pills above the title: type first, then status.
 		 *
 		 * @return {Array<{key: string, label: string, colorKey: string, colorMap: object|null, variant: string}>} The pills whose field has a value.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-header-pills
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-header-pills
 		 */
 		headerPills() {
 			return [['type', this.typePill], ['status', this.statusPill]]
@@ -4850,7 +5486,7 @@ export default {
 		 * What the resolved pills depend on, as one key: a change looks again.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/detail-pill-resolve/specs/detail-page/spec.md#requirement-a-header-pill-can-show-a-referenced-record-s-label
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-header-pill-can-show-a-referenced-record-s-label
 		 */
 		pillResolveKey() {
 			return JSON.stringify(this.pillResolveTargets)
@@ -4862,7 +5498,7 @@ export default {
 		 * while the field is empty.
 		 *
 		 * @return {Array<Array<string>>}
-		 * @spec openspec/changes/detail-pill-resolve/specs/detail-page/spec.md#requirement-a-header-pill-can-show-a-referenced-record-s-label
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-header-pill-can-show-a-referenced-record-s-label
 		 */
 		pillResolveTargets() {
 			return [['type', this.typePill], ['status', this.statusPill]]
@@ -4884,7 +5520,7 @@ export default {
 		 * resolved request. A change reads again.
 		 *
 		 * @return {string} The key.
-		 * @spec openspec/changes/detail-pill-from-endpoint/specs/detail-page/spec.md#requirement-a-header-pill-can-read-a-value-from-an-endpoint
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-header-pill-can-read-a-value-from-an-endpoint
 		 */
 		pillEndpointKey() {
 			const ctx = { objectId: this.objectId, object: this.resolvedObject || undefined }
@@ -4898,14 +5534,14 @@ export default {
 		 * The widget the header holds (`headerWidget`): the definition in
 		 * `widgets` with that id, or null without the key or a match.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-detail-header-can-be-a-card-that-holds-a-widget
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-detail-header-can-be-a-card-that-holds-a-widget
 		 * @return {object|null} The widget definition, or null.
 		 */
 		headerWidgetDef() {
 			if (!this.headerWidget) {
 				return null
 			}
-			const declared = Array.isArray(this.widgets) ? this.widgets : []
+			const declared = Array.isArray(this.effectiveWidgets) ? this.effectiveWidgets : []
 			return declared.find((widget) => widget && widget.id === this.headerWidget) || null
 		},
 
@@ -4915,7 +5551,7 @@ export default {
 		 * (DqZaakAssistent: no stages bars beside AI oversight). Standing
 		 * aside does not put it back in the body grid. Edit mode shows it.
 		 *
-		 * @spec openspec/changes/header-widget-follows-tab/specs/detail-page/spec.md#requirement-the-header-widget-can-stand-aside-for-a-tab
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-header-widget-can-stand-aside-for-a-tab
 		 * @return {boolean}
 		 */
 		headerWidgetShown() {
@@ -4930,9 +5566,9 @@ export default {
 		 * body grid; edit mode shows them all.
 		 *
 		 * @return {Array<object>} The definitions that resolve, each with an `id`.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-side-column
-		 * @spec openspec/changes/detail-side-visible-when/specs/detail-page/spec.md#requirement-a-side-column-widget-shows-only-while-its-visiblewhen-holds
-		 * @spec openspec/changes/side-column-from-keeps-its-order/specs/detail-page/spec.md#requirement-a-listed-side-column-keeps-its-order-in-the-board-look
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-side-column
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-side-column-widget-shows-only-while-its-visiblewhen-holds
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-listed-side-column-keeps-its-order-in-the-board-look
 		 */
 		sideColumnWidgets() {
 			const resolved = this.pickedSideWidgets.filter((widget) => this.sideWidgetOnTab(widget) && this.sideWidgetVisible(widget))
@@ -4953,7 +5589,7 @@ export default {
 		 * declared entry when it lists none. Edit mode shows them all.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/detail-side-column-from/specs/detail-page/spec.md#requirement-a-record-can-pick-the-side-column-and-its-order
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-record-can-pick-the-side-column-and-its-order
 		 */
 		pickedSideWidgets() {
 			const declared = this.declaredSideWidgets
@@ -4971,7 +5607,7 @@ export default {
 		 * order is the record's own, so the board look keeps it as listed.
 		 *
 		 * @return {Array<string>|null}
-		 * @spec openspec/changes/side-column-from-keeps-its-order/specs/detail-page/spec.md#requirement-a-listed-side-column-keeps-its-order-in-the-board-look
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-listed-side-column-keeps-its-order-in-the-board-look
 		 */
 		sideColumnPickedIds() {
 			if (!this.sideColumnFrom || this.editingBody || !this.widgetVisibilityData) {
@@ -4988,10 +5624,10 @@ export default {
 		 * has none).
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/detail-side-visible-when/specs/detail-page/spec.md#requirement-a-side-column-widget-shows-only-while-its-visiblewhen-holds
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-side-column-widget-shows-only-while-its-visiblewhen-holds
 		 */
 		declaredSideWidgets() {
-			const declared = Array.isArray(this.widgets) ? this.widgets : []
+			const declared = Array.isArray(this.effectiveWidgets) ? this.effectiveWidgets : []
 			return (Array.isArray(this.sideColumn) ? this.sideColumn : [])
 				.map((entry, index) => {
 					if (typeof entry === 'string') {
@@ -5023,16 +5659,16 @@ export default {
 		 * Whether the side column renders.
 		 *
 		 * @return {boolean} True when it has widgets and the body is showing.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-side-column
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-side-column
 		 */
 		/**
 		 * The band's widgets, resolved and visible, each with its span and whether its card is headed.
 		 *
 		 * @return {Array<{widget: object, span: number, chrome: string, showTitle: boolean}>}
-		 * @spec openspec/changes/detail-band/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-a-band-across-the-page-above-the-body-and-the-side-column
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-a-band-across-the-page-above-the-body-and-the-side-column
 		 */
 		bandWidgets() {
-			const declared = Array.isArray(this.widgets) ? this.widgets : []
+			const declared = Array.isArray(this.effectiveWidgets) ? this.effectiveWidgets : []
 			return (Array.isArray(this.band) ? this.band : [])
 				.map((entry, index) => {
 					let widget = null
@@ -5063,7 +5699,7 @@ export default {
 		 * Whether the band renders: it has a visible widget and the record shows.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/detail-band/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-a-band-across-the-page-above-the-body-and-the-side-column
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-a-band-across-the-page-above-the-body-and-the-side-column
 		 */
 		showsBand() {
 			return (this.bandWidgets.length > 0 || this.detailPageFilters.length > 0) && this.showsBody
@@ -5073,7 +5709,7 @@ export default {
 		 * The declared page filters that carry a key.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/detail-page-filters/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-page-filters-that-its-widgets-read
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-page-filters-that-its-widgets-read
 		 */
 		detailPageFilters() {
 			return (Array.isArray(this.pageFilters) ? this.pageFilters : []).filter((pf) => pf && pf.key)
@@ -5087,7 +5723,7 @@ export default {
 		 * Accessible name of the side column.
 		 *
 		 * @return {string} The label.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-side-column
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-side-column
 		 */
 		sideColumnLabel() {
 			return t('nextcloud-vue', 'Details')
@@ -5097,7 +5733,7 @@ export default {
 		 * Where this record sits in the list it was opened from, as text.
 		 *
 		 * @return {string} For example "4 of 40".
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		listPositionLabel() {
 			const nav = this.listNavigation
@@ -5112,7 +5748,7 @@ export default {
 		 * steps through rather than only which direction it goes.
 		 *
 		 * @return {string} The label.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		previousRecordLabel() {
 			return this.listNavigation?.isFirst
@@ -5124,7 +5760,7 @@ export default {
 		 * Accessible name for the next control.
 		 *
 		 * @return {string} The label.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		nextRecordLabel() {
 			return this.listNavigation?.isLast
@@ -5279,7 +5915,7 @@ export default {
 		 * source that takes a config gets `sourceConfig`.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/detail-endpoint-source/specs/detail-page/spec.md#requirement-a-detail-page-can-read-its-record-from-an-app-endpoint
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-can-read-its-record-from-an-app-endpoint
 		 */
 		recordSource() {
 			if (!this.entitySource) {
@@ -5360,7 +5996,7 @@ export default {
 		 * offers verbs, before the record is read, and when it was not found.
 		 *
 		 * @return {Array<object>} The verbs.
-		 * @spec openspec/changes/record-source-verbs/specs/record-source-verbs/spec.md#requirement-a-record-source-offers-header-verbs
+		 * @spec openspec/specs/record-source-verbs/spec.md#requirement-a-record-source-offers-header-verbs
 		 */
 		sourceVerbs() {
 			const source = this.recordSource
@@ -5379,7 +6015,7 @@ export default {
 		 * view: it writes items, and says this record can still be ticked.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-checklist-widget/specs/record-checklist-widget/spec.md#requirement-a-checklist-widget-ticks-items-through-the-record-source
+		 * @spec openspec/specs/record-checklist-widget/spec.md#requirement-a-checklist-widget-ticks-items-through-the-record-source
 		 */
 		recordCanCheckItems() {
 			const source = this.recordSource
@@ -5424,6 +6060,9 @@ export default {
 		 * @return {boolean}
 		 */
 		foldsEditIntoActions() {
+			if (this.editInMenu) {
+				return true
+			}
 			// Edit keeps its own labelled button in the board look.
 			return typeof this.inlineActions === 'number' && !this.isBoard
 		},
@@ -5434,12 +6073,11 @@ export default {
 		 * in. Edit goes LAST so it reads after the app's own actions in the
 		 * Actions menu — the page's affordance yields to the app's.
 		 *
-		 * @spec openspec/changes/header-action-href/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
+		 * @spec openspec/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
 		 * @return {Array<object>} The action descriptors.
 		 */
 		effectiveHeaderActions() {
-			const headerDeclared = this.declaredHeaderActions
-			const authored = this.objectActionEntries.length > 0 ? [...headerDeclared, ...this.objectActionEntries] : headerDeclared
+			const authored = withListedObjectActions(this.declaredHeaderActions, this.objectActionEntries)
 			// Inline pinned actions (a stage's primary action, a quick action
 			// written out in place) join the list CnActionButtons dispatches,
 			// so they get the same dialogs, toasts and `visibleWhen` gating as
@@ -5450,7 +6088,7 @@ export default {
 			const inline = [this.stagePrimary, ...this.pinnedQuickActions]
 				.filter((pinned) => pinned && pinned.inline && !known.has(pinned.id))
 				.map((pinned) => pinned.inline)
-			const combined = inline.length > 0 ? [...authored, ...inline] : authored
+			const combined = this.withLabelsFrom(inline.length > 0 ? [...authored, ...inline] : authored)
 			// An entry (or child) with `href` becomes a link CnActionButtons renders as an anchor.
 			const linked = combined.map((action) => headerActionAsLink(action, this.headerLinkTokenCtx))
 			const shown = linked.some((action, index) => action !== combined[index]) ? linked : combined
@@ -5476,7 +6114,7 @@ export default {
 		 * and schema to edit, no lock held by somebody else, and updates allowed.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/detail-page-record-rights/specs/detail-page-record-rights/spec.md#requirement-edit-controls-follow-the-records-update-right
+		 * @spec openspec/specs/detail-page-record-rights/spec.md#requirement-edit-controls-follow-the-records-update-right
 		 */
 		canEditRecord() {
 			return this.showEditAction
@@ -5507,7 +6145,7 @@ export default {
 		 * the host translate, else the library's translated "Edit".
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/detail-edit-label-translate/specs/detail-page/spec.md#requirement-the-edit-button-label-follows-the-reader-s-language
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-edit-button-label-follows-the-reader-s-language
 		 */
 		editActionLabel() {
 			return this.editLabel ? this.effectiveTranslate(this.editLabel) : t('nextcloud-vue', 'Edit')
@@ -5525,7 +6163,7 @@ export default {
 
 		/**
 		 * @return {string} The edit form's eyebrow, translated and filled from the record; empty when none is configured.
-		 * @spec openspec/changes/detail-edit-form-header-from-record/specs/detail-page/spec.md#requirement-the-edit-forms-header-can-name-the-record
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-edit-forms-header-can-name-the-record
 		 */
 		editFormEyebrow() {
 			return this.editEyebrow ? this.editFormHeaderText(this.editEyebrow) : ''
@@ -5538,7 +6176,7 @@ export default {
 
 		/**
 		 * @return {string} The edit form's closing note, translated; empty when none is configured.
-		 * @spec openspec/changes/form-dialog-footnote/specs/form-dialog/spec.md#requirement-a-form-can-close-on-a-note
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-form-can-close-on-a-note
 		 */
 		editFormFootnote() {
 			return this.editFootnote ? this.effectiveTranslate(this.editFootnote) : ''
@@ -5565,7 +6203,7 @@ export default {
 			if (this.createForm === 'always') {
 				return schemaBound
 			}
-			return schemaBound && !this.hasDefaultSlotContent && !this.hasGridLayout
+			return schemaBound && !this.hasDefaultSlotContent && !this.hasGridLayout && !this.hasBodySlot
 		},
 
 		/**
@@ -5704,7 +6342,7 @@ export default {
 		/**
 		 * The record from the take-along set while offline, or null.
 		 *
-		 * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-index-and-detail-pages-read-from-the-device-when-offline
+		 * @spec openspec/specs/manifest-offline/spec.md#requirement-index-and-detail-pages-read-from-the-device-when-offline
 		 * @return {object|null}
 		 */
 		takeAlongRecord() {
@@ -5776,7 +6414,7 @@ export default {
 		 * The records `visibilityContext` names for the loaded record.
 		 *
 		 * @return {Array<{key: string, register: string, schema: string, id: string}>}
-		 * @spec openspec/changes/detail-widgets-visible-when/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-page-can-load-records-a-condition-names
+		 * @spec openspec/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-page-can-load-records-a-condition-names
 		 */
 		visibilityRefs() {
 			return visibilityContextRefs(this.visibilityContext, this.resolvedObject)
@@ -5786,7 +6424,7 @@ export default {
 		 * Whether a record `visibilityContext` names is still on its way.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/detail-widgets-visible-when/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-page-can-load-records-a-condition-names
+		 * @spec openspec/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-page-can-load-records-a-condition-names
 		 */
 		visibilityRowsPending() {
 			return this.visibilityRefs.length > 0 && this.visibilityRowsFor !== this.visibilityRefsKey
@@ -5797,7 +6435,7 @@ export default {
 		 * type on the same record) reads them again.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/detail-widgets-visible-when/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-page-can-load-records-a-condition-names
+		 * @spec openspec/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-page-can-load-records-a-condition-names
 		 */
 		visibilityRefsKey() {
 			return JSON.stringify(this.visibilityRefs)
@@ -5808,10 +6446,127 @@ export default {
 		 * `visibilityContext` records under `@context.<name>`. Null until the record loads.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/detail-widgets-visible-when/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-grid-widget-shows-only-while-its-visiblewhen-holds-for-the-record
+		 * @spec openspec/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-grid-widget-shows-only-while-its-visiblewhen-holds-for-the-record
 		 */
 		widgetVisibilityData() {
 			return widgetConditionData(this.resolvedObject, this.visibilityRows)
+		},
+
+		/**
+		 * What the layout leaf read waits for: the leaf, the record's address
+		 * and the loaded record. Empty while there is nothing to read.
+		 *
+		 * @return {string}
+		 */
+		layoutLeafReadKey() {
+			if (!this.layoutLeaf || !this.register || !this.schema || this.objectId === null || this.objectId === undefined || this.objectId === '') {
+				return ''
+			}
+			if (!this.resolvedObject) {
+				return ''
+			}
+			return `${this.register}/${this.schema}/${this.objectId}/${this.layoutLeaf}`
+		},
+
+		/**
+		 * The header fields: the layout's `header.fields` when it carries them,
+		 * else the manifest's (runtime-detail-layout D2).
+		 *
+		 * @return {Array<string|object>}
+		 */
+		effectiveHeaderFields() {
+			const fields = this.resolvedLayout?.header?.fields
+			return Array.isArray(fields) ? fields : this.headerFields
+		},
+
+		/**
+		 * The sidebar tabs: in the layout's order and with its labels when it
+		 * names tabs, narrowed to those; a tab id the manifest does not declare
+		 * is skipped with a warning. Else the manifest's.
+		 *
+		 * @return {Array<object>}
+		 */
+		effectiveSidebarTabs() {
+			const named = this.resolvedLayout?.tabs
+			if (!Array.isArray(named)) {
+				return this.sidebarTabs
+			}
+			const declared = Array.isArray(this.sidebarTabs) ? this.sidebarTabs : []
+			const tabs = []
+			for (const entry of named) {
+				const id = entry && typeof entry === 'object' ? entry.id : entry
+				const tab = declared.find((candidate) => candidate && candidate.id === id)
+				if (!tab) {
+					// eslint-disable-next-line no-console -- the console is the only channel a layout author can read the mismatch on
+					console.warn(`[CnDetailPage] layout names tab "${id}", which the page does not declare; skipped`)
+					continue
+				}
+				const label = entry && typeof entry === 'object' && entry.label ? entry.label : tab.label
+				tabs.push({ ...tab, label })
+			}
+			return tabs
+		},
+
+		/**
+		 * The body widgets: the layout's `widgets` when it carries them, else
+		 * the manifest's.
+		 *
+		 * @return {Array<object>}
+		 */
+		effectiveWidgets() {
+			const widgets = this.resolvedLayout?.widgets
+			return Array.isArray(widgets) ? widgets.filter((widget) => widget && widget.id) : this.widgets
+		},
+
+		/**
+		 * The body grid placements. With the layout's widgets each widget keeps
+		 * its own `gridX`/`gridY`/`gridWidth`/`gridHeight`, else the manifest's
+		 * placement for that widget id, else a full-width row below the others.
+		 * Without them the manifest's `layout`.
+		 *
+		 * @return {Array<object>}
+		 */
+		effectiveLayout() {
+			if (!Array.isArray(this.resolvedLayout?.widgets)) {
+				return this.layout
+			}
+			const placed = Array.isArray(this.layout) ? this.layout : []
+			let nextY = 0
+			return this.effectiveWidgets.map((widget, index) => {
+				const own = Number.isFinite(widget.gridWidth) ? widget : null
+				const manifest = placed.find((item) => item && item.widgetId === widget.id)
+				const from = own || manifest || {}
+				const gridHeight = Number.isFinite(from.gridHeight) ? from.gridHeight : 4
+				const gridY = Number.isFinite(from.gridY) ? from.gridY : nextY
+				nextY = Math.max(nextY, gridY + gridHeight)
+				return {
+					id: manifest?.id ?? `layout-${index}`,
+					widgetId: widget.id,
+					gridX: Number.isFinite(from.gridX) ? from.gridX : 0,
+					gridY,
+					gridWidth: Number.isFinite(from.gridWidth) ? from.gridWidth : 12,
+					gridHeight,
+				}
+			})
+		},
+
+		/**
+		 * Grid mode follows the effective layout, so a layout that answers
+		 * widgets draws them on the grid.
+		 *
+		 * @return {boolean}
+		 */
+		hasGridLayout() {
+			return Array.isArray(this.effectiveLayout) && this.effectiveLayout.length > 0
+		},
+
+		/**
+		 * The effective placements in reading order (WCAG 2.4.3).
+		 *
+		 * @return {Array<object>}
+		 */
+		sortedLayout() {
+			return [...(this.effectiveLayout || [])].sort((a, b) => (a.gridY - b.gridY) || (a.gridX - b.gridX))
 		},
 
 		/**
@@ -5819,11 +6574,11 @@ export default {
 		 * like a widget's (`@context.caseType.stepProgress`). An entry without
 		 * one always shows.
 		 *
-		 * @spec openspec/changes/step-progress/specs/step-progress/spec.md#requirement-a-header-chip-can-show-the-step-progress
+		 * @spec openspec/specs/step-progress/spec.md#requirement-a-header-chip-can-show-the-step-progress
 		 * @return {Array<string|object>}
 		 */
 		shownHeaderFields() {
-			return (this.headerFields || []).filter((entry) => !entry || typeof entry !== 'object' || !entry.visibleWhen
+			return (this.effectiveHeaderFields || []).filter((entry) => !entry || typeof entry !== 'object' || !entry.visibleWhen
 				|| detailWidgetVisible({ visibleWhen: entry.visibleWhen }, this.widgetVisibilityData))
 		},
 
@@ -5832,17 +6587,17 @@ export default {
 		 * the record, as the cards, the tab strip and the leaves read them.
 		 *
 		 * @return {object[]}
-		 * @spec openspec/changes/widget-title-when/specs/widget-title-when/spec.md#requirement-a-widget-title-can-depend-on-the-record
+		 * @spec openspec/specs/widget-title-when/spec.md#requirement-a-widget-title-can-depend-on-the-record
 		 */
 		titledWidgets() {
-			return withTitlesWhen(this.widgets, this.titleData)
+			return withTitlesWhen(this.effectiveWidgets, this.titleData)
 		},
 
 		/**
 		 * The body grid's widget definitions with each `titleWhen` resolved.
 		 *
 		 * @return {object[]}
-		 * @spec openspec/changes/widget-title-when/specs/widget-title-when/spec.md#requirement-a-widget-title-can-depend-on-the-record
+		 * @spec openspec/specs/widget-title-when/spec.md#requirement-a-widget-title-can-depend-on-the-record
 		 */
 		titledBodyGridWidgets() {
 			return withTitlesWhen(this.bodyGridWidgets, this.titleData)
@@ -5863,7 +6618,7 @@ export default {
 		 * source), with what they ask, as one key: a change re-asks them.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/detail-widgets-visible-when/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-grid-widget-shows-only-while-its-visiblewhen-holds-for-the-record
+		 * @spec openspec/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-grid-widget-shows-only-while-its-visiblewhen-holds-for-the-record
 		 */
 		remoteWidgetConditionsKey() {
 			if (!this.widgetVisibilityData || this.visibilityRowsPending) {
@@ -5892,7 +6647,7 @@ export default {
 		 * Whether Mark as unread is offered: the object carries `@self.unread`.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-unread-markers/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-12-05-record-unread-markers/tasks.md#task-2
 		 */
 		showMarkUnread() {
 			return this.actionsMenu?.showMarkUnread !== false
@@ -5927,7 +6682,7 @@ export default {
 		 * carrying `@self.unread: true`. Sending `PUT .../read-state` hangs on this.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-unread-markers/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-12-05-record-unread-markers/tasks.md#task-2
 		 */
 		readStateDue() {
 			return this.markRead !== false
@@ -5941,7 +6696,7 @@ export default {
 		 * Whether the Follow toggle renders: the object carries `@self.watching` and the page did not turn it off.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-favourite-and-follow/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-12-05-record-favourite-and-follow/tasks.md#task-3
 		 */
 		showFollowToggle() {
 			return this.follow !== false
@@ -5955,7 +6710,7 @@ export default {
 		 * `followRow.presence` or while nobody else is there.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/follow-row-presence/specs/board-follow-row/spec.md#requirement-the-follow-row-can-say-who-else-is-looking
+		 * @spec openspec/specs/board-follow-row/spec.md#requirement-the-follow-row-can-say-who-else-is-looking
 		 */
 		presenceSentence() {
 			const others = this.followRow?.presence === true && Array.isArray(this.presentOthers) ? this.presentOthers : []
@@ -5974,7 +6729,7 @@ export default {
 		 * The props of the Follow control, wherever the header draws it.
 		 *
 		 * @return {object} The CnFollowToggle props.
-		 * @spec openspec/changes/board-follow-row/specs/board-follow-row/spec.md#requirement-the-board-follow-control-sits-under-the-breadcrumb
+		 * @spec openspec/specs/board-follow-row/spec.md#requirement-the-board-follow-control-sits-under-the-breadcrumb
 		 */
 		followToggleProps() {
 			const self = this.resolvedSelf
@@ -5996,7 +6751,7 @@ export default {
 		 * the rights only on request, and the picker needs `manage`).
 		 *
 		 * @return {string[]}
-		 * @spec openspec/changes/record-favourite-and-follow/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-12-05-record-favourite-and-follow/tasks.md#task-3
 		 */
 		readExtend() {
 			const out = [...this.extend]
@@ -6010,7 +6765,7 @@ export default {
 		 * The record's rights (`@self.can`) on a page that asks for them, else null.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/detail-page-record-rights/specs/detail-page-record-rights/spec.md#requirement-a-detail-page-can-read-the-records-rights
+		 * @spec openspec/specs/detail-page-record-rights/spec.md#requirement-a-detail-page-can-read-the-records-rights
 		 */
 		recordCan() {
 			const can = this.resolvedSelf.can
@@ -6022,7 +6777,7 @@ export default {
 		 * or the page's `readOnlyWhen` holds for it.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/detail-page-record-rights/specs/detail-page-record-rights/spec.md#requirement-edit-controls-follow-the-records-update-right
+		 * @spec openspec/specs/detail-page-record-rights/spec.md#requirement-edit-controls-follow-the-records-update-right
 		 */
 		recordUpdateDenied() {
 			return Boolean(this.recordCan && this.recordCan.update === false) || this.readOnlyByCondition
@@ -6034,7 +6789,7 @@ export default {
 		 * the record or those records are still on their way.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/detail-read-only-when/specs/detail-page/spec.md#requirement-a-detail-page-can-make-a-record-read-only-by-a-condition
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-can-make-a-record-read-only-by-a-condition
 		 */
 		readOnlyByCondition() {
 			const when = this.readOnlyWhen
@@ -6100,8 +6855,8 @@ export default {
 		 * `visibleWhen` does not hold for the record (a contact moment's
 		 * "Contactmomenten" where a request's "Vragen en meldingen" stands).
 		 *
-		 * @spec openspec/changes/detail-breadcrumb-trail/specs/detail-page/spec.md#requirement-a-record-page-breadcrumb-can-name-more-than-one-level
-		 * @spec openspec/changes/detail-record-kind-variants/specs/detail-page/spec.md#requirement-a-crumb-can-show-for-one-kind-of-record
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-record-page-breadcrumb-can-name-more-than-one-level
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-crumb-can-show-for-one-kind-of-record
 		 * @return {Array<object>}
 		 */
 		declaredCrumbs() {
@@ -6118,10 +6873,10 @@ export default {
 		 * `parent` is the record's parent (see `parentCrumb`) and drops out
 		 * when the record has none.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-detail-page-drops-its-eyebrow-and-shows-a-breadcrumb
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-declared-breadcrumb-label-shows-as-text
-		 * @spec openspec/changes/detail-breadcrumb-trail/specs/detail-page/spec.md#requirement-a-record-page-breadcrumb-can-name-more-than-one-level
-		 * @spec openspec/changes/detail-parent-crumb/specs/detail-page/spec.md#requirement-a-sub-record-trail-can-show-its-parent-record
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-detail-page-drops-its-eyebrow-and-shows-a-breadcrumb
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-declared-breadcrumb-label-shows-as-text
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-record-page-breadcrumb-can-name-more-than-one-level
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-sub-record-trail-can-show-its-parent-record
 		 * @return {Array<{label: string, to?: object, href?: string, icon?: string}>}
 		 */
 		breadcrumbCrumbs() {
@@ -6154,7 +6909,7 @@ export default {
 		 * (the case number on a case page) when declared and filled, else the
 		 * display name.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-breadcrumb-can-name-the-record-by-a-field-and-use-a-text-separator
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-breadcrumb-can-name-the-record-by-a-field-and-use-a-text-separator
 		 * @return {string}
 		 */
 		breadcrumbCurrentLabel() {
@@ -6172,7 +6927,7 @@ export default {
 		 * The text drawn between the crumbs (`breadcrumb.separator`), or ''
 		 * for the chevron.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-breadcrumb-can-name-the-record-by-a-field-and-use-a-text-separator
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-breadcrumb-can-name-the-record-by-a-field-and-use-a-text-separator
 		 * @return {string}
 		 */
 		breadcrumbSeparator() {
@@ -6272,6 +7027,15 @@ export default {
 		},
 
 		/**
+		 * True when the host fills the `body` slot, which then owns the body.
+		 *
+		 * @return {boolean}
+		 */
+		hasBodySlot() {
+			return typeof this.$slots.body === 'function'
+		},
+
+		/**
 		 * True when the auto-body (CnObjectDataWidget + CnObjectMetadataWidget)
 		 * should render. Conditions: schema-driven mount, the object has
 		 * loaded, no consumer slot wins, and the grid-layout mode is not
@@ -6281,6 +7045,7 @@ export default {
 			return this.hasSchemaDrivenFetch
 				&& this.currentObject
 				&& !this.hasDefaultSlotContent
+				&& !this.hasBodySlot
 				&& !this.hasGridLayout
 				&& !this.hasViews
 		},
@@ -6325,8 +7090,11 @@ export default {
 			// on a detail page / grid ejection). See CnDashboardPage.hasWidgets.
 			// eslint-disable-next-line @typescript-eslint/no-unused-expressions -- reading the flag IS the effect: the read registers the reactive dependency, and there is nothing to assign it to
 			this.editingBody
+			if (this.hasBodySlot) {
+				return []
+			}
 			if (this.hasGridLayout) {
-				return this.closeDroppedRows(this.layout)
+				return this.closeDroppedRows(this.effectiveLayout)
 			}
 			if (this.shouldRenderAutoBody) {
 				return this.closeDroppedRows(this.autoBodyLayout || [])
@@ -6343,7 +7111,7 @@ export default {
 		 */
 		bodyGridWidgets() {
 			if (this.hasGridLayout) {
-				return this.pickTabs(this.widgets)
+				return this.pickTabs(this.effectiveWidgets)
 			}
 			if (this.shouldRenderAutoBody) {
 				return this.autoBodyWidgets || []
@@ -6355,7 +7123,7 @@ export default {
 		 * The tab ids `tabsFrom` reads off this record, or null when it reads
 		 * no non-empty list (or the body is being edited).
 		 *
-		 * @spec openspec/changes/detail-tabs-from/specs/detail-page/spec.md#requirement-a-record-can-pick-its-tabs-and-their-order
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-record-can-pick-its-tabs-and-their-order
 		 * @return {Array<string>|null}
 		 */
 		pickedTabIds() {
@@ -6363,7 +7131,29 @@ export default {
 				return null
 			}
 			const ids = readVisibleWhenPath(this.widgetVisibilityData, this.tabsFrom)
-			return Array.isArray(ids) && ids.length > 0 ? ids.map((id) => String(id)) : null
+			return Array.isArray(ids) && ids.length > 0 ? ids.map((id) => String(id && typeof id === 'object' ? (id.id ?? '') : id)) : null
+		},
+
+		/**
+		 * The labels `tabsFrom` gives its tabs: an entry `{ id, label }` names
+		 * that tab its own way for this record (a string, or a language map in
+		 * the user's language). Plain id entries keep the tab's own label.
+		 *
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-record-can-name-the-tabs-it-picks
+		 * @return {{[id: string]: string}} The labels by tab id.
+		 */
+		pickedTabLabels() {
+			if (!this.pickedTabIds) {
+				return {}
+			}
+			const labels = {}
+			for (const entry of readVisibleWhenPath(this.widgetVisibilityData, this.tabsFrom)) {
+				const label = entry && typeof entry === 'object' ? languageMapText(entry.label) : ''
+				if (label !== '') {
+					labels[String(entry.id ?? '')] = label
+				}
+			}
+			return labels
 		},
 
 		/**
@@ -6382,7 +7172,7 @@ export default {
 		 * nothing leave and their rows close, as for the body grid.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/view-switch-containers/specs/view-switch-containers/spec.md#requirement-a-view-with-nothing-to-draw-says-so
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-view-with-nothing-to-draw-says-so
 		 */
 		viewDisplayLayout() {
 			// eslint-disable-next-line @typescript-eslint/no-unused-expressions -- reading the flag IS the effect, as in bodyGridLayout
@@ -6394,7 +7184,7 @@ export default {
 		 * Whether the chosen view has nothing to draw.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/view-switch-containers/specs/view-switch-containers/spec.md#requirement-a-view-with-nothing-to-draw-says-so
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-view-with-nothing-to-draw-says-so
 		 */
 		viewIsEmpty() {
 			return this.hasViews && this.viewDisplayLayout.length === 0
@@ -6406,7 +7196,7 @@ export default {
 		 * when the view is empty; the empty state takes the region then).
 		 *
 		 * @return {Array<{key: string, view: boolean, layout: Array<object>, editable: boolean, attrs: object}>}
-		 * @spec openspec/changes/view-switch-containers/specs/view-switch-containers/spec.md#requirement-a-page-declares-views-that-each-hold-a-widget-grid
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-page-declares-views-that-each-hold-a-widget-grid
 		 */
 		bodyGridSections() {
 			const sections = this.hasBodyGrid ? [{ key: 'body', view: false, layout: this.bodyGridLayout, editable: this.editingBody, attrs: {} }] : []
@@ -6548,7 +7338,7 @@ export default {
 		/**
 		 * Name the record in the tab title once it has loaded (WCAG 2.4.2).
 		 *
-		 * @spec openspec/changes/page-titles-name-the-page/specs/page-titles/spec.md#requirement-a-detail-page-names-its-record-req-pgt-002
+		 * @spec openspec/specs/page-titles/spec.md#requirement-a-detail-page-names-its-record-req-pgt-002
 		 */
 		objectDisplayName: {
 			immediate: true,
@@ -6565,7 +7355,7 @@ export default {
 		/**
 		 * Switch the board-look rules on before the first render in the board look.
 		 *
-		 * @spec openspec/changes/board-look-sheet-on-demand/specs/library-stylesheet/spec.md#requirement-the-board-look-rules-are-active-only-where-the-board-look-is-used
+		 * @spec openspec/specs/library-stylesheet/spec.md#requirement-the-board-look-rules-are-active-only-where-the-board-look-is-used
 		 */
 		isBoard: {
 			immediate: true,
@@ -6643,6 +7433,14 @@ export default {
 			immediate: true,
 			handler() {
 				this.refreshPillEndpoints()
+			},
+		},
+
+		// The "what now" stage's source reads again for another record, stage or save.
+		nextStepSourceKey: {
+			immediate: true,
+			handler() {
+				this.refreshNextStepSource()
 			},
 		},
 
@@ -6823,6 +7621,23 @@ export default {
 			},
 		},
 
+		/**
+		 * Read the layout leaf once the record has loaded and again when the
+		 * record changes (runtime-detail-layout D1).
+		 *
+		 * @spec openspec/specs/detail-page-layout-provider/spec.md#requirement-a-detail-page-asks-its-layout-leaf-and-merges-the-answer
+		 */
+		layoutLeafReadKey: {
+			immediate: true,
+			handler(key) {
+				this.readLayoutLeaf(key)
+			},
+		},
+
+		resolvedLayout() {
+			this.syncSidebarState()
+		},
+
 		sidebarProps: {
 			deep: true,
 			handler() {
@@ -6863,6 +7678,9 @@ export default {
 		// widgets are bound to it.
 		this._onPageRefresh = (payload) => this.onPageRefreshBus(payload)
 		subscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
+		// A macro run that says where to go next (macro-flows-with-next-item).
+		this._onActionNext = (payload) => this.onActionNext(payload)
+		subscribe(OBJECT_ACTION_NEXT_CHANNEL, this._onActionNext)
 	},
 
 	updated() {
@@ -6876,11 +7694,16 @@ export default {
 			unsubscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
 			this._onPageRefresh = null
 		}
+		if (this._onActionNext) {
+			unsubscribe(OBJECT_ACTION_NEXT_CHANNEL, this._onActionNext)
+			this._onActionNext = null
+		}
 		if (this.hasExternalSidebar) {
 			this.objectSidebarState.active = false
 			// Clear manifest-driven tabs so the next mount starts fresh
 			// rather than inheriting the previous page's tab strip.
 			this.objectSidebarState.tabs = undefined
+			this.objectSidebarState.layout = undefined
 		}
 		// Reset AI context fields so stale detail context doesn't leak
 		if (this.cnAiContext) {
@@ -6893,10 +7716,150 @@ export default {
 
 	methods: {
 		/**
+		 * Read the layout leaf for the record `key` names and keep the first
+		 * answered layout. No key, a failing read or no item leaves the manifest
+		 * config in charge and shows nothing (runtime-detail-layout D4). Hands
+		 * the layout on through `layout-resolved` and the sidebar state (D3).
+		 *
+		 * @param {string} key The read key from `layoutLeafReadKey`.
+		 * @return {Promise<void>}
+		 */
+		async readLayoutLeaf(key) {
+			this._layoutReadKey = key
+			if (!key) {
+				this.resolvedLayout = null
+				return
+			}
+			let layout = null
+			try {
+				const url = `${this.layoutApiBase}/objects/${this.register}/${this.schema}/${encodeURIComponent(String(this.objectId))}/integrations/${encodeURIComponent(this.layoutLeaf)}`
+				const response = await fetch(prefixUrl(url), { headers: buildHeaders() })
+				if (response.ok) {
+					const body = await response.json()
+					const first = Array.isArray(body?.items) ? body.items[0] : null
+					layout = first && typeof first === 'object' ? first : null
+				}
+			} catch {
+				layout = null
+			}
+			// A newer record or leaf asked meanwhile: that read decides.
+			if (this._layoutReadKey !== key) {
+				return
+			}
+			this.resolvedLayout = layout
+			if (this.objectSidebarState) {
+				this.objectSidebarState.layout = layout || undefined
+			}
+			if (layout) {
+				/**
+				 * @event layout-resolved Emitted when the layout leaf answered a layout for the record. Carries the whole answer, so the host's task list and upload dialog read `taskList` and `uploadFields` without a second request.
+				 * @type {{header?: {fields: Array}, tabs?: Array<{id: string, label?: string}>, widgets?: Array<object>, taskList?: object, uploadFields?: Array}}
+				 */
+				this.$emit('layout-resolved', layout)
+			}
+		},
+
+		/**
+		 * A `tabs` widget hands the header its strip (`tabsInHeader`), or takes
+		 * it back with null. The first widget to publish owns the strip; the
+		 * others keep their own.
+		 *
+		 * @param {object} owner The publishing widget.
+		 * @param {object|null} strip `{ ariaLabel, tabs, activeIndex, choose }`, or null.
+		 * @return {boolean} Whether the header draws this widget's strip.
+		 * @spec openspec/changes/detail-tabs-in-header/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-its-tab-strip-in-the-header
+		 */
+		onHeaderTabsPublish(owner, strip) {
+			if (this.headerTabs !== null && this.headerTabs.owner !== owner) {
+				return false
+			}
+			this.headerTabs = strip ? markRaw({ ...strip, owner }) : null
+			return strip !== null
+		},
+
+		/**
+		 * A More entry's text: the tab's name, its count in brackets.
+		 *
+		 * @param {object} tab The header strip's tab.
+		 * @return {string} The text.
+		 */
+		headerMoreTabLabel(tab) {
+			const hasCount = tab.count !== null && tab.count !== undefined && tab.count !== ''
+			return hasCount ? `${tab.label} (${tab.count})` : tab.label
+		},
+
+		/**
+		 * Open the header strip's tab in its `tabs` widget.
+		 *
+		 * @param {number} index The tab's index.
+		 * @return {void}
+		 */
+		chooseHeaderTab(index) {
+			if (this.headerTabs && typeof this.headerTabs.choose === 'function') {
+				this.headerTabs.choose(index)
+			}
+		},
+
+		/**
+		 * Arrow keys, Home and End move between the header strip's tabs and
+		 * open the one they land on, as the widget's own strip does.
+		 *
+		 * @param {KeyboardEvent} event The key event.
+		 * @return {void}
+		 */
+		onHeaderTabsKeydown(event) {
+			const enabled = this.headerStripTabs.filter(({ tab }) => !tab.disabled).map(({ index }) => index)
+			if (enabled.length === 0) {
+				return
+			}
+			const at = enabled.indexOf(this.headerTabs.activeIndex)
+			const moves = {
+				ArrowRight: () => enabled[(at + 1) % enabled.length],
+				ArrowLeft: () => enabled[(at - 1 + enabled.length) % enabled.length],
+				Home: () => enabled[0],
+				End: () => enabled[enabled.length - 1],
+			}
+			if (!moves[event.key]) {
+				return
+			}
+			event.preventDefault()
+			const next = moves[event.key]()
+			this.chooseHeaderTab(next)
+			this.$nextTick(() => {
+				const position = this.headerStripTabs.findIndex(({ index }) => index === next)
+				const buttons = this.$el?.querySelectorAll?.('.cn-detail-page__header-tabs [role="tab"]') || []
+				buttons[position]?.focus?.()
+			})
+		},
+
+		/**
+		 * Header actions whose `labelFrom` names a path in the record's context
+		 * (`@context.caseType.sessions.0.actionLabel`, `@object.kind`) take
+		 * their label from it: a string, or a language map read in the user's
+		 * language. A path that answers nothing keeps the declared `label`.
+		 *
+		 * @param {Array<object>} actions The header actions.
+		 * @return {Array<object>} The actions, relabelled where they ask.
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-header-action-can-take-its-label-from-the-record
+		 */
+		withLabelsFrom(actions) {
+			if (!actions.some((action) => action && typeof action.labelFrom === 'string' && action.labelFrom !== '')) {
+				return actions
+			}
+			return actions.map((action) => {
+				if (!action || typeof action.labelFrom !== 'string' || action.labelFrom === '' || !this.widgetVisibilityData) {
+					return action
+				}
+				const label = languageMapText(readVisibleWhenPath(this.widgetVisibilityData, action.labelFrom))
+				return label !== '' ? { ...action, label } : action
+			})
+		},
+
+		/**
 		 * Read the actions OpenRegister lists for the record (`actionsFrom`).
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
+		 * @spec openspec/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
 		 */
 		async loadObjectActions() {
 			if (this.actionsFrom !== 'openregister' || !this.register || !this.schema || !this.objectId || this.isCreateMode) {
@@ -6911,7 +7874,7 @@ export default {
 		 * `{field}` tokens filled from the record as the header line fills them
 		 * (an enum value reads its label). Text without tokens stays as written.
 		 *
-		 * @spec openspec/changes/detail-edit-form-header-from-record/specs/detail-page/spec.md#requirement-the-edit-forms-header-can-name-the-record
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-edit-forms-header-can-name-the-record
 		 * @param {string} text The configured text.
 		 * @return {string} The text to show.
 		 */
@@ -6920,14 +7883,14 @@ export default {
 			if (!/\{[^}]+\}/.test(translated)) {
 				return translated
 			}
-			return resolveHeaderMeta(translated, this.resolvedObject, { schema: this.currentSchema, translate: this.effectiveTranslate })
+			return resolveHeaderMeta(translated, this.resolvedObject, { schema: this.currentSchema, translate: this.effectiveTranslate, formatters: this.cnFormatters })
 		},
 
 		/**
 		 * Read the record's newest create or update audit entry into
 		 * `lastChange`; a failed read leaves it null.
 		 *
-		 * @spec openspec/changes/header-meta-last-change/specs/detail-page/spec.md#requirement-the-header-meta-line-can-name-who-changed-the-record-last
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-header-meta-line-can-name-who-changed-the-record-last
 		 * @return {Promise<void>}
 		 */
 		async loadLastChange() {
@@ -6958,7 +7921,7 @@ export default {
 		/**
 		 * A key of the declared trail: the last crumb that sets it wins.
 		 *
-		 * @spec openspec/changes/detail-breadcrumb-trail/specs/detail-page/spec.md#requirement-a-record-page-breadcrumb-can-name-more-than-one-level
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-record-page-breadcrumb-can-name-more-than-one-level
 		 * @param {string} key `currentField` or `separator`.
 		 * @return {string} Its value, or ''.
 		 */
@@ -6996,7 +7959,7 @@ export default {
 		 * record and remember it for this browser session. A refusal (or a
 		 * failure to record) keeps the record closed and says why.
 		 *
-		 * @spec openspec/changes/detail-access-purpose/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
+		 * @spec openspec/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
 		 * @param {{purpose: string, note: string}} answer The chosen purpose.
 		 * @return {Promise<void>}
 		 */
@@ -7004,7 +7967,7 @@ export default {
 		 * Ask the app whether the reader must state a purpose for this record
 		 * (`accessPurpose.checkUrl`); `{ required: false }` opens it at once.
 		 *
-		 * @spec openspec/changes/detail-access-purpose/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
+		 * @spec openspec/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
 		 * @return {Promise<void>}
 		 */
 		async checkAccessPurpose() {
@@ -7067,10 +8030,12 @@ export default {
 		/**
 		 * The widget definitions with each `tabs` widget's tabs narrowed and
 		 * ordered by `pickedTabIds`; the definitions as given without a pick.
+		 * A tab declared `pinned: true` stays when the pick leaves it out,
+		 * after the declared tab before it that the pick kept.
 		 * A new definition is returned for a changed widget; the declared one
 		 * is never mutated.
 		 *
-		 * @spec openspec/changes/detail-tabs-from/specs/detail-page/spec.md#requirement-a-record-can-pick-its-tabs-and-their-order
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-record-can-pick-its-tabs-and-their-order
 		 * @param {Array<object>} widgets The widget definitions.
 		 * @return {Array<object>}
 		 */
@@ -7084,11 +8049,30 @@ export default {
 				if (!widget || widget.type !== 'tabs' || !Array.isArray(widget.content?.tabs)) {
 					return widget
 				}
-				const tabs = ids
+				const labels = this.pickedTabLabels
+				const picked = ids
 					.map((id) => widget.content.tabs.find((tab) => idOf(tab) === id))
 					.filter(Boolean)
+				const tabs = withPinnedTabs(widget.content.tabs, picked)
+					.map((tab) => this.labelledTab(tab, labels[idOf(tab)]))
 				return tabs.length > 0 ? { ...widget, content: { ...widget.content, tabs } } : widget
 			})
+		},
+
+		/**
+		 * A picked tab with the label its record gives it; a tab written as a
+		 * plain widget id becomes `{ id, widgetId, label }` for that.
+		 *
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-record-can-name-the-tabs-it-picks
+		 * @param {string|object} tab The declared tab.
+		 * @param {string|undefined} label The record's label for it.
+		 * @return {string|object} The tab.
+		 */
+		labelledTab(tab, label) {
+			if (!label) {
+				return tab
+			}
+			return typeof tab === 'string' ? { id: tab, widgetId: tab, label } : { ...tab, label }
 		},
 
 		/**
@@ -7102,6 +8086,19 @@ export default {
 		 */
 		adminTagFor(group) {
 			return this.isBoard && group && group.key === 'cn-admin' ? t('nextcloud-vue', 'admin') : null
+		},
+
+		/**
+		 * The admin tag as a CSS string on the entry's <li> (`--cn-admin-tag`),
+		 * which the row's ::after reads. `attr()` there reads the button's own
+		 * attributes, not the <li>'s, so the tag never showed (dossiq#5379).
+		 *
+		 * @param {{key: string}} group The menu group the entry is in.
+		 * @return {object|undefined} The style, or undefined without a tag.
+		 */
+		adminTagStyle(group) {
+			const tag = this.adminTagFor(group)
+			return tag ? { '--cn-admin-tag': JSON.stringify(tag) } : undefined
 		},
 
 		/**
@@ -7120,7 +8117,7 @@ export default {
 		 * arrangement of every view the user moved, once.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/page-view-user-layouts/specs/view-switch-containers/spec.md#requirement-a-user-arranges-each-view-for-themselves
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-user-arranges-each-view-for-themselves
 		 */
 		toggleArrangeView() {
 			const leaving = this.arrangingView
@@ -7133,6 +8130,33 @@ export default {
 		// Expose the shared grid helpers to the template (grid mode + auto-body).
 		cnGridCellStyle,
 		hasGridRow,
+
+		/**
+		 * Follow a macro run's `next`: `next` steps to the next record of the
+		 * list the reader came from, as the next-record control would, and
+		 * every answer is emitted as `action-next` so a host can take `list`
+		 * (back to its list) or a `next` on the last record.
+		 *
+		 * @param {{next: string, action: string, objectId: string}} payload The run's answer.
+		 * @spec openspec/changes/macro-flows-with-next-item/specs/flow-engine/spec.md#requirement-a-manual-trigger-declares-where-the-person-goes-next
+		 */
+		onActionNext(payload) {
+			if (!payload || (payload.objectId && String(payload.objectId) !== String(this.objectId ?? payload.objectId))) {
+				return
+			}
+			/**
+			 * @event action-next A macro run answered where the reader goes next: `next` (the page steps to the next record itself when it can) or `list`.
+			 * @type {{next: 'next'|'list', action: string, objectId: string}}
+			 */
+			this.$emit('action-next', payload)
+			const nav = this.listNavigation
+			if (payload.next === 'next' && nav && nav.available && !nav.isLast) {
+				this.onListStep('next-record', this.nextTo || null, undefined)
+				if (this.nextTo && this.$router) {
+					this.$router.push(this.nextTo)
+				}
+			}
+		},
 
 		/**
 		 * Emit a list step. When the control is a link it has navigated
@@ -7160,7 +8184,7 @@ export default {
 		 * the next tab press back to the top of the page.
 		 *
 		 * @param {Event} event The click event.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		onSkipToPrimaryAction(event) {
 			// The ref covers the header button; the id also finds the button
@@ -7176,6 +8200,40 @@ export default {
 		},
 
 		/**
+		 * The NcButton variant of a quick action's button, from its declared
+		 * action's `variant`. `error-outline`, `outline` and anything unknown
+		 * draw as secondary; `quickActionClass` adds the outline.
+		 *
+		 * @param {object} entry The quick action entry.
+		 * @return {string} The variant.
+		 */
+		quickActionVariant(entry) {
+			const variant = this.headerActionsById[entry.id]?.variant
+			if (variant === 'tonal') {
+				return 'tertiary'
+			}
+			return ['primary', 'tertiary', 'error'].includes(variant) ? variant : 'secondary'
+		},
+
+		/**
+		 * The extra class of a quick action's button: the outline, the red
+		 * outline or the tonal pill its declared action's `variant` asks for,
+		 * as CnActionButtons draws the same variants.
+		 *
+		 * @param {object} entry The quick action entry.
+		 * @return {object} The class map.
+		 * @spec openspec/specs/action-buttons/spec.md#requirement-an-action-can-be-an-outlined-red-button
+		 */
+		quickActionClass(entry) {
+			const variant = this.headerActionsById[entry.id]?.variant
+			return {
+				'cn-button--outline': variant === 'outline',
+				'cn-button--error-outline': variant === 'error-outline',
+				'cn-button--tonal': variant === 'tonal',
+			}
+		},
+
+		/**
 		 * The primary button was pressed.
 		 *
 		 * A stage's action is dispatched the way a header action is, through
@@ -7187,8 +8245,8 @@ export default {
 		 *
 		 * @param {MouseEvent} [event] The click.
 		 * @return {void}
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
-		 * @spec openspec/changes/header-action-href/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
+		 * @spec openspec/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
 		 */
 		onPrimaryActionClick(event) {
 			const entry = this.stagePrimaryEntry
@@ -7211,7 +8269,7 @@ export default {
 		 * host as the page's primary button does, and run the action.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/record-primary-beside-the-next-step-card/specs/detail-page/spec.md#requirement-the-records-primary-stays-in-the-header-beside-a-next-step-card
+		 * @spec openspec/specs/detail-page/spec.md#requirement-the-records-primary-stays-in-the-header-beside-a-next-step-card
 		 */
 		onRecordPrimaryClick() {
 			const entry = this.headerRecordPrimaryEntry
@@ -7228,7 +8286,7 @@ export default {
 		 *
 		 * @param {object} entry The action's menu entry.
 		 * @return {void}
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-quick-actions
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-quick-actions
 		 */
 		onPinnedActionClick(entry) {
 			if (!entry || entry.href || typeof entry.run !== 'function') {
@@ -7249,7 +8307,7 @@ export default {
 		 *
 		 * @param {string} tabId The tab now active.
 		 * @param {boolean} [canonicalising] Whether this is the arrival correction rather than a reader's choice.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		onTabChange(tabId, canonicalising = false) {
 			if (typeof tabId !== 'string' || tabId === '') {
@@ -7275,7 +8333,7 @@ export default {
 		 * The tab the address asks for, or null.
 		 *
 		 * @return {string|null} The tab id.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		requestedTabFromAddress() {
 			const tab = this.$route?.query?._tab
@@ -7293,7 +8351,7 @@ export default {
 		 *
 		 * @param {string} tabId The tab now showing.
 		 * @param {boolean} [canonicalising] Whether this is a correction rather than a reader's choice.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		onSidebarTabChange(tabId, canonicalising = false) {
 			this.onTabChange(tabId, canonicalising || this.requestedTabFromAddress() === null)
@@ -7315,6 +8373,7 @@ export default {
 				return
 			}
 			this.releasingLock = true
+			this.editLockHeld = false
 			try {
 				await this.lockState.release()
 			} finally {
@@ -7356,7 +8415,7 @@ export default {
 		 * the raw value.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/detail-pill-resolve/specs/detail-page/spec.md#requirement-a-header-pill-can-show-a-referenced-record-s-label
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-header-pill-can-show-a-referenced-record-s-label
 		 */
 		async refreshPillRefLabels() {
 			const targets = this.pillResolveTargets
@@ -7407,7 +8466,7 @@ export default {
 		 * The values of the record tokens (`@object.<path>`) the count filters
 		 * name, so the counts are read again when one of them changes.
 		 *
-		 * @spec openspec/changes/detail-header-meta-counts/specs/detail-page/spec.md#requirement-a-record-page-header-line-can-count-a-list
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-record-page-header-line-can-count-a-list
 		 * @param {Array} valid The `[name, from]` count entries.
 		 * @param {object} record The loaded record.
 		 * @return {Array<string>} One value per token, in order.
@@ -7428,8 +8487,8 @@ export default {
 		 * one batch count request, a named source by loading it and counting
 		 * its rows. A failed count is null and leaves the line out.
 		 *
-		 * @spec openspec/changes/detail-header-meta-counts/specs/detail-page/spec.md#requirement-a-record-page-header-line-can-count-a-list
-		 * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-record-page-header-line-can-count-a-list
+		 * @spec openspec/changes/archive/2026-12-05-list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
 		 * @return {Promise<void>}
 		 */
 		async loadHeaderMetaCounts() {
@@ -7472,7 +8531,7 @@ export default {
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/changes/screens-relation-pages/specs/relation-pages/spec.md#requirement-a-header-pill-can-be-a-constant-or-a-count
-		 * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+		 * @spec openspec/changes/archive/2026-12-05-list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
 		 */
 		async refreshPillCounts() {
 			const pills = [['type', this.typePill], ['status', this.statusPill]]
@@ -7501,7 +8560,7 @@ export default {
 		 * @param {string} key `type` or `status`.
 		 * @param {object|null} config The pill config.
 		 * @return {object|null} The pill, or null.
-		 * @spec openspec/changes/detail-pill-from-endpoint/specs/detail-page/spec.md#requirement-a-header-pill-can-read-a-value-from-an-endpoint
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-header-pill-can-read-a-value-from-an-endpoint
 		 */
 		headerPillOf(key, config) {
 			if (pillCountSource(config)) {
@@ -7514,12 +8573,32 @@ export default {
 		},
 
 		/**
+		 * Read what the "what now" stage's `source` answers. A failed read, or a
+		 * record without an id, leaves the card on the record alone.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/next-step-checklist-tokens/spec.md#requirement-a-what-now-stage-can-read-its-counts-from-an-endpoint
+		 */
+		async refreshNextStepSource() {
+			const seq = ++this.nextStepSourceSeq
+			if (this.nextStepSourceKey === '') {
+				this.nextStepSourceAnswer = null
+				return
+			}
+			const ctx = { objectId: this.objectId, object: this.resolvedObject || undefined }
+			const answer = await fetchEndpointSource(this.nextStepSource, ctx, { force: true }).catch(() => null)
+			if (seq === this.nextStepSourceSeq) {
+				this.nextStepSourceAnswer = answer === undefined ? null : answer
+			}
+		},
+
+		/**
 		 * Read the values behind the header's endpoint pills (`endpointSource`).
 		 * A failed read, a request still waiting on a token or a record
 		 * without an id shows no pill.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/detail-pill-from-endpoint/specs/detail-page/spec.md#requirement-a-header-pill-can-read-a-value-from-an-endpoint
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-header-pill-can-read-a-value-from-an-endpoint
 		 */
 		async refreshPillEndpoints() {
 			const pills = [['type', this.typePill], ['status', this.statusPill]]
@@ -7660,7 +8739,7 @@ export default {
 		 * @param {string} itemId The item id.
 		 * @param {boolean} checked The new state.
 		 * @return {Promise<boolean>} Whether the write was taken.
-		 * @spec openspec/changes/record-checklist-widget/specs/record-checklist-widget/spec.md#requirement-a-checklist-widget-ticks-items-through-the-record-source
+		 * @spec openspec/specs/record-checklist-widget/spec.md#requirement-a-checklist-widget-ticks-items-through-the-record-source
 		 */
 		async checkSourceItem(itemId, checked) {
 			const source = this.recordSource
@@ -7685,7 +8764,7 @@ export default {
 		 *
 		 * @param {{id: string, label: string, successMessage?: string}} verb The verb.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/record-source-verbs/specs/record-source-verbs/spec.md#requirement-a-record-source-offers-header-verbs
+		 * @spec openspec/specs/record-source-verbs/spec.md#requirement-a-record-source-offers-header-verbs
 		 */
 		async runSourceVerb(verb) {
 			const source = this.recordSource
@@ -7723,7 +8802,7 @@ export default {
 		 *
 		 * @param {object} formData The form's values.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/task-edit-action/specs/record-source-verbs/spec.md#requirement-a-record-source-verb-can-ask-for-values-first
+		 * @spec openspec/specs/record-source-verbs/spec.md#requirement-a-record-source-verb-can-ask-for-values-first
 		 */
 		async onSourceVerbFormConfirm(formData) {
 			const verb = this.sourceVerbForm
@@ -7839,7 +8918,7 @@ export default {
 		 * `PUT .../read-state`, once per register, schema and object per page load.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/record-unread-markers/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-12-05-record-unread-markers/tasks.md#task-2
 		 */
 		async sendReadState() {
 			const key = `${this.register}/${this.schema}/${this.objectId}`
@@ -7857,7 +8936,7 @@ export default {
 		 * Mark as unread: `DELETE .../read-state`, then `marked-unread`.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/record-unread-markers/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-12-05-record-unread-markers/tasks.md#task-2
 		 */
 		async onMarkUnread() {
 			// Fix the key first, so the unread marker coming back does not mark it read again.
@@ -8147,7 +9226,9 @@ export default {
 			if (!this.lockState) {
 				return
 			}
-			this.lockState.acquire().catch((e) => {
+			this.lockState.acquire().then(() => {
+				this.editLockHeld = true
+			}).catch((e) => {
 				if (e?.name !== 'LockConflictError') {
 					return
 				}
@@ -8174,13 +9255,14 @@ export default {
 		 * `release()` is a no-op when the viewer does not hold the lock, so
 		 * calling it on a page that opened no form takes nothing from anybody.
 		 *
-		 * @return {void}
+		 * @return {Promise<void>} Settles once the release is done (or failed).
 		 */
 		releaseEditLock() {
-			if (!this.lockState || !this.lockState.lockedByMe.value) {
-				return
+			if (!this.lockState || (!this.editLockHeld && !this.lockState.lockedByMe.value)) {
+				return Promise.resolve()
 			}
-			this.lockState.release().catch(() => {})
+			this.editLockHeld = false
+			return this.lockState.release().catch(() => {})
 		},
 
 		/**
@@ -8246,10 +9328,12 @@ export default {
 					saved = (res && res.data) ? res.data : payload
 				}
 				if (dialog) {
-					dialog.setResult({ success: true })
+					dialog.setResult({ success: true, id: this.objectId })
 				}
 				this.editFormOpen = false
-				this.releaseEditLock()
+				// The release lands before the reload, so the reload reads the
+				// record unlocked rather than racing the unlock.
+				await this.releaseEditLock()
 				/**
 				 * @event edited Emitted after the record edit form saves successfully.
 				 * @type {object} The saved record.
@@ -8449,7 +9533,7 @@ export default {
 		 *
 		 * @param {object|null|undefined} def The definition.
 		 * @return {object|null|undefined} The definition to hand on.
-		 * @spec openspec/changes/widget-title-when/specs/widget-title-when/spec.md#requirement-a-widget-title-can-depend-on-the-record
+		 * @spec openspec/specs/widget-title-when/spec.md#requirement-a-widget-title-can-depend-on-the-record
 		 */
 		titled(def) {
 			return withTitleWhen(def, this.titleData)
@@ -8466,8 +9550,8 @@ export default {
 		 * late answer for a record the page has left is dropped.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/detail-widgets-visible-when/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-page-can-load-records-a-condition-names
-		 * @spec openspec/changes/detail-ref-label-from-row/specs/object-store/spec.md#requirement-a-label-lookup-reuses-a-whole-row-read-in-flight
+		 * @spec openspec/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-page-can-load-records-a-condition-names
+		 * @spec openspec/specs/object-store/spec.md#requirement-a-label-lookup-reuses-a-whole-row-read-in-flight
 		 */
 		async refreshVisibilityRows() {
 			const key = this.visibilityRefsKey
@@ -8508,7 +9592,7 @@ export default {
 		 * widgets, once per record. Each is fail-safe: an error hides the widget.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/detail-widgets-visible-when/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-grid-widget-shows-only-while-its-visiblewhen-holds-for-the-record
+		 * @spec openspec/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-grid-widget-shows-only-while-its-visiblewhen-holds-for-the-record
 		 */
 		async refreshWidgetConditions() {
 			const seq = ++this.widgetConditionSeq
@@ -8551,8 +9635,8 @@ export default {
 		 * the side column as its own, DqZaakAssistent); an entry with neither
 		 * shows beside every tab. Edit mode shows them all.
 		 *
-		 * @spec openspec/changes/detail-side-cards-per-tab/specs/detail-page/spec.md#requirement-a-side-card-can-follow-the-open-tab
-		 * @spec openspec/changes/side-card-not-on-tabs/specs/detail-page/spec.md#requirement-a-side-card-can-stand-aside-for-a-tab
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-side-card-can-follow-the-open-tab
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-side-card-can-stand-aside-for-a-tab
 		 * @param {object} widget The side entry's definition.
 		 * @return {boolean}
 		 */
@@ -8569,7 +9653,7 @@ export default {
 		 *
 		 * @param {object} widget A side column widget definition.
 		 * @return {boolean}
-		 * @spec openspec/changes/detail-side-visible-when/specs/detail-page/spec.md#requirement-a-side-column-widget-shows-only-while-its-visiblewhen-holds
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-side-column-widget-shows-only-while-its-visiblewhen-holds
 		 */
 		sideWidgetVisible(widget) {
 			if (this.editingBody || widget.visibleWhen === undefined || widget.visibleWhen === null) {
@@ -8615,7 +9699,7 @@ export default {
 		 * The widget the header holds (`headerWidget`) draws nothing here
 		 * either: it is already drawn in the header.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-detail-header-can-be-a-card-that-holds-a-widget
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-detail-header-can-be-a-card-that-holds-a-widget
 		 * @param {object} item A layout item.
 		 * @return {boolean} False only when the item provably draws nothing.
 		 */
@@ -9009,7 +10093,7 @@ export default {
 		 * `tabs` so a hidden detail page does not leak prior tab
 		 * state to the next mount.
 		 *
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		syncSidebarState() {
 			if (!this.hasExternalSidebar) {
@@ -9056,8 +10140,8 @@ export default {
 				// `sidebar.tabs` / `sidebarProps.tabs` legacy paths win.
 				// Falls back to `undefined` so the host's CnObjectSidebar
 				// renders its built-in tab set.
-				const tabs = (this.sidebarTabs && this.sidebarTabs.length > 0)
-					? this.sidebarTabs
+				const tabs = (this.effectiveSidebarTabs && this.effectiveSidebarTabs.length > 0)
+					? this.effectiveSidebarTabs
 					: merged.tabs
 				this.assignSidebarState({
 					active: true,

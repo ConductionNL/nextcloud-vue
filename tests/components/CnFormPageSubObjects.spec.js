@@ -6,7 +6,7 @@
  * row limit (`maxItems`): buildiq's product list in a journey form
  * (forms-multi-product-request T06).
  *
- * @spec openspec/changes/form-page-sub-objects/specs/form-page-sub-objects/spec.md
+ * @spec openspec/specs/form-page-sub-objects/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnSubObjectsField from '../../src/components/CnSubObjectsField/CnSubObjectsField.vue'

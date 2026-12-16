@@ -47,7 +47,7 @@ Three optional `content` keys turn the header into a greeting. Without them the 
 }
 ```
 
-A theme sizes the tiles with `--cn-header-figure-value-size` (28px), `--cn-header-figure-caption-size` (13px), `--cn-header-figure-min-width` (128px), `--cn-header-figure-padding` (12px 16px), `--cn-header-figure-radius`, `--cn-header-figure-value-color`, `--cn-header-figures-gap` (12px) and `--cn-header-figures-band-gap` (20px).
+A theme sizes the tiles with `--cn-header-figure-value-size` (28px), `--cn-header-figure-caption-size` (13px), `--cn-header-figure-min-width` (128px), `--cn-header-figure-padding` (12px 16px), `--cn-header-figure-radius`, `--cn-header-figure-value-color`, `--cn-header-figures-gap` (12px) and `--cn-header-figures-band-gap` (20px). `--cn-header-figure-value-font-family` sets the number's typeface (default: inherited) and `--cn-header-figure-value-line-height` its line-height (default: the tile's own, 1 or 1.1 in the board look).
 
 ## A sentence with live counts (`summary`)
 

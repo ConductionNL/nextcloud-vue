@@ -11,14 +11,9 @@ import { ref } from 'vue'
 
 import '@nextcloud/password-confirmation/style.css'
 // password-confirmation renders its prompt via @nextcloud/dialogs'
-// `spawnDialog`, and this composable also fires `showSuccess`/`showError`
-// toasts through @nextcloud/dialogs. Since rollup now BUNDLES @nextcloud/dialogs
-// (see rollup.config.js), its stylesheet is imported here so the dialog chrome
-// and toasts render styled from the library's own extracted CSS — the
-// password-confirmation stylesheet only covers the inner form. The rules are
-// scoped (toasts under `.dialogs`, dialog/file-picker chrome under their own
-// classes), so this adds no app-wide restyling.
-import '@nextcloud/dialogs/style.css'
+// `spawnDialog`, and this composable fires its toasts. @nextcloud/dialogs 8
+// imports its own stylesheet from its entry, and rollup bundles that into the
+// library CSS, so no separate import is needed here.
 
 const axios = axiosModule.default || axiosModule
 

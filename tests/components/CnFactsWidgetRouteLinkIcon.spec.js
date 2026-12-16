@@ -6,7 +6,7 @@
  * link does: DqContact Woonadres and DqOrganisatie KvK en adres draw the map
  * pin before "Zaken op de kaart".
  *
- * @spec openspec/changes/facts-route-link-icon/specs/facts-widget/spec.md#requirement-a-route-link-keeps-its-icon
+ * @spec openspec/specs/facts-widget/spec.md#requirement-a-route-link-keeps-its-icon
  */
 import { mount } from '@vue/test-utils'
 

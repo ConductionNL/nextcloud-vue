@@ -161,7 +161,7 @@ export default {
 		 * The notice: `{ variant?, title?, text, icon?, link? }`.
 		 *
 		 * @type {{variant?: string, title?: string, text?: string, icon?: string, link?: {route?: string, params?: object, href?: string, label?: string, fallbackLabel?: string}}}
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-notice-is-a-card-state-banner
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-notice-is-a-card-state-banner
 		 */
 		content: {
 			type: Object,
@@ -202,7 +202,7 @@ export default {
 		/**
 		 * @return {string} The ARIA role: `content.role`, else `alert` for an
 		 *   error and `status` otherwise inside a card, else `note`.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-notice-is-a-card-state-banner
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-notice-is-a-card-state-banner
 		 */
 		resolvedRole() {
 			const role = this.content && this.content.role
@@ -218,7 +218,7 @@ export default {
 		/**
 		 * @return {string} `inline` (title and text on one line) or `stacked`.
 		 *
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-notice-is-a-card-state-banner
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-notice-is-a-card-state-banner
 		 */
 		resolvedLayout() {
 			return this.content && this.content.layout === 'stacked' ? 'stacked' : 'inline'
@@ -227,7 +227,7 @@ export default {
 		/**
 		 * @return {string} The close button's name.
 		 *
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-notice-is-a-card-state-banner
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-notice-is-a-card-state-banner
 		 */
 		closeLabel() {
 			return t('nextcloud-vue', 'Close')
@@ -237,7 +237,7 @@ export default {
 		 * The notice's buttons: entries with a label and an action.
 		 *
 		 * @return {Array<{key: string, label: string, variant: string, action: object}>} The buttons.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-notice-is-a-card-state-banner
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-notice-is-a-card-state-banner
 		 */
 		resolvedActions() {
 			const list = this.content && Array.isArray(this.content.actions) ? this.content.actions : []
@@ -266,7 +266,7 @@ export default {
 		/**
 		 * @return {string} The title through the host translate.
 		 *
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-notice-is-a-card-state-banner
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-notice-is-a-card-state-banner
 		 */
 		resolvedTitle() {
 			return fillNoticeText(this.translate(this.content && this.content.title), this.objectData)
@@ -275,7 +275,7 @@ export default {
 		/**
 		 * @return {string} The text through the host translate.
 		 *
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-notice-is-a-card-state-banner
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-notice-is-a-card-state-banner
 		 */
 		resolvedText() {
 			return fillNoticeText(this.translate(this.content && this.content.text), this.objectData)
@@ -286,7 +286,7 @@ export default {
 		 * record, or null when there is none or its params do not resolve.
 		 *
 		 * @return {{to?: object, href?: string, label: string}|null}
-		 * @spec openspec/changes/notice-link/specs/notice-link/spec.md#requirement-a-notice-can-link-to-a-record
+		 * @spec openspec/specs/notice-link/spec.md#requirement-a-notice-can-link-to-a-record
 		 */
 		resolvedLink() {
 			const link = this.content && this.content.link
@@ -312,7 +312,7 @@ export default {
 
 	watch: {
 		/**
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-notice-is-a-card-state-banner
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-notice-is-a-card-state-banner
 		 */
 		content() {
 			this.dismissed = false
@@ -326,9 +326,13 @@ export default {
 		 *
 		 * @param {{key: string, action: object}} entry The button.
 		 * @return {unknown} The dispatch result.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-notice-is-a-card-state-banner
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-notice-is-a-card-state-banner
 		 */
 		runAction(entry) {
+			/**
+			 * @event action A notice button was pressed, before its action is dispatched.
+			 * @type {{ key: string, action: object }}
+			 */
 			this.$emit('action', entry)
 			const context = { objectId: this.objectId, object: this.objectData || {} }
 			const action = resolveDeepTokens(entry.action, context)
@@ -341,10 +345,13 @@ export default {
 		/**
 		 * Hide the notice until its content changes, and say so.
 		 *
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-notice-is-a-card-state-banner
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-notice-is-a-card-state-banner
 		 */
 		dismiss() {
 			this.dismissed = true
+			/**
+			 * @event dismiss The notice was closed; it stays hidden until its content changes.
+			 */
 			this.$emit('dismiss')
 		},
 
@@ -376,7 +383,7 @@ export default {
 }
 
 .cn-notice-widget--warning {
-	background: var(--color-warning-light, #fff4de);
+	background: var(--cn-warning-ground, var(--color-warning-light, #fff4de));
 	color: var(--color-warning-text, #7a4f00);
 }
 
@@ -432,7 +439,10 @@ export default {
 }
 
 .cn-notice-widget__link {
-	color: var(--color-primary-element-text, var(--color-primary-element));
+	/* Readable primary-tinted text on the card. Not --color-primary-element-text:
+	   that is text ON a primary fill, white on white in light and black on
+	   black in dark (dossiq#5371, WCAG 1.4.3). */
+	color: var(--color-primary-element-light-text, var(--color-main-text));
 	font-weight: 600;
 	text-decoration: underline;
 }

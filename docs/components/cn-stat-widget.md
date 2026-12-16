@@ -40,12 +40,33 @@ Instead of an OpenRegister `source`, the tile can bind to an arbitrary app REST 
 ```
 
 - `valueField` — dot-path into the payload for the displayed value (omitted = the payload itself).
+- `labelFrom` — dot-path into the payload whose text names the tile once read, for a label that is data rather than fixed text (a billing tile named after its month, "Oktober"). `label` stands while the payload loads and when the path is empty, so give both. The text is shown as the payload holds it, untranslated.
 - `previousField` — previous-period value → **trend sublabel** (arrow + percent-vs-previous, the pipelinq KPI contract), tinted good/bad by `goodDirection` (`'up'` default).
 - `deltaField` — a server-computed delta percent; wins over `previousField`.
 - `noPreviousText` — sublabel shown instead of the trend when `previousField` is set but the previous value is missing, not numeric or `0` (e.g. `"No earlier period to compare with"`). Translated like the other tile texts; omitted = no sublabel.
+
+### Compared with the previous period (register aggregate)
+
+A tile on a plain register aggregate (`source` with `register` and `schema`, no `kind`) draws the same trend sublabel with `comparePrevious`. It reads the query twice: over the current `unit` so far, and over the same stretch of the previous `unit`, limiting the date `field` with `gte` / `lt`.
+
+```json
+{
+  "label": "New leads",
+  "source": { "register": "pipelinq", "schema": "lead", "metric": "count", "filter": { "status": "open" } },
+  "comparePrevious": { "field": "created", "unit": "month" },
+  "goodDirection": "up",
+  "noPreviousText": "No leads last month to compare with"
+}
+```
+
+- `unit` — `day`, `week` (from Monday), `month`, `quarter` or `year`, in the browser's local time.
+- The comparison is like for like: on the 15th the tile counts the 1st to now of this month against the 1st to the same time of last month, capped at the end of last month.
+- The value shown is the current period's value, so the tile counts this period only once `comparePrevious` is set.
+- `goodDirection` and `noPreviousText` work as above; a previous value of `0` or none shows `noPreviousText`, or no sublabel.
+- Ignored on endpoint tiles (use `previousField` / `deltaField`) and on `ratio`, `computed`, `elapsed`, `weighted` and `endpoint` sources.
 - `variantWhen` — first-match threshold rules `[{ op: eq|neq|gt|gte|lt|lte, value, variant, icon? }]`; the matched `variant` (`default|primary|success|warning|error`, plus `danger` as an error alias) re-tints the value + icon circle, `icon` overrides `content.icon`.
 - `variant` — the tile's **resting** colour, from the same set as `variantWhen`. It is the lowest-priority tint: a matched `variantWhen` rule wins, and so does the `limit` warning. Use it for a tile whose colour is a property of *what it counts* ("overdue" is always red) rather than of the current number; use `variantWhen` when the colour is a statement about the value. An unrecognised name is ignored rather than emitted, so a typo yields the default tint instead of a broken style.
-- `caption` — the small line under the value. `{token}` placeholders are resolved against the fetched payload, dot-paths included, so a tile can carry a secondary fact without an app writing its own card to render one: `"caption": "{levelName} · {currentStreakDays}-day streak"`. A token that resolves to nothing collapses to an empty string (never the literal `{token}`), and the result is whitespace-collapsed so a missing middle field does not leave a gap. Interpolation applies to `endpointSource` payloads; a caption with no `{` is passed through untouched, and is translated via `translate` first either way.
+- `caption` — the small line under the value. `{token}` placeholders are resolved against the fetched payload, dot-paths included, so a tile can carry a secondary fact without an app writing its own card to render one: `"caption": "{levelName} · {currentStreakDays}-day streak"`. A token that resolves to nothing collapses to an empty string (never the literal `{token}`), and the result is whitespace-collapsed so a missing middle field does not leave a gap. Where a caption without its number makes no sense ("days on average"), set `captionEmptyText`: when any field token has no value the whole caption is replaced by that text, translated, or by nothing when it is `""`. Interpolation applies to `endpointSource` payloads; a caption with no `{` is passed through untouched, and is translated via `translate` first either way.
 - `clickRoute` — whole-tile click-through (alias of `route`; `route` wins when both are set).
 - `format` styles: `number`, `currency`, `percent`, `duration-hours` (`42.5h`), `decimal` (one fraction digit by default). Numbers are formatted in the user's Nextcloud locale.
 - `format.currencyField` — on a detail page, the field of the page's object that holds the currency (a contract's own `currency`). The currency is taken from that field, then `format.currency` (a code, `@config.currency` or `@object.currency`), then the app's reporting currency (`currency` in the app config), then EUR.
@@ -272,6 +293,18 @@ A caption can count something else than the tile does: "3" open requests with "1
   "caption": "{count} waiting for more than 5 days",
   "captionSource": { "filter": { "state": "pending", "escalated": true } },
   "captionVariantWhen": [{ "op": "gte", "value": 1, "variant": "error" }] }
+```
+
+### The count as a second figure (`captionFigure`)
+
+With `captionFigure: true` the caption's count stands as a second, smaller figure after the tile's number ("3  1"), in the caption's colour, and `{count}` is left out of the caption text. In a card narrower than about 230px the figure goes below the number. At zero, or when the count cannot be read, there is no second figure and the caption behaves as above. Not for a share.
+
+```json
+{ "label": "Omgevingen", "variant": "success",
+  "source": { "register": "stackiq", "schema": "environment", "filter": { "status": ["active"] } },
+  "caption": "{count} met een storing", "captionFigure": true,
+  "captionSource": { "schema": "environmentCheck", "filter": { "state": ["failed", "warning"] } },
+  "captionVariantWhen": [{ "op": "gt", "value": 0, "variant": "error" }] }
 ```
 
 ### A share (`captionSource.kind: "ratio"`)

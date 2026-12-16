@@ -6,7 +6,7 @@
  * no padding of its own in the board look: the card pads it (DqZaakDocumenten
  * r26c: the files table 12px in from the card title). Read from the stylesheet.
  *
- * @spec openspec/changes/board-sidebar-tab-flush-in-card/specs/board-sidebar-tab-flush-in-card/spec.md
+ * @spec openspec/specs/board-sidebar-tab-flush-in-card/spec.md
  */
 const fs = require('fs')
 const path = require('path')

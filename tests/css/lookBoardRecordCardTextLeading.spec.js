@@ -8,7 +8,7 @@
  * Both read at their normal leading. jsdom draws no layout, so the rules are
  * read as text.
  *
- * @spec openspec/changes/board-record-card-text-leading/specs/board-record-card-text-leading/spec.md#requirement-a-record-cards-title-and-meta-line-sit-10px-apart
+ * @spec openspec/specs/board-record-card-text-leading/spec.md#requirement-a-record-cards-title-and-meta-line-sit-10px-apart
  */
 const fs = require('fs')
 const path = require('path')

@@ -6,7 +6,7 @@
  * label, rows 42px apart (LpTeamLead "Werkvoorraad per medewerker"). The
  * default bar list is untouched.
  *
- * @spec openspec/changes/chart-bar-list-avatars/specs/chart-bar-list-avatars/spec.md
+ * @spec openspec/specs/chart-bar-list-avatars/spec.md
  */
 import { mount } from '@vue/test-utils'
 import fs from 'fs'
@@ -53,7 +53,7 @@ describe('CnChartWidget bar-list: avatars', () => {
 	})
 
 	it('draws a 28px round avatar in theme colours, rows 14px apart', () => {
-		expect(rule('.cn-chart-widget__bar-list--avatars')).toContain('gap: 14px;')
+		expect(rule('.cn-chart-widget__bar-list--avatars')).toContain('gap: var(--cn-chart-bar-list-gap, 14px);')
 		const avatar = rule('.cn-chart-widget__bar-avatar')
 		expect(avatar).toContain('width: 28px;')
 		expect(avatar).toContain('height: 28px;')

@@ -6,7 +6,7 @@
  * chips carry no button margin, and the composer's labels sit on a 1.2 line.
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-history-chips-and-labels/specs/timeline/spec.md
+ * @spec openspec/specs/timeline/spec.md
  */
 const fs = require('fs')
 const path = require('path')

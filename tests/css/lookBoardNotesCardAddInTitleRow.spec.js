@@ -6,7 +6,7 @@
  * each note thread opens with a hairline (DqZaakEmail "Notities", r26c:
  * header.actions 1 vs 0, header.separator 1 vs 0). Read from the stylesheet.
  *
- * @spec openspec/changes/board-notes-card-add-in-title-row/specs/board-notes-card-add-in-title-row/spec.md
+ * @spec openspec/specs/board-notes-card-add-in-title-row/spec.md
  */
 const fs = require('fs')
 const path = require('path')

@@ -10,7 +10,7 @@
 			{{ tr('Could not load the tasks') }}
 		</p>
 		<div v-else-if="loading && rows.length === 0" class="cn-tasks-widget__loading">
-			<NcLoadingIcon :size="24" />
+			<CnWidgetPlaceholder shape="rows" :count="3" />
 		</div>
 		<!-- An empty inbox is the GOOD state, not an error and not a void:
 		     one muted line, no illustration. -->
@@ -22,6 +22,15 @@
 				class="cn-tasks-widget__create"
 				data-testid="cn-tasks-widget-create"
 				@submit.prevent="createTask">
+				<!-- `create.template`: a template fills an empty title and deadline. -->
+				<CnTemplateSelect
+					v-if="createTemplate"
+					:url="createTemplate.url"
+					:params="createTemplateParams"
+					:mapOption="contentTemplateOption"
+					:inputLabel="createTemplateLabel"
+					data-testid="cn-tasks-widget-create-template"
+					@apply="applyCreateTemplate" />
 				<NcTextField
 					:modelValue="newTitle"
 					:label="tr('Task')"
@@ -436,7 +445,7 @@ import axios from '@nextcloud/axios'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcActionButton, NcActionCheckbox, NcActions, NcAvatar, NcButton, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
+import { NcActionButton, NcActionCheckbox, NcActions, NcAvatar, NcButton, NcTextField } from '@nextcloud/vue'
 import { computed, inject, ref } from 'vue'
 import CheckCircle from 'vue-material-design-icons/CheckCircle.vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
@@ -445,6 +454,7 @@ import CircleOutline from 'vue-material-design-icons/CircleOutline.vue'
 import FilterOutline from 'vue-material-design-icons/FilterOutline.vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import CnTaskFormDialog from '../CnTaskFormDialog/CnTaskFormDialog.vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import CnTaskDelegateDialog from './CnTaskDelegateDialog.vue'
 import CnTaskWorkCard from './CnTaskWorkCard.vue'
 import { taskDeepLink, taskDueLabel } from '../../composables/indexSources.js'
@@ -452,12 +462,17 @@ import { useEndpointSource } from '../../composables/useEndpointSource.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { isBadgeVariant } from '../../utils/badgeVariants.js'
 import { contentHeaderLink } from '../../utils/contentHeaderLink.js'
+import { contentTemplateOption, taskAfterTemplate, templateSourceParams } from '../../utils/contentTemplate.js'
 import { missingRequiredTaskField, taskForm } from '../../utils/flowTask.js'
+import { lazyComponent } from '../../utils/lazyComponent.js'
 import { openRowTarget } from '../../utils/linkNavigation.js'
 import { isRowMiddleClick, preventMiddleClickAutoscroll } from '../../utils/rowAuxClick.js'
 import { samplePayload } from '../../utils/samplePayload.js'
 import { userDisplayName } from '../../utils/userDisplayName.js'
 import { userLocale } from '../../utils/userLocale.js'
+
+// Loaded only when the create form offers templates.
+const CnTemplateSelect = lazyComponent(() => import('../CnTemplateSelect/CnTemplateSelect.vue'), 'CnTemplateSelect')
 
 /**
  * The OpenRegister inbox read (openregister flow-task-entity). One endpoint
@@ -518,12 +533,13 @@ const PRIORITY_LABELS = {
  * The server still authorizes; a refusal surfaces its `error` message as a
  * toast and the widget refetches, so a lost claim race corrects the row.
  *
- * @spec openspec/changes/cn-tasks-entity-source/specs/cn-tasks-entity-source/spec.md
+ * @spec openspec/specs/cn-tasks-entity-source/spec.md
  */
 export default {
 	name: 'CnTasksWidget',
 
 	components: {
+		CnWidgetPlaceholder,
 		CheckCircle,
 		ChevronDown,
 		ChevronUp,
@@ -532,13 +548,13 @@ export default {
 		CnTaskDelegateDialog,
 		CnTaskFormDialog,
 		CnTaskWorkCard,
+		CnTemplateSelect,
 		FilterOutline,
 		NcActions,
 		NcActionButton,
 		NcActionCheckbox,
 		NcAvatar,
 		NcButton,
-		NcLoadingIcon,
 		NcTextField,
 	},
 
@@ -579,8 +595,11 @@ export default {
 		 *   task, handler, deadline, status and the row's verbs, with the
 		 *   summary ("1 open, 3 done · sorted by deadline") and a "New task"
 		 *   action in the card header.
-		 * - `create` — offer "New task": `true`, or `{ appId?, label? }`; the
-		 *   task is posted as an open task on `objectUuid`.
+		 * - `create` — offer "New task": `true`, or `{ appId?, label?, template? }`;
+		 *   the task is posted as an open task on `objectUuid`. `template`
+		 *   (`{ url, params?, label? }`, `@objectId` in `params` is the record)
+		 *   offers templates above the form: a picked one fills an empty title
+		 *   (preset `title`, else its name) and deadline (today + preset `leadDays`).
 		 * - `completeAny` — offer Complete on every open row, not only the
 		 *   viewer's own (the server still decides); `cancel` — offer Cancel.
 		 * - `cancelInline` — in the table, Cancel is a secondary button beside
@@ -762,7 +781,7 @@ export default {
 		 * Whether the rows draw as the record's task table (`variant: 'table'`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-task-table/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
+		 * @spec openspec/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
 		 */
 		isTable() {
 			return this.content.variant === 'table'
@@ -773,7 +792,7 @@ export default {
 		 * (`variant: 'focus'`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/task-widget-on-the-record/specs/task-widget-on-the-record/spec.md#requirement-the-first-open-task-can-be-worked-on-in-place
+		 * @spec openspec/specs/task-widget-on-the-record/spec.md#requirement-the-first-open-task-can-be-worked-on-in-place
 		 */
 		isFocus() {
 			return this.content.variant === 'focus'
@@ -804,7 +823,7 @@ export default {
 		 * than in the card header (`viewAllPlacement: "footer"`, DqZaakTaken).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/tasks-table-board-options/specs/record-task-table/spec.md#requirement-the-task-table-can-show-dates-its-own-state-words-and-a-footer-link
+		 * @spec openspec/specs/record-task-table/spec.md#requirement-the-task-table-can-show-dates-its-own-state-words-and-a-footer-link
 		 */
 		linkInFooter() {
 			return this.isTable && this.content.viewAllPlacement === 'footer'
@@ -814,7 +833,7 @@ export default {
 		 * The table's footer link, with `viewAllPlacement: "footer"`.
 		 *
 		 * @return {{to: object, label: string}|null}
-		 * @spec openspec/changes/tasks-table-board-options/specs/record-task-table/spec.md#requirement-the-task-table-can-show-dates-its-own-state-words-and-a-footer-link
+		 * @spec openspec/specs/record-task-table/spec.md#requirement-the-task-table-can-show-dates-its-own-state-words-and-a-footer-link
 		 */
 		footerViewAll() {
 			return this.linkInFooter ? this.focusViewAll : null
@@ -825,7 +844,7 @@ export default {
 		 * (`{ active: "purple" }`), or null.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/tasks-table-board-options/specs/record-task-table/spec.md#requirement-the-task-table-can-show-dates-its-own-state-words-and-a-footer-link
+		 * @spec openspec/specs/record-task-table/spec.md#requirement-the-task-table-can-show-dates-its-own-state-words-and-a-footer-link
 		 */
 		stateColors() {
 			const map = this.content.stateColors
@@ -866,7 +885,7 @@ export default {
 		 * `claimCapabilityUrl`, else what it answered (false until it did).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/task-widget-on-the-record/specs/task-widget-on-the-record/spec.md#requirement-claim-follows-a-capability
+		 * @spec openspec/specs/task-widget-on-the-record/spec.md#requirement-claim-follows-a-capability
 		 */
 		claimAvailable() {
 			const url = this.content.claimCapabilityUrl
@@ -881,7 +900,7 @@ export default {
 		 * in due order as the endpoint sorted them.
 		 *
 		 * @return {Array<object>} The rows.
-		 * @spec openspec/changes/record-task-table/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
+		 * @spec openspec/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
 		 */
 		tableRows() {
 			const kept = this.rows.filter((task) => Object.entries(this.headFilters).every(([key, values]) => values.length === 0 || values.includes(this.headValue(task, key))))
@@ -910,7 +929,7 @@ export default {
 		 * The table's summary for the card header: "1 open, 3 done · sorted by deadline".
 		 *
 		 * @return {string} The line.
-		 * @spec openspec/changes/record-task-table/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
+		 * @spec openspec/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
 		 */
 		summaryLabel() {
 			const open = this.rows.filter((task) => task.isTerminal !== true).length
@@ -927,7 +946,7 @@ export default {
 		 * summary under the title and the "New task" action.
 		 *
 		 * @return {object} The header.
-		 * @spec openspec/changes/record-task-table/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
+		 * @spec openspec/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
 		 */
 		header() {
 			// The focus card draws its "View all" under the list itself, so it
@@ -942,6 +961,28 @@ export default {
 				header.action = { label, icon: 'Plus', variant: 'primary', run: this.toggleCreate }
 			}
 			return header
+		},
+
+		/**
+		 * The create form's template source (`create.template`), or null.
+		 *
+		 * @return {{url: string, params?: object, label?: string}|null}
+		 */
+		createTemplate() {
+			const create = this.content.create
+			const template = create && typeof create === 'object' ? create.template : null
+			return template && typeof template === 'object' && typeof template.url === 'string' && template.url !== '' ? template : null
+		},
+
+		/** @return {string} The template select's label: the declared one, else "Start from a template". */
+		createTemplateLabel() {
+			const label = this.createTemplate && this.createTemplate.label
+			return typeof label === 'string' && label !== '' ? this.tr(label) : t('nextcloud-vue', 'Start from a template')
+		},
+
+		/** @return {object} The template list's query, `@objectId` resolved to the record. */
+		createTemplateParams() {
+			return templateSourceParams(this.createTemplate, this.recordUuid)
 		},
 
 		/**
@@ -1220,7 +1261,7 @@ export default {
 		 *
 		 * @param {object} task The task row.
 		 * @return {string}
-		 * @spec openspec/changes/tasks-table-board-options/specs/record-task-table/spec.md#requirement-the-task-table-can-show-dates-its-own-state-words-and-a-footer-link
+		 * @spec openspec/specs/record-task-table/spec.md#requirement-the-task-table-can-show-dates-its-own-state-words-and-a-footer-link
 		 */
 		dueDate(task) {
 			const at = new Date(task?.dueAt ?? '')
@@ -1255,7 +1296,7 @@ export default {
 		 *
 		 * @param {object} task The task row.
 		 * @return {boolean}
-		 * @spec openspec/changes/record-task-table/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
+		 * @spec openspec/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
 		 */
 		canCompleteRow(task) {
 			if (task.isTerminal === true || this.canClaim(task)) {
@@ -1395,7 +1436,7 @@ export default {
 		 *
 		 * @param {object} task The task row.
 		 * @return {string} The badge variant.
-		 * @spec openspec/changes/tasks-state-variants/specs/tasks-state-variants/spec.md#requirement-a-task-status-pill-can-take-its-tone-from-its-state
+		 * @spec openspec/specs/tasks-state-variants/spec.md#requirement-a-task-status-pill-can-take-its-tone-from-its-state
 		 */
 		stateVariant(task) {
 			const map = this.content && this.content.stateVariants
@@ -1448,11 +1489,24 @@ export default {
 			this.createOpen = !this.createOpen
 		},
 
+		contentTemplateOption,
+
+		/**
+		 * Fill the create form's empty title and deadline from a picked template.
+		 *
+		 * @param {object|null} option The picked template.
+		 */
+		applyCreateTemplate(option) {
+			const next = taskAfterTemplate({ title: this.newTitle, due: this.newDue }, option)
+			this.newTitle = next.title
+			this.newDue = next.due
+		},
+
 		/**
 		 * Post the create form as an open task on the record, then refetch.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/record-task-table/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
+		 * @spec openspec/specs/record-task-table/spec.md#requirement-a-records-tasks-show-as-a-table-with-their-summary-and-new-task-in-the-header
 		 */
 		async createTask() {
 			const title = this.newTitle.trim()
@@ -1483,14 +1537,18 @@ export default {
 
 		/**
 		 * The outcomes to offer on complete: the row's declared list, else
-		 * one entry for the server's default outcome.
+		 * the list a flow step stored in the task's metadata (the one the
+		 * server checks a completion against), else one entry for the
+		 * server's default outcome.
 		 *
 		 * @param {object} task The task row.
 		 * @return {Array<object|string>} The outcome entries.
 		 */
 		outcomesOf(task) {
-			if (Array.isArray(task.outcomes) && task.outcomes.length > 0) {
-				return task.outcomes
+			for (const outcomes of [task?.outcomes, task?.metadata?.outcomes]) {
+				if (Array.isArray(outcomes) && outcomes.length > 0) {
+					return outcomes
+				}
 			}
 			return ['done']
 		},
@@ -1563,7 +1621,7 @@ export default {
 		 * @param {string} verb The lifecycle verb.
 		 * @param {object} body The verb body.
 		 * @return {Promise<void>} Resolves when the verb settled.
-		 * @spec openspec/changes/tasks-widget-cancel-url/specs/tasks-widget-cancel-url/spec.md#requirement-cancel-posts-to-the-app-route-when-one-is-set
+		 * @spec openspec/specs/tasks-widget-cancel-url/spec.md#requirement-cancel-posts-to-the-app-route-when-one-is-set
 		 */
 		async postVerb(task, verb, body) {
 			const uuid = String(task.uuid || '')
@@ -1582,11 +1640,7 @@ export default {
 					showSuccess(this.tr('Task {title} is yours').replace('{title}', this.titleOf(task)))
 				}
 			} catch (error) {
-				const data = error?.response?.data
-				const message = data?.error || data?.message
-				showError(typeof message === 'string' && message !== ''
-					? message
-					: this.tr('The task action was refused'))
+				showError(refusalMessage(error?.response?.data) || this.tr('The task action was refused'))
 			}
 			this.refetch(true)
 		},
@@ -1597,7 +1651,7 @@ export default {
 		 * worse than none.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/task-widget-on-the-record/specs/task-widget-on-the-record/spec.md#requirement-claim-follows-a-capability
+		 * @spec openspec/specs/task-widget-on-the-record/spec.md#requirement-claim-follows-a-capability
 		 */
 		async loadClaimCapability() {
 			const url = this.content.claimCapabilityUrl
@@ -1652,7 +1706,7 @@ export default {
 		 *
 		 * @param {object} task The task row.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/task-widget-on-the-record/specs/task-widget-on-the-record/spec.md#requirement-the-first-open-task-can-be-worked-on-in-place
+		 * @spec openspec/specs/task-widget-on-the-record/spec.md#requirement-the-first-open-task-can-be-worked-on-in-place
 		 */
 		async completeInPlace(task) {
 			if (this.busy) {
@@ -1710,7 +1764,7 @@ export default {
 		 *
 		 * @param {object} task The task row.
 		 * @return {boolean}
-		 * @spec openspec/changes/task-widget-delegate/specs/task-widget-delegate/spec.md#requirement-the-tasks-widget-offers-delegation-on-the-viewers-own-open-task
+		 * @spec openspec/specs/task-widget-delegate/spec.md#requirement-the-tasks-widget-offers-delegation-on-the-viewers-own-open-task
 		 */
 		canDelegate(task) {
 			return this.content.delegate === true && this.canComplete(task)
@@ -1794,6 +1848,27 @@ export default {
 			}
 		},
 	},
+}
+
+/**
+ * The sentence to toast when the server refuses a task verb. An app that
+ * explains its refusal (ADR-050: `notice: { title, text }`, or a `message`)
+ * is shown in its own words; `error` is a machine code such as
+ * `cancel_refused` and only shows when nothing readable came back.
+ *
+ * @param {object|undefined} data The refusal's response body.
+ * @return {string} The sentence, or '' when the body carries none.
+ */
+function refusalMessage(data) {
+	const text = (value) => (typeof value === 'string' ? value.trim() : '')
+	const notice = data?.notice
+	if (notice !== null && typeof notice === 'object') {
+		const sentence = [text(notice.title), text(notice.text)].filter((part) => part !== '').join(' ')
+		if (sentence !== '') {
+			return sentence
+		}
+	}
+	return text(data?.message) || text(data?.error)
 }
 
 /**
@@ -1966,7 +2041,10 @@ function recordUuid(configured, objectId) {
 .cn-tasks-widget__view-all {
 	display: inline-block;
 	margin-top: 8px;
-	color: var(--color-primary-element-text, var(--color-primary-element));
+	/* Readable primary-tinted text on the card. Not --color-primary-element-text:
+	   that is text ON a primary fill, white on white in light and black on
+	   black in dark (dossiq#5371, WCAG 1.4.3). */
+	color: var(--color-primary-element-light-text, var(--color-main-text));
 	text-decoration: underline;
 }
 

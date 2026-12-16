@@ -13,7 +13,7 @@
  * `holdUnmatchedNavigation()` lets a navigation the router cannot match yet
  * wait until the late pages are in, so a hard load of such a page lands on it.
  *
- * @spec openspec/changes/manifest-routes-follow-the-manifest/specs/manifest-routes/spec.md
+ * @spec openspec/specs/manifest-routes/spec.md
  * @module utils/syncManifestRoutes
  */
 
@@ -56,7 +56,7 @@ function isUnmatched(location) {
  * @param {object} [options] The options `buildManifestRoutes()` takes.
  * @return {Array<string>} The names of the records added.
  *
- * @spec openspec/changes/manifest-routes-follow-the-manifest/specs/manifest-routes/spec.md#requirement-a-page-added-to-the-manifest-after-boot-gets-a-route
+ * @spec openspec/specs/manifest-routes/spec.md#requirement-a-page-added-to-the-manifest-after-boot-gets-a-route
  */
 export function syncManifestRoutes(router, manifest, options = {}) {
 	if (!router || typeof router.hasRoute !== 'function' || typeof router.addRoute !== 'function') {
@@ -96,8 +96,8 @@ export function syncManifestRoutes(router, manifest, options = {}) {
  * @param {Promise<unknown>} ready Settles once the late pages have routes.
  * @return {function(): void} Removes the guard.
  *
- * @spec openspec/changes/manifest-routes-follow-the-manifest/specs/manifest-routes/spec.md#requirement-a-deep-link-to-a-late-page-waits-for-it
- * @spec openspec/changes/held-navigation-retries-once/specs/manifest-routes/spec.md#requirement-a-held-navigation-is-sent-to-its-late-page-once
+ * @spec openspec/specs/manifest-routes/spec.md#requirement-a-deep-link-to-a-late-page-waits-for-it
+ * @spec openspec/specs/manifest-routes/spec.md#requirement-a-held-navigation-is-sent-to-its-late-page-once
  */
 export function holdUnmatchedNavigation(router, ready) {
 	if (!router || typeof router.beforeEach !== 'function') {

@@ -5,7 +5,7 @@
  * DqSociaalDomein: the handler row is labelled by the case type ("Regisseur"),
  * else by its own label.
  *
- * @spec openspec/changes/facts-label-from-path/specs/facts-widget/spec.md#requirement-a-facts-row-can-take-its-label-from-the-record-or-its-context
+ * @spec openspec/changes/archive/2026-12-05-facts-label-from-path/specs/facts-widget/spec.md#requirement-a-facts-row-can-take-its-label-from-the-record-or-its-context
  */
 import { mount } from '@vue/test-utils'
 

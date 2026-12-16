@@ -49,7 +49,7 @@ const NcSelect = {
 }
 const NcTextField = {
 	name: 'NcTextField',
-	props: ['modelValue', 'label', 'type'],
+	props: ['modelValue', 'label', 'type', 'labelOutside', 'placeholder'],
 	emits: ['update:modelValue'],
 	template: '<input class="nc-text" :type="type" />',
 }
@@ -273,6 +273,14 @@ describe('CnConditionGroupEditor', () => {
 		await w.vm.$nextTick()
 		expect(last(w).children[0].value).toBe(12)
 		expect(w.findComponent(NcTextField).props('type')).toBe('number')
+	})
+
+	it('draws the value without a floating label, as the selects beside it, and keeps its accessible name', () => {
+		const w = editor({ type: 'AND', children: [{ field: 'place', operator: 'equals', value: 'Zuiddrecht' }] })
+		const field = w.findComponent(NcTextField)
+		expect(field.props('labelOutside')).toBe(true)
+		expect(field.props('placeholder')).toBe(field.props('label'))
+		expect(field.attributes('aria-label')).toBe(field.props('label'))
 	})
 
 	it('takes operators as a function of the field', () => {

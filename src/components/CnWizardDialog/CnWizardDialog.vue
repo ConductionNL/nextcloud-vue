@@ -9,6 +9,7 @@
 		size="large"
 		:open="dialogOpen"
 		:noClose="loading || !cancellable"
+		:hideClose="!cancellable"
 		data-testid="cn-modal"
 		data-testid-modal="cn-wizard-dialog"
 		@update:open="dialogOpen = $event"
@@ -340,7 +341,7 @@ export default {
 		 * `CnSetupWizard` while a required app is missing.
 		 *
 		 * @type {boolean}
-		 * @spec openspec/changes/setup-wizard-card-load-and-dependency-gate/specs/cn-setup-wizard/spec.md#requirement-the-wizard-checks-dependencies-before-any-step
+		 * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-the-wizard-checks-dependencies-before-any-step
 		 */
 		nextDisabled: {
 			type: Boolean,
@@ -524,7 +525,7 @@ export default {
 		 * of it is saved.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/setup-wizard-optional-skip/specs/setup-wizard/spec.md#requirement-a-setup-step-can-be-skipped
+		 * @spec openspec/specs/setup-wizard/spec.md#requirement-a-setup-step-can-be-skipped
 		 */
 		skip() {
 			if (this.isLast || this.currentStep?.skippable !== true) {

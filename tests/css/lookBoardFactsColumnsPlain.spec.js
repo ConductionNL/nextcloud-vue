@@ -5,7 +5,7 @@
  * DqContact: two-column facts are plain label-over-value pairs in the board
  * look. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-facts-columns-plain/specs/board-facts-columns-plain/spec.md#requirement-board-two-column-facts-are-plain-label-over-value-pairs
+ * @spec openspec/specs/board-facts-columns-plain/spec.md#requirement-board-two-column-facts-are-plain-label-over-value-pairs
  */
 const fs = require('fs')
 const path = require('path')

@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/board-side-chat-grows/specs/board-side-chat-grows/spec.md#requirement-the-side-chat-grows-with-its-thread
+ * @spec openspec/specs/board-side-chat-grows/spec.md#requirement-the-side-chat-grows-with-its-thread
  */
 const fs = require('fs')
 const path = require('path')

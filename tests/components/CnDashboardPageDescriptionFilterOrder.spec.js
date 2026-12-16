@@ -6,7 +6,7 @@
  * declares them, whatever their control (DqProcesanalyse "Gemiddeld |
  * Mediaan", then "Laatste 12 maanden" and "Alle zaaktypen").
  *
- * @spec openspec/changes/dashboard-description-filters-in-order/specs/dashboard-description-filters-in-order/spec.md
+ * @spec openspec/specs/dashboard-description-filters-in-order/spec.md
  */
 
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })

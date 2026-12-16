@@ -1,0 +1,3 @@
+- [x] CnPeopleWidget presenceLine reads content.presenceSummaryText
+- [x] docs/components/cn-people-widget.md
+- [x] CnPeopleWidgetPresence.spec.js: list, header note and blank fallback

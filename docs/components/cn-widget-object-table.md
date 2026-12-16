@@ -147,6 +147,14 @@ An endpoint whose every read is recorded (an audit trail per read, say) should n
 
 An endpoint read that is refused (401/403) shows the server's `message` as a warning and no table; a failed read shows its message as an error. A table is never drawn empty for a read that did not answer, so "no rows" keeps meaning no rows. A response body with a top-level `truncated: true` keeps the table and adds a note that the figures may be incomplete. `endpointSource.truncatedText` replaces the default truncation sentence with one that says what to do ("Choose a shorter period."). All three come from [CnEndpointNotice](./cn-endpoint-notice.md).
 
+### Days since a date and a linked object's field
+
+Columns are CnDataTable columns, so `daysSince` (whole days from a date field to now) and dotted keys (`client.name`, read through an object the source extends inline with `extend`) work here too. See [CnDataTable](./cn-data-table.md#days-since-a-date-columnsdayssince).
+
+### A link under the empty state (`emptyAction`)
+
+`emptyAction: { label, route }` is forwarded to CnDataTable and draws a link under the empty text. See [CnDataTable](./cn-data-table.md#a-link-under-the-empty-state-emptyaction).
+
 ## Declarative actions
 
 `actions[]` (default `[]`) takes the unified manifest action shape

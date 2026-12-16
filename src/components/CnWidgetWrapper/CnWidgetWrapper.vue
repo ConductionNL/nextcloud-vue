@@ -18,6 +18,7 @@
 			'cn-widget-wrapper--high-contrast': highContrast,
 			'cn-widget-wrapper--side-title': titleTone === 'side',
 			'cn-widget-wrapper--collapsed': isCollapsed,
+			'cn-widget-wrapper--single-row': singleRow,
 		}"
 		:data-cn-high-contrast="highContrast ? 'true' : undefined"
 		:aria-busy="loading ? 'true' : undefined"
@@ -99,6 +100,12 @@
 				<!-- One text link in the header (`headerLink`): "All deadlines",
 				     "To the board". A route is a router link, an href a plain
 				     anchor. Sits before the slot and the overflow menu. -->
+				<!-- `headerLink.lead`: plain text right before the link
+				     ("Ruud Hofstede is teamleider · "). -->
+				<span
+					v-if="headerLinkInActions && headerLinkLead"
+					class="cn-widget-wrapper__header-link-lead"
+					data-testid="cn-widget-wrapper-header-link-lead">{{ headerLinkLead }}</span>
 				<component
 					:is="headerLinkTag"
 					v-if="headerLinkInActions"
@@ -192,6 +199,7 @@
 			:id="contentId"
 			class="cn-widget-wrapper__content"
 			:class="{ 'cn-widget-wrapper__content--loading': loading }"
+			:style="loading ? loadingMinHeight : null"
 			tabindex="0"
 			role="region"
 			:aria-labelledby="titleVisible ? titleId : null"
@@ -299,7 +307,7 @@ const TITLE_ICON_VARIANT_COLORS = {
 	primary: 'var(--color-primary-element)',
 	success: 'var(--color-success)',
 	warning: 'var(--color-warning)',
-	error: 'var(--color-error)',
+	error: 'var(--color-element-error, var(--color-error))',
 	info: 'var(--color-info, var(--color-primary-element))',
 	neutral: 'var(--color-text-maxcontrast)',
 }
@@ -347,7 +355,7 @@ export default {
 	},
 
 	/**
-	 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
+	 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
 	 */
 	provide() {
 		return {
@@ -415,7 +423,7 @@ export default {
 		 * A muted line under the title, such as the period a chart covers.
 		 * Run through the host translate function. Empty draws none.
 		 *
-		 * @spec openspec/changes/page-header-breadcrumb/specs/page-header/spec.md#requirement-a-dashboard-widget-card-can-carry-a-line-under-its-title
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-dashboard-widget-card-can-carry-a-line-under-its-title
 		 */
 		subtitle: {
 			type: String,
@@ -427,6 +435,16 @@ export default {
 		 * row, instead of squeezing it (widget `headerWrap`).
 		 */
 		headerWrap: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * Lay the card out as one row: the title group, then the body, then the
+		 * header actions (header link, menu) at the end. For a strip such as a
+		 * team bar: title, presence line, initials, link (widget `singleRow`).
+		 */
+		singleRow: {
 			type: Boolean,
 			default: false,
 		},
@@ -565,7 +583,7 @@ export default {
 		 * board look (a 15px muted heading), for a card in a page's right
 		 * column. Manifest: `titleTone` on the widget definition.
 		 *
-		 * @spec openspec/changes/widget-side-title-tone/specs/widget-side-title-tone/spec.md#requirement-a-widget-can-be-titled-as-a-side-card
+		 * @spec openspec/specs/widget-side-title-tone/spec.md#requirement-a-widget-can-be-titled-as-a-side-card
 		 */
 		titleTone: {
 			type: String,
@@ -577,7 +595,7 @@ export default {
 		 * from a host that draws several cards and cannot provide them per
 		 * card (CnDashboardPage). A detail host's provided list wins.
 		 *
-		 * @spec openspec/changes/dashboard-widget-header-actions/specs/dashboard-widget-header-actions/spec.md#requirement-a-dashboard-card-draws-its-widgets-header-actions
+		 * @spec openspec/specs/dashboard-widget-header-actions/spec.md#requirement-a-dashboard-card-draws-its-widgets-header-actions
 		 */
 		headerActions: {
 			type: Array,
@@ -599,14 +617,15 @@ export default {
 
 		/**
 		 * One text link in the header's actions group, before the overflow
-		 * menu: `{ label, route?, params?, query?, href? }`. A `route` is a
+		 * menu: `{ label, route?, params?, query?, href?, lead? }`; `lead` is
+		 * plain text drawn right before the link. A `route` is a
 		 * named router link (needs a router), an `href` a plain anchor. The
 		 * label goes through the host translate function. Null (the
 		 * default) draws nothing. Manifest: `headerLink` on the widget
 		 * definition or its layout entry.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
-		 * @type {{label: string, route?: string, params?: object, query?: object, href?: string}|null}
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
+		 * @type {{label: string, route?: string, params?: object, query?: object, href?: string, lead?: string}|null}
 		 */
 		headerLink: {
 			type: Object,
@@ -827,7 +846,7 @@ export default {
 		 * refresh after the first load is not a load: use `refreshing`.
 		 *
 		 * @type {boolean}
-		 * @spec openspec/changes/widget-placeholder-shape/tasks.md#task-5
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/tasks.md#task-5
 		 */
 		loading: {
 			type: Boolean,
@@ -841,7 +860,7 @@ export default {
 		 * rows.
 		 *
 		 * @type {string|object}
-		 * @spec openspec/changes/widget-placeholder-shape/tasks.md#task-5
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/tasks.md#task-5
 		 */
 		placeholder: {
 			type: [String, Object],
@@ -892,7 +911,7 @@ export default {
 		 * (widget definition `collapsible: true`). The host owns the state:
 		 * it passes `collapsed` and hears `toggle-collapse`.
 		 *
-		 * @spec openspec/changes/widget-collapsible-section/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
 		 * @type {boolean}
 		 */
 		collapsible: {
@@ -904,7 +923,7 @@ export default {
 		 * Whether a `collapsible` card is folded: only its header shows.
 		 * Ignored without `collapsible`.
 		 *
-		 * @spec openspec/changes/widget-collapsible-section/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
 		 * @type {boolean}
 		 */
 		collapsed: {
@@ -938,7 +957,7 @@ export default {
 		 * The `placeholder` prop as `{ shape, count }`; an invalid value is rows.
 		 *
 		 * @return {{shape: string, count: (number|null)}}
-		 * @spec openspec/changes/widget-placeholder-shape/tasks.md#task-5
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/tasks.md#task-5
 		 */
 		resolvedPlaceholder() {
 			const declared = normalizeWidgetPlaceholder(this.placeholder) ?? { shape: 'rows' }
@@ -946,16 +965,34 @@ export default {
 		},
 
 		/**
+		 * While loading, the content area is at least as tall as the rows or
+		 * lines its placeholder draws (the declared count, else one), so a card
+		 * that sizes to its content shows them instead of collapsing to nothing.
+		 *
+		 * @return {object|null} A `min-height` style, or null for the other shapes.
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-row-variants/tasks.md#task-6
+		 */
+		loadingMinHeight() {
+			const { shape, count } = this.resolvedPlaceholder
+			const pitch = ['rows', 'dated', 'marked', 'timed'].includes(shape) ? 44 : (shape === 'lines' ? 24 : 0)
+			if (pitch === 0) {
+				return null
+			}
+			// N items 12 px apart, plus the placeholder's 16 px padding on both ends.
+			return { minHeight: `${(count || 1) * pitch - 12 + 32}px` }
+		},
+
+		/**
 		 * The provided header actions, unwrapped.
 		 *
 		 * @return {Array<object>} The buttons, or none.
-		 * @spec openspec/changes/widget-header-actions/specs/widget-header-actions/spec.md#requirement-the-card-that-titles-a-widget-draws-its-header-actions
+		 * @spec openspec/specs/widget-header-actions/spec.md#requirement-the-card-that-titles-a-widget-draws-its-header-actions
 		 */
 		/**
 		 * The notices this card draws: its own, then the detail host's.
 		 *
 		 * @return {{list: Array<object>, object: object|null, objectId: string|number}} The notices and the record they read.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
 		 */
 		cardNotices() {
 			const provided = this.cnWidgetNotices
@@ -1027,7 +1064,7 @@ export default {
 		 * The header link's tag: `router-link` for a route (when a router is
 		 * mounted), `a` for an href, '' when there is no usable link.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
 		 * @return {string}
 		 */
 		headerLinkTag() {
@@ -1037,7 +1074,7 @@ export default {
 		/**
 		 * The header link's attributes for its tag.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
 		 * @return {object}
 		 */
 		headerLinkAttrs() {
@@ -1047,7 +1084,7 @@ export default {
 		/**
 		 * The header link's text, through the host translate function.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
 		 * @return {string}
 		 */
 		headerLinkLabel() {
@@ -1056,10 +1093,21 @@ export default {
 		},
 
 		/**
+		 * The plain text before the header link (`headerLink.lead`) through
+		 * the host translate, or ''.
+		 *
+		 * @return {string}
+		 */
+		headerLinkLead() {
+			const lead = this.headerLink && this.headerLink.lead
+			return typeof lead === 'string' && lead.trim() !== '' ? this.effectiveTranslate(lead) : ''
+		},
+
+		/**
 		 * The eyebrow through the host translate, or ''.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/widget-title-eyebrow/specs/dashboard-page/spec.md#requirement-a-widget-card-can-carry-a-line-above-its-title
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-card-can-carry-a-line-above-its-title
 		 */
 		resolvedEyebrow() {
 			return this.eyebrow ? this.effectiveTranslate(this.eyebrow) : ''
@@ -1079,7 +1127,7 @@ export default {
 		 * rather than among the header's actions.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/header-link-under-title/specs/header-link-under-title/spec.md#requirement-a-header-link-can-sit-under-the-title
+		 * @spec openspec/specs/header-link-under-title/spec.md#requirement-a-header-link-can-sit-under-the-title
 		 */
 		headerLinkUnderTitle() {
 			return Boolean(this.headerLinkTag) && this.headerLink?.placement === 'title'
@@ -1090,7 +1138,7 @@ export default {
 		 * (`placement: "footer"`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/header-link-in-footer/specs/header-link-in-footer/spec.md#requirement-a-header-link-can-sit-in-the-card-footer
+		 * @spec openspec/specs/header-link-in-footer/spec.md#requirement-a-header-link-can-sit-in-the-card-footer
 		 */
 		headerLinkInFooter() {
 			return Boolean(this.headerLinkTag) && this.headerLink?.placement === 'footer'
@@ -1101,7 +1149,7 @@ export default {
 		 * link without a placement elsewhere.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/header-link-in-footer/specs/header-link-in-footer/spec.md#requirement-a-header-link-can-sit-in-the-card-footer
+		 * @spec openspec/specs/header-link-in-footer/spec.md#requirement-a-header-link-can-sit-in-the-card-footer
 		 */
 		headerLinkInActions() {
 			return Boolean(this.headerLinkTag) && !this.headerLinkUnderTitle && !this.headerLinkInFooter
@@ -1145,7 +1193,7 @@ export default {
 		/**
 		 * Whether the card is folded to its header right now.
 		 *
-		 * @spec openspec/changes/widget-collapsible-section/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
 		 * @return {boolean}
 		 */
 		isCollapsed() {
@@ -1349,7 +1397,7 @@ export default {
 		 * the parent.
 		 *
 		 * @param {object} notice The closed notice.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
 		 */
 		onNoticeDismiss(notice) {
 			const provided = this.cnWidgetNotices
@@ -1422,7 +1470,7 @@ export default {
 		/**
 		 * The chevron was clicked: tell the host the state it asks for.
 		 *
-		 * @spec openspec/changes/widget-collapsible-section/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
 		 * @return {void}
 		 */
 		onToggleCollapse() {
@@ -1488,8 +1536,10 @@ export default {
 	background: var(--color-main-background);
 	border: 1px solid var(--color-border);
 	/* NC design system: every content card is rounded — same token as
-	   CnDetailCard so detail pages read as ONE card family (ADR-062). */
-	border-radius: var(--border-radius-large, 8px);
+	   CnDetailCard so detail pages read as ONE card family (ADR-062).
+	   A theme squares every card family at once through --cn-surface-radius;
+	   one placement through --cn-widget-radius. */
+	border-radius: var(--cn-widget-radius, var(--cn-surface-radius, var(--border-radius-large, 8px)));
 	overflow: hidden;
 }
 
@@ -1619,6 +1669,41 @@ export default {
 	flex-wrap: wrap;
 }
 
+/* `singleRow`: header left group, body and header actions as one wrapping row.
+   The header box dissolves (display: contents) so its children join the row;
+   the card padding replaces the header band and the content padding. Theme
+   hooks: --cn-widget-single-row-padding, --cn-widget-single-row-gap,
+   --cn-widget-single-row-body-offset (extra space before the body) and
+   --cn-widget-single-row-title-grow (1: the title group takes the free
+   space so the body sits by the actions; 0: the body follows the title
+   group and the actions take the free space). */
+.cn-widget-wrapper--single-row {
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--cn-widget-single-row-gap, 16px);
+	padding: var(--cn-widget-single-row-padding, 18px 22px);
+}
+
+.cn-widget-wrapper--single-row > .cn-widget-wrapper__header {
+	display: contents;
+}
+
+.cn-widget-wrapper--single-row > .cn-widget-wrapper__content {
+	order: 1;
+	flex: 0 1 auto;
+	min-width: 0;
+	padding: 0;
+	overflow: visible;
+	margin-inline-start: var(--cn-widget-single-row-body-offset, 0);
+}
+
+.cn-widget-wrapper--single-row > .cn-widget-wrapper__header > .cn-widget-wrapper__actions {
+	order: 2;
+	align-items: center;
+	margin-inline-start: auto;
+}
+
 /* Actions with no title beside them. `header-left` is not rendered at all in
    this mode, and the header is `space-between`, so a single child would sit
    flush LEFT where every other surface puts its actions on the right. */
@@ -1651,6 +1736,12 @@ export default {
 	/* Grow so the title hugs the (optional) title-icon on the left instead
 	   of centering between icon and actions (header is space-between). */
 	flex: 1 1 auto;
+}
+
+/* singleRow: whether the title group takes the row's free space (see the
+   single-row block above). Placed after the base rule for stylelint. */
+.cn-widget-wrapper--single-row > .cn-widget-wrapper__header > .cn-widget-wrapper__header-left {
+	flex-grow: var(--cn-widget-single-row-title-grow, 1);
 }
 
 .cn-widget-wrapper__icon {
@@ -1700,7 +1791,7 @@ export default {
 	-webkit-backdrop-filter: var(--cn-widget-backdrop-filter, none);
 	backdrop-filter: var(--cn-widget-backdrop-filter, none);
 	border: none;
-	border-radius: var(--border-radius-container-large, 16px);
+	border-radius: var(--cn-widget-radius, var(--cn-surface-radius, var(--border-radius-container-large, 16px)));
 }
 
 .cn-widget-wrapper--nc-dashboard .cn-widget-wrapper__header {
@@ -1778,6 +1869,14 @@ export default {
 	font-size: var(--cn-widget-header-link-size, 14px);
 	font-weight: var(--cn-widget-header-link-weight, 600);
 	text-decoration: none;
+	white-space: nowrap;
+}
+
+/* `headerLink.lead`: the plain text right before the header link. */
+.cn-widget-wrapper__header-link-lead {
+	align-self: center;
+	color: var(--color-main-text);
+	font-size: var(--cn-widget-header-link-size, 14px);
 	white-space: nowrap;
 }
 

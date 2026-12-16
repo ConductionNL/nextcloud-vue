@@ -8,7 +8,7 @@
  * tall as its two lines and a linked mail's sender line wraps on the case
  * card. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-dq-card-rhythm-r46/specs/board-dq-card-rhythm-r46/spec.md
+ * @spec openspec/specs/board-dq-card-rhythm-r46/spec.md
  */
 const fs = require('fs')
 const path = require('path')

@@ -5,7 +5,7 @@
  * DqZaakTaken draws Annuleren as a secondary button beside Afronden, and the
  * summary ends with a note ("de taken van de hele zaak, ook die van collega's").
  *
- * @spec openspec/changes/tasks-table-inline-cancel-summary-note/specs/record-task-table/spec.md
+ * @spec openspec/changes/archive/2026-12-05-tasks-table-inline-cancel-summary-note/specs/record-task-table/spec.md
  */
 var mockRefetch = jest.fn(() => Promise.resolve())
 var mockState = { data: null, loading: false, error: '' }

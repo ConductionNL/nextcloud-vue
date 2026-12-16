@@ -4,7 +4,7 @@
  *
  * CnTransferCard: how far a long transfer is, its parts, and resuming.
  *
- * @spec openspec/changes/transfer-card/specs/transfer-card/spec.md
+ * @spec openspec/specs/transfer-card/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnTransferCard from '../../src/components/CnTransferCard/CnTransferCard.vue'

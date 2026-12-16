@@ -8,8 +8,9 @@
  * while that move is blocked, and asks for a reason (and the move's own
  * inputs) before it moves.
  *
- * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md
+ * @spec openspec/specs/transition-header-action/spec.md
  */
+import { showError } from '@nextcloud/dialogs'
 import { mount } from '@vue/test-utils'
 import { ref } from 'vue'
 import CnActionButtons from '../../src/components/CnActionButtons/CnActionButtons.vue'
@@ -68,6 +69,17 @@ describe('CnActionButtons: transition actions', () => {
 		expect(wrapper.vm.isDisabled(CONFIRM)).toBe(true)
 		expect(wrapper.vm.disabledReason(CONFIRM)).toBe('Het identiteitsbewijs ontbreekt.')
 		await wrapper.vm.runAction(CONFIRM)
+		expect(performTransition).not.toHaveBeenCalled()
+	})
+
+	it('🔴 a press on a blocked move says why instead of doing nothing', async () => {
+		showError.mockClear?.()
+		const wrapper = await mountWith([{ action: 'register', to: 'registered', blocked: true, description: 'Het identiteitsbewijs ontbreekt.' }], [CONFIRM])
+
+		const result = await wrapper.vm.startTransition(CONFIRM)
+
+		expect(result).toEqual({ ok: false })
+		expect(showError).toHaveBeenCalledWith('Het identiteitsbewijs ontbreekt.')
 		expect(performTransition).not.toHaveBeenCalled()
 	})
 

@@ -7,8 +7,8 @@
  * no Actions menu on a side card, and the body/side layout. Pixel values are
  * rules in look-board-detail.css, asserted here against the spec's numbers.
  *
- * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-body-and-side-cards-take-the-board-anatomy
- * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-the-tabs-and-their-panel-take-the-body-column
+ * @spec openspec/specs/detail-page-board-look/spec.md#requirement-body-and-side-cards-take-the-board-anatomy
+ * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-tabs-and-their-panel-take-the-body-column
  */
 import { mount } from '@vue/test-utils'
 import fs from 'fs'

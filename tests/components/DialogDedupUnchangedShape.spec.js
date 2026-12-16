@@ -19,6 +19,8 @@
  * frame carries `cn-dialog cn-dialog--shell`; nothing else in the markup moved.
  * Then for task 1.4 (REQ-DG-026): CnConfirmDialog's Cancel carries
  * `data-cn-dialog-cancel` and `data-testid="cn-confirm-dialog-cancel"`.
+ * Then for #2494 (one scroll per dialog): the shell header sits in a
+ * `cn-dialog__head` wrapper that stays put while the body scrolls.
  */
 
 import { mount } from '@vue/test-utils'
@@ -34,9 +36,13 @@ import CnConfirmDialog from '../../src/dialogs/CnConfirmDialog.vue'
  * @return {string} Normalised HTML.
  */
 function markup(wrapper) {
-	return wrapper.html()
-		.replace(/ data-v-[0-9a-f]+(="")?/g, '')
-		.replace(/<!--\s[\s\S]*?-->/g, '')
+	let html = wrapper.html().replace(/ data-v-[0-9a-f]+(="")?/g, '')
+	let previous
+	do {
+		previous = html
+		html = html.replace(/<!--\s[\s\S]*?-->/g, '')
+	} while (html !== previous)
+	return html
 }
 
 const looks = ['nextcloud', 'board']

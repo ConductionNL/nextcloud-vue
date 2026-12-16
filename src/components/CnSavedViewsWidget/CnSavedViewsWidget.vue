@@ -9,7 +9,8 @@
 			{{ tr(content.errorText) || t('nextcloud-vue', 'Your saved views could not be loaded.') }}
 		</p>
 		<div v-else-if="loading" class="cn-saved-views-widget__loading">
-			<NcLoadingIcon :size="20" :name="t('nextcloud-vue', 'Loading …')" />
+			<CnWidgetPlaceholder shape="rows" :count="3" />
+			<span class="hidden-visually">{{ t('nextcloud-vue', 'Loading …') }}</span>
 		</div>
 		<p v-else-if="items.length === 0" class="cn-saved-views-widget__note" data-testid="cn-saved-views-empty">
 			{{ tr(content.emptyText) || t('nextcloud-vue', 'You have no saved views yet.') }}
@@ -108,9 +109,10 @@
 import { getCurrentUser } from '@nextcloud/auth'
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcTextField } from '@nextcloud/vue'
 import ContentSaveOutline from 'vue-material-design-icons/ContentSaveOutline.vue'
 import DeleteOutline from 'vue-material-design-icons/DeleteOutline.vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import { fetchEndpointSource } from '../../composables/useEndpointSource.js'
 import { useSavedViewsApi } from '../../composables/useSavedViewsApi.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
@@ -152,7 +154,7 @@ const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
 export default {
 	name: 'CnSavedViewsWidget',
 
-	components: { NcButton, NcLoadingIcon, NcTextField, ContentSaveOutline, DeleteOutline },
+	components: { CnWidgetPlaceholder, NcButton, NcTextField, ContentSaveOutline, DeleteOutline },
 
 	mixins: [widgetLoaded],
 
@@ -340,7 +342,7 @@ export default {
 		 * read says so; a failed count only leaves that view without one.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/screens-own-saved-views/specs/own-saved-views/spec.md#requirement-a-dashboard-lists-the-readers-own-saved-views
+		 * @spec openspec/specs/own-saved-views/spec.md#requirement-a-dashboard-lists-the-readers-own-saved-views
 		 */
 		async load() {
 			this.loading = true
@@ -396,7 +398,7 @@ export default {
 		 * count only leaves that view without one.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dashboard-page-saved-views/specs/dashboard-page-saved-views/spec.md#requirement-a-dashboard-page-lists-its-saved-views-with-their-counts
+		 * @spec openspec/specs/dashboard-page-saved-views/spec.md#requirement-a-dashboard-page-lists-its-saved-views-with-their-counts
 		 */
 		async loadWorkspaceCounts() {
 			const count = this.content?.workspace?.count
@@ -440,7 +442,7 @@ export default {
 		 *
 		 * @param {object} view The View API object.
 		 * @return {void}
-		 * @spec openspec/changes/dashboard-page-saved-views/specs/dashboard-page-saved-views/spec.md#requirement-a-dashboard-page-applies-a-saved-view
+		 * @spec openspec/specs/dashboard-page-saved-views/spec.md#requirement-a-dashboard-page-applies-a-saved-view
 		 */
 		onApply(view) {
 			const stored = extractViewWorkspace(view, this.workspaceKeys)
@@ -506,7 +508,7 @@ export default {
 		 * read the list again so it shows with its count.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dashboard-page-saved-views/specs/dashboard-page-saved-views/spec.md#requirement-a-dashboard-page-saves-its-controls-as-a-view
+		 * @spec openspec/specs/dashboard-page-saved-views/spec.md#requirement-a-dashboard-page-saves-its-controls-as-a-view
 		 */
 		async onSave() {
 			const name = this.draftName.trim()
@@ -533,7 +535,7 @@ export default {
 		 *
 		 * @param {object} view The View API object.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dashboard-page-saved-views/specs/dashboard-page-saved-views/spec.md#requirement-a-dashboard-page-deletes-a-saved-view-after-confirmation
+		 * @spec openspec/specs/dashboard-page-saved-views/spec.md#requirement-a-dashboard-page-deletes-a-saved-view-after-confirmation
 		 */
 		async onDelete(view) {
 			const api = this.api || useSavedViewsApi()

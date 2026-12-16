@@ -7,7 +7,7 @@
  * 34px menu 28px and the card cut it off (r29). The column grows by that
  * padding. Read from the stylesheet text.
  *
- * @spec openspec/changes/bleed-table-row-menu-fits/specs/object-list/spec.md
+ * @spec openspec/specs/object-list/spec.md
  */
 const fs = require('fs')
 const path = require('path')

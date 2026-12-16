@@ -1,0 +1,2 @@
+- [x] Copy `template` and `valueWhen` onto resolved columns
+- [x] Jest: both pass through, a plain column is unchanged

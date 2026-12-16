@@ -20,4 +20,6 @@ configureCnFetch({
 
 The credential is never put in a URL. A `CnHttpError` thrown in public mode has the credential replaced by `[redacted]` in its message and body, in case the server echoes it.
 
-This is the transport half of the public host mode. The boot half (`bootstrapCnApp({ host })`) is not in this library: apps boot themselves, so call `configureCnFetch` from the app's `main.js` before mounting.
+On a public host the library's own requests follow too: `prefixUrl()` resolves app-absolute paths from `baseUrl` and `buildHeaders()` returns the bearer header with no `requesttoken` or `OCS-APIREQUEST`, so the object store and the widgets reach the portal's API without a Nextcloud page.
+
+This is the transport half of the public host mode. [`mountCnApp`](./mount-cn-app.md) with `host: 'public'` calls it for you; an app that boots itself calls `configureCnFetch` from its `main.js` before mounting.

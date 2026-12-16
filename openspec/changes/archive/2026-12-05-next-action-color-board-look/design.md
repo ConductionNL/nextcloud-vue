@@ -1,0 +1,2 @@
+# Design
+One rule in `src/css/look-board.css`, right after the board link-button rule, with the same `:not()` guards plus `.cn-cell-renderer__next-action--bordered` so it outranks it (0,5,1 over 0,4,1). It sets `color`, `--nldesign-color-on-surface` and `--nldesign-component-link-color` to `var(--cn-next-action-color, var(--color-main-text))`. The variable is resolved where the placement sets it (the widget wrapper), so a theme redefining `--color-main-text` on the tertiary button itself does not change it. Generic: any host that sets the variable gets it.

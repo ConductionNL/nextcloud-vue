@@ -173,7 +173,7 @@
 		<NcTextField :disabled="loading"
 			:label="t('nextcloud-vue', 'Icon (Material Design Icon name, e.g. Dog)')"
 			:modelValue="schema.icon || ''"
-			:placeholder="t('nextcloud-vue', 'e.g. Dog, Account, Tag — see pictogrammers.com/library/mdi')"
+			:placeholder="t('nextcloud-vue', 'e.g. Dog, Account, Tag. See pictogrammers.com/library/mdi')"
 			@update:modelValue="setIcon" />
 		<NcCheckboxRadioSwitch
 			v-model="schema.immutable"

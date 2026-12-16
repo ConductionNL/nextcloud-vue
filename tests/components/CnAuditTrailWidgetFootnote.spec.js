@@ -6,7 +6,7 @@
  * Historie card closes with "Kenmerk ZT-OMV-REG", the case type's
  * identifier, under the trail.
  *
- * @spec openspec/changes/audit-trail-footnote/specs/audit-trail/spec.md#requirement-a-history-card-can-end-in-a-line-about-the-record
+ * @spec openspec/specs/audit-trail/spec.md#requirement-a-history-card-can-end-in-a-line-about-the-record
  */
 import { shallowMount } from '@vue/test-utils'
 

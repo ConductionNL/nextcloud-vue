@@ -23,7 +23,7 @@ import { useAppStatus } from './useAppStatus.js'
  * @param {object} [serverStatuses] Server-reported statuses keyed by app id.
  * @return {Array<{id: string, name: string, required: boolean, installed: boolean, enabled: boolean}>} One row per valid entry.
  *
- * @spec openspec/changes/setup-wizard-card-load-and-dependency-gate/specs/cn-setup-wizard/spec.md#requirement-the-wizard-checks-dependencies-before-any-step
+ * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-the-wizard-checks-dependencies-before-any-step
  *
  * @example
  * const missing = checkDependencies(manifest.dependencies)
@@ -70,7 +70,7 @@ export function isDependencyResolved(row) {
  * @param {string} appId The app whose initial state to read.
  * @return {object} Server-reported statuses keyed by app id.
  *
- * @spec openspec/changes/optional-step-requires/specs/cn-setup-wizard/spec.md#requirement-a-step-whose-required-apps-are-absent-is-not-applicable
+ * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-a-step-whose-required-apps-are-absent-is-not-applicable
  */
 export function readServerAppStatuses(appId) {
 	try {
@@ -94,7 +94,7 @@ export function readServerAppStatuses(appId) {
  * @param {object} [serverStatuses] Server-reported statuses keyed by app id.
  * @return {Array<{id: string, name: string, required: boolean, installed: boolean, enabled: boolean}>} The missing apps.
  *
- * @spec openspec/changes/optional-step-requires/specs/cn-setup-wizard/spec.md#requirement-a-step-whose-required-apps-are-absent-is-not-applicable
+ * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-a-step-whose-required-apps-are-absent-is-not-applicable
  */
 export function missingRequiredApps(requires, serverStatuses = {}) {
 	if (!Array.isArray(requires) || requires.length === 0) {

@@ -6,7 +6,7 @@
  * keeps them in the address, so a filtered view is a link (nextcloud-vue#1291,
  * integriq observability-log-filters).
  *
- * @spec openspec/changes/logs-page-filter-controls/specs/logs-page-filter-controls/spec.md
+ * @spec openspec/specs/logs-page-filter-controls/spec.md
  */
 const mockStore = {
 	collections: {},

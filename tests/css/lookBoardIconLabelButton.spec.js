@@ -8,7 +8,7 @@
  * surface rule. jsdom draws no layout, so the rules are read from the
  * stylesheets.
  *
- * @spec openspec/changes/board-icon-label-button/specs/board-icon-label-button/spec.md#requirement-a-board-button-with-an-icon-and-a-label-is-padded-as-the-boards-draw-it
+ * @spec openspec/specs/board-icon-label-button/spec.md#requirement-a-board-button-with-an-icon-and-a-label-is-padded-as-the-boards-draw-it
  */
 const fs = require('fs')
 const path = require('path')

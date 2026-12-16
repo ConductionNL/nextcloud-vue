@@ -7,7 +7,7 @@
  * card's facts start 12px under the title (DqZaak "Behandeling"). Read from
  * the component's style block.
  *
- * @spec openspec/changes/facts-rows-core-padding/specs/facts-rows-core-padding/spec.md#requirement-the-facts-list-draws-no-core-list-padding
+ * @spec openspec/specs/facts-rows-core-padding/spec.md#requirement-the-facts-list-draws-no-core-list-padding
  */
 const fs = require('fs')
 const path = require('path')

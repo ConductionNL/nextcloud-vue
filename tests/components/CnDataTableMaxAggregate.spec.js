@@ -6,7 +6,7 @@
  * objects (masked-formatter-max-aggregate): DqOrganisaties' "Laatste contact"
  * is the latest contact moment's date per organisation.
  *
- * @spec openspec/changes/masked-formatter-max-aggregate/specs/index-page/spec.md#requirement-a-column-aggregate-can-take-the-highest-value
+ * @spec openspec/specs/index-page/spec.md
  */
 jest.mock('@nextcloud/router', () => ({ generateUrl: (p) => `/index.php${p}` }))
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))

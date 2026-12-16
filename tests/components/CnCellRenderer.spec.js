@@ -255,6 +255,18 @@ describe('CnCellRenderer — built-in "link" widget (REQ-MIPFU-2)', () => {
 		expect(link.text()).toBe('Acme')
 	})
 
+	it('renders plain text when the row has no value for a route param (no "Missing required param")', () => {
+		const wrapper = mountLink({
+			value: 'Notice 7',
+			property: { type: 'string' },
+			widget: 'link',
+			widgetProps: { route: 'CaseDetail', params: { id: 'caseId' } },
+			row: { id: 'notice-7', caseId: '' },
+		})
+		expect(wrapper.find('[data-test="router-link"]').exists()).toBe(false)
+		expect(wrapper.text()).toBe('Notice 7')
+	})
+
 	it('honours an explicit widgetProps.params map', () => {
 		const wrapper = mountLink({
 			value: 'C1',

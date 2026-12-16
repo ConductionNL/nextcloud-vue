@@ -5,7 +5,7 @@
  * Rows side by side are as high as the tallest (DqZaakSamenwerken r32:
  * "Delen" 60 high beside "Overdragen" 76).
  *
- * @spec openspec/changes/choice-rows-side-by-side-equal-height/specs/choice-cards/spec.md
+ * @spec openspec/specs/choice-cards/spec.md
  */
 import fs from 'fs'
 import path from 'path'

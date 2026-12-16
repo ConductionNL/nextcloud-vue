@@ -5,7 +5,7 @@
  * The board count line ("14 of 14") and the table footer's count are the
  * library's own strings, so they read "14 van 14" in Dutch.
  *
- * @spec openspec/changes/screens-table-footer-and-system-dates-parity/specs/index-list-board-look/spec.md#requirement-the-count-reads-in-the-users-language
+ * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-count-reads-in-the-users-language
  */
 import { translate } from '@nextcloud/l10n'
 import { mount } from '@vue/test-utils'

@@ -102,7 +102,7 @@ function collectionDedupKey(type, params) {
  * @param {string} id Object ID
  * @param {object} [options] The fetchObject options (`extend`)
  * @return {string}
- * @spec openspec/changes/detail-page-record-read-once/specs/detail-page-record-read/spec.md#requirement-the-live-updates-read-keeps-the-callers-read-options
+ * @spec openspec/specs/detail-page-record-read/spec.md#requirement-the-live-updates-read-keeps-the-callers-read-options
  */
 function objectDedupKey(type, id, options) {
 	const extend = options && Array.isArray(options.extend) ? options.extend.filter((e) => typeof e === 'string' && e !== '') : []
@@ -305,9 +305,13 @@ export function liveUpdatesPlugin(opts = {}) {
 							store.fetchObject(type, id)
 						}
 					: () => {
-						// Dispatch fetchCollection with last stashed params + dedup
-							const lastParams = store.__lastCollectionParams?.get(type) || {}
-							store.fetchCollection(type, lastParams)
+						// Repeat the last fetch of this type. Nothing fetched yet means
+						// nothing on screen to refresh: an unbounded `{}` list read
+						// could wedge the loading state (#703).
+							if (!store.__lastCollectionParams?.has(type)) {
+								return
+							}
+							store.fetchCollection(type, store.__lastCollectionParams.get(type))
 						}
 				const coalesced = createHintCoalescer(dispatch, debounceMs)
 

@@ -26,9 +26,9 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Events
 
-| Name     | Payload | Description |
-| -------- | ------- | ----------- |
-| `resume` | —       |             |
+| Name     | Payload | Description                                   |
+| -------- | ------- | --------------------------------------------- |
+| `resume` | —       | The user pressed Resume on a paused transfer. |
 
 ### Slots
 

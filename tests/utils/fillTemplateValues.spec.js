@@ -5,7 +5,7 @@
  * `{map|values}` in a template: the values of a key-value map in one line,
  * as PqProduct writes a variant's attributes ("Huishouden · grijze en blauwe containers").
  *
- * @spec openspec/changes/template-object-values/specs/record-list-table/spec.md#requirement-a-template-can-write-the-values-of-a-map
+ * @spec openspec/specs/record-list-table/spec.md#requirement-a-template-can-write-the-values-of-a-map
  */
 import { fillTemplate } from '../../src/utils/fillTemplate.js'
 
@@ -27,5 +27,16 @@ describe('fillTemplate values', () => {
 		expect(fillTemplate('Kenmerken: {a|values}', { a: {} })).toBe('')
 		expect(fillTemplate('Kenmerken: {a|values}', {})).toBe('')
 		expect(fillTemplate('Kenmerken: {a|values}', { a: 'plain' })).toBe('Kenmerken: plain')
+	})
+
+	it('writes each entry through the app formatter it names', () => {
+		const formatters = { category: (code) => ({ health: 'gezondheid', religion: 'religie' })[code] ?? '' }
+		const row = { subject: { gdprClassification: ['health', 'religion', 'unknown'] } }
+		expect(fillTemplate('Categorieën: {subject.gdprClassification|values:category}.', row, new Date(), { formatters })).toBe('Categorieën: gezondheid · religie.')
+	})
+
+	it('writes the raw entries when the named formatter does not exist', () => {
+		expect(fillTemplate('{a|values:missing}', { a: ['x', 'y'] }, new Date(), { formatters: {} })).toBe('x · y')
+		expect(fillTemplate('{a|values:missing}', { a: ['x'] })).toBe('x')
 	})
 })

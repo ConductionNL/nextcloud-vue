@@ -43,6 +43,7 @@ The object is the current detail-page object, or one other object named by `sour
 | `route` | On a `title` or a `row`: `{ name, params?, query? }` so the title or the row's value links ("Erft van" to the parent case type, DqZaaktypeVelden). Takes `@source.<field>` tokens; a param that does not fill leaves it plain. `{ nameField, nameMap, params }` picks the route by a value on the record (`initiatorType` `person` to `ContactDetail`, `company` to `OrganisationDetail`); a value missing from the map links nowhere. |
 | (pills in a row) | Two or more consecutive `pill` entries are drawn on one line, 8px apart. |
 | `variant` / `variantMap` / `colorMap` | On a `pill`: the CnStatusBadge variant, or value to variant (`colorMap` is the same as `variantMap`); a boolean is looked up as `"true"` / `"false"`. An unknown variant falls back to `default`. |
+| `iconPath` on a `pill` | A dot path to an icon name (an MDI name such as `OfficeBuildingOutline`) on the record, drawn before the pill's label (a case type's own icon). Without a value the pill shows as before. |
 | `resolve` on a `pill` | The pill shows the label of the referenced object; `map` is applied to that label. The tone is looked up in `variantMap` / `colorMap` by the value of `resolve.toneField` on the referenced object when that is set (a status shown by its `name` and coloured by its `state`), then by the resolved label, then by the stored value. |
 | `key` | Optional stable key for the entry's `data-testid` (`cn-fact-<key>`). |
 | `template` | Text with `{path}` placeholders filled from the object (`"{available} {unit}"` reads "12 pcs"), used instead of `path`. A placeholder may name a format, `{path:format}` (`"Periode {from:year} tot en met {to:year}"`). The entry is empty when every placeholder is. |
@@ -51,6 +52,8 @@ The object is the current detail-page object, or one other object named by `sour
 | `decimals` | With `number` or `currency`: the fraction digits. `number` shows the value in the reader's language. |
 | `limitPath` / `limit` | On a `meter`: the path of the limit, or a constant limit. |
 | `countFrom` | `{ register, schema, filter? }`: the row shows how many records that list holds, counted with the list endpoint's total; `@objectId` and `@object.<field>` in the filter name this record (DqZaaktype "Lopende zaken 43"). The row is left out while the count cannot be read; a zero shows. |
+| `parts[].countFrom` | `{ countFrom, phrase? }` as a part of a row or line: that list's total inside the text, with `phrase` (`{n}`) around it, so one row reads "Ontvangen 5 van 5 inschrijvers, ondertekend" (DqTender Eigen verklaringen). The row says nothing until every count in it is read. |
+| `parts[].firstFrom` | `{ firstFrom: { register, schema, filter?, sort?: { field, dir } }, path, label?, resolve? }` as a part of a row or line: the value at `path` on the first record of that list (newest first by `sort`), with `resolve` naming a referenced record by its `labelField`, so "1 overschrijding" goes on "in contract C-2025-014" (DqContracts Prestaties, the contract of the latest breached delivery). The part is left out while the record is not read, when the list is empty and when it cannot be read. |
 
 Consecutive rows form one two-column list (`max-content 1fr`, gap 8px 16px, label muted), as the boards draw it.
 

@@ -23,7 +23,7 @@ import { buildHeaders, prefixUrl } from '../../utils/index.js'
  * A message that is already linked counts as linked. After a link the
  * record's timelines read again (`cn:timeline:changed`).
  *
- * @spec openspec/changes/timeline-activity-card/specs/timeline-widget/spec.md#requirement-an-email-can-be-linked-from-a-card-header
+ * @spec openspec/specs/timeline-widget/spec.md#requirement-an-email-can-be-linked-from-a-card-header
  */
 export default {
 	name: 'CnEmailLinkDialog',

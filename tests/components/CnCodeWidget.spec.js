@@ -5,7 +5,7 @@
  * A detail page can show a record as a code (`code` widget): QR, Code 128 or
  * EAN-13, drawn in the browser (buildiq pages-qr-and-barcodes D3).
  *
- * @spec openspec/changes/code-widget/specs/code-widget/spec.md
+ * @spec openspec/specs/code-widget/spec.md
  */
 import { mount } from '@vue/test-utils'
 import { TextEncoder } from 'node:util'

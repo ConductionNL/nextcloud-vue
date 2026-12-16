@@ -164,7 +164,7 @@ export default {
 		/**
 		 * Whether the cards lie on the board look's track.
 		 *
-		 * @spec openspec/changes/screens-card-parity/specs/card-board-look/spec.md#requirement-the-card-grid-takes-the-board-track
+		 * @spec openspec/specs/card-board-look/spec.md#requirement-the-card-grid-takes-the-board-track
 		 * @return {boolean}
 		 */
 		isBoardLook() {

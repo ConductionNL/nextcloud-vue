@@ -56,6 +56,11 @@
 					"$ref": "#/$defs/primaryAction",
 					"description": "App-wide default primary action rendered as an NcAppNavigationNew button above the main menu list. A page-scoped `pages[].primaryAction` for the current route wins over this default. The CnAppNav #primary-action slot still takes precedence over both."
 				},
+				"pageSearch": {
+					"type": "boolean",
+					"default": false,
+					"description": "Show a 'Find a page' search at the top of the navigation that finds every menu entry by its name, entries inside groups included: a second way to each page beside the menu (WCAG 2.1 SC 2.4.5). CnAppNav's pageSearch prop overrides it."
+				},
 				"featureRequestRepo": {
 					"type": "string",
 					"description": "`<owner>/<repo>` slug on the forge that the in-product feature-request deep-link targets (provided to descendants as `cnFeatureRequestRepo`). Falls back to `Conduction/<appId>` when omitted."
@@ -288,6 +293,14 @@
 				"title": {
 					"type": "string",
 					"description": "i18n translation key for the page title."
+				},
+				"description": {
+					"type": "string",
+					"description": "i18n translation key for the page description. CnPageRenderer forwards it to the dispatched page component (#598)."
+				},
+				"icon": {
+					"type": "string",
+					"description": "MDI icon name for the page header. CnPageRenderer forwards it to the dispatched page component (#598)."
 				},
 				"permission": {
 					"type": "string",
@@ -739,6 +752,11 @@
 					"type": "object",
 					"additionalProperties": { "type": ["string", "number", "boolean"] },
 					"description": "Optional LITERAL route params merged into the navigate push (`handler === \"navigate\"`). Row actions default `{ id: row[rowKey] }`; these literals override it (e.g. `{ \"id\": \"new\" }` so a \"New X\" header/row action lands on the detail route in create mode). Header-level actions carry no row, so the literal params are the entire param map. Ignored for non-navigate handlers."
+				},
+				"query": {
+					"type": "object",
+					"additionalProperties": { "type": ["string", "number", "boolean"] },
+					"description": "Optional vue-router query for `handler: \"navigate\"`, pushed with the route (#330). String values run the same `{field}` row-token grammar as `params` (e.g. `{ \"object\": \"{id}\" }` pre-fills the target page's filter); a token naming a field the row lacks is dropped. Ignored for other handlers."
 				}
 			}
 		},
@@ -769,11 +787,11 @@
 					"description": "Optional CSS class for the icon (e.g. \"icon-graph\")."
 				},
 				"placeholder": {
-					"description": "The shape this widget waits in while its content loads (schema 1.9.0, widget-placeholder-shape). Overrides the shape its type declares in the widget registry; without either the widget waits in `rows`. A shape name, or `{ shape, count }` where `count` (1 to 24) is how many rows, lines, tiles or counters to draw, clipped to the frame.",
+					"description": "The shape this widget waits in while its content loads (schema 1.9.0, widget-placeholder-shape). Overrides the shape its type declares in the widget registry; without either the widget waits in `rows`. A shape name, or `{ shape, count }` where `count` (1 to 24) is how many rows, lines, tiles or counters to draw, clipped to the frame. `dated`, `marked` and `timed` are rows that mirror a list whose rows lead with a date column, a coloured mark or a time column.",
 					"oneOf": [
 						{
 							"type": "string",
-							"enum": ["rows", "lines", "block", "tiles", "counter", "heading"]
+							"enum": ["rows", "dated", "marked", "timed", "lines", "block", "tiles", "counter", "heading"]
 						},
 						{
 							"type": "object",
@@ -782,7 +800,7 @@
 							"properties": {
 								"shape": {
 									"type": "string",
-									"enum": ["rows", "lines", "block", "tiles", "counter", "heading"]
+									"enum": ["rows", "dated", "marked", "timed", "lines", "block", "tiles", "counter", "heading"]
 								},
 								"count": {
 									"type": "integer",
@@ -943,8 +961,8 @@
 				},
 				"type": {
 					"type": "string",
-					"enum": ["boolean", "number", "string", "enum", "password", "json", "file"],
-					"description": "Field value type. Closed enum: \"boolean\" (checkbox), \"number\" (NcTextField type=number), \"string\" (NcTextField), \"enum\" (NcSelect), \"password\" (NcPasswordField), \"json\" (CnJsonViewer), \"file\" (CnFileField). A \"file\" field holds the picked file as a `data:` URL, never a path or URL, so the receiver of the payload decides where it is stored; OpenRegister stores it in the object's own folder for a schema property of type file. \"file\" is valid on type='form' pages only: a type='settings' page saves to app config and the FE validator rejects it there."
+					"enum": ["boolean", "number", "string", "enum", "password", "json", "file", "signature", "audio", "location", "scan"],
+					"description": "Field value type. Closed enum: \"boolean\" (checkbox), \"number\" (NcTextField type=number), \"string\" (NcTextField), \"enum\" (NcSelect), \"password\" (NcPasswordField), \"json\" (CnJsonViewer), \"file\" (CnFileField). A \"file\" field holds the picked file as a `data:` URL, never a path or URL, so the receiver of the payload decides where it is stored; OpenRegister stores it in the object's own folder for a schema property of type file. \"file\" is valid on type='form' pages only: a type='settings' page saves to app config and the FE validator rejects it there. \"signature\" (a PNG `data:` URL, drawn or typed), \"audio\" (a recorded clip as a `data:` URL) and \"location\" (writes `latField`, `lngField` and `accuracyField`) are form-page only too."
 				},
 				"required": {
 					"type": "boolean",
@@ -984,7 +1002,16 @@
 					"type": "string",
 					"enum": ["environment", "user"],
 					"description": "type='file' only. Opens the device camera on a phone (rear camera for \"environment\", front for \"user\") and offers Take photo on a device with a webcam. Accepts images unless `accept` narrows it."
-				}
+				},
+				"formats": { "type": "array", "items": { "type": "string", "enum": ["qr", "code128", "ean13"] }, "description": "type='scan' only. The codes the camera reads; all three when left out. The field also takes a typed code." },
+				"allowTyped": { "type": "boolean", "default": false, "description": "type='signature' only. Offer typing the name; the typed name is sent as a PNG image in the signature font." },
+				"allowDrawn": { "type": "boolean", "default": true, "description": "type='signature' only. Offer the drawing pad. A signature field must allow drawing or typing." },
+				"maxSeconds": { "type": "integer", "minimum": 5, "maximum": 120, "description": "type='audio' only. Longest clip in seconds; recording stops by itself at the limit." },
+				"latField": { "type": "string", "minLength": 1, "description": "type='location' only, required there. The property the latitude is written to." },
+				"lngField": { "type": "string", "minLength": 1, "description": "type='location' only, required there. The property the longitude is written to." },
+				"accuracyField": { "type": "string", "minLength": 1, "description": "type='location' only. The property the accuracy in metres is written to." },
+				"allowMapPick": { "type": "boolean", "default": true, "description": "type='location' only. Offer a map where a click places the pin." },
+				"auto": { "type": "boolean", "default": false, "description": "type='location' only. Read the position when the field opens instead of on 'Use my position'." }
 			}
 		},
 		"sidebarSection": {

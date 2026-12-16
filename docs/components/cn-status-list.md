@@ -23,6 +23,8 @@ A due date before today on an item that is not `done` reads as overdue, in the e
 | `error` | `String` | `''` | A message that replaces the items when the read failed. |
 | `emptyLabel` | `String` | `''` | What an empty list says. |
 | `today` | `String` | `''` | The day overdue is measured against, `YYYY-MM-DD`; empty is today. |
+| `badgePosition` | `String` | `'end'` | Where a row's status pill sits: `end` at the end of the row, `below` under the title (title and due date on the first line, pill and detail on the second). Row padding and line gap follow `--cn-status-list-row-padding` and `--cn-status-list-line-gap`. |
+| `dueFormat` | `String` | `'label'` | How a due date reads: `label` "Due 4 Dec", `relative` the reader's "today" or "tomorrow" (marked soon in `--cn-status-list-due-soon-color`), a weekday and date within the week, a date after that. An overdue item keeps its overdue text. |
 
 `variant` is one of the [`CnStatusBadge`](./cn-status-badge.md) variants.
 

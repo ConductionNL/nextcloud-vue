@@ -8,7 +8,7 @@
  * "niet toegestaan" in the card menu, and a column for nobody. Runs the real
  * @nextcloud/l10n.
  *
- * @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md#requirement-the-board-shows-where-a-card-can-go
+ * @spec openspec/specs/board-view/spec.md#requirement-the-board-shows-where-a-card-can-go
  */
 
 import { translate as t } from '@nextcloud/l10n'

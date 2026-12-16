@@ -7,7 +7,7 @@
  * whose value is read from the page's object). dossiq's PartySearchField and
  * RoleTypePicker, as manifest configuration.
  *
- * @spec openspec/changes/party-picker/specs/party-picker/spec.md#requirement-one-search-field-over-several-kinds-of-party
+ * @spec openspec/specs/party-picker/spec.md#requirement-one-search-field-over-several-kinds-of-party
  */
 const { mount } = require('@vue/test-utils')
 const CnFormDialog = require('../../src/components/CnFormDialog/CnFormDialog.vue').default

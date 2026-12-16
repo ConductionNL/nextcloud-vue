@@ -58,7 +58,8 @@ describe('CnCellRenderer — declarative format', () => {
 				format: { style: 'currency', currency: 'EUR', minorUnits: true },
 			})
 			expect(wrapper.text()).toContain('€')
-			expect(wrapper.text().replace(/[^\d-]/g, '')).toBe('-990')
+			// A negative amount leads with U+2212 ahead of the currency ("−€ 9,90").
+			expect(wrapper.text().replace(/[^\d−]/g, '')).toBe('−990')
 			expect(wrapper.text()).toMatch(/9[,.]90/)
 		})
 

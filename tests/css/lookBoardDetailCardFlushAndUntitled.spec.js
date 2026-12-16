@@ -7,7 +7,7 @@
  * inset, not the 12px gap a title leaves (learniq custom pages that frame
  * their sections in cards: LqProctoring, LqItemanalyse).
  *
- * @spec openspec/changes/board-detail-card-flush-and-untitled-inset/specs/board-detail-card-flush-and-untitled-inset/spec.md
+ * @spec openspec/specs/board-detail-card-flush-and-untitled-inset/spec.md
  */
 import fs from 'fs'
 import path from 'path'

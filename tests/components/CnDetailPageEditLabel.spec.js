@@ -6,7 +6,7 @@
  * (detail-edit-label-translate), like the other manifest labels: dossiq's
  * "Deviate with a reason" reads "Afwijken met reden" on a Dutch page.
  *
- * @spec openspec/changes/detail-edit-label-translate/specs/detail-page/spec.md#requirement-the-edit-button-label-follows-the-reader-s-language
+ * @spec openspec/specs/detail-page/spec.md#requirement-the-edit-button-label-follows-the-reader-s-language
  */
 import { shallowMount } from '@vue/test-utils'
 import CnDetailPage from '../../src/components/CnDetailPage/CnDetailPage.vue'

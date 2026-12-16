@@ -6,7 +6,7 @@
  * directly before the primary header button, and none in the actions bar.
  * Without the look it stays in the actions bar.
  *
- * @spec openspec/changes/screens-chrome-parity/specs/layout-components/spec.md#requirement-the-buildiq-square-is-one-square-everywhere
+ * @spec openspec/specs/layout-components/spec.md#requirement-the-buildiq-square-is-one-square-everywhere
  */
 import { mount } from '@vue/test-utils'
 import CnActionsBar from '../../src/components/CnActionsBar/CnActionsBar.vue'

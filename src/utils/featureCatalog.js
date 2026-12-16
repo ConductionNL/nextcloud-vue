@@ -8,7 +8,7 @@
  * titles (`title_nl`, `summary_nl`) next to the English ones.
  *
  * @module utils/featureCatalog
- * @spec openspec/changes/screens-roadmap-board-look/specs/features-roadmap-board-look/spec.md
+ * @spec openspec/specs/features-roadmap-board-look/spec.md
  */
 
 /** The statuses, in the order the filter and the captions list them. */
@@ -47,7 +47,7 @@ const STATUS_ALIASES = Object.freeze({
  *
  * @param {unknown} raw The feature's `status`.
  * @return {string} One of FEATURE_STATUSES.
- * @spec openspec/changes/screens-roadmap-board-look/specs/features-roadmap-board-look/spec.md#requirement-a-feature-has-one-of-four-statuses
+ * @spec openspec/specs/features-roadmap-board-look/spec.md#requirement-a-feature-has-one-of-four-statuses
  */
 export function featureStatus(raw) {
 	if (typeof raw !== 'string' || raw.trim() === '') {
@@ -64,7 +64,7 @@ export function featureStatus(raw) {
  * @param {string} field `title` or `summary`.
  * @param {string} [language] The reader's language tag (`nl`, `nl_NL`, `de-DE`).
  * @return {string} The text, or ''.
- * @spec openspec/changes/screens-roadmap-board-look/specs/features-roadmap-board-look/spec.md#requirement-a-feature-reads-in-the-readers-language
+ * @spec openspec/specs/features-roadmap-board-look/spec.md#requirement-a-feature-reads-in-the-readers-language
  */
 export function featureText(feature, field, language = '') {
 	if (!feature || typeof feature !== 'object') {
@@ -83,7 +83,7 @@ export function featureText(feature, field, language = '') {
  *
  * @param {Array<{status: string}>} features Features with a normalised status.
  * @return {{all: number, available: number, beta: number, in_progress: number, planned: number}} The counts.
- * @spec openspec/changes/screens-roadmap-board-look/specs/features-roadmap-board-look/spec.md#requirement-the-status-filter-shows-a-count-per-status
+ * @spec openspec/specs/features-roadmap-board-look/spec.md#requirement-the-status-filter-shows-a-count-per-status
  */
 export function countByStatus(features) {
 	const counts = { all: features.length, available: 0, beta: 0, in_progress: 0, planned: 0 }
@@ -102,7 +102,7 @@ export function countByStatus(features) {
  * @param {object} [categories] Category key to caption.
  * @param {string} [language] The reader's language tag.
  * @return {Array<{key: string, label: string, features: Array<object>}>} The groups; a group without features is left out.
- * @spec openspec/changes/screens-roadmap-board-look/specs/features-roadmap-board-look/spec.md#requirement-features-are-grouped-by-category
+ * @spec openspec/specs/features-roadmap-board-look/spec.md#requirement-features-are-grouped-by-category
  */
 export function groupFeatures(features, categories = {}, language = '') {
 	const captions = categories && typeof categories === 'object' && !Array.isArray(categories) ? categories : {}

@@ -16,7 +16,7 @@
 			{{ field.text }}
 		</NcNoteCard>
 		<div v-else-if="kind === 'note'" class="cn-settings-field__note">
-			<span class="cn-settings-field__note-label">{{ label }}</span>
+			<span v-if="label" class="cn-settings-field__note-label">{{ label }}</span>
 			<p class="cn-settings-field__note-text" :data-testid="`cn-settings-field-note-${field.key}`">
 				{{ field.text }}
 			</p>
@@ -433,7 +433,7 @@ export default {
 		 * any, so a decimal value (0.8) is not invalid to the browser.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/settings-number-decimal-step/specs/settings-fields/spec.md#requirement-a-number-setting-steps-as-it-is-declared
+		 * @spec openspec/specs/settings-fields/spec.md#requirement-a-number-setting-steps-as-it-is-declared
 		 */
 		numberStep() {
 			if (typeof this.field.step === 'number' || (typeof this.field.step === 'string' && this.field.step !== '')) {
@@ -444,6 +444,10 @@ export default {
 
 		/** @return {string} The label. */
 		label() {
+			// A note may go without a label (dossiq#6599); other kinds name themselves by key.
+			if (this.field.type === 'note' && !this.field.label) {
+				return ''
+			}
 			return String(this.field.label || this.field.key || '')
 		},
 
@@ -595,7 +599,7 @@ export default {
 		 *
 		 * @param {File|undefined} file The chosen file.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/settings-fields-section/specs/settings-fields-section/spec.md#requirement-an-image-field-uploads-at-once
+		 * @spec openspec/specs/settings-fields-section/spec.md#requirement-an-image-field-uploads-at-once
 		 */
 		async upload(file) {
 			if (!file || !this.field.uploadUrl) {

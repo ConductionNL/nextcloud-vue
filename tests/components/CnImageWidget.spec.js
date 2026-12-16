@@ -37,4 +37,14 @@ describe('CnImageWidget', () => {
 		await plain.trigger('click')
 		expect(open).not.toHaveBeenCalled()
 	})
+
+	it('reads its URL from the record field urlField names, and shows the placeholder when the record leaves it empty', () => {
+		const filled = mount(CnImageWidget, { propsData: { content: { url: '/fallback.png', urlField: 'photo.url' }, objectData: { photo: { url: '/case.png' } } } })
+		expect(filled.find('img').attributes('src')).toContain('/case.png')
+		const empty = mount(CnImageWidget, { propsData: { content: { urlField: 'photo.url' }, objectData: { photo: null } } })
+		expect(empty.find('img').exists()).toBe(false)
+		expect(empty.find('.cn-image-widget__placeholder').exists()).toBe(true)
+		const noRecord = mount(CnImageWidget, { propsData: { content: { urlField: 'photo' } } })
+		expect(noRecord.find('.cn-image-widget__placeholder').exists()).toBe(true)
+	})
 })

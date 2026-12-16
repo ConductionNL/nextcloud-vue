@@ -1,5 +1,0 @@
-- [x] barListAvatars prop + initials helper + CnDashboardPage pass-through
-- [x] component CSS (theme variables only)
-- [x] docs
-- [x] jest
-- [ ] launchpad: pass the key through ChartHost and set it on the teamleider Werkvoorraad placement after the release

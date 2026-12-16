@@ -5,7 +5,7 @@
  * A reference line that reads its value from the endpoint answer, and a year
  * bucket under a month format (DqDoorlooptijd "norm 28 dagen", "Jaar").
  *
- * @spec openspec/changes/chart-reference-line-from-answer/specs/chart-reference-line-from-answer/spec.md
+ * @spec openspec/specs/chart-reference-line-from-answer/spec.md
  */
 
 jest.mock('../../src/composables/useDataSource.js', () => ({
@@ -20,7 +20,17 @@ jest.mock('../../src/composables/useDataSource.js', () => ({
 import { mount } from '@vue/test-utils'
 import CnChartWidget from '../../src/components/CnChartWidget/CnChartWidget.vue'
 
-const annotations = (ctx) => CnChartWidget.computed.referenceAnnotations.call({ hostTranslate: (s) => s, ...ctx })
+/**
+ * The computed annotations for a hand-built instance.
+ *
+ * @param {object} ctx The instance fields the computed reads.
+ * @return {Array<object>} The annotations.
+ */
+function annotations(ctx) {
+	const vm = { hostTranslate: (s) => s, ...ctx }
+	vm.referenceValue = CnChartWidget.methods.referenceValue.bind(vm)
+	return CnChartWidget.computed.referenceAnnotations.call(vm)
+}
 
 describe('CnChartWidget: a reference line from the answer', () => {
 	it('draws the line at the answer\'s value, the value in its label', () => {

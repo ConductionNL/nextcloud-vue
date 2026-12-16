@@ -14,7 +14,8 @@ import { expect, test } from '@playwright/test'
 test.describe.configure({ timeout: 180_000 })
 
 test('a board admin settings card spaces its title, description and note card as the board does', async ({ page }) => {
-	await page.route('**/apps/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }))
+	// Not Vite's own /@fs/ module URLs: the checkout path can contain /apps/.
+	await page.route((url) => url.pathname.includes('/apps/') && !url.pathname.startsWith('/@'), (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }))
 	await page.goto('/?l7=board-settings-card', { waitUntil: 'domcontentloaded', timeout: 120_000 })
 	const host = page.locator('[data-testid="board-settings-card"]')
 	await host.locator('.settings-section .notecard').first().waitFor({ state: 'visible', timeout: 90_000 })

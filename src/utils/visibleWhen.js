@@ -51,9 +51,13 @@
  * @module utils/visibleWhen
  */
 
-import { rememberEndpointResponse } from '../composables/useEndpointSource.js'
+import { pendingEndpointRead, shareEndpointRead } from '../composables/useEndpointSource.js'
 import { isAppInstalled } from './appInstalled.js'
+import { batchedListCount, isBatchableFilter } from './batchedListCount.js'
+import { countKey, trackCounts } from './countsInFlight.js'
+import { discardResponseBody } from './discardResponseBody.js'
 import { featureEnabled } from './featureFlags.js'
+import { countFilterParams } from './fetchFilterCounts.js'
 import { buildHeaders, buildQueryString, prefixUrl } from './headers.js'
 import { interpolateUrlTokens } from './interpolateUrlTokens.js'
 import { resolveFilterTokens, resolveFilterValue } from './resolveFilterTokens.js'
@@ -172,10 +176,22 @@ export function compareVisibleWhen(actual, op, expected, ctx) {
  * @param {string[]} listed The condition's `readerGroups`.
  * @param {string[]|null} groups The reader's group ids, or null while loading.
  * @return {boolean} Whether one listed group is the reader's.
- * @spec openspec/changes/visible-when-reader-groups/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-require-the-reader-to-be-in-a-group
+ * @spec openspec/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-require-the-reader-to-be-in-a-group
  */
 export function readerInGroups(listed, groups) {
 	return Array.isArray(groups) && listed.some((id) => typeof id === 'string' && groups.includes(id))
+}
+
+/**
+ * Whether a condition carries an `expression`. Only the page's sandboxed
+ * evaluator answers one, so the shared predicate never runs it and hides.
+ *
+ * @param {object} cond The visibleWhen condition.
+ * @return {boolean} True with an expression.
+ * @spec openspec/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
+ */
+function hasExpression(cond) {
+	return typeof cond.expression === 'string' && cond.expression !== ''
 }
 
 /**
@@ -224,7 +240,7 @@ export function conditionTokenValues(cond, ctx) {
  *
  * @param {object|null} cond The visibleWhen condition.
  * @return {boolean} True for a workspace-mode condition.
- * @spec openspec/changes/screens-page-lenses/specs/page-lenses/spec.md#requirement-a-widget-can-be-shown-by-a-workspace-value
+ * @spec openspec/specs/page-lenses/spec.md#requirement-a-widget-can-be-shown-by-a-workspace-value
  */
 export function isWorkspaceCondition(cond) {
 	return Boolean(cond) && typeof cond === 'object' && typeof cond.workspace === 'string' && cond.workspace !== ''
@@ -238,7 +254,7 @@ export function isWorkspaceCondition(cond) {
  * @param {{workspace: string, op?: string, value?: unknown}} cond The condition.
  * @param {object} [workspace] The plain workspace bag.
  * @return {boolean} Whether the guarded element shows.
- * @spec openspec/changes/screens-page-lenses/specs/page-lenses/spec.md#requirement-a-widget-can-be-shown-by-a-workspace-value
+ * @spec openspec/specs/page-lenses/spec.md#requirement-a-widget-can-be-shown-by-a-workspace-value
  */
 export function evaluateWorkspaceCondition(cond, workspace) {
 	const bag = workspace && typeof workspace === 'object' ? workspace : {}
@@ -260,7 +276,7 @@ export function evaluateWorkspaceCondition(cond, workspace) {
  * @param {string} url The app-relative url; it is prefixed here.
  * @param {string} kind `endpoint` or `source`, for the error.
  * @return {Promise<unknown>} The parsed body.
- * @spec openspec/changes/remote-conditions-read-once-per-record/specs/action-buttons/spec.md#requirement-a-header-actions-remote-conditions-are-read-once-per-record
+ * @spec openspec/specs/action-buttons/spec.md#requirement-a-header-actions-remote-conditions-are-read-once-per-record
  */
 function rememberedRead(ctx, url, kind) {
 	const memo = ctx && ctx.remoteReads instanceof Map ? ctx.remoteReads : null
@@ -295,25 +311,30 @@ const IN_FLIGHT_READS = new Map()
  * @param {string} url The app-relative url; it is prefixed here.
  * @param {string} kind `endpoint` or `source`, for the error.
  * @return {Promise<unknown>} The parsed body.
- * @spec openspec/changes/visible-when-reads-shared-in-flight/specs/visible-when-reads/spec.md#requirement-identical-condition-reads-that-run-at-the-same-time-are-asked-once
+ * @spec openspec/specs/visible-when-reads/spec.md#requirement-identical-condition-reads-that-run-at-the-same-time-are-asked-once
+ * @spec openspec/specs/visible-when-reads/spec.md#requirement-a-condition-read-and-an-endpoint-source-read-of-one-url-share-one-get-while-it-runs
  */
 function inFlightRead(url, kind) {
 	if (IN_FLIGHT_READS.has(url)) {
 		return IN_FLIGHT_READS.get(url)
 	}
-	const read = fetch(prefixUrl(url), { headers: buildHeaders() }).then((response) => {
-		if (!response.ok) {
-			throw new Error(`${kind} returned ${response.status}`)
-		}
-		return response.json()
-	}).then((data) => {
-		// A widget gated by this condition may read the same url as its
-		// endpointSource once it shows: serve that read from this answer.
-		if (kind === 'endpoint') {
-			rememberEndpointResponse(url, data)
-		}
-		return data
-	})
+	// A widget's endpointSource GET of this url may already be running: join it.
+	const joined = kind === 'endpoint' ? pendingEndpointRead(url) : null
+	const read = joined
+		? joined.catch((error) => {
+				throw new Error(`${kind} returned ${error?.response?.status ?? error?.message ?? 'an error'}`)
+			})
+		: fetch(prefixUrl(url), { headers: buildHeaders() }).then((response) => {
+				if (!response.ok) {
+					discardResponseBody(response)
+					throw new Error(`${kind} returned ${response.status}`)
+				}
+				return response.json()
+			})
+	// A widget whose endpointSource names this url joins this read, or is served its answer.
+	if (kind === 'endpoint' && !joined) {
+		shareEndpointRead(url, read)
+	}
 	IN_FLIGHT_READS.set(url, read)
 	const forget = () => {
 		if (IN_FLIGHT_READS.get(url) === read) {
@@ -322,6 +343,41 @@ function inFlightRead(url, kind) {
 	}
 	read.then(forget, forget)
 	return read
+}
+
+/**
+ * Whether a source condition's resolved filter counts the same in the shared
+ * counts batch as in its own list read: batchable, and no top-level `null`
+ * (the list read drops it, the batch reads it as "no value").
+ *
+ * @param {object} filter The resolved filter.
+ * @return {boolean} true when the batch's count equals the list read's total.
+ * @spec openspec/specs/visible-when-reads/spec.md#requirement-a-condition-that-only-counts-shares-the-pages-counts
+ */
+function isCountableSourceFilter(filter) {
+	return isBatchableFilter(filter) && Object.values(filter).every((value) => value !== null)
+}
+
+/**
+ * Whether a widget's texts or actions name the row its condition found
+ * (`{subject.<field>}` / `@subject.<field>`). Only then does its condition
+ * need that row; a condition that only counts can share the page's counts.
+ *
+ * @param {object|null|undefined} def The widget definition (or its content).
+ * @return {boolean} true when the widget names its condition's subject.
+ * @spec openspec/specs/visible-when-reads/spec.md#requirement-a-condition-that-only-counts-shares-the-pages-counts
+ */
+export function namesConditionSubject(def) {
+	if (!def || typeof def !== 'object') {
+		return false
+	}
+	let text
+	try {
+		text = JSON.stringify(def) || ''
+	} catch {
+		return true
+	}
+	return text.includes('{subject.') || text.includes('@subject.')
 }
 
 /**
@@ -340,7 +396,7 @@ function inFlightRead(url, kind) {
  * @param {{objectId?: (string|number), object?: object, workspace?: object, config?: object}} [ctx] The caller's token / object context.
  * @param {{row?: object}} [sink] Receives the first result of a `source` query as `row`.
  * @return {Promise<unknown>} The value `field` points at.
- * @spec openspec/changes/screens-start-here-banner/specs/start-here-banner/spec.md#requirement-a-banner-can-name-the-first-row-of-a-query
+ * @spec openspec/specs/start-here-banner/spec.md#requirement-a-banner-can-name-the-first-row-of-a-query
  */
 export async function readVisibleWhenValue(cond, ctx, sink) {
 	if (cond.endpoint) {
@@ -365,8 +421,25 @@ export async function readVisibleWhenValue(cond, ctx, sink) {
 		// `extend` inlines related objects on the row (`_extend[]`), so the
 		// subject can name its type rather than its type's id.
 		const extend = Array.isArray(src.extend) ? { _extend: src.extend.filter((name) => typeof name === 'string' && name !== '') } : {}
+		const countable = isCountableSourceFilter(filter)
+		// Only the total wanted: ask it through the page's shared counts batch,
+		// so a KPI tile or menu badge counting the same list shares the request.
+		if (countable && (!cond.field || cond.field === '@total') && !(sink && typeof sink === 'object')) {
+			const count = await batchedListCount(src.register, src.schema, filter)
+			if (typeof count === 'number') {
+				return count
+			}
+		}
 		const qs = buildQueryString({ ...filter, ...order, ...extend, _limit: 1 })
-		const data = await rememberedRead(ctx, `/apps/openregister/api/objects/${src.register}/${src.schema}${qs}`, 'source')
+		const read = rememberedRead(ctx, `/apps/openregister/api/objects/${src.register}/${src.schema}${qs}`, 'source')
+		if (countable) {
+			// While this read is out, a count of the same list takes its total.
+			trackCounts(
+				[countKey(src.register, src.schema, countFilterParams(filter))],
+				read.then((body) => [body && typeof body.total === 'number' ? body.total : undefined]),
+			)
+		}
+		const data = await read
 		const first = Array.isArray(data.results) ? data.results[0] : data
 		if (sink && typeof sink === 'object') {
 			sink.row = first && typeof first === 'object' ? first : undefined
@@ -463,7 +536,7 @@ function evaluateCompositionLocal(cond, data) {
  * @param {object} cond The condition.
  * @param {string[]|null} groups The reader's groups, null without `readerGroups`.
  * @return {boolean|null} The verdict, null for none.
- * @spec openspec/changes/visible-when-reader-groups/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-require-the-reader-to-be-in-a-group
+ * @spec openspec/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-require-the-reader-to-be-in-a-group
  */
 function readerGroupsVerdict(cond, groups) {
 	if (Array.isArray(cond.readerGroups) !== true) {
@@ -480,7 +553,7 @@ function readerGroupsVerdict(cond, groups) {
  *
  * @param {object} cond The condition.
  * @return {boolean}
- * @spec openspec/changes/feature-toggles/specs/feature-toggles/spec.md#requirement-a-page-widget-or-action-can-follow-a-feature-toggle
+ * @spec openspec/specs/feature-toggles/spec.md#requirement-a-page-widget-or-action-can-follow-a-feature-toggle
  */
 function featureVerdict(cond) {
 	return !(typeof cond.feature === 'string' && cond.feature !== '' && !featureEnabled(cond.feature))
@@ -506,7 +579,7 @@ function isFeatureOnly(cond) {
  * @param {{endpoint?: string, source?: object, field?: string, op?: string, value?: unknown}|null} cond The condition (or null).
  * @param {{objectId?: (string|number), object?: object, workspace?: object, config?: object}} [ctx] The caller's token / object context.
  * @return {Promise<boolean>} Whether the guarded element should show.
- * @spec openspec/changes/visible-when-reader-groups/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-require-the-reader-to-be-in-a-group
+ * @spec openspec/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-require-the-reader-to-be-in-a-group
  */
 export async function evaluateVisibleWhen(cond, ctx) {
 	if (!cond) {
@@ -517,6 +590,9 @@ export async function evaluateVisibleWhen(cond, ctx) {
 	// never both, and the weaker of the two is the one that ships.
 	if (isComposition(cond)) {
 		return evaluateComposition(cond, ctx)
+	}
+	if (hasExpression(cond)) {
+		return false
 	}
 	if (!featureVerdict(cond)) {
 		return false
@@ -576,7 +652,7 @@ export async function evaluateVisibleWhen(cond, ctx) {
  * @param {{field?: string, op?: string, value?: unknown}|null} cond The LOCAL visibleWhen condition (or null).
  * @param {object} data The live data object `field` dot-paths into (e.g. formData).
  * @return {boolean} Whether the guarded element should show.
- * @spec openspec/changes/visible-when-reader-groups/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-require-the-reader-to-be-in-a-group
+ * @spec openspec/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-require-the-reader-to-be-in-a-group
  */
 export function evaluateVisibleWhenLocal(cond, data) {
 	if (cond === null || cond === undefined) {
@@ -589,6 +665,11 @@ export function evaluateVisibleWhenLocal(cond, data) {
 		return evaluateCompositionLocal(cond, data)
 	}
 	if (cond.endpoint || cond.source) {
+		return false
+	}
+	// An `expression` is answered only by the page's sandboxed evaluator
+	// (CnFormPage); never in the page, so here it hides (sandboxed-code-frame D9).
+	if (hasExpression(cond)) {
 		return false
 	}
 	if (!featureVerdict(cond)) {

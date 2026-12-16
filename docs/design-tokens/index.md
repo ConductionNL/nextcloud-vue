@@ -175,6 +175,15 @@ These apply under `look: "board"` and have the staff values as defaults; a theme
 
 Dialog widths are four fixed roles (`confirm` 560, `form` 640, `wizard` 720, `browse` 1120), not tokens. `browse` is for a search-and-pick dialog with a filter column beside its results.
 
+## Corner tokens
+
+A theme rounds or squares the library's surfaces through two tokens, set on `:root` (thematiq's square sets set both to `0`). Unset, every component keeps its own Nextcloud radius.
+
+| Token | Default | Used by |
+| --- | --- | --- |
+| `--cn-surface-radius` | each surface's own `--border-radius-large` / `--border-radius-container-large` | Widget cards (`CnWidgetWrapper`, under `--cn-widget-radius`), `CnDetailCard`, `CnCard`, `CnObjectCard`, `CnItemCard`, `CnNextStepCard` (the "What now?" card), the `CnTabsWidget` panel, KPI tiles (`--cn-kpi-radius`), the detail-page header card (under `--cn-detail-header-card-radius`) and the dashboard grid focus ring. |
+| `--cn-tab-radius` | `--border-radius-large` (folder tabs), `--border-radius-container` / `--border-radius-element` (segmented) | The tabs of `CnTabs` and everything built on it (`CnTabsWidget`, detail-page tabs). |
+
 ## See also
 
 - [Nextcloud server theming docs](https://docs.nextcloud.com/server/stable/admin_manual/configuration_server/theming.html) — how admins set the variable values

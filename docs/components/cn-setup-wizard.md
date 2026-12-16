@@ -9,7 +9,10 @@ Abstract, manifest-driven **first-time setup wizard** (ADR-042). Wraps
 array by each step's `type`, reusing the same field components the admin pages
 use. It is the second modal in the first-open flow (after the "help us" modal),
 and is also openable from the admin page via
-[`CnAdminSettingsShell`](./cn-admin-settings-shell.md).
+[`CnAdminSettingsShell`](./cn-admin-settings-shell.md), and by an admin from
+the app's own settings modal in the user menu: [`CnAppRoot`](./cn-app-root.md#user-settings-modal)
+draws a **Run the setup wizard again** button there for every app with setup
+steps. Reopening changes nothing by itself: completed steps show as done.
 
 It NEVER writes OpenRegister objects from the browser — OpenRegister enforces
 RBAC on `saveObject`, so all persistence goes through a per-app server contract
@@ -24,9 +27,37 @@ shell while a `required` step is unmet.
 | `info` | a note card (`title` + `body`) | — |
 | `config-fields` | fields from a JSON Schema (`fieldsFromSchema`), a repeatable group for an array of objects with `repeatable: true` | `POST /api/setup/config`, or `POST /api/setup/action/{action}` with an `action` |
 | `choice` | an `NcSelect` bound to `configKey` (`options[]`, `multiple?`), cards with `display: "cards"`, or radio rows with `display: "rows"` | `POST /api/setup/config` |
+| `example-sets` | the app's example sets from `GET /api/setup/status` (`exampleSets[]`): multi-select, a dry-run check, Load / Load again / Remove, the result with what was not written and generated passwords once | `POST /api/setup/action/{loadAction}` (default `load-example-set`), `removeAction` |
 | `run-action` | auto-starts `POST /api/setup/action/{action}` on entry (spinner), result + a "Run again" button | the action itself |
 | `summary` | a recap of step completion, with each step's `summaryHint` and, with `summaryEditable: true`, a Change button per row | — |
 | `component` | the parent's `#step-<id>` slot (escape hatch) | up to the slot |
+
+## Example sets
+
+An `example-sets` step loads an app's example data from the wizard instead of
+the command line. Reopening the wizard changes nothing by itself: the step
+lists every set with whether it is loaded, and the admin picks what to load.
+
+```json
+{ "id": "examples", "type": "example-sets", "loadAction": "load-example-set", "removeAction": "remove-example-set" }
+```
+
+The step reads `exampleSets` from the app's `GET /api/setup/status`:
+
+```json
+{ "exampleSets": [
+  { "id": "demo", "name": "Demo municipality", "description": "...", "counts": { "cases": 12 }, "createsUsers": true, "loaded": false }
+] }
+```
+
+- **Check what would be loaded** posts `{ sets, dryRun: true }` to the `loadAction`; the server writes nothing and may answer `preview: string[]`. Without one the step lists the picked sets and their counts.
+- **Load** posts `{ sets }`; the answer `{ success, message?, notWritten?: string[], users?: [{ username, password }] }` is shown. Generated passwords are shown once and never leave the step in an event.
+- **Remove** shows on a loaded set when the step declares `removeAction`, and posts `{ sets: [id] }` to it.
+
+A successful load marks the step done and emits `action-result`. An app whose
+status has no `exampleSets` shows "This app has no example sets", so the step
+is safe to add before the server side exists. Apps that already load a dataset
+from a `choice` step's cards (`loadAction` on a choice) keep working unchanged.
 
 ## A choice step's intro and footnote
 

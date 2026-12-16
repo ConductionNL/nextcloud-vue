@@ -5,7 +5,7 @@
  * A user field reads its display name. The Zuiddrecht rehearsal showed
  * "Toegewezen aan thomas.kuiper": the read mode printed the stored uid.
  *
- * @spec openspec/changes/a-user-field-reads-its-display-name/specs/data-display/spec.md#requirement-a-user-field-shows-the-users-display-name
+ * @spec openspec/specs/data-display/spec.md#requirement-a-user-field-shows-the-users-display-name
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import CnObjectDataWidget from '../../src/components/CnObjectDataWidget/CnObjectDataWidget.vue'

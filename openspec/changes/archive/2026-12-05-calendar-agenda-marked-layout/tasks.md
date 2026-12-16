@@ -1,0 +1,5 @@
+- [x] CnCalendarWidget: `agendaLayout: 'marked'`
+- [x] vitest: title with start time, place, bars, no time column or day headings
+- [x] docs/components/cn-calendar-widget.md
+- [x] launchpad kvk KCC Agenda `agendaLayout: 'marked'` after the release
+  - Shipped (5 Dec 2026, app lane launchpad, overflow): data/demo-seed/kvk-boards.json:1772 KCC Agenda `agendaLayout: "marked"`; launchpad development 26e4569f, lock @conduction/nextcloud-vue 2.312.0-dev.21 (carries it).

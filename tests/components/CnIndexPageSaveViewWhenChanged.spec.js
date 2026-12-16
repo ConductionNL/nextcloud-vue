@@ -8,7 +8,7 @@
  * DqWerkbord draw no Save view on an untouched view; DqZaken draws it with two
  * filters set). The Nextcloud look keeps the button.
  *
- * @spec openspec/changes/board-save-view-only-when-changed/specs/saved-views/spec.md#requirement-the-board-look-offers-save-view-once-the-view-has-changed
+ * @spec openspec/specs/saved-views/spec.md#requirement-the-board-look-offers-save-view-once-the-view-has-changed
  */
 import { mount } from '@vue/test-utils'
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'

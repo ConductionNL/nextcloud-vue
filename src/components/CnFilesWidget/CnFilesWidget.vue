@@ -13,10 +13,14 @@
 		@drop="onDrop">
 		<!-- The compact list the boards draw (LpWerkplek "Bestanden"): the
 		     folder named on one line instead of the toolbar. -->
-		<p v-if="compact" class="cn-files-widget__folder" data-testid="cn-files-widget-folder">
-			<FolderOutline :size="16" aria-hidden="true" />
-			{{ t('nextcloud-vue', 'Folder {name}', { name: folderName }) }}
-		</p>
+		<template v-if="compact">
+			<!-- `content.folderLine: false` leaves the line out, for a card
+			     that names the folder in its header note instead. -->
+			<p v-if="folderLine" class="cn-files-widget__folder" data-testid="cn-files-widget-folder">
+				<FolderOutline :size="16" aria-hidden="true" />
+				{{ t('nextcloud-vue', 'Folder {name}', { name: folderName }) }}
+			</p>
+		</template>
 		<div v-else class="cn-files-widget__toolbar">
 			<nav
 				v-if="!objectBound"
@@ -209,11 +213,16 @@
 							class="cn-files-widget__row-thumb"
 							loading="lazy"
 							@error="onThumbError(item)">
-						<template v-else>{{ item.isFolder ? '📁' : '📄' }}</template>
+						<template v-else>
+							<FolderOutline v-if="item.isFolder" :size="20" />
+							<FileDocumentOutline v-else :size="20" />
+						</template>
 					</span>
 					<span class="cn-files-widget__row-label">{{ item.name }}</span>
 				</component>
-				<span class="cn-files-widget__row-modified">{{ compact ? whenText(item.modifiedAt) : item.modifiedAt }}</span>
+				<span class="cn-files-widget__row-modified">
+					<time v-if="item.modifiedAt" :datetime="item.modifiedAt">{{ whenText(item.modifiedAt) }}</time>
+				</span>
 				<span v-if="!compact" class="cn-files-widget__row-size">{{ formatSize(item.size, item.isFolder) }}</span>
 				<button
 					v-if="canDeleteItem(item)"
@@ -303,7 +312,7 @@ export function fileWhenText(value, now, locale) {
  * to `/` whenever the `placement` prop changes, so re-configuring the widget
  * root never leaves the user on a stale path.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnFilesWidget',
@@ -326,6 +335,16 @@ export default {
 		content: {
 			type: Object,
 			default: () => ({}),
+		},
+
+		/**
+		 * The widget is a miniature in a widget picker: it lists
+		 * `content.sampleItems` (`[{ fileId, name, mimeType?, size?, isFolder? }]`, no
+		 * thumbnail) and reads nothing.
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
 		},
 
 		/** Placement entity; its `id` scopes the host Files endpoint. */
@@ -460,6 +479,18 @@ export default {
 		},
 
 		/**
+		 * Whether the compact list names its folder on a line of its own
+		 * (`content.folderLine`, default true). False leaves the line out,
+		 * for a card whose header note already names the folder.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/specs/files-compact-folder-line-option/spec.md
+		 */
+		folderLine() {
+			return !(this.content && this.content.folderLine === false)
+		},
+
+		/**
 		 * @return {string} The last segment of the configured folder.
 		 */
 		folderName() {
@@ -470,10 +501,12 @@ export default {
 		/**
 		 * Numeric placement id used to scope the host Files endpoint.
 		 *
-		 * @return {number} the placement id, or `0` when no placement is bound.
+		 * @return {number} the placement id, or `0` when no stored placement is
+		 *   bound (none, or a host's unsaved draft id such as `draft-2`).
 		 */
 		placementId() {
-			return Number(this.placement?.id || 0)
+			const id = Number(this.placement?.id || 0)
+			return Number.isFinite(id) && id > 0 ? id : 0
 		},
 
 		/**
@@ -752,6 +785,10 @@ export default {
 		 * @return {Promise<void>} resolves when the fetch settles.
 		 */
 		async fetchContents(append = false) {
+			if (this.preview) {
+				this.items = Array.isArray(this.content?.sampleItems) ? this.content.sampleItems : []
+				return
+			}
 			if (this.objectBound) {
 				return this.fetchObjectFiles()
 			}
@@ -1418,7 +1455,8 @@ export default {
 .cn-files-widget--compact .cn-files-widget__row {
 	grid-template-columns: minmax(0, 1fr) auto;
 	gap: 12px;
-	padding: 7px 0;
+	/* A host style sets the row height through this variable. */
+	padding: var(--cn-files-row-padding-block, 7px) 0;
 	border-bottom: none;
 	border-top: 1px solid var(--color-border);
 }
@@ -1432,6 +1470,13 @@ export default {
 
 .cn-files-widget--compact .cn-files-widget__row-icon {
 	display: flex;
+	/* The glyph's own box (18px), not the 24px thumbnail cell: the boards draw
+	   the file glyph on the card's content inset and the row's text line, so
+	   a centred 24px cell put it 3px in and 3px down (board LpDepartment;
+	   openspec/specs/files-compact-row-edges). */
+	width: auto;
+	height: auto;
+	justify-content: flex-start;
 	color: var(--color-text-maxcontrast);
 }
 
@@ -1587,7 +1632,7 @@ export default {
 	padding: 2px 8px;
 	cursor: pointer;
 	font-size: 12px;
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 /* Grid view (content.viewMode === 'grid'): lay the rows out as tiles. */
@@ -1644,7 +1689,7 @@ export default {
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
-	border-color: var(--color-error);
+	border-color: var(--color-element-error, var(--color-error));
 }
 
 .cn-files-widget__uploads-total {

@@ -176,12 +176,15 @@ describe('CnAiCompanion', () => {
 	})
 
 	it('sends one health probe for two companions on one page', async () => {
+		// Probe a chat app no failing test uses: their retries to hermiq fire
+		// 750ms and 2250ms later and can land in this test on a slow runner.
 		axios.get.mockResolvedValue({ status: 200, data: { status: 'ok' } })
-		mountCompanion()
-		mountCompanion()
+		const options = { propsData: { chatAppId: 'openregister' }, provide: {} }
+		mount(CnAiCompanion, options)
+		mount(CnAiCompanion, options)
 		await flushPromises()
 
-		const probes = axios.get.mock.calls.filter(([url]) => /chat\/health/.test(String(url)))
+		const probes = axios.get.mock.calls.filter(([url]) => /openregister\/api\/chat\/health/.test(String(url)))
 		expect(probes).toHaveLength(1)
 	})
 

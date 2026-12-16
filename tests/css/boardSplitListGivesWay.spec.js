@@ -7,7 +7,7 @@
  * the split pane (board PqKassaAudit) shrank to 13px. A split list starts from
  * zero and takes what the pane leaves; the pane keeps its declared width.
  *
- * @spec openspec/changes/board-split-list-gives-way/specs/board-split-list-gives-way/spec.md#requirement-the-split-pane-keeps-its-width-beside-a-board-table
+ * @spec openspec/specs/board-split-list-gives-way/spec.md#requirement-the-split-pane-keeps-its-width-beside-a-board-table
  */
 const fs = require('fs')
 const path = require('path')

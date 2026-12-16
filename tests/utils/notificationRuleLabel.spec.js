@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/notification-rule-labels-and-runtime-version/specs/notification-preferences/spec.md
+ * @spec openspec/specs/notification-preferences/spec.md
  */
 
 import { humaniseRuleKey, notificationRuleLabel, resolveLocalised } from '../../src/utils/notificationRuleLabel.js'

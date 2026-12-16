@@ -1,6 +1,0 @@
-- [x] `barNorm` prop: over-norm rows in the tone colour, norm mark on the track
-- [x] `endpointSource.series[].scale`
-- [x] CnDashboardPage pass-through
-- [x] docs (component md)
-- [x] jest tests/components/CnChartWidgetBarListNorm.spec.js
-- [ ] checked live on a launchpad team lead page (needs a launchpad build on the released version)

@@ -582,7 +582,7 @@ export default {
 		 * specific leaf (e.g. a "Linked apps" row on the detail page that
 		 * opens the Mails tab). Leave null for normal internal tracking.
 		 *
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		requestedTab: {
 			type: String,
@@ -789,12 +789,14 @@ export default {
 			 * Re-anchor the active tab when the tab set changes, so the
 			 * active id stays one the reader can actually see.
 			 *
-			 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+			 * @spec openspec/specs/index-page/spec.md
 			 */
 			handler() {
-				// Re-anchor activeTab when the tab set changes so the
-				// active id stays valid (otherwise NcAppSidebar shows no
-				// active tab when the consumer swaps in a fresh array).
+				// A re-published array that still holds the open tab keeps it (#632).
+				if (this.activeTab && this.visibleTabIds().includes(this.activeTab)) {
+					return
+				}
+				// Otherwise re-anchor so NcAppSidebar still shows an active tab.
 				this.settleOnTab(this.requestedTab)
 			},
 		},
@@ -804,7 +806,7 @@ export default {
 		 * is how an address naming a tab reaches the tab strip.
 		 *
 		 * @param {string} id The tab asked for.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		requestedTab(id) {
 			if (id) {
@@ -818,7 +820,7 @@ export default {
 		 *
 		 * @param {string} id The tab now active.
 		 * @param {string} previous The tab before it.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		activeTab(id, previous) {
 			// Keep the tab being left mounted: it was opened.
@@ -835,7 +837,7 @@ export default {
 	 * Settle on a tab on arrival, and warn about a tab set the consumer
 	 * declared two ways.
 	 *
-	 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+	 * @spec openspec/specs/index-page/spec.md
 	 */
 	mounted() {
 		labelSidePanelClose(this.$refs.appSidebar)
@@ -905,7 +907,7 @@ export default {
 		 *
 		 * @param {string} id The tab id.
 		 * @return {boolean} True when its content is mounted.
-		 * @spec openspec/changes/sidebar-tab-mounts-on-open/specs/object-sidebar/spec.md#requirement-a-sidebar-tab-mounts-its-content-when-first-opened
+		 * @spec openspec/specs/object-sidebar/spec.md#requirement-a-sidebar-tab-mounts-its-content-when-first-opened
 		 */
 		tabOpened(id) {
 			return id === this.activeTab || this.openedTabs[id] === true
@@ -949,7 +951,7 @@ export default {
 		 * a different one.
 		 *
 		 * @return {Array<string>} The visible tab ids.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		visibleTabIds() {
 			if (this.isRegistryMode) {
@@ -972,10 +974,10 @@ export default {
 		 *
 		 * @param {string|null} requested The tab the address asked for.
 		 * @return {{ tabId: string, canonicalising: boolean }} The tab to show.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		resolveTabRequest(requested) {
-			const visible = this.visibleTabIds
+			const visible = this.visibleTabIds()
 			const fallback = visible[0] || this.computeInitialActiveTab()
 			if (!requested) {
 				return { tabId: fallback, canonicalising: true }
@@ -995,7 +997,7 @@ export default {
 		 * Show a tab and tell the host, so the address can follow.
 		 *
 		 * @param {string|null} requested The tab asked for.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		settleOnTab(requested) {
 			const { tabId, canonicalising } = this.resolveTabRequest(requested)
@@ -1019,7 +1021,7 @@ export default {
 		 * widget's own `props`, the ones its component declares win on overlap;
 		 * an undeclared one would only fall through onto the component's root.
 		 *
-		 * @spec openspec/changes/declared-props-detail-index-sidebar/specs/widget-hosts/spec.md#requirement-a-widget-host-passes-only-the-keys-a-widget-declares
+		 * @spec openspec/specs/widget-hosts/spec.md#requirement-a-widget-host-passes-only-the-keys-a-widget-declares
 		 * @param {{ type: string, props?: object }} w Widget spec
 		 * @return {object} Props to v-bind onto the resolved widget component
 		 */
@@ -1077,7 +1079,7 @@ export default {
 		 * the tab of the integration `integrationId` names (nothing when it is
 		 * not registered); every other type goes through resolveWidgetComponent.
 		 *
-		 * @spec openspec/changes/sidebar-tab-library-widgets/specs/object-sidebar/spec.md#requirement-a-sidebar-tab-holds-integrations-and-library-widgets
+		 * @spec openspec/specs/object-sidebar/spec.md#requirement-a-sidebar-tab-holds-integrations-and-library-widgets
 		 * @param {{ type: string, integrationId?: string }} w Widget spec
 		 * @return {object|null} Vue component, or null when unresolved
 		 */
@@ -1094,7 +1096,7 @@ export default {
 		 * The renderer of a library widget type that no built-in, app registry
 		 * entry or custom component claims, or null.
 		 *
-		 * @spec openspec/changes/sidebar-tab-library-widgets/specs/object-sidebar/spec.md#requirement-a-sidebar-tab-holds-integrations-and-library-widgets
+		 * @spec openspec/specs/object-sidebar/spec.md#requirement-a-sidebar-tab-holds-integrations-and-library-widgets
 		 * @param {string} type Widget type identifier
 		 * @return {object|null} The renderer, or null
 		 */
@@ -1144,18 +1146,20 @@ export default {
 /* NcAppSidebar lays every tab out as an equal share of the sidebar width
  * (`flex: 1 1`) with an ellipsis caption, so an object with many tabs — e.g. a
  * lead's 5+ tabs — shrinks them until the labels truncate. Keep the tabs
- * equal-width (uniform) but stop them shrinking below a readable minimum, and
- * let the strip scroll horizontally once they no longer fit. `flex-basis: 0`
- * + equal grow keeps every tab the same width whether the row fits or scrolls.
- * Apps with longer labels can widen the floor via --cn-sidebar-tab-min-width. */
+ * equal-width but stop them shrinking below a readable minimum, and let them
+ * wrap onto a next row once they no longer fit. Not a sideways-scrolling
+ * strip: that hid tabs behind the edge, and NcAppSidebar places its hover
+ * highlight from viewport offsets, so a scrolled strip put the highlight
+ * beside the hovered tab (dossiq#5376). Apps with longer labels can widen
+ * the floor via --cn-sidebar-tab-min-width. */
 :deep(.app-sidebar-tabs__nav) {
-	overflow-x: auto;
+	flex-wrap: wrap;
 }
 
 :deep(.app-sidebar-tabs__nav .app-sidebar-tabs__tab) {
 	flex-grow: 1;
 	flex-shrink: 0;
-	flex-basis: 0;
+	flex-basis: var(--cn-sidebar-tab-min-width, 7rem);
 	/* !important to beat NcAppSidebar's own min-width on the button variant. */
 	min-width: var(--cn-sidebar-tab-min-width, 7rem) !important;
 }

@@ -17,14 +17,14 @@ One search field over several kinds of party: people and organisations from Open
   @select="onRequester" />
 ```
 
-Typing two characters or more searches every source at once (OpenRegister's `_search`, or Nextcloud's contacts menu for `type: "contacts"`); a source that fails adds nothing. `update:modelValue` emits the chosen row's id, and `select` the whole choice `{ source, id, label, secondary, row }`, so a host can store more than the id (a case's initiator type, source id and display name). A value the list does not hold shows `selectedLabel`, or is looked up by id in the OpenRegister sources. A term a source refuses (OpenRegister answers 400 for a term it cannot parse, such as an unclosed bracket) is said under the field in the server's words, rather than shown as an empty list. A source that could not be searched at all (an app not installed, a server error) is named under the field, so an empty list never hides a missing source.
+Typing two characters or more searches every source at once (OpenRegister's `_search`, or Nextcloud's contacts menu for `type: "contacts"`); a source that fails adds nothing. `update:modelValue` emits the chosen row's id, and `select` the whole choice `{ source, id, label, secondary, row }`, so a host can store more than the id (a case's initiator type, source id and display name). A value the list does not hold shows `selectedLabel`, or is looked up by id in the OpenRegister sources. A term a source refuses (OpenRegister answers 400 for a term it cannot parse, such as an unclosed bracket) is said under the field in the server's words, rather than shown as an empty list. A source that could not be searched at all (an app not installed, a server error) is named under the field, so an empty list never hides a missing source. An exact lookup may answer a `notice` with its results, already in the reader's words (for example that no company registry is connected, so only known companies are found); it is shown under the field.
 
 ## Props
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `modelValue` | String \| Number | `null` | The chosen party's id |
-| `sources` | Array | `[]` | `{ id, register, schema, label?, title?, secondary?, limit?, icon? }` per OpenRegister set (`title` and `secondary` templates filled from the row, `label` the kind, through the app's translate), or `{ id, type: "contacts", label? }` |
+| `sources` | Array | `[]` | `{ id, register, schema, label?, title?, secondary?, limit?, icon?, lookup? }` per OpenRegister set (`lookup` `{ url, when }`: a term matching `when` is POSTed as `{ term }` to the app's exact lookup, which answers `{ results, notice? }`) (`title` and `secondary` templates filled from the row, `label` the kind, through the app's translate), or `{ id, type: "contacts", label? }` |
 | `inputLabel` | String | `''` | The field's label |
 | `inputId` | String | `undefined` | The search input's id, so the form's own label names it. |
 | `labelOutside` | Boolean | `false` | Draw the label above the field |

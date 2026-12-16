@@ -37,7 +37,10 @@ export default defineConfig({
 	// an alternative to fixing races.
 	retries: process.env.CI ? 1 : 0,
 
-	reporter: [['list']],
+	// The html report is what the shared CI job reads for the Quality Report's
+	// test counts and its skip-discipline check. `open: 'never'` keeps a local
+	// run from opening a browser when a test fails.
+	reporter: [['list'], ['html', { open: 'never' }]],
 	use: {
 		baseURL: 'http://localhost:5199',
 		trace: 'on-first-retry',

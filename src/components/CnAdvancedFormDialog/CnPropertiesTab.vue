@@ -45,7 +45,7 @@
 									:title="getPropertyErrorMessage(key, resolvedValue(key, value))" />
 								<PencilOutline
 									v-else-if="validationDisplay === 'indicator' && isValueChanged(key) && getPropertyValidationState(key, resolvedValue(key, value)) !== 'invalid'"
-									:title="t('nextcloud-vue', 'This field has been changed — save to apply')"
+									:title="t('nextcloud-vue', 'This field has been changed. Save to apply')"
 									class="cn-advanced-form-dialog__validation-icon cn-advanced-form-dialog__validation-icon--edited"
 									:size="16" />
 								<Alert
@@ -356,7 +356,7 @@ export default {
 			const resolvedVal = this.resolvedValue(key, value)
 			const state = this.getPropertyValidationState(key, resolvedVal)
 			if (state === 'invalid') {
-				return { boxShadow: 'inset 3px 0 0 0 var(--color-error)' }
+				return { boxShadow: 'inset 3px 0 0 0 var(--color-element-error, var(--color-error))' }
 			}
 			if (this.isValueChanged(key)) {
 				return { boxShadow: 'inset 3px 0 0 0 var(--color-primary-element)' }
@@ -667,7 +667,7 @@ export default {
 		 * Whether a row can be opened for editing: its value is editable and its
 		 * type is one the table edits inline.
 		 *
-		 * @spec openspec/changes/properties-table-by-keyboard/specs/properties-table-by-keyboard/spec.md#requirement-a-property-row-opens-from-the-keyboard
+		 * @spec openspec/specs/properties-table-by-keyboard/spec.md#requirement-a-property-row-opens-from-the-keyboard
 		 * @param {string} key The property key.
 		 * @param {object|string|number|boolean|null} value The row's raw value.
 		 * @return {boolean}
@@ -684,7 +684,7 @@ export default {
 		 * Open a row for editing and move focus into its input. A click on the
 		 * row and Enter or Space on its name both land here.
 		 *
-		 * @spec openspec/changes/properties-table-by-keyboard/specs/properties-table-by-keyboard/spec.md#requirement-a-property-row-opens-from-the-keyboard
+		 * @spec openspec/specs/properties-table-by-keyboard/spec.md#requirement-a-property-row-opens-from-the-keyboard
 		 * @param {string} key The property key.
 		 * @return {void}
 		 */
@@ -860,7 +860,7 @@ export default {
 }
 
 .cn-advanced-form-dialog__validation-icon--error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-advanced-form-dialog__validation-icon--edited {

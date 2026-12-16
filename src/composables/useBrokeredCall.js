@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 
 import axios from '@nextcloud/axios'
+import { loadState } from '@nextcloud/initial-state'
 import { generateUrl } from '@nextcloud/router'
 import { isRef, ref, watch } from 'vue'
 import { selectByPath } from './useGraphQL.js'
@@ -125,6 +126,28 @@ function cleanBrokerError(status, origin, cause) {
 }
 
 /**
+ * The per-app session nonce OpenRegister handed this page at boot
+ * (initial state `openregister/broker-session` = `{ appId, nonce }`), when it
+ * was minted for the app the call names. OpenRegister refuses a call whose
+ * nonce belongs to another app, so a nonce is only sent for its own app.
+ *
+ * @param {string} appId The app id the brokered call names.
+ * @return {string} The nonce, or '' when the page has none for that app.
+ */
+export function brokerSessionNonce(appId) {
+	let state
+	try {
+		state = loadState('openregister', 'broker-session', null)
+	} catch {
+		state = null
+	}
+	if (!state || typeof state.nonce !== 'string' || state.appId !== appId) {
+		return ''
+	}
+	return state.nonce
+}
+
+/**
  * Reactive composable that fetches from an external provider THROUGH the
  * OpenRegister credential broker, so a no-code manifest app can render
  * authenticated third-party API data without ever handling the secret.
@@ -193,7 +216,10 @@ export function useBrokeredCall(config, options = {}) {
 			}
 			payload.body = c.body ?? null
 
-			const resp = await axios.post(url, payload)
+			const nonce = brokerSessionNonce(c.appId)
+			const resp = nonce
+				? await axios.post(url, payload, { headers: { 'X-OpenRegister-Broker-Nonce': nonce } })
+				: await axios.post(url, payload)
 			const envelope = resp.data || {}
 			const status = envelope.status
 

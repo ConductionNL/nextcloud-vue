@@ -6,7 +6,7 @@
  * and the card it opens onto meet in one line. jsdom draws no layout, so the
  * rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-tabs-widget-border/specs/board-tabs-widget-border/spec.md#requirement-board-folder-tabs-draw-the-widget-card-border
+ * @spec openspec/specs/board-tabs-widget-border/spec.md#requirement-board-folder-tabs-draw-the-widget-card-border
  */
 const fs = require('fs')
 const path = require('path')

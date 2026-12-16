@@ -6,7 +6,7 @@
  * enumeration is off or limited to the reader's groups, but still answers a
  * status per user id. The directory then reads the people one by one.
  *
- * @spec openspec/changes/people-presence-per-user-fallback/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
+ * @spec openspec/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
  */
 jest.mock('@nextcloud/router', () => ({ generateOcsUrl: (url, params = {}) => `/ocs/v2.php/${url.replace('{uid}', params.uid)}` }))
 

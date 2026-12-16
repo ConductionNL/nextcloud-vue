@@ -6,10 +6,10 @@
  * `filterLabels` first, a named source's sidebar field next, and a range as
  * one chip whose removal clears both ends.
  *
- * @spec openspec/changes/index-filter-labels/specs/active-filter-line-board-look/spec.md#requirement-a-page-names-its-filters
- * @spec openspec/changes/index-filter-labels/specs/active-filter-line-board-look/spec.md#requirement-a-range-is-one-chip
- * @spec openspec/changes/index-filter-labels/specs/active-filter-line-board-look/spec.md#requirement-a-range-from-today-is-named-in-words
- * @spec openspec/changes/index-filter-labels/specs/active-filter-line-board-look/spec.md#requirement-a-group-filter-is-named-by-the-groups-display-name
+ * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-page-names-its-filters
+ * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-range-is-one-chip
+ * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-range-from-today-is-named-in-words
+ * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-group-filter-is-named-by-the-groups-display-name
  */
 import { mount } from '@vue/test-utils'
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'
@@ -70,9 +70,9 @@ describe('a page names its filters', () => {
 		expect(w.vm.activeFilterChips.map((c) => c.label)).toEqual(['Status: Open'])
 	})
 
-	it('names a value filterLabels lists only the field of, as before', () => {
+	it('names a yes/no value filterLabels lists only the field of in words', () => {
 		const w = mountPage({ activeFilters: { isFinalStatus: 'true' }, filterLabels: { isFinalStatus: { label: 'Status' } } })
-		expect(w.vm.activeFilterChips.map((c) => c.label)).toEqual(['Status: true'])
+		expect(w.vm.activeFilterChips.map((c) => c.label)).toEqual(['Status: Yes'])
 	})
 
 	it('falls back to a named source\'s sidebar field title and enumLabels', () => {

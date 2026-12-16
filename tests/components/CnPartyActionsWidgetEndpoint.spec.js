@@ -8,7 +8,7 @@
  * `|tel`, `|mailto` or `|geo` filter and are left out when the value does not
  * make a link; and an action label filled from the record.
  *
- * @spec openspec/changes/party-actions-endpoint-indicators/specs/party-actions-widget/spec.md
+ * @spec openspec/specs/party-actions-widget/spec.md
  */
 var mockGet = jest.fn()
 var mockPost = jest.fn()

@@ -99,6 +99,7 @@ export default {
 | `availableTags` | `[]` | Tags available for file property configuration. |
 | `loadingGroups` | `false` | Whether user groups are still being loaded (shows a loading indicator in the Security tab). |
 | `inheritedProperties` | `{}` | Properties inherited from parent schemas via allOf — shown as locked rows in the Properties tab. |
+| `catalogueVocabulary` | `null` | `{ classifications, updateFrequencies }`, each a list of `{ id, label }`. When given, a Catalogue tab writes the schema's `classification` and `catalogue` block; without it there is no such tab. |
 | `objectCount` | `0` | Number of objects attached to this schema; controls whether the Delete/Publish buttons are enabled. |
 
 ### Optional action buttons (edit mode only)

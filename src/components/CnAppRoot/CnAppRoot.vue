@@ -62,7 +62,7 @@
 	<NcContent
 		:appName="appDisplayName || (manifest && manifest.name) || appId"
 		:data-nldesign-theme-scope="appId"
-		:class="{ 'cn-app-root--with-environment': environmentName, 'cn-look-board': resolvedLook === 'board', 'cn-app-root--page-ground': pageGround }"
+		:class="{ 'cn-app-root--with-environment': environmentName, 'cn-look-board': resolvedLook === 'board', 'cn-app-root--page-ground': pageGround, 'cn-app-root--opaque-shell': isOpaqueShell(), 'cn-app-root--nav-blur': isNavBlurShell() }"
 		data-testid="cn-app-root">
 		<!-- Names a development, test or acceptance environment on every screen; cannot be dismissed. Production shows nothing. -->
 		<CnEnvironmentBanner
@@ -226,7 +226,8 @@
 				:isOwner="isOwner"
 				:isAdmin="isAdmin"
 				:appId="appId">
-				<CnAppNav :manifest="menuManifest"
+				<CnAppNav class="cn-app-root__nav"
+					:manifest="menuManifest"
 					:permissions="permissions"
 					:isOwner="isOwner"
 					:isAdmin="isAdmin"
@@ -387,7 +388,7 @@
 			-->
 			<component
 				:is="cnIndexSidebarConfig.value.component"
-				v-if="cnIndexSidebarConfig.value"
+				v-if="mountsIndexSidebar"
 				v-bind="cnIndexSidebarConfig.value.props"
 				v-on="cnIndexSidebarConfig.value.listeners" />
 
@@ -483,9 +484,13 @@
 			  provisionally, and a required unmet step then swaps it for the
 			  wizard, unmounting the dialog mid-transition (NcModal's focus trap
 			  then throws on its missing mask).
+			  Also held while the non-gating setup wizard is open: on a first
+			  run both qualify, and the note used to lie over the wizard and
+			  catch its clicks. One overlay at a time: wizard, then this note,
+			  then the walkthrough (which waits for both).
 			-->
 			<CnSupportDialog
-				v-if="cnSupportVisible && setupStatusSettled"
+				v-if="cnSupportVisible && setupStatusSettled && !setupWizardOpen"
 				:appName="cnSupportAppName"
 				:appSlug="appId"
 				:appStoreUrl="cnSupportAppStoreUrl"
@@ -548,14 +553,14 @@
 			  The dialog draws its sections in the order
 			  `userSettingsSectionOrder()` returns: `app` (the app's own
 			  sections from the slots), `notifications`, `credentials`,
-			  `walkthrough` and `integrations`. A key that is left out is
-			  not drawn. Two slots carry the app's sections:
+			  `walkthrough`, `setup` (admins of an app with setup steps) and
+			  `integrations`. A key that is left out is not drawn. Two slots carry the app's sections:
 			  - `#user-settings-sections` adds them: the library's default
 			    sections stay unless `userSettingsSections` leaves them out.
 			  - `#user-settings` (the original slot) replaces the defaults,
-			    as it always did: only the app's content and the
-			    integrations section are drawn, unless `userSettingsSections`
-			    names more.
+			    as it always did: only the app's content, the setup restart
+			    (admins) and the integrations section are drawn, unless
+			    `userSettingsSections` names more.
 			-->
 			<component
 				:is="resolvedLook === 'board' ? 'CnUserSettingsDialog' : 'NcAppSettingsDialog'"
@@ -615,6 +620,11 @@
 						<p class="cn-app-root__walkthrough-hint">
 							{{ restartWalkthroughHint }}
 						</p>
+						<p v-if="walkthroughStepLine"
+							class="cn-app-root__walkthrough-step"
+							data-testid="cn-walkthrough-step">
+							{{ walkthroughStepLine }}
+						</p>
 						<div class="cn-app-root__walkthrough-actions">
 							<NcButton
 								v-if="walkthroughProgressValue"
@@ -636,6 +646,30 @@
 								{{ walkthroughProgressValue ? startOverWalkthroughLabel : restartWalkthroughLabel }}
 							</NcButton>
 						</div>
+					</NcAppSettingsSection>
+					<!--
+						Run the setup wizard again (admins only). Reopens the same
+						non-gating CnSetupWizard the address opens with
+						`?setup=open`; reopening changes nothing by itself.
+					-->
+					<NcAppSettingsSection v-else-if="section === 'setup' && userSettingsOpen && offersSetupRestart"
+						id="cn-setup-wizard"
+						:name="libraryCopy('Setup wizard')">
+						<template v-if="resolvedLook === 'board'" #icon>
+							<Restart :size="18" />
+						</template>
+						<p class="cn-app-root__setup-restart-hint">
+							{{ libraryCopy('Open the setup of this app again, for example to load example data. Steps that are done stay done.') }}
+						</p>
+						<NcButton
+							variant="secondary"
+							data-testid="cn-setup-wizard-restart"
+							@click="restartSetupWizardFromSettings">
+							<template #icon>
+								<Restart :size="20" />
+							</template>
+							{{ libraryCopy('Run the setup wizard again') }}
+						</NcButton>
 					</NcAppSettingsSection>
 					<!--
 						Integrations (ADR-110): the links that leave this app for
@@ -670,7 +704,9 @@
 									glyph on a link that works fine.
 								-->
 								<NcButton variant="tertiary"
-									:href="entry.href"
+									:href="integrationHref(entry.href)"
+									target="_blank"
+									rel="noopener noreferrer"
 									:aria-label="manifestTranslate(entry.label)">
 									<template #icon>
 										<OpenInNew :size="20" />
@@ -757,13 +793,17 @@ import {
 } from '../../composables/useWalkthrough.js'
 import { RegistryKindError } from '../../errors/RegistryKindError.js'
 import { useObjectStore } from '../../store/index.js'
+import { resolveManifestHref } from '../../utils/actionLink.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { appShownName } from '../../utils/appShownName.js'
+import { batchedListCount } from '../../utils/batchedListCount.js'
 import { enableBoardLookStyle } from '../../utils/boardLookStyle.js'
 import { BUILT_IN_FORMATTERS } from '../../utils/builtInFormatters.js'
 import { resolveModalEntry } from '../../utils/builtInModals.js'
+import { afterCurrentTask, countInFlight, countKey } from '../../utils/countsInFlight.js'
 import { addDiagnosticsListener, clearReportedDiagnostics, reportDiagnostic } from '../../utils/diagnostics.js'
 import { setFeatureFlags } from '../../utils/featureFlags.js'
+import { countFilterParams } from '../../utils/fetchFilterCounts.js'
 import { DEFAULT_FORGE, resolveForge } from '../../utils/forge.js'
 import { BUILT_IN_KB_PROVIDERS } from '../../utils/kbSearchProviders.js'
 import { appCatalogHas, createManifestTranslate } from '../../utils/manifestTranslate.js'
@@ -847,7 +887,7 @@ const OR_STORE_LINK = '/index.php/settings/apps/integration/openregister'
  * The sections of the user-settings modal, in their default order. `app`
  * stands for the app's own slot content.
  */
-const USER_SETTINGS_SECTIONS = ['app', 'views', 'notifications', 'credentials', 'walkthrough', 'integrations']
+const USER_SETTINGS_SECTIONS = ['app', 'views', 'notifications', 'credentials', 'walkthrough', 'setup', 'integrations']
 
 /**
  * The server's merged feature map for the app (initial state `features`), or null.
@@ -864,6 +904,17 @@ function readFeatureState(appId) {
 	} catch {
 		return null
 	}
+}
+
+/**
+ * Whether a menu count's filter names the reader's team (`@myTeam`).
+ *
+ * @param {object} [filter] The count's filter.
+ * @return {boolean} True when the count waits for the team.
+ */
+function countsMyTeam(filter) {
+	return Boolean(filter) && typeof filter === 'object'
+		&& Object.values(filter).some((value) => value === MY_TEAM_TOKEN || (Array.isArray(value) && value.includes(MY_TEAM_TOKEN)))
 }
 
 export default {
@@ -907,7 +958,7 @@ export default {
 	 * What every descendant of this app shell can reach: the manifest,
 	 * the registries, and this person's own preferences.
 	 *
-	 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+	 * @spec openspec/specs/index-page/spec.md
 	 */
 	provide() {
 		// `self` is load-bearing: the returned object exposes `cnManifest` as a
@@ -918,6 +969,10 @@ export default {
 		// eslint-disable-next-line @typescript-eslint/no-this-alias
 		const self = this
 		return {
+			// Maker code (sandboxed-code-frame): CnCodeFrame asks the host for the
+			// document URL through this; '' when the host gives no resolver.
+			cnCodeFrameUrl: (args) => (typeof self.codeFrameUrl === 'function' ? self.codeFrameUrl(args) : ''),
+
 			// In-app editing (ADR-041): descendants read the editor's `source`
 			// — the working copy while editing, the live manifest otherwise. A
 			// getter so it stays reactive despite provide() running once; when
@@ -1062,7 +1117,7 @@ export default {
 			 * continues where the user was (a paused tour, else the saved
 			 * step); "Start over" in the user settings goes back to step 1.
 			 *
-			 * @spec openspec/changes/audit-round-lib-fixes/specs/cn-walkthrough/spec.md
+			 * @spec openspec/specs/cn-walkthrough/spec.md
 			 * @param {string} [tourId] The tour to restart.
 			 * @return {void}
 			 */
@@ -1124,7 +1179,7 @@ export default {
 			 * getter so a late prop update is still seen by a pane that
 			 * mounts after it.
 			 *
-			 * @spec openspec/changes/notification-rule-labels-and-runtime-version/specs/notification-preferences/spec.md
+			 * @spec openspec/specs/notification-preferences/spec.md
 			 */
 			get cnNotificationLabels() {
 				return self.notificationLabels || {}
@@ -1134,7 +1189,7 @@ export default {
 			 * Whether the notification pane shows the quiet-hours block
 			 * (OpenRegister's per-user delivery window). A getter, as above.
 			 *
-			 * @spec openspec/changes/notification-quiet-hours-block/specs/notification-preferences/spec.md#requirement-the-notification-pane-can-show-quiet-hours-from-openregisters-delivery-window
+			 * @spec openspec/specs/notification-preferences/spec.md#requirement-the-notification-pane-can-show-quiet-hours-from-openregisters-delivery-window
 			 */
 			get cnQuietHours() {
 				return self.quietHours === true
@@ -1259,6 +1314,19 @@ export default {
 
 	props: {
 		/**
+		 * Resolves the document URL of maker code (sandboxed-code-frame):
+		 * `({ appId, pageId, widgetId, kind }) => string`, `kind` being
+		 * `component` or `evaluator`. The host serves the document; without a
+		 * resolver a code page or code widget shows a placeholder.
+		 *
+		 * @type {Function|null}
+		 */
+		codeFrameUrl: {
+			type: Function,
+			default: null,
+		},
+
+		/**
 		 * Reactive manifest object (from useAppManifest). The renderer
 		 * reads `manifest.dependencies`, `manifest.menu`, and is
 		 * propagated to descendants via provide/inject.
@@ -1370,7 +1438,7 @@ export default {
 		 * page without a menu). Off by default; the navigation renders as it
 		 * always has.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-an-app-root-can-hide-its-menu
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-an-app-root-can-hide-its-menu
 		 */
 		hideMenu: {
 			type: Boolean,
@@ -1383,7 +1451,7 @@ export default {
 		 * the main-background panel. For a dashboard app whose canvas is the
 		 * page; widgets keep their own surfaces. Off by default.
 		 *
-		 * @spec openspec/changes/app-root-page-ground/specs/app-root-page-ground/spec.md#requirement-an-app-root-can-draw-its-content-on-the-page-ground
+		 * @spec openspec/specs/app-root-page-ground/spec.md#requirement-an-app-root-can-draw-its-content-on-the-page-ground
 		 */
 		pageGround: {
 			type: Boolean,
@@ -1635,7 +1703,7 @@ export default {
 		 * as its key split into words, never as the raw key.
 		 *
 		 * @type {{[key: string]: (string|object)}}
-		 * @spec openspec/changes/notification-rule-labels-and-runtime-version/specs/notification-preferences/spec.md
+		 * @spec openspec/specs/notification-preferences/spec.md
 		 */
 		notificationLabels: {
 			type: Object,
@@ -1649,7 +1717,7 @@ export default {
 		 * on the instance. Off by default.
 		 *
 		 * @type {boolean}
-		 * @spec openspec/changes/notification-quiet-hours-block/specs/notification-preferences/spec.md#requirement-the-notification-pane-can-show-quiet-hours-from-openregisters-delivery-window
+		 * @spec openspec/specs/notification-preferences/spec.md#requirement-the-notification-pane-can-show-quiet-hours-from-openregisters-delivery-window
 		 */
 		quietHours: {
 			type: Boolean,
@@ -1812,8 +1880,9 @@ export default {
 		/**
 		 * The sections of the user-settings modal, in the order they are
 		 * drawn. Keys: `app` (the content of the `#user-settings-sections`
-		 * and `#user-settings` slots), `notifications`, `credentials`,
-		 * `walkthrough` and `integrations`. A key that is left out is not
+		 * and `#user-settings` slots), `views`, `notifications`,
+		 * `credentials`, `walkthrough`, `setup` (admins only: run the setup
+		 * wizard again) and `integrations`. A key that is left out is not
 		 * drawn, so `['app', 'credentials', 'walkthrough']` hides the
 		 * notifications pane and the integrations section. Unknown keys are
 		 * ignored. The app's slot content is always drawn: without `app` in
@@ -2049,6 +2118,8 @@ export default {
 			 * docs for the contract.
 			 */
 			cnIndexSidebarConfig: { value: null },
+			/** Whether the hoisted index sidebar has been open once (it mounts then and stays). */
+			indexSidebarOpened: false,
 			/**
 			 * Reactive AI context. Provided to all descendants via
 			 * provide('cnAiContext'). Page components overwrite fields
@@ -2303,11 +2374,31 @@ export default {
 
 	computed: {
 		/**
+		 * Whether the hoisted index sidebar is open now.
+		 *
+		 * @return {boolean}
+		 */
+		indexSidebarOpenNow() {
+			const config = this.cnIndexSidebarConfig.value
+			return Boolean(config && config.props && config.props.open)
+		},
+
+		/**
+		 * Mount the hoisted index sidebar once it first opens: closed, it was
+		 * a hidden panel built on every index page.
+		 *
+		 * @return {boolean}
+		 */
+		mountsIndexSidebar() {
+			return Boolean(this.cnIndexSidebarConfig.value) && (this.indexSidebarOpened || this.indexSidebarOpenNow)
+		},
+
+		/**
 		 * Whether the AI companion is mounted: `aiCompanion` is on and its chat
 		 * backend app is installed for this user. Without the backend the
 		 * companion renders nothing, so its chunk (~270 KB) is not loaded at all.
 		 *
-		 * @spec openspec/changes/no-calls-to-missing-apps-and-presence-beacon/specs/ai-companion/spec.md#requirement-the-companion-does-not-probe-a-backend-that-is-not-installed
+		 * @spec openspec/specs/ai-companion/spec.md#requirement-the-companion-does-not-probe-a-backend-that-is-not-installed
 		 * @return {boolean}
 		 */
 		mountsAiCompanion() {
@@ -2374,7 +2465,7 @@ export default {
 		 * `nav.searchPlaceholder`, translated, under the board look on a page
 		 * with a header. Empty otherwise, and then the field keeps Nextcloud's line.
 		 *
-		 * @spec openspec/changes/screens-board-top-bar-search/specs/layout-components/spec.md#requirement-the-board-look-names-what-the-header-search-finds
+		 * @spec openspec/changes/archive/2026-12-05-screens-board-top-bar-search/specs/layout-components/spec.md#requirement-the-board-look-names-what-the-header-search-finds
 		 * @return {string}
 		 */
 		headerSearchLabel() {
@@ -2412,7 +2503,7 @@ export default {
 		 * preferences screen showing it are looking at the same thing.
 		 *
 		 * @return {object} The group from useUserPreferences.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		userPreferences() {
 			return useUserPreferences(this.appId, {
@@ -3024,6 +3115,19 @@ export default {
 		},
 
 		/**
+		 * Whether the user-settings dialog offers "Run the setup wizard again":
+		 * only to an admin, and only when the manifest declares enabled setup
+		 * steps.
+		 *
+		 * @return {boolean}
+		 */
+		offersSetupRestart() {
+			const setup = this.manifest && this.manifest.setup
+			return this.isAdmin && !!setup && setup.enabled !== false
+				&& Array.isArray(setup.steps) && setup.steps.length > 0
+		},
+
+		/**
 		 * Whether the manifest declares an enabled walkthrough with at least one
 		 * tour (ADR-043). Drives the non-gating CnWalkthrough overlay in the shell.
 		 *
@@ -3098,11 +3202,38 @@ export default {
 		 * Whether the user paused the tour (X, ESC or the dim). A paused tour
 		 * stays hidden across page loads until the user picks "Continue".
 		 *
-		 * @spec openspec/changes/audit-round-lib-fixes/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
 		 * @return {boolean} True while the saved progress is paused.
 		 */
 		walkthroughPaused() {
 			return !!(this.walkthroughProgressValue && this.walkthroughProgressValue.paused)
+		},
+
+		/**
+		 * Where an unfinished tour stands, for the settings section: "You're at
+		 * step 3 of 7: Open a case" (dossiq#5345). Empty without progress or
+		 * when the step is no longer in the manifest.
+		 *
+		 * @return {string} The line.
+		 */
+		walkthroughStepLine() {
+			const progress = this.walkthroughProgressValue
+			const tours = this.manifest && this.manifest.walkthrough && this.manifest.walkthrough.tours
+			if (!progress || !Array.isArray(tours)) {
+				return ''
+			}
+			const tour = tours.find((entry) => entry && entry.id === progress.tourId)
+			const steps = tour && Array.isArray(tour.steps) ? tour.steps : []
+			const index = steps.findIndex((step) => step && step.id === progress.stepId)
+			if (index === -1) {
+				return ''
+			}
+			const vars = { n: index + 1, m: steps.length }
+			const title = steps[index].title ? this.translate(steps[index].title) : ''
+			if (!title) {
+				return t('nextcloud-vue', 'You\'re at step {n} of {m}', vars, undefined, { escape: false })
+			}
+			return t('nextcloud-vue', 'You\'re at step {n} of {m}: {title}', { ...vars, title }, undefined, { escape: false })
 		},
 
 		phase() {
@@ -3316,7 +3447,7 @@ export default {
 		 * credentials section; never for NcContent's `appName`, which also
 		 * keys the stored list-pane width (`pane-list-size-<appName>`).
 		 *
-		 * @spec openspec/changes/app-shown-name-in-chrome/specs/app-root/spec.md#requirement-the-app-chrome-shows-the-apps-localised-name
+		 * @spec openspec/specs/app-root/spec.md#requirement-the-app-chrome-shows-the-apps-localised-name
 		 * @return {string}
 		 */
 		shownAppName() {
@@ -3329,7 +3460,7 @@ export default {
 		 * under the board look CnUserSettingsDialog's (title, the app's name
 		 * for the note under the sections, and the Nextcloud links).
 		 *
-		 * @spec openspec/changes/user-settings-board-dialog/specs/user-settings-board-dialog/spec.md#requirement-the-user-settings-dialog-takes-the-board-look
+		 * @spec openspec/specs/user-settings-board-dialog/spec.md#requirement-the-user-settings-dialog-takes-the-board-look
 		 * @return {object}
 		 */
 		userSettingsDialogProps() {
@@ -3424,10 +3555,21 @@ export default {
 	},
 
 	watch: {
+		indexSidebarOpenNow(open) {
+			if (open) {
+				this.indexSidebarOpened = true
+			}
+		},
+
+		// The manifest's runtime block can arrive after the first render (the backend merge).
+		'manifest.runtime.features': function() {
+			this.syncFeatureFlags()
+		},
+
 		/**
 		 * Switch the board-look rules on before the first render in the board look.
 		 *
-		 * @spec openspec/changes/board-look-sheet-on-demand/specs/library-stylesheet/spec.md#requirement-the-board-look-rules-are-active-only-where-the-board-look-is-used
+		 * @spec openspec/specs/library-stylesheet/spec.md#requirement-the-board-look-rules-are-active-only-where-the-board-look-is-used
 		 */
 		resolvedLook: {
 			immediate: true,
@@ -3468,14 +3610,14 @@ export default {
 		 * entry or a link can offer "set up again". `?setup=<stepId>` opens it
 		 * at that step. Ignored for an app without setup steps.
 		 *
-		 * @spec openspec/changes/setup-wizard-opens-from-the-address/specs/setup-wizard/spec.md#requirement-the-address-can-open-the-setup-wizard
-		 * @spec openspec/changes/setup-wizard-opens-at-a-step/specs/setup-wizard/spec.md#requirement-the-address-can-open-the-setup-wizard-at-a-step
+		 * @spec openspec/specs/setup-wizard/spec.md#requirement-the-address-can-open-the-setup-wizard
+		 * @spec openspec/specs/setup-wizard/spec.md#requirement-the-address-can-open-the-setup-wizard-at-a-step
 		 */
 		'$route.query.setup': {
 			immediate: true,
 			/**
 			 * @param {string|undefined} value The `setup` query value.
-			 * @spec openspec/changes/setup-wizard-opens-from-the-address/specs/setup-wizard/spec.md#requirement-the-address-can-open-the-setup-wizard
+			 * @spec openspec/specs/setup-wizard/spec.md#requirement-the-address-can-open-the-setup-wizard
 			 */
 			handler(value) {
 				const setup = this.manifest && this.manifest.setup
@@ -3549,7 +3691,7 @@ export default {
 	created() {
 		this.syncDiagnostics()
 		// Feature toggles: the manifest's declarations and the server's merged map (initial state `features`).
-		setFeatureFlags({ declarations: this.manifest && this.manifest.features, values: readFeatureState(this.appId) })
+		this.syncFeatureFlags()
 	},
 
 	mounted() {
@@ -3635,12 +3777,74 @@ export default {
 
 	methods: {
 		/**
+		 * An integration link's URL: an instance path through generateUrl(), so
+		 * it works without pretty URLs; anything unresolvable as written (dossiq#5364).
+		 *
+		 * @param {string} href The manifest href.
+		 * @return {string}
+		 */
+		integrationHref(href) {
+			return resolveManifestHref(href) || href
+		},
+
+		/**
+		 * Whether the shell's panels cover the whole content area, so the
+		 * backdrop blur NcContent puts behind them cannot show: the board look
+		 * (it paints CnAppNav opaque), the shell phase, and the library's own
+		 * navigation or none. Chromium blurs a covered backdrop anyway, which
+		 * costs a software compositor 110-195 ms per frame. A method, not a
+		 * computed: `$slots` is not reactive.
+		 *
+		 * @spec openspec/specs/app-root/spec.md#requirement-a-board-look-shell-draws-no-backdrop-blur-it-cannot-show
+		 * @return {boolean} True when the root may drop the blur.
+		 */
+		isOpaqueShell() {
+			return this.resolvedLook === 'board'
+				&& !this.capabilitiesLoading
+				&& this.missingApps.length === 0
+				&& this.phase === 'shell'
+				&& (this.hideMenu || !this.$slots.menu)
+		},
+
+		/**
+		 * Whether a default-look shell blurs its navigation only: NcContent
+		 * blurs the whole content area, but only the see-through CnAppNav
+		 * shows it (NcAppContent and the sidebars are opaque). Same picture,
+		 * about a third of the software compositor's per-frame cost. A
+		 * `#menu` override keeps NcContent's blur.
+		 *
+		 * @spec openspec/changes/default-look-nav-blur/specs/app-root/spec.md
+		 * @return {boolean} True when the blur moves to the navigation.
+		 */
+		isNavBlurShell() {
+			return this.resolvedLook !== 'board'
+				&& !this.capabilitiesLoading
+				&& this.missingApps.length === 0
+				&& this.phase === 'shell'
+				&& !this.hideMenu
+				&& !this.$slots.menu
+		},
+
+		/**
+		 * Feature toggles: the manifest's declarations and the server's merged
+		 * map, from initial state `features` or else the manifest's
+		 * `runtime.features` (OpenRegister's manifest endpoint adds it).
+		 */
+		syncFeatureFlags() {
+			const runtime = this.manifest && this.manifest.runtime && this.manifest.runtime.features
+			setFeatureFlags({
+				declarations: this.manifest && this.manifest.features,
+				values: readFeatureState(this.appId) ?? (runtime && typeof runtime === 'object' ? runtime : null),
+			})
+		},
+
+		/**
 		 * Enter edit mode when the URL asks for it (`cn_edit=1`) and Buildiq
 		 * is available, then drop the parameter so a reload stays out of it.
 		 *
 		 * @param {boolean} available Whether Buildiq editing is available.
 		 * @return {void}
-		 * @spec openspec/changes/admin-buildiq-square/specs/admin-buildiq-square/spec.md#requirement-the-app-opens-in-edit-mode-from-the-admin-square
+		 * @spec openspec/specs/admin-buildiq-square/spec.md#requirement-the-app-opens-in-edit-mode-from-the-admin-square
 		 */
 		enterEditFromUrl(available) {
 			if (!available || !this.manifestEditor || typeof window === 'undefined') {
@@ -3661,7 +3865,7 @@ export default {
 		 * Read the saved views this user added to the menu.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-7
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-7
 		 */
 		async loadSavedViewMenu() {
 			const read = this.userPreferences && this.userPreferences.read
@@ -3682,7 +3886,7 @@ export default {
 		 *
 		 * @param {{id: string, page: string, name: string, badge?: object}} entry The view.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-7
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-7
 		 */
 		async toggleSavedViewMenu(entry) {
 			this.savedViewMenu.entries = toggleSavedViewMenuEntry(this.savedViewMenu.entries, entry)
@@ -3697,7 +3901,7 @@ export default {
 		 * @param {string} page The page's route name.
 		 * @param {Array<object>} views The views the page lists.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-7
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-7
 		 */
 		async syncSavedViewMenu(page, views) {
 			const next = syncSavedViewMenu(this.savedViewMenu.entries, page, views)
@@ -3714,7 +3918,7 @@ export default {
 		 *
 		 * @param {Array<object>} entries The new list, in menu order.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/saved-view-menu-settings/specs/saved-view-menu-settings/spec.md#requirement-a-user-orders-and-picks-the-views-in-their-menu
+		 * @spec openspec/specs/saved-view-menu-settings/spec.md#requirement-a-user-orders-and-picks-the-views-in-their-menu
 		 */
 		async setSavedViewMenu(entries) {
 			this.savedViewMenu.entries = normalizeSavedViewMenu(entries)
@@ -3902,7 +4106,7 @@ export default {
 		 * from `$slots`, which a computed does not track.
 		 *
 		 * @return {Array<string>} Keys out of `USER_SETTINGS_SECTIONS`.
-		 * @spec openspec/changes/user-settings-sections/specs/user-settings-sections/spec.md#requirement-the-user-settings-dialog-keeps-its-default-sections-next-to-the-apps-own
+		 * @spec openspec/specs/user-settings-sections/spec.md#requirement-the-user-settings-dialog-keeps-its-default-sections-next-to-the-apps-own
 		 */
 		userSettingsSectionOrder() {
 			const replaces = Boolean(this.$slots['user-settings'])
@@ -3911,7 +4115,8 @@ export default {
 			if (Array.isArray(this.userSettingsSections)) {
 				order = [...new Set(this.userSettingsSections.filter((key) => USER_SETTINGS_SECTIONS.includes(key)))]
 			} else if (replaces) {
-				order = ['app', 'integrations']
+				// `setup` draws only for an admin of an app with setup steps.
+				order = ['app', 'setup', 'integrations']
 			} else {
 				order = [...USER_SETTINGS_SECTIONS]
 			}
@@ -3933,7 +4138,7 @@ export default {
 		 *
 		 * @param {string} key The English source string.
 		 * @return {string} The translated copy.
-		 * @spec openspec/changes/dutch-user-settings-dialog/specs/dutch-user-settings-dialog/spec.md#requirement-the-user-settings-dialog-reads-dutch-for-a-dutch-reader
+		 * @spec openspec/specs/dutch-user-settings-dialog/spec.md#requirement-the-user-settings-dialog-reads-dutch-for-a-dutch-reader
 		 */
 		libraryCopy(key) {
 			const own = t('nextcloud-vue', key)
@@ -4064,7 +4269,7 @@ export default {
 		 * offline. One drain at a time: an `online` event during a drain
 		 * returns the running one.
 		 *
-		 * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
+		 * @spec openspec/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
 		 * @return {Promise<object|null>} The drain tally, or null when nothing was sent.
 		 */
 		drainOfflineForms() {
@@ -4183,7 +4388,7 @@ export default {
 		 * outstanding steps itself when it records the close (OpenRegister's
 		 * `dismiss-setup`), which needs nothing here.
 		 *
-		 * @spec openspec/changes/setup-wizard-close-on-server/specs/cn-setup-wizard/spec.md
+		 * @spec openspec/specs/cn-setup-wizard/spec.md
 		 * @return {boolean} True when the server recorded the close for this version.
 		 */
 		isSetupWizardDismissedOnServer() {
@@ -4204,7 +4409,7 @@ export default {
 		 * The setup action that records a closed wizard on the server, from
 		 * `manifest.setup.dismissAction`, or '' when the app declares none.
 		 *
-		 * @spec openspec/changes/setup-wizard-close-on-server/specs/cn-setup-wizard/spec.md
+		 * @spec openspec/specs/cn-setup-wizard/spec.md
 		 * @return {string} The action id.
 		 */
 		setupDismissAction() {
@@ -4223,7 +4428,7 @@ export default {
 		 * records it, and the result screen's Close that follows does not
 		 * post again.
 		 *
-		 * @spec openspec/changes/setup-wizard-close-on-server/specs/cn-setup-wizard/spec.md
+		 * @spec openspec/specs/cn-setup-wizard/spec.md
 		 * @param {boolean} [finished] True when the user finished the wizard, false when they closed it.
 		 * @return {void}
 		 */
@@ -4267,7 +4472,7 @@ export default {
 		 * the localStorage mirror inside the loader.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/setup-and-walkthrough-from-initial-state/specs/cn-walkthrough/spec.md#requirement-a-page-may-carry-the-walkthrough-preferences
+		 * @spec openspec/specs/cn-walkthrough/spec.md#requirement-a-page-may-carry-the-walkthrough-preferences
 		 */
 		async resolveWalkthroughSeenVersion() {
 			if (!this.walkthroughEnabled || !this.walkthroughConfigKey) {
@@ -4322,8 +4527,8 @@ export default {
 		 * Remember where the user is in the tour, so a reload or a restart
 		 * entry continues there (local mirror + per-user preference).
 		 *
-		 * @spec openspec/changes/walkthrough-advance-pause-resume/specs/cn-walkthrough/spec.md
-		 * @spec openspec/changes/walkthrough-autostart-and-countdown-dutch/specs/walkthrough-autostart-and-countdown-dutch/spec.md#requirement-a-tour-that-opens-on-its-own-opens-once
+		 * @spec openspec/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/walkthrough-autostart-and-countdown-dutch/spec.md#requirement-a-tour-that-opens-on-its-own-opens-once
 		 * @param {object} progress `{ tourId, stepId, index }` from CnWalkthrough.
 		 * @return {void}
 		 */
@@ -4359,7 +4564,7 @@ export default {
 		 * Remember that the user paused the tour, at the step they were on,
 		 * so the next page load keeps it hidden until they pick "Continue".
 		 *
-		 * @spec openspec/changes/audit-round-lib-fixes/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
 		 * @param {object} [where] `{ tourId, stepId, index }` from CnWalkthrough.
 		 * @return {void}
 		 */
@@ -4384,7 +4589,7 @@ export default {
 		 * Clear the paused mark when the user continues the tour. The step
 		 * stays; the next step change writes fresh progress anyway.
 		 *
-		 * @spec openspec/changes/audit-round-lib-fixes/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
 		 * @return {void}
 		 */
 		unpauseWalkthroughProgress() {
@@ -4402,7 +4607,7 @@ export default {
 		 * Continue an unfinished tour from the user-settings dialog: show a
 		 * paused tour again, or start the remembered tour at its step.
 		 *
-		 * @spec openspec/changes/walkthrough-advance-pause-resume/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
 		 * @return {void}
 		 */
 		continueWalkthroughFromSettings() {
@@ -4420,6 +4625,27 @@ export default {
 				if (progress) {
 					wt.resumeAt(progress.tourId, progress.stepId)
 				}
+			}, 50)
+		},
+
+		/**
+		 * Reopen the setup wizard from the user-settings dialog (admins only).
+		 * Closes the dialog first, then opens the non-gating wizard at its own
+		 * start, exactly as `?setup=open` does. Steps the server reports done
+		 * stay done, so reopening writes nothing by itself.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/setup-wizard-restart-from-user-settings/specs/setup-wizard/spec.md
+		 */
+		restartSetupWizardFromSettings() {
+			this.userSettingsOpen = false
+			if (!this.offersSetupRestart) {
+				return
+			}
+			// Same pause as the walkthrough replay: let the dialog close first.
+			setTimeout(() => {
+				this.setupStartStep = ''
+				this.setupWizardOpen = true
 			}, 50)
 		},
 
@@ -4613,16 +4839,18 @@ export default {
 
 		/**
 		 * Fetch the total of every menu entry (top level and children) whose
-		 * `count` is an object `{ register, schema, filter? }`: one
-		 * `GET /api/objects/{register}/{schema}?_limit=1` per entry with the
+		 * `count` is an object `{ register, schema, filter? }`, with the
 		 * filter's tokens (`@me`, `@today`, ...) resolved at fetch time, the
-		 * response `total` written to `cnMenuItemCounts[item.id]`. The
-		 * request goes straight through axios rather than the object store,
+		 * total written to `cnMenuItemCounts[item.id]`: the answer of a counts
+		 * batch the page already has out for the same list and filter
+		 * (countsInFlight), else the shared counts batch (batchedListCount: the
+		 * entries asked in the same task go out as one `POST objects/counts`),
+		 * else one `?_limit=1` read through axios, not the object store,
 		 * so the index page's whole-schema total in the store is left alone.
 		 * Failures leave the badge unrendered. Given a changed register and
 		 * schema, only the entries counting that list are read again.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-menu-entry-counts-a-filtered-list
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-menu-entry-counts-a-filtered-list
 		 * @param {{register?: string|null, schema?: string|null}|null} [changed] The list that changed; null reads every count.
 		 * @return {void}
 		 * @private
@@ -4643,18 +4871,22 @@ export default {
 				}
 				return out
 			}
-			for (const item of [...collect(this.manifest?.menu), ...this._savedViewMenuCountItems()]) {
-				if ((register === null || item.count.register === register) && (schema === null || item.count.schema === schema)) {
-					this._fetchMenuItemCount(item)
-				}
+			const items = [...collect(this.manifest?.menu), ...this._savedViewMenuCountItems()]
+				.filter((item) => (register === null || item.count.register === register) && (schema === null || item.count.schema === schema))
+			// A badge counting `@myTeam` waits for the team; the others wait with it, so
+			// they are asked in one task and share one counts batch instead of a GET each.
+			if (items.some((item) => countsMyTeam(item.count.filter))) {
+				loadMyTeam().catch(() => '').then(() => items.forEach((item) => this._fetchMenuItemCount(item)))
+				return
 			}
+			items.forEach((item) => this._fetchMenuItemCount(item))
 		},
 
 		/**
 		 * The "My views" menu entries whose view asks for a filtered count
 		 * (`overrides.badge`), as `{ id, count }` under the menu entry's id.
 		 *
-		 * @spec openspec/changes/saved-view-overrides/specs/saved-views-ui/spec.md#requirement-a-view-in-the-menu-can-show-a-count
+		 * @spec openspec/specs/saved-views-ui/spec.md#requirement-a-view-in-the-menu-can-show-a-count
 		 * @return {Array<{id: string, count: {register: string, schema: string, filter?: object}}>}
 		 * @private
 		 */
@@ -4667,7 +4899,7 @@ export default {
 		/**
 		 * Fetch the count of every "My views" entry that shows one.
 		 *
-		 * @spec openspec/changes/saved-view-overrides/specs/saved-views-ui/spec.md#requirement-a-view-in-the-menu-can-show-a-count
+		 * @spec openspec/specs/saved-views-ui/spec.md#requirement-a-view-in-the-menu-can-show-a-count
 		 * @return {void}
 		 * @private
 		 */
@@ -4684,7 +4916,7 @@ export default {
 		 * bulk action instead of keeping the number it had at mount. A signal
 		 * without a register or schema reads every filtered count again.
 		 *
-		 * @spec openspec/changes/menu-counts-follow-changed-objects/specs/layout-components/spec.md#requirement-a-filtered-menu-count-follows-changed-objects
+		 * @spec openspec/specs/layout-components/spec.md#requirement-a-filtered-menu-count-follows-changed-objects
 		 * @param {CustomEvent} event The signal, with `detail: { register, schema, id }`.
 		 * @return {void}
 		 */
@@ -4696,7 +4928,7 @@ export default {
 		 * One filtered-count request for a menu entry; see
 		 * `_hydrateMenuItemCounts`.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-menu-entry-counts-a-filtered-list
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-menu-entry-counts-a-filtered-list
 		 * @param {{ id: string, count: { register: string, schema: string, filter?: object } }} item The menu entry.
 		 * @return {Promise<void>}
 		 * @private
@@ -4707,13 +4939,24 @@ export default {
 				const raw = filter && typeof filter === 'object' ? filter : {}
 				// `@myTeam` counts as the list filters: once the team is read,
 				// every team the app answers, and without one no team at all.
-				if (Object.values(raw).some((value) => value === MY_TEAM_TOKEN || (Array.isArray(value) && value.includes(MY_TEAM_TOKEN)))) {
+				if (countsMyTeam(raw)) {
 					await loadMyTeam()
 				}
 				const resolved = dropOptionalUnresolved(resolveFilterTokens(raw, {}))
-				const url = generateUrl(`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}`)
-				const { data } = await axios.get(url, { params: { _limit: 1, ...resolved } })
-				const total = data?.total
+				// A count the page already has out in a batch (the index page's tabs)
+				// takes that answer instead of a request of its own.
+				await afterCurrentTask()
+				const onItsWay = countInFlight(countKey(register, schema, countFilterParams(resolved)))
+				let total = onItsWay === undefined ? undefined : await onItsWay
+				// The page's other badges asked in this task share one counts batch.
+				if (total === undefined) {
+					total = await batchedListCount(register, schema, resolved)
+				}
+				if (total === undefined) {
+					const url = generateUrl(`/apps/openregister/api/objects/${encodeURIComponent(register)}/${encodeURIComponent(schema)}`)
+					const { data } = await axios.get(url, { params: { _limit: 1, ...resolved } })
+					total = data?.total
+				}
 				if (typeof total === 'number' && total >= 0) {
 					this.cnMenuItemCounts[item.id] = total
 				}
@@ -4836,6 +5079,26 @@ export default {
 	background-color: var(--nldesign-component-content-surface-background-color, var(--color-background-hover));
 }
 
+/* A board-look shell's panels are opaque, so NcContent's backdrop blur
+   behind them cannot show; drop it (a covered blur still costs every frame).
+   The id outranks NcContent's scoped rule. */
+#content-vue.cn-app-root--opaque-shell {
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+}
+
+/* A default-look shell keeps NcContent's tint but blurs only the see-through
+   navigation; the rest of the content area is covered by opaque panels. */
+#content-vue.cn-app-root--nav-blur {
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+}
+
+#content-vue.cn-app-root--nav-blur .cn-app-root__nav {
+	-webkit-backdrop-filter: var(--filter-background-blur, none);
+	backdrop-filter: var(--filter-background-blur, none);
+}
+
 /* The environment banner runs along the top of the shell and cannot scroll away; the shell makes room for it. */
 .cn-app-root--with-environment {
 	position: relative;
@@ -4889,6 +5152,11 @@ export default {
 	color: var(--color-text-maxcontrast);
 }
 
+.cn-app-root__walkthrough-step {
+	margin-bottom: 12px;
+	font-weight: 600;
+}
+
 .cn-app-root__walkthrough-actions {
 	display: flex;
 	flex-wrap: wrap;
@@ -4912,7 +5180,7 @@ export default {
 
 .cn-app-root__or-missing-error {
 	margin: calc(2 * var(--default-grid-baseline)) 0 calc(1 * var(--default-grid-baseline));
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-app-root__or-missing-ask-admin {
@@ -4942,6 +5210,6 @@ export default {
 
 .cn-app-root__soft-dep-error {
 	margin: 0;
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 </style>

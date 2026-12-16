@@ -7,7 +7,7 @@
 // deze maand" was cut at the tile edge, both held to one line. Line counts
 // only exist in a real browser; jsdom lays nothing out.
 //
-// @spec openspec/changes/dashboard-tile-text-fits/specs/dashboard-tile-text-fits/spec.md#requirement-a-kpi-tiles-caption-and-board-label-wrap-to-two-lines
+// @spec openspec/specs/dashboard-tile-text-fits/spec.md#requirement-a-kpi-tiles-caption-and-board-label-wrap-to-two-lines
 
 import { expect, test } from '@playwright/test'
 

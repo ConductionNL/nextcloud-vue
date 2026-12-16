@@ -6,7 +6,7 @@ const { mount } = require('@vue/test-utils')
  * CnIndexListWidget: a list page's list inside a detail page, filtered on the
  * record, with the list's own toolbar and without touching the address.
  *
- * @spec openspec/changes/index-list-widget/specs/index-list-widget/spec.md
+ * @spec openspec/specs/index-list-widget/spec.md
  */
 const fs = require('fs')
 const path = require('path')

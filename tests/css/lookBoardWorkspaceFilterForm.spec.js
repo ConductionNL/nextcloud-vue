@@ -7,7 +7,7 @@
  * "Kwartaal" with "Audit laden"); the form drew 34px, 12px in. jsdom draws no
  * layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-workspace-filter-form/specs/board-workspace-filter-form/spec.md#requirement-a-board-workspace-filter-forms-controls-are-40px
+ * @spec openspec/specs/board-workspace-filter-form/spec.md#requirement-a-board-workspace-filter-forms-controls-are-40px
  */
 const fs = require('fs')
 const path = require('path')

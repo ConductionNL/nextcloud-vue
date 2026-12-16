@@ -21,12 +21,14 @@
 			<div v-if="subLabel" class="cn-countdown-widget__sub" data-testid="cn-countdown-sub">
 				{{ subLabel }}
 			</div>
-			<dl v-if="facts.length" class="cn-countdown-widget__facts" data-testid="cn-countdown-facts">
-				<template v-for="fact in facts" :key="fact.label">
-					<dt>{{ fact.label }}</dt>
-					<dd>{{ fact.value }}</dd>
-				</template>
-			</dl>
+			<div v-if="facts.length" class="cn-countdown-widget__facts-box">
+				<dl class="cn-countdown-widget__facts" data-testid="cn-countdown-facts">
+					<template v-for="fact in facts" :key="fact.label">
+						<dt>{{ fact.label }}</dt>
+						<dd>{{ fact.value }}</dd>
+					</template>
+				</dl>
+			</div>
 			<span
 				v-if="progress !== null"
 				class="cn-countdown-widget__progress"
@@ -71,9 +73,12 @@ import CnWidgetIcon from '../CnWidgetGrid/CnWidgetIcon.vue'
 import { getByPath } from '../../composables/useEndpointSource.js'
 import { normalizeLook } from '../../composables/useLook.js'
 import { dispatchAction } from '../../utils/actionsDispatcher.js'
+import { BUILT_IN_FORMATTERS } from '../../utils/builtInFormatters.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
+import { firstFilled } from '../../utils/fillTemplate.js'
 import { resolveDeepTokens } from '../../utils/resolveFilterTokens.js'
 import { userLocale } from '../../utils/userLocale.js'
+import { evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000
 
@@ -93,7 +98,7 @@ const VARIANT_COLORS = Object.freeze({
 	default: 'var(--color-primary-element)',
 	success: 'var(--color-success)',
 	warning: 'var(--color-warning)',
-	error: 'var(--color-error)',
+	error: 'var(--color-element-error, var(--color-error))',
 })
 
 /**
@@ -196,12 +201,12 @@ export default {
 		 * - `action` — one manifest action under the card (`{ label, type, variant?, ... }`, the headerActions shape; `variant: "primary"` draws it in the primary tint).
 		 * - `emptyLabel` — the headline while the date is unset (default a dash).
 		 * - `emptyCaption` — the line under it while the date is unset, with `{date}` read from `emptyDateField`.
-		 * - `facts` — `[{ label, field }]` rows under the caption.
+		 * - `facts` — rows under the caption: `[{ label, field }]` reads a property; a row with `text` (a template, or a list of candidates of which the first that fills wins, e.g. `"{statutoryTerm|termDuration}, until {statutoryDeadline|date}"`) or `cases` (`[{ when, text }]`, the first whose `when` holds on the record) writes a sentence instead, and `visibleWhen` (a condition over the record) leaves a row out where it does not hold. A row without a value is left out.
 		 * - `extendedField` — property on the record that is truthy once the term has been extended.
 		 * - `states` — per state (`onTrack`, `warning`, `danger`, `overdue`, `extended`) a `{ headline?, caption?, notice?: { lead?, text?, type? } }`; texts take `{date}` and `{count}` and run through the host's translate.
-		 * - `actions` — several manifest actions under the card, each with an optional `disabledIn` (greyed out) and `hiddenIn` (left out) list of states.
+		 * - `actions` — several manifest actions under the card, each with an optional `disabledIn` (greyed out) and `hiddenIn` (left out) list of states, and an optional `visibleWhen` (a condition over the record; the action is left out where it does not hold).
 		 *
-		 * @type {{ field?: string, label?: string, icon?: string, thresholds?: {warn?: number, danger?: number}, showDate?: boolean, settledField?: string, settledLabel?: string, daysLabel?: {one?: string, other?: string}, caption?: string, startField?: string, action?: object, emptyLabel?: string, emptyCaption?: string, emptyDateField?: string, facts?: Array<{label: string, field: string}>, extendedField?: string, states?: object, actions?: Array<object> }}
+		 * @type {{ field?: string, label?: string, icon?: string, thresholds?: {warn?: number, danger?: number}, showDate?: boolean, settledField?: string, settledLabel?: string, daysLabel?: {one?: string, other?: string}, caption?: string, startField?: string, action?: object, emptyLabel?: string, emptyCaption?: string, emptyDateField?: string, facts?: Array<{label: string, field?: string, text?: string|string[], cases?: Array<{when: object, text: string|string[]}>, visibleWhen?: object}>, extendedField?: string, states?: object, actions?: Array<object> }}
 		 */
 		content: {
 			type: Object,
@@ -218,6 +223,17 @@ export default {
 			type: Object,
 			default: null,
 		},
+
+		/**
+		 * A miniature in a widget picker: reads the date from
+		 * `content.sampleRecord` instead of a bound record.
+		 *
+		 * @type {boolean}
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
+		},
 	},
 
 	setup() {
@@ -227,6 +243,7 @@ export default {
 			cnTranslate: inject('cnTranslate', null),
 			cnLook: inject('cnLook', 'nextcloud'),
 			cnDispatchAction: inject('cnDispatchAction', null),
+			cnFormatters: inject('cnFormatters', null),
 		}
 	},
 
@@ -237,6 +254,10 @@ export default {
 		 * @return {object|null} The bound record, or null.
 		 */
 		record() {
+			// A miniature counts down to its sample record and reads nothing.
+			if (this.preview) {
+				return this.content?.sampleRecord || null
+			}
 			if (this.objectData) {
 				return this.objectData
 			}
@@ -282,7 +303,7 @@ export default {
 		 * Whether the record says its work is done (`settledField` is truthy).
 		 *
 		 * @return {boolean} True for a settled record.
-		 * @spec openspec/changes/countdown-settled-record/specs/countdown-settled-record/spec.md#requirement-a-settled-record-never-reads-as-overdue
+		 * @spec openspec/specs/countdown-settled-record/spec.md#requirement-a-settled-record-never-reads-as-overdue
 		 */
 		isSettled() {
 			const field = this.content?.settledField
@@ -296,7 +317,7 @@ export default {
 		 * Whether the date has passed on a record still open.
 		 *
 		 * @return {boolean} True when overdue.
-		 * @spec openspec/changes/countdown-settled-record/specs/countdown-settled-record/spec.md#requirement-a-settled-record-never-reads-as-overdue
+		 * @spec openspec/specs/countdown-settled-record/spec.md#requirement-a-settled-record-never-reads-as-overdue
 		 */
 		isOverdue() {
 			return !this.isSettled && this.daysRemaining !== null && this.daysRemaining < 0
@@ -306,7 +327,7 @@ export default {
 		 * The headline: the remaining time in words.
 		 *
 		 * @return {string} The headline text.
-		 * @spec openspec/changes/countdown-settled-record/specs/countdown-settled-record/spec.md#requirement-a-settled-record-never-reads-as-overdue
+		 * @spec openspec/specs/countdown-settled-record/spec.md#requirement-a-settled-record-never-reads-as-overdue
 		 */
 		headline() {
 			if (this.isSettled) {
@@ -347,7 +368,7 @@ export default {
 		 * Whether the app takes the board look: no icon circle.
 		 *
 		 * @return {boolean} True in the board look.
-		 * @spec openspec/changes/countdown-board-look/specs/countdown-board-look/spec.md#requirement-the-countdown-draws-the-boards-term-card
+		 * @spec openspec/specs/countdown-board-look/spec.md#requirement-the-countdown-draws-the-boards-term-card
 		 */
 		isBoardLook() {
 			return normalizeLook(this.cnLook) === 'board'
@@ -359,7 +380,7 @@ export default {
 		 * start.
 		 *
 		 * @return {number|null} The share passed.
-		 * @spec openspec/changes/countdown-board-look/specs/countdown-board-look/spec.md#requirement-the-countdown-draws-the-boards-term-card
+		 * @spec openspec/specs/countdown-board-look/spec.md#requirement-the-countdown-draws-the-boards-term-card
 		 */
 		progress() {
 			const field = this.content?.startField
@@ -384,16 +405,15 @@ export default {
 		 * their values read off the record; a row without a value is left out.
 		 *
 		 * @return {Array<{label: string, value: string}>} The rows.
-		 * @spec openspec/changes/countdown-board-look/specs/countdown-board-look/spec.md#requirement-the-countdown-draws-the-boards-term-card
+		 * @spec openspec/specs/countdown-board-look/spec.md#requirement-the-countdown-draws-the-boards-term-card
 		 */
 		facts() {
 			const rows = Array.isArray(this.content?.facts) ? this.content.facts : []
+			const record = this.record || {}
 			return rows
-				.filter((row) => row && typeof row.label === 'string' && typeof row.field === 'string')
-				.map((row) => {
-					const value = this.record ? getByPath(this.record, row.field) : null
-					return { label: this.translate(row.label), value: value === null || value === undefined ? '' : this.translate(String(value)) }
-				})
+				.filter((row) => row && typeof row.label === 'string' && (typeof row.field === 'string' || row.text !== undefined || Array.isArray(row.cases)))
+				.filter((row) => !row.visibleWhen || evaluateVisibleWhenLocal(row.visibleWhen, record))
+				.map((row) => ({ label: this.translate(row.label), value: this.factValue(row, record) }))
 				.filter((row) => row.value !== '')
 		},
 
@@ -401,7 +421,7 @@ export default {
 		 * Whether the record says its term has been extended (`extendedField`).
 		 *
 		 * @return {boolean} True for an extended term.
-		 * @spec openspec/changes/countdown-term-states/specs/countdown-term-states/spec.md#requirement-a-term-card-reads-per-state
+		 * @spec openspec/specs/countdown-term-states/spec.md#requirement-a-term-card-reads-per-state
 		 */
 		isExtended() {
 			const field = this.content?.extendedField
@@ -413,7 +433,7 @@ export default {
 		 * `onTrack`; null while the date is unset or the record is settled.
 		 *
 		 * @return {string|null} The state.
-		 * @spec openspec/changes/countdown-term-states/specs/countdown-term-states/spec.md#requirement-a-term-card-reads-per-state
+		 * @spec openspec/specs/countdown-term-states/spec.md#requirement-a-term-card-reads-per-state
 		 */
 		termState() {
 			if (this.daysRemaining === null || this.isSettled) {
@@ -437,7 +457,7 @@ export default {
 		 * threshold or the date outranks it.
 		 *
 		 * @return {string[]} The states.
-		 * @spec openspec/changes/countdown-term-states/specs/countdown-term-states/spec.md#requirement-an-action-can-be-greyed-out-per-state
+		 * @spec openspec/specs/countdown-term-states/spec.md#requirement-an-action-can-be-greyed-out-per-state
 		 */
 		activeStates() {
 			if (this.isSettled) {
@@ -453,7 +473,7 @@ export default {
 		 * The `states` entry of the current state, or an empty object.
 		 *
 		 * @return {{headline?: string, caption?: string, notice?: object}} The entry.
-		 * @spec openspec/changes/countdown-term-states/specs/countdown-term-states/spec.md#requirement-a-term-card-reads-per-state
+		 * @spec openspec/specs/countdown-term-states/spec.md#requirement-a-term-card-reads-per-state
 		 */
 		stateConfig() {
 			const states = this.content?.states
@@ -465,7 +485,7 @@ export default {
 		 * The notice of the current state, its texts filled in, or null.
 		 *
 		 * @return {{lead: string, text: string, type: string}|null} The notice.
-		 * @spec openspec/changes/countdown-term-states/specs/countdown-term-states/spec.md#requirement-a-term-card-reads-per-state
+		 * @spec openspec/specs/countdown-term-states/spec.md#requirement-a-term-card-reads-per-state
 		 */
 		stateNotice() {
 			const notice = this.stateConfig.notice
@@ -484,17 +504,20 @@ export default {
 		 * The buttons under the card: `content.actions`, or `content.action`
 		 * alone, each greyed out while a state its `disabledIn` names holds and
 		 * left out while one its `hiddenIn` names holds (`settled` once the
-		 * record is done).
+		 * record is done), or while its `visibleWhen` (a condition over the
+		 * record, as on `facts`) does not hold.
 		 *
 		 * @return {Array<{index: number, label: string, primary: boolean, disabled: boolean, action: object}>} The buttons.
-		 * @spec openspec/changes/countdown-term-states/specs/countdown-term-states/spec.md#requirement-an-action-can-be-greyed-out-per-state
+		 * @spec openspec/specs/countdown-term-states/spec.md#requirement-an-action-can-be-greyed-out-per-state
 		 */
 		actionButtons() {
 			const list = Array.isArray(this.content?.actions) ? this.content.actions : [this.content?.action]
+			const record = this.record || {}
 			return list
 				.map((action, index) => ({ action, index }))
 				.filter(({ action }) => action && typeof action === 'object' && typeof action.label === 'string' && action.label !== '')
 				.filter(({ action }) => !(Array.isArray(action.hiddenIn) && action.hiddenIn.some((state) => this.activeStates.includes(state))))
+				.filter(({ action }) => !action.visibleWhen || evaluateVisibleWhenLocal(action.visibleWhen, record))
 				.map(({ action, index }) => ({
 					index,
 					label: this.translate(action.label),
@@ -540,7 +563,7 @@ export default {
 		 * The threshold band this date falls in.
 		 *
 		 * @return {string} One of default / success / warning / error.
-		 * @spec openspec/changes/countdown-settled-record/specs/countdown-settled-record/spec.md#requirement-a-settled-record-never-reads-as-overdue
+		 * @spec openspec/specs/countdown-settled-record/spec.md#requirement-a-settled-record-never-reads-as-overdue
 		 */
 		variant() {
 			const days = this.daysRemaining
@@ -586,6 +609,31 @@ export default {
 
 	methods: {
 		/**
+		 * One facts row's value: the text of its first case that holds, else its
+		 * own `text` template(s), else the property `field` names.
+		 *
+		 * @param {object} row The row config.
+		 * @param {object} record The bound record.
+		 * @return {string} The value, '' when nothing fills.
+		 * @spec openspec/specs/countdown-facts-templates/spec.md#requirement-a-term-card-row-can-write-a-sentence-from-the-record
+		 */
+		factValue(row, record) {
+			const found = Array.isArray(row.cases)
+				? row.cases.find((entry) => entry && typeof entry === 'object' && entry.when && evaluateVisibleWhenLocal(entry.when, record))
+				: null
+			const text = found ? found.text : row.text
+			if (typeof text === 'string' || Array.isArray(text)) {
+				const context = { formatters: this.cnFormatters || BUILT_IN_FORMATTERS }
+				return firstFilled(text, record, (key) => this.translate(key), new Date(), context)
+			}
+			if (typeof row.field !== 'string') {
+				return ''
+			}
+			const value = getByPath(record, row.field)
+			return value === null || value === undefined ? '' : this.translate(String(value))
+		},
+
+		/**
 		 * The host's translate, or the text unchanged.
 		 *
 		 * @param {string} text The text.
@@ -601,7 +649,7 @@ export default {
 		 *
 		 * @param {string} text The text.
 		 * @return {string} The filled text.
-		 * @spec openspec/changes/countdown-term-states/specs/countdown-term-states/spec.md#requirement-a-term-card-reads-per-state
+		 * @spec openspec/specs/countdown-term-states/spec.md#requirement-a-term-card-reads-per-state
 		 */
 		fillStateText(text) {
 			const date = this.targetDate ? this.targetDate.toLocaleDateString(userLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) : ''
@@ -615,7 +663,7 @@ export default {
 		 *
 		 * @param {object} [action] The action; `content.action` when left out.
 		 * @return {unknown}
-		 * @spec openspec/changes/countdown-term-states/specs/countdown-term-states/spec.md#requirement-an-action-can-be-greyed-out-per-state
+		 * @spec openspec/specs/countdown-term-states/spec.md#requirement-an-action-can-be-greyed-out-per-state
 		 */
 		runAction(action = this.content?.action) {
 			if (!action || typeof action !== 'object') {
@@ -623,9 +671,9 @@ export default {
 			}
 			const ctx = resolveObjectTokenContext(this.cnObjectContextInjected, this.cnDetailObjectContextInjected) || {}
 			const tokenCtx = { ...ctx, object: this.record || ctx.object || null, objectId: this.record?.id ?? ctx.objectId ?? null }
-			const { disabledIn, hiddenIn, ...declared } = action
+			const { disabledIn, hiddenIn, visibleWhen, ...declared } = action
 			const holds = (states) => Array.isArray(states) && states.some((state) => this.activeStates.includes(state))
-			if (holds(disabledIn) || holds(hiddenIn)) {
+			if (holds(disabledIn) || holds(hiddenIn) || (visibleWhen && !evaluateVisibleWhenLocal(visibleWhen, this.record || {}))) {
 				return undefined
 			}
 			const resolved = resolveDeepTokens(declared, tokenCtx)
@@ -733,12 +781,37 @@ export default {
 	margin: 10px 0 0;
 }
 
+/* Nextcloud's server.css draws every dt 130px wide, right-aligned and unwrapped, and pads dt and dd; a long label ran into its value. */
 .cn-countdown-widget__facts dt {
+	width: auto;
+	padding: 0;
 	color: var(--color-text-maxcontrast);
+	text-align: start;
+	white-space: normal;
 }
 
 .cn-countdown-widget__facts dd {
 	margin: 0;
+	padding: 0;
+	overflow-wrap: break-word;
+}
+
+/* The box is the query container, so the rows read the card's width rather than the page's. A container takes no width from its content, hence the explicit one. */
+.cn-countdown-widget__facts-box {
+	container-type: inline-size;
+	width: 100%;
+}
+
+/* In a narrow side column a long label (Ontvangstbevestiging) left its value too little room and the value was cut off at the card's edge: stack each label over its value there. */
+@container (max-width: 320px) {
+	.cn-countdown-widget__facts {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0;
+	}
+
+	.cn-countdown-widget__facts dd + dt {
+		margin-top: 8px;
+	}
 }
 
 .cn-countdown-widget__action:not(:disabled):hover,

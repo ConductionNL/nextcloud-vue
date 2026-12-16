@@ -127,7 +127,7 @@ const DEFAULT_FIELDS = Object.freeze({
  * row's (`{ label: 'title', met: 'done', fixHref: 'screen' }`). Items carrying
  * a `group` render under that group's heading (`groups`, in order).
  *
- * @spec openspec/changes/readiness-checklist/specs/readiness-checklist/spec.md
+ * @spec openspec/specs/readiness-checklist/spec.md
  */
 export default {
 	name: 'CnReadinessChecklist',
@@ -330,6 +330,19 @@ export default {
 			if (this.source) {
 				this.reload()
 			}
+		},
+
+		/**
+		 * Emit declarations for the template `$emit(...)` sites, so
+		 * vue-docgen-api picks up the events for the generated docs.
+		 *
+		 * @private
+		 */
+		_emitDocs() {
+			/**
+			 * @event confirm The confirm button was pressed; it is enabled only once every item is met.
+			 */
+			this.$emit('confirm')
 		},
 	},
 }

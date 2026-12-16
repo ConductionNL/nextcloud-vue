@@ -6,7 +6,7 @@
  * (DqDoorlooptijd "Naleving"): the page hands it its widget definitions, so
  * each section finds the widget it names, and the cards sit in columns.
  *
- * @spec openspec/changes/sections-card-grid/specs/sections-card-grid/spec.md#requirement-a-sections-widget-can-lay-its-cards-out-in-columns
+ * @spec openspec/specs/sections-card-grid/spec.md#requirement-a-sections-widget-can-lay-its-cards-out-in-columns
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'

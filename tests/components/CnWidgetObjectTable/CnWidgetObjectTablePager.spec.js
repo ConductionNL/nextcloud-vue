@@ -6,7 +6,7 @@
  * 7" and the page buttons): `pageSize` on CnWidgetObjectTable, forwarded to
  * CnDataTable, which shows one page and draws CnPagination's board variant.
  *
- * @spec openspec/changes/object-table-pager/specs/object-table/spec.md#requirement-an-object-table-can-page-its-rows
+ * @spec openspec/specs/object-table/spec.md#requirement-an-object-table-can-page-its-rows
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'

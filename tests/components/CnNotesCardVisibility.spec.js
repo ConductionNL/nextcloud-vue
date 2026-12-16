@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/timeline-visibility-controls/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-timeline-visibility-controls/tasks.md#task-1
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnNotesCard from '../../src/components/CnNotesCard/CnNotesCard.vue'
@@ -96,5 +96,29 @@ describe('CnNotesCard visibility', () => {
 		await flushPromises()
 		expect(w.find('[data-testid="cn-notes-card-visibility-toggle"]').exists()).toBe(false)
 		delete global.OC
+	})
+
+	it('offers the toggle when the notes list says the caller may set visibility', async () => {
+		global.fetch = jest.fn(async (url, init) => {
+			if (init && init.method) {
+				return { ok: true, status: 200, json: async () => ({}) }
+			}
+			return { ok: true, status: 200, json: async () => ({ results: NOTES.map((n) => ({ ...n })), canSetVisibility: true }) }
+		})
+		const w = mountCard()
+		await flushPromises()
+		expect(w.findAll('[data-testid="cn-visibility-chip"]')).toHaveLength(2)
+		expect(w.findAll('[data-testid="cn-notes-card-visibility-toggle"]')).toHaveLength(2)
+		w.vm.newNoteText = 'Hello'
+		await w.vm.submitNote()
+		expect(JSON.parse(writes()[0][1].body)).toEqual({ message: 'Hello', visibility: 'internal' })
+	})
+
+	it('a list answering canSetVisibility false shows no toggle', async () => {
+		global.fetch = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ results: NOTES.map((n) => ({ ...n })), canSetVisibility: false }) }))
+		const w = mountCard()
+		await flushPromises()
+		expect(w.find('[data-testid="cn-notes-card-visibility-toggle"]').exists()).toBe(false)
+		expect(w.find('[data-testid="cn-visibility-chip"]').exists()).toBe(false)
 	})
 })

@@ -17,7 +17,7 @@
 			<CnFieldPicker
 				:value="dateField"
 				:label="t('nextcloud-vue', 'Date field')"
-				:options="availableFields"
+				:options="dateFields"
 				placeholder="deadline"
 				@update="updateField('dateField', $event)" />
 			<CnFieldPicker
@@ -45,7 +45,7 @@
 				@update:modelValue="updateField('days', $event)" />
 			<NcTextField
 				:modelValue="itemRoute"
-				:label="t('nextcloud-vue', 'Page an item opens (page id, optional)')"
+				:label="t('nextcloud-vue', 'Page an item opens (optional)')"
 				@update:modelValue="updateField('itemRoute', $event)" />
 		</div>
 
@@ -62,7 +62,7 @@ import { NcSelect, NcTextField } from '@nextcloud/vue'
 import CnFieldPicker from '../CnFieldPicker/CnFieldPicker.vue'
 import CnFilterRowsEditor from '../CnFilterRowsEditor/CnFilterRowsEditor.vue'
 import CnRegisterSchemaSelect from '../CnRegisterSchemaSelect/CnRegisterSchemaSelect.vue'
-import { fetchSchemaProperties } from '../../utils/fetchSchemaProperties.js'
+import { fetchSchemaPropertyDetails } from '../../utils/fetchSchemaProperties.js'
 import { filterToRows, rowsToFilter } from '../CnFilterRowsEditor/filterRows.js'
 
 /**
@@ -119,6 +119,7 @@ export default {
 			itemRoute: initial.itemRoute ?? '',
 			emptyText: initial.emptyText ?? '',
 			availableFields: [],
+			dateFields: [],
 		}
 	},
 
@@ -126,7 +127,7 @@ export default {
 		/**
 		 * The day counts on offer: working days or the whole week.
 		 *
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		dayOptions() {
 			return [5, 7]
@@ -137,7 +138,7 @@ export default {
 		 * items, the late rule) are carried over from the initial content.
 		 *
 		 * @return {object}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		assembledContent() {
 			const source = {
@@ -174,13 +175,20 @@ export default {
 		t,
 
 		/**
-		 * Load the schema's field names for the pickers.
+		 * Load the schema's field names for the pickers; the Date field offers
+		 * only date and date-time properties (#3222), or every property when
+		 * the schema gives no types or formats.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		async loadFields() {
-			this.availableFields = await fetchSchemaProperties(this.source.register, this.source.schema)
+			const details = await fetchSchemaPropertyDetails(this.source.register, this.source.schema)
+			this.availableFields = details.map((p) => p.key)
+			const typed = details.some((p) => p.format !== null || p.type !== null)
+			this.dateFields = typed
+				? details.filter((p) => p.format === 'date' || p.format === 'date-time').map((p) => p.key)
+				: this.availableFields
 		},
 
 		/**
@@ -189,7 +197,7 @@ export default {
 		 * @param {string} field The data key to write.
 		 * @param {string|number} value The new value.
 		 * @return {void}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		updateField(field, value) {
 			this[field] = value
@@ -202,7 +210,7 @@ export default {
 		 * @param {'register'|'schema'} field The source key to write.
 		 * @param {string} value The chosen slug.
 		 * @return {void}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		updateSource(field, value) {
 			this.source[field] = value
@@ -214,7 +222,7 @@ export default {
 		 *
 		 * @param {Array<{key: string, op: string, value: string}>} rows The rows.
 		 * @return {void}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		onFilterRows(rows) {
 			this.filterRows = rows
@@ -225,7 +233,7 @@ export default {
 		 * Validate the form; an empty array means valid.
 		 *
 		 * @return {string[]} The validation errors.
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		validate() {
 			const hasStaticItems = Array.isArray(this.initial.items) && this.initial.items.length > 0
@@ -256,6 +264,12 @@ export default {
 	display: flex;
 	gap: 12px;
 	align-items: flex-end;
+}
+
+/* A text field's box ends 4 px lower than a select's in a bottom-aligned row: NcSelect keeps a
+   4 px margin under its box, NcTextField none. Give it the same (nextcloud-vue#3223). */
+.cn-week-strip-form__row2 > .input-field {
+	margin-block-end: var(--default-grid-baseline, 4px);
 }
 
 .cn-week-strip-form__row2 > * {

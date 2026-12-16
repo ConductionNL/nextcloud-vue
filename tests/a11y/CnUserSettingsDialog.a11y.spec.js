@@ -6,7 +6,7 @@
  * @nextcloud/vue: no WCAG 2.1 AA violations in the navigation with Nextcloud's
  * own settings as links and the app's sections under one entry.
  *
- * @spec openspec/changes/user-settings-nav-groups/specs/user-settings-board-dialog/spec.md
+ * @spec openspec/specs/user-settings-board-dialog/spec.md
  */
 
 const { NcAppSettingsSection } = require('@nextcloud/vue')

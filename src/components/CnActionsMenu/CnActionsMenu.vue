@@ -24,14 +24,15 @@
 		<NcActions
 			:forceMenu="true"
 			:forceName="true"
-			:menuName="actionsMenuLabel"
+			:menuName="iconOnly ? undefined : actionsMenuLabel"
+			:aria-label="iconOnly ? actionsMenuLabel : undefined"
 			:variant="variant || undefined"
 			:placement="placement"
 			:open="menuOpen"
 			:data-testid="`${testidBase}-actions`"
 			@update:open="menuOpen = $event">
 			<template #icon>
-				<ChevronDown v-if="trailingChevron" :size="14" />
+				<ChevronDown v-if="trailingChevron && !iconOnly" :size="14" />
 				<DotsHorizontal v-else :size="20" />
 			</template>
 			<!-- @slot lead-items Items rendered at the very top of the menu, above Refresh: the tabs a board strip lists here instead of drawing them (CnTabsWidget). The caller owns any separator after them. -->
@@ -503,6 +504,18 @@ export default {
 		},
 
 		/**
+		 * Draw the trigger as its icon alone, with the label as its
+		 * accessible name and tooltip: a tab strip that is short of room
+		 * gives the label's width back to its tabs (CnTabsWidget).
+		 *
+		 * @spec openspec/specs/board-tabs-fit-the-width/spec.md#requirement-the-actions-menu-beside-a-full-strip-gives-up-its-label
+		 */
+		iconOnly: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
 		 * Where the menu opens against its trigger: NcActions' `bottom`
 		 * (centred under it), or `bottom-end`, the board's "Meer" menu, whose
 		 * right edge lines up with the trigger's (DqZaakMeer).
@@ -524,7 +537,7 @@ export default {
 		 * button, as the board look's "More".
 		 *
 		 * @type {''|'primary'|'secondary'|'tertiary'|'tertiary-no-background'}
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-the-detail-header-buttons-follow-one-order
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-detail-header-buttons-follow-one-order
 		 */
 		variant: {
 			type: String,

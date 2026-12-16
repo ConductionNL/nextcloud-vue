@@ -6,7 +6,7 @@
  * at normal leading, as the board draws it, so a card without a handler is
  * as tall as drawn.
  *
- * @spec openspec/changes/board-record-card-foot-leading/specs/board-record-card-foot-leading/spec.md
+ * @spec openspec/specs/board-record-card-foot-leading/spec.md
  */
 const fs = require('fs')
 const path = require('path')

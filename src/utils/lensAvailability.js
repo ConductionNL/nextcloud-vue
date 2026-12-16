@@ -12,7 +12,7 @@
  *
  * The lens name is a key, so a later lens (`watching`) only needs copy.
  *
- * @spec openspec/changes/lens-says-why-it-is-empty/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
+ * @spec openspec/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
  */
 import { translate as t } from '@nextcloud/l10n'
 
@@ -40,7 +40,7 @@ function builtInTexts() {
  *
  * @param {object|null|undefined} body A parsed list response.
  * @return {Object<string, {available: boolean, reason: (string|null)}>} The reports, keyed by lens name.
- * @spec openspec/changes/lens-says-why-it-is-empty/specs/personal-lens-availability/spec.md#requirement-a-list-response-carries-the-report-of-the-lenses-it-was-asked-for
+ * @spec openspec/specs/personal-lens-availability/spec.md#requirement-a-list-response-carries-the-report-of-the-lenses-it-was-asked-for
  */
 export function readLensReports(body) {
 	const lenses = body && typeof body === 'object' && body['@self'] && typeof body['@self'] === 'object'
@@ -61,7 +61,7 @@ export function readLensReports(body) {
  * @param {object|null|undefined} reports The lens reports (see `readLensReports`).
  * @param {Object<string, string>|null} [overrides] App text keyed `<lens>.<reason>` or `<reason>`.
  * @return {string} The explanation, or an empty string.
- * @spec openspec/changes/lens-says-why-it-is-empty/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
+ * @spec openspec/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
  */
 export function lensUnavailableText(reports, overrides = null) {
 	if (!reports || typeof reports !== 'object') {

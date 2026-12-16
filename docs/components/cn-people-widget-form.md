@@ -1,6 +1,8 @@
 # CnPeopleWidgetForm
 
-Config sub-form for the `people` widget — layout, sort, group filter, birthdays, columns.
+Config sub-form for the `people` widget: layout, sort, group filter, birthdays, presence, columns.
+
+Two switches drive presence on [CnPeopleWidget](./cn-people-widget.md): **Show presence** sets `showFields.status` (each row ends in the person's user status) and **Show how many are present** sets `presenceSummary` ("9 of 11 present" over the list). Both are off by default. A stored `presenceSummaryText` or `presenceSummaryPlacement` has no field in the form and is kept as it is.
 
 Part of the dashboard widget library (v2). Registered with the dashboard widget registry and consumed by LaunchPad's widget grid. See [the widget library overview](./cn-widget-grid.md) and `docs/architecture/cards-and-widgets.md`.
 

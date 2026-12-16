@@ -31,33 +31,43 @@
 			data-testid="cn-file-field-input"
 			@change="onFileChange">
 
-		<div class="cn-file-field__row">
-			<NcButton
-				variant="secondary"
-				:disabled="disabled || reading"
-				data-testid="cn-file-field-choose"
-				@click="openPicker">
-				{{ chooseLabel }}
-			</NcButton>
-			<NcButton
-				v-if="canTakePhoto && !cameraOpen"
-				variant="secondary"
-				:disabled="disabled || reading"
-				data-testid="cn-file-field-take-photo"
-				@click="cameraOpen = true">
-				{{ t('nextcloud-vue', 'Take photo') }}
-			</NcButton>
-			<NcButton
-				v-if="!multiple && hasValue && !disabled"
-				variant="tertiary"
-				:disabled="reading"
-				data-testid="cn-file-field-remove"
-				@click="clear">
-				{{ t('nextcloud-vue', 'Remove file') }}
-			</NcButton>
+		<!-- The board look draws a resting drop zone (screens-empty-state-parity:
+		     only a drop zone is dashed): icon, line and sentence above the buttons. -->
+		<div :class="{ 'cn-file-field__zone': boardDropZone }" :data-testid="boardDropZone ? 'cn-file-field-zone' : null">
+			<template v-if="boardDropZone">
+				<Upload :size="28" class="cn-file-field__zone-icon" />
+				<span class="cn-file-field__zone-line">{{ t('nextcloud-vue', 'Drop files here') }}</span>
+				<span class="cn-file-field__zone-hint">{{ t('nextcloud-vue', 'Or use the button below.') }}</span>
+			</template>
+
+			<div class="cn-file-field__row">
+				<NcButton
+					variant="secondary"
+					:disabled="disabled || reading"
+					data-testid="cn-file-field-choose"
+					@click="openPicker">
+					{{ chooseLabel }}
+				</NcButton>
+				<NcButton
+					v-if="canTakePhoto && !cameraOpen"
+					variant="secondary"
+					:disabled="disabled || reading"
+					data-testid="cn-file-field-take-photo"
+					@click="cameraOpen = true">
+					{{ t('nextcloud-vue', 'Take photo') }}
+				</NcButton>
+				<NcButton
+					v-if="!multiple && hasValue && !disabled"
+					variant="tertiary"
+					:disabled="reading"
+					data-testid="cn-file-field-remove"
+					@click="clear">
+					{{ t('nextcloud-vue', 'Remove file') }}
+				</NcButton>
+			</div>
 		</div>
 
-		<p v-if="droppable" class="cn-file-field__hint">
+		<p v-if="droppable && !boardDropZone" class="cn-file-field__hint">
 			{{ t('nextcloud-vue', 'Or drop files here.') }}
 		</p>
 
@@ -102,7 +112,9 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton } from '@nextcloud/vue'
+import Upload from 'vue-material-design-icons/Upload.vue'
 import CnCameraCapture from '../CnCameraCapture/CnCameraCapture.vue'
+import { normalizeLook } from '../../composables/useLook.js'
 import { FALLBACK_MAX_BYTES, readFileAsDataUrl } from '../../utils/widgetUpload.js'
 
 let uidCounter = 0
@@ -147,7 +159,12 @@ let uidCounter = 0
 export default {
 	name: 'CnFileField',
 
-	components: { CnCameraCapture, NcButton },
+	components: { CnCameraCapture, NcButton, Upload },
+
+	inject: {
+		// The look the page draws in (CnAppRoot provides it); the board look draws a resting drop zone.
+		cnLook: { default: 'nextcloud' },
+	},
 
 	props: {
 		/**
@@ -283,6 +300,11 @@ export default {
 		/** @return {boolean} Whether files can be dropped on the field. */
 		droppable() {
 			return this.multiple && !this.disabled
+		},
+
+		/** @return {boolean} Whether to draw the board look's resting drop zone. */
+		boardDropZone() {
+			return this.droppable && normalizeLook(this.cnLook) === 'board'
 		},
 
 		/** @return {string} Label of the picker button. */
@@ -636,5 +658,31 @@ export default {
 .cn-file-field__error {
 	margin: 0;
 	color: var(--color-error-text, var(--color-error));
+}
+
+/* The board look's resting drop zone: one dashed block around icon, text and buttons. */
+.cn-file-field__zone {
+	padding: 22px;
+	border: 2px dashed var(--color-border-dark);
+	border-radius: 12px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	text-align: center;
+}
+
+.cn-file-field__zone-icon {
+	color: var(--color-primary-element);
+}
+
+.cn-file-field__zone-line {
+	font-size: 15px;
+	font-weight: 700;
+}
+
+.cn-file-field__zone-hint {
+	font-size: 14px;
+	color: var(--color-text-maxcontrast);
 }
 </style>

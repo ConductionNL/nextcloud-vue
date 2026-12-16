@@ -7,7 +7,7 @@
  * count in its `one` or `other` form, and the line shows only once every
  * count has been read.
  *
- * @spec openspec/changes/header-widget-summary-counts/specs/header-widget-summary-counts/spec.md#requirement-a-greeting-header-can-say-a-sentence-with-live-counts
+ * @spec openspec/specs/header-widget-summary-counts/spec.md#requirement-a-greeting-header-can-say-a-sentence-with-live-counts
  */
 jest.mock('../../src/utils/batchedListCount.js', () => ({ sharedListTotal: jest.fn() }))
 

@@ -7,7 +7,7 @@
  * `aggregates` asks it per row, as a table's `aggregate` column does, and
  * offers it to the row's templates under its key.
  *
- * @spec openspec/changes/record-list-row-aggregates/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
+ * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

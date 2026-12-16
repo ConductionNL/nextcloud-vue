@@ -5,7 +5,7 @@
  * An index page keeps its place for the way back: the offset of the element
  * that scrolls the page is kept per address and put back on Back only.
  *
- * @spec openspec/changes/index-page-keeps-its-place-on-back/specs/index-page-keeps-its-place-on-back/spec.md
+ * @spec openspec/specs/index-page-keeps-its-place-on-back/spec.md
  */
 import { arrivedByHistoryStep, recallListScroll, rememberListScroll, restoreListScroll, scrollerOf } from '../../src/components/CnIndexPage/listScrollMemory.js'
 
@@ -70,6 +70,33 @@ describe('index page scroll memory', () => {
 		height = 3000
 		jest.advanceTimersByTime(50)
 		expect(el.scrollTop).toBe(1542)
+		window.requestAnimationFrame = raf
+		jest.useRealTimers()
+	})
+
+	it('still puts the scroller back when the rows take longer than four seconds', () => {
+		// dossiq queue on a cold instance: the first page landed after ~5 s
+		// and Back opened the list at the top (live, 7 Dec).
+		jest.useFakeTimers()
+		const raf = window.requestAnimationFrame
+		window.requestAnimationFrame = (fn) => setTimeout(fn, 16)
+		let height = 600
+		const el = document.createElement('div')
+		Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => height })
+		Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => 600 })
+		// A browser clamps scrollTop to what the content allows.
+		let scrolled = 0
+		Object.defineProperty(el, 'scrollTop', {
+			configurable: true,
+			get: () => scrolled,
+			set: (v) => { scrolled = Math.max(0, Math.min(v, height - 600)) },
+		})
+		restoreListScroll(() => el, 8114)
+		jest.advanceTimersByTime(6000)
+		expect(el.scrollTop).toBe(0)
+		height = 8776
+		jest.advanceTimersByTime(50)
+		expect(el.scrollTop).toBe(8114)
 		window.requestAnimationFrame = raf
 		jest.useRealTimers()
 	})

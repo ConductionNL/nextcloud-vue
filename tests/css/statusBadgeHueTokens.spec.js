@@ -6,7 +6,7 @@
  * first, and falls back to its current colour. jsdom draws no layout, so the
  * rules are read from the stylesheet text.
  *
- * @spec openspec/changes/status-badge-hue-tokens/specs/status-badge/spec.md#requirement-a-status-tone-reads-the-theme-s-hue-tint-and-pill-text
+ * @spec openspec/specs/status-badge/spec.md#requirement-a-status-tone-reads-the-theme-s-hue-tint-and-pill-text
  */
 const fs = require('fs')
 const path = require('path')

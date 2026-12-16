@@ -2,38 +2,44 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import { translate as t } from '@nextcloud/l10n'
-import { boardDateLocale, formatAgo, formatBoardDate, formatBoardWeekday, formatRelativeDate, formatSoon, formatTimeOfDay, isoWeek } from './boardDate.js'
+import { ageInDays, boardDateLocale, formatAgo, formatBoardDate, formatBoardWeekday, formatRelativeDate, formatSoon, formatTimeOfDay, isoWeek } from './boardDate.js'
 import { BUILT_IN_FORMATTERS } from './builtInFormatters.js'
 import { parseDateValue } from './dateVariant.js'
 import { formatMoney, metricLocale } from './formatMetric.js'
 import { groupDisplayName, loadGroupDisplayName } from './groupAutocomplete.js'
 import { readPath } from './readPath.js'
 import { userDisplayName } from './userDisplayName.js'
+import { userLocale } from './userLocale.js'
 
 const TOKEN = /\{([^{}\s|]+)(?:\|([A-Za-z]+)(?::([^{}\s]+))?)?\}/g
 
 /**
  * A moment in the board's short form with the time: "4 okt, 10:52", or
- * "14 feb 2024, 09:00" outside the current year.
+ * "14 feb 2024, 09:00" outside the current year. A day without a time
+ * ("2026-11-27") writes the day alone: it has no time to show.
  *
  * @param {unknown} value A Date, a timestamp or an ISO string.
  * @param {Date} [now] The reference moment.
+ * @param {string} [separator] What stands between the day and the time; a note writes a space ("6 okt 11:10").
  * @return {string} The text, or '' when the value is not a date.
  * @spec openspec/changes/screens-relation-pages/specs/relation-pages/spec.md#requirement-a-record-list-shows-the-objects-that-point-at-this-record
  */
-export function formatBoardDateTime(value, now = new Date()) {
+export function formatBoardDateTime(value, now = new Date(), separator = ', ') {
 	const day = formatBoardDate(value, now)
 	const date = parseDateValue(value)
 	if (day === '' || date === null) {
 		return ''
 	}
+	if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+		return day
+	}
 	let time
 	try {
 		time = new Intl.DateTimeFormat(boardDateLocale(), { hour: '2-digit', minute: '2-digit' }).format(date)
 	} catch {
-		time = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' }).format(date)
+		time = new Intl.DateTimeFormat(userLocale(), { hour: '2-digit', minute: '2-digit' }).format(date)
 	}
-	return `${day}, ${time}`
+	return `${day}${separator}${time}`
 }
 
 /**
@@ -44,7 +50,7 @@ export function formatBoardDateTime(value, now = new Date()) {
  * @param {Date} now The reference moment.
  * @param {boolean} [withYear] Always write the year.
  * @return {string} The text, or '' when the value is not a date.
- * @spec openspec/changes/screens-header-meta-tokens/specs/detail-page-board-look/spec.md#requirement-the-header-meta-line-formats-users-long-dates-and-enum-labels
+ * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-header-meta-line-formats-users-long-dates-and-enum-labels
  */
 export function formatLongDate(value, now = new Date(), withYear = false) {
 	const date = parseDateValue(value)
@@ -58,7 +64,7 @@ export function formatLongDate(value, now = new Date(), withYear = false) {
 	try {
 		return new Intl.DateTimeFormat(boardDateLocale(), options).format(date)
 	} catch {
-		return new Intl.DateTimeFormat(undefined, options).format(date)
+		return new Intl.DateTimeFormat(userLocale(), options).format(date)
 	}
 }
 
@@ -69,7 +75,7 @@ export function formatLongDate(value, now = new Date(), withYear = false) {
  *
  * @param {unknown} value A Date, a timestamp or an ISO string.
  * @return {string} The text, or '' when the value is not a date.
- * @spec openspec/changes/template-full-date/specs/detail-page-board-look/spec.md#requirement-a-template-can-write-a-date-in-full
+ * @spec openspec/specs/detail-page-board-look/spec.md#requirement-a-template-can-write-a-date-in-full
  */
 export function formatFullDate(value) {
 	const date = parseDateValue(value)
@@ -81,7 +87,7 @@ export function formatFullDate(value) {
 	try {
 		text = new Intl.DateTimeFormat(boardDateLocale(), options).format(date)
 	} catch {
-		text = new Intl.DateTimeFormat(undefined, options).format(date)
+		text = new Intl.DateTimeFormat(userLocale(), options).format(date)
 	}
 	return text.charAt(0).toLocaleUpperCase() + text.slice(1)
 }
@@ -110,7 +116,7 @@ function countEntries(list, key) {
  * @param {string} format The format name.
  * @param {(value: unknown, row?: object) => unknown} formatter The formatter found under that name.
  * @return {boolean} True for the built-in date formatters.
- * @spec openspec/changes/template-date-not-shadowed/specs/template-date-not-shadowed/spec.md
+ * @spec openspec/specs/template-date-not-shadowed/spec.md
  */
 function isBuiltInDateFormatter(format, formatter) {
 	return (format === 'date' || format === 'datetime') && formatter === BUILT_IN_FORMATTERS[format]
@@ -127,8 +133,8 @@ function isBuiltInDateFormatter(format, formatter) {
  * @param {object|null} [config] The app config map, for the reporting currency.
  * @param {object|null} [formatters] The app's named formatters (`cnFormatters`), for any other format name.
  * @return {string} The text, '' when nothing can be shown.
- * @spec openspec/changes/map-list-formatters/specs/map-list-formatters/spec.md#requirement-a-map-list-reads-display-names-through-the-apps-formatters
- * @spec openspec/changes/template-object-values/specs/record-list-table/spec.md#requirement-a-template-can-write-the-values-of-a-map
+ * @spec openspec/specs/map-list-formatters/spec.md#requirement-a-map-list-reads-display-names-through-the-apps-formatters
+ * @spec openspec/specs/record-list-table/spec.md#requirement-a-template-can-write-the-values-of-a-map
  */
 function formatValue(value, format, now, arg = '', object = null, config = null, formatters = null) {
 	// `{list|count}`: how many entries a list holds, nothing for an empty one.
@@ -136,10 +142,15 @@ function formatValue(value, format, now, arg = '', object = null, config = null,
 		const count = Array.isArray(value) ? countEntries(value, arg) : Number(value)
 		return Number.isFinite(count) && count > 0 ? String(count) : ''
 	}
-	// `{map|values}`: the plain values of a map or list in one line.
+	// `{map|values}`: the plain values of a map or list in one line;
+	// `{list|values:name}` writes each through the app's formatter `name`
+	// (a list of codes as their labels), leaving out what it cannot show.
 	if (format === 'values' && value !== null && typeof value === 'object') {
+		const through = arg !== '' && formatters && typeof formatters[arg] === 'function' ? formatters[arg] : null
 		return Object.values(value)
 			.filter((entry) => (typeof entry === 'string' && entry !== '') || (typeof entry === 'number' && Number.isFinite(entry)))
+			.map((entry) => (through ? through(entry, object) : entry))
+			.filter((entry) => entry !== null && entry !== undefined && String(entry) !== '')
 			.join(' · ')
 	}
 	if (value === null || value === undefined || value === '' || typeof value === 'object') {
@@ -191,6 +202,12 @@ function formatValue(value, format, now, arg = '', object = null, config = null,
 		return formatMoney(value, { currency: isCode ? arg : undefined, currencyField: !isCode && arg ? arg : undefined }, object, config)
 	}
 	if (format === 'relative') {
+		// `{path|relative:time-today}`: the time of day after "today" only
+		// ("vandaag, 08.52", then "gisteren", "5 okt"), as a mail list says it.
+		if (arg === 'time-today') {
+			const date = parseDateValue(value)
+			return formatRelativeDate(value, { now, withTime: date !== null && ageInDays(date, now) === 0 })
+		}
 		return formatRelativeDate(value, { now })
 	}
 	if (format === 'relativetime') {
@@ -217,10 +234,37 @@ function formatValue(value, format, now, arg = '', object = null, config = null,
 		const text = String(value)
 		return text.charAt(0).toLocaleLowerCase() + text.slice(1)
 	}
+	// `{count|plural:bid:bids}`: the number and the noun that agrees with it,
+	// "1 inschrijving" / "5 inschrijvingen". The nouns sit in the template, so
+	// they are translated with it.
+	if (format === 'plural') {
+		const number = Number(value)
+		const [one = '', other = one] = arg.split(':')
+		if (!Number.isFinite(number) || one === '') {
+			return ''
+		}
+		return `${number} ${number === 1 ? one : other}`
+	}
+	// `{count|words:nul:een:twee:drie}`: a small number written as a word, the
+	// words listed by number from 0 in the (translated) template, so "Twee van
+	// de drie beoordelaars" reads as the board writes it. A number past the
+	// list, or one that is not a whole number from 0, is written as digits.
+	if (format === 'words') {
+		const number = Number(value)
+		const words = arg.split(':')
+		if (!Number.isInteger(number) || number < 0 || number >= words.length || words[number] === '') {
+			return String(value)
+		}
+		return words[number]
+	}
 	// `{count|number}`: grouped in the user's locale, "2.180" in Dutch.
 	if (format === 'number') {
 		const number = Number(value)
 		return Number.isFinite(number) ? new Intl.NumberFormat(metricLocale()).format(number) : String(value)
+	}
+	if (format === 'postcode') {
+		// A Dutch postcode with its space ("3812ZX" reads "3812 ZX").
+		return BUILT_IN_FORMATTERS.postcode(value)
 	}
 	if (format === 'days') {
 		// Whole days from the date to now (0 for today; negative for a future date).
@@ -246,14 +290,19 @@ function formatValue(value, format, now, arg = '', object = null, config = null,
  * currency (a code, or the row field that holds it; without either, or when
  * the row field is empty, the app's reporting currency), `{path|relative}` and
  * `{path|relativetime}` say "today", "yesterday" and then the short date
- * ("vandaag, 09.42"), `{path|ago}` says how long ago it was ("10 min
+ * ("vandaag, 09.42"; `{path|relative:time-today}` adds the time for today only), `{path|ago}` says how long ago it was ("10 min
  * geleden", "vanochtend", "vrijdag"), `{path|soon}` says when a coming moment
- * is due ("13.00" today, "morgen", "woensdag", then the short date), and `{path|days}` is the
+ * is due ("13.00" today, "morgen", "woensdag", then the short date), `{path|postcode}` writes a Dutch postcode with its space ("3812 ZX"), and `{path|days}` is the
  * whole days since that date ("has waited {createdAt|days} days"),
  * `{path|count}` is how many entries a list holds (nothing for an empty one;
  * `{path|count:key}` sums the `key` list of each entry),
  * `{path|values}` writes the text and number values of a map or list,
  * joined by " · " (a variant's attributes: "Huishouden · grijze en blauwe containers"),
+ * `{path|plural:one:other}` writes a number with the noun that agrees with it
+ * ("{bids|plural:bid:bids}" reads "1 bid", "5 bids"),
+ * `{path|words:zero:one:two:three}` writes a small number as the word at
+ * its place in the list ("{n|words:nul:een:twee:drie}" reads "twee" for 2;
+ * digits past the list),
  * `{path|lower}` writes the value in lower case ("Step 2: {statusLabel|lower}"
  * reads "Step 2: in progress" mid-sentence), and any other name is one of
  * the app's formatters, passed as `context.formatters` (`{id|caseAddress}`).
@@ -350,7 +399,7 @@ function splitFields(template) {
  * one is kept as written. A template whose fields all have values fills
  * exactly as before.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-empty-field-takes-its-separator-with-it
+ * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-empty-field-takes-its-separator-with-it
  * @param {string} template The template, with `{field}` placeholders.
  * @param {(key: string) => string} valueOf The text of a field ('' when empty).
  * @return {string} The filled template.

@@ -81,7 +81,7 @@ import { NcButton, NcProgressBar } from '@nextcloud/vue'
  * ```
  *
  * @event resume The user pressed Resume on a paused transfer.
- * @spec openspec/changes/transfer-card/specs/transfer-card/spec.md
+ * @spec openspec/specs/transfer-card/spec.md
  */
 export default {
 	name: 'CnTransferCard',
@@ -140,6 +140,19 @@ export default {
 
 	methods: {
 		t,
+
+		/**
+		 * Emit declarations for the template `$emit(...)` sites, so
+		 * vue-docgen-api picks up the events for the generated docs.
+		 *
+		 * @private
+		 */
+		_emitDocs() {
+			/**
+			 * @event resume The user pressed Resume on a paused transfer.
+			 */
+			this.$emit('resume')
+		},
 	},
 }
 </script>

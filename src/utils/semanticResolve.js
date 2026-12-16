@@ -8,7 +8,7 @@
  * is installed or removed, which reloads the page. A failed request is not
  * kept, so the next form asks again.
  *
- * @spec openspec/changes/semantic-resolve-once-per-page/specs/semantic-resolve-once-per-page/spec.md#requirement-a-semantic-type-is-resolved-once-per-page
+ * @spec openspec/specs/semantic-resolve-once-per-page/spec.md#requirement-a-semantic-type-is-resolved-once-per-page
  */
 
 /**
@@ -27,7 +27,7 @@ const answers = new Map()
  *
  * @param {string} uri The canonical semantic-type URI.
  * @return {Promise<{resolved: boolean, registerSlug: string|null, schemaSlug: string|null, appId: string|null}>} The provider, or `resolved: false`.
- * @spec openspec/changes/semantic-resolve-once-per-page/specs/semantic-resolve-once-per-page/spec.md#requirement-a-semantic-type-is-resolved-once-per-page
+ * @spec openspec/specs/semantic-resolve-once-per-page/spec.md#requirement-a-semantic-type-is-resolved-once-per-page
  */
 export function resolveSemanticType(uri) {
 	if (answers.has(uri)) {
@@ -47,7 +47,7 @@ export function resolveSemanticType(uri) {
  * Forget every kept answer (tests, or a caller that just installed an app).
  *
  * @return {void}
- * @spec openspec/changes/semantic-resolve-once-per-page/specs/semantic-resolve-once-per-page/spec.md#requirement-a-semantic-type-is-resolved-once-per-page
+ * @spec openspec/specs/semantic-resolve-once-per-page/spec.md#requirement-a-semantic-type-is-resolved-once-per-page
  */
 export function clearSemanticResolutions() {
 	answers.clear()

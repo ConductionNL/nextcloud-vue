@@ -76,7 +76,7 @@ const languageCache = new Map()
 /**
  * The language picker's codes and labels, labelled in `displayLanguage`.
  *
- * @spec openspec/changes/form-pickers-from-schema/specs/schema-utilities/spec.md
+ * @spec openspec/specs/schema-utilities/spec.md
  * @param {string} [displayLanguage] BCP 47 tag the labels are written in; defaults to the user's language.
  * @return {{codes: string[], labels: object}} Codes sorted by label, and `{ code: label }`.
  */
@@ -116,7 +116,7 @@ let timezoneCache = null
  * The time zone picker's codes and labels (`Europe/Amsterdam` shows as
  * `Europe/Amsterdam`, underscores as spaces).
  *
- * @spec openspec/changes/form-pickers-from-schema/specs/schema-utilities/spec.md
+ * @spec openspec/specs/schema-utilities/spec.md
  * @return {{codes: string[], labels: object}} IANA ids, and `{ id: label }`.
  */
 export function timezoneOptions() {
@@ -177,7 +177,7 @@ function fitLanguageTag(tag, pattern) {
  *   property's `pattern`).
  * - `current-timezone`: the browser's time zone.
  *
- * @spec openspec/changes/form-pickers-from-schema/specs/schema-utilities/spec.md
+ * @spec openspec/specs/schema-utilities/spec.md
  * @param {string|null} token The `x-default` value.
  * @param {object} [field] The field descriptor (reads `validation.pattern`).
  * @return {string|null} The value, or null for an unknown token.

@@ -8,7 +8,7 @@
  * endpoint again (a dossiq case read `/lifecycle` three times as its Edit
  * dialog opened).
  *
- * @spec openspec/changes/remote-conditions-read-once-per-record/specs/action-buttons/spec.md#requirement-a-header-actions-remote-conditions-are-read-once-per-record
+ * @spec openspec/specs/action-buttons/spec.md#requirement-a-header-actions-remote-conditions-are-read-once-per-record
  */
 import { mount } from '@vue/test-utils'
 import { ref } from 'vue'

@@ -35,4 +35,15 @@ describe('CnLinksWidget text-card layout', () => {
 		expect(wrapper.find('.cn-links-widget__link--card').exists()).toBe(true)
 		expect(wrapper.find('.cn-links-widget__chevron').exists()).toBe(false)
 	})
+
+	it('sizes and colours its label through CSS variables, the link colour and inherited line height by default', () => {
+		const css = require('fs').readFileSync(require('path').resolve(__dirname, '../../src/components/CnLinksWidget/CnLinksWidget.vue'), 'utf8')
+		expect(css).toMatch(/\.cn-links-widget__link--text-card \.cn-links-widget__text \{[^}]*line-height: var\(--cn-links-widget-text-card-line-height, inherit\);/)
+		expect(css).toMatch(/\.cn-links-widget__link--text-card \.cn-links-widget__label \{[^}]*color: var\(--cn-links-widget-text-card-label-color, inherit\);/)
+	})
+
+	it('sets the description line height through a CSS variable, 1.4 by default', () => {
+		const css = require('fs').readFileSync(require('path').resolve(__dirname, '../../src/components/CnLinksWidget/CnLinksWidget.vue'), 'utf8')
+		expect(css).toMatch(/\.cn-links-widget__link--text-card \.cn-links-widget__description \{[^}]*line-height: var\(--cn-links-widget-text-card-description-line-height, 1\.4\);/)
+	})
 })

@@ -19,7 +19,7 @@
 			</button>
 		</p>
 		<div v-else-if="loading && !record" class="cn-facts-widget__loading">
-			<NcLoadingIcon :size="20" />
+			<CnWidgetPlaceholder shape="lines" :count="3" />
 		</div>
 		<div v-else-if="blocks.length === 0 && showsEmpty" class="cn-facts-widget__empty">
 			<p class="cn-facts-widget__muted" data-testid="cn-facts-empty">
@@ -203,14 +203,22 @@
 						:label="pill.value"
 						:variant="pill.variant"
 						size="small"
-						:data-testid="`cn-fact-${pill.key}`" />
+						:data-testid="`cn-fact-${pill.key}`">
+						<template v-if="pill.pillIcon" #icon>
+							<CnIcon :name="pill.pillIcon" :size="14" :data-testid="`cn-fact-${pill.key}-icon`" />
+						</template>
+					</CnStatusBadge>
 				</div>
 				<div v-else-if="block.kind === 'pill'">
 					<CnStatusBadge
 						:label="block.value"
 						:variant="block.variant"
 						size="small"
-						:data-testid="`cn-fact-${block.key}`" />
+						:data-testid="`cn-fact-${block.key}`">
+						<template v-if="block.pillIcon" #icon>
+							<CnIcon :name="block.pillIcon" :size="14" :data-testid="`cn-fact-${block.key}-icon`" />
+						</template>
+					</CnStatusBadge>
 				</div>
 			</template>
 		</template>
@@ -283,13 +291,14 @@ import { emit, subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { formatFileSize } from '@nextcloud/files'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import { NcNoteCard } from '@nextcloud/vue'
 import Check from 'vue-material-design-icons/Check.vue'
 import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
 import EyeOutline from 'vue-material-design-icons/EyeOutline.vue'
 import CnActionButtons from '../CnActionButtons/CnActionButtons.vue'
 import CnIcon from '../CnIcon/CnIcon.vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import { fetchEndpointSource, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
 import { useRefLabels } from '../../composables/useRefLabels.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
@@ -299,7 +308,7 @@ import { formatBoardDate, formatTimeOfDay } from '../../utils/boardDate.js'
 import { formatPostcode, formatTermDuration } from '../../utils/builtInFormatters.js'
 import { conditionalLine } from '../../utils/conditionalLine.js'
 import { parseDateValue } from '../../utils/dateVariant.js'
-import { fetchListTotal } from '../../utils/fetchFilterCounts.js'
+import { fetchFirstRecord, fetchListTotal } from '../../utils/fetchFilterCounts.js'
 import { fillTemplate, formatLongDate } from '../../utils/fillTemplate.js'
 import { formatMoney, metricLocale, unwrapAppConfig } from '../../utils/formatMetric.js'
 import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
@@ -320,7 +329,7 @@ const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
  * @param {unknown} value The declaration.
  * @param {object} record The record shown.
  * @return {{value: unknown, unresolved: boolean}} The resolved copy, and whether a token named an empty field.
- * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
+ * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
  */
 function resolveSourceTokens(value, record) {
 	let unresolved = false
@@ -353,7 +362,7 @@ function resolveSourceTokens(value, record) {
  *
  * @param {Array<object>} blocks The blocks in order.
  * @return {Array<object>}
- * @spec openspec/changes/facts-fields-from-context/specs/facts-widget/spec.md#requirement-a-facts-card-can-take-its-entries-from-the-page-context
+ * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-card-can-take-its-entries-from-the-page-context
  */
 function groupPills(blocks) {
 	const out = []
@@ -480,7 +489,7 @@ export const FACTS_REVEAL_CHANNEL = 'cn:facts:reveal'
 export default {
 	name: 'CnFactsWidget',
 
-	components: { Check, CnActionButtons, CnIcon, CnStatusBadge, ContentCopy, EyeOutline, NcLoadingIcon, NcNoteCard },
+	components: { CnWidgetPlaceholder, Check, CnActionButtons, CnIcon, CnStatusBadge, ContentCopy, EyeOutline, NcNoteCard },
 
 	mixins: [widgetLoaded],
 
@@ -505,13 +514,13 @@ export default {
 		 * The widget configuration.
 		 *
 		 * - `fields` — the entries, in order. Each is `{ path, label?, as?, from?, format?, map?, itemPath?, parts?, separator?, route?, variant?, variantMap?, colorMap?, icon?, copy?, reveal?, inline?, joinPrevious?, joinSeparator?, text?, title?, subtitle?, initialsPath?, tone? }`.
-		 *   `as` is `row` (default when `label` or `icon` is set), `title`, `line`, `text` (a line in the normal ink), `lead` (an icon tile or initials beside `title` and `subtitle`), `pill` or `meter`. A `title` takes `size` in px (a Termijn card's 26px figure). A `lead` takes `size` for its tile in px (under 32 it is a person chip: 12px initials 8px from the name in the normal weight), `initialsFrom: "title"` to take the initials from the name it shows, and `tone` (`success`, `info`, `warning`, `error`, `teal`).
+		 *   `as` is `row` (default when `label` or `icon` is set), `title`, `line`, `text` (a line in the normal ink), `lead` (an icon tile or initials beside `title` and `subtitle`), `pill` or `meter`. A `pill` takes `iconPath`, a dot path to an icon name on the record, drawn before its label (a case type's own icon); without a value the pill shows as before. A `title` takes `size` in px (a Termijn card's 26px figure). A `lead` takes `size` for its tile in px (under 32 it is a person chip: 12px initials 8px from the name in the normal weight), `initialsFrom: "title"` to take the initials from the name it shows, and `tone` (`success`, `info`, `warning`, `error`, `teal`).
 		 *   `countFrom` (`{ register, schema, filter? }`, `@objectId` / `@object.<field>` in the filter) shows how many records that list holds ("Lopende zaken 43"); the row is left out while the count cannot be read.
 		 *   A `meter` shows the amount at `path` against the limit at `limitPath` (or a constant `limit`) as "12 of 50" with a bar; past the limit the bar turns red and the text says "over the limit"; without a positive limit it shows the amount and no bar.
 		 *   A `line` or `text` with `joinPrevious: true` is written on after the line or text just before it, as one paragraph (`joinSeparator`, default a space); with none before it, it stands alone. A text joined with a line break (`joinSeparator: "\n"`) keeps it: two address lines as one block.
 		 *   A row with `inline: true` spans both columns as one line, the label, the value and its buttons side by side (a masked BSN with Show).
 		 *   A row's `format` may also be `email`, `phone` or `url` (a link) or `masked` (the last four characters; `reveal: true` adds Show, which unmasks the record's value; `reveal: { url, path? }` makes Show ask the server for the value at `url` (tokens resolved), read at `path` (else the entry's path), so a server that answers the mask can check and record the reveal). `copy: true` adds a copy button; `icon` replaces the label.
-		 *   A part may be `{ text }`, a constant; a `line` or `text` entry without `path` or `parts` shows its `text`.
+		 *   A part may be `{ text }`, a constant; a `line` or `text` entry without `path` or `parts` shows its `text`. A part may be `{ countFrom, phrase? }`, the total of that list (as an entry's `countFrom`), so one row reads "5 of 5 tenderers, signed"; the line stays empty until every count in it is read. A part may be `{ firstFrom: { register, schema, filter?, sort?: { field, dir } }, path, label?, resolve? }`: the value at `path` on the first record of that list (newest first by `sort`), so "1 breach" goes on "in contract C-2025-014" (with `resolve` naming the referenced contract); the part is left out while that record is not read or the list is empty.
 		 *   `resolve: { register, schema, labelField? }` on an entry or a part turns a value that is a reference (an id, or a list of ids) into the label of the referenced object (`labelField`, else `title`, then `name`): the case type or status of a task shows its name, not its uuid. The ids are fetched once per register and schema through the object store and shared by every facts widget on the page; the entry stays empty until its label is known, and when no label can be read. A resolved value works as a pill too: `map` is applied to the resolved label, and `variantMap` / `colorMap` look the tone up by the value of `resolve.toneField` on the referenced object when that is set (a status named by its `name`, coloured by its `state`), then by the resolved label, then by the stored value.
 		 *   `route` (`{ name, params?, query? }`, `@source.<path>` in a param) on a `title` or a `row` links its value to that route; a param that does not fill leaves it plain. `nameField` with `nameMap` picks the route name by the record's value at `nameField` (a person requester to ContactDetail, a company to OrganisationDetail); a value missing from the map links nowhere. The foot `link.route` takes the same.
 		 *   A lead's `title` or `subtitle` may be `{ firstOf: [spec, ...] }`: the first spec that gives text ("Logged in with DigiD", else the requester's kind).
@@ -538,7 +547,7 @@ export default {
 		 * - `hideEmpty` — drop an entry whose value is empty (default true).
 		 * - `columns` — `2` lays the rows out in two columns with the label above the value (board DqContact), `3` in three (board DqSociaalDomein "De melding"); a row with `parts` joins them like a line (an address on one row). `1` stacks each label above its value in one column, for a narrow card with long labels (board DqHandhaving "Afwijking en definitief").
 		 * - `layout` — `"tiles"` draws each fact as a tile, a small caps label above its value, the tiles side by side and wrapping (board PqJourney's steps). With `columns` (2 or more) the tiles sit in that many columns, and a field with `wide: true` spans the whole row (PqJourney's Actie tile).
-		 * - `tileStyle` — `"figures"` with `layout: "tiles"`: white tiles, a plain label above a large value (board PqKassadienst "Kasverschil"). A row's `note` (`{ parts, separator? }`, as a line's parts) is written under its value; its `tone` (`[{ when: { field, op, value }, variant }]`) colours the value with the first variant whose condition the record meets.
+		 * - `tileStyle` — `"figures"` with `layout: "tiles"`: white tiles, a plain label above a large value (board PqKassadienst "Kasverschil"). A row's `note` (`{ parts, separator? }`, as a line's parts, a counted part included) is written under its value; its `tone` (`[{ when: { field, op, value }, variant }]`) colours the value with the first variant whose condition the record meets.
 		 * - `notice.visibleWhen` — a condition on the record shown; the band shows only while it holds.
 		 * - A row's `pill` (`{ variantMap }`) draws its value as a status pill toned by the raw value.
 		 * - `input` — `{ key, label, placeholder?, visibleWhen? }`, one labelled text field under the facts (only while the record meets `visibleWhen`); an action reads what was typed as `@input.<key>` ('' when empty).
@@ -587,6 +596,8 @@ export default {
 			labels: {},
 			/** The `countFrom` totals read so far, by `countKey`. */
 			counts: {},
+			/** The first records of the parts' `firstFrom` lists read so far (null for an empty list), by `countKey`. */
+			firsts: {},
 			/** The outcome of each `actions[]` condition that needs a request, by action id. */
 			remoteVisibility: {},
 			/** Whether OpenRegister lets the reader update the page's record; null while unknown (the server decides). */
@@ -603,7 +614,7 @@ export default {
 		 * `requestFields`), else `fields`.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/facts-fields-from-context/specs/facts-widget/spec.md#requirement-a-facts-card-can-take-its-entries-from-the-page-context
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-card-can-take-its-entries-from-the-page-context
 		 */
 		entries() {
 			const from = this.content?.fieldsFrom
@@ -623,7 +634,7 @@ export default {
 		/**
 		 * Whether the rows sit in columns, label above value: two, or three.
 		 *
-		 * @spec openspec/changes/facts-columns/specs/facts-widget/spec.md#requirement-facts-rows-can-sit-in-two-columns
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-rows-can-sit-in-two-columns
 		 * @return {boolean}
 		 */
 		twoColumns() {
@@ -633,7 +644,7 @@ export default {
 		/**
 		 * Whether the rows sit in three columns (board DqSociaalDomein "De melding").
 		 *
-		 * @spec openspec/changes/facts-columns/specs/facts-widget/spec.md#requirement-facts-rows-can-sit-in-three-columns
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-rows-can-sit-in-three-columns
 		 * @return {boolean}
 		 */
 		threeColumns() {
@@ -653,7 +664,7 @@ export default {
 		 * Whether each fact is a tile, a small caps label above its value
 		 * (`layout: "tiles"`, board PqJourney's steps).
 		 *
-		 * @spec openspec/changes/facts-tiles/specs/facts-widget/spec.md#requirement-facts-can-be-drawn-as-tiles
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-be-drawn-as-tiles
 		 * @return {boolean}
 		 */
 		tiles() {
@@ -664,7 +675,7 @@ export default {
 		 * How many columns the tiles sit in (`columns` with `layout: "tiles"`,
 		 * board PqJourney's steps), or 0 when they wrap freely.
 		 *
-		 * @spec openspec/changes/facts-tiles-columns/specs/facts-widget/spec.md#requirement-tiles-can-sit-in-columns-and-a-tile-can-span-the-row
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-tiles-can-sit-in-columns-and-a-tile-can-span-the-row
 		 * @return {number}
 		 */
 		tileColumns() {
@@ -694,7 +705,7 @@ export default {
 		 * once, keyed by what they count on this record.
 		 *
 		 * @return {string} A stable key of the lists to count.
-		 * @spec openspec/changes/facts-entry-count/specs/facts-widget/spec.md#requirement-a-facts-entry-can-count-a-related-list
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-entry-can-count-a-related-list
 		 */
 		countJobsKey() {
 			const keys = this.countSources.map((countFrom) => this.countKey(countFrom))
@@ -702,14 +713,39 @@ export default {
 		},
 
 		/**
-		 * Every list this card counts: the entries' `countFrom` and the link's.
+		 * The parts' `firstFrom` lists, each once, keyed by what they read on this record.
+		 *
+		 * @return {string} A stable key of the lists to read.
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-part-can-read-the-first-record-of-a-related-list
+		 */
+		firstJobsKey() {
+			return JSON.stringify([...new Set(this.firstSources.map((firstFrom) => this.firstKey(firstFrom)))])
+		},
+
+		/**
+		 * Every `firstFrom` list of the entries' parts and their notes' parts.
+		 *
+		 * @return {Array<{register: string, schema: string, filter?: object, sort?: object}>}
+		 */
+		firstSources() {
+			const partFirsts = (parts) => (Array.isArray(parts) ? parts : [])
+				.flatMap((part) => (part && typeof part === 'object' ? [part.firstFrom, ...partFirsts(part.parts)] : []))
+			return this.entries.flatMap((field) => (field ? [...partFirsts(field.parts), ...partFirsts(field.note?.parts)] : []))
+				.filter((firstFrom) => firstFrom && typeof firstFrom === 'object' && firstFrom.register && firstFrom.schema)
+		},
+
+		/**
+		 * Every list this card counts: the entries' `countFrom`, their parts' and
+		 * their notes' parts (a figure tile's "of the 23 running contracts"), and the link's.
 		 *
 		 * @return {Array<{register: string, schema: string, filter?: object}>}
-		 * @spec openspec/changes/facts-link-count/specs/facts-widget/spec.md#requirement-a-facts-link-can-name-a-count
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-link-can-name-a-count
 		 */
 		countSources() {
 			const linkCount = this.content?.link?.countFrom
-			return [...this.entries.map((field) => field && field.countFrom), linkCount]
+			const partCounts = (parts) => (Array.isArray(parts) ? parts : [])
+				.flatMap((part) => (part && typeof part === 'object' ? [part.countFrom, ...partCounts(part.parts)] : []))
+			return [...this.entries.flatMap((field) => (field ? [field.countFrom, ...partCounts(field.parts), ...partCounts(field.note?.parts)] : [])), linkCount]
 				.filter((countFrom) => countFrom && typeof countFrom === 'object' && countFrom.register && countFrom.schema)
 		},
 
@@ -736,7 +772,7 @@ export default {
 		 * A stable key of the resolved source, so the widget refetches only when it changes.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-read-an-app-endpoint
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-read-an-app-endpoint
 		 */
 		sourceKey() {
 			if (this.endpointRequest) {
@@ -749,7 +785,7 @@ export default {
 		 * The `endpointSource` request with its tokens resolved, or null without one.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-read-an-app-endpoint
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-read-an-app-endpoint
 		 */
 		endpointRequest() {
 			const config = this.content?.endpointSource
@@ -763,7 +799,7 @@ export default {
 		 * The object the facts are read from.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-read-an-app-endpoint
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-read-an-app-endpoint
 		 */
 		record() {
 			let record = this.endpointRequest || this.resolvedSource ? this.fetched : this.objectData
@@ -791,7 +827,7 @@ export default {
 		 * (DqZaak Werkinstructie on a case type without a page).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-facts-card-can-act-when-it-is-empty
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-card-can-act-when-it-is-empty
 		 */
 		showsEmpty() {
 			const fields = this.content?.fields
@@ -805,7 +841,7 @@ export default {
 		 * The actions under the empty text (`emptyActions`), as drawn.
 		 *
 		 * @return {Array<{label: string, icon: string, action: object}>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-facts-card-can-act-when-it-is-empty
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-card-can-act-when-it-is-empty
 		 */
 		emptyActions() {
 			const list = Array.isArray(this.content?.emptyActions) ? this.content.emptyActions : []
@@ -832,7 +868,7 @@ export default {
 		 * not judge them again against the page's object.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
 		 */
 		drawnActions() {
 			const record = this.record
@@ -868,8 +904,8 @@ export default {
 		 * The entries to draw, consecutive rows grouped into one list.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-draw-the-rows-the-source-answers
-		 * @spec openspec/changes/facts-from-object/specs/facts-widget/spec.md#requirement-an-entry-can-read-the-page-object-on-a-sourced-card
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-draw-the-rows-the-source-answers
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-an-entry-can-read-the-page-object-on-a-sourced-card
 		 */
 		blocks() {
 			const sourceRecord = this.record
@@ -958,6 +994,10 @@ export default {
 					const hit = colours ? keys.map((candidate) => (typeof candidate === 'boolean' ? String(candidate) : candidate)).find((candidate) => (typeof candidate === 'string' || typeof candidate === 'number') && Object.hasOwn(colours, candidate)) : undefined
 					const variant = hit !== undefined ? colours[hit] : field.variant
 					block.variant = isBadgeVariant(variant) ? variant : 'default'
+					// `iconPath`: an icon name read from the record, drawn before the
+					// pill's label (a case type's own icon, dossiq#6344).
+					const iconName = typeof field.iconPath === 'string' && field.iconPath !== '' ? readPath(record, field.iconPath) : undefined
+					block.pillIcon = typeof iconName === 'string' && iconName !== '' ? iconName : ''
 				}
 				out.push(block)
 			})
@@ -977,8 +1017,8 @@ export default {
 		 * page's object sidebar and is null without one.
 		 *
 		 * @return {{label: string, icon: string, to?: object, href?: string, sidebarTab?: string}|null}
-		 * @spec openspec/changes/facts-link-opens-sidebar-tab/specs/record-widgets/spec.md#requirement-a-facts-link-can-open-a-sidebar-tab
-		 * @spec openspec/changes/facts-route-link-icon/specs/facts-widget/spec.md#requirement-a-route-link-keeps-its-icon
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-link-can-open-a-sidebar-tab
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-route-link-keeps-its-icon
 		 */
 		link() {
 			const link = this.content?.link
@@ -1072,7 +1112,7 @@ export default {
 		 * `@input.<key>`.
 		 *
 		 * @return {{key: string, label: string, placeholder: string}|null}
-		 * @spec openspec/changes/facts-figures-and-input/specs/facts-widget/spec.md#requirement-a-facts-card-can-ask-for-one-value-its-actions-send
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-card-can-ask-for-one-value-its-actions-send
 		 */
 		input() {
 			const input = this.content?.input
@@ -1099,7 +1139,7 @@ export default {
 		 * (`tileStyle: "figures"`, board PqKassadienst "Kasverschil").
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/facts-figures-and-input/specs/facts-widget/spec.md#requirement-tiles-can-show-figures-with-a-note-and-a-tone
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-tiles-can-show-figures-with-a-note-and-a-tone
 		 */
 		figures() {
 			return this.content?.tileStyle === 'figures'
@@ -1134,6 +1174,13 @@ export default {
 			},
 		},
 
+		firstJobsKey: {
+			immediate: true,
+			handler() {
+				this.loadFirsts()
+			},
+		},
+
 		sourceKey: {
 			immediate: true,
 			handler() {
@@ -1146,7 +1193,7 @@ export default {
 			/**
 			 * Read the labels and settle the action conditions of the record shown.
 			 *
-			 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
+			 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
 			 */
 			handler() {
 				this.loadLabels()
@@ -1185,7 +1232,7 @@ export default {
 		 *
 		 * @param {object} action The declaration.
 		 * @return {boolean}
-		 * @spec openspec/changes/facts-title-size-and-update-right/specs/facts-widget/spec.md#requirement-a-facts-action-can-ask-for-the-update-right
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-action-can-ask-for-the-update-right
 		 */
 		rightAllows(action) {
 			return !(action && action.requires === 'update' && this.mayUpdate === false)
@@ -1196,7 +1243,7 @@ export default {
 		 * action asks for the update right.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/facts-title-size-and-update-right/specs/facts-widget/spec.md#requirement-a-facts-action-can-ask-for-the-update-right
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-action-can-ask-for-the-update-right
 		 */
 		async loadMayUpdate() {
 			const all = [...(Array.isArray(this.content?.actions) ? this.content.actions : []), ...(Array.isArray(this.content?.emptyActions) ? this.content.emptyActions : [])]
@@ -1223,8 +1270,8 @@ export default {
 		 * list's total in its `{count}` ("Klantpagina, 4 eerdere contacten"),
 		 * and reads `fallbackLabel` while the count is not known.
 		 *
-		 * @spec openspec/changes/facts-link-label-from-record/specs/facts-widget/spec.md#requirement-a-facts-link-can-take-its-words-from-the-record
-		 * @spec openspec/changes/facts-link-count/specs/facts-widget/spec.md#requirement-a-facts-link-can-name-a-count
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-link-can-take-its-words-from-the-record
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-link-can-name-a-count
 		 */
 		linkWords(link) {
 			if (link.countFrom && typeof link.countFrom === 'object') {
@@ -1247,7 +1294,7 @@ export default {
 		 *
 		 * @param {string} tab The sidebar tab id.
 		 * @return {void}
-		 * @spec openspec/changes/facts-link-opens-sidebar-tab/specs/record-widgets/spec.md#requirement-a-facts-link-can-open-a-sidebar-tab
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-link-can-open-a-sidebar-tab
 		 */
 		openSidebarTab(tab) {
 			this.objectSidebarState.open = true
@@ -1259,7 +1306,7 @@ export default {
 		 * the source answers, the page's Refresh): read the source again.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-facts-card-can-act-when-it-is-empty
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-card-can-act-when-it-is-empty
 		 */
 		onPageRefresh() {
 			if (this.resolvedSource || this.endpointRequest) {
@@ -1302,7 +1349,7 @@ export default {
 		 * @param {object} record The object.
 		 * @param {object} field The entry.
 		 * @return {{label: string, value: string, percent: (number|null)}}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-facts-card-can-show-progress
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-card-can-show-progress
 		 */
 		progressOf(record, field) {
 			const raw = readPath(record, field.path)
@@ -1326,7 +1373,7 @@ export default {
 		 * @param {{href: string, hrefBase?: string}} link The link declaration.
 		 * @param {object|null} record The object shown.
 		 * @return {string} The href, or ''.
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-facts-link-can-point-into-another-app
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-facts-link-can-point-into-another-app
 		 */
 		linkHref(link, record) {
 			let value = link.href.includes('{') ? fillTemplate(link.href, record) : this.resolveTemplate(link.href, record)
@@ -1355,7 +1402,7 @@ export default {
 		 * @param {object} record The object.
 		 * @param {object} field The entry.
 		 * @return {{label: string, value: string, amount: number|null, limit: number|null, percent: number, over: boolean}}
-		 * @spec openspec/changes/facts-meter-row/specs/facts-meter-row/spec.md#requirement-a-facts-entry-can-be-a-meter
+		 * @spec openspec/specs/facts-meter-row/spec.md#requirement-a-facts-entry-can-be-a-meter
 		 */
 		meterOf(record, field) {
 			const amount = Number(readPath(record, field.path))
@@ -1390,8 +1437,8 @@ export default {
 		 * @param {string} kind The entry's kind.
 		 * @return {string}
 		 * @spec openspec/changes/screens-relation-pages/specs/relation-pages/spec.md#requirement-the-facts-card-draws-contact-details-identity-and-a-lead
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-a-facts-entry-can-fill-a-template
-		 * @spec openspec/changes/facts-entry-empty-value/specs/facts-widget/spec.md#requirement-a-facts-entry-can-name-its-empty-value
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-entry-can-fill-a-template
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-entry-can-name-its-empty-value
 		 */
 		/**
 		 * The key of one `countFrom` list on this record: register, schema and
@@ -1405,11 +1452,47 @@ export default {
 		},
 
 		/**
+		 * The key of one `firstFrom` list on this record: register, schema, the
+		 * filter with its tokens resolved and the order.
+		 *
+		 * @param {{register: string, schema: string, filter?: object, sort?: object}} firstFrom The list.
+		 * @return {string} The key.
+		 */
+		firstKey(firstFrom) {
+			return JSON.stringify([this.countKey(firstFrom), firstFrom.sort || null])
+		},
+
+		/**
+		 * Read the first record of every `firstFrom` list, then the labels its
+		 * parts resolve. A list that cannot be read stays unread, so its part is left out.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-part-can-read-the-first-record-of-a-related-list
+		 */
+		async loadFirsts() {
+			const seen = new Set()
+			for (const firstFrom of this.firstSources) {
+				const key = this.firstKey(firstFrom)
+				if (seen.has(key)) {
+					continue
+				}
+				seen.add(key)
+				try {
+					const first = await fetchFirstRecord(firstFrom.register, firstFrom.schema, firstFrom.filter || {}, firstFrom.sort, this.tokenCtx)
+					this.firsts = { ...this.firsts, [key]: first }
+				} catch {
+					// Left unread: the part stays out.
+				}
+			}
+			await this.loadLabels()
+		},
+
+		/**
 		 * Count every `countFrom` list with the list endpoint's total. A count
 		 * that cannot be read stays unset, so its row is left out.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/facts-entry-count/specs/facts-widget/spec.md#requirement-a-facts-entry-can-count-a-related-list
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-entry-can-count-a-related-list
 		 */
 		async loadCounts() {
 			const seen = new Set()
@@ -1448,8 +1531,8 @@ export default {
 		 * @param {object} field The entry.
 		 * @param {string} kind The entry's kind.
 		 * @return {string}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-a-facts-entry-can-fill-a-template
-		 * @spec openspec/changes/facts-row-first-of/specs/facts-row-first-of/spec.md#requirement-a-facts-row-can-show-the-first-value-that-gives-text
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-entry-can-fill-a-template
+		 * @spec openspec/specs/facts-row-first-of/spec.md#requirement-a-facts-row-can-show-the-first-value-that-gives-text
 		 */
 		bareEntryValue(record, field, kind) {
 			if (field.countFrom && typeof field.countFrom === 'object') {
@@ -1484,7 +1567,7 @@ export default {
 		 * @param {object} record The object.
 		 * @param {string} template The template.
 		 * @return {string}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-a-facts-entry-can-fill-a-template
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-entry-can-fill-a-template
 		 */
 		templateValue(record, template) {
 			let filled = false
@@ -1503,7 +1586,7 @@ export default {
 		 * @param {object} record The object.
 		 * @param {boolean} hideEmpty Whether an empty value drops its row.
 		 * @return {Array<object>}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-draw-the-rows-the-source-answers
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-draw-the-rows-the-source-answers
 		 */
 		answeredRows(record, hideEmpty) {
 			const path = this.content?.rowsPath
@@ -1527,7 +1610,7 @@ export default {
 		 * Whether the viewer administers this instance, for `adminOnly` actions.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
 		 */
 		viewerIsAdmin() {
 			try {
@@ -1543,7 +1626,7 @@ export default {
 		 * @param {object} action The declaration.
 		 * @param {number} index Its place in `actions`.
 		 * @return {string}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
 		 */
 		actionId(action, index) {
 			return typeof action.id === 'string' && action.id !== '' ? action.id : `action-${index}`
@@ -1554,7 +1637,7 @@ export default {
 		 * a `source`), against the record shown.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-carry-declared-actions
 		 */
 		async evaluateRemoteVisibility() {
 			const record = this.record
@@ -1629,7 +1712,7 @@ export default {
 		 * @param {object} record The object shown.
 		 * @param {object} field The entry.
 		 * @return {string} `success`, `warning` or `error`, or ''.
-		 * @spec openspec/changes/facts-figures-and-input/specs/facts-widget/spec.md#requirement-tiles-can-show-figures-with-a-note-and-a-tone
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-tiles-can-show-figures-with-a-note-and-a-tone
 		 */
 		toneOf(record, field) {
 			const tones = Array.isArray(field.tone) ? field.tone : []
@@ -1644,7 +1727,7 @@ export default {
 		 * @param {object} record The record the lead reads.
 		 * @param {object} spec The lead's `pill`.
 		 * @return {{label: string, variant: string}|null} The pill, or null.
-		 * @spec openspec/changes/contact-moment-parts/specs/contact-moment-parts/spec.md
+		 * @spec openspec/specs/contact-moment-parts/spec.md
 		 */
 		leadPillOf(record, spec) {
 			if (!spec || typeof spec !== 'object' || typeof spec.path !== 'string') {
@@ -1667,7 +1750,7 @@ export default {
 		 * @param {object} record The object shown.
 		 * @param {object} field The entry.
 		 * @return {string}
-		 * @spec openspec/changes/facts-figures-and-input/specs/facts-widget/spec.md#requirement-tiles-can-show-figures-with-a-note-and-a-tone
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-tiles-can-show-figures-with-a-note-and-a-tone
 		 */
 		rowPillOf(record, field) {
 			if (!field.pill || typeof field.pill !== 'object') {
@@ -1683,7 +1766,7 @@ export default {
 		 *
 		 * @param {object} action The action declaration.
 		 * @return {object} The action with its input tokens filled.
-		 * @spec openspec/changes/facts-figures-and-input/specs/facts-widget/spec.md#requirement-a-facts-card-can-ask-for-one-value-its-actions-send
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-card-can-ask-for-one-value-its-actions-send
 		 */
 		resolveInputTokens(action) {
 			const values = this.inputValues
@@ -1779,7 +1862,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {string}
-		 * @spec openspec/changes/facts-reveal-from-server/specs/facts-widget/spec.md#requirement-a-masked-fact-can-be-revealed-by-the-server
+		 * @spec openspec/changes/archive/2026-12-05-facts-reveal-from-server/specs/facts-widget/spec.md#requirement-a-masked-fact-can-be-revealed-by-the-server
 		 */
 		shownValue(row) {
 			if (!row.masked || !this.revealed[row.key]) {
@@ -1795,7 +1878,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {Promise<string|null>} The value, or null when it could not be read.
-		 * @spec openspec/changes/facts-reveal-from-server/specs/facts-widget/spec.md#requirement-a-masked-fact-can-be-revealed-by-the-server
+		 * @spec openspec/changes/archive/2026-12-05-facts-reveal-from-server/specs/facts-widget/spec.md#requirement-a-masked-fact-can-be-revealed-by-the-server
 		 */
 		async fetchRevealed(row) {
 			this.revealing = row.key
@@ -1823,7 +1906,7 @@ export default {
 		 * @param {object} record The record shown.
 		 * @param {object} field The entry.
 		 * @return {string}
-		 * @spec openspec/changes/facts-label-from-path/specs/facts-widget/spec.md#requirement-a-facts-row-can-take-its-label-from-the-record-or-its-context
+		 * @spec openspec/changes/archive/2026-12-05-facts-label-from-path/specs/facts-widget/spec.md#requirement-a-facts-row-can-take-its-label-from-the-record-or-its-context
 		 */
 		labelOf(record, field) {
 			if (typeof field.labelPath === 'string' && field.labelPath !== '') {
@@ -1981,6 +2064,9 @@ export default {
 				if (!spec || typeof spec !== 'object') {
 					return
 				}
+				if (spec.firstFrom && typeof spec.firstFrom === 'object') {
+					from = this.firsts[this.firstKey(spec.firstFrom)] || null
+				}
 				if (from && spec.resolve && typeof spec.resolve === 'object' && spec.path) {
 					specs.push({ spec, raw: readPath(from, spec.path) })
 					if (toneSpec(spec)) {
@@ -2036,7 +2122,7 @@ export default {
 		 *
 		 * @param {boolean} [force] Read past the shared endpoint cache (a page refresh).
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-show-the-first-match-of-a-query
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-show-the-first-match-of-a-query
 		 */
 		async load(force = false) {
 			const seq = ++this.loadSeq
@@ -2076,7 +2162,7 @@ export default {
 		 * @param {object} source The resolved source.
 		 * @param {string} url Its URL.
 		 * @return {Promise<unknown>} The object read, or null.
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-show-the-first-match-of-a-query
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-show-the-first-match-of-a-query
 		 */
 		async readSource(source, url) {
 			const [{ default: axios }, { generateUrl }] = await Promise.all([
@@ -2100,7 +2186,7 @@ export default {
 		 *
 		 * @param {object} source The resolved source.
 		 * @return {object|null}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-show-the-first-match-of-a-query
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-show-the-first-match-of-a-query
 		 */
 		sourceQuery(source) {
 			if (typeof source.url === 'string' || Object.hasOwn(source, 'id')) {
@@ -2120,7 +2206,7 @@ export default {
 		 *
 		 * @param {object} source The resolved source.
 		 * @return {string}
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-facts-can-show-the-first-match-of-a-query
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-show-the-first-match-of-a-query
 		 */
 		sourceUrl(source) {
 			if (typeof source.url === 'string') {
@@ -2162,9 +2248,26 @@ export default {
 		 */
 		lineValue(record, field) {
 			const separator = typeof field.separator === 'string' ? field.separator : ' · '
+			// A line that counts ("5 of 5 tenderers") says nothing until every count is known.
+			if (field.parts.some((part) => this.partCountUnknown(part))) {
+				return ''
+			}
 			return field.parts
 				.map((part) => {
 					const spec = typeof part === 'string' ? { path: part } : (part || {})
+					// A counted part (`{ countFrom, phrase? }`): the list's total.
+					if (spec.countFrom && typeof spec.countFrom === 'object') {
+						return this.phraseOf(String(this.counts[this.countKey(spec.countFrom)]), spec)
+					}
+					// A part read off the first record of a related list (`{ firstFrom, path }`).
+					if (spec.firstFrom && typeof spec.firstFrom === 'object') {
+						const first = this.firsts[this.firstKey(spec.firstFrom)]
+						if (!first) {
+							return ''
+						}
+						const { firstFrom, ...own } = spec
+						return this.lineValue(first, { parts: [own] })
+					}
 					// A constant part (`{ text }`): "Handelsregister" after the legal form.
 					if (!spec.path && typeof spec.text === 'string') {
 						return this.tr(spec.text)
@@ -2189,6 +2292,23 @@ export default {
 		},
 
 		/**
+		 * Whether a part (or a part of its group) counts a list whose total is not read yet.
+		 *
+		 * @param {object|string} part The part.
+		 * @return {boolean}
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-part-can-count-a-related-list
+		 */
+		partCountUnknown(part) {
+			if (!part || typeof part !== 'object') {
+				return false
+			}
+			if (part.countFrom && typeof part.countFrom === 'object' && !Number.isFinite(this.counts[this.countKey(part.countFrom)])) {
+				return true
+			}
+			return Array.isArray(part.parts) && part.parts.some((inner) => this.partCountUnknown(inner))
+		},
+
+		/**
 		 * A count in words: `phrase` ("waiting {n} days") with `{n}` filled,
 		 * `phraseOne` for 1 and `phraseZero` for 0 when set. The value as it
 		 * is without a phrase or when it is not a count.
@@ -2196,7 +2316,7 @@ export default {
 		 * @param {string} value The formatted value.
 		 * @param {object} spec `{ phrase?, phraseOne?, phraseZero? }`.
 		 * @return {string} The text.
-		 * @spec openspec/changes/facts-days-since-phrase/specs/facts-days-since-phrase/spec.md#requirement-a-facts-part-can-say-how-many-days-ago-and-name-an-empty-value
+		 * @spec openspec/specs/facts-days-since-phrase/spec.md#requirement-a-facts-part-can-say-how-many-days-ago-and-name-an-empty-value
 		 */
 		phraseOf(value, spec) {
 			if (typeof spec.phrase !== 'string' || value === '' || !/^\d+$/.test(value)) {
@@ -2220,7 +2340,7 @@ export default {
 		 * @param {unknown} item The entry.
 		 * @param {object} spec The field.
 		 * @return {unknown}
-		 * @spec openspec/changes/organisation-page-template/specs/facts-widget/spec.md#requirement-a-list-fact-can-write-each-entry-from-a-template
+		 * @spec openspec/specs/facts-widget/spec.md
 		 */
 		listItem(item, spec) {
 			if (!item || typeof item !== 'object') {
@@ -2239,10 +2359,10 @@ export default {
 		 * @param {object} spec `{ format?, map?, itemPath?, currency?, currencyField?, decimals? }`.
 		 * @param {object|null} [record] The object shown, which `currencyField` reads.
 		 * @return {string} The text, '' when empty.
-		 * @spec openspec/changes/facts-currency-format/specs/facts-widget/spec.md#requirement-a-facts-entry-can-show-a-money-amount
-		 * @spec openspec/changes/facts-user-format/specs/facts-widget/spec.md#requirement-a-facts-entry-can-show-a-user-by-name
-		 * @spec openspec/changes/facts-actions-and-sources/specs/facts-widget/spec.md#requirement-a-facts-entry-can-fill-a-template
-		 * @spec openspec/changes/detail-endpoint-source/specs/detail-page/spec.md#requirement-a-facts-amount-can-be-stored-in-cents
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-entry-can-show-a-money-amount
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-entry-can-show-a-user-by-name
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-entry-can-fill-a-template
+		 * @spec openspec/specs/detail-page/spec.md#requirement-a-facts-amount-can-be-stored-in-cents
 		 */
 		format(raw, spec, record = null) {
 			if (raw === null || raw === undefined || raw === '') {
@@ -2566,7 +2686,7 @@ export default {
 }
 
 .cn-facts-widget__meter--over .cn-facts-widget__meter-bar {
-	background: var(--color-error);
+	background: var(--color-element-error, var(--color-error));
 }
 
 .cn-facts-widget__muted {
@@ -2604,7 +2724,7 @@ export default {
 
 .cn-facts-widget__reveal-error {
 	font-size: 13px;
-	color: var(--color-text-error, var(--color-error));
+	color: var(--color-text-error, var(--color-error-text, var(--color-error)));
 }
 
 .cn-facts-widget__inline-button {
@@ -2900,7 +3020,11 @@ export default {
 	line-height: 1.2;
 }
 
+/* A fact's note reads under its value, never run on after it (DqCaseTypeFields
+   Formulieren en ontvangst: 'Geen formulier gekoppeld' over its muted line). */
 .cn-facts-widget__value-note {
+	display: block;
+	margin-top: 2px;
 	font-size: 13px;
 	font-weight: 400;
 	line-height: 1.4;

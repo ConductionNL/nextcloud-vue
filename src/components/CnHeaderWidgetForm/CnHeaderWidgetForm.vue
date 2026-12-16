@@ -248,7 +248,7 @@ const FORM_KEYS = Object.freeze([...Object.keys(DEFAULT_CONTENT), 'greeting', 's
  *
  * @param {object} content The stored content blob.
  * @return {object} The keys outside `FORM_KEYS`, unchanged.
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
  */
 function keptContent(content) {
 	if (!content || typeof content !== 'object' || Array.isArray(content)) {
@@ -494,7 +494,7 @@ export default {
 		 * never used them keeps the content blob it always had.
 		 *
 		 * @return {object}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
 		 */
 		greetingContent() {
 			const content = {}
@@ -514,7 +514,7 @@ export default {
 		 * The full content blob assembled from the current field values, on
 		 * top of the stored keys the form has no field for (`keptContent`).
 		 *
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
 		 */
 		assembledContent() {
 			return {
@@ -561,7 +561,7 @@ export default {
 		 * @param {Event} event the file-input change event.
 		 * @return {void}
 		 *
-		 * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+		 * @spec openspec/specs/cn-widget-library/spec.md
 		 */
 		handleFileSelect(event) {
 			const file = event.target.files && event.target.files[0]
@@ -581,7 +581,7 @@ export default {
 		 * @return {Promise<void>} resolves once the URL is set.
 		 * @throws {Error} when the upload fails, so the modal can block submit.
 		 *
-		 * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+		 * @spec openspec/specs/cn-widget-library/spec.md
 		 */
 		async commit() {
 			if (this.pendingFile === null) {
@@ -619,7 +619,7 @@ export default {
 		 *
 		 * @return {void}
 		 *
-		 * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+		 * @spec openspec/specs/cn-widget-library/spec.md
 		 */
 		clearPendingFile() {
 			this.pendingFile = null
@@ -689,7 +689,7 @@ export default {
 		 * when either CTA field is filled.
 		 *
 		 * @return {string[]} the validation errors.
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
 		 */
 		validate() {
 			const errors = []
@@ -775,7 +775,7 @@ export default {
 .cn-header-widget-form__error {
 	margin: 0;
 	font-size: 12px;
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-header-widget-form__color {

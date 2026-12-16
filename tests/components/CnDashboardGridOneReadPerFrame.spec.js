@@ -7,7 +7,7 @@
  * style recalculation instead of two; a stretched card counts at the height
  * its stretch gives it.
  *
- * @spec openspec/changes/dashboard-row-same-height/specs/dashboard-grid/spec.md
+ * @spec openspec/specs/dashboard-grid/spec.md
  */
 import { mount } from '@vue/test-utils'
 import { toRaw } from 'vue'

@@ -29,6 +29,12 @@ Compose in Mail actions.
       "url": "/apps/app/api/records/@objectId/email-templates/{templateId}/draft",
       "blankTemplateId": "blank"
     },
+    "attachments": {
+      "url": "/apps/openregister/api/objects/app/record/@objectId/files",
+      "responsePath": "results",
+      "labelField": "name",
+      "idField": "id"
+    },
     "closedWhen": { "field": "endDate", "op": "notEmpty" },
     "linkedMail": true,
     "headerActions": ["link", "compose"]
@@ -44,6 +50,7 @@ Compose in Mail actions.
 | `templates` | An `endpointSource`-shaped read of the templates: `url` takes the `@objectId` and `@object.<field>` tokens, `responsePath` plucks the list (a `{ results }` body is read too). `labelField` (default `name`) is shown in the select, `idField` (default `id`) goes into the draft URL. `preselect` picks a template once the list is read: `"first"` takes the first, `"only"` takes the one when there is exactly one, and `{ "field": "isDefault", "value": true }` takes the first template whose field holds the value. A pick the reader made stays while it is still in the list. Without `preselect` nothing is selected. Without `templates` the row offers the empty draft only. A failed read leaves the empty draft usable. |
 | `noTemplatesText` | The select's placeholder when there are no templates (default "No templates yet"). |
 | `draft` | `{ url, blankTemplateId?, blankButton? }`: the POST that creates the draft. `{templateId}` in the URL is the chosen template's id, or `blankTemplateId` (default `blank`) for an empty draft. Without it there is no row. `blankButton: true` keeps the row's Empty draft button beside a `compose` header action (DqZaakEmail). |
+| `attachments` | `{ url, responsePath?, labelField?, idField?, label?, emptyText? }`: an `endpointSource`-shaped read of the record's documents (a `{ results }` body is read too), shown as a multi-select under the template row, labelled **Attach documents** unless `label` names it. `labelField` (default `name`) is shown, `idField` (default `id`) is what the draft POST carries: the picked ones go as `{ "attachments": [ids] }` in its body, and the app's endpoint puts those documents on the draft. Without `attachments` the POST body stays empty. A failed read leaves the draft usable without documents. |
 | `closedWhen` | A local visibleWhen condition on the record. While it holds, both draft buttons are disabled. |
 | `linkedMail` | Show the linked mail under the row (default `true`). Set `false` when the page places the `email` integration as its own card. |
 | `headerActions` | Buttons beside the heading, in this order: `"link"` (Link mail) and `"compose"` (Compose mail). None by default. See below. |

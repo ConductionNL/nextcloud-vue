@@ -6,7 +6,7 @@
  * cells (DqProcesanalyse "Dagen per fase"): dossiq answers `"none"` for a
  * phase a case type never passes, which used to become 0 and read "0 d".
  *
- * @spec openspec/changes/chart-bar-list-and-matrix/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-matrix
+ * @spec openspec/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-matrix
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

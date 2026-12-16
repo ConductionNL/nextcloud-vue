@@ -15,7 +15,7 @@
   plus widget-scoped `object-op` create affordances in the footer.
 
   Spec: REQ-MVR-006 (manifest-v2-renderer) — built-in widget: object-table
-  Spec: openspec/changes/list-widget-enrichment/specs/manifest-v2-renderer/spec.md
+  Spec: openspec/specs/manifest-v2-renderer/spec.md
 -->
 <template>
 	<!-- `refreshing` mirrors the endpoint fetch so the chrome's Refresh
@@ -54,7 +54,7 @@
 					<slot :name="name" v-bind="slotData" />
 				</template>
 				<template v-if="rowScopedActions.length > 0" #row-actions="{ row }">
-					<CnRowActions :actions="mappedRowActions" :row="row" />
+					<CnRowActions :actions="mappedRowActions" :row="row" :rowLabel="rowActionsLabel(row)" />
 				</template>
 			</CnDataTable>
 
@@ -131,6 +131,7 @@ import { dispatchAction, interpolateActionTarget, resolveObjectOpType } from '..
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { headerFilterParams, nextHeaderFilters, withSortableColumns } from '../../utils/headerFilterState.js'
 import { localHeaderRows } from '../../utils/localHeaderRows.js'
+import { objectDisplayName } from '../../utils/objectName.js'
 import { pageFilter, pageSort } from '../../utils/pageControls.js'
 import { readPath } from '../../utils/readPath.js'
 import { dropOptionalUnresolved, hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
@@ -387,7 +388,7 @@ export default {
 		 * ellipsis so the trailing columns stay visible. On by default; pass
 		 * `false` for the table's own auto layout. Forwarded to CnDataTable.
 		 *
-		 * @spec openspec/changes/narrow-object-table-widgets/specs/narrow-object-table-widgets/spec.md#requirement-a-narrow-object-table-keeps-its-trailing-columns-in-view
+		 * @spec openspec/specs/narrow-object-table-widgets/spec.md#requirement-a-narrow-object-table-keeps-its-trailing-columns-in-view
 		 */
 		fitWidth: {
 			type: Boolean,
@@ -440,7 +441,7 @@ export default {
 		 * `rowIdField: "case"`). Empty (the default) uses the row's own id; a
 		 * row whose field is empty does not link.
 		 *
-		 * @spec openspec/changes/object-table-row-id-field/specs/object-table/spec.md#requirement-a-row-can-link-to-the-record-a-field-names
+		 * @spec openspec/specs/object-table/spec.md#requirement-a-row-can-link-to-the-record-a-field-names
 		 */
 		rowIdField: {
 			type: String,
@@ -468,7 +469,7 @@ export default {
 		 * (OpenRegister's default page otherwise). 0 (the default) shows no
 		 * pager.
 		 *
-		 * @spec openspec/changes/object-table-pager/specs/object-table/spec.md#requirement-an-object-table-can-page-its-rows
+		 * @spec openspec/specs/object-table/spec.md#requirement-an-object-table-can-page-its-rows
 		 */
 		pageSize: {
 			type: Number,
@@ -499,12 +500,24 @@ export default {
 		},
 
 		/**
+		 * A link under the empty state, `{ label, route }` (a URL or a
+		 * vue-router location). Forwarded to CnDataTable; null shows the
+		 * empty text alone.
+		 *
+		 * @type {{label: string, route: (string|object)}|null}
+		 */
+		emptyAction: {
+			type: Object,
+			default: undefined,
+		},
+
+		/**
 		 * App wording for an unavailable personal lens (a `source.filter._recent`
 		 * tile on an instance that does not log reads), keyed `<lens>.<reason>`
 		 * or `<reason>`. Forwarded to CnDataTable, which shows the library's
 		 * object-neutral text without it.
 		 *
-		 * @spec openspec/changes/lens-says-why-it-is-empty/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
+		 * @spec openspec/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
 		 */
 		lensReasonTexts: {
 			type: Object,
@@ -548,7 +561,7 @@ export default {
 		 * A muted line under the table (DqTermijnen Ingebrekestellingen
 		 * "Een ingebrekestelling telt pas ..."), through the host translate.
 		 *
-		 * @spec openspec/changes/object-table-footnote/specs/object-table-footnote/spec.md#requirement-an-object-table-can-carry-a-footnote
+		 * @spec openspec/specs/object-table-footnote/spec.md#requirement-an-object-table-can-carry-a-footnote
 		 */
 		footnote: {
 			type: String,
@@ -808,7 +821,7 @@ export default {
 		 * (`labelField` or `resolve`) and draw no cell widget of their own.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/dashboard-table-reference-labels/specs/dashboard-page/spec.md#requirement-a-dashboard-table-shows-a-referenced-objects-label
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-table-shows-a-referenced-objects-label
 		 */
 		refLabelColumns() {
 			return (this.columns || []).filter((col) => col && typeof col === 'object' && !col.widget
@@ -820,7 +833,7 @@ export default {
 		 * known renders as an `fkResolve` cell; every other column as given.
 		 *
 		 * @return {Array<object|string>}
-		 * @spec openspec/changes/dashboard-table-reference-labels/specs/dashboard-page/spec.md#requirement-a-dashboard-table-shows-a-referenced-objects-label
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-table-shows-a-referenced-objects-label
 		 */
 		renderedColumns() {
 			if (this.refLabelColumns.length === 0) {
@@ -1060,7 +1073,7 @@ export default {
 		 *
 		 * @param {{key: string|null, order: string|null}} payload CnDataTable's sort.
 		 * @return {void}
-		 * @spec openspec/changes/table-widget-header-controls/specs/table-widget-header-controls/spec.md
+		 * @spec openspec/specs/table-widget-header-controls/spec.md
 		 */
 		onHeaderSort(payload) {
 			const key = payload && payload.key
@@ -1072,7 +1085,7 @@ export default {
 		 *
 		 * @param {{key: string, params: object}} payload CnDataTable's column-filter.
 		 * @return {void}
-		 * @spec openspec/changes/table-widget-header-controls/specs/table-widget-header-controls/spec.md
+		 * @spec openspec/specs/table-widget-header-controls/spec.md
 		 */
 		onHeaderFilter(payload) {
 			this.headerFilters = nextHeaderFilters(this.headerFilters, payload)
@@ -1169,6 +1182,22 @@ export default {
 		/**
 		 * Close/cancel the confirm dialog and clear the pending action.
 		 */
+		/**
+		 * The row's name for its action menu ("Actions for <name>", #2186): the
+		 * first column's value, else the object's display name.
+		 *
+		 * @param {object} row The row.
+		 * @return {string} The name, '' when the row has none.
+		 */
+		rowActionsLabel(row) {
+			const first = (this.columns || []).find((col) => col && typeof col === 'object' && typeof col.key === 'string' && col.key !== '')
+			const value = first ? readPath(row || {}, first.key) : undefined
+			if (typeof value === 'string' || typeof value === 'number') {
+				return String(value)
+			}
+			return objectDisplayName(row || {})
+		},
+
 		closeConfirm() {
 			this.confirmAction = null
 			this.confirmRow = null
@@ -1279,7 +1308,7 @@ export default {
 		 * failed or missing schema leaves those columns showing raw values.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dashboard-table-reference-labels/specs/dashboard-page/spec.md#requirement-a-dashboard-table-shows-a-referenced-objects-label
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-table-shows-a-referenced-objects-label
 		 */
 		async loadRefTargets() {
 			const keys = this.schemaRefKeys

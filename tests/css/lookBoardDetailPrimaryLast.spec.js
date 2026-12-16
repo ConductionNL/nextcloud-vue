@@ -6,7 +6,7 @@
  * row, after Bewerken and Meer (DqAanbesteding, DqKlachten, DqSubsidie,
  * PqContract, PtPortal, PtMededelingenActies). Read from the stylesheet text.
  *
- * @spec openspec/changes/notice-list-in-a-tab/specs/detail-page/spec.md#requirement-the-board-look-draws-the-primary-button-last
+ * @spec openspec/specs/detail-page/spec.md#requirement-the-board-look-draws-the-primary-button-last
  */
 const fs = require('fs')
 const path = require('path')

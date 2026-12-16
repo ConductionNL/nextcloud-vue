@@ -105,7 +105,7 @@ export default {
 		 * header row.
 		 *
 		 * @type {object|Array<object>|null}
-		 * @spec openspec/changes/page-header-breadcrumb/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
 		 */
 		breadcrumb: {
 			type: [Object, Array],
@@ -116,7 +116,7 @@ export default {
 		 * A note after the breadcrumb and a middle dot, such as "12 open". Run
 		 * through the host translate function.
 		 *
-		 * @spec openspec/changes/page-header-breadcrumb/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
 		 */
 		meta: {
 			type: String,

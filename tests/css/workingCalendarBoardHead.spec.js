@@ -6,7 +6,7 @@
  * and the month buttons add no height (r29 DqInstellingenAlgemeen Werkdagen).
  * Read as text: jsdom draws no layout.
  *
- * @spec openspec/changes/working-calendar-board-head/specs/settings-board-look/spec.md
+ * @spec openspec/specs/settings-board-look/spec.md
  */
 const fs = require('fs')
 const path = require('path')

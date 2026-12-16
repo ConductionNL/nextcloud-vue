@@ -7,7 +7,7 @@ const { loadMyTeam, registerMyTeamSource } = require('../../src/utils/myTeam.js'
  * the bare token while it is read (the caller waits), and the optional
  * `@myTeam?` for a reader in no team (the caller drops the key).
  *
- * @spec openspec/changes/saved-view-tokens-my-team/specs/schema-utilities/spec.md#requirement-myteam-resolves-to-the-current-users-primary-team
+ * @spec openspec/changes/archive/2026-12-05-saved-view-tokens-my-team/specs/schema-utilities/spec.md#requirement-myteam-resolves-to-the-current-users-primary-team
  */
 const { dropOptionalUnresolved, hasUnresolvedTokens, resolveFilterTokens } = require('../../src/utils/resolveFilterTokens.js')
 

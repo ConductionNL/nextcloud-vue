@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/widget-placeholder-shape/tasks.md#task-5
+ * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/tasks.md#task-5
  */
 import { mount } from '@vue/test-utils'
 import CnWidgetWrapper from '../CnWidgetWrapper.vue'
@@ -42,6 +42,17 @@ describe('CnWidgetWrapper loading', () => {
 		expect(wrapper.attributes('aria-busy')).toBe('true')
 		expect(wrapper.find('[role="status"]').exists()).toBe(false)
 		expect(wrapper.html()).not.toMatch(/loading-icon|NcLoadingIcon/i)
+	})
+
+	it('holds the height of the rows it draws, so a card sized to its content does not collapse them', async () => {
+		const content = (w) => w.find('.cn-widget-wrapper__content').element.style.minHeight
+		expect(content(wrap({ loading: true, placeholder: { shape: 'marked', count: 4 } }))).toBe('196px')
+		expect(content(wrap({ loading: true, placeholder: 'timed' }))).toBe('64px')
+		expect(content(wrap({ loading: true, placeholder: { shape: 'lines', count: 3 } }))).toBe('92px')
+		expect(content(wrap({ loading: true, placeholder: 'block' }))).toBe('')
+		const done = wrap({ loading: true, placeholder: 'rows' })
+		await done.setProps({ loading: false })
+		expect(content(done)).toBe('')
 	})
 
 	it('keeps the content mounted behind the placeholder, so it can fetch', () => {

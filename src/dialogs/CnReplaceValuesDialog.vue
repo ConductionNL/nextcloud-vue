@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcDialog
+	<CnDialog defaultWidth="confirm"
 		:name="dialogTitle"
 		size="small"
 		data-testid="cn-replace-values-dialog"
@@ -16,19 +16,20 @@
 			</li>
 		</ul>
 		<template #actions>
-			<NcButton data-testid="cn-replace-values-decline" @click="$emit('decline')">
+			<NcButton data-cn-dialog-cancel data-testid="cn-replace-values-decline" @click="$emit('decline')">
 				{{ keepLabel }}
 			</NcButton>
 			<NcButton variant="primary" data-testid="cn-replace-values-accept" @click="$emit('accept')">
 				{{ replaceLabel }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog } from '@nextcloud/vue'
+import { NcButton } from '@nextcloud/vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 
 /**
  * CnReplaceValuesDialog — asks, in one list, whether to replace values the user
@@ -38,7 +39,7 @@ import { NcButton, NcDialog } from '@nextcloud/vue'
 export default {
 	name: 'CnReplaceValuesDialog',
 
-	components: { NcButton, NcDialog },
+	components: { NcButton, CnDialog },
 
 	props: {
 		/** Dialog heading. */

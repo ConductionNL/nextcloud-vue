@@ -11,12 +11,14 @@
  * table cells, built on the relative date (`formatRelativeDate`).
  *
  * @module utils/dueText
- * @spec openspec/changes/screens-due-text/specs/due-text/spec.md#requirement-a-due-date-reads-as-text-with-a-tone
+ * @spec openspec/specs/due-text/spec.md#requirement-a-due-date-reads-as-text-with-a-tone
  */
 
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { ageInDays, boardDateLocale, formatBoardDate, formatRelativeDate } from './boardDate.js'
 import { parseDateValue } from './dateVariant.js'
+import { formatLongDate } from './fillTemplate.js'
+import { dateTimeFormat } from './intlCache.js'
 import { indicatorApplies } from './rowIndicators.js'
 
 /**
@@ -55,8 +57,8 @@ import { indicatorApplies } from './rowIndicators.js'
  * @param {Date} [now] The reference moment.
  * @param {object} [row] The row the date belongs to, for `activeWhen`.
  * @return {{text: string, tone: string}|null} The text and tone, or null when there is nothing to show.
- * @spec openspec/changes/pl4-cell-rules/specs/pl4-cell-rules/spec.md#requirement-a-due-date-is-due-only-while-a-row-condition-holds
- * @spec openspec/changes/due-text-today-near-done/specs/due-text/spec.md
+ * @spec openspec/specs/pl4-cell-rules/spec.md#requirement-a-due-date-is-due-only-while-a-row-condition-holds
+ * @spec openspec/specs/due-text/spec.md
  */
 export function resolveDue(value, config, translate = (text) => text, now = new Date(), row = null) {
 	const cfg = config && typeof config === 'object' ? config : {}
@@ -92,15 +94,24 @@ export function resolveDue(value, config, translate = (text) => text, now = new 
 }
 
 /**
- * Fill `{date}` with the short date.
+ * Fill `{date}` with the short date ("3 dec") and `{longdate}` with the
+ * month written out ("3 december").
  *
  * @param {string} text The label.
  * @param {Date} date The date.
  * @param {Date} now The reference moment.
  * @return {string} The label with the date.
+ * @spec openspec/specs/date-cell-dot-longdate/spec.md#requirement-a-due-label-can-write-the-month-out
  */
 function withDate(text, date, now) {
-	return text.indexOf('{date}') === -1 ? text : text.replace(/\{date\}/g, formatBoardDate(date, now))
+	let out = text
+	if (out.indexOf('{date}') !== -1) {
+		out = out.replace(/\{date\}/g, formatBoardDate(date, now))
+	}
+	if (out.indexOf('{longdate}') !== -1) {
+		out = out.replace(/\{longdate\}/g, formatLongDate(date, now))
+	}
+	return out
 }
 
 /**
@@ -111,7 +122,7 @@ function withDate(text, date, now) {
  * @param {(text: string) => string} translate The host's translate.
  * @param {Date} now The reference moment.
  * @return {{text: string, tone: string}|null} The text in the muted tone, or null.
- * @spec openspec/changes/due-text-done-and-date/specs/due-text/spec.md#requirement-a-due-text-names-the-date-and-a-done-row
+ * @spec openspec/specs/due-text/spec.md#requirement-a-due-text-names-the-date-and-a-done-row
  */
 function doneText(cfg, row, translate, now) {
 	if (typeof cfg.doneField !== 'string' || cfg.doneField === '' || !row || typeof row !== 'object') {
@@ -151,7 +162,7 @@ function readDuePath(row, path) {
  * @param {(text: string) => string} translate The host's translate.
  * @param {Date} now The reference moment.
  * @return {string|null} The text, or null.
- * @spec openspec/changes/due-text-today-near-done/specs/due-text/spec.md
+ * @spec openspec/specs/due-text/spec.md
  */
 function nearText(date, left, cfg, translate, now) {
 	const within = Number(cfg.nearWithin)
@@ -166,9 +177,9 @@ function nearText(date, left, cfg, translate, now) {
 	const parts = { weekday: 'long', day: 'numeric', month: 'short' }
 	let text
 	try {
-		text = new Intl.DateTimeFormat(boardDateLocale(), parts).format(date)
+		text = dateTimeFormat(boardDateLocale(), parts).format(date)
 	} catch {
-		text = new Intl.DateTimeFormat(undefined, parts).format(date)
+		text = dateTimeFormat(undefined, parts).format(date)
 	}
 	return capitalise(text.replace(/,/g, ''))
 }
@@ -190,7 +201,7 @@ function capitalise(text) {
  * @param {number} left Whole days left, 0 for today.
  * @param {object} cfg The `due` config.
  * @return {{text: string, tone: string, soon?: boolean}} The result, with `soon: true` when it is due soon.
- * @spec openspec/changes/due-text-soon/specs/due-text-soon/spec.md#requirement-a-due-date-within-a-few-days-reads-as-soon
+ * @spec openspec/specs/due-text-soon/spec.md#requirement-a-due-date-within-a-few-days-reads-as-soon
  */
 function withSoon(result, left, cfg) {
 	const within = Number(cfg.soonWithin)
@@ -204,7 +215,7 @@ function withSoon(result, left, cfg) {
  * @param {object} cfg The `due` config.
  * @param {(text: string) => string} translate The host's translate.
  * @return {string|null} The text, or null.
- * @spec openspec/changes/due-text-upcoming-count/specs/due-text-upcoming-count/spec.md#requirement-a-due-date-to-come-can-read-as-the-time-left
+ * @spec openspec/specs/due-text-upcoming-count/spec.md#requirement-a-due-date-to-come-can-read-as-the-time-left
  */
 function upcomingText(left, cfg, translate) {
 	const from = Number(cfg.upcomingWeeksFrom)

@@ -72,7 +72,7 @@ let domIdCounter = 0
  * the eight theme colours (each swatch previews the white icon), whether it
  * is pinned and whether it shows the number of new items.
  *
- * @spec openspec/changes/app-tile/specs/app-tile/spec.md
+ * @spec openspec/specs/app-tile/spec.md
  */
 export default {
 	name: 'CnAppTileWidgetForm',

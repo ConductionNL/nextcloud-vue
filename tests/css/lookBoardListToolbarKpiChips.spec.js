@@ -7,7 +7,7 @@
  * initials in the main ink (board the soft ink), and a card footer's
  * initials were 10.5px (board 12). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-list-toolbar-kpi-chips/specs/board-list-toolbar-kpi-chips/spec.md#requirement-the-board-list-keeps-its-toolbar-stat-and-chip-sizes
+ * @spec openspec/specs/board-list-toolbar-kpi-chips/spec.md#requirement-the-board-list-keeps-its-toolbar-stat-and-chip-sizes
  */
 const fs = require('fs')
 const path = require('path')

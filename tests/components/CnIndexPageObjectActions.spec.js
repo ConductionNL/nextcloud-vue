@@ -5,7 +5,7 @@
  * An index page offers the bulk actions OpenRegister lists for its schema
  * and runs one on the selection in a single request.
  *
- * @spec openspec/changes/object-actions/specs/object-actions/spec.md
+ * @spec openspec/specs/object-actions/spec.md
  */
 const mockList = jest.fn()
 const mockRun = jest.fn()

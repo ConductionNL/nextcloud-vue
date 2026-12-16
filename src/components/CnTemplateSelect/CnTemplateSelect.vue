@@ -71,7 +71,7 @@ export function recordTemplateOption(row) {
  *   @apply="fill" />
  * ```
  *
- * @spec openspec/changes/dq-abstract-forms/specs/template-select/spec.md
+ * @spec openspec/specs/template-select/spec.md
  */
 export default {
 	name: 'CnTemplateSelect',

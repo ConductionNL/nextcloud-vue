@@ -138,7 +138,7 @@ describe('CnDataTable — columns[].aggregate', () => {
 		expect(wrapper.findAll('.cell').map((w) => w.text())).toEqual(['1'])
 	})
 
-	// @spec openspec/changes/aggregate-zero-label/specs/aggregate-zero-label/spec.md#requirement-a-count-column-can-name-zero
+	// @spec openspec/specs/aggregate-zero-label/spec.md#requirement-a-count-column-can-name-zero
 	it('names a zero count with aggregate.zeroLabel, translated through cnTranslate', async () => {
 		axios.get
 			.mockResolvedValueOnce({ data: { total: 0 } })
@@ -153,7 +153,7 @@ describe('CnDataTable — columns[].aggregate', () => {
 		expect(wrapper.findAll('.cell').map((w) => w.text())).toEqual(['Geen', '4'])
 	})
 
-	// @spec openspec/changes/aggregate-zero-label/specs/aggregate-zero-label/spec.md#requirement-a-count-column-can-name-zero
+	// @spec openspec/specs/aggregate-zero-label/spec.md#requirement-a-count-column-can-name-zero
 	it('keeps showing 0 for a zero count when the column sets no zeroLabel', async () => {
 		axios.get.mockResolvedValue({ data: { total: 0 } })
 		const wrapper = mountTable({ rows, columns: [aggregateCol] })

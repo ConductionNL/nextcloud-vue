@@ -6,7 +6,7 @@
  * OpenRegister schemas and the reader's files, with a quick filter per kind
  * and its count (DqZoekresultaten).
  *
- * @spec openspec/changes/index-search-source/specs/index-page/spec.md#requirement-an-index-page-can-search-several-schemas-and-files
+ * @spec openspec/changes/archive/2026-12-05-index-search-source/specs/index-page/spec.md#requirement-an-index-page-can-search-several-schemas-and-files
  */
 const mockGet = jest.fn()
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a) } }))

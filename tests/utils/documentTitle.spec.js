@@ -4,7 +4,7 @@
  *
  * The tab title of a manifest-rendered page (WCAG 2.4.2 Page titled).
  *
- * @spec openspec/changes/page-titles-name-the-page/specs/page-titles/spec.md
+ * @spec openspec/specs/page-titles/spec.md
  */
 
 import {

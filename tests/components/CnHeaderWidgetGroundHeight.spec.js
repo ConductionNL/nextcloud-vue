@@ -6,7 +6,7 @@
  * heading's line instead of the bottom of a taller grid cell. A banner keeps
  * filling its cell. The alignment itself is measured in e2e/pixel-gaps-3.e2e.js.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-ground-greeting-lines-its-switch-up-with-the-heading
+ * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-ground-greeting-lines-its-switch-up-with-the-heading
  */
 import { mount } from '@vue/test-utils'
 import CnHeaderWidget from '../../src/components/CnHeaderWidget/CnHeaderWidget.vue'

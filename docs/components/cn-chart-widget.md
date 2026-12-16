@@ -118,6 +118,31 @@ bucket: {
 }
 ```
 
+#### More sources in one chart, and last year beside this year
+
+`bucket.sources` adds a series per further register query over the same interval and window. Each entry names its series and may set its own `register`, `schema`, `filter`, `field`, `metric` and `metricField`; what it leaves out comes from the first source. Its values are read on the first source's buckets (a bucket it lacks is 0), so with `options.chart.stacked` two registers stack in one chart. `bucket.name` names the first series (default: its metric field).
+
+`bucket.compare: 'previous-year'` adds the same query a year earlier as a dashed line called "Previous year", read on this year's buckets (a month without data last year leaves a gap). When last year cannot be read the chart still shows this year.
+
+```js
+dataSource: {
+  register: 'shillinq',
+  schema: 'ARInvoice',
+  bucket: {
+    field: 'invoiceDate',
+    interval: 'month',
+    metric: 'sum',
+    metricField: 'netAmount',
+    name: 'Gefactureerd',
+    sources: [{ name: 'Betaald', schema: 'Payment', field: 'paymentDate', metricField: 'amount' }],
+    compare: 'previous-year',
+  },
+},
+options: { chart: { stacked: true } },
+```
+
+Without `sources` or `compare` the chart fires one request and draws one series, as before.
+
 ### Raw GraphQL
 
 ```js
@@ -166,6 +191,14 @@ The categorical `groupBy` form takes `users: true` when its keys are Nextcloud u
 
 ```js
 dataSource: { register: 'dossiq', schema: 'case', groupBy: { field: 'assignee', metric: 'count', sort: 'desc', limit: 8, users: true } }
+```
+
+A host can set the row metrics of a `bar-list` with CSS variables on a parent element (launchpad `styleConfig.cssVars`): `--cn-chart-bar-list-gap` (row gap; 10px, wide 12px, avatars 14px), `--cn-chart-bar-line-columns` (the label, track and value columns of the default and wide lists), `--cn-chart-bar-track-height` (14px, wide 12px), `--cn-chart-bar-track-radius` (4px, wide 6px) and `--cn-chart-bar-value-weight` (600). Unset, each keeps the value in brackets.
+
+A `bar-list` fed by the categorical `groupBy` form takes `flag: { filter, tone?, label? }` to mark rows by a second filter. The widget reads a second grouped count with `flag.filter` added to the source's filter (the cases over their deadline). A row with at least one flagged record draws its bar in the flag tone (`error`, the default, or `warning`; CSS variable `--cn-chart-bar-flag-color`) and the flagged count, muted, before its value (`--cn-chart-bar-flag-count-color`, `--cn-chart-bar-flag-count-weight`). `label` (through the host's translate, `{n}` for the count) titles that number. A row without flagged records, or a failed second read, draws as before.
+
+```js
+groupBy: { field: 'assignee', sort: 'desc', limit: 8, users: true, flag: { filter: { deadline: { lt: '@today' } }, label: '{n} over tijd' } }
 ```
 
 `mergeByLabel: true` folds the groups whose labels read the same into one bar or slice, summed, and only then sorts and keeps the `topN` (2.141.0). Status types are declared per case type, so each case type's "Received" is its own id; merged, they count as one "Received" bar. Every key behind a merged bar stays for the drilldown, which then puts all of them in the query as a list (`{ status: [id1, id2] }`); a bar with one key keeps a plain value. With `labelResolve`, merging resolves every group's label, not only the top N.
@@ -218,6 +251,12 @@ An endpoint that answers an object of label: value pairs (pipelinq's `/api/rappo
 
 ```json
 "endpointSource": { "url": "/apps/pipelinq/api/rapportage/channels", "responsePath": "distribution", "entries": true, "entriesName": "Contacts", "entryLabels": { "telefoon": "Phone", "email": "Email" } }
+```
+
+For an array answer, `sort: "asc"` or `"desc"` orders the items by the first series' value (default: the answer's order), and `labels` (`{ "<answered label>": "<shown label>" }`) shows a shorter word for a label through the host's translate; a label it does not name stays as answered:
+
+```json
+"endpointSource": { "url": "/apps/dossiq/api/doorlooptijd/metrics", "responsePath": "caseTypeBreakdown", "labelsPath": "title", "sort": "asc", "labels": { "Inschrijving buitenlandse rechtspersoon": "Buitenlandse rechtspersoon" }, "series": [{ "name": "werkdagen", "path": "avgWorkingHours", "scale": 0.125 }] }
 ```
 
 Pie-family charts (`pie` / `donut` / `radialBar`) flatten the FIRST mapped series into the flat value array ApexCharts expects. `params` re-resolve + the chart refetches when the dashboard date range changes (the page publishes `dateFrom` / `dateTo` / `datePreset` into the workspace context).
@@ -393,6 +432,8 @@ That override is why `options.tooltip.theme` has no visible effect: both apexcha
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `type` | String | `'area'` | Chart type: `'area'`, `'line'`, `'bar'`, `'pie'`, `'donut'`, `'radialBar'`, `'bar-list'`, `'matrix'` |
+| `content` | Object | `null` | The widget's stored content; read only in `preview` (`chartKind`, `sampleSeries`, `sampleCategories`, `sampleLabels`). |
+| `preview` | Boolean | `false` | Widget picker miniature: draws `content.sampleSeries` as a `content.chartKind` chart (area by default) without toolbar or legend, and sends no request. |
 | `selectable` | Boolean | `false` | A slice, bar or bar-list row click emits `select` `{ field, value, label, index }` with the grouped field and the category's raw key. |
 | `selected` | Array | `[]` | The raw keys of the categories to show as selected: a ringed, pressed bar-list row or an outlined bar or slice. |
 | `series` | Array | `[]` | Data series. Format: `[{ name, data[] }]` for cartesian charts; `number[]` for pie/donut |
@@ -411,9 +452,10 @@ That override is why `options.tooltip.theme` has no visible effect: both apexcha
 | `legendValues` | Boolean | `false` | Write each slice's value after its name in a pie or donut legend ("Afval 18"), in the value format of the chart. |
 | `barMax` | Number | `null` | `bar-list`: the value a full track stands for (100 for percentages); null takes the largest value |
 | `matrixLabelWidth` | Number | `null` | `matrix`: the row-label column's width in px; a long label wraps (DqProcesanalyse "Dagen per fase": 240). Null sizes the column to its longest label, at least 120px |
+| `matrixColumnMinWidth` | Number | `null` | `matrix`: the smallest width of a value column in px; a matrix with more columns than fit scrolls sideways (DqProcesanalyse heatmap, 28 weeks: 48). Null lets the columns share the width however narrow |
 | `footnote` | String | `''` | A line under the chart, through the host's translate: under the rows of a `bar-list` or `matrix`, under the plot of a `line`, `area` or `bar` chart |
 | `notice` | Object | `null` | A toned note card under the chart: `{ lead?, text?, values?, labels?, tone? }`. `{name}` in `lead` (bold) and `text` is filled from `values[name]`, a literal or a record token (`@object.<field>`); `labels[name]` (`"rows"`, `"columns"`, `"values"` or a map) turns a key into words. `tone`: info, success, warning, error. Hidden while a value is missing |
-| `referenceLines` | Array | `[]` | Dashed horizontal reference lines on the value axis of a line, area or bar chart, such as a norm: `[{ value, label?, color? }]`. The label goes through the host's translate; the colour defaults to the theme's error colour (board DqDoorlooptijd). `valuePath` reads the value from the endpoint answer instead, `{value}` in the label writes it, and a line without a value is not drawn. |
+| `referenceLines` | Array | `[]` | Dashed horizontal reference lines on the value axis of a line, area or bar chart, such as a norm: `[{ value, label?, color? }]`. The label goes through the host's translate; the colour defaults to the theme's error colour (board DqDoorlooptijd). `valuePath` reads the value from the endpoint answer instead, `{value}` in the label writes it, and a line without a value is not drawn. A target that differs per category takes `values` (a list in category order, or a map from category key to value) or `valuesPath` (that list or map in the endpoint answer): it is drawn as a short line at each category's value on a vertical bar, line or area chart, the label on the last one (board LpCommercial "Prognose per maand"). |
 | `categoryFormat` | String | `''` | How date categories read on the x-axis: `month` ("jan") or `month-year` ("jan 2026"), in the user's language, or `week` for ISO week keys ("2026-W40" as "w40"). Categories that are not dates are left as is; a bare year key stays a year. |
 | `emptyCellLabel` | String | `''` | `matrix`: the text of a cell without a value ("geen"), through the host's translate. Empty leaves the cell blank |
 | `highlight` | Object | `null` | `matrix`: the cell to outline, `{ row, column, columnKeys? }`, tokens such as `@object.behaviour` resolved |
@@ -422,6 +464,7 @@ That override is why `options.tooltip.theme` has no visible effect: both apexcha
 | `valueFormat` | String \| Object | `null` | Named value formatter applied to the VALUE axis labels AND the tooltip: `"currency"` (Intl currency, 0 decimals), `"currency-compact"` (compact notation, e.g. `€ 1,2K`), `"percent"`. Object form `{ name, currency?, decimals? }` overrides the ISO code (EUR default, guarded) and fraction digits. With `horizontal` bars the formatter moves to the x-axis (the value axis flips). |
 | `colorMap` | Object | `null` | Per-category colour map (`{ categoryLabel: cssColor }`) for pie/donut/radialBar slices and bar categories (bars switch to `distributed` rendering so each category gets its colour). Unmapped categories keep the default palette colour. |
 | `emptyLabel` | String | `''` | Empty-state message rendered INSTEAD of the chart when the resolved series contain no data points. Empty keeps the pre-existing empty-canvas behaviour. |
+| `emptyAction` | Object | `null` | A link under the empty-state message: `{ label, route }`, `route` a URL or a vue-router location, `label` through the host's translate ("Add an invoice"). Null shows the message alone. |
 | `endpointSource` | Object | `null` | Endpoint-bound series/labels — see [`endpointSource`](#endpointsource--endpoint-bound-serieslabels-wave-2-91) above. Exactly one of `dataSource` \| `endpointSource`. |
 | `views` | Array | `[]` | In-widget display switcher — see [`views`](#views--in-widget-display-switcher-wave-3-91) above. Each entry `{ key, label?, series?, valueFormat? }`. |
 
@@ -450,7 +493,8 @@ The tables below are generated from the SFC source via `vue-docgen-cli`. They re
 | `barListAvatars` | Boolean | `false` | A `bar-list` of people: a 28px round avatar with the initials before each label (first letter of the first word and of the next capitalised word), rows 42px apart (LpTeamLead "Werkvoorraad per medewerker"). False draws labels only. |
 | `barListFilter` | Boolean | `false` | The `bar-list` of a filtering dashboard (LpDemoDrilldown "Provincies"): 150px labels, 18px bars, rows 32px tall and 4px apart, the chosen row bold with a darker bar instead of a ring, the footnote under a rule. False keeps the compact list. |
 | `barListTotal` | String | `''` | A line over a `bar-list` that sums its rows, in the host's words with `{total}` for the bold sum (`'Totaal {total} meldingen'`). With `groupBy.limit` the sum still covers every group. Empty draws no line. |
-| `barNorm` | Object | `null` | A norm for a `bar-list`: `{ value?, valuePath?, direction?: 'above'\|'below', tone?: 'warning'\|'error' }`. A row past the norm draws its bar and value in the tone colour, and each track gets a mark at the norm. `valuePath` reads the norm from the endpoint answer. Null draws no norm. |
+| `barNorm` | Object | `null` | A norm for a `bar-list`: `{ value?, valuePath?, comparePath?, direction?: 'above'\|'below', tone?: 'warning'\|'error', mark?: boolean }`. A row past the norm draws its bar and value in the tone colour, and each track gets a mark at the norm. `valuePath` reads the norm from the endpoint answer. `comparePath` names a list in the answer, one number per row (a rise in percent beside the counts): each row is judged by that number instead of its drawn value, without a mark. `mark: false` keeps the colouring without the mark. Null draws no norm. |
+| `barListWeighted` | Object | `null` | A weighted second bar in each `bar-list` row: `{ factors?, factorsPath?, percent?, label? }`. A row whose key (group key, else label) has a factor gets a solid bar of its value times the factor over the first, faded, bar on the same scale, and the weighted value after its value. `factors` is a map or a list of `{ key\|id\|name\|title, probability\|factor }` (a pipeline's `stages[]`); `factorsPath` reads it from the endpoint answer. With `percent` (default true) 30 means 30 %. `label` is translated with `{value}` filled. Not drawn with `barValueAtEnd`. Null draws the bar list as before. |
 
 The chart also subscribes to `cn:page:refresh`, the channel the **page-level** Refresh action broadcasts on (`CnDashboardPage` / `CnDetailPage`). That one carries no widget id — a page refresh refreshes everything on the page — so a chart placed without a `widgetId` still reloads.
 

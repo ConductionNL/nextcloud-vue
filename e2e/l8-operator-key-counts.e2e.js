@@ -49,10 +49,12 @@ test('date lenses with the operator in the key count through the list endpoint, 
 	// No date lens went to an aggregation endpoint, and the token was resolved
 	// before the list request.
 	expect(seen.aggregate.some((u) => u.includes('scheduledDate'))).toBe(false)
-	const upcoming = seen.list.find((u) => u.includes('scheduledDate[gte]=') && !u.includes('scheduledDate[lt]='))
-	expect(upcoming).toBeTruthy()
-	expect(upcoming).not.toContain('@today')
-	expect(upcoming).toMatch(/_limit=1(&|$)/)
+	// Komende is the first lens, so the page's own list asks for it too, and
+	// either request can arrive first: check them all, not the first.
+	const upcoming = seen.list.filter((u) => u.includes('scheduledDate[gte]=') && !u.includes('scheduledDate[lt]='))
+	expect(upcoming.length).toBeGreaterThan(0)
+	expect(upcoming.some((u) => u.includes('@today'))).toBe(false)
+	expect(upcoming.some((u) => /_limit=1(&|$)/.test(u))).toBe(true)
 	// The plain equality lens counts through the list endpoint too, so it
 	// equals the list's total (index-counts-read-the-list-endpoint): no lens
 	// of an index page goes to an aggregation endpoint.

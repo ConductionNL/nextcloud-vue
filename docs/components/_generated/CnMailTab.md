@@ -2,21 +2,21 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 0 direct references, 11 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 0 direct references, 23 files reached through imports.
 
-Through: `CnEmailPicker`.
+Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnEmailPicker`, `CnIndexPage`.
 
 See the [reliance overview](./index.md#openregister-reliance) for the filterable list.
 
 ### Props
 
-| Name         | Type                 | Required | Default | Description                                                                                                                                                                                                 |
-| ------------ | -------------------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `content`    | `object`             |          | `\{\}`  | The widget config: `{ heading?, description?, hint?, templates?, noTemplatesText?, draft?, closedWhen?, linkedMail?, headerActions? }`, as in the component description and docs/components/cn-mail-tab.md. |
-| `objectId`   | `string&#124;number` |          | `''`    | The bound record's id, for `@objectId` and the linked mail.                                                                                                                                                 |
-| `objectData` | `object`             |          | `null`  | The bound record, for `@object.&lt;field&gt;` and `closedWhen`.                                                                                                                                             |
-| `register`   | `string&#124;object` |          | `''`    | The bound record's register, for the linked mail.                                                                                                                                                           |
-| `schema`     | `string&#124;object` |          | `''`    | The bound record's schema, for the linked mail.                                                                                                                                                             |
+| Name         | Type                 | Required | Default | Description                                                                                                                                                                                                               |
+| ------------ | -------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content`    | `object`             |          | `\{\}`  | The widget config: `{ heading?, description?, hint?, templates?, noTemplatesText?, draft?, attachments?, closedWhen?, linkedMail?, headerActions? }`, as in the component description and docs/components/cn-mail-tab.md. |
+| `objectId`   | `string&#124;number` |          | `''`    | The bound record's id, for `@objectId` and the linked mail.                                                                                                                                                               |
+| `objectData` | `object`             |          | `null`  | The bound record, for `@object.&lt;field&gt;` and `closedWhen`.                                                                                                                                                           |
+| `register`   | `string&#124;object` |          | `''`    | The bound record's register, for the linked mail.                                                                                                                                                                         |
+| `schema`     | `string&#124;object` |          | `''`    | The bound record's schema, for the linked mail.                                                                                                                                                                           |
 
 ### Events
 

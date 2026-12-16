@@ -18,18 +18,21 @@
 			{{ heading }}
 		</h3>
 		<!-- Empty state -->
-		<div
+		<CnWidgetEmptyState
 			v-if="isEmpty"
 			class="cn-menu-widget__empty"
-			:class="{ 'cn-menu-widget__empty--clickable': isInEditMode }"
-			:role="isInEditMode ? 'button' : null"
-			:tabindex="isInEditMode ? 0 : -1"
-			@click="onEmptyStateClick"
-			@keyup.enter="onEmptyStateClick"
-			@keyup.space="onEmptyStateClick">
-			<span class="cn-menu-widget__empty-icon" aria-hidden="true">⚙</span>
-			<span>{{ t('nextcloud-vue', 'No menu items yet — click the gear icon to add some.') }}</span>
-		</div>
+			:name="t('nextcloud-vue', 'No menu items yet')"
+			:icon="emptyIcon"
+			compact>
+			<template v-if="isInEditMode" #action>
+				<NcButton
+					variant="secondary"
+					data-testid="cn-menu-widget-empty-add"
+					@click="onEmptyStateClick">
+					{{ t('nextcloud-vue', 'Add menu items') }}
+				</NcButton>
+			</template>
+		</CnWidgetEmptyState>
 
 		<!-- Tree style -->
 		<ul
@@ -244,8 +247,11 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
+import { NcButton } from '@nextcloud/vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
+import MenuIcon from 'vue-material-design-icons/Menu.vue'
 import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
+import CnWidgetEmptyState from '../CnWidgetEmptyState/CnWidgetEmptyState.vue'
 import CnMenuItemIcon from './CnMenuItemIcon.vue'
 import CnMenuTreeNode from './CnMenuTreeNode.vue'
 import { cnFetchJson } from '../../utils/cnFetch.js'
@@ -321,12 +327,14 @@ function listQueryOf(filter) {
  * button + its own panel specifically, since the panels are plain in-DOM
  * markup, not a teleported popover with its own outside-click handling).
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnMenuWidget',
 
 	components: {
+		CnWidgetEmptyState,
+		NcButton,
 		CnMenuTreeNode,
 		CnMenuItemIcon,
 		ChevronDown,
@@ -384,7 +392,7 @@ export default {
 	},
 
 	emits: [
-		/** Fired when the empty-state gear is clicked in edit mode. */
+		/** Fired when the empty state's Add menu items is clicked (edit mode only). */
 		'edit-request',
 	],
 
@@ -404,6 +412,15 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The empty state's icon.
+		 *
+		 * @return {object}
+		 */
+		emptyIcon() {
+			return MenuIcon
+		},
+
 		/**
 		 * The configured menu items.
 		 *
@@ -666,7 +683,7 @@ export default {
 		 * `{value}` filled in. A failed request leaves the item as declared.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/menu-children-from-facet/specs/menu-widget/spec.md#requirement-a-menu-item-can-take-its-children-from-a-facet
+		 * @spec openspec/specs/menu-widget/spec.md#requirement-a-menu-item-can-take-its-children-from-a-facet
 		 */
 		async loadChildrenFrom() {
 			const sources = []
@@ -707,7 +724,7 @@ export default {
 		 * `total` when it answers one). A failed read draws no count.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/menu-item-counts/specs/menu-widget/spec.md#requirement-a-menu-item-can-show-a-count
+		 * @spec openspec/specs/menu-widget/spec.md#requirement-a-menu-item-can-show-a-count
 		 */
 		async loadCountsFrom() {
 			const sources = []
@@ -1233,28 +1250,9 @@ export default {
 	margin: -1px;
 	padding: 0;
 	overflow: hidden;
-	clip: rect(0 0 0 0);
+	clip-path: inset(50%);
 	white-space: nowrap;
 	border: 0;
-}
-
-.cn-menu-widget__empty {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	padding: 16px;
-	color: var(--color-text-maxcontrast);
-	font-style: italic;
-	border: 1px dashed var(--color-border);
-	border-radius: var(--border-radius);
-}
-
-.cn-menu-widget__empty--clickable {
-	cursor: pointer;
-}
-
-.cn-menu-widget__empty-icon {
-	font-size: 18px;
 }
 
 .cn-menu-widget__bar {

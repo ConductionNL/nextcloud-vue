@@ -9,7 +9,7 @@
  * Runs the real @nextcloud/l10n; the last test reads every key the page
  * translates from its source, so a string added later without Dutch fails.
  *
- * @spec openspec/changes/reports-catalogue-dutch/specs/reports-catalogue-dutch/spec.md#requirement-the-reports-catalogue-reads-dutch-for-a-dutch-reader
+ * @spec openspec/specs/reports-catalogue-dutch/spec.md#requirement-the-reports-catalogue-reads-dutch-for-a-dutch-reader
  */
 
 import { translate as t } from '@nextcloud/l10n'

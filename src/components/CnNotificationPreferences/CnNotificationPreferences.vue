@@ -154,7 +154,7 @@ export default {
 		 * inject, and a rule without a label still reads as words, never as
 		 * its raw key. A prop given here wins over the injected map.
 		 *
-		 * @spec openspec/changes/notification-rule-labels-and-runtime-version/specs/notification-preferences/spec.md
+		 * @spec openspec/specs/notification-preferences/spec.md
 		 */
 		labels: {
 			type: Object,
@@ -167,7 +167,7 @@ export default {
 		 * ancestor's `quietHours`; off by default, so apps that do not ask
 		 * for it look as before.
 		 *
-		 * @spec openspec/changes/notification-quiet-hours-block/specs/notification-preferences/spec.md#requirement-the-notification-pane-can-show-quiet-hours-from-openregisters-delivery-window
+		 * @spec openspec/specs/notification-preferences/spec.md#requirement-the-notification-pane-can-show-quiet-hours-from-openregisters-delivery-window
 		 */
 		quietHours: {
 			type: Boolean,
@@ -189,7 +189,7 @@ export default {
 		 * the CnAppRoot ancestor's choice.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/notification-quiet-hours-block/specs/notification-preferences/spec.md#requirement-the-notification-pane-can-show-quiet-hours-from-openregisters-delivery-window
+		 * @spec openspec/specs/notification-preferences/spec.md#requirement-the-notification-pane-can-show-quiet-hours-from-openregisters-delivery-window
 		 */
 		showQuietHours() {
 			if (this.quietHours !== null) {
@@ -238,7 +238,7 @@ export default {
 		 * grouped by schema, a column per channel the platform declares.
 		 *
 		 * @return {object} The props.
-		 * @spec openspec/changes/notification-preferences-board-matrix/specs/notification-preferences-board-matrix/spec.md#requirement-the-board-look-draws-notification-preferences-as-a-matrix
+		 * @spec openspec/specs/notification-preferences-board-matrix/spec.md#requirement-the-board-look-draws-notification-preferences-as-a-matrix
 		 */
 		matrixProps() {
 			const translate = typeof this.cnTranslate === 'function' ? this.cnTranslate : (text) => text
@@ -298,7 +298,7 @@ export default {
 		 * @param {string} change.channelId The column.
 		 * @param {boolean} change.value The cell's new value.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/notification-preferences-board-matrix/specs/notification-preferences-board-matrix/spec.md#requirement-the-board-look-draws-notification-preferences-as-a-matrix
+		 * @spec openspec/specs/notification-preferences-board-matrix/spec.md#requirement-the-board-look-draws-notification-preferences-as-a-matrix
 		 */
 		async onMatrixChange({ eventId, channelId, value }) {
 			const entry = this.scopedEntries.find((candidate) => keyFor(candidate) === eventId)
@@ -369,7 +369,7 @@ export default {
 		 * @param {object} entry The preference row.
 		 * @return {string} A display label.
 		 *
-		 * @spec openspec/changes/notification-rule-labels-and-runtime-version/specs/notification-preferences/spec.md
+		 * @spec openspec/specs/notification-preferences/spec.md
 		 */
 		notificationLabel(entry) {
 			const known = {

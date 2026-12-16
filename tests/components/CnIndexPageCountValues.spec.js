@@ -7,7 +7,7 @@
  * A sum over the page's schema follows the active filters; a value can also
  * come from an app endpoint.
  *
- * @spec openspec/changes/index-count-values/specs/index-page/spec.md#requirement-the-count-line-can-name-sums-and-values
+ * @spec openspec/changes/archive/2026-12-05-index-count-values/specs/index-page/spec.md#requirement-the-count-line-can-name-sums-and-values
  */
 jest.mock('../../src/utils/fetchAggregate.js', () => ({
 	...jest.requireActual('../../src/utils/fetchAggregate.js'),
@@ -95,7 +95,7 @@ describe('CnIndexPage count values', () => {
 
 describe('CnIndexPage count values over the whole list (unfiltered)', () => {
 	/**
-	 * @spec openspec/changes/footer-unfiltered-total/specs/index-page/spec.md#requirement-a-count-value-can-ignore-the-users-filters-and-fill-the-footer-note
+	 * @spec openspec/specs/index-page/spec.md#requirement-a-count-value-can-ignore-the-users-filters-and-fill-the-footer-note
 	 */
 	it('reads an unfiltered value under the page filter only, not the active filters', async () => {
 		fetchAggregateValue.mockClear()

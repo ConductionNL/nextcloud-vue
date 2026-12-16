@@ -35,12 +35,12 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Events
 
-| Name                | Payload | Description |
-| ------------------- | ------- | ----------- |
-| `update:modelValue` | —       |             |
-| `cell-change`       | —       |             |
-| `score-change`      | —       |             |
-| `remove-row`        | —       |             |
+| Name                | Payload | Description                                                    |
+| ------------------- | ------- | -------------------------------------------------------------- |
+| `update:modelValue` | —       | The whole new map after a cell changed (v-model).              |
+| `cell-change`       | —       | One changed cell.                                              |
+| `score-change`      | —       | With `pickPerRow`, on mount and on every change.               |
+| `remove-row`        | —       | A row's choice was cleared and the row taken out of the value. |
 
 ### Slots
 

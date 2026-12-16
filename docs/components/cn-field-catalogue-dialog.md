@@ -23,7 +23,7 @@ Pick attributes from a catalogue kept in folders, as board DqZaaktypeVelden draw
 | `loading` | Boolean | `false` | The catalogue is being read. |
 | `error` | String | `''` | A read refusal in the server's words, drawn as the dialog's alert ([card notices](./cn-card-notices.md)). |
 | `title`, `description` | String | | The dialog title (default "Choose an attribute from the catalogue") and the line under it. |
-| `allLabel`, `otherLabel`, `usageLabel`, `confirmLabel` | String | All attributes, Uncategorised, in {count} places, Add | Texts, through the host translate; `usageLabel` takes `{count}` and shows for a count above one. |
+| `allLabel`, `otherLabel`, `usageLabel`, `confirmLabel` | String | All attributes, Uncategorised, in \{count\} places, Add | Texts, through the host translate; `usageLabel` takes `{count}` and shows for a count above one. |
 
 ## Events
 

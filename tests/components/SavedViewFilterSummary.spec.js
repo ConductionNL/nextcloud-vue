@@ -18,9 +18,10 @@ const VIEWS = [
 	{ id: 3, name: 'Everything', owner: 'alice', query: { filters: {} } },
 ]
 
-function mountPage() {
+function mountPage(extra = {}) {
 	return mount(CnIndexPage, {
 		propsData: {
+			...extra,
 			title: 'Cases',
 			schema: { title: 'Case', properties: { status: { title: 'Status', oneOf: [{ const: 'open', title: 'Open' }] } } },
 			objects: [],
@@ -48,6 +49,22 @@ describe('a saved view summarised from its filters', () => {
 			{ id: 4, name: 'Open', query: { filters: { status: 'open', isDraft: false } } },
 		)
 		expect(summary).toBe('Status: Open')
+	})
+
+	it('reads a value the page names alone as the whole part, as the menu settings do', () => {
+		const page = mountPage({
+			filterLabels: { assignee: { label: 'Behandelaar', values: { '@me': 'Mijn zaken' }, valuesAlone: true } },
+		})
+		const summary = CnIndexPage.methods.viewFilterSummary.call(
+			page.vm,
+			{ id: 5, name: 'Mine', query: { filters: { assignee: '@me', status: 'open' } } },
+		)
+		expect(summary).toBe('Mijn zaken, Status: Open')
+		// Two values, or a value the page does not name, keep the field's title.
+		expect(CnIndexPage.methods.viewFilterSummary.call(
+			page.vm,
+			{ id: 6, name: 'Two', query: { filters: { assignee: ['@me', 'bob'] } } },
+		)).toMatch(/^Behandelaar: /)
 	})
 
 	it('shows the summary under a view without a description, the description otherwise', () => {

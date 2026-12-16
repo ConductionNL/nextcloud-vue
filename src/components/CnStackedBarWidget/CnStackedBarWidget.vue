@@ -5,8 +5,8 @@
 <template>
 	<div class="cn-stacked-bar" :class="{ 'cn-stacked-bar--inset': inset, 'cn-stacked-bar--compact': compact }" data-testid="cn-stacked-bar">
 		<div v-if="isLoading" class="cn-stacked-bar__state" role="status">
-			<NcLoadingIcon :size="20" />
-			<span>{{ loadingLabel }}</span>
+			<CnWidgetPlaceholder shape="lines" :count="2" />
+			<span class="hidden-visually">{{ loadingLabel }}</span>
 		</div>
 		<p v-else-if="loadError" class="cn-stacked-bar__state" role="status">
 			{{ errorLabel }}
@@ -58,9 +58,9 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcLoadingIcon } from '@nextcloud/vue'
 import { inject, isRef } from 'vue'
 import CnWidgetEmptyState from '../CnWidgetEmptyState/CnWidgetEmptyState.vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import { useEndpointSource } from '../../composables/useEndpointSource.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { fetchGroupedCounts } from '../../utils/fetchAggregate.js'
@@ -69,7 +69,7 @@ import { fetchGroupedCounts } from '../../utils/fetchAggregate.js'
 const TONE_COLORS = {
 	success: 'var(--color-success)',
 	warning: 'var(--color-warning)',
-	error: 'var(--color-error)',
+	error: 'var(--color-element-error, var(--color-error))',
 	info: 'var(--color-info, var(--color-primary-element))',
 	neutral: 'var(--color-background-darker)',
 }
@@ -101,7 +101,7 @@ const LIGHTEST_PRIMARY_SHARE = 70
  * @param {number} index The step, 0-based.
  * @param {number} count The number of steps.
  * @return {string} A CSS colour.
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
  */
 export function rampColor(index, count) {
 	if (count <= 1) {
@@ -129,7 +129,8 @@ export function rampColor(index, count) {
  *
  * Segments come from one grouped count request against an OpenRegister
  * source (`source.groupBy`), or from static `segments`. `order` fixes the
- * order of the segments, and `labels` gives a group key a readable name.
+ * order of the segments, and `labels` gives a group key a readable name;
+ * groups that read the same name are one segment.
  * Colours come from one ramp built on the theme's primary colour; the steps
  * differ in lightness, never in hue alone. Resolved by its registry type key
  * `stacked-bar`.
@@ -150,7 +151,7 @@ export function rampColor(index, count) {
 export default {
 	name: 'CnStackedBarWidget',
 
-	components: { CnWidgetEmptyState, NcLoadingIcon },
+	components: { CnWidgetPlaceholder, CnWidgetEmptyState },
 
 	mixins: [widgetLoaded],
 
@@ -237,7 +238,7 @@ export default {
 		 * Whether the widget draws the board's inset (`content.inset`). Off
 		 * by default, which keeps it edge to edge as before.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-strip-and-a-stacked-bar-can-take-the-board-inset
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-strip-and-a-stacked-bar-can-take-the-board-inset
 		 * @return {boolean}
 		 */
 		inset() {
@@ -248,7 +249,7 @@ export default {
 		 * Whether the widget is the compact summary box (`content.compact`):
 		 * a 15px heading, one thin bar and the legend on one line.
 		 *
-		 * @spec openspec/changes/stacked-bar-compact/specs/stacked-bar-compact/spec.md#requirement-a-stacked-bar-can-be-drawn-as-the-compact-summary-box
+		 * @spec openspec/specs/stacked-bar-compact/spec.md#requirement-a-stacked-bar-can-be-drawn-as-the-compact-summary-box
 		 * @return {boolean}
 		 */
 		compact() {
@@ -259,7 +260,7 @@ export default {
 		 * The translate function in use.
 		 *
 		 * @return {(key: string) => string}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
 		 */
 		effectiveTranslate() {
 			return this.translate ?? this.cnTranslate
@@ -269,7 +270,7 @@ export default {
 		 * Whether the segments come from OpenRegister.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
 		 */
 		hasEndpoint() {
 			return Boolean(this.content.endpointSource && this.content.endpointSource.url)
@@ -352,7 +353,7 @@ export default {
 		 * The raw groups, from the source or the static list, as `{ key, label, count }`.
 		 *
 		 * @return {Array<{key: string, label: string, count: number}>}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
 		 */
 		rawGroups() {
 			if (this.hasEndpoint) {
@@ -378,7 +379,7 @@ export default {
 		 * The segments in render order, each with its label and colour.
 		 *
 		 * @return {Array<{key: string, label: string, count: number, color: string}>}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
 		 */
 		segments() {
 			const order = Array.isArray(this.content.order) ? this.content.order.map(String) : []
@@ -396,12 +397,28 @@ export default {
 					ordered.push(group)
 				}
 			}
+			// Groups whose keys read the same label (two codes for one channel,
+			// `telefoon` and `phone`) are one segment: their counts add up, the
+			// first group's key and colour stay.
+			const merged = []
+			const byLabel = new Map()
+			for (const group of ordered) {
+				const label = this.effectiveTranslate(typeof labels[group.key] === 'string' ? labels[group.key] : group.label)
+				const same = label !== '' ? byLabel.get(label) : undefined
+				if (same) {
+					same.count += group.count
+					continue
+				}
+				const segment = { key: group.key, label, count: group.count }
+				merged.push(segment)
+				if (label !== '') {
+					byLabel.set(label, segment)
+				}
+			}
 			const colors = (this.content.colors && typeof this.content.colors === 'object') ? this.content.colors : {}
-			const segments = ordered.map((group, index) => ({
-				key: group.key,
-				label: this.effectiveTranslate(typeof labels[group.key] === 'string' ? labels[group.key] : group.label),
-				count: group.count,
-				color: this.colorOf(colors[group.key]) || rampColor(index, ordered.length),
+			const segments = merged.map((segment, index) => ({
+				...segment,
+				color: this.colorOf(colors[segment.key]) || rampColor(index, merged.length),
 			}))
 			const remainder = this.content.remainder
 			if (remainder && typeof remainder === 'object' && this.remaining > 0) {
@@ -419,7 +436,7 @@ export default {
 		 * The segments that take up room in the bar.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
 		 */
 		barSegments() {
 			return this.segments.filter((segment) => segment.count > 0)
@@ -430,7 +447,7 @@ export default {
 		 * while loading, after an error or without `headerCount`.
 		 *
 		 * @return {number|null}
-		 * @spec openspec/changes/widget-title-count/specs/widget-title-count/spec.md#requirement-a-widget-title-can-carry-the-total-its-widget-reports
+		 * @spec openspec/specs/widget-title-count/spec.md#requirement-a-widget-title-can-carry-the-total-its-widget-reports
 		 */
 		headerTotal() {
 			if (this.content.headerCount !== true || this.isLoading || this.loadError) {
@@ -443,7 +460,7 @@ export default {
 		 * The sum of all counts.
 		 *
 		 * @return {number}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
 		 */
 		total() {
 			return this.segments.reduce((sum, segment) => sum + segment.count, 0)
@@ -453,7 +470,7 @@ export default {
 		 * The text shown when there is nothing to count.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
 		 */
 		emptyLabel() {
 			const text = this.content.emptyText
@@ -465,7 +482,7 @@ export default {
 		/**
 		 * @return {string} The loading text.
 		 *
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
 		 */
 		loadingLabel() {
 			return t('nextcloud-vue', 'Loading…')
@@ -474,7 +491,7 @@ export default {
 		/**
 		 * @return {string} The text shown when the counts could not be loaded.
 		 *
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
 		 */
 		errorLabel() {
 			return t('nextcloud-vue', 'The numbers could not be loaded.')
@@ -484,7 +501,7 @@ export default {
 		 * Changes whenever a new fetch is needed.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
 		 */
 		sourceKey() {
 			return JSON.stringify(this.content.source || {})
@@ -492,12 +509,12 @@ export default {
 	},
 
 	watch: {
-		/** @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget */
+		/** @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget */
 		sourceKey() {
 			this.fetchGroups()
 		},
 
-		/** @spec openspec/changes/widget-title-count/specs/widget-title-count/spec.md#requirement-a-widget-title-can-carry-the-total-its-widget-reports */
+		/** @spec openspec/specs/widget-title-count/spec.md#requirement-a-widget-title-can-carry-the-total-its-widget-reports */
 		headerTotal: {
 			immediate: true,
 			handler(total) {
@@ -549,7 +566,7 @@ export default {
 		 * Load the count per group in one request.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
 		 */
 		async fetchGroups() {
 			if (!this.hasSource) {

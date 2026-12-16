@@ -6,6 +6,7 @@
 'use strict'
 
 const { createReportBuilder } = require('./reportBuilder')
+const { backfillWidgetIds } = require('./transforms/backfillWidgetIds')
 const { convergeTypedWidgets } = require('./transforms/convergeTypedWidgets')
 const { normalizeSidebarShapes } = require('./transforms/normalizeSidebarShapes')
 const { promoteCustomDashboard } = require('./transforms/promoteCustomDashboard')
@@ -19,6 +20,9 @@ const { renameDataSourceKeys } = require('./transforms/renameDataSourceKeys')
  *   2. convergeTypedWidgets    — dialect-B typed defs + config.layout → canonical widgets[]
  *   3. normalizeSidebarShapes  — sidebarProps/sidebarTabs/sidebar.tabs → slot:"sidebar" widgets[]
  *   4. renameDataSourceKeys    — entry-level content.source / source → dataSource
+ *   5. backfillWidgetIds       — only with `opts.backfillWidgetIds`: a stable
+ *                                kebab-case `id` on every id-less widgets[] entry,
+ *                                so a `delta` manifest can target it by key
  *
  * Every transform is idempotent, so the whole pass is idempotent: re-running on
  * an already-canonical manifest produces a byte-identical result.
@@ -29,6 +33,7 @@ const { renameDataSourceKeys } = require('./transforms/renameDataSourceKeys')
  * @param {object} manifest A v2 manifest object (not mutated)
  * @param {object} [opts]
  * @param {string} [opts.inputFile] Source path for the report header
+ * @param {boolean} [opts.backfillWidgetIds] Also run step 5 (off by default)
  * @return {{ transformed: object, report: string, reportItems: Array<object>, changed: boolean }}
  */
 function runConvergence(manifest, opts = {}) {
@@ -85,7 +90,17 @@ function runConvergence(manifest, opts = {}) {
 			builder.add({ kind: 'rename-datasource', pageId: page.id, data: { count: dsCount } })
 		}
 
-		return p4
+		if (!opts.backfillWidgetIds) {
+			return p4
+		}
+
+		// 5. Opt-in: give id-less widget entries a stable id (delta merge key).
+		const { page: p5, count: idCount, ids } = backfillWidgetIds(p4)
+		if (idCount > 0) {
+			builder.add({ kind: 'backfill-widget-ids', pageId: page.id, data: { count: idCount, ids } })
+		}
+
+		return p5
 	})
 
 	const after = JSON.stringify(current)

@@ -4,6 +4,11 @@
 		{
 			"name": "beta",
 			"prerelease": true
+		},
+		{
+			"name": "development",
+			"prerelease": "dev",
+			"channel": "dev"
 		}
 	],
 	"plugins": [

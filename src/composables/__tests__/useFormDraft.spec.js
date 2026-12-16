@@ -181,7 +181,7 @@ describe('when storage is not available', () => {
 	})
 })
 
-// @spec openspec/changes/form-draft-on-change-and-help-text-spacing/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-belongs-to-the-signed-in-user
+// @spec openspec/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-belongs-to-the-signed-in-user
 describe('resolveDraftUserId', () => {
 	afterEach(() => getCurrentUser.mockReturnValue(null))
 
@@ -221,7 +221,7 @@ describe('clearAnonymousDrafts', () => {
 	})
 })
 
-// @spec openspec/changes/form-draft-on-change-and-help-text-spacing/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-is-written-only-after-a-person-changes-a-field
+// @spec openspec/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-is-written-only-after-a-person-changes-a-field
 describe('hasDraftChanges', () => {
 	it('treats empty values as equal', () => {
 		expect(sameDraftValue(null, '')).toBe(true)

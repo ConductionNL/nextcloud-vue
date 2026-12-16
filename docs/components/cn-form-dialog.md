@@ -34,6 +34,9 @@ Schema-driven create/edit form dialog. Auto-generates form fields from a schema,
 | `excludeFields` | Array | `[]` | Fields to hide |
 | `includeFields` | Array | `null` | Fields to show (whitelist) |
 | `fieldOverrides` | Object | `{}` | Per-field overrides (see [Field Overrides](#field-overrides)) |
+| `requiredFields` | Array | `[]` | Extra required field keys from the host, merged with the schema's `required` for marking and checking (see [Conditions from the schema](#conditions-from-the-schema)) |
+| `layoutFrom` | Object | `null` | `{ key, handler }`: a layout served for the value the `key` field holds, laid over `fieldOverrides` (see [A served layout](#a-served-layout-layoutfrom)) |
+| `draftFrom` | Object | `null` | `{ key, handler }`: on a create form, a draft kept elsewhere for the value the `key` field holds, offered with Restore and Discard (see [A served draft](#a-served-draft-draftfrom)) |
 | `preloadedDefinitions` | Object | `{}` | Definition records the caller already read, per driving field: `{ caseType: { value: '<uuid>', records: [...] } }`. While the field holds that `value` the form uses the records instead of reading them again; any other value is read as usual. See [Fields the data decides](#fields-the-data-decides). |
 | `nameField` | String | `'title'` | |
 | `size` | String | `'normal'` | Dialog size |
@@ -85,6 +88,7 @@ When `allowDraft` is on and the schema declares `draftField`, a stored draft rec
 | `resource` | An object pick ([CnResourceSelect](cn-resource-select.md)) over `field.resource: { register, schema, labelField?, scope?, failedText? }`. A `scope.value` token such as `@object.caseType` is read from the page's object (by id when it is a relation); an unreadable token offers every row. `failedText` goes through the app's translate. Nothing is created from the search term |
 | `code` | Freeform code editor (CnJsonViewer). formData holds the raw string; syntax highlighting via `field.language` |
 | `icon` | Icon picker ([CnIconPicker](cn-icon-picker.md)). Forwards `field.iconSources` → `sources` (default `['mdi']`), plus `field.catalogues` / `field.searchable` (default on) / `field.allowCustomSvg`. formData holds the selected icon value |
+| `conditionGroup` | A group tree of conditions ([CnConditionGroupEditor](cn-condition-group-editor.md)) over `field.conditionGroup`. formData holds the tree; an unfinished condition or an empty inner group blocks confirm. See [Condition groups](#widget-conditiongroup) |
 
 ## Events
 
@@ -113,7 +117,7 @@ The `#field-{key}-option` and `#field-{key}-selected-option` slots receive all p
 |--------|-------------|
 | `validate()` | Client-side validation (returns boolean) |
 | `setResult(result)` | Set the terminal operation result (`{ success?, error? }`). Switches to the result phase, replacing the form. |
-| `setValidationErrors(fieldErrors, message?)` | Show server validation errors **without leaving the form phase** so the user can fix the data. `fieldErrors` maps field key → message; the optional `message` is shown as a form-level error note above the fields. Use this for 400/422 responses instead of `setResult({ error })`. |
+| `setValidationErrors(fieldErrors, message?)` | Show server validation errors **without leaving the form phase** so the user can fix the data. `fieldErrors` maps field key → message, or is OpenRegister's 422 `errors` array (`[{ property, keyword, message }]`), each entry shown under the field its `property` names (a dot path lands under its first segment); the optional `message` is shown as a form-level error note above the fields. Use this for 400/422 responses instead of `setResult({ error })`. |
 
 ## Field Definition
 
@@ -175,6 +179,52 @@ Stores the raw string as-is — no parse, no validation.
 
 `language` may be `'json'`, `'xml'`, `'html'`, `'text'`, or `'auto'` (default `'auto'` — CnJsonViewer sniffs the content).
 
+### `widget: 'conditionGroup'`
+
+Edits a rule tree (`{ type: 'AND'|'OR', children: [...] }`) with
+[CnConditionGroupEditor](cn-condition-group-editor.md). The field's
+`conditionGroup` config forwards to the editor; give it through a field
+override, since `fields` and `operators` usually come from the app:
+
+```js
+fieldOverrides: {
+  rules: {
+    widget: 'conditionGroup',
+    required: true,
+    conditionGroup: {
+      fields: (values) => fieldOptionsFor(values.entityType), // or a plain array
+      operators: OPERATORS_BY_TYPE, // map by field type, or (field) => [...]
+      maxDepth: 1, // Add group on the root only (default)
+      valuelessOperators: ['isEmpty'], // operators that take no value
+      errors: {}, // messages by node path
+      emptyText: '',
+    },
+  },
+}
+```
+
+`fields` as a function receives the form's values, so the offered fields can
+follow another field (the audience of a segment). In a manifest, where no function can be
+written, `fields` and `operators` may name a function registered on CnAppRoot
+(`registry` or `customComponents`): `"fields": "segmentConditionFields"` calls
+it with the form's values, `"operators": "segmentConditionOperators"` is
+passed to the editor as its operator function.
+
+A stored bare condition, or a list of conditions, opens as one AND group. Save
+stays disabled while the tree is empty (for a `required` field) or holds an
+unfinished condition or an empty inner group; the footer then reads
+"Complete every condition, or remove it.".
+
+Two keys on other fields go with it:
+
+| Key | What it does |
+|-----|--------------|
+| `readOnlyOnEdit: true` | The field can be set on create only; editing an existing object shows it read-only (a segment's audience). |
+| `clearsOnChange: ['rules']` | Changing this field empties those fields: a condition group back to an empty AND group, any other field to its default or null (a new audience offers other fields, so the rules start over). | An empty root is no value
+(`required` then refuses it); a condition without a field, an operator or a
+value, or an inner group without conditions, blocks confirm with
+"Complete every condition, or remove it."
+
 ## Async Select
 
 Select, multiselect, and tags fields support **async options** by setting `enum` (or `items.enum`) to an async function instead of a static array:
@@ -214,7 +264,7 @@ Select, multiselect, and tags fields support **async options** by setting `enum`
 
 ### Starting from a template
 
-With `templateSource: { register, schema }` a create form reads OpenRegister's record templates of that register and schema (`GET /apps/openregister/api/record-templates`) and offers them in a "Start from a template" picker above the fields. Picking one fills the form from its `values`. A value whose field the form no longer has, or whose type no longer matches the property, is left out, and a line under the picker names them. A field the person already changed keeps what they typed. The record is then saved like any other, so validation and rights apply once. An edit form offers no templates. On a manifest index page, `config.recordTemplates: true` switches it on.
+With `templateSource: { register, schema }` a create form reads OpenRegister's record templates of that register and schema (`GET /apps/openregister/api/record-templates`) and offers them in a "Start from a template" picker above the fields. Picking one fills the form from its `values`. A value whose field the form no longer has, or whose type no longer matches the property, is left out, and a line under the picker names them. A field the person already changed keeps what they typed. The record is then saved like any other, so validation and rights apply once. An edit form offers no templates. On a manifest index page, `config.recordTemplates: true` switches it on. A template value can be a date relative to the day it is picked: `@today`, `@today+3d` (calendar days) or `@today+2wd` (working days, Monday to Friday). On a `date` or `date-time` field it becomes that date, the time of day kept; on any other field it is left out and named. A schema property marked `x-openregister-record-template: true` (normally also `visible: false`) receives the picked template's id, so the saved record says which template it started from; clearing the picker sets it to `null`.
 
 A select whose allowed values depend on another field follows the property's `x-openregister-dependent-values` table, the one OpenRegister enforces on save: `{ "controlledBy": "licentietype", "allowed": { "Open source": ["EUPL-1.2", "MIT"], "Closed source": [] } }`. The field offers only the row of the controlling field's value (nothing for an empty row), and every value while the controlling value is not in the table. When the controlling field changes, a value the new row does not allow is cleared; on an array field (the table on `items`) only those entries are dropped.
 
@@ -232,7 +282,7 @@ A source that lives in another app can name it in `requiresApp`. While that app 
 { "iv3TaskField": { "optionsFrom": { "register": "shillinq", "schema": "BbvTaakveld", "valueField": "code", "labelField": "name", "requiresApp": "shillinq", "missingText": "Install Shillinq to pick from the BBV list" } } }
 ```
 
-The field becomes a select, or a multiselect on an array field. The form stores the option's value, never the row, and shows a held value by its label. The source is read once per dialog; typing filters those options on their label or value. A read that fails or gives no options turns the field into a text input with a line saying so, as a concept-scheme choice does. [`CnAdvancedFormDialog`](./cn-advanced-form-dialog.md) reads the same declaration in its Properties tab.
+The field becomes a select, or a multiselect on an array field. The form stores the option's value, never the row, and shows a held value by its label. The source is read once per dialog; typing filters those options on their label or value. A read that fails or gives no options turns the field into a text input with a line saying so, as a concept-scheme choice does. A source that answers with no options yet (a list that fills as the app is used) can say so in `emptyText` (translated), shown under that text input instead of the "could not be loaded" line; a read that fails keeps that line. [`CnAdvancedFormDialog`](./cn-advanced-form-dialog.md) reads the same declaration in its Properties tab.
 
 ## Object references (`$ref`)
 
@@ -422,6 +472,18 @@ The `fieldOverrides` prop accepts an object keyed by field name. Each override i
 
 `hidden: false` brings a property the schema marks `visible: false` onto this form, so a create form can ask for a field the record's detail page does not show (pipelinq's client website, address and notes). Lists and data widgets keep hiding it.
 
+### A served layout (`layoutFrom`)
+
+Some forms are arranged elsewhere, per value of one field: a form builder decides the order and the sections of a case type's create form. `layoutFrom: { key: 'caseType', handler: 'caseTypeLayout' }` calls the handler with `(value, formData)` whenever the `caseType` field changes, and lays its answer, a per-field overrides map such as `{ requester: { order: -1000, section: 'Applicant' } }`, over `fieldOverrides` key by key: what the answer says for a field wins, what it leaves out stays. `handler` is a function, or the name of a registry handler (a `kind: 'handler'` entry, a function-valued entry or a legacy customComponents function). On an `open-form` action it is the action's `layoutFrom`.
+
+Nothing chosen, a null answer, an unknown handler or a call that fails leaves the form as `fieldOverrides` built it, so a layout service that is absent or down never blocks the form. A slower answer for an earlier value never replaces a later one.
+
+### A served draft (`draftFrom`)
+
+Some drafts are kept elsewhere, per value of one field: a form builder keeps the answers a person left half-filled for a case type. `draftFrom: { key: 'caseType', handler: 'caseTypeDraft' }` calls the handler with `(value, formData)` whenever the `caseType` field changes on a create form, and offers its answer, `{ values, updated }`, in the same note as a draft from an earlier visit: Restore takes the values into the form, Discard only hides the offer (the draft stays where it is kept). It is never applied by itself. A draft this browser kept is offered first. `handler` resolves as for `layoutFrom`; on an `open-form` action it is the action's `draftFrom`.
+
+Nothing chosen, a null answer, an answer without values, an unknown handler or a call that fails offers nothing. A slower answer for an earlier value never replaces a later one. An edit form never asks.
+
 ### A key inside an object (`handling.teams`)
 
 A `fieldOverrides` key (or an `includeFields` entry) can be a dotted path into an object property: `"handling.teams": { "label": "Teams" }` edits `teams` inside `handling` as a field of its own, with the widget its nested schema property asks for and `required` from that object's `required` list. The form saves `handling` with the edited key and every other key `handling` held, so a form that shows only the teams does not clear `handling.deadline`. An object property is otherwise left out of a form unless its schema or a field override names a `widget` (`"settings": { "widget": "json" }`).
@@ -436,7 +498,7 @@ An object property that is either there or not, such as a field rule's `conditio
 
 ### Rules between fields
 
-These keys let one field follow another. A condition takes the shapes `visibleWhen` takes (`{ field, equals }`, `notEquals`, `in`, `notIn`, `truthy`, `falsy`, `empty`, `notEmpty`), or `{ all: [...] }` and `{ any: [...] }` of them.
+These keys let one field follow another. A condition takes the shapes `visibleWhen` takes (`{ field, equals }`, `notEquals`, `in`, `notIn`, `truthy`, `falsy`, `empty`, `notEmpty`), the shared `{ field, op, value }` grammar of [CnFormPage](cn-form-page.md) and [visibleWhen](../utilities/visible-when.md) (`eq`, `neq`, `in`, `gt`, `gte`, `lt`, `lte`, `empty`, `notEmpty`, …), or `{ all: [...] }` and `{ any: [...] }` of them. Both forms decide a condition with the same predicate, so it means the same in a dialog and on a page.
 
 | Key | What it does |
 |-----|--------------|
@@ -465,6 +527,26 @@ A property form's choice list, as dossiq's property form has it:
 
 `optionsFrom` takes a `groupField` too: the options of one group stay together, groups in the order they first appear, and each option shows its group before its label.
 
+### Conditions from the schema
+
+An administrator can set the same rules on the schema itself, without a manifest. `fieldsFromSchema` reads two property annotations into `visibleWhen` and `requiredWhen`:
+
+```json
+"complaintCategory": {
+  "type": "string",
+  "x-openregister-visible-when": { "field": "requestType", "op": "eq", "value": "Klacht" },
+  "x-openregister-required-when": { "field": "requestType", "op": "eq", "value": "Klacht" }
+}
+```
+
+The field shows only for a complaint and is required while it shows. A hidden field is dropped from the form data, so it is not sent. Only a local condition is read from a schema: one that names an `endpoint` or a `source` is ignored with a console warning, because a schema is data and must not make the form call a URL. A field override in the manifest wins over the annotation.
+
+The form checks required-when before sending; OpenRegister enforcing it on save is its own change. Until then, an administrator who needs the server to refuse uses `x-openregister-validations`. When OpenRegister refuses a save with such rule entries (`{ properties, message }`), `parseResponseError` puts each message under every property it names and keeps an entry that names none as the message above the form.
+
+A host can require more than the schema does, per administration: `requiredFields: ['costCenterCode']` on the dialog (or `config.requiredFields` on an index page, also as a map keyed by schema slug) marks those fields required and refuses them empty. Shillinq passes its `FieldRequirement` records this way; its listener stays the enforcement.
+
+`x-openregister-dependent-values` narrows a select to the values allowed for the controlling field's value, see [Fields the data decides](#fields-the-data-decides).
+
 ### `section`
 
 `section` groups fields under a heading (board PqTicketBewerken). A field whose `section` differs from the visible field before it opens a new group with that heading, across both columns; the heading goes through the app's translate function. Sections follow the field order, so set `order` to keep each section's fields together:
@@ -484,7 +566,7 @@ A form without `section` keys renders as before.
 
 ### `widget` naming a registered component
 
-A `widget` that is not one of the form's own widget names is looked up as a registered component: the v2 registry (`registry` on CnAppRoot, any entry with a `component`) first, then the `customComponents` map. When one answers, it is mounted as the field's control (board DqNieuweZaak, the Aanvrager picker). It receives `value` and `modelValue` (the field's value), `field` (the field descriptor), `error` and `disabled`, and writes the value back by emitting `input` or `update:modelValue`. The built-in names (`text`, `select`, `textarea`, `user` and the rest) always draw the built-in control, and a name nothing answers to falls back to the text input.
+A `widget` that is not one of the form's own widget names is looked up as a registered component: the v2 registry (`registry` on CnAppRoot, any entry with a `component`) first, then the `customComponents` map. When one answers, it is mounted as the field's control (board DqNieuweZaak, the Aanvrager picker). It receives `value` and `modelValue` (the field's value), `field` (the field descriptor), `formData` (every answer, so its choices can follow another field, such as a pipeline's stages after the chosen pipeline), `error` and `disabled`, and writes the value back by emitting `input` or `update:modelValue`. An answer that goes with the value, such as a stage's order next to the stage, it writes by emitting `set-field` with `{ key, value }`. The built-in names (`text`, `select`, `textarea`, `user` and the rest) always draw the built-in control, and a name nothing answers to falls back to the text input.
 
 ```js
 fieldOverrides: {
@@ -501,6 +583,16 @@ fieldOverrides: {
   category: { hintWidget: 'CategoryRoutingHint' },
 }
 ```
+
+A hint widget may also report on the value, for a check only the server can
+make (a segment's rules sized by a preview call):
+
+- `$emit('invalid', message)` holds Save and shows `message` in the footer;
+  `$emit('invalid', null)` releases it.
+- `$emit('node-errors', { '$.children[1]': 'message' })` shows those messages
+  on the nodes of a `conditionGroup` field, beside its `conditionGroup.errors`.
+
+Both reset when the form opens again.
 
 ### `look: "search"`
 

@@ -114,7 +114,7 @@ let uid = 0
  * request tells the server which one was pressed (`@confirmed`). A card the
  * source marks as refused is listed with its reason and cannot be chosen.
  *
- * @spec openspec/changes/abstract-choice-picker/specs/choice-picker/spec.md
+ * @spec openspec/specs/choice-picker/spec.md
  */
 export default {
 	name: 'CnChoicePickerWidget',
@@ -403,7 +403,7 @@ export default {
 		 *
 		 * @param {boolean} confirmed Whether the confirm action was pressed.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/abstract-choice-picker/specs/choice-picker/spec.md#requirement-a-risky-choice-is-saved-only-on-purpose
+		 * @spec openspec/specs/choice-picker/spec.md#requirement-a-risky-choice-is-saved-only-on-purpose
 		 */
 		async save(confirmed) {
 			if (!this.selected) {

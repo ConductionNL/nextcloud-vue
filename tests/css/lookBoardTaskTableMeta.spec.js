@@ -6,7 +6,7 @@
  * draws its meta line at 13px on the normal line, 2px under the name; live
  * drew it 12px at 1.2 right under the name.
  *
- * @spec openspec/changes/board-task-table-meta/specs/record-task-table/spec.md
+ * @spec openspec/specs/record-task-table/spec.md
  */
 import fs from 'fs'
 import path from 'path'

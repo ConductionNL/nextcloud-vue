@@ -8,7 +8,7 @@
  * beside the tabs keeps the strip's 34px with 12px padding instead of the 40px
  * of a labelled header menu.
  *
- * @spec openspec/changes/features-board-tab-row-gaps/specs/features-board-tab-row-gaps/spec.md#requirement-the-features-boards-tab-row-keeps-the-boards-gaps-and-34px-actions-menu
+ * @spec openspec/specs/features-board-tab-row-gaps/spec.md#requirement-the-features-boards-tab-row-keeps-the-boards-gaps-and-34px-actions-menu
  */
 const fs = require('fs')
 const path = require('path')

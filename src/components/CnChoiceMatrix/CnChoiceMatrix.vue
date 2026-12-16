@@ -256,7 +256,7 @@ let lastUid = 0
  * @event cell-change One changed cell: `{ rowId, columnKey, value, previous }`.
  * @event score-change With `pickPerRow`, on mount and on every change: `{ score, max, complete }`.
  *
- * @spec openspec/changes/choice-matrix/specs/choice-matrix/spec.md
+ * @spec openspec/specs/choice-matrix/spec.md
  */
 export default {
 	name: 'CnChoiceMatrix',
@@ -334,7 +334,7 @@ export default {
 		/**
 		 * The grid's rows after the heads' filters, in the heads' sort.
 		 *
-		 * @spec openspec/changes/choice-matrix-sort-filter-pills/specs/choice-matrix/spec.md#requirement-a-column-head-sorts-the-rows
+		 * @spec openspec/specs/choice-matrix/spec.md#requirement-a-column-head-sorts-the-rows
 		 * @return {Array<object>}
 		 */
 		shownRows() {
@@ -393,6 +393,10 @@ export default {
 			immediate: true,
 			handler(next, previous) {
 				if (this.pickPerRow && JSON.stringify(next) !== JSON.stringify(previous)) {
+					/**
+					 * @event score-change With `pickPerRow`, on mount and on every change.
+					 * @type {{ score: number, max: number, complete: boolean }}
+					 */
 					this.$emit('score-change', next)
 				}
 			},
@@ -435,7 +439,7 @@ export default {
 		/**
 		 * Keep or drop one value in a column's filter.
 		 *
-		 * @spec openspec/changes/choice-matrix-sort-filter-pills/specs/choice-matrix/spec.md#requirement-a-column-head-filters-the-rows
+		 * @spec openspec/specs/choice-matrix/spec.md#requirement-a-column-head-filters-the-rows
 		 * @param {string} key The column key.
 		 * @param {string} value The value.
 		 * @return {void}
@@ -582,14 +586,22 @@ export default {
 		pick(row, option) {
 			const rowId = this.rowId(row)
 			const previous = this.pickedKey(row)
+			/**
+			 * @event update:modelValue The whole new map after a cell changed (v-model).
+			 * @type {object}
+			 */
 			this.$emit('update:modelValue', { ...this.modelValue, [rowId]: option.key })
+			/**
+			 * @event cell-change One changed cell.
+			 * @type {{ rowId: string, columnKey: string, value: unknown, previous: unknown }}
+			 */
 			this.$emit('cell-change', { rowId, columnKey: option.key, value: option.key, previous })
 		},
 
 		/**
 		 * @param {object} row A row.
 		 * @return {boolean} Whether the row shows a Remove button.
-		 * @spec openspec/changes/choice-matrix-removable-rows/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-choice-matrix-removable-rows/tasks.md#task-1
 		 */
 		removable(row) {
 			return this.removableRows && !this.readOnly && row.removable !== false
@@ -609,13 +621,17 @@ export default {
 		 *
 		 * @param {object} row A row.
 		 * @return {void}
-		 * @spec openspec/changes/choice-matrix-removable-rows/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-choice-matrix-removable-rows/tasks.md#task-1
 		 */
 		removeRow(row) {
 			const rowId = this.rowId(row)
 			const next = { ...this.modelValue }
 			delete next[rowId]
 			this.$emit('update:modelValue', next)
+			/**
+			 * @event remove-row A row's choice was cleared and the row taken out of the value.
+			 * @type {{ rowId: string, row: object }}
+			 */
 			this.$emit('remove-row', { rowId, row })
 			this.status = t('nextcloud-vue', 'Removed {row}.', { row: String(row[this.rowLabelKey] ?? '') })
 			const index = this.rows.indexOf(row)

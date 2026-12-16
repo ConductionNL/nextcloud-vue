@@ -1,0 +1,3 @@
+- [x] tile justify and label colour variables, defaults unchanged
+- [x] jest CnLinksWidgetTile asserts both declarations
+- [x] docs/components/cn-links-widget.md lists them

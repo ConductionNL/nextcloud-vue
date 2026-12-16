@@ -5,7 +5,7 @@
  * A stacked bar with `headerCount: true` reports the sum of its segments to
  * its card (DqMijnWerk "Mijn 14 zaken per stap").
  *
- * @spec openspec/changes/widget-title-count/specs/widget-title-count/spec.md#requirement-a-widget-title-can-carry-the-total-its-widget-reports
+ * @spec openspec/specs/widget-title-count/spec.md#requirement-a-widget-title-can-carry-the-total-its-widget-reports
  */
 import { mount } from '@vue/test-utils'
 import CnStackedBarWidget from '../../src/components/CnStackedBarWidget/CnStackedBarWidget.vue'

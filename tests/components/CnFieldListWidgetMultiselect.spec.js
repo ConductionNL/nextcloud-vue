@@ -6,7 +6,7 @@
  * reads choices from an endpoint, and a table column words list values
  * through `labelsFrom`.
  *
- * @spec openspec/changes/field-list-multiselect-and-endpoint-options/specs/field-list/spec.md
+ * @spec openspec/specs/field-list/spec.md
  */
 var mockGet = jest.fn()
 var mockPatch = jest.fn()

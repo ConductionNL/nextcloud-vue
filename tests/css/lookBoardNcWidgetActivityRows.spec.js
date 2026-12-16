@@ -6,7 +6,7 @@
  * items as the board's activity rows (DqMijnWerk "Recente activiteit"). Read
  * from the stylesheet text.
  *
- * @spec openspec/changes/board-nc-widget-activity-rows/specs/board-nc-widget-activity-rows/spec.md#requirement-a-board-dashboard-nc-widget-draws-its-items-as-activity-rows
+ * @spec openspec/specs/board-nc-widget-activity-rows/spec.md#requirement-a-board-dashboard-nc-widget-draws-its-items-as-activity-rows
  */
 const fs = require('fs')
 const path = require('path')

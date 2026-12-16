@@ -38,6 +38,11 @@ Mounted automatically by `CnPageRenderer` when a manifest page declares `type: "
 | `errorText` | String | `'Could not load log entries'` | Text rendered when fetch fails |
 | `closeLabel` | String | `'Close'` | Label for the row-detail dialog's close button |
 | `store` | Object | `null` | Override the default `useObjectStore()` (e.g. when the consumer uses `createObjectStore` with a custom ID) |
+| `filterControls` | Array | `[]` | Filter controls drawn above the table, kept in the address — see [Filter controls](#filter-controls). Store mode, and source mode with `sourceFilters` |
+| `sourceFilters` | Boolean | `false` | Send the filter controls and the `filter` map to the `source` URL as query parameters, and refetch from the first page when they change — see [A URL-backed list](#a-url-backed-list-filters-cursor-and-export) |
+| `cursorPagination` | Boolean | `false` | Page a `source` URL by cursor: `cursor=` first, then each response's `nextCursor`; draws Previous / Next. A null `nextCursor` is the end |
+| `exportUrl` | String | `''` | URL of an export of the same list. With `exportFormats`, draws one export button per format |
+| `exportFormats` | Array | `[]` | Formats offered for export, e.g. `['csv', 'json']`. Only read with `exportUrl` |
 
 ## Slots
 
@@ -185,7 +190,7 @@ export default { components: { CnLogsPage } }
 
 ## Custom-fallback notes
 
-- The component does NOT bundle a filter bar, time-range picker, or actor autocomplete — those live in the consumer's `actionsComponent` (or as `row-actions` slot fills). Deep-link filters and a manifest `filter` cover the common "scope this log to one parent" case without any of that.
+- Filters come from `filterControls` (select, reference, date range, text). Anything beyond those (an actor autocomplete, say) lives in the consumer's `actionsComponent`. Deep-link filters and a manifest `filter` cover the common "scope this log to one parent" case.
 - The row-detail dialog renders a bag of primitives (a stack trace's frames, an argument map) as its own labelled grid, and anything deeper as pretty-printed JSON. Override the whole body with `#row-detail` when a log shape deserves bespoke rendering.
 - `fetchCollection` records failures on the store rather than throwing, so the `#error` slot reads `store.errors[type]` in store mode.
 - When neither register+schema nor source is set, the component renders the empty-state and emits a single `console.warn`. This is deliberate — a misconfigured manifest does not break the app shell.
@@ -209,6 +214,39 @@ export default { components: { CnLogsPage } }
 | `select` | a select of `options`, one at a time | `_f_<key>=<option index>`; the option's `filter` map is merged into the fetch |
 | `reference` | a picker over another schema's objects (`optionsFrom`, `labelKey` / `valueKey`) | `<key>=<value>` |
 | `dateRange` | `CnDateRangePicker`; `range.defaultDays` preselects the last N days on first load | `<key>[gte]` and `<key>[lte]` (ISO 8601) |
+| `text` | a text field; typing writes the address once it pauses (300 ms) | `<key>=<text>` |
 
 Labels go through the app's translations. A change replaces the address (`router.replace`), and the list refetches from page 1. The page's `filter` wins a collision, so a page scoped to `direction: outbound` stays scoped.
 
+
+## A URL-backed list: filters, cursor and export
+
+A `source` page fetches the bare URL by default. Three opt-ins make it a full list over an API that filters, pages and exports itself, such as OpenRegister's instance-wide audit trail (openregister `audit-log-page`):
+
+```json
+{
+  "id": "audit-log", "route": "/audit", "type": "logs", "title": "Audit log",
+  "config": {
+    "source": "/apps/openregister/api/audit-trails",
+    "sourceFilters": true,
+    "cursorPagination": true,
+    "pagination": { "limit": 50 },
+    "exportUrl": "/apps/openregister/api/audit-trails/export",
+    "exportFormats": ["csv", "json"],
+    "columns": ["created", "user", "action", "object", "hash"],
+    "filterControls": [
+      { "key": "actor", "label": "Actor", "type": "text" },
+      { "key": "created", "label": "Period", "type": "dateRange", "range": { "fromParam": "from", "toParam": "to", "defaultDays": 30 } },
+      { "key": "action", "label": "Action", "type": "select",
+        "options": [{ "label": "Created", "filter": { "action": "create" } }, { "label": "Deleted", "filter": { "action": "delete" } }] },
+      { "key": "search", "label": "Search", "type": "text" }
+    ]
+  }
+}
+```
+
+- `sourceFilters`: every control's value is sent as a query parameter (a reference or text as `<key>`, a date range as `range.fromParam` / `range.toParam`, default `<key>[gte]` / `<key>[lte]`, a select as its option's `filter` map), together with the `filter` map. A change starts again from the first page.
+- `cursorPagination`: the first request sends `cursor=` and `limit` (from `pagination.limit`); Next sends the response's `nextCursor`, Previous the cursor before. The table is never counted.
+- `exportUrl` + `exportFormats`: one button per format sends the same parameters plus `format` (and `cursor=` on a cursor page). The answer may be the file itself, `{ data: { content, filename, contentType } }` (saved as that file), or a queued export (`202` or `queued: true`), whose `message` is shown.
+
+OpenRegister answers the list for administrators; its export carries `hash` and `previousHash` on every row, so the file can be checked against the chain offline.

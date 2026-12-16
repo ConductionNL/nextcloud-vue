@@ -9,7 +9,7 @@
  * not a list of objects is no rows. The record is read as the page read it, so
  * its own read rules already decided what is in it.
  *
- * @spec openspec/changes/record-list-object-rows/specs/record-list/spec.md#requirement-a-record-list-can-list-rows-the-page-record-holds
+ * @spec openspec/specs/record-list/spec.md
  */
 import { readPath } from './readPath.js'
 

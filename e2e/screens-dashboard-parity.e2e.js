@@ -7,10 +7,10 @@
 // link-only glyph, and the 28px h1. Each has a control without the board look
 // or without `compact`, so a passing assertion is about the change.
 //
-// @spec openspec/changes/screens-dashboard-parity/specs/dashboard-page/spec.md#requirement-a-compact-segmented-control
-// @spec openspec/changes/screens-dashboard-parity/specs/dashboard-page/spec.md#requirement-a-kpi-row-above-the-grid
-// @spec openspec/changes/screens-dashboard-parity/specs/dashboard-page/spec.md#requirement-the-board-kpi-tile
-// @spec openspec/changes/screens-dashboard-parity/specs/dashboard-page/spec.md#requirement-the-board-dashboard-header
+// @spec openspec/specs/dashboard-page/spec.md#requirement-a-compact-segmented-control
+// @spec openspec/specs/dashboard-page/spec.md#requirement-a-kpi-row-above-the-grid
+// @spec openspec/specs/dashboard-page/spec.md#requirement-the-board-kpi-tile
+// @spec openspec/specs/dashboard-page/spec.md#requirement-the-board-dashboard-header
 
 import { expect, test } from '@playwright/test'
 

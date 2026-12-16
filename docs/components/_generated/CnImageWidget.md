@@ -8,7 +8,8 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name      | Type                                                            | Required | Default     | Description                                                                                                            |
-| --------- | --------------------------------------------------------------- | -------- | ----------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `content` | `{url: string, alt: string, link: string, fit: string}`         |          | `\{\}`      | Persisted widget content blob: `{url, alt, link, fit}`.                                                                |
-| `fit`     | `'cover'&#124;'contain'&#124;'fill'&#124;'none'&#124;undefined` |          | `undefined` | Optional `object-fit` override; restricted to the four supported CSS values. An unknown value falls back to `'cover'`. |
+| Name         | Type                                                                      | Required | Default     | Description                                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------- | -------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content`    | `{url: string, alt: string, link: string, fit: string, urlField: string}` |          | `\{\}`      | Persisted widget content blob: `{url, alt, link, fit, urlField}`. `urlField` (a dot-path into `objectData`) reads the URL from the record and wins over `url`. |
+| `objectData` | `union`                                                                   |          | `null`      | The record a detail page shows, read by `content.urlField`. Null outside a detail page.                                                                        |
+| `fit`        | `'cover'&#124;'contain'&#124;'fill'&#124;'none'&#124;undefined`           |          | `undefined` | Optional `object-fit` override; restricted to the four supported CSS values. An unknown value falls back to `'cover'`.                                         |

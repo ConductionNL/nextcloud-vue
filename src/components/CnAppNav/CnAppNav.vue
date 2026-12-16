@@ -47,6 +47,9 @@
     settings is enabled — so every app shows a Settings gear with at
     least Personal settings. It is only fully suppressed when there are
     no settings items AND `nav.includePersonalSettings: false`.
+    A group (an entry with `children[]`) in the foldout keeps its
+    children and folds like a group in the main list; the foldout opens
+    on a page whose entry, or a child of whose group, it holds.
   - `section: "integrations"` — rendered by this component NOWHERE. Per
     ADR-110 these are the links that LEAVE this app for another one, and
     they belong in the Integrations section at the bottom of the per-user
@@ -75,7 +78,7 @@
 -->
 <template>
 	<NcAppNavigation :aria-label="ariaLabel" data-testid="cn-nav">
-		<template v-if="$slots.search || $slots.brand || navBrand" #search>
+		<template v-if="$slots.search || $slots.brand || navBrand || searchesPages" #search>
 			<!--
 				@slot brand
 				@description Replace the brand block at the very top of the
@@ -125,6 +128,34 @@
 				input renders inside the navigation.
 			-->
 			<slot name="search" />
+			<!-- A search that finds every menu page by its name, groups
+			     included: a second way to a page beside the menu (WCAG 2.1
+			     SC 2.4.5). On with the `pageSearch` prop or `nav.pageSearch`. -->
+			<div v-if="searchesPages" class="cn-app-nav__page-search" data-testid="cn-nav-page-search">
+				<NcAppNavigationSearch
+					v-model="pageQuery"
+					:label="pageSearchLabel"
+					@keydown.esc="pageQuery = ''" />
+				<p v-if="pageQuery.trim() !== ''"
+					class="cn-app-nav__page-search-status"
+					role="status"
+					data-testid="cn-nav-page-search-status">
+					{{ pageSearchStatus }}
+				</p>
+				<ul v-if="pageResults.length > 0"
+					class="cn-app-nav__page-results"
+					:aria-label="pageSearchLabel"
+					data-testid="cn-nav-page-results">
+					<NcAppNavigationItem
+						v-for="result in pageResults"
+						:key="`search-${renderKey(result.entry)}`"
+						:name="result.name"
+						:to="linkTo(result.entry)"
+						:href="linkHref(result.entry)"
+						:data-testid="`cn-nav-page-result-${result.entry.id}`"
+						@click="onPageResultClick(result.entry, $event)" />
+				</ul>
+			</div>
 		</template>
 		<!-- @slot primary-action Optional primary action rendered above the
 		     main list as NcAppNavigation's top region (e.g. an app's "new"
@@ -182,12 +213,13 @@
 				<NcAppNavigationCaption
 					v-if="isCaption(item)"
 					:key="item.id"
+					:class="{ 'cn-app-nav__caption--bottom': item.id === savedViewCaptionId }"
 					:name="resolveLabel(item)"
 					:data-testid="`cn-nav-caption-${item.id}`">
 					<template v-if="item.href || item.action === 'user-settings'" #actions>
 						<NcActionLink
 							v-if="item.href"
-							:href="item.href"
+							:href="navHref(item.href)"
 							:aria-label="captionEditLabel(item)"
 							:data-testid="`cn-nav-caption-edit-${item.id}`">
 							<template #icon>
@@ -218,7 +250,7 @@
 				</li>
 				<NcAppNavigationItem
 					v-else
-					:key="item.id"
+					:key="renderKey(item)"
 					:name="resolveLabel(item)"
 					:title="itemTooltip(item)"
 					:to="linkTo(item)"
@@ -263,8 +295,8 @@
 						<slot :name="`item-${item.id}-actions`" :item="item" />
 					</template>
 					<NcAppNavigationItem
-						v-for="child in visibleChildren(item)"
-						:key="child.id"
+						v-for="child in renderedChildren(item)"
+						:key="renderKey(child)"
 						:name="resolveLabel(child)"
 						:to="linkTo(child)"
 						:href="linkHref(child)"
@@ -353,7 +385,7 @@
 				</NcAppNavigationItem>
 				<NcAppNavigationItem
 					v-for="item in footerItems"
-					:key="item.id"
+					:key="renderKey(item)"
 					:name="resolveLabel(item)"
 					:to="linkTo(item)"
 					:href="linkHref(item)"
@@ -403,8 +435,12 @@
 				ref="settingsFoldout"
 				:name="settingsFoldoutLabel"
 				:class="{ 'cn-app-nav__settings--first': settingsFirst }"
-				data-testid="cn-nav-settings">
-				<ul class="cn-app-nav__settings-list">
+				data-testid="cn-nav-settings"
+				@click="buildSettingsList">
+				<!-- Built the first time the foldout opens (or holds the current
+				     entry): closed, its entries were dozens of hidden nodes on
+				     every page. -->
+				<ul v-if="settingsListBuilt" class="cn-app-nav__settings-list">
 					<NcAppNavigationItem
 						v-if="includePersonalSettings"
 						:name="personalSettingsLabel"
@@ -462,7 +498,7 @@
 							<template v-if="item.href || item.action === 'user-settings'" #actions>
 								<NcActionLink
 									v-if="item.href"
-									:href="item.href"
+									:href="navHref(item.href)"
 									:aria-label="captionEditLabel(item)"
 									:data-testid="`cn-nav-caption-edit-${item.id}`">
 									<template #icon>
@@ -484,14 +520,17 @@
 						</NcAppNavigationCaption>
 						<NcAppNavigationItem
 							v-else
-							:key="item.id"
+							:key="renderKey(item)"
 							:name="resolveLabel(item)"
 							:to="linkTo(item)"
 							:href="linkHref(item)"
 							:icon="cssIconClass(item)"
 							:active="isActive(item)"
+							:allowCollapse="visibleChildren(item).length > 0"
+							:open="isItemOpen(item)"
 							:data-cn-route="item.route"
 							:data-testid="`cn-nav-entry-${item.id}`"
+							@update:open="setItemOpen(item, $event)"
 							@click="onItemClick(item, $event)">
 							<template v-if="mdiIconComponent(item) || isRichIcon(item) || isRegistryIcon(item) || isUnresolvedIcon(item)" #icon>
 								<component :is="mdiIconComponent(item)" v-if="mdiIconComponent(item)" :size="20" />
@@ -512,6 +551,39 @@
 									:active="isActive(item)"
 									:type="isAttention(item) ? 'highlighted' : undefined" />
 							</template>
+							<!-- A group in the foldout keeps its children, as in the
+							     main list (one level). -->
+							<NcAppNavigationItem
+								v-for="child in renderedChildren(item)"
+								:key="renderKey(child)"
+								:name="resolveLabel(child)"
+								:to="linkTo(child)"
+								:href="linkHref(child)"
+								:icon="cssIconClass(child)"
+								:active="isActive(child)"
+								:data-testid="`cn-nav-entry-${child.id}`"
+								:data-cn-route="child.route"
+								@click="onItemClick(child, $event)">
+								<template v-if="mdiIconComponent(child) || isRichIcon(child) || isRegistryIcon(child) || isUnresolvedIcon(child)" #icon>
+									<component :is="mdiIconComponent(child)" v-if="mdiIconComponent(child)" :size="20" />
+									<HelpCircleOutline v-else-if="isUnresolvedIcon(child)" :size="20" />
+									<CnMenuItemIcon v-else :icon="child.icon" :size="20" />
+								</template>
+								<template v-if="resolveCount(child)" #counter>
+									<span
+										v-if="isBoard"
+										class="cn-app-nav__count"
+										:class="{ 'cn-app-nav__count--attention': isAttention(child) }"
+										:data-testid="`cn-nav-count-${child.id}`">
+										{{ resolveCount(child) }}
+									</span>
+									<NcCounterBubble
+										v-else
+										:count="resolveCount(child)"
+										:active="isActive(child)"
+										:type="isAttention(child) ? 'highlighted' : undefined" />
+								</template>
+							</NcAppNavigationItem>
 						</NcAppNavigationItem>
 					</template>
 				</ul>
@@ -521,9 +593,9 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcActionButton, NcActionLink, NcAppNavigation, NcAppNavigationCaption, NcAppNavigationItem, NcAppNavigationList, NcAppNavigationNew, NcAppNavigationSettings, NcButton, NcCounterBubble } from '@nextcloud/vue'
+import { NcActionButton, NcActionLink, NcAppNavigation, NcAppNavigationCaption, NcAppNavigationItem, NcAppNavigationList, NcAppNavigationNew, NcAppNavigationSearch, NcAppNavigationSettings, NcButton, NcCounterBubble } from '@nextcloud/vue'
 import { toRaw } from 'vue'
 import BookOpenVariant from 'vue-material-design-icons/BookOpenVariant.vue'
 import Cog from 'vue-material-design-icons/Cog.vue'
@@ -537,9 +609,11 @@ import ShieldAccountOutline from 'vue-material-design-icons/ShieldAccountOutline
 import { ICON_MAP } from '../CnIcon/CnIcon.vue'
 import CnMenuItemIcon from '../CnMenuWidget/CnMenuItemIcon.vue'
 import { useLook } from '../../composables/useLook.js'
+import { resolveManifestHref } from '../../utils/actionLink.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { isSvgPath } from '../../utils/iconUtils.js'
 import { resolveBrand } from '../../utils/resolveBrand.js'
+import { SAVED_VIEW_MENU_CAPTION, SAVED_VIEW_MENU_EMPTY, SAVED_VIEW_MENU_PREFIX } from '../../utils/savedViewMenu.js'
 import { passesContextPredicates } from '../../utils/visibleIfContext.js'
 import { CnActionButtons } from '../CnActionButtons/index.js'
 // The legacy `icon-*` → MDI bridge lives beside CnIcon now, so the menu EDITOR
@@ -549,6 +623,17 @@ import { CnActionButtons } from '../CnActionButtons/index.js'
 import { bridgedMdiForCssIcon } from '../CnIcon/cssIconBridge.js'
 import { getSemanticIconComponent } from '../CnIcon/semanticIcons.js'
 import { hasRegistryIcon, isCustomIconUrl } from '../CnWidgetGrid/widgetIcons.js'
+
+/**
+ * Whether a menu entry belongs to the My views group (savedViewMenu.js).
+ *
+ * @param {object} item A menu entry.
+ * @return {boolean}
+ */
+function isSavedViewMenuItem(item) {
+	const id = item && typeof item.id === 'string' ? item.id : ''
+	return id === SAVED_VIEW_MENU_CAPTION || id === SAVED_VIEW_MENU_EMPTY || id.startsWith(SAVED_VIEW_MENU_PREFIX)
+}
 
 /**
  * Order two menu entries by their manifest `order`.
@@ -626,6 +711,7 @@ export default {
 		NcAppNavigationItem,
 		NcAppNavigationList,
 		NcAppNavigationNew,
+		NcAppNavigationSearch,
 		NcAppNavigationSettings,
 		NcButton,
 		NcCounterBubble,
@@ -701,7 +787,7 @@ export default {
 		 * navigation takes the anatomy of the screens (264px, 42px entries,
 		 * attention counts, Help before Advanced).
 		 *
-		 * @spec openspec/changes/screens-chrome-parity/specs/layout-components/spec.md#requirement-the-navigation-takes-the-board-anatomy
+		 * @spec openspec/specs/layout-components/spec.md#requirement-the-navigation-takes-the-board-anatomy
 		 */
 		look: {
 			type: String,
@@ -814,6 +900,19 @@ export default {
 		},
 
 		/**
+		 * Show a "Find a page" search at the top of the navigation that finds
+		 * every menu entry by its name, entries inside groups included: a
+		 * second way to each page beside the menu itself (WCAG 2.1 SC 2.4.5).
+		 * `null` follows the manifest's `nav.pageSearch`.
+		 *
+		 * @type {boolean|null}
+		 */
+		pageSearch: {
+			type: Boolean,
+			default: null,
+		},
+
+		/**
 		 * The brand block at the top of the navigation:
 		 * `{ logo?, name?, caption?, alt? }`. `logo` is an image URL, `name`
 		 * the app or organisation name, `caption` a line under it. Falls back
@@ -840,10 +939,12 @@ export default {
 	 * of a route the reader last used.
 	 *
 	 * @return {object} The state.
-	 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
+	 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
 	 */
 	data() {
 		return {
+			/** Id of the My views caption, anchored at the bottom of the list. */
+			savedViewCaptionId: SAVED_VIEW_MENU_CAPTION,
 			/**
 			 * Per-item expand/collapse state for menu groups, keyed by
 			 * item id. Seeded lazily from the manifest's `item.open` by
@@ -855,6 +956,9 @@ export default {
 			 */
 			openState: {},
 
+			/** What the reader typed in the page search. */
+			pageQuery: '',
+
 			/**
 			 * Per route name, the key of the entry that was last active on
 			 * that route in this session. Read by `subRouteParent` to keep
@@ -864,6 +968,9 @@ export default {
 			 * @type {Record<string, string>}
 			 */
 			lastActiveEntryByRoute: {},
+
+			/** Whether the Settings foldout's entries have been built (first open). */
+			settingsOpened: false,
 		}
 	},
 
@@ -895,8 +1002,53 @@ export default {
 		 * declares no brand.
 		 *
 		 * @return {{logo: string, name: string, caption: string, alt: string}|null} The brand, or null.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-navigation-brand
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-navigation-brand
 		 */
+		/** @return {boolean} Whether the navigation shows the page search. */
+		searchesPages() {
+			return (this.pageSearch ?? this.effectiveManifest?.nav?.pageSearch) === true
+		},
+
+		/** @return {string} The page search's label. */
+		pageSearchLabel: () => t('nextcloud-vue', 'Find a page'),
+
+		/**
+		 * The menu entries whose name holds what the reader typed, in menu
+		 * order, a group entry's child named with its group ("People: Staff").
+		 * Hints and action entries are left out: they lead to no page.
+		 *
+		 * @return {Array<{entry: object, name: string}>} The matches.
+		 */
+		pageResults() {
+			const query = this.pageQuery.trim().toLocaleLowerCase()
+			if (query === '') {
+				return []
+			}
+			const leads = (entry) => !entry.action && entry.type !== 'hint' && Boolean(entry.route || entry.href)
+			const results = []
+			for (const item of this.visibleItems) {
+				const group = this.resolveLabel(item)
+				if (leads(item) && group.toLocaleLowerCase().includes(query)) {
+					results.push({ entry: item, name: group })
+				}
+				for (const child of this.visibleChildren(item)) {
+					const name = this.resolveLabel(child)
+					if (leads(child) && `${group} ${name}`.toLocaleLowerCase().includes(query)) {
+						results.push({ entry: child, name: `${group}: ${name}` })
+					}
+				}
+			}
+			return results
+		},
+
+		/** @return {string} How many pages the search found, for the live region. */
+		pageSearchStatus() {
+			const count = this.pageResults.length
+			return count === 0
+				? t('nextcloud-vue', 'No page found')
+				: n('nextcloud-vue', '{count} page found', '{count} pages found', count, { count })
+		},
+
 		resolvedBrand() {
 			return resolveBrand(this.brand ?? this.effectiveManifest?.nav?.brand, (value) => this.effectiveTranslate(value))
 		},
@@ -909,7 +1061,7 @@ export default {
 		 * `href`, and a button emitting `card-action` with the `action` id
 		 * otherwise. Null without a title.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-navigation-carries-a-card-and-a-help-entry
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-navigation-carries-a-card-and-a-help-entry
 		 * @return {object|null}
 		 */
 		resolvedCard() {
@@ -927,7 +1079,7 @@ export default {
 					card.linkAttrs = { to: { name: link.route, ...(link.params && typeof link.params === 'object' ? { params: link.params } : {}) } }
 				} else if (typeof link.href === 'string' && link.href !== '') {
 					card.linkTag = 'a'
-					card.linkAttrs = { href: link.href }
+					card.linkAttrs = { href: resolveManifestHref(link.href) || link.href }
 				} else if (typeof link.action === 'string' && link.action !== '') {
 					card.linkTag = 'button'
 					card.linkAttrs = { type: 'button' }
@@ -941,7 +1093,7 @@ export default {
 		 * The help entry (`nav.help`): `{ label, route?, href? }` rendered as
 		 * a footer entry with a help icon. Null without a label or a target.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-navigation-carries-a-card-and-a-help-entry
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-navigation-carries-a-card-and-a-help-entry
 		 * @return {{label: string, to?: object, href?: string}|null}
 		 */
 		resolvedHelp() {
@@ -980,7 +1132,7 @@ export default {
 		 * action declaring `permission` or `visibleIf` is gated like a menu
 		 * entry.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-navigation-primary-action-runs-a-page-action
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-navigation-primary-action-runs-a-page-action
 		 * @return {object|null}
 		 */
 		activePrimaryAction() {
@@ -1020,7 +1172,7 @@ export default {
 		 * folded in and `variant: "primary"`. Null for a plain primary
 		 * action, which keeps its link or button.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-navigation-primary-action-runs-a-page-action
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-navigation-primary-action-runs-a-page-action
 		 * @return {object|null}
 		 */
 		primaryDispatchEntry() {
@@ -1085,7 +1237,11 @@ export default {
 		 * from.
 		 */
 		mainItems() {
-			return this.visibleItems.filter((item) => (item.section ?? 'main') === 'main')
+			const main = this.visibleItems.filter((item) => (item.section ?? 'main') === 'main')
+			// The My views group ends the list even when an entry above it has no
+			// `order` (those sort after every ordered one, so after the group; dossiq#5289).
+			const mine = main.filter((item) => isSavedViewMenuItem(item))
+			return mine.length === 0 ? main : [...main.filter((item) => !isSavedViewMenuItem(item)), ...mine]
 		},
 
 		/**
@@ -1114,7 +1270,7 @@ export default {
 		 * declares none, which keeps today's footer: the help entry, then
 		 * every `section: "footer"` entry, then the foldout.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
 		 * @return {Array<string>|null}
 		 */
 		declaredFooter() {
@@ -1130,7 +1286,7 @@ export default {
 		 * the settings foldout rather than disappearing, so a page such as
 		 * Store or Reports stays reachable. Empty without `nav.footer`.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
 		 * @return {Array<object>}
 		 */
 		undeclaredFooterItems() {
@@ -1145,7 +1301,7 @@ export default {
 		 * Whether the help entry renders: whenever it resolves, unless a
 		 * declared footer leaves `help` out.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
 		 * @return {boolean}
 		 */
 		showsHelp() {
@@ -1160,7 +1316,7 @@ export default {
 		 * footer that names an entry before `help` puts it there; by default
 		 * it leads the list.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
 		 * @return {boolean}
 		 */
 		helpAfterItems() {
@@ -1179,7 +1335,7 @@ export default {
 		 * uitleg"). Done with CSS `order` on the two siblings, so the markup
 		 * of both stays as it is.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
 		 * @return {boolean}
 		 */
 		settingsFirst() {
@@ -1199,7 +1355,7 @@ export default {
 		 * configuration pages (Forms, Pipelines, Automations, …). A declared
 		 * footer (`nav.footer`) adds the footer entries it leaves out.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-footer-can-be-declared
 		 * @return {Array<object>}
 		 */
 		settingsItems() {
@@ -1221,13 +1377,26 @@ export default {
 		 */
 		/**
 		 * Whether the entry marked current is one of the Settings foldout's
-		 * entries, so the foldout must be open for the reader to see it.
+		 * entries, or a child of one of its groups, so the foldout must be
+		 * open for the reader to see it.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/settings-foldout-opens-on-its-active-entry/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
+		 * @spec openspec/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
+		 * @spec openspec/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-a-group-in-the-settings-foldout-keeps-its-children
 		 */
 		settingsHoldsActive() {
-			return this.settingsItems.some((item) => !this.isCaption(item) && this.isActive(item))
+			return this.settingsItems.some((item) => !this.isCaption(item) && (this.isActive(item) || this.hasActiveChild(item)))
+		},
+
+		/**
+		 * Whether the Settings foldout's list is rendered: once it has been
+		 * opened, or while it holds the current entry (it opens for it).
+		 *
+		 * @return {boolean}
+		 * @spec openspec/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
+		 */
+		settingsListBuilt() {
+			return this.settingsOpened || this.settingsHoldsActive
 		},
 
 		showSettingsFoldout() {
@@ -1427,7 +1596,7 @@ export default {
 		 * Every visible entry and child, flat, in menu order.
 		 *
 		 * @return {Array<object>} The entries.
-		 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
+		 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
 		 */
 		flatEntries() {
 			const flat = []
@@ -1443,7 +1612,7 @@ export default {
 		 * remember which entry of a route the reader last used.
 		 *
 		 * @return {object|null} The entry, or null on a page below a route.
-		 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
+		 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
 		 */
 		entryActiveOnOwnRoute() {
 			const routeName = this.$route?.name
@@ -1471,7 +1640,7 @@ export default {
 		 * own filled-in page path, so another param value is never marked.
 		 *
 		 * @return {object|null} The entry to mark, or null.
-		 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
+		 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
 		 */
 		/**
 		 * The menu entry the current page names with `menuEntry`, for a page
@@ -1479,7 +1648,7 @@ export default {
 		 * (DqPostvak). Null when the page names none.
 		 *
 		 * @return {string|null} The entry's id.
-		 * @spec openspec/changes/page-names-its-menu-entry/specs/page-names-its-menu-entry/spec.md#requirement-a-page-without-a-menu-entry-marks-the-entry-it-names
+		 * @spec openspec/specs/page-names-its-menu-entry/spec.md#requirement-a-page-without-a-menu-entry-marks-the-entry-it-names
 		 */
 		declaredMenuEntryId() {
 			const name = this.$route?.name
@@ -1513,7 +1682,7 @@ export default {
 		 *
 		 * @param {boolean} holds Whether the current entry is in the foldout.
 		 * @return {void}
-		 * @spec openspec/changes/settings-foldout-opens-on-its-active-entry/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
+		 * @spec openspec/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
 		 */
 		settingsHoldsActive(holds) {
 			if (holds) {
@@ -1541,7 +1710,7 @@ export default {
 			 *
 			 * @param {object|null} entry The entry active on its own route.
 			 * @return {void}
-			 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
+			 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
 			 */
 			handler(entry) {
 				if (entry && entry.route) {
@@ -1569,7 +1738,7 @@ export default {
 	 * Open the Settings foldout when the page loads on one of its entries.
 	 *
 	 * @return {void}
-	 * @spec openspec/changes/settings-foldout-opens-on-its-active-entry/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
+	 * @spec openspec/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
 	 */
 	mounted() {
 		if (this.settingsHoldsActive) {
@@ -1579,14 +1748,36 @@ export default {
 
 	methods: {
 		/**
+		 * A menu entry's URL: an instance path through generateUrl(), so it
+		 * works without pretty URLs; anything unresolvable as written (dossiq#5364).
+		 *
+		 * @param {string} href The manifest href.
+		 * @return {string}
+		 */
+		navHref(href) {
+			return resolveManifestHref(href) || href
+		},
+
+		/**
 		 * Unfold the Settings foldout when it holds the current entry and is
 		 * closed. NcAppNavigationSettings keeps its open state to itself and
 		 * takes no prop for it, so this presses its own toggle, which is the
 		 * element carrying `aria-expanded`.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/settings-foldout-opens-on-its-active-entry/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
+		 * @spec openspec/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
 		 */
+		/**
+		 * Build the Settings foldout's entries on its first open (a click on its toggle).
+		 *
+		 * @return {void}
+		 */
+		buildSettingsList() {
+			if (!this.settingsOpened) {
+				this.settingsOpened = true
+			}
+		},
+
 		openSettingsForActive() {
 			if (!this.settingsHoldsActive) {
 				return
@@ -1603,7 +1794,7 @@ export default {
 		 * "attention"`): the red pill under the board look, the counter
 		 * bubble's highlighted state without it.
 		 *
-		 * @spec openspec/changes/screens-chrome-parity/specs/layout-components/spec.md#requirement-a-navigation-count-can-ask-for-attention
+		 * @spec openspec/specs/layout-components/spec.md#requirement-a-navigation-count-can-ask-for-attention
 		 * @param {object} item Menu entry descriptor.
 		 * @return {boolean}
 		 */
@@ -1628,7 +1819,7 @@ export default {
 		 *
 		 * @param {{ description?: string }} item Menu item descriptor.
 		 * @return {string|null}
-		 * @spec openspec/changes/saved-view-icon-description-count/specs/saved-view-icon-description-count/spec.md#requirement-a-saved-view-has-an-icon-and-a-description
+		 * @spec openspec/specs/saved-view-icon-description-count/spec.md#requirement-a-saved-view-has-an-icon-and-a-description
 		 */
 		itemTooltip(item) {
 			return typeof item?.description === 'string' && item.description !== '' ? item.description : null
@@ -1829,6 +2020,25 @@ export default {
 		},
 
 		/**
+		 * The children a group draws: its visible children while it is
+		 * open, none while it is closed.
+		 *
+		 * NcAppNavigationItem only hides a closed group's list, so every
+		 * child of every closed group used to be built on each page load
+		 * (OpenRegister: 23 of its 40 entries, half the menu's elements,
+		 * ~20 ms of main thread per load). The chevron still follows
+		 * `visibleChildren`, so a closed group keeps its toggle and draws
+		 * its children the moment it opens.
+		 *
+		 * @param {object} item The group whose children to render.
+		 * @return {Array<object>} The children to render now, ordered.
+		 * @spec openspec/specs/app-nav/spec.md#requirement-a-closed-menu-group-builds-its-entries-when-it-opens
+		 */
+		renderedChildren(item) {
+			return this.isItemOpen(item) ? this.visibleChildren(item) : []
+		},
+
+		/**
 		 * The label an entry shows: run through the translate function, or
 		 * as written when the entry sets `translateLabel: false` (a
 		 * user-authored title that may equal a translation key). Every
@@ -1861,8 +2071,8 @@ export default {
 		 *
 		 * @param {object} item Menu entry.
 		 * @return {boolean} True when the entry is the current page.
-		 * @spec openspec/changes/link-cards-page/specs/link-cards-page/spec.md#requirement-menu-entries-that-differ-in-query
-		 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-menu-entries-that-differ-in-query
+		 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
 		 */
 		isActive(item) {
 			if (this.isActiveByRule(item)) {
@@ -1883,12 +2093,15 @@ export default {
 		 *
 		 * @param {object} item Menu entry.
 		 * @return {boolean} True when the rule marks the entry.
-		 * @spec openspec/changes/link-cards-page/specs/link-cards-page/spec.md#requirement-menu-entries-that-differ-in-query
-		 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-menu-entries-that-differ-in-query
+		 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
 		 */
 		isActiveByRule(item) {
 			if (item.href || !item.route) {
 				return false
+			}
+			if (this.activeWhenMatches(item)) {
+				return true
 			}
 			if (item.route !== this.activeRouteName) {
 				return false
@@ -1897,9 +2110,26 @@ export default {
 				return this.narrowingMatches(item)
 			}
 			return !this.flatEntries.some((entry) => entry !== item
-				&& entry.route === item.route
-				&& this.isNarrowed(entry)
-				&& this.narrowingMatches(entry))
+				&& ((entry.route === item.route && this.isNarrowed(entry) && this.narrowingMatches(entry))
+					|| this.activeWhenMatches(entry)))
+		},
+
+		/**
+		 * Whether one of an entry's `activeWhen` addresses is the current
+		 * one: a view of another page that belongs under this entry
+		 * ("Assigned to me" is a Cases view that belongs under My work).
+		 *
+		 * @param {object} item Menu entry.
+		 * @return {boolean} True when an `activeWhen` route and query match.
+		 */
+		activeWhenMatches(item) {
+			if (!Array.isArray(item?.activeWhen)) {
+				return false
+			}
+			const name = this.$route?.name
+			const current = this.$route?.query ?? {}
+			return item.activeWhen.some((when) => when && when.route === name
+				&& Object.entries(when.query ?? {}).every(([key, value]) => String(current[key] ?? '') === String(value)))
 		},
 
 		/**
@@ -2049,7 +2279,7 @@ export default {
 		 *
 		 * @param {object} item Menu entry.
 		 * @return {string} The key.
-		 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
+		 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-a-page-below-a-list-marks-one-menu-entry
 		 */
 		entryKey(item) {
 			return String(item.id ?? item.label ?? '')
@@ -2061,7 +2291,7 @@ export default {
 		 *
 		 * @param {object} item Menu entry with a `query`.
 		 * @return {boolean} True when every declared key matches.
-		 * @spec openspec/changes/link-cards-page/specs/link-cards-page/spec.md#requirement-menu-entries-that-differ-in-query
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-menu-entries-that-differ-in-query
 		 */
 		queryMatches(item) {
 			const current = this.$route?.query ?? {}
@@ -2112,6 +2342,23 @@ export default {
 			const name = `item-${item.id}-actions`
 			return Boolean((this.$slots && this.$slots[name])
 				|| (this.$slots && this.$slots[name]))
+		},
+
+		/**
+		 * The render key of a menu entry: its id, plus a marker once it shows
+		 * a count. NcAppNavigationItem does not reliably draw a `#counter`
+		 * slot that appears after its first render: on a production build an
+		 * `href` entry (rendered through NcVNodes) resolved its late `@myTeam`
+		 * count and still drew no badge, while a `to` entry drew its own. A
+		 * new key remounts the entry once, with the counter in place from its
+		 * first render; nothing else about the entry changes.
+		 *
+		 * @spec openspec/specs/nav-late-count-renders/spec.md#requirement-a-count-that-arrives-after-the-first-render-shows
+		 * @param {object} item The menu entry.
+		 * @return {string}
+		 */
+		renderKey(item) {
+			return this.resolveCount(item) ? `${item.id}:counted` : item.id
 		},
 
 		/**
@@ -2276,7 +2523,7 @@ export default {
 		 *
 		 * @param {object} item Menu entry.
 		 * @return {boolean} True when the route is shared.
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-only-the-best-matching-menu-entry-is-active
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-only-the-best-matching-menu-entry-is-active
 		 */
 		sharesRoute(item) {
 			if (!item || item.href || item.action || !item.route) {
@@ -2291,7 +2538,7 @@ export default {
 		 * on an instance that has none.
 		 *
 		 * @return {object|null} The router.
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-only-the-best-matching-menu-entry-is-active
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-only-the-best-matching-menu-entry-is-active
 		 */
 		appRouter() {
 			return this.$?.appContext?.config?.globalProperties?.$router ?? null
@@ -2307,7 +2554,7 @@ export default {
 		 *
 		 * @param {object} item Menu entry.
 		 * @return {object|null} The router target, or null.
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-only-the-best-matching-menu-entry-is-active
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-only-the-best-matching-menu-entry-is-active
 		 */
 		linkTo(item) {
 			if (this.appRouter() && this.sharesRoute(item)) {
@@ -2323,7 +2570,7 @@ export default {
 		 *
 		 * @param {object} item Menu entry.
 		 * @return {string|null} The address, or null.
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-only-the-best-matching-menu-entry-is-active
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-only-the-best-matching-menu-entry-is-active
 		 */
 		linkHref(item) {
 			const own = this.itemHref(item)
@@ -2460,6 +2707,19 @@ export default {
 		 * @param {Event} [event] Native click event (used to call
 		 *   preventDefault for action / group links).
 		 */
+		/**
+		 * A page search result was chosen: go there as its menu entry does,
+		 * and empty the search.
+		 *
+		 * @param {object} entry The menu entry.
+		 * @param {Event} event The click.
+		 * @return {void}
+		 */
+		onPageResultClick(entry, event) {
+			this.onItemClick(entry, event)
+			this.pageQuery = ''
+		},
+
 		onItemClick(item, event) {
 			if (item.action === 'user-settings') {
 				if (event && typeof event.preventDefault === 'function') {
@@ -2542,7 +2802,7 @@ export default {
 		 * Re-emit the object an `open-form` primary action created, so the
 		 * host can refresh a list or open the record.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-navigation-primary-action-runs-a-page-action
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-navigation-primary-action-runs-a-page-action
 		 * @param {object} created The created object.
 		 * @return {void}
 		 */
@@ -2558,7 +2818,7 @@ export default {
 		 * with that id for the host to run; links and anchors navigate on
 		 * their own.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-navigation-carries-a-card-and-a-help-entry
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-navigation-carries-a-card-and-a-help-entry
 		 * @return {void}
 		 */
 		onCardLinkClick() {
@@ -2600,6 +2860,21 @@ export default {
 </script>
 
 <style>
+.cn-app-nav__page-search {
+	padding: 4px 8px 0;
+}
+
+.cn-app-nav__page-search-status {
+	margin: 4px 8px 0;
+	color: var(--color-text-maxcontrast);
+}
+
+.cn-app-nav__page-results {
+	margin: 4px 0 8px;
+	padding: 0;
+	list-style: none;
+}
+
 .cn-app-nav__hint {
 	list-style: none;
 	padding: 4px 12px 8px 16px;

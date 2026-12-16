@@ -7,7 +7,7 @@
  * 8px under them, and no bottom margin on top of the shell grid's gap.
  * jsdom draws no layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-admin-settings-header-rhythm/specs/board-admin-settings-header-rhythm/spec.md#requirement-the-board-admin-settings-header-keeps-the-boards-rhythm
+ * @spec openspec/specs/board-admin-settings-header-rhythm/spec.md#requirement-the-board-admin-settings-header-keeps-the-boards-rhythm
  */
 const fs = require('fs')
 const path = require('path')

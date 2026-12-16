@@ -138,6 +138,8 @@ Controlling the inline action button count — `inlineActionCount` sets how many
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
+| `allMatchingTotal` | Number | `0` | How many rows match the list when the strip may offer **Select all N matching**; `0` offers nothing. `CnIndexPage` sets it once the whole page is ticked and more rows match, and listens for `select-all-matching` / `select-page-only`. |
+| `allMatchingSelected` | Boolean | `false` | The selection is widened to every matching row: the strip reads "All N matching selected" and offers the way back to the page. |
 | `selectable` | `Boolean` | `true` | Whether rows/cards can be selected (controls whether mass-action state is meaningful) |
 | `addIcon` | `String` | `''` | MDI icon name for the Add button (e.g. `'AccountGroup'`). Falls back to a Plus icon when empty |
 | `inlineActionCount` | `Number` | `2` | How many custom `#action-items` buttons to show inline before moving them to the overflow dropdown |
@@ -200,6 +202,7 @@ Controlling the inline action button count — `inlineActionCount` sets how many
 | `showSidebarToggle` | Boolean | `false` | Whether to show the Search/Columns sidebar toggle button (lets the index sidebar default to closed and open on demand). |
 | `sidebarOpen` | Boolean | `false` | Current open state of the sidebar (controls the toggle button's pressed state). |
 | `availableViewModes` | Array | `['cards','table']` | Which view-mode segments to show, in order (add `list`). |
+| `customViewSegments` | Array | `[]` | Segments of the page's own views (CnIndexPage `customViews`): `[{ mode, label, icon }]`. A mode listed in `availableViewModes` draws with this label and icon (a CnIcon name; empty draws a grid). |
 | `listLabel` | String | `''` | Label for the list view-toggle option. |
 | `listIcon` | String | `''` | MDI icon for the list view-toggle option. |
 | `showSortSelect` | Boolean | `false` | Show a standalone sort dropdown (card/list views). |

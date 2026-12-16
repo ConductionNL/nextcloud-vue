@@ -4,7 +4,7 @@
  *
  * The workspace values a page's filters will hold, known before its widgets mount.
  *
- * @spec openspec/changes/workspace-defaults-before-widgets/specs/dashboard-page/spec.md#requirement-a-pages-workspace-filters-hold-their-values-before-its-widgets-read
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-pages-workspace-filters-hold-their-values-before-its-widgets-read
  */
 
 import { workspaceDefaults } from '../../src/utils/workspaceDefaults.js'
@@ -38,14 +38,20 @@ describe('workspaceDefaults', () => {
 		expect(workspaceDefaults([{ ...gated, content: { ...gated.content, seedDefault: true } }])).toEqual({ scope: 'mine' })
 	})
 
-	it('seeds a switch with the value it starts with: the address, else its default, else off', () => {
-		const toggle = { type: 'workspace-filter', content: { style: 'toggle', control: 'checkbox', writes: '@workspace.showDone', urlKey: 'done' } }
-		expect(workspaceDefaults([toggle])).toEqual({ showDone: false })
-		expect(workspaceDefaults([toggle], { done: 'true' })).toEqual({ showDone: true })
-		expect(workspaceDefaults([toggle], { done: 'maybe' })).toEqual({ showDone: false })
+	it('seeds a switch with what it writes when created: address, default, else off', () => {
+		// @spec openspec/specs/dashboard-page/spec.md#requirement-a-pages-workspace-switch-holds-its-value-before-its-widgets-read
+		const showDone = { type: 'workspace-filter', content: { layout: 'bar', controls: [{ style: 'toggle', control: 'checkbox', writes: '@workspace.showDone', urlKey: 'done' }] } }
+		expect(workspaceDefaults([showDone])).toEqual({ showDone: false })
+		expect(workspaceDefaults([showDone], { done: 'true' })).toEqual({ showDone: true })
+		expect(workspaceDefaults([showDone], { done: 'false' })).toEqual({ showDone: false })
+		// An address value that is neither: the switch starts off.
+		expect(workspaceDefaults([showDone], { done: 'maybe' })).toEqual({ showDone: false })
+		const custom = { type: 'workspace-filter', content: { style: 'toggle', writes: '@page.mode', urlKey: 'mode', onValue: 'all', offValue: 'open' } }
+		expect(workspaceDefaults([custom])).toEqual({ mode: 'open' })
+		expect(workspaceDefaults([custom], { mode: 'all' })).toEqual({ mode: 'all' })
 		expect(workspaceDefaults([{ type: 'workspace-filter', content: { style: 'toggle', writes: '@workspace.a', default: 'on' } }])).toEqual({ a: 'on' })
-		expect(workspaceDefaults([{ type: 'workspace-filter', content: { style: 'toggle', writes: '@workspace.a', onValue: 'yes', offValue: 'no', urlKey: 'a' } }], { a: 'yes' })).toEqual({ a: 'yes' })
-		expect(workspaceDefaults([{ type: 'workspace-filter', content: { layout: 'bar', controls: [toggle.content] } }])).toEqual({ showDone: false })
+		// A gated switch follows the gated-filter rule.
+		expect(workspaceDefaults([{ ...showDone, visibleWhen: { op: 'notEmpty' } }])).toEqual({})
 	})
 
 	it('skips multiple choices, other widgets, no default, and the first writer of a key wins', () => {

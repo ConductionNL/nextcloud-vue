@@ -6,7 +6,7 @@
  * manifest header link in its card header. The strip draws the first
  * widget's link (#1658); the links of the cards below it had no place.
  *
- * @spec openspec/changes/stack-card-header-link/specs/stack-card-header-link/spec.md#requirement-a-stacked-card-draws-its-own-header-link
+ * @spec openspec/specs/stack-card-header-link/spec.md#requirement-a-stacked-card-draws-its-own-header-link
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'

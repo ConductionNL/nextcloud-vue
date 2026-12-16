@@ -6,7 +6,7 @@
  * board's data table (tableLook "data"), with its footnote as an info notice
  * (footnoteVariant).
  *
- * @spec openspec/changes/record-list-data-table-and-notice-footnote/specs/record-list/spec.md
+ * @spec openspec/specs/record-list/spec.md
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

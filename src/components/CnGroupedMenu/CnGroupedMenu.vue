@@ -110,7 +110,7 @@ let domIdCounter = 0
  * <CnGroupedMenu :columns="[[{ id: 'boards', title: 'Dashboards', items }], [{ id: 'this', title: 'Dit dashboard', items: actions }]]" />
  * ```
  *
- * @spec openspec/changes/lpvandaag-start-page/specs/lpvandaag-start-page/spec.md#requirement-one-more-button-holds-the-pages-actions-in-groups
+ * @spec openspec/specs/lpvandaag-start-page/spec.md#requirement-one-more-button-holds-the-pages-actions-in-groups
  */
 export default {
 	name: 'CnGroupedMenu',

@@ -9,7 +9,7 @@
 // WHY PLAYWRIGHT: "under" is layout in a `white-space: nowrap` cell, which
 // jsdom does not compute.
 //
-// @spec openspec/changes/board-title-secondary-own-line/specs/board-title-secondary-own-line/spec.md
+// @spec openspec/specs/board-title-secondary-own-line/spec.md
 
 import { expect, test } from '@playwright/test'
 

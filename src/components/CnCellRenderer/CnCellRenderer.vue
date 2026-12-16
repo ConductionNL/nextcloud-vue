@@ -216,20 +216,23 @@
 		</template>
 		<template v-else-if="widget === 'avatar'">
 			<span v-if="avatarName || avatarUserId" class="cn-cell-renderer__avatar">
-				<span v-if="avatarUserId && !isBoardLook" class="cn-cell-renderer__avatar-picture" aria-hidden="true">
-					<NcAvatar
-						:user="avatarUserId"
-						:displayName="avatarName || avatarUserId"
-						:size="avatarSize"
-						:disableMenu="true"
-						:disableTooltip="true" />
-				</span>
-				<span
-					v-else
-					class="cn-cell-renderer__avatar-initials"
-					:class="avatarToneClass"
-					:style="{ width: avatarSize + 'px', height: avatarSize + 'px' }"
-					aria-hidden="true">{{ avatarInitials }}</span>
+				<!-- widgetProps.picture false: the name alone, without picture or initials. -->
+				<template v-if="avatarPicture">
+					<span v-if="avatarUserId && !isBoardLook" class="cn-cell-renderer__avatar-picture" aria-hidden="true">
+						<NcAvatar
+							:user="avatarUserId"
+							:displayName="avatarName || avatarUserId"
+							:size="avatarSize"
+							:disableMenu="true"
+							:disableTooltip="true" />
+					</span>
+					<span
+						v-else
+						class="cn-cell-renderer__avatar-initials"
+						:class="avatarToneClass"
+						:style="{ width: avatarSize + 'px', height: avatarSize + 'px' }"
+						aria-hidden="true">{{ avatarInitials }}</span>
+				</template>
 				<span class="cn-cell-renderer__avatar-text">
 					<span class="cn-cell-renderer__avatar-name" :title="avatarName || avatarUserId">{{ avatarName || avatarUserId }}</span>
 					<!-- The column's secondary line (e-mail), under the name and beside the picture. -->
@@ -265,11 +268,14 @@
 				<time
 					v-if="dateTimestamp"
 					class="cn-cell-renderer__date"
-					:class="dueClass"
+					:class="[dueClass, dateMarkerClass]"
 					:datetime="dateTimestamp.toISOString()"
 					:title="absoluteDateLabel"
 					data-testid="cn-cell-renderer-due">{{ dueResult.text }}</time>
-				<span v-else class="cn-cell-renderer__date cn-cell-renderer__due--empty" data-testid="cn-cell-renderer-due">{{ dueResult.text }}</span>
+				<span v-else
+					class="cn-cell-renderer__date cn-cell-renderer__due--empty"
+					:class="dateMarkerClass"
+					data-testid="cn-cell-renderer-due">{{ dueResult.text }}</span>
 			</template>
 			<!-- `widgetProps.layout: "block"`: a date tile (day over short month)
 			     beside the weekday and the time range to `widgetProps.endField`. -->
@@ -291,7 +297,7 @@
 			<time
 				v-else-if="dateTimestamp"
 				class="cn-cell-renderer__date"
-				:class="dateVariant ? 'cn-cell-renderer__date--' + dateVariant : null"
+				:class="[dateVariant ? 'cn-cell-renderer__date--' + dateVariant : null, dateMarkerClass]"
 				:datetime="dateTimestamp.toISOString()"
 				:title="isRelativeDate ? absoluteDateLabel : rawTitle">{{ dateLabel }}</time>
 			<span v-else-if="!dateStateText" class="cn-cell-renderer__dash">—</span>
@@ -415,7 +421,7 @@
 					class="cn-cell-renderer__swatch-dot"
 					:style="{ backgroundColor: swatchColor }"
 					aria-hidden="true" />
-				<span v-if="hasValue" :title="rawTitle">{{ labelledValue }}</span>
+				<span v-if="hasValue" class="cn-cell-renderer__swatch-text" :title="rawTitle || labelledValue">{{ labelledValue }}</span>
 				<span v-else class="cn-cell-renderer__dash">—</span>
 			</span>
 		</template>
@@ -487,6 +493,7 @@
 
 <script>
 import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
+import { generateUrl } from '@nextcloud/router'
 import { NcAvatar, NcButton, NcCheckboxRadioSwitch, NcDateTime } from '@nextcloud/vue'
 import CheckBold from 'vue-material-design-icons/CheckBold.vue'
 import Lock from 'vue-material-design-icons/Lock.vue'
@@ -502,14 +509,16 @@ import { daysUntil, parseDateValue, resolveDateVariant } from '../../utils/dateV
 import { pillLook } from '../../utils/detailActionModel.js'
 import { resolveDue } from '../../utils/dueText.js'
 import { fillTemplate, formatBoardDateTime } from '../../utils/fillTemplate.js'
-import { formatMoney } from '../../utils/formatMetric.js'
+import { formatMoney, translateMetricAffixes } from '../../utils/formatMetric.js'
 import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
+import { dateTimeFormat } from '../../utils/intlCache.js'
 import { objectFieldValue } from '../../utils/objectName.js'
 import { readPath } from '../../utils/readPath.js'
 import { indicatorApplies } from '../../utils/rowIndicators.js'
 import { safeHref } from '../../utils/safeHref.js'
 import { formatValue, isGroupProp } from '../../utils/schema.js'
 import { userDisplayName } from '../../utils/userDisplayName.js'
+import { userLocale } from '../../utils/userLocale.js'
 import { evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
 import { isWithheld, withheldReason } from '../../utils/withheldValue.js'
 import { CnStatusBadge } from '../CnStatusBadge/index.js'
@@ -639,11 +648,13 @@ export default {
 		 * batch (`widgetProps { labels, route? }`, set by CnIndexPage for a
 		 * column with `labelField`).
 		 * The built-in id `"avatar"` renders a person as an avatar with the
-		 * name beside it (`widgetProps { userField?, user?, nameField?, size?, groupField?, groupLabel? }`; a row nobody holds names its first `groupField` group, in `groupLabel` ("{group}, unclaimed");
+		 * name beside it (`widgetProps { userField?, user?, nameField?, size?, picture?, groupField?, groupLabel? }`;
+		 * `picture: false` shows the name alone, without picture or initials; a row nobody holds names its first `groupField` group, in `groupLabel` ("{group}, unclaimed");
 		 * a free name gets its initials), and the built-in id `"date"` renders
 		 * a date whose colour follows `widgetProps.variantWhen`, rules on the
 		 * number of days until the date (`[{ op: "lt", value: 0, variant:
-		 * "error" }, { op: "lte", value: 5, variant: "warning" }]`).
+		 * "error" }, { op: "lte", value: 5, variant: "warning" }]`);
+		 * `widgetProps.marker: "dot"` leads it with an 8px dot in that colour.
 		 * The built-in id `"age"` renders how long the row has waited since
 		 * the date ("4 hours", "3 days"), coloured by `widgetProps.variantWhen`
 		 * rules on the days it shows (`[{ op: "gte", value: 3, variant:
@@ -665,7 +676,9 @@ export default {
 		 * built-in `"link"` reads its target from here: `route` (a manifest
 		 * page id), `params` (route param to row field), `href` (URL with
 		 * `{field}` placeholders; a new tab unless `target: "_self"` or a `#`
-		 * anchor), and `routeField` + `routeMap` to pick the
+		 * anchor; with `base: "nextcloud"` a `/path` href is resolved against
+		 * the instance's web root and front controller), and `routeField` +
+		 * `routeMap` to pick the
 		 * page per row from a sibling field (`{ person: 'ContactDetail' }`),
 		 * with `route` as the fallback for a value the map does not hold.
 		 */
@@ -773,7 +786,7 @@ export default {
 		 * one), each `{ key, label, variant?, disabled? }`.
 		 *
 		 * @return {Array<{key: string, label: string, variant: string, disabled: boolean}>}
-		 * @spec openspec/changes/table-actions-column/specs/index-page/spec.md#requirement-a-column-can-show-row-actions-as-buttons
+		 * @spec openspec/changes/archive/2026-12-05-table-actions-column/specs/index-page/spec.md#requirement-a-column-can-show-row-actions-as-buttons
 		 */
 		actionItems() {
 			const raw = typeof this.widgetProps?.items === 'function' ? this.widgetProps.items(this.row) : this.widgetProps?.items
@@ -790,7 +803,7 @@ export default {
 		 * a string or a function of the row), or '' to show the value instead.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/switch-cell-row-label/specs/switch-cell-row-label/spec.md#requirement-a-switch-cell-can-be-named-per-row-without-showing-the-name
+		 * @spec openspec/specs/switch-cell-row-label/spec.md#requirement-a-switch-cell-can-be-named-per-row-without-showing-the-name
 		 */
 		switchAriaLabel() {
 			const label = this.widgetProps && this.widgetProps.ariaLabel
@@ -804,8 +817,8 @@ export default {
 		 * translated, else the entry as stored. Null for a single value.
 		 *
 		 * @return {string[]|null}
-		 * @spec openspec/changes/badge-cell-list/specs/badge-cell-list/spec.md#requirement-a-badge-cell-draws-one-chip-per-entry-of-a-list
-		 * @spec openspec/changes/badge-list-labels-and-tags/specs/badge-cell-list/spec.md#requirement-a-badge-list-chip-shows-its-entrys-label
+		 * @spec openspec/specs/badge-cell-list/spec.md#requirement-a-badge-cell-draws-one-chip-per-entry-of-a-list
+		 * @spec openspec/specs/badge-cell-list/spec.md#requirement-a-badge-list-chip-shows-its-entrys-label
 		 */
 		badgeList() {
 			if (!Array.isArray(this.value)) {
@@ -825,7 +838,7 @@ export default {
 		 * answers when it answers true or false, else the value.
 		 *
 		 * @return {boolean} The switch state.
-		 * @spec openspec/changes/cell-toggle-request/specs/cell-renderer/spec.md#requirement-a-switch-cell-can-draw-a-checkbox-whose-state-a-formatter-answers
+		 * @spec openspec/specs/cell-renderer/spec.md#requirement-a-switch-cell-can-draw-a-checkbox-whose-state-a-formatter-answers
 		 */
 		switchChecked() {
 			if (this.switchPending !== null) {
@@ -848,7 +861,7 @@ export default {
 		 * The "switch" widget's look: `checkbox` with `widgetProps.type`, else a switch.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/cell-toggle-request/specs/cell-renderer/spec.md#requirement-a-switch-cell-can-draw-a-checkbox-whose-state-a-formatter-answers
+		 * @spec openspec/specs/cell-renderer/spec.md#requirement-a-switch-cell-can-draw-a-checkbox-whose-state-a-formatter-answers
 		 */
 		switchType() {
 			return this.widgetProps && this.widgetProps.type === 'checkbox' ? 'checkbox' : 'switch'
@@ -869,7 +882,7 @@ export default {
 		iconLabelIcon() {
 			const props = this.widgetProps || {}
 			// `widgetProps.icons`: an icon per stored value, `icon` for the rest.
-			// @spec openspec/changes/board-log-table-plain-cells/specs/board-log-table-plain-cells/spec.md#requirement-an-icon-label-cell-can-pick-its-icon-by-value
+			// @spec openspec/specs/board-log-table-plain-cells/spec.md#requirement-an-icon-label-cell-can-pick-its-icon-by-value
 			if (props.icons && typeof props.icons === 'object' && this.hasValue && typeof this.value !== 'object' && Object.hasOwn(props.icons, String(this.value))) {
 				return props.icons[String(this.value)] || null
 			}
@@ -918,7 +931,13 @@ export default {
 		enumLabel() {
 			const raw = String(this.value)
 			const labels = (this.property && (this.property.enumLabels || this.property['x-enum-labels'])) || {}
-			return this.cnTranslate(labels[raw] || raw)
+			if (labels[raw]) {
+				return this.cnTranslate(labels[raw])
+			}
+			// A `oneOf` of `{const, title}` names its values too.
+			const options = this.property && Array.isArray(this.property.oneOf) ? this.property.oneOf : []
+			const option = options.find((o) => o && String(o.const) === raw && typeof o.title === 'string' && o.title !== '')
+			return this.cnTranslate(option ? option.title : raw)
 		},
 
 		/** True when the property is a date / date-time (rendered via NcDateTime). */
@@ -941,12 +960,23 @@ export default {
 		},
 
 		/**
+		 * `avatar` widget: whether the cell draws the picture (or initials)
+		 * beside the name. `widgetProps.picture: false` shows the name alone.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/specs/avatar-cell-name-only/spec.md#requirement-an-avatar-cell-can-show-the-name-alone
+		 */
+		avatarPicture() {
+			return (this.widgetProps || {}).picture !== false
+		},
+
+		/**
 		 * `avatar` widget: the Nextcloud user id whose avatar to show, or ''
 		 * for a free name. Read from the row field `widgetProps.userField`,
 		 * or from the cell value itself when `widgetProps.user` is true.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
 		 */
 		avatarUserId() {
 			const props = this.widgetProps || {}
@@ -966,8 +996,8 @@ export default {
 		 * known; else the cell value.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
-		 * @spec openspec/changes/avatar-cell-user-display-name/specs/data-table/spec.md#requirement-an-avatar-cell-holding-a-user-id-shows-the-users-display-name
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
+		 * @spec openspec/specs/data-table/spec.md#requirement-an-avatar-cell-holding-a-user-id-shows-the-users-display-name
 		 */
 		avatarName() {
 			const props = this.widgetProps || {}
@@ -998,7 +1028,7 @@ export default {
 		 * (first and last word).
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
 		 */
 		avatarInitials() {
 			return this.initialsOf(this.avatarGroupId !== '' ? this.avatarGroupName : this.avatarName)
@@ -1009,7 +1039,7 @@ export default {
 		 * the first id in the row field `widgetProps.groupField`, or ''.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/avatar-cell-group-fallback/specs/data-table/spec.md#requirement-an-empty-avatar-cell-can-name-the-rows-group
+		 * @spec openspec/specs/data-table/spec.md#requirement-an-empty-avatar-cell-can-name-the-rows-group
 		 */
 		avatarGroupId() {
 			const props = this.widgetProps || {}
@@ -1040,7 +1070,7 @@ export default {
 		 * holds the name or user id itself.
 		 *
 		 * @return {{register: string, schema: string, labelField?: string}|null}
-		 * @spec openspec/changes/screens-avatar-cell-resolve/specs/data-table/spec.md
+		 * @spec openspec/specs/data-table/spec.md
 		 */
 		avatarResolve() {
 			const resolve = this.widgetProps && this.widgetProps.resolve
@@ -1058,7 +1088,7 @@ export default {
 		 * 32 under the board look).
 		 *
 		 * @return {number}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
 		 */
 		/**
 		 * `avatar` widget: the chip's tone class in the board look,
@@ -1068,7 +1098,7 @@ export default {
 		 * 12px initials).
 		 *
 		 * @return {Array<string>}
-		 * @spec openspec/changes/board-avatar-chip/specs/data-table/spec.md#requirement-a-board-avatar-cell-draws-the-initials-chip
+		 * @spec openspec/changes/archive/2026-12-05-board-avatar-chip/specs/data-table/spec.md#requirement-a-board-avatar-cell-draws-the-initials-chip
 		 */
 		avatarToneClass() {
 			const tone = this.widgetProps && this.widgetProps.tone
@@ -1091,7 +1121,7 @@ export default {
 		 * as an error and a soon one (`due.soonWithin`) as a warning.
 		 *
 		 * @return {string|null} The class, or null for the plain colour.
-		 * @spec openspec/changes/due-text-soon/specs/due-text-soon/spec.md#requirement-a-due-date-within-a-few-days-reads-as-soon
+		 * @spec openspec/specs/due-text-soon/spec.md#requirement-a-due-date-within-a-few-days-reads-as-soon
 		 */
 		dueClass() {
 			if (this.dateVariant) {
@@ -1107,10 +1137,21 @@ export default {
 		},
 
 		/**
+		 * `date` widget: `widgetProps.marker: 'dot'` draws an 8px dot in the
+		 * text colour before the date, as a status line does.
+		 *
+		 * @return {string|null}
+		 * @spec openspec/specs/date-cell-dot-longdate/spec.md#requirement-a-date-cell-can-lead-with-a-dot
+		 */
+		dateMarkerClass() {
+			return this.widget === 'date' && this.widgetProps?.marker === 'dot' ? 'cn-cell-renderer__date--dot' : null
+		},
+
+		/**
 		 * `date` widget: whether the date lies before today.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/object-list-by-field/specs/object-list-widget/spec.md#requirement-a-date-cell-can-say-its-state-and-groups-keep-a-set-order
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-date-cell-can-say-its-state-and-groups-keep-a-set-order
 		 */
 		dateIsPast() {
 			const days = daysUntil(this.value)
@@ -1122,7 +1163,7 @@ export default {
 		 * `widgetProps.otherText` (also for an empty one), translated; '' without either.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/object-list-by-field/specs/object-list-widget/spec.md#requirement-a-date-cell-can-say-its-state-and-groups-keep-a-set-order
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-date-cell-can-say-its-state-and-groups-keep-a-set-order
 		 */
 		dateStateText() {
 			const props = this.widgetProps || {}
@@ -1135,7 +1176,7 @@ export default {
 		 * rule the date matches, or '' for none.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
 		 */
 		dateVariant() {
 			const rules = this.widgetProps && this.widgetProps.variantWhen
@@ -1147,7 +1188,7 @@ export default {
 		 * Whether the app takes the board look (`cnLook` is `board`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/screens-cell-date-parity/specs/cell-date-age/spec.md#requirement-a-board-date-cell-reads-day-and-short-month-in-the-user-language
+		 * @spec openspec/specs/cell-date-age/spec.md#requirement-a-board-date-cell-reads-day-and-short-month-in-the-user-language
 		 */
 		isBoardLook() {
 			return normalizeLook(this.cnLook) === 'board'
@@ -1157,7 +1198,7 @@ export default {
 		 * The board's short date ("5 okt", "14 feb 2024" outside this year).
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/screens-cell-date-parity/specs/cell-date-age/spec.md#requirement-a-board-date-cell-reads-day-and-short-month-in-the-user-language
+		 * @spec openspec/specs/cell-date-age/spec.md#requirement-a-board-date-cell-reads-day-and-short-month-in-the-user-language
 		 */
 		boardDateLabel() {
 			return formatBoardDate(this.value)
@@ -1168,7 +1209,7 @@ export default {
 		 * locale, with the time for a date-time value.
 		 *
 		 * @return {string|undefined}
-		 * @spec openspec/changes/screens-cell-date-parity/specs/cell-date-age/spec.md#requirement-an-age-cell-says-how-long-something-has-waited
+		 * @spec openspec/specs/cell-date-age/spec.md#requirement-an-age-cell-says-how-long-something-has-waited
 		 */
 		absoluteDateLabel() {
 			const date = parseDateValue(this.value)
@@ -1178,9 +1219,9 @@ export default {
 			const withTime = this.property?.format === 'date-time' || this.widget === 'age' || (this.widget === 'date' && this.widgetProps?.showTime === true)
 			const options = { day: 'numeric', month: 'long', year: 'numeric', ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}) }
 			try {
-				return new Intl.DateTimeFormat(getCanonicalLocale() || undefined, options).format(date)
+				return dateTimeFormat(getCanonicalLocale() || undefined, options).format(date)
 			} catch {
-				return new Intl.DateTimeFormat(undefined, options).format(date)
+				return dateTimeFormat(undefined, options).format(date)
 			}
 		},
 
@@ -1189,7 +1230,7 @@ export default {
 		 * through the host translate), or '' for the dash.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/badge-cell-empty-label/specs/badge-cell-empty-label/spec.md#requirement-a-badge-cell-can-name-an-empty-value
+		 * @spec openspec/specs/badge-cell-empty-label/spec.md#requirement-a-badge-cell-can-name-an-empty-value
 		 */
 		badgeEmptyLabel() {
 			const label = this.widgetProps && this.widgetProps.emptyLabel
@@ -1201,7 +1242,7 @@ export default {
 		 * Null without the key, or when the field is empty and no `emptyText`.
 		 *
 		 * @return {{text: string, tone: string}|null}
-		 * @spec openspec/changes/screens-due-text/specs/due-text/spec.md#requirement-a-due-date-reads-as-text-with-a-tone
+		 * @spec openspec/specs/due-text/spec.md#requirement-a-due-date-reads-as-text-with-a-tone
 		 */
 		dueResult() {
 			const due = this.widgetProps && this.widgetProps.due
@@ -1215,7 +1256,7 @@ export default {
 		 * Whether the `date` widget reads relatively (`widgetProps.relative`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/screens-relative-dates/specs/relative-dates/spec.md#requirement-a-relative-date-reads-today-yesterday-then-a-short-date
+		 * @spec openspec/specs/relative-dates/spec.md#requirement-a-relative-date-reads-today-yesterday-then-a-short-date
 		 */
 		isRelativeDate() {
 			return this.widgetProps?.relative === true
@@ -1225,7 +1266,7 @@ export default {
 		 * `age` widget: how long the row has waited ("4 uur", "3 dagen").
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/screens-cell-date-parity/specs/cell-date-age/spec.md#requirement-an-age-cell-says-how-long-something-has-waited
+		 * @spec openspec/specs/cell-date-age/spec.md#requirement-an-age-cell-says-how-long-something-has-waited
 		 */
 		ageLabel() {
 			return formatAge(this.value)
@@ -1238,7 +1279,7 @@ export default {
 		 * holds a number. Null when nothing holds one.
 		 *
 		 * @return {number|null}
-		 * @spec openspec/changes/abstract-progress-cell/specs/progress-cell/spec.md#requirement-a-progress-cell-draws-a-toned-bar-with-its-percentage
+		 * @spec openspec/specs/progress-cell/spec.md#requirement-a-progress-cell-draws-a-toned-bar-with-its-percentage
 		 */
 		progressPercent() {
 			const props = this.widgetProps || {}
@@ -1259,7 +1300,7 @@ export default {
 		 * `widgetProps.lowerIsBetter` the scale turns around.
 		 *
 		 * @return {'success'|'warning'|'error'}
-		 * @spec openspec/changes/abstract-progress-cell/specs/progress-cell/spec.md#requirement-a-progress-cell-draws-a-toned-bar-with-its-percentage
+		 * @spec openspec/specs/progress-cell/spec.md#requirement-a-progress-cell-draws-a-toned-bar-with-its-percentage
 		 */
 		progressTone() {
 			const props = this.widgetProps || {}
@@ -1281,7 +1322,7 @@ export default {
 		 * and takes `{days}`.
 		 *
 		 * @return {{label: string, tone: string}|null}
-		 * @spec openspec/changes/abstract-progress-cell/specs/progress-cell/spec.md#requirement-a-progress-cell-can-carry-an-age-badge
+		 * @spec openspec/specs/progress-cell/spec.md#requirement-a-progress-cell-can-carry-an-age-badge
 		 */
 		progressBadge() {
 			const badge = this.widgetProps && this.widgetProps.badge
@@ -1313,7 +1354,7 @@ export default {
 		 * rule the shown days match, or '' for none.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/screens-cell-date-parity/specs/cell-date-age/spec.md#requirement-an-age-cell-turns-red-past-its-threshold
+		 * @spec openspec/specs/cell-date-age/spec.md#requirement-an-age-cell-turns-red-past-its-threshold
 		 */
 		ageVariant() {
 			const variant = resolveAgeVariant(this.value, this.widgetProps && this.widgetProps.variantWhen)
@@ -1324,8 +1365,8 @@ export default {
 		 * `date` widget: the date written out in the user's locale.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-small-opt-ins-from-the-decidiq-and-learniq-lanes
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-small-opt-ins-from-the-decidiq-and-learniq-lanes
 		 */
 		/**
 		 * `date` widget with `widgetProps.layout: "block"`: the parts of the
@@ -1334,7 +1375,7 @@ export default {
 		 * Null for any other cell.
 		 *
 		 * @return {{day: string, month: string, weekday: string, time: string}|null}
-		 * @spec openspec/changes/screens-date-tile-cell/specs/data-table/spec.md
+		 * @spec openspec/specs/data-table/spec.md
 		 */
 		dateBlock() {
 			const props = this.widgetProps || {}
@@ -1344,9 +1385,9 @@ export default {
 			const start = this.dateTimestamp
 			const format = (options) => {
 				try {
-					return new Intl.DateTimeFormat(boardDateLocale(), options).format(start)
+					return dateTimeFormat(boardDateLocale(), options).format(start)
 				} catch {
-					return new Intl.DateTimeFormat(undefined, options).format(start)
+					return dateTimeFormat(undefined, options).format(start)
 				}
 			}
 			// A date without a time of day (format `date`, or a bare
@@ -1390,7 +1431,7 @@ export default {
 			}
 			// `widgetProps.short: true` writes the board's short date in any
 			// look, with `showTime` followed by the time ("5 okt, 09:15").
-			// @spec openspec/changes/board-log-table-plain-cells/specs/board-log-table-plain-cells/spec.md#requirement-a-date-cell-can-write-the-boards-short-date-with-its-time
+			// @spec openspec/specs/board-log-table-plain-cells/spec.md#requirement-a-date-cell-can-write-the-boards-short-date-with-its-time
 			if (props.short === true && props.timeOnly !== true) {
 				return props.showTime === true ? formatBoardDateTime(date) : formatBoardDate(date)
 			}
@@ -1409,9 +1450,9 @@ export default {
 				locale = undefined
 			}
 			try {
-				return new Intl.DateTimeFormat(locale || undefined, options).format(date)
+				return dateTimeFormat(locale || undefined, options).format(date)
 			} catch {
-				return new Intl.DateTimeFormat(undefined, options).format(date)
+				return dateTimeFormat(undefined, options).format(date)
 			}
 		},
 
@@ -1443,7 +1484,7 @@ export default {
 		 * or null when the row has none.
 		 *
 		 * @return {string|number|Array|null}
-		 * @spec openspec/changes/fk-resolve-lookup/specs/fk-resolve-lookup/spec.md#requirement-a-reference-cell-can-look-its-record-up-by-a-property
+		 * @spec openspec/specs/fk-resolve-lookup/spec.md#requirement-a-reference-cell-can-look-its-record-up-by-a-property
 		 */
 		fkRefValue() {
 			const field = this.widgetProps && this.widgetProps.refField
@@ -1460,7 +1501,7 @@ export default {
 		 * other path would stringify to `[object Object]`.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/cell-config-growth/specs/cell-config-growth/spec.md#requirement-a-withheld-value-reads-as-withheld
+		 * @spec openspec/specs/cell-config-growth/spec.md#requirement-a-withheld-value-reads-as-withheld
 		 */
 		withheld() {
 			return isWithheld(this.value)
@@ -1470,7 +1511,7 @@ export default {
 		 * The text a withheld value reads as.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/cell-config-growth/specs/cell-config-growth/spec.md#requirement-a-withheld-value-reads-as-withheld
+		 * @spec openspec/specs/cell-config-growth/spec.md#requirement-a-withheld-value-reads-as-withheld
 		 */
 		withheldText() {
 			return t('nextcloud-vue', 'Withheld')
@@ -1480,7 +1521,7 @@ export default {
 		 * Why a value is withheld, as the cell's tooltip.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/cell-config-growth/specs/cell-config-growth/spec.md#requirement-a-withheld-value-reads-as-withheld
+		 * @spec openspec/specs/cell-config-growth/spec.md#requirement-a-withheld-value-reads-as-withheld
 		 */
 		withheldHint() {
 			return withheldReason(this.value) === 'access'
@@ -1494,7 +1535,7 @@ export default {
 		 * user's locale. '' for an empty or unreadable value.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/cell-config-growth/specs/cell-config-growth/spec.md#requirement-a-number-cell-reads-with-its-unit-and-a-flag
+		 * @spec openspec/specs/cell-config-growth/spec.md#requirement-a-number-cell-reads-with-its-unit-and-a-flag
 		 */
 		numberLabel() {
 			if (!this.hasValue || typeof this.value === 'object' || typeof this.value === 'boolean') {
@@ -1517,7 +1558,7 @@ export default {
 		 * row (`{ field, equals | in, text, variant }`), or null.
 		 *
 		 * @return {{text: string, variant: string}|null}
-		 * @spec openspec/changes/cell-config-growth/specs/cell-config-growth/spec.md#requirement-a-number-cell-reads-with-its-unit-and-a-flag
+		 * @spec openspec/specs/cell-config-growth/spec.md#requirement-a-number-cell-reads-with-its-unit-and-a-flag
 		 */
 		numberFlag() {
 			const flag = this.widgetProps && this.widgetProps.flagWhen
@@ -1532,7 +1573,7 @@ export default {
 		 * (`{ field, equals | in, text }`) asks for on this row, or undefined.
 		 *
 		 * @return {string|undefined}
-		 * @spec openspec/changes/cell-config-growth/specs/cell-config-growth/spec.md#requirement-a-badge-cell-can-carry-a-tooltip
+		 * @spec openspec/specs/cell-config-growth/spec.md#requirement-a-badge-cell-can-carry-a-tooltip
 		 */
 		badgeTitle() {
 			const when = this.widgetProps && this.widgetProps.titleWhen
@@ -1563,7 +1604,7 @@ export default {
 		 * `widget: "group"`, or it names no widget and no formatter and its
 		 * property is a group (or a list of groups).
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-a-group-cell-shows-the-groups-display-name
+		 * @spec openspec/specs/data-display/spec.md
 		 * @return {boolean}
 		 */
 		isGroupCell() {
@@ -1583,7 +1624,7 @@ export default {
 		/**
 		 * The group ids in this cell, empty ones dropped.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-a-group-cell-shows-the-groups-display-name
+		 * @spec openspec/specs/data-display/spec.md
 		 * @return {string[]}
 		 */
 		groupIds() {
@@ -1603,7 +1644,7 @@ export default {
 		 * exactly what its formatter returns.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/cell-labels-and-draft-indicator/specs/cell-labels-and-draft-indicator/spec.md#requirement-a-built-in-cell-widget-shows-an-enum-value-by-its-label
+		 * @spec openspec/specs/cell-labels-and-draft-indicator/spec.md#requirement-a-built-in-cell-widget-shows-an-enum-value-by-its-label
 		 */
 		/**
 		 * What a `label` or `badge` cell shows: its label, worded by
@@ -1611,7 +1652,7 @@ export default {
 		 * row, `{value}` the label; DqPostvak "Lijkt op 2026-0079").
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/cell-text-template/specs/cell-text-template/spec.md
+		 * @spec openspec/specs/cell-text-template/spec.md
 		 */
 		shownLabel() {
 			const template = this.widgetProps && this.widgetProps.textTemplate
@@ -1636,7 +1677,7 @@ export default {
 		 * which keeps a map keyed on a formatter's output working.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/cell-labels-and-draft-indicator/specs/cell-labels-and-draft-indicator/spec.md#requirement-a-built-in-cell-widget-shows-an-enum-value-by-its-label
+		 * @spec openspec/specs/cell-labels-and-draft-indicator/spec.md#requirement-a-built-in-cell-widget-shows-an-enum-value-by-its-label
 		 */
 		badgeColorKey() {
 			const map = this.badgeColorMap
@@ -1653,7 +1694,7 @@ export default {
 		 * `widgetProps.resolve`): a tone and an icon, or nothing.
 		 *
 		 * @return {{variant?: string, colorMap?: null, icon?: string}}
-		 * @spec openspec/changes/pill-color-field/specs/pill-color-field/spec.md#requirement-a-badge-cell-takes-its-tone-and-icon-from-the-referenced-record
+		 * @spec openspec/specs/pill-color-field/spec.md#requirement-a-badge-cell-takes-its-tone-and-icon-from-the-referenced-record
 		 */
 		badgeLook() {
 			const looks = this.widgetProps && this.widgetProps.looks
@@ -1722,7 +1763,7 @@ export default {
 		 * win over the cell's own. Null when nothing names an action.
 		 *
 		 * @return {{label: string, to: (object|null), href: (string|null)}|null}
-		 * @spec openspec/changes/cell-next-action/specs/cell-next-action/spec.md#requirement-a-cell-can-show-the-rows-next-action
+		 * @spec openspec/specs/cell-next-action/spec.md#requirement-a-cell-can-show-the-rows-next-action
 		 */
 		nextAction() {
 			if (this.widget !== 'nextAction') {
@@ -1796,9 +1837,22 @@ export default {
 			const labels = wp.labels || {}
 			const raw = this.value
 			const list = Array.isArray(raw) ? raw : [raw]
+			const route = (typeof wp.route === 'string' && wp.route !== '') ? wp.route : null
 			return list
 				.filter((id) => id !== null && id !== undefined && id !== '')
 				.map((id) => {
+					// A page that asks `_extend` for the reference gets the object
+					// itself, not its id: it names itself through its label field.
+					// Read as an id it never resolved and stayed on '…'.
+					if (typeof id === 'object') {
+						const ownId = id.id ?? id.uuid ?? (id['@self'] && id['@self'].id) ?? ''
+						const ownKey = ownId === null || ownId === undefined ? '' : String(ownId)
+						const own = readPath(id, typeof wp.labelField === 'string' && wp.labelField !== '' ? wp.labelField : 'name') ?? id.name ?? id.title
+						if (own !== null && own !== undefined && own !== '') {
+							return { id: ownKey, state: 'label', text: String(own), to: route && ownKey ? { name: route, params: { id: ownKey } } : null }
+						}
+						id = ownKey
+					}
 					const key = String(id)
 					const known = Object.hasOwn(labels, key)
 					const label = known ? labels[key] : undefined
@@ -1819,8 +1873,8 @@ export default {
 		 * `{ name: route, params }`. Param map is `widgetProps.params`
 		 * (a map of route-param-name → row-field-name); when omitted,
 		 * defaults to `{ id: row[rowKey] }`. Returns null when no page id
-		 * resolves (the template falls through to `linkHref` or plain
-		 * text).
+		 * resolves, or when the row has no value for a param (the template
+		 * falls through to `linkHref` or plain text).
 		 *
 		 * @return {object|null}
 		 */
@@ -1836,7 +1890,15 @@ export default {
 				|| { id: this.rowKey || 'id' }
 			const params = {}
 			for (const [routeParam, rowField] of Object.entries(paramMap)) {
-				params[routeParam] = this.row && this.row[rowField]
+				const value = this.row && this.row[rowField]
+				// A row without the value a route param needs (a notice whose
+				// case is gone) cannot link anywhere: vue-router throws
+				// "Missing required param" while it resolves the link. The cell
+				// reads as plain text instead.
+				if (value === undefined || value === null || value === '') {
+					return null
+				}
+				params[routeParam] = value
 			}
 			return { name: route, params }
 		},
@@ -1850,6 +1912,7 @@ export default {
 		 * schemes: a `javascript:` or `data:` result renders as plain text
 		 * instead of a link. Returns null when `href` isn't set.
 		 *
+		 * @spec openspec/changes/cell-link-nextcloud-base/specs/cell-link-nextcloud-base/spec.md#requirement-a-link-cell-can-name-a-path-inside-nextcloud
 		 * @return {string|null}
 		 */
 		linkHref() {
@@ -1860,7 +1923,16 @@ export default {
 			if (!href) {
 				return null
 			}
-			const resolved = String(href).replace(/\{(\w+)\}/g, (_, key) => this.row && this.row[key] !== null && this.row[key] !== undefined ? String(this.row[key]) : '')
+			let resolved = String(href).replace(/\{(\w+)\}/g, (_, key) => this.row && this.row[key] !== null && this.row[key] !== undefined ? String(this.row[key]) : '')
+			// `base: "nextcloud"`: the href is a path inside this Nextcloud
+			// (`/settings/admin/dossiq?tab=advanced#section-kcc`). It goes through
+			// generateUrl, so it carries the web root and `/index.php` where the
+			// instance has no pretty URLs; as written it 404s there (dossiq#5868).
+			// The query and anchor are kept as they are.
+			if (this.widgetProps.base === 'nextcloud' && resolved.startsWith('/') && !resolved.startsWith('//')) {
+				const split = resolved.search(/[?#]/)
+				resolved = split === -1 ? generateUrl(resolved) : generateUrl(resolved.slice(0, split)) + resolved.slice(split)
+			}
 			// The safeHref retrofit (18700fd94) put this check here and a later
 			// lint pass (e5ea00d51) dropped it, leaving the docblock above
 			// promising a check the code no longer made: a template of `{url}`
@@ -1878,7 +1950,7 @@ export default {
 		 * (DqInstellingen: a connection row opens its settings card).
 		 *
 		 * @return {string|null} `_blank`, or null for the same tab.
-		 * @spec openspec/changes/cell-link-same-tab/specs/cell-link-same-tab/spec.md
+		 * @spec openspec/specs/cell-link-same-tab/spec.md
 		 */
 		linkTarget() {
 			const target = this.widgetProps && this.widgetProps.target
@@ -1904,7 +1976,7 @@ export default {
 		 * more than its row: `{ objectId, object }`, both null outside a detail page.
 		 *
 		 * @return {{objectId: (string|null), object: (object|null)}}
-		 * @spec openspec/changes/cell-formatter-page-record/specs/cell-renderer/spec.md#requirement-a-cell-formatter-can-read-the-page-record
+		 * @spec openspec/specs/cell-renderer/spec.md#requirement-a-cell-formatter-can-read-the-page-record
 		 */
 		formatterContext() {
 			const unwrap = (c) => (c && typeof c === 'object' && 'value' in c ? c.value : c)
@@ -1995,7 +2067,7 @@ export default {
 		 * nothing resolves it: a resolving widget or formatter, or a value
 		 * that is not a uuid, renders in the normal text style.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-resolved-reference-is-not-drawn-as-a-uuid
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-resolved-reference-is-not-drawn-as-a-uuid
 		 * @return {boolean}
 		 */
 		showsUuid() {
@@ -2076,7 +2148,7 @@ export default {
 		 *
 		 * @param {{key: string}} item The button.
 		 * @return {void}
-		 * @spec openspec/changes/table-actions-column/specs/index-page/spec.md#requirement-a-column-can-show-row-actions-as-buttons
+		 * @spec openspec/changes/archive/2026-12-05-table-actions-column/specs/index-page/spec.md#requirement-a-column-can-show-row-actions-as-buttons
 		 */
 		runAction(item) {
 			if (typeof this.widgetProps?.run === 'function') {
@@ -2112,7 +2184,7 @@ export default {
 		 *
 		 * @param {string} name The name.
 		 * @return {string} The initials, upper case, or ''.
-		 * @spec openspec/changes/screens-avatar-cell-resolve/specs/data-table/spec.md
+		 * @spec openspec/specs/data-table/spec.md
 		 */
 		initialsOf(name) {
 			const words = String(name || '').trim().split(/\s+/).filter((word) => word !== '')
@@ -2136,7 +2208,8 @@ export default {
 			if (!this.hasValue) {
 				return '—'
 			}
-			const fmt = this.format || {}
+			// A literal prefix or suffix (" days") reads in the host's language, as on a stat tile.
+			const fmt = translateMetricAffixes(this.format || {}, this.cnTranslate)
 			if (fmt.style === 'duration') {
 				return this.formatDuration()
 			}
@@ -2156,12 +2229,12 @@ export default {
 				body = formatMoney(num, { currency: fmt.currency, currencyField: fmt.currencyField, decimals }, this.row)
 			} else if (fmt.style === 'percent') {
 				// Values are stored as the literal percent (83.3), not a 0–1 ratio.
-				body = new Intl.NumberFormat(undefined, {
+				body = new Intl.NumberFormat(userLocale(), {
 					minimumFractionDigits: decimals,
 					maximumFractionDigits: decimals,
 				}).format(num) + '%'
 			} else {
-				body = new Intl.NumberFormat(undefined, {
+				body = new Intl.NumberFormat(userLocale(), {
 					minimumFractionDigits: decimals,
 					maximumFractionDigits: decimals,
 				}).format(num)
@@ -2178,7 +2251,7 @@ export default {
 		 * @return {string}
 		 */
 		formatDuration() {
-			const fmt = this.format || {}
+			const fmt = translateMetricAffixes(this.format || {}, this.cnTranslate)
 			let secs = Number(this.value)
 			if (!Number.isFinite(secs)) {
 				return formatValue(this.value, this.property, { truncate: this.truncate })
@@ -2235,7 +2308,7 @@ export default {
 	border: 1px solid var(--cn-next-action-border-color, var(--color-border-dark));
 	border-radius: var(--cn-next-action-radius, var(--border-radius-small, 4px));
 	background: var(--color-main-background);
-	color: var(--color-main-text);
+	color: var(--cn-next-action-color, var(--color-main-text));
 	font-size: var(--cn-next-action-font-size, 13px);
 	font-weight: 500;
 }
@@ -2487,7 +2560,7 @@ export default {
 .cn-cell-renderer__progress-badge--error {
 	color: var(--color-text-error, var(--color-error-text));
 	background: var(--color-error-hover, var(--color-background-dark));
-	background: color-mix(in srgb, var(--color-error) 12%, transparent);
+	background: color-mix(in srgb, var(--color-element-error, var(--color-error)) 12%, transparent);
 }
 
 .cn-cell-renderer__progress-badge--warning {
@@ -2551,20 +2624,42 @@ export default {
 	font-weight: 600;
 }
 
+/* A placement can recolour a date variant through --cn-cell-date-<variant>-color
+   (unset: the Nextcloud text variant, as before). */
 .cn-cell-renderer__date--success {
-	color: var(--color-text-success, var(--color-success-text));
+	color: var(--cn-cell-date-success-color, var(--color-text-success, var(--color-success-text)));
 }
 
 .cn-cell-renderer__date--warning {
-	color: var(--color-text-warning, var(--color-warning-text));
+	color: var(--cn-cell-date-warning-color, var(--color-text-warning, var(--color-warning-text)));
 }
 
 .cn-cell-renderer__date--error {
-	color: var(--color-text-error, var(--color-error-text));
+	color: var(--cn-cell-date-error-color, var(--color-text-error, var(--color-error-text)));
 }
 
 .cn-cell-renderer__date--muted {
 	color: var(--color-text-maxcontrast);
+}
+
+/* `widgetProps.marker: 'dot'`: an 8px dot in the text colour before the date,
+   as a status line; size and weight read --cn-cell-date-dot-* (opt-in only). */
+.cn-cell-renderer__date.cn-cell-renderer__date--dot {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--cn-cell-date-dot-gap, 6px);
+	font-size: var(--cn-cell-date-dot-font-size, 13px);
+	font-weight: var(--cn-cell-date-dot-font-weight, 500);
+	white-space: nowrap;
+}
+
+.cn-cell-renderer__date.cn-cell-renderer__date--dot::before {
+	content: '';
+	flex: none;
+	width: var(--cn-cell-date-dot-size, 8px);
+	height: var(--cn-cell-date-dot-size, 8px);
+	border-radius: 50%;
+	background: currentColor;
 }
 
 /* The text variant, not the fill: from Nextcloud 32 `--color-success` is a
@@ -2581,6 +2676,15 @@ export default {
 	align-items: center;
 	gap: 8px;
 	vertical-align: top;
+	max-width: 100%;
+}
+
+/* A narrow column cuts the text with an ellipsis, not mid-letter (#2149). */
+.cn-cell-renderer__swatch-text {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .cn-cell-renderer__swatch-dot {

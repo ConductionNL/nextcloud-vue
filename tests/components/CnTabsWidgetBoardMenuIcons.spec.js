@@ -5,7 +5,7 @@
  * Board look (DqZaakMeer): a tab listed in the Actions menu shows its icon in
  * front of its label.
  *
- * @spec openspec/changes/board-menu-tab-icons/specs/board-tabs-overflow-in-actions/spec.md
+ * @spec openspec/specs/board-tabs-overflow-in-actions/spec.md
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'

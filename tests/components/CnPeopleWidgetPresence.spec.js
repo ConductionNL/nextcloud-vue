@@ -5,7 +5,7 @@
  * A team lead's "Team vandaag": each colleague with role and Nextcloud user
  * status, and "9 of 11 present" over the list.
  *
- * @spec openspec/changes/people-presence/specs/people-presence/spec.md
+ * @spec openspec/specs/people-presence/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnPeopleWidget from '@/components/CnPeopleWidget/CnPeopleWidget.vue'
@@ -59,6 +59,16 @@ describe('CnPeopleWidget presence', () => {
 		expect(wrapper.find('[data-testid="cn-people-presence"]').exists()).toBe(false)
 		const notes = wrapper.emitted('header').map(([h]) => h.note)
 		expect(notes[notes.length - 1]).toBe('2 of 3 present')
+	})
+
+	it('words the count as the placement says, in the list and in the header', async () => {
+		const own = await widget({ presenceSummary: true, presenceSummaryText: "{total} collega's, {present} aanwezig" })
+		expect(own.wrapper.find('[data-testid="cn-people-presence"]').text()).toBe("3 collega's, 2 aanwezig")
+		const head = await widget({ presenceSummary: true, presenceSummaryPlacement: 'header', presenceSummaryText: "{total} collega's, {present} aanwezig" })
+		const notes = head.wrapper.emitted('header').map(([h]) => h.note)
+		expect(notes[notes.length - 1]).toBe("3 collega's, 2 aanwezig")
+		const blank = await widget({ presenceSummary: true, presenceSummaryText: '  ' })
+		expect(blank.wrapper.find('[data-testid="cn-people-presence"]').text()).toBe('2 of 3 present')
 	})
 
 	it('emits no header note by default', async () => {

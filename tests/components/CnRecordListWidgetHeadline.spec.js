@@ -5,7 +5,7 @@
  * DqDagAfsluiten's "Vandaag vastgelegd": a done mark, then the kind pill, the
  * linked title and the meta on one line, and the note under it.
  *
- * @spec openspec/changes/record-list-headline-rows/specs/record-list/spec.md
+ * @spec openspec/specs/record-list/spec.md
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

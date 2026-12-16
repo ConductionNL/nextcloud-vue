@@ -6,7 +6,7 @@
  * (dossiq's InitiatorPicker, board DqNieuweZaak "Aanvrager"; pipelinq and
  * shillinq reuse it for clients).
  *
- * @spec openspec/changes/party-picker/specs/party-picker/spec.md#requirement-one-search-field-over-several-kinds-of-party
+ * @spec openspec/specs/party-picker/spec.md#requirement-one-search-field-over-several-kinds-of-party
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -166,6 +166,23 @@ describe('CnPartyPicker', () => {
 		expect(axios.post).toHaveBeenCalledWith('/nc/apps/dossiq/api/people/lookup', { term: '999990627' })
 		expect(axios.get.mock.calls.find(([url]) => url.endsWith('/brpPerson'))).toBeUndefined()
 		expect(w.findComponent(SearchSelect).props('options').map((o) => o.label)).toEqual(['Sanne de Vries'])
+	})
+
+	it('shows the notice an exact lookup answers under the field, such as no registry connected', async () => {
+		const sources = [{ ...SOURCES[0], lookup: { url: '/apps/dossiq/api/companies/lookup', when: '^[0-9]{8}$' } }]
+		axios.post.mockResolvedValue({ data: { results: [], notice: 'No company registry is connected.' } })
+		const w = mountPicker({ sources })
+		w.findComponent(SearchSelect).vm.$emit('search', '12345678')
+		jest.advanceTimersByTime(300)
+		await flushPromises()
+		const notes = w.findAll('[data-testid="cn-party-picker-notice"]')
+		expect(notes).toHaveLength(1)
+		expect(notes.at(0).text()).toBe('No company registry is connected.')
+		axios.post.mockResolvedValue({ data: { results: [] } })
+		w.findComponent(SearchSelect).vm.$emit('search', '87654321')
+		jest.advanceTimersByTime(300)
+		await flushPromises()
+		expect(w.findAll('[data-testid="cn-party-picker-notice"]')).toHaveLength(0)
 	})
 
 	it('searches a term the lookup does not match as free text', async () => {

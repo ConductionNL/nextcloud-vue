@@ -6,7 +6,7 @@
  * switches, configured from the manifest. dossiq's case handover (board
  * DqOverdragen) is the first consumer; pipelinq tickets share it.
  *
- * @spec openspec/changes/assign-dialog/specs/assign-dialog/spec.md#requirement-a-manifest-configures-an-assign-dialog
+ * @spec openspec/specs/assign-dialog/spec.md#requirement-a-manifest-configures-an-assign-dialog
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -108,7 +108,7 @@ describe('CnAssignDialog', () => {
 	})
 
 	/**
-	 * @spec openspec/changes/assign-dialog-toggle-from-record/specs/assign-dialog-toggle-from-record/spec.md#requirement-an-assign-dialog-toggle-is-filled-from-the-record
+	 * @spec openspec/specs/assign-dialog-toggle-from-record/spec.md#requirement-an-assign-dialog-toggle-is-filled-from-the-record
 	 */
 	it('fills a toggle\'s label and note from the record (DqOverdragen)', async () => {
 		axios.get.mockResolvedValue({ data: { identifier: '2026-0082', initiatorDisplayName: 'Sanne de Vries' } })

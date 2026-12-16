@@ -11,7 +11,7 @@
 		     widget to a container (no drop-into-container, no add action, and
 		     inner move/resize does not persist). -->
 		<p class="cn-container-form__hint">
-			{{ t('nextcloud-vue', 'A container holds a sub-grid of child widgets. Add child widgets via the container’s own grid once it is on the dashboard.') }}
+			{{ t('nextcloud-vue', 'A container holds its own grid of widgets. Once it is on the dashboard, choose Add widget here on it in edit mode.') }}
 		</p>
 
 		<label class="cn-container-form__color-label">
@@ -62,7 +62,7 @@ const DEFAULT_CONTENT = Object.freeze({
  * an optional title. Children are managed via the container's own inner grid,
  * not this form, so `validate()` always returns an empty array.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnContainerWidgetForm',

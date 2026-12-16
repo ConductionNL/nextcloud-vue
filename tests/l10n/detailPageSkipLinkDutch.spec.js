@@ -9,7 +9,7 @@
  * looked up in the host app's catalogue, which did not carry the fragment.
  * Runs the real @nextcloud/l10n against the shipped catalogue.
  *
- * @spec openspec/changes/detail-page-strings-dutch/specs/detail-page-strings-dutch/spec.md#requirement-the-detail-page-speaks-the-readers-language
+ * @spec openspec/specs/detail-page-strings-dutch/spec.md#requirement-the-detail-page-speaks-the-readers-language
  */
 
 import { translate as t } from '@nextcloud/l10n'

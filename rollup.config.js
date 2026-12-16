@@ -306,7 +306,7 @@ function anchorSfcDefaultExport() {
 	}
 }
 
-export default {
+const libraryConfig = {
 	input: 'src/index.js',
 	output: [
 		{
@@ -472,3 +472,20 @@ export default {
 		nextcloudVueDeepImports(),
 	],
 }
+
+/**
+ * The frame side of sandboxed-code-frame (design D7): two scripts without
+ * imports that a host inlines into the documents it serves for a code frame
+ * and for the expression evaluator. Each source imports nothing, so the IIFE
+ * is the file as written.
+ */
+const codeFrameRuntimes = [
+	['src/codeFrame/frameRuntime.js', 'dist/code-frame/frame-runtime.js'],
+	['src/codeFrame/evaluatorRuntime.js', 'dist/code-frame/evaluator-runtime.js'],
+].map(([input, file]) => ({
+	input,
+	output: { file, format: 'iife', name: 'CnCodeFrameRuntime', sourcemap: false },
+	external: () => false,
+}))
+
+export default [libraryConfig, ...codeFrameRuntimes]

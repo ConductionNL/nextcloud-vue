@@ -153,6 +153,8 @@ ignored and falls through to the browser.
 
 ### Edit in place: `editable`
 
+`formTitle` names the list's create/edit dialog instead of "Create \{schema\}" / "Edit \{schema\}": a string for both, or `{ create, edit }` per mode, through the host `cnTranslate`.
+
 `editable: true` gives every row an Edit action that opens the list's own form (the one Add opens, with `formFieldOverrides`, `formIncludeFields` and the rest) filled with the row. The save is a PATCH of the keys the form changed, so the keys it does not show keep their stored value, and nothing is written when nothing changed. A refusal shows the server's message in the dialog. The widget emits `updated` with `{ id, changes }`.
 
 `deletable: true` adds a Delete row action for the list's own schema. The toast offers Undo; a refusal toasts the server's message.
@@ -245,6 +247,19 @@ through the app's translate.
 The action's own work, including refreshing the list after it saved, is the
 action's: a modal emits the page refresh (`cn:page:refresh`) when it is done.
 
+#### A list locked by its record: `editableWhen`
+
+`content.editableWhen` is a condition on the record of the page the list sits
+on, in the `visibleWhen` grammar. While it fails the list is read-only: no Add
+(also no `addActions` or `createAction`), no Edit or Delete row action, no
+reorder. While the record is still loading the list stays locked. `lockedNote`
+is shown in the Add's place to say why, through the app's translate.
+
+```json
+"editableWhen": { "field": "status", "op": "eq", "value": "draft" },
+"lockedNote": "This quote is sent and cannot be edited. Create a new version to make changes."
+```
+
 #### A roll-up line: `summary`
 
 `content.summary` is one line under the rows. `{total}` is the number of
@@ -264,12 +279,16 @@ its placeholders. Nothing is drawn over an empty list.
 
 `content.hideHeader: true` drops the table's column header row (CnDataTable's `hideHeader`), for a short list that reads as rows rather than as a table.
 
-`content.tableBleed: true` runs the table edge to edge in its card. In the board look the table goes under the detail card's 22px side padding and its outer cells take that padding, so the column text lines up with the card title (DqZaakContact "Contactmomenten op deze zaak"). Without it the table stays inside the card's padding (DqTenant "Mandaten"). `content.tableFrame: true` draws the table in a frame inside the card's padding, as the Pipelinq POS and lead boards do (PqKassabon "Regels"): in the board look a 1px frame with an 8px radius, a white head with a rule under it, 18px outer insets and a rule under every row but the last. Off by default. `content.headerSubtitle` is the muted line under the card title with the list's counts: `{total}` (the list's total) and `{count:<field>=<value>}` (the loaded rows whose field reads that value), through the host translate (DqZaakContact "4 vastgelegd").
+`content.tableBleed: true` runs the table edge to edge in its card. In the board look the table goes under the detail card's 22px side padding and its outer cells take that padding, so the column text lines up with the card title (DqZaakContact "Contactmomenten op deze zaak"). Without it the table stays inside the card's padding (DqTenant "Mandaten"). `content.tableFrame: true` draws the table in a frame inside the card's padding, as the Pipelinq POS and lead boards do (PqKassabon "Regels"): in the board look a 1px frame with an 8px radius, a white head with a rule under it, 18px outer insets and a rule under every row but the last. Off by default. `content.headerSubtitle` is the muted line under the card title with the list's counts: `{total}` (the list's total), `{count:<field>=<value>}` (the loaded rows whose field reads that value) and `{sum:<field>}` (that numeric field added up over the loaded rows), through the host translate (DqZaakContact "4 vastgelegd"). A token followed by word forms, `{total|zaak|zaken}` (one, other) or `{total|geen zaken|zaak|zaken}` (zero, one, other), reads the form for its number instead of the number.
 `content.headerNote` takes the same counts beside the card title instead of under it, as a record list's `headerNote` ("4 vastgelegd" at the right of DqZaakContact's "Contactmomenten op deze zaak").
 
 `content.rowTitle` sets how the table draws its title column, as CnDataTable's `rowTitle`: `link` (the default), `plain` or `text`. `text` is an ordinary cell for a log table whose first column is a date (DqZaakContact's contact moments, with a `date` column `widgetProps: { short: true, showTime: true }` and the channel as `iconLabel` with `widgetProps.icons`).
 
-`content.rowMark` marks each row with a 4px bar at its start in the colour of a date's due state, as CnDataTable's `rowMark`: a due rule `{ field, soonDays?, variantWhen? }` (the shape of the board views' due rules). Overdue rows draw the error colour, rows due within `soonDays` (default 3) or matching a `warning` rule the warning colour, the rest the primary colour; a row without a readable date draws none. Example: `"rowMark": { "field": "slaDeadline", "variantWhen": [{ "op": "lt", "value": 0, "variant": "error" }, { "op": "lte", "value": 7, "variant": "warning" }] }`.
+`content.showUnreadRows: false` draws an unread record (`@self.unread`) like any other row: no unread dot before the title and no bold row. Unset or true keeps the marking, as CnDataTable's `showUnread`. A team overview whose reader is not the record's handler sets it off.
+
+`content.rowMark` marks each row with a 4px bar at its start in the colour of a date's due state, as CnDataTable's `rowMark`: a due rule `{ field, soonDays?, variantWhen? }` (the shape of the board views' due rules). Overdue rows draw the error colour, rows due within `soonDays` (default 3) or matching a `warning` rule the warning colour, the rest the primary colour; a row without a readable date draws none. Example: `"rowMark": { "field": "slaDeadline", "variantWhen": [{ "op": "lt", "value": 0, "variant": "error" }, { "op": "lte", "value": 7, "variant": "warning" }] }`. Add `mutedWhen` (a condition `{ field, op?, value? }` or a list of them, the `rowClass` `when` shape) to draw the muted bar (`--cn-row-mark-muted`, default the max-contrast text grey) on a row that is paused rather than late, whatever its date: `"mutedWhen": { "field": "pauseWaitingOn", "op": "notEmpty" }`. Without `mutedWhen` nothing changes.
+
+A column with `countFrom: { register, schema, filter? }` shows, per row, the total of that related list as a pill ("None" for 0), as on the index page. `@row.<field>` in `filter` takes the row's value, for example `{ "roleType": "@row.id" }`; the shown rows are counted in one batch, and a row whose token is empty, or whose count fails, shows nothing (dossiq role types 'In gebruik').
 
 A column's `cellClass` reaches the table: `"cn-cell--wrap"` wraps a column of prose instead of cutting it off (DqZaakContact's Samenvatting). Add `"cn-cell--leading-normal"` next to it for a short value that wraps, so it keeps the table's normal line height (DqZaakAssistent's AI log).
 

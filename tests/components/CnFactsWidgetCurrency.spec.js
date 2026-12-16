@@ -8,7 +8,7 @@
  * `currency`, else the record's `currencyField`, else the app's reporting
  * currency, else EUR.
  *
- * @spec openspec/changes/facts-currency-format/specs/facts-widget/spec.md#requirement-a-facts-entry-can-show-a-money-amount
+ * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-entry-can-show-a-money-amount
  */
 import { mount } from '@vue/test-utils'
 

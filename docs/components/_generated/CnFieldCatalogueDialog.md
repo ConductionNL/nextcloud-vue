@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 0 direct references, 12 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 0 direct references, 16 files reached through imports.
 
 Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnIndexPage`.
 
@@ -27,7 +27,7 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Events
 
-| Name      | Payload | Description |
-| --------- | ------- | ----------- |
-| `closing` | —       |             |
-| `select`  | —       |             |
+| Name      | Payload | Description                                                     |
+| --------- | ------- | --------------------------------------------------------------- |
+| `closing` | —       | The dialog asks to close; the host hides it.                    |
+| `select`  | —       | The chosen fields: an array, with one entry without `multiple`. |

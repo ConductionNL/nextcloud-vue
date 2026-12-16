@@ -7,7 +7,7 @@
  * `tabsLabel`, and ends with a labelled secondary Actions button. The pixel
  * values live in look-board-detail.css and are measured by the e2e.
  *
- * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-folder-tabs-take-the-board-strip
+ * @spec openspec/specs/detail-page-board-look/spec.md#requirement-folder-tabs-take-the-board-strip
  */
 import { mount } from '@vue/test-utils'
 import { h, nextTick } from 'vue'

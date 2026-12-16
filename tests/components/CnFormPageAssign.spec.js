@@ -2,8 +2,8 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/form-live-values/tasks.md#task-1
- * @spec openspec/changes/form-live-values/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-12-05-form-live-values/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-form-live-values/tasks.md#task-2
  */
 import { flush, mountForm } from '../support/formPageHarness.js'
 

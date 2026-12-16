@@ -60,7 +60,7 @@ import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue
  * </CnWidgetWrapper>
  * ```
  *
- * @spec openspec/changes/widget-placeholder-shape/tasks.md#task-6
+ * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/tasks.md#task-6
  */
 export default {
 	name: 'CnWidgetRenderer',
@@ -179,7 +179,7 @@ export default {
 		 * fetch (auto-refresh) keeps the items it shows and stays silent.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/widget-placeholder-shape/tasks.md#task-6
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/tasks.md#task-6
 		 */
 		markLoaded() {
 			if (this.hasLoaded) {

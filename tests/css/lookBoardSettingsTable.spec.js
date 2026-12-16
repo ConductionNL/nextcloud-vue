@@ -7,7 +7,7 @@
  * DqVthInstellingen "Legesregels"). jsdom draws no layout, so the rules are
  * read from the stylesheet text.
  *
- * @spec openspec/changes/board-settings-table-flat/specs/board-settings-table-flat/spec.md#requirement-a-table-in-a-settings-section-has-no-card-of-its-own
+ * @spec openspec/specs/board-settings-table-flat/spec.md#requirement-a-table-in-a-settings-section-has-no-card-of-its-own
  */
 const fs = require('fs')
 const path = require('path')

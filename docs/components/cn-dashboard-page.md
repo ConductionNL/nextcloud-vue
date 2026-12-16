@@ -50,6 +50,22 @@ const WIDGETS = [{
 
 Forwarded `props` keys (everything else is ignored): `chartKind` (→ `type`), `series`, `categories`, `labels`, `options`, `colors`, `toolbar`, `legend`, `height`, `width`, `unavailableLabel`.
 
+### An integration from a leaf built on another Vue major
+
+An `integration` widget whose provider is registered with `renderMode: 'mount'` renders through a [CnLeafMountHost](./cn-leaf-mount-host.md) instead of the provider's SFC. The dashboard calls `mount(el, props)` with `{ register, schema, objectId, surface, integrationContext }` (surface `app-dashboard` or `user-dashboard`) when the widget enters the grid, and `unmount(el)` when it is removed or the page is torn down. A throwing `mount` shows an inline error in that widget only. See the [integration registry guide](../integrations/registry.md#two-render-modes).
+
+### While a widget loads
+
+Each widget waits in its own shape: the page passes the widget's placeholder (`rows`, `lines`, `block`, `tiles`, `counter` or `heading`) to its `CnWidgetWrapper` with `loading` on, until the widget's renderer emits `loaded`. A renderer that does not emit `loaded` shows its content with the first render. A conditional widget whose `visibleWhen` has no verdict yet waits in the same shape, not behind "Loading…". The shape comes from the manifest widget's `placeholder`, else its registry type, else `rows` (see `resolveWidgetPlaceholder`).
+
+For an app's own widget type, declare the shape once on the registration, not on every manifest widget:
+
+```js
+registerDashboardWidget('case-queue', { renderer: CaseQueue, placeholder: 'rows' })
+```
+
+A renderer that fetches emits `loaded` once, when its first load settles, also on an error (the `widgetLoaded` mixin does this from the renderer's own `loading` flag). The page has one visually hidden status line: "Widgets are loading" once, "All widgets loaded" once, then empty, at most one change every 2 seconds. No widget announces its own loading.
+
 ## Usage
 
 ```vue
@@ -124,13 +140,15 @@ const { widgets, layout, loading, onLayoutChange } = useDashboardView({
 | `downloadName` | String | `''` | File name of the download before `-<yyyy-mm-dd>.csv`; `dashboard` when empty |
 | `allowEdit` | Boolean | `false` | Show the Edit/Done toggle button |
 | `columns` | Number | `12` | Number of grid columns |
+| `columnOpts` | Object \| null | unset | GridStack `columnOpts` for the grid's responsive columns. Unset: one column in reading order below 640px of window width (the phone reflow). Pass your own bag to replace it, or `null` for fixed columns at every size. |
+| `responsive` | Boolean | `true` | Whether the grid reflows to one column at phone width. `false` keeps the fixed columns (manifest: `config.responsive: false`). Ignored when `columnOpts` is passed. |
 | `cellHeight` | Number | `80` | Grid cell height in pixels |
 | `gridMargin` | Number | `12` | Gap between grid items in pixels |
 | `editLabel` | String | `'Edit'` | Label for the edit button. A manifest label goes through the app's translate ("Edit layout" reads "Indeling aanpassen" where the app has it), as does `doneLabel`. |
 | `doneLabel` | String | `'Done'` | Label for the done button |
 | `emptyLabel` | String | `'No widgets configured'` | Empty state message |
 | `unavailableLabel` | String | `'Widget not available'` | Fallback for unknown widget IDs |
-| `headerActions` | Array | `[]` | Declarative header actions (manifest `config.headerActions`) rendered as buttons through `CnActionButtons`. An entry with `href` is a link button, never dispatched: an absolute `http(s)`, `mailto:`, `tel:` or `//host/...` URL as written, an instance path through `generateUrl()`, in a new tab with `target: "_blank"`. On a dashboard the `href` may carry `@workspace.<key>` tokens, filled URL-encoded from the page filters, so a download asks for what the page shows (`/apps/dossiq/api/report?format=csv&from=@workspace.dateFrom`) — see [CnIndexPage](./cn-index-page.md#header-actions-that-are-links-href). |
+| `headerActions` | Array | `[]` | Declarative header actions (manifest `config.headerActions`) rendered as buttons through `CnActionButtons`. An entry with `href` is a link button, never dispatched: an absolute `http(s)`, `mailto:`, `tel:` or `//host/...` URL as written, an instance path through `generateUrl()`, in a new tab with `target: "_blank"`. On a dashboard the `href` may carry `@workspace.<key>` tokens, filled URL-encoded from the page filters, so a download asks for what the page shows (`/apps/dossiq/api/report?format=csv&from=@workspace.dateFrom`) — see [CnIndexPage](./cn-index-page.md#header-actions-that-are-links-href). An entry with `placement: "description"` ends the description line as a link, after a middle dot, instead of drawing as a header button (DqSupervisionPlan: "… · [Jaar \| Kwartaal] · Categorieën en capaciteit instellen"); its `visibleWhen` still applies. |
 | `headerActionsViewport` | String | `''` | `"wide"` keeps the header actions and the buildiq square off a phone (under 640px, the breakpoint a widget's `viewport` uses), `"narrow"` off a wider window. Empty draws them everywhere. Off their viewport the header actions, and Arrange page, are items of the page's Actions menu (when it draws one), and the auto-refresh button stays off when that menu has Refresh: PqMobiel's My work header holds the title and one Actions button. |
 | `dateRange` | Object | `null` | Optional date-range header descriptor — see [Date-range header](#date-range-header) |
 | `pageFilters` | Array | `[]` | Optional page-level filter controls rendered in the header — see [Page filters](#page-filters). Each entry `\{ key, label?, type?: 'select', options: [\{ value, label \}], default? \}`. The selection is written into the reactive workspace context, so widgets can read it via a `@page.<key>` / `@workspace.<key>` token. |
@@ -184,6 +202,7 @@ A widget definition's own `headerActions` (`[{ label, icon?, variant?, visibleWh
 |------|-------|-------------|
 | `header-actions` | — | Extra buttons in the page header (right side) |
 | `title-meta` | — | Content on the title's row, right of the title, such as a page-wide picker. A manifest fills it with `page.slots: { "title-meta": "<RegistryName>" }` |
+| `body` | — | Replaces the empty state, the content items and the widget grid with the host's own body; the header and actions stay. CnPageRenderer puts a page's page-level `widgets[]` with `slot: "body"` here (#1265) |
 | `widget-{widgetId}` | `{ item, widget }` | Custom content for a specific widget |
 | `widget-{widgetId}-actions` | `{ item, widget }` | Header action buttons for a specific widget |
 | `widget-{widgetId}-title-icon` | `{ item, widget }` | Extra icon in the widget header; position and color controlled by `titleIconPosition` / `titleIconColor` on the widget definition |
@@ -389,7 +408,7 @@ A filter can read its options instead of listing them, as the case-type filter o
 { "key": "quarter", "label": "Quarter", "type": "quarter", "count": 8 }
 ```
 
-The filter generates its own options: the current quarter first, then the `count - 1` quarters before it (default 8 in all). Each is valued `YYYY-Qn`, the form a quarterly report endpoint reads, and labelled "Q2 2026". The current quarter is seeded on mount, so a widget reading `@workspace.quarter` has a value on its first read. `type: "year"` does the same for years: the current year first, `count` years in all (default 5), valued `YYYY`.
+The filter generates its own options: the current quarter first, then the `count - 1` quarters before it (default 8 in all). Each is valued `YYYY-Qn`, the form a quarterly report endpoint reads, and labelled "Q2 2026". The current quarter is seeded on mount, so a widget reading `@workspace.quarter` has a value on its first read. `type: "year"` does the same for years: the current year first, `count` years in all (default 5), valued `YYYY`. `ahead: n` puts the n coming years above the current one (a supervision plan is drawn up for next year in the autumn); the filter still starts on the current year.
 
 ## Built-in page-level Actions menu
 
@@ -512,6 +531,17 @@ The `appConfig` prop is a page-level config map exposed to declarative widget / 
 
 A manifest renderer typically seeds `appConfig` from `loadState(appId, 'config', {})`. `@config.<key>` also interpolates into an endpoint source's URL / params and into OpenRegister filter values. It is **backwards-compatible**: a literal `"EUR"` still works, and a required `@config.<key>` that is unset falls back to the format's default (`EUR` for currency, empty for prefix/suffix) rather than rendering the raw token. A trailing `?` marks the token optional (dropped from filters when unset). The page merges its own `appConfig` over a config an ancestor provides on `cnAppConfig` (an app root's settings), key by key, so an app can provide its settings once. A registry widget's `content` takes the token too, at any depth: `{ "type": "kb-search", "content": { "space": "@config.xwiki_default_space?" } }` searches the admin's default space, and an unset optional token becomes empty.
 
+## A description read from an endpoint (`descriptionSource`)
+
+`descriptionSource: { url, path? }` replaces `description` with the text at `path` (default `text`) of the url's answer; an unreadable answer keeps `description`. The url may name the page's tokens, `@workspace.<key>` (a page filter's value), `@config.<key>` and `@objectId`, filled as a widget's `endpointSource` is. It does not read while a workspace value the url names (without `?`) is still empty, so a filter that sets its value after the page opens causes no half-built request. When a page filter changes the filled url, the page reads the description again; when that read fails it shows `description`, not the line of the previous value. A url without tokens is read once per load.
+
+```json
+"descriptionSource": {
+  "url": "/apps/dossiq/api/supervision-plans/year/@workspace.year/progress",
+  "path": "description"
+}
+```
+
 ## Reference (auto-generated)
 
 The tables below are generated from the SFC source via `vue-docgen-cli`. They reflect what's actually in [`CnDashboardPage.vue`](https://github.com/ConductionNL/nextcloud-vue/blob/beta/src/components/CnDashboardPage/CnDashboardPage.vue) and update automatically whenever the component changes.
@@ -524,7 +554,7 @@ The tables below are generated from the SFC source via `vue-docgen-cli`. They re
 |------|------|---------|-------------|
 | `showHeader` | `Boolean` | `true` | `false` (manifest `config.showHeader: false`) drops the header row: title, description, header actions and the edit toggle, for a page that opens with its own heading such as a greeting widget. The title stays as a visually hidden heading so the page keeps an accessible name. |
 
-A widget definition or layout entry can carry `headerLink` (`{ label, route?, params?, query?, href? }`); the page forwards it to [CnWidgetWrapper](./cn-widget-wrapper.md), which draws it as a text link in the widget header. A registry widget that reports its own header (the `header` event of `record-list` and `facts`: the link with the total filled in, a note such as "3 in totaal", one action) gets it on its dashboard card as on a detail page; a `headerLink` on the placement or the definition still wins over the reported link.
+A widget definition or layout entry can carry `headerLink` (`{ label, route?, params?, query?, href? }`); the page forwards it to [CnWidgetWrapper](./cn-widget-wrapper.md), which draws it as a text link in the widget header. A registry widget that reports its own header (the `header` event of `record-list` and `facts`: the link with the total filled in, a note such as "3 in totaal", one action, a pill such as record-list's `headerPillFrom` "2 nieuw") gets it on its dashboard card as on a detail page; a `headerLink` on the placement or the definition still wins over the reported link.
 
 ## Views behind a switch (`views`)
 
@@ -664,7 +694,7 @@ In the board look the page view switch (`views`) sits on the same row, left of t
 
 ## On a phone
 
-Under the board look, below 640px, the grid reflows to one column in reading order (top to bottom, then left to right) and the page does not scroll sideways. A widget that grows when its content wraps, such as a bar of chips, sets `sizeToContent: true` in its layout item. The compact chips wrap and are 44px high, the bar's switch and select are 44px, and record-list rows, KPI tiles and the widget Actions button are at least 44px. Without the board look the grid keeps its fixed columns.
+Below 640px of window width, in every look, the grid reflows to one column in reading order (top to bottom, then left to right) and the page does not scroll sideways; `responsive: false` (manifest `config.responsive: false`) or your own `columnOpts` turns this off. The touch sizes below are the board look's. A widget that grows when its content wraps, such as a bar of chips, sets `sizeToContent: true` in its layout item. The compact chips wrap and are 44px high, the bar's switch and select are 44px, and record-list rows, KPI tiles and the widget Actions button are at least 44px. Without the board look the grid keeps its fixed columns.
 
 A widget definition's `borderless` drops its card: `true` everywhere, `"narrow"` on a phone only, `"wide"` on a wider window only. It applies when the layout placement sets no `borderless` of its own, and it is the only way for a `kpiRow` widget, which has no placement (PqMobiel's filter bar).
 
@@ -698,7 +728,7 @@ leave a single view, the page draws no switch, and an address naming a hidden vi
 |---|---|---|---|
 | `layoutPanel` | `Boolean` | `false` | Manifest `config.layoutPanel: true` (schema 2.189.0). Adds an "Arrange page" button to the header that opens a side panel, "Arrange this page", listing the grid's sections in reading order. Each has a checkbox to show or hide it and a handle to drag it into another place (or move it with the arrow keys). "Save layout" stores the result per user and "Back to default" returns to the manifest layout. Turns `userLayout` on. |
 | `layoutPanelLocked` | `Array<string>` | `[]` | Manifest `config.layoutPanelLocked` (schema 2.201.0). Widget ids the layout panel lists but does not let the user hide, such as the page's main work list. They can still be moved; their checkbox stays checked and disabled and reads "Always shown". Saving never stores them hidden, and a stored layout that hid one draws it anyway. |
-| `autoRefresh` | `boolean \| object` | `null` | Manifest `config.autoRefresh`. Reads the widgets again every `intervalSeconds` (default 300) by firing `cn:page:refresh`, in place (no reload, the scroll position stays), and draws a refresh button in the header (`button`, default true) that spins while the reads land. When the reads keep failing and the last good one is older than `staleAfterSeconds` (default 600), a warning reads "Data may be outdated. Last updated: <time>" with Retry. A widget's read counts as failed when the promise it hands to `waitUntil` answers `false` (useEndpointSource does). The timer is cleared when the page goes. |
+| `autoRefresh` | `boolean \| object` | `null` | Manifest `config.autoRefresh`. Reads the widgets again every `intervalSeconds` (default 300) by firing `cn:page:refresh`, in place (no reload, the scroll position stays), and draws a refresh button in the header (`button`, default true) that spins while the reads land. When the reads keep failing and the last good one is older than `staleAfterSeconds` (default 600), a warning reads "Data may be outdated. Last updated: \<time>" with Retry. A widget's read counts as failed when the promise it hands to `waitUntil` answers `false` (useEndpointSource does). The timer is cleared when the page goes. |
 | `notificationsBadge` | `boolean \| string` | `false` | Manifest `config.notificationsBadge` (schema 2.203.0). A header badge with the signed-in user's unread Nextcloud notifications of an app (`true`: this page's `appId`; a string: that app id). It opens their list (icon, summary, relative time, link); opening one marks it read and lowers the count. Nothing shows at 0 or without the notifications app. See CnNotificationsBadge. |
 | widget `collapsible` | `boolean` | `false` | On a widget definition (or layout entry): the card draws a chevron that folds it to its header. With `userLayout` / `layoutPanel` the fold is stored with the user's layout and survives a reload; Back to default opens it again. See CnWidgetWrapper `collapsible`. |
 

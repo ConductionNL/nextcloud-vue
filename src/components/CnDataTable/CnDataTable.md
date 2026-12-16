@@ -181,6 +181,7 @@ export default {
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `stackOnPhone` | Boolean | `false` | Under 600px draw every row as a stacked block, one line per cell with its column name; wider screens keep the table. |
+| `stackOnNarrow` | Boolean | `true` | When the table's own box is under 600px, draw every row as a card (naming cell as heading, other cells as label and value lines, selection and row actions inside); follows the container, not the screen. `false` keeps the table; a `fitWidth` table keeps its fitted layout. |
 | `schema` | Object | `null` | JSON Schema with `properties` — enables schema-driven column generation |
 | `columnOverrides` | Object | `{}` | Per-key column overrides when using `schema` mode: `{ key: { width, label, sortable, … } }` |
 | `excludeColumns` | Array | `[]` | Column keys to exclude in schema mode |
@@ -190,10 +191,14 @@ export default {
 | `sortKeys` | Array | `[]` | Ordered multi-column ("shift+click") sort key list, `[{ key, order }, …]` (0–3 entries); takes precedence over `sortKey`/`sortOrder` when non-empty. Priority badges show only when two or more rendered, sortable columns are sorted; a key whose column is not rendered or not sortable (such as a `_uuid` tie-break) still sorts, but is not counted or numbered, and `aria-sort` goes to the first sort key whose column is rendered and sortable |
 | `selectedIds` | Array | `[]` | Array of selected row IDs (controlled) |
 | `rowClass` | Function | `null` | `(row) => string` — CSS class(es) applied to each `<tr>` |
+| `rowMark` | Function | `null` | `(row) => 'overdue' \| 'soon' \| 'ok' \| null`: a named row draws a 4px bar at its start in that state's colour (`--cn-row-mark-overdue`, `--cn-row-mark-soon`, `--cn-row-mark-ok`). Decorative only: the state must also be readable in the row's cells. |
+| `rowGroups` | Object | `null` | Show the rows in sections by one field, each opened by a head row that names the group: `{ field, source?: { url, path? }, groups?, keyField?, titleField?, descriptionField?, metaTemplate?, ungroupedTitle? }`. Sections follow the order of the group records; rows without a value come last under `ungroupedTitle`. |
 | `rowClickToView` | Boolean | `false` | Emit `row-click` on a row-body click even while `selectable` (selection then via the checkbox column only) |
 | `cellClass` | Function | `null` | `(row, col) => string` — CSS class(es) applied to each `<td>` |
 | `scrollable` | Boolean | `false` | Constrain height and make the table vertically scrollable |
 | `loadingText` | String | `'Loading…'` | Text shown below the spinner during loading |
+| `loadingPlaceholder` | String | `''` | Draw the loading state as `CnWidgetPlaceholder` rows of this shape (`rows`, `dated`, `marked`, `timed`, ...) instead of the spinner. Empty keeps the spinner. |
+| `loadingRows` | Number \| null | `null` | How many placeholder rows `loadingPlaceholder` draws; `null` fills the space. |
 | `rowIcon` | String \| Function \| Object | `null` | Optional leading icon for every row: a static MDI name applied to all rows, `(row) => iconName` to vary it per row, or `{ field, icons, tones?, icon? }` to pick the icon (`icons[value]`, else `icon`) and its tile tone (`tones[value]`, else `rowIconTone`) by a field of the row, as a manifest can declare (resolved via the CnIcon registry). Unset = no icon column. |
 | `rowIconTone` | String | `'primary'` | The tone of the leading icon's tile in the board look: `primary`, `teal`, `neutral` or `warning` (DqOrganisaties draws a teal tile). |
 | `rowIndicators` | Array | `[]` | State indicators the page declares for its rows: `{ id, field, equals?, in?, icon, text, tooltip? }`. The condition is `equals`, `in`, or plain truthiness when neither is given. `text` is required, so an indicator is never colour and shape alone. The page declares which indicators exist; a record cannot add one it has not declared. |
@@ -310,3 +315,11 @@ A list field on a `secondary` line names each value through `secondaryLabels` an
 | `notices` | Array | `[]` | State banners drawn above the rows, such as a source that is down or a bulk move that was partly done: each a `notice` content (`{ variant, role?, layout?, title?, text, actions?, dismissible?, visibleWhen? }`, see [CnCardNotices](../../../docs/components/cn-card-notices.md)). A notice shows only while its `visibleWhen` holds against the record. |
 
 The `#notice` slot replaces the drawn notices with your own markup. A notice's action button emits `notice-action` (`entry, notice`) and closing a dismissible notice emits `notice-dismiss` (`notice`).
+
+## A link under the empty state
+
+`emptyAction: { label, route }` draws a link under the empty state: `route` is a URL or a vue-router location (followed in the app router), and `label` goes through the host's translate. Null, the default, leaves the empty state as before.
+
+```js
+{ emptyAction: { label: 'Add a lead', route: { name: 'lead-new' } } }
+```

@@ -110,6 +110,7 @@ import { NcAvatar, NcLoadingIcon } from '@nextcloud/vue'
 import AccountMultiple from 'vue-material-design-icons/AccountMultiple.vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import CnStatusBadge from '../../../components/CnStatusBadge/CnStatusBadge.vue'
+import { discardResponseBody } from '../../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../../utils/index.js'
 
 /**
@@ -284,6 +285,7 @@ export default {
 				const url = `${this.apiBase}/objects/${this.register}/${this.schema}/${this.objectId}/integrations/contacts`
 				const response = await fetch(prefixUrl(url), { headers: buildHeaders() })
 				if (!response.ok) {
+					discardResponseBody(response)
 					this.error = `${response.status} ${response.statusText}`
 					this.contacts = []
 					return
@@ -402,7 +404,7 @@ export default {
 }
 
 .cn-contacts-card__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	display: flex;
 	align-items: center;
 	justify-content: center;

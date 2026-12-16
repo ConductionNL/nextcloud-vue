@@ -163,4 +163,45 @@ describe('CnDeckTab', () => {
 		expect(calls.some((c) => /\/deck\/new$/.test(String(c.url)) && c.opts && c.opts.method === 'POST')).toBe(true)
 		wrapper.unmount()
 	})
+	it('unlinks a card with a DELETE on /deck/{cardId} and reads the list again', async () => {
+		const calls = []
+		let listed = [makeCard({ cardId: 7, cardTitle: 'Lantaarnpaal' })]
+		global.fetch = jest.fn().mockImplementation((url, opts) => {
+			calls.push({ url: String(url), method: opts?.method ?? 'GET' })
+			if (opts?.method === 'DELETE') {
+				listed = []
+				return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({}) })
+			}
+			return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ results: listed }) })
+		})
+		const wrapper = mount(CnDeckTab, { propsData: { ...DEFAULT_PROPS } })
+		await flushPromises()
+		expect(wrapper.findAll('.cn-deck-tab__card')).toHaveLength(1)
+		expect(wrapper.find('.cn-deck-tab__card-actions').exists()).toBe(true)
+
+		await wrapper.vm.unlinkCard(wrapper.vm.cards[0])
+		await flushPromises()
+
+		const del = calls.filter((c) => c.method === 'DELETE')
+		expect(del).toHaveLength(1)
+		expect(del[0].url).toMatch(/\/objects\/reg\/schema\/obj-1\/deck\/7$/)
+		expect(calls.filter((c) => c.method === 'GET').length).toBe(2)
+		expect(wrapper.text()).toContain('No cards linked yet')
+		wrapper.unmount()
+	})
+
+	it('says the card could not be unlinked when the DELETE is refused', async () => {
+		global.fetch = jest.fn().mockImplementation((url, opts) => {
+			if (opts?.method === 'DELETE') {
+				return Promise.resolve({ ok: false, status: 403, json: () => Promise.resolve({}) })
+			}
+			return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ results: [makeCard()] }) })
+		})
+		const wrapper = mount(CnDeckTab, { propsData: { ...DEFAULT_PROPS } })
+		await flushPromises()
+		await wrapper.vm.unlinkCard(wrapper.vm.cards[0])
+		await flushPromises()
+		expect(wrapper.text()).toContain('Could not unlink card.')
+		wrapper.unmount()
+	})
 })

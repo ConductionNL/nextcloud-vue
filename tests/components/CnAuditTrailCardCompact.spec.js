@@ -6,7 +6,7 @@
  * stacked audit card compact (10px above and below in the board look, 56px
  * a row), where DqTaak keeps its 12px rows.
  *
- * @spec openspec/changes/audit-card-compact-stacked-rows/specs/audit-trail/spec.md#requirement-a-stacked-audit-card-can-draw-compact-rows
+ * @spec openspec/specs/audit-trail/spec.md#requirement-a-stacked-audit-card-can-draw-compact-rows
  */
 jest.mock('../../src/utils/userDisplayName.js', () => ({ userDisplayName: () => '' }))
 
@@ -57,5 +57,11 @@ describe('CnAuditTrailCard compact stacked rows', () => {
 	it('pads a compact stacked row 10px in the board look, and opens its card 10px under the title', () => {
 		expect(rule(strip('look-board.css'), '.cn-look-board .cn-audit-card__row--stacked.cn-audit-card__row--compact:not(.cn-look-nextcloud *)')).toContain('padding: 10px 0;')
 		expect(rule(strip('look-board-detail.css'), '.cn-look-board .cn-detail-card .cn-detail-card__content:has(> .cn-audit-card__list > .cn-audit-card__row--compact:first-child):not(.cn-look-nextcloud *)')).toContain('padding-top: 10px;')
+	})
+
+	it('sets a compact stacked row\'s lines in pixels, so the row is 56px in any font', () => {
+		const css = strip('look-board.css')
+		expect(rule(css, '.cn-look-board .cn-audit-card__row--stacked.cn-audit-card__row--compact .cn-audit-card__row-head:not(.cn-look-nextcloud *)')).toContain('line-height: 18px;')
+		expect(rule(css, '.cn-look-board .cn-audit-card__row--stacked.cn-audit-card__row--compact .cn-audit-card__row-body:not(.cn-look-nextcloud *)')).toContain('line-height: 15px;')
 	})
 })

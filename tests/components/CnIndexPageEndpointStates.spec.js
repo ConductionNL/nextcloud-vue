@@ -7,7 +7,7 @@
  * the answer (a mail intake log: refused without the intake role, searched by
  * sender, "Filters run in this order: ...").
  *
- * @spec openspec/changes/index-endpoint-source-states/specs/index-page/spec.md
+ * @spec openspec/changes/archive/2026-12-05-index-endpoint-source-states/specs/index-page/spec.md
  */
 
 var mockGet = jest.fn()

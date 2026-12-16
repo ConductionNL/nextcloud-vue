@@ -11,7 +11,7 @@ A Start / Pause / Stop timer that books the time on an OpenRegister object throu
 	@captured="onCaptured" />
 ```
 
-Stop sends `{ start, durationMinutes, note?, project? }` to `POST {apiBase}/objects/{register}/{schema}/{objectId}/time-tracker/time` (OpenRegister writes one NC TimeManager time entry and links it to the object) through [`useOfflineQueue`](../utilities/composables/use-offline-queue.md): the capture is kept in IndexedDB under an idempotency key and sent once there is a connection, so a resend never books the same time twice. The time is booked in whole minutes, at least 1 and at most 1440. While captures wait, the widget says "1 entry waiting to be sent" or "{count} entries waiting to be sent".
+Stop sends `{ start, durationMinutes, note?, project? }` to `POST {apiBase}/objects/{register}/{schema}/{objectId}/time-tracker/time` (OpenRegister writes one NC TimeManager time entry and links it to the object) through [`useOfflineQueue`](../utilities/composables/use-offline-queue.md): the capture is kept in IndexedDB under an idempotency key and sent once there is a connection, so a resend never books the same time twice. The time is booked in whole minutes, at least 1 and at most 1440. While captures wait, the widget says "1 entry waiting to be sent" or "\{count\} entries waiting to be sent".
 
 Stop waits until `register`, `schema` and `objectId` name an object, so a page can let the user start the timer and pick the client or lead afterwards.
 

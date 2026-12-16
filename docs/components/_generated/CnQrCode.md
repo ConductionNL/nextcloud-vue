@@ -22,11 +22,11 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Events
 
-| Name            | Payload | Description |
-| --------------- | ------- | ----------- |
-| `refreshed`     | —       |             |
-| `refresh-error` | —       |             |
-| `expired`       | —       |             |
+| Name            | Payload | Description                                                                          |
+| --------------- | ------- | ------------------------------------------------------------------------------------ |
+| `refreshed`     | —       | A refresh arrived, with the whole response.                                          |
+| `refresh-error` | —       | A refresh failed, with the error. The last code stays and the component tries again. |
+| `expired`       | —       | `refreshSeconds` passed without a new value, when there is no `refreshUrl`.          |
 
 ### Slots
 

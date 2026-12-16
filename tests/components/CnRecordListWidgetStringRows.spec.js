@@ -66,6 +66,18 @@ describe('CnRecordListWidget string rows', () => {
 		expect(w.find('.cn-record-list__list').exists()).toBe(false)
 	})
 
+	it('🔴 with leadAfter draws the titles first, in bold, and the lead under them', async () => {
+		axios.get.mockResolvedValue({ data: { warnings: WARNINGS } })
+		const w = mount(CnRecordListWidget, {
+			props: { content: { endpointSource: { url: '/apps/dossiq/api/case-types/9/publish/validate', responsePath: 'warnings' }, presentation: 'notice', variant: 'warning', lead: 'The meeting goes on, logged.', leadAfter: true } },
+		})
+		await flush()
+		const title = w.find('[data-testid="cn-record-list-notice-title"]')
+		expect(title.element.tagName).toBe('STRONG')
+		expect(title.text()).toBe(WARNINGS.join(' '))
+		expect(w.find('[data-testid="cn-record-list-notice-lead"]').text()).toBe('The meeting goes on, logged.')
+	})
+
 	it('shows the empty text for a notice list with no rows, and falls back to info for an unknown variant', async () => {
 		axios.get.mockResolvedValueOnce({ data: { warnings: [] } })
 		const empty = mount(CnRecordListWidget, {

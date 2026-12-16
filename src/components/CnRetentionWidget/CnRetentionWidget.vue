@@ -309,7 +309,7 @@ export default {
 		/**
 		 * Whether the record's own field and the platform marker disagree.
 		 *
-		 * @spec openspec/changes/retention-widget/specs/retention-widget/spec.md#requirement-a-record-shows-its-stored-retention
+		 * @spec openspec/specs/retention-widget/spec.md#requirement-a-record-shows-its-stored-retention
 		 * @return {boolean}
 		 */
 		disagrees() {
@@ -325,7 +325,7 @@ export default {
 		/**
 		 * The stored facts that have a value, in reading order.
 		 *
-		 * @spec openspec/changes/retention-widget/specs/retention-widget/spec.md#requirement-a-record-shows-its-stored-retention
+		 * @spec openspec/specs/retention-widget/spec.md#requirement-a-record-shows-its-stored-retention
 		 * @return {Array<{key: string, label: string, value: string}>}
 		 */
 		facts() {
@@ -347,7 +347,7 @@ export default {
 		 * `depends` flag for a field they differ on. `mixed` says the
 		 * appraisal depends on the result. Null when nothing was read.
 		 *
-		 * @spec openspec/changes/retention-expected-per-field/specs/retention-widget/spec.md#requirement-each-expected-field-is-judged-on-its-own
+		 * @spec openspec/specs/retention-widget/spec.md#requirement-each-expected-field-is-judged-on-its-own
 		 * @return {{appraisal: string, period: string, selectionListRow: string, depends: {appraisal: boolean, period: boolean, selectionListRow: boolean}, mixed: boolean}|null}
 		 */
 		expectedOutcome() {
@@ -375,7 +375,7 @@ export default {
 		 * The facts of a record not closed yet: the expected outcome where the
 		 * type gives one, "decided when it closes" otherwise.
 		 *
-		 * @spec openspec/changes/retention-expected-outcome/specs/retention-widget/spec.md#requirement-an-open-record-shows-the-outcome-its-type-expects
+		 * @spec openspec/specs/retention-widget/spec.md#requirement-an-open-record-shows-the-outcome-its-type-expects
 		 * @return {Array<{key: string, label: string, value: string}>}
 		 */
 		pendingFacts() {
@@ -503,7 +503,7 @@ export default {
 		/**
 		 * Read the record fresh from OpenRegister; a failure is an error, never an empty block.
 		 *
-		 * @spec openspec/changes/retention-widget/specs/retention-widget/spec.md#requirement-a-record-shows-its-stored-retention
+		 * @spec openspec/specs/retention-widget/spec.md#requirement-a-record-shows-its-stored-retention
 		 * @return {Promise<void>}
 		 */
 		async load() {
@@ -528,7 +528,7 @@ export default {
 		 * Read the candidate rules `content.expected` names, for a record that
 		 * is not nominated yet. A failure leaves the plain pending facts.
 		 *
-		 * @spec openspec/changes/retention-expected-outcome/specs/retention-widget/spec.md#requirement-an-open-record-shows-the-outcome-its-type-expects
+		 * @spec openspec/specs/retention-widget/spec.md#requirement-an-open-record-shows-the-outcome-its-type-expects
 		 * @return {Promise<void>}
 		 */
 		async loadExpected() {
@@ -555,7 +555,7 @@ export default {
 		 * `expected.selectionListLookup`. A row the candidates differ on, no
 		 * lookup or a failed one leaves the row as stored.
 		 *
-		 * @spec openspec/changes/retention-expected-per-field/specs/retention-widget/spec.md#requirement-each-expected-field-is-judged-on-its-own
+		 * @spec openspec/specs/retention-widget/spec.md#requirement-each-expected-field-is-judged-on-its-own
 		 * @return {Promise<void>}
 		 */
 		async resolveSelectionListRow() {
@@ -579,7 +579,7 @@ export default {
 		 * Ask OpenRegister to derive the nomination again with the reason the
 		 * dialog asked for, then read it back.
 		 *
-		 * @spec openspec/changes/retention-recompute-header/specs/retention-recompute-header/spec.md#requirement-recomputing-the-nomination-starts-in-the-card-header-and-asks-for-a-reason
+		 * @spec openspec/specs/retention-recompute-header/spec.md#requirement-recomputing-the-nomination-starts-in-the-card-header-and-asks-for-a-reason
 		 * @param {string} reason Why it is recomputed.
 		 * @return {Promise<void>}
 		 */

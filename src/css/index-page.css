@@ -56,10 +56,20 @@
 	min-height: 0;
 }
 
-/* A notice under the list card, on the page ground (`notice.placement: 'page'`). */
-.cn-index-page__notice--page {
+/* A notice under the list card, on the page ground (`notice.placement: 'page'`).
+   Two classes, so the margin outweighs NcNoteCard's scoped one (1rem 0). */
+.cn-index-page__notice.cn-index-page__notice--page {
 	flex: none;
 	margin: 20px 0 0;
+}
+
+/* With that notice the page grows with its content instead of holding the
+   window's height, so when it scrolls its own bottom padding stays under
+   the notice rather than the notice touching the end of
+   the page (dossiq#5305). */
+.cn-index-page:has(> .cn-index-page__notice--page) {
+	height: auto;
+	min-height: 100%;
 }
 
 .cn-index-page__main {
@@ -174,7 +184,7 @@
    as a 34px tinted pill with a 3px margin, which outranked a single class and
    turned each title into a blue block (DqZakenKaart rows 111px against 89).
    Three classes outrank it, and the box properties it sets are reset.
-   @spec openspec/changes/map-list-title-button/specs/map-list-title-button/spec.md#requirement-a-map-list-title-reads-as-text-not-as-a-button */
+   @spec openspec/specs/map-list-title-button/spec.md#requirement-a-map-list-title-reads-as-text-not-as-a-button */
 .cn-index-page__map-list .cn-index-page__map-item .cn-index-page__map-title {
 	width: auto;
 	height: auto;
@@ -520,7 +530,7 @@
 .cn-index-page--split-side {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) var(--cn-index-side-panel-width, 300px);
-	grid-template-rows: auto auto auto auto auto auto minmax(0, 1fr) auto;
+	grid-template-rows: auto auto auto auto auto auto auto minmax(0, 1fr) auto;
 	grid-template-areas:
 		"head head"
 		"below below"
@@ -528,6 +538,7 @@
 		"chips side"
 		"bar side"
 		"strip side"
+		"band side"
 		"body side"
 		"extra extra";
 	column-gap: 20px;
@@ -563,6 +574,13 @@
 	grid-area: strip;
 }
 
+/* The bulk band (board look) is its own row above the list, in the list's
+   column: in the catch-all `extra` area it landed under the side panel's
+   rows, over the list, and stayed there while the list scrolled (dossiq#5312). */
+:is(.cn-index-page--with-side-panel, .cn-index-page--split-side) > .cn-actions-bar__band {
+	grid-area: band;
+}
+
 :is(.cn-index-page--with-side-panel, .cn-index-page--split-side) > .cn-index-page__body {
 	grid-area: body;
 }
@@ -584,9 +602,10 @@
 			"chips"
 			"bar"
 			"strip"
+			"band"
 			"body"
 			"extra";
-		grid-template-rows: auto auto auto auto auto auto auto minmax(0, 1fr) auto;
+		grid-template-rows: auto auto auto auto auto auto auto auto minmax(0, 1fr) auto;
 	}
 
 	:is(.cn-index-page--with-side-panel, .cn-index-page--split-side) > .cn-index-page__side-panel {
@@ -813,4 +832,34 @@
 .cn-index-header-menu__note {
 	color: var(--color-text-maxcontrast);
 	font-size: 13px;
+}
+
+/* "1 job running": a bulk job that keeps writing after its dialog closed. */
+.cn-index-page__jobs-running {
+	margin: 0 0 8px;
+	color: var(--color-text-maxcontrast);
+	font-size: var(--default-font-size);
+}
+
+.cn-index-page__jobs-running a {
+	color: var(--color-primary-element);
+	text-decoration: underline;
+}
+
+/* A `countFrom` column: the row's count as a pill ("Lopende zaken 3"); "None" quieter. */
+.cn-index-page__row-count {
+	display: inline-block;
+	min-width: 24px;
+	padding: 0 8px;
+	border-radius: var(--border-radius-pill);
+	background-color: var(--color-primary-element-light);
+	color: var(--color-primary-element-light-text);
+	font-size: 0.9em;
+	line-height: 22px;
+	text-align: center;
+}
+
+.cn-index-page__row-count--none {
+	background-color: transparent;
+	color: var(--color-text-maxcontrast);
 }

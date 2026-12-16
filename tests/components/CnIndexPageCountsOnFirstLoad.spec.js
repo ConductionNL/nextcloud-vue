@@ -4,10 +4,11 @@
  *
  * The quick-filter counts asked at mount are not asked again because the
  * list's first answer brought its total; a later change of the total is.
+ * The counts asked at mount are still shown when they arrive after that total.
  */
 const CnIndexPage = require('../../src/components/CnIndexPage/CnIndexPage.vue').default
 
-const { onlyFirstTotalArrived } = CnIndexPage.methods
+const { onlyFirstTotalArrived, countAnswersCurrentKey } = CnIndexPage.methods
 const countWatcher = CnIndexPage.watch.countRequestKey.handler
 const loadingWatcher = CnIndexPage.watch.effectiveLoading
 
@@ -36,6 +37,19 @@ describe('CnIndexPage counts on the first load', () => {
 		expect(ctx.loadFilterCounts).toHaveBeenCalledTimes(2)
 	})
 
+	it('keeps the counts asked at mount when the first total arrives before them', () => {
+		const ctx = { countsFirstLoadDone: false, countKeyCarried: null, loadFilterCounts: jest.fn(), onlyFirstTotalArrived }
+		countWatcher.call(ctx, key(12), key(0))
+		ctx.countRequestKey = key(12)
+		expect(countAnswersCurrentKey.call(ctx, key(0))).toBe(true)
+		expect(countAnswersCurrentKey.call(ctx, key(12))).toBe(true)
+
+		// Any other change since drops them, as before.
+		ctx.countRequestKey = key(13)
+		expect(countAnswersCurrentKey.call(ctx, key(0))).toBe(false)
+		expect(countAnswersCurrentKey.call({ countKeyCarried: null, countRequestKey: key(12) }, key(0))).toBe(false)
+	})
+
 	it('marks the first load over a tick after loading ends, so the first record added recounts', async () => {
 		const ctx = { countsFirstLoadDone: false, pendingScanOpen: null, $nextTick: (fn) => Promise.resolve().then(fn) }
 		loadingWatcher.call(ctx, true)
@@ -45,5 +59,13 @@ describe('CnIndexPage counts on the first load', () => {
 		await Promise.resolve()
 		expect(ctx.countsFirstLoadDone).toBe(true)
 		expect(onlyFirstTotalArrived.call(ctx, key(1), key(0))).toBe(false)
+	})
+
+	it('the watcher keeps the count memo when only the first total arrived', () => {
+		const scope = (t) => JSON.stringify({ r: 'reg', s: 'sch', b: null, t })
+		const ctx = { countsFirstLoadDone: false, countKeyCarried: null, countMemo: { scope: scope(0), byFilter: new Map() }, loadFilterCounts: jest.fn(), onlyFirstTotalArrived }
+		countWatcher.call(ctx, key(12), key(0))
+		expect(ctx.countMemo.scope).toBe(scope(12))
+		expect(ctx.loadFilterCounts).not.toHaveBeenCalled()
 	})
 })

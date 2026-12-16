@@ -7,7 +7,7 @@
  * entry asks for it with `chrome: "card"` (detail-consumer-widget-card).
  * Without it, and in a body grid cell, the widget is drawn bare as before.
  *
- * @spec openspec/changes/detail-consumer-widget-card/specs/detail-page/spec.md#requirement-a-consumer-widget-on-a-card-surface-gets-the-titled-card
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-consumer-widget-on-a-card-surface-gets-the-titled-card
  */
 import { mount } from '@vue/test-utils'
 import CnDetailWidgetHost from '../../src/components/CnDetailWidgetHost/CnDetailWidgetHost.vue'

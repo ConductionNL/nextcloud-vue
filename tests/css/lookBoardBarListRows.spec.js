@@ -7,7 +7,7 @@
  * drill button, which took Nextcloud's 3px button margin and the page's 15px
  * at line height 1.5: 38px apart. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-bar-list-rows/specs/chart-widget/spec.md
+ * @spec openspec/specs/chart-widget/spec.md
  */
 const fs = require('fs')
 const path = require('path')
@@ -23,5 +23,15 @@ describe('look-board.css: a bar list row', () => {
 		expect(body).toContain('margin: 0;')
 		expect(body).toContain('font-size: 14px;')
 		expect(body).toContain('line-height: normal;')
+	})
+
+	it('keeps a filter list\'s 22px line, so its rows stay 32px (LpDemoDrilldown)', () => {
+		const general = css.indexOf('.cn-look-board .cn-chart-widget__bar-line:not(.cn-look-nextcloud *) {')
+		const selector = '.cn-look-board .cn-chart-widget__bar-list--filter .cn-chart-widget__bar-line:not(.cn-look-nextcloud *) {'
+		const at = css.indexOf(selector)
+		// after the general row rule, so it wins over its normal line height
+		expect(at).toBeGreaterThan(general)
+		const body = css.slice(at, css.indexOf('}', at))
+		expect(body).toContain('line-height: 22px;')
 	})
 })

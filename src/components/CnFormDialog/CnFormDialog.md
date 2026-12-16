@@ -102,9 +102,12 @@ export default {
 | `excludeFields` | `[]` | Array of field keys to exclude from the auto-generated form. |
 | `includeFields` | `null` | Array of field keys to include (whitelist mode). Null means all fields. |
 | `fieldOverrides` | `{}` | Per-field override objects passed to `fieldsFromSchema`. A `widget` that names a registered component (v2 registry, then `customComponents`) mounts it as the field's control, with `value`/`modelValue`, `field`, `error` and `disabled`, writing back on `input` or `update:modelValue`. |
+| `layoutFrom` | `null` | A layout served for the value one field holds, laid over `fieldOverrides`: `{ key, handler }`. When the `key` field changes, `handler(value, formData)` (a function or a registry handler name) answers a per-field overrides map or null. A null answer or a failed call leaves the form as `fieldOverrides` built it. |
+| `draftFrom` | `null` | A draft served for the value one field holds, on a create form: `{ key, handler }`. When the `key` field changes, `handler(value, formData)` answers `{ values, updated }` or null. The draft is offered with Restore and Discard and never applied by itself; a draft this browser kept is offered first. Discard only hides it. |
 | `nameField` | `'title'` | Which field is the "name" of the item (used in result messages). |
 | `size` | `'normal'` | NcDialog size — `'small'`, `'normal'`, or `'large'`. |
 | `dynamicLoadingLabel` | `'Loading the fields this choice adds.'` | Text shown while the fields a chosen value brings with it are being fetched. See *Fields the data decides* below. |
+| `preloadedDefinitions` | `{}` | Definition records the caller already read, per driving field, so the form does not read them again: `{ caseType: { value: '<uuid>', records: [...] } }`. Used only while the field holds exactly that `value`. |
 
 ### Draft props
 
@@ -195,6 +198,15 @@ async onConfirm(formData, dynamic) {
 
 Full reference: [fields the data decides](../../docs/utilities/dynamic-form-fields.md).
 
+### A section for the chosen record's fields
+
+The declaration may give the fields it adds a section of their own:
+`"section": { "heading": "Details of the {label}", "note": "These fields come
+from the case type. Another case type asks other fields.", "fallback": "Details
+of the case type" }`. `{label}` is the chosen record's title; the note is a line
+under the heading; `fallback` is the heading while no title can be read.
+Choosing another record renames the heading and replaces the fields under it.
+
 ## Fields the chosen record answers
 
 Where `x-openregister-extends-form` ADDS fields, `x-openregister-prefill` fills
@@ -233,6 +245,16 @@ A source the record leaves empty writes nothing, so a case type with no default
 assignee prefills the status it does know rather than blanking the assignee.
 Add `schema` and `register` to the block when the record does not live in the
 picker's own `$ref` target.
+
+A source can also turn a duration into a date. `{ "from": "processingDeadline",
+"as": "dateAfter" }` reads the record's ISO 8601 duration (`P28D`, `P6W`, `P1M`)
+and writes the date that long after today as `YYYY-MM-DD`, so choosing a case
+type with a 28-day term fills the planned end date four weeks out. A value that
+is no duration writes nothing.
+
+```json static
+{ "fields": { "plannedEndDate": { "from": "processingDeadline", "as": "dateAfter" } } }
+```
 
 ## Two-column layout
 

@@ -5,7 +5,7 @@
  * The Settings foldout is open on a page whose menu entry it holds, so the
  * current entry is visible; elsewhere it stays as the reader left it.
  *
- * @spec openspec/changes/settings-foldout-opens-on-its-active-entry/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
+ * @spec openspec/specs/settings-foldout-opens-on-its-active-entry/spec.md#requirement-the-settings-foldout-is-open-on-a-page-whose-entry-it-holds
  */
 import { mount } from '@vue/test-utils'
 import { nextTick, reactive } from 'vue'

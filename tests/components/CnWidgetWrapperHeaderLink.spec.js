@@ -7,7 +7,7 @@
  * route is a router link, an href a plain anchor; the label is translated.
  * Without it the header is byte for byte what it was.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
+ * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
  */
 import { mount } from '@vue/test-utils'
 
@@ -41,6 +41,16 @@ const LINK = '[data-testid="cn-widget-wrapper-header-link"]'
 describe('CnWidgetWrapper — headerLink', () => {
 	it('draws no link by default', () => {
 		expect(mountWrapper().find(LINK).exists()).toBe(false)
+	})
+
+	it('draws the lead text right before the link, and none without it', () => {
+		const LEAD = '[data-testid="cn-widget-wrapper-header-link-lead"]'
+		const withLead = mountWrapper({ headerLink: { label: 'All deadlines', href: '/apps/x', lead: 'Ruud is teamleider · ' } })
+		const lead = withLead.find(LEAD)
+		expect(lead.text()).toBe('Ruud is teamleider ·')
+		expect(lead.element.nextElementSibling.matches(LINK)).toBe(true)
+		expect(mountWrapper({ headerLink: { label: 'All deadlines', href: '/apps/x' } }).find(LEAD).exists()).toBe(false)
+		expect(mountWrapper({ headerLink: { label: 'All deadlines', href: '/apps/x', lead: 'x', placement: 'footer' } }).find(LEAD).exists()).toBe(false)
 	})
 
 	it('draws a translated router link for a route, with params and query', () => {

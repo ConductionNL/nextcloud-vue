@@ -11,13 +11,14 @@
  * `@conduction/nextcloud-vue/widget-placeholders.json`.
  *
  * The declarations are read from the `registerDashboardWidget('<type>', {`
- * calls under src/components, where `placeholder` is the entry's first
- * property. tests/build/widgetPlaceholders.spec.js compares the result with the
+ * calls under src/components. Line comments and one-line scalar properties
+ * (`formHasIcon: true,`) may stand before `placeholder`.
+ * tests/build/widgetPlaceholders.spec.js compares the result with the
  * registry after every widget type has registered, so the two cannot drift.
  *
  * Run after rollup (`npm run build`); `--print` writes to stdout instead.
  *
- * @spec openspec/changes/widget-placeholder-shape/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/tasks.md#task-4
  */
 'use strict'
 
@@ -25,8 +26,8 @@ const fs = require('fs')
 const path = require('path')
 
 const ROOT = path.resolve(__dirname, '..')
-const SHAPES = ['rows', 'lines', 'block', 'tiles', 'counter', 'heading']
-const CALL = /registerDashboardWidget\('([^']+)',\s*\{\s*placeholder:\s*('([a-z]+)'|\{\s*shape:\s*'([a-z]+)'\s*(?:,\s*count:\s*(\d+)\s*)?,?\s*\})\s*,/g
+const SHAPES = ['rows', 'dated', 'marked', 'timed', 'lines', 'block', 'tiles', 'counter', 'heading']
+const CALL = /registerDashboardWidget\('([^']+)',\s*\{\s*(?:(?:\/\/[^\n]*|[A-Za-z_$][\w$]*:\s*[^\n{}()]*,)\s*)*placeholder:\s*('([a-z]+)'|\{\s*shape:\s*'([a-z]+)'\s*(?:,\s*count:\s*(\d+)\s*)?,?\s*\})\s*,/g
 
 /**
  * List the .js and .vue files under a directory, tests excluded.

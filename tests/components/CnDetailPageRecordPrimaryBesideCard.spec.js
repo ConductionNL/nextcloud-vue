@@ -7,7 +7,7 @@
  * row, as the boards draw both (DqKlachten, DqSubsidie, DqAanbesteding).
  * Without a card the record's act stays the page's primary button.
  *
- * @spec openspec/changes/record-primary-beside-the-next-step-card/specs/detail-page/spec.md#requirement-the-records-primary-stays-in-the-header-beside-a-next-step-card
+ * @spec openspec/specs/detail-page/spec.md#requirement-the-records-primary-stays-in-the-header-beside-a-next-step-card
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 
@@ -144,6 +144,21 @@ describe('CnDetailPage: the record primary beside a "what now" card', () => {
 
 		expect(w.vm.headerRecordPrimaryEntry).toBeNull()
 		expect(w.vm.stagePrimary.id).toBe('take-on')
+	})
+
+	it('a greyed record act says why, and an open one carries no title', async () => {
+		const w = await pageWith('ct-complaint', HEADER_ACTIONS.map((a) => a.id))
+		w.vm.menuHeaderActions = w.vm.menuHeaderActions.map((entry) => (entry.id === 'record-finding'
+			? { ...entry, disabled: true, disabledReason: 'Claim this case first: only its handler acts on it.' }
+			: entry))
+		await flushPromises()
+
+		const button = w.find('[data-testid="cn-detail-page-record-primary"]')
+		expect(button.attributes('disabled')).toBeDefined()
+		expect(button.attributes('title')).toBe('Claim this case first: only its handler acts on it.')
+
+		const open = await pageWith('ct-complaint', HEADER_ACTIONS.map((a) => a.id))
+		expect(open.find('[data-testid="cn-detail-page-record-primary"]').attributes('title')).toBeUndefined()
 	})
 
 	it('draws the act once when the stage names the same act', async () => {

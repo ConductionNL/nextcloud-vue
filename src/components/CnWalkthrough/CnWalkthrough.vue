@@ -73,9 +73,9 @@
 				</template>
 			</NcButton>
 			<!-- @slot coachmark Override the whole coachmark body. Scope: { step, index, total, next, back, skip, skipLabel }.
-			     The default body has no Skip control (ADR-062 gives that job to
-			     the corner close button), so `skipLabel` reaches the only place
-			     a Skip control can live: a host-supplied coachmark. -->
+			     The default body has no Skip control unless the host asks for
+			     one with `showSkip` (ADR-062 gives that job to the corner close
+			     button); `skipLabel` also reaches a host-supplied coachmark. -->
 			<slot name="coachmark"
 				:step="step"
 				:index="index"
@@ -120,6 +120,14 @@
 							<ChevronLeft :size="20" />
 						</template>
 						{{ backLabel }}
+					</NcButton>
+					<!-- An opt-in Skip that ends the tour for good, for a host whose
+					     spec asks every stop to offer Skip (`showSkip`). -->
+					<NcButton v-if="showSkip && !isLast"
+						variant="tertiary"
+						data-testid="cn-walkthrough-skip"
+						@click="skip">
+						{{ skipLabel }}
 					</NcButton>
 					<span class="cn-walkthrough__spacer" />
 					<NcButton v-if="isHandoff"
@@ -211,6 +219,12 @@ export default {
 		backLabel: { type: String, default: () => t('nextcloud-vue', 'Back') },
 		/** Skip button label. */
 		skipLabel: { type: String, default: () => t('nextcloud-vue', 'Skip') },
+		/**
+		 * Draw a Skip button on every stop but the last, which ends the tour
+		 * for good (`dismiss` + `complete`). Off by default: the corner
+		 * close button pauses the tour instead (ADR-062).
+		 */
+		showSkip: { type: Boolean, default: false },
 		/** Final-step button label. */
 		finishLabel: { type: String, default: () => t('nextcloud-vue', 'Finish') },
 		/** Accessible label for the corner close button that ends the tour. */
@@ -223,7 +237,7 @@ export default {
 
 	emits: ['complete', 'dismiss', 'pause', 'progress', 'step-change', 'advance', 'handoff'],
 
-	/** @spec openspec/changes/walkthrough-board-coachmark/specs/walkthrough-board-coachmark/spec.md#requirement-the-walkthrough-follows-the-board-look */
+	/** @spec openspec/specs/walkthrough-board-coachmark/spec.md#requirement-the-walkthrough-follows-the-board-look */
 	setup(props) {
 		const wt = useWalkthrough(props.appId, props.manifest, {
 			seenVersion: props.seenVersion,
@@ -278,7 +292,7 @@ export default {
 		 * True while an app dialog is open or the step's target is on
 		 * another page.
 		 *
-		 * @spec openspec/changes/walkthrough-advance-pause-resume/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
 		 * @return {boolean}
 		 */
 		quiet() {
@@ -289,7 +303,7 @@ export default {
 		 * The step counter: in words under the board look.
 		 *
 		 * @return {string} The counter.
-		 * @spec openspec/changes/walkthrough-board-coachmark/specs/walkthrough-board-coachmark/spec.md#requirement-the-walkthrough-follows-the-board-look
+		 * @spec openspec/specs/walkthrough-board-coachmark/spec.md#requirement-the-walkthrough-follows-the-board-look
 		 */
 		counterText() {
 			const current = this.index + 1
@@ -412,7 +426,7 @@ export default {
 			}
 		},
 
-		/** @spec openspec/changes/walkthrough-board-coachmark/specs/walkthrough-board-coachmark/spec.md#requirement-the-walkthrough-follows-the-board-look */
+		/** @spec openspec/specs/walkthrough-board-coachmark/spec.md#requirement-the-walkthrough-follows-the-board-look */
 		cardStyle() {
 			if (this.quiet) {
 				return {}
@@ -470,7 +484,7 @@ export default {
 	 * handles). These use the `_` prefix convention and are set here rather than
 	 * in `data()` to avoid Vue's reserved-key warning for `_`-prefixed fields.
 	 *
-	 * @spec openspec/changes/cn-walkthrough-engine/specs/cn-walkthrough/spec.md
+	 * @spec openspec/specs/cn-walkthrough/spec.md
 	 */
 	created() {
 		// Non-reactive instance state: event handlers and DOM watchers.
@@ -551,7 +565,7 @@ export default {
 		 * but hidden (NcModal keeps a closed modal's mask with display:none)
 		 * does not count.
 		 *
-		 * @spec openspec/changes/walkthrough-advance-pause-resume/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
 		 * @return {boolean}
 		 */
 		isAppModalOpen() {
@@ -802,7 +816,7 @@ export default {
 		 * @param {object} tour The tour definition.
 		 * @param {string} [routeName] The current route name.
 		 * @return {boolean} True when the tour may open on this route.
-		 * @spec openspec/changes/a-tour-starts-on-the-pages-it-names/specs/walkthrough/spec.md
+		 * @spec openspec/specs/walkthrough/spec.md
 		 */
 		routeMatchesTour(tour, routeName) {
 			// A tour that names where it starts (`startOn`) opens only there.
@@ -858,6 +872,13 @@ export default {
 			this.offPage = false
 			this.targetEl = el
 			if (!el) {
+				// CnAppNav builds the Settings foldout's entries when it first
+				// opens: open it, then look again once they have rendered.
+				if ((kind === 'nav-item' || kind === 'page') && this.openUnbuiltSettings()) {
+					this.rect = null
+					this.$nextTick(() => this.locateTarget())
+					return
+				}
 				// Optional step whose target is absent → skip; else wait for it.
 				if (this.step.optional) {
 					this.skipAbsentStep()
@@ -886,12 +907,30 @@ export default {
 		},
 
 		/**
+		 * Open the navigation's Settings foldout when its entries are not built yet.
+		 *
+		 * @return {boolean} Whether a foldout was opened.
+		 */
+		openUnbuiltSettings() {
+			const foldout = typeof document !== 'undefined' ? document.querySelector('[data-testid="cn-nav-settings"]') : null
+			if (!foldout || foldout.querySelector('.cn-app-nav__settings-list')) {
+				return false
+			}
+			const toggle = foldout.querySelector('button[aria-expanded]')
+			if (!toggle || typeof toggle.click !== 'function') {
+				return false
+			}
+			toggle.click()
+			return true
+		},
+
+		/**
 		 * Resolve a step's `target` to a DOM element, preferring stable manifest
 		 * identities, then `data-walkthrough-id`/`data-testid`, then raw CSS.
 		 *
 		 * @param {object} step The active step.
 		 * @return {Element|null} The resolved element.
-		 * @spec openspec/changes/cn-walkthrough-engine/specs/manifest-walkthrough/spec.md#requirement-req-walk-man-002-step-targeting-is-declarative-and-stable
+		 * @spec openspec/specs/manifest-walkthrough/spec.md#requirement-req-walk-man-002-step-targeting-is-declarative-and-stable
 		 */
 		resolveTarget(step) {
 			const tgt = step.target || {}
@@ -1088,7 +1127,7 @@ export default {
 		 * Position the coachmark beside the target on a side with room for it,
 		 * so it stays on-screen and off its own anchor.
 		 *
-		 * @spec openspec/changes/cn-walkthrough-engine/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
 		 * @return {void}
 		 */
 		placeCard() {
@@ -1384,7 +1423,7 @@ export default {
 		 * host-supplied Skip) completes the tour; "Start over" in the user
 		 * settings stays the way back to step 1.
 		 *
-		 * @spec openspec/changes/audit-round-lib-fixes/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
 		 * @return {void}
 		 */
 		close() {
@@ -1399,8 +1438,8 @@ export default {
 		 * where the user was, so the host can keep a paused tour hidden on
 		 * the next page load.
 		 *
-		 * @spec openspec/changes/walkthrough-advance-pause-resume/specs/cn-walkthrough/spec.md
-		 * @spec openspec/changes/audit-round-lib-fixes/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
 		 * @return {void}
 		 */
 		onBackdrop() {
@@ -1539,15 +1578,17 @@ export default {
 	--cn-walkthrough-inline: 16px;
 }
 
+/* Black at 45%, as behind a board dialog: the text colour lightened the page in
+   a dark theme (#2635). */
 .cn-walkthrough--board .cn-walkthrough__dim {
-	background: color-mix(in srgb, var(--color-main-text) 45%, transparent);
+	background: var(--cn-dialog-backdrop, rgba(0, 0, 0, 0.45));
 }
 
 .cn-walkthrough--board .cn-walkthrough__card {
 	width: 360px;
 	padding: 14px var(--cn-walkthrough-inline);
 	border-radius: var(--cn-board-card-radius, 12px);
-	box-shadow: 0 16px 48px color-mix(in srgb, var(--color-main-text) 28%, transparent);
+	box-shadow: 0 16px 48px color-mix(in srgb, var(--cn-backdrop-ink, rgb(0, 0, 0)) 28%, transparent);
 }
 
 .cn-walkthrough--board .cn-walkthrough__card--centered {

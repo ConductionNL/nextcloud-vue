@@ -110,7 +110,7 @@ export default {
 		 * Open the camera and read until a code is found.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/scan-field/specs/scan-field/spec.md#requirement-a-field-can-be-filled-by-scanning-a-code
+		 * @spec openspec/specs/scan-field/spec.md#requirement-a-field-can-be-filled-by-scanning-a-code
 		 */
 		async start() {
 			this.reason = ''

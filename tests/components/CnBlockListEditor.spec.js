@@ -4,7 +4,7 @@
  *
  * CnBlockListEditor: typed blocks in order, moved by drag or by button.
  *
- * @spec openspec/changes/block-list-editor/specs/block-list-editor/spec.md
+ * @spec openspec/specs/block-list-editor/spec.md
  */
 import { mount } from '@vue/test-utils'
 import { h, nextTick } from 'vue'

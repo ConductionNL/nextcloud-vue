@@ -13,7 +13,7 @@ import { sharedSettingsRead } from '@conduction/nextcloud-vue'
 ## Signature
 
 ```ts
-function sharedSettingsRead(url: string, request: () => Promise<unknown>, options?: { fresh?: boolean }): Promise<unknown>
+function sharedSettingsRead(url: string, request: () => Promise<unknown>, options?: { fresh?: boolean, peek?: boolean }): Promise<unknown>
 ```
 
 | Name | Type | Description |
@@ -21,6 +21,7 @@ function sharedSettingsRead(url: string, request: () => Promise<unknown>, option
 | `url` | `string` | The URL as it is requested (already prefixed); the share key. |
 | `request` | `() => Promise<unknown>` | Sends the GET. Only called when no read of `url` is in flight, or with `fresh`. |
 | `options.fresh` | `boolean` | Send a new request even when one is in flight, for example a reload right after a save. Later readers join this one. |
+| `options.peek` | `boolean` | Answer from the page's [seed](./seed-settings-reads.md) without using it up, so the read that owns the value still gets it. For reads that only list choices, such as a select's options. |
 
 It resolves with the response of the shared request, or rejects with its error for every caller that joined it. When it settles, the URL is forgotten.
 

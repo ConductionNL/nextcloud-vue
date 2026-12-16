@@ -9,7 +9,7 @@
  * on the list holding a share option. jsdom draws no layout, so the rules are
  * read from the stylesheet text.
  *
- * @spec openspec/changes/board-share-suggestions/specs/board-share-suggestions/spec.md#requirement-the-share-fields-suggestions-are-the-boards-list
+ * @spec openspec/specs/board-share-suggestions/spec.md#requirement-the-share-fields-suggestions-are-the-boards-list
  */
 const fs = require('fs')
 const path = require('path')

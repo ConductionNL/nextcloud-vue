@@ -6,7 +6,7 @@
  * ends at the area and the hint sits under it as drawn. Read as text: jsdom
  * draws no layout.
  *
- * @spec openspec/changes/board-settings-textarea-leading/specs/board-settings-textarea-leading/spec.md#requirement-a-board-settings-text-area-leaves-no-line-gap-under-it
+ * @spec openspec/specs/board-settings-textarea-leading/spec.md#requirement-a-board-settings-text-area-leaves-no-line-gap-under-it
  */
 const fs = require('fs')
 const path = require('path')

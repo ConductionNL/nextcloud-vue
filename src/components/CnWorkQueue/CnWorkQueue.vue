@@ -105,7 +105,7 @@ import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { fetchEndpointSource } from '../../composables/useEndpointSource.js'
-import { formatBoardDate } from '../../utils/boardDate.js'
+import { formatBoardDate, formatBoardWeekday } from '../../utils/boardDate.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { openRowTarget } from '../../utils/linkNavigation.js'
 
@@ -200,7 +200,7 @@ export default {
 		/**
 		 * The groups not hidden today.
 		 *
-		 * @spec openspec/changes/work-queue/specs/work-queue/spec.md#requirement-one-queue-over-every-source
+		 * @spec openspec/specs/work-queue/spec.md#requirement-one-queue-over-every-source
 		 * @return {Array<object>}
 		 */
 		shownGroups() {
@@ -211,7 +211,7 @@ export default {
 		/**
 		 * Whether the "View all" link shows: configured, and more items exist than are shown.
 		 *
-		 * @spec openspec/changes/pl4-work-queue/specs/pl4-work-queue/spec.md#requirement-a-queue-can-read-one-flat-list
+		 * @spec openspec/specs/pl4-work-queue/spec.md#requirement-a-queue-can-read-one-flat-list
 		 * @return {boolean}
 		 */
 		viewAllShown() {
@@ -266,7 +266,7 @@ export default {
 		/**
 		 * Read the queue; a failed read is an error with a retry.
 		 *
-		 * @spec openspec/changes/work-queue/specs/work-queue/spec.md#requirement-one-queue-over-every-source
+		 * @spec openspec/specs/work-queue/spec.md#requirement-one-queue-over-every-source
 		 * @return {Promise<void>}
 		 */
 		async load() {
@@ -295,7 +295,7 @@ export default {
 		 * One unheaded group from the flat list at `itemsPath`, or none when it
 		 * is empty. An item's `routeName` becomes its route.
 		 *
-		 * @spec openspec/changes/pl4-work-queue/specs/pl4-work-queue/spec.md#requirement-a-queue-can-read-one-flat-list
+		 * @spec openspec/specs/pl4-work-queue/spec.md#requirement-a-queue-can-read-one-flat-list
 		 * @param {object} data The answer.
 		 * @return {Array<object>}
 		 */
@@ -325,7 +325,19 @@ export default {
 		 */
 		dueOf(item) {
 			const value = readPath(item, this.content.dueField || 'dueAt')
-			return value === null || value === undefined ? '' : String(value)
+			if (value === null || value === undefined) {
+				return ''
+			}
+			// An ISO date or date-time reads as the board writes a due day
+			// ("Vandaag, ma 7 dec", "vr 11 dec"); dossiq's Uw wachtrij printed
+			// "2026-12-05T00:00:00+00:00". Text a host already wrote stays as is.
+			if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}(?:[T ]|$)/.test(value)) {
+				const day = formatBoardWeekday(value, new Date(), { today: true })
+				if (day !== '') {
+					return day
+				}
+			}
+			return String(value)
 		},
 
 		/**
@@ -334,7 +346,7 @@ export default {
 		 *
 		 * @param {object} item The item.
 		 * @return {string}
-		 * @spec openspec/changes/work-queue-cover-until/specs/work-queue/spec.md#requirement-a-covered-item-says-for-whom-and-until-when
+		 * @spec openspec/specs/work-queue/spec.md#requirement-a-covered-item-says-for-whom-and-until-when
 		 */
 		coverText(item) {
 			const person = String(item.coveredForName || item.coveredFor || '')
@@ -383,7 +395,7 @@ export default {
 		/**
 		 * Hide a group until tomorrow, or show it again, through the server.
 		 *
-		 * @spec openspec/changes/work-queue/specs/work-queue/spec.md#requirement-one-queue-over-every-source
+		 * @spec openspec/specs/work-queue/spec.md#requirement-one-queue-over-every-source
 		 * @param {string} key The group key.
 		 * @param {boolean} hide Hide (true) or show (false).
 		 * @return {Promise<void>}
@@ -607,7 +619,7 @@ export default {
 }
 
 .cn-work-queue__item--late .cn-work-queue__link {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-work-queue__sub {

@@ -5,7 +5,7 @@
  * DqContact / DqOrganisatie: a ruled list in a page card starts 12px under
  * the title, its rows 12px above and below. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-ruled-list-card-start/specs/board-ruled-list-card-start/spec.md#requirement-a-board-ruled-list-in-a-page-card-starts-12px-under-the-title
+ * @spec openspec/specs/board-ruled-list-card-start/spec.md#requirement-a-board-ruled-list-in-a-page-card-starts-12px-under-the-title
  */
 const fs = require('fs')
 const path = require('path')

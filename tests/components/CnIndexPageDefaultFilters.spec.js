@@ -8,7 +8,7 @@
  * goes with that chip or with "Clear all". An address that names a filter
  * wins over the defaults.
  *
- * @spec openspec/changes/index-default-filters/specs/index-page/spec.md#requirement-an-index-page-can-open-with-removable-default-filters
+ * @spec openspec/changes/archive/2026-12-05-index-default-filters/specs/index-page/spec.md#requirement-an-index-page-can-open-with-removable-default-filters
  */
 
 // `mock`-prefixed so jest.mock()'s hoisted factory may reference it.

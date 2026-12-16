@@ -17,4 +17,5 @@ The `app-tile` dashboard widget type: one app of the reader's Nextcloud navigati
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `content` | `Object` | `{}` | The widget content above. |
+| `preview` | `Boolean` | `false` | Widget picker miniature: draws `content.sampleApp` (`{ id, label, href, icon }`) with `content.sampleCount`, and reads neither the navigation nor a count. |
 | `placement` | `Object` | `null` | The placement, part of the renderer contract. |

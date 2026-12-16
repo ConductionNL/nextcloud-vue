@@ -8,7 +8,7 @@
  * stacks widgets of the surface through the sections widget; the status line
  * can follow the connection.
  *
- * @spec openspec/changes/device-frames-widget/specs/device-frames-widget/spec.md#requirement-a-page-can-show-several-small-pages-as-phone-frames
+ * @spec openspec/specs/device-frames-widget/spec.md#requirement-a-page-can-show-several-small-pages-as-phone-frames
  */
 import { mount } from '@vue/test-utils'
 import { getWidgetTypeEntry } from '../../src/components/CnWidgetGrid/dashboardWidgetRegistry.js'

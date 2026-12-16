@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 0 direct references, 14 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 0 direct references, 18 files reached through imports.
 
 Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnIndexPage`.
 
@@ -42,7 +42,7 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Slots
 
-| Name             | Bindings                                  | Description                                                  |
-| ---------------- | ----------------------------------------- | ------------------------------------------------------------ |
-| `stepSlot(step)` | `name`, `step`, `runAction`, `saveConfig` | step-\{id\} Override a step's body (for `component` steps or |
-| `actions-start`  | —                                         |                                                              |
+| Name             | Bindings                                  | Description                                                                             |
+| ---------------- | ----------------------------------------- | --------------------------------------------------------------------------------------- |
+| `stepSlot(step)` | `name`, `step`, `runAction`, `saveConfig` | step-\{id\} Override a step's body (for `component` steps or                            |
+| `actions-start`  | —                                         | Extra footer actions before the wizard's own buttons, passed through to CnWizardDialog. |

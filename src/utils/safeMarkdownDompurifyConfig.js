@@ -12,7 +12,7 @@
  * The constant is `Object.freeze`d so consumers cannot mutate it at runtime.
  *
  * Spec: features-roadmap-component — Requirement "SAFE_MARKDOWN_DOMPURIFY_CONFIG"
- * (`openspec/changes/add-features-roadmap-menu/specs/features-roadmap-component/spec.md`).
+ * (`openspec/specs/features-roadmap-component/spec.md`).
  *
  * @module utils/safeMarkdownDompurifyConfig
  */

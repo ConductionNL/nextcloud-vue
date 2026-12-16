@@ -118,7 +118,7 @@
 				</dd>
 			</div>
 		</dl>
-		<p v-else-if="rows.length === 0" class="cn-field-list-widget__empty" data-testid="cn-field-list-empty">
+		<p v-else-if="rows.length === 0 && !schemeMode" class="cn-field-list-widget__empty" data-testid="cn-field-list-empty">
 			{{ emptyLabel }}
 		</p>
 		<div v-else-if="isTable" class="cn-field-list-widget__table-wrap">
@@ -213,7 +213,7 @@
 				</NcButton>
 			</div>
 		</div>
-		<ul v-else class="cn-field-list-widget__rows" :class="{ 'cn-field-list-widget__rows--options': isOptions }">
+		<ul v-else-if="!schemeMode" class="cn-field-list-widget__rows" :class="{ 'cn-field-list-widget__rows--options': isOptions }">
 			<li
 				v-for="row in rows"
 				:key="row.key"
@@ -250,7 +250,19 @@
 						:label="row.pill.label"
 						:variant="row.pill.variant"
 						size="small" />
-					<span v-if="row.code" class="cn-field-list-widget__code" :data-testid="`cn-field-list-code-${row.key}`">{{ row.code }}</span>
+					<!-- `code.editable`: the option's code as a short input that saves the code map. -->
+					<input
+						v-if="canEditCodes"
+						class="cn-field-list-widget__code-input"
+						type="text"
+						:value="row.code"
+						:maxlength="codeMaxLength"
+						:placeholder="codePlaceholder"
+						:aria-label="codeLabel(row)"
+						:disabled="busy !== ''"
+						:data-testid="`cn-field-list-code-input-${row.key}`"
+						@change="saveCode(row, $event.target.value)">
+					<span v-else-if="row.code" class="cn-field-list-widget__code" :data-testid="`cn-field-list-code-${row.key}`">{{ row.code }}</span>
 					<span v-if="row.aside" class="cn-field-list-widget__aside">{{ row.aside }}</span>
 					<NcButton
 						v-for="action in row.actions"
@@ -301,6 +313,17 @@
 				</div>
 			</li>
 		</ul>
+
+		<!-- `source`: the options come from the own list or from a concept scheme (DqCaseTypeFields "Bron van de opties"). -->
+		<CnFieldListOptionSource
+			v-if="optionSource"
+			:source="optionSource"
+			:mode="schemeMode ? 'scheme' : 'own'"
+			:value="sourceValue"
+			:ownCount="ownItems.length"
+			:disabled="readOnly || busy !== ''"
+			@mode="switchSource"
+			@choose="saveSource" />
 
 		<p v-if="hint" class="cn-field-list-widget__hint">
 			{{ hint }}
@@ -386,9 +409,11 @@ import DeleteOutline from 'vue-material-design-icons/DeleteOutline.vue'
 import DragVertical from 'vue-material-design-icons/DragVertical.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
+import CnFieldListOptionSource from './CnFieldListOptionSource.vue'
 import { isBadgeVariant } from '../../utils/badgeVariants.js'
 import { formatBoardDate } from '../../utils/boardDate.js'
 import { parseDateValue } from '../../utils/dateVariant.js'
+import { formatMoney } from '../../utils/formatMetric.js'
 import { prefixUrl } from '../../utils/headers.js'
 import { readPath } from '../../utils/readPath.js'
 import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
@@ -409,7 +434,7 @@ import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
  * The server decides who may write: a refused PATCH shows the server's words
  * and leaves the list as stored.
  *
- * @spec openspec/changes/abstract-field-list/specs/field-list/spec.md
+ * @spec openspec/specs/field-list/spec.md
  */
 /**
  * A link a row title may carry: http(s) or root-relative, '' otherwise.
@@ -445,7 +470,7 @@ function rowHref(entry, spec) {
 export default {
 	name: 'CnFieldListWidget',
 
-	components: { CnStatusBadge, DeleteOutline, DragVertical, NcActionButton, NcActions, NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcSelect, NcTextField, Plus },
+	components: { CnFieldListOptionSource, CnStatusBadge, DeleteOutline, DragVertical, NcActionButton, NcActions, NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcSelect, NcTextField, Plus },
 
 	inject: {
 		cnTranslate: { default: () => (key) => key },
@@ -466,7 +491,7 @@ export default {
 		 * - `when` (row actions, `detail`) — `{ field: value }`, every field equal; or per field `{ eq?, neq?, set? }`, where a value `@row.<field>` (or `@<field>`) is another field of the same row: `{ deliveredRef: { set: true, neq: '@originalRef' } }`.
 		 * - `rowSource` — `{ url, path?, key }`: live per-row state merged by key.
 		 * - `variant: 'options'` — the rows as framed options (a field's choice list): a grip that moves the option by drag or with the arrow keys and saves the order, and a code chip from `code` (`{ path }` on an object option, or `{ field }`, a map on the record from a plain option to its code).
-		 * - `variant: 'table'` + `columns` — `[{ header, path, map?, format?, strong?, pill?, variantMap?, labelsFrom? }]` (a list value reads as its items joined; `labelsFrom` names an add field whose option labels word the values): rows as a table; a per-row "..." menu holds the row actions and remove; `detail` lines become a warning band under the table, with the row actions that have `placement: 'band'`.
+		 * - `variant: 'table'` + `columns` — `[{ header, path, map?, format?, strong?, pill?, variantMap?, labelsFrom? }]` (`format`: `date`, `date-long`, or `currency` with `currency?`/`currencyField?`/`decimals?`, the field read from the entry, then the record) (a list value reads as its items joined; `labelsFrom` names an add field whose option labels word the values): rows as a table; a per-row "..." menu holds the row actions and remove; `detail` lines become a warning band under the table, with the row actions that have `placement: 'band'`.
 		 * - `add.trigger: 'button'`, `add.placement: 'header' | 'title' | 'footer'` — the add form opens from a button; `title` reports the button for the card's title row on the `header` event.
 		 * - `readOnly`, `hint`, `emptyText`.
 		 * - `row.href` — the path of a link for the row title; only http(s) and root-relative links, an absolute one opens in a new tab.
@@ -476,6 +501,7 @@ export default {
 		 * - `row.href` may be `{ path, scheme: 'mailto'|'tel' }`.
 		 * - `afterSave` — `{ url, method?, body?, failureText? }`: called after every save that went through, with `@objectId` / `@object.<field>` tokens; when it fails the save stands and `failureText` shows.
 		 * - `variant: 'pairs'`: each entry a label (`row.label`: a literal or a list of parts, a string part a literal and `{ path, map? }` a value, joined with ", ") beside its value (`row.title`, then the `row.meta` parts, joined with ", "; a link with `row.href`); edit and remove go in a "..." menu; an empty list shows `emptyLabel` beside the empty text, or nothing without one.
+		 * - `source` (with `variant: 'options'`): `{ field, label?, ownLabel?, schemeOptionLabel?, schemeLabel?, hint?, winsText?, schemes: { url, path?, valuePath?, labelPath? }, concepts: { url, path?, valuePath?, labelPath?, codePath? } }` — a switch between the own list and a concept scheme stored in `field` (a label may be a per-language map). With the scheme chosen the own rows, add and remove give way to a scheme picker (`schemes`, default `uri` and `title`) and the scheme's concepts, read-only (`concepts.url` with `{value}` for the scheme, default `value` and `label`); the choice saves `field` with one PATCH, and switching back to the own list clears it and keeps the own options. When both are set the scheme wins and `winsText` shows.
 		 * - `mirror`: `{ field, path, prefer? }`: every save also writes `field` with the `path` of the entry flagged `prefer` (else the first entry, else ''), in the same PATCH.
 		 *
 		 * @type {object}
@@ -533,6 +559,12 @@ export default {
 			copied: '',
 			/** Options read through each add field's `optionsSource`, by field key. */
 			sourcedOptions: {},
+			/** The source mode chosen on the switch before a scheme is saved; null = read it off the record. */
+			sourceMode: null,
+			/** The `source.field` value as last saved by this widget; undefined = read it off objectData. */
+			savedSource: undefined,
+			/** The `code.field` map as last saved by this widget; null = read it off objectData. */
+			savedCodes: null,
 		}
 	},
 
@@ -543,15 +575,43 @@ export default {
 		 * @return {Array}
 		 */
 		items() {
+			return this.schemeMode ? [] : this.ownItems
+		},
+
+		/** The stored list, also while a concept scheme rules it. */
+		ownItems() {
 			const list = this.saved !== null ? this.saved : readPath(this.objectData || {}, this.content.field)
 			return Array.isArray(list) ? list : []
+		},
+
+		/** The `source` configuration on an options list, or null. */
+		optionSource() {
+			const source = this.content.source
+			return this.isOptions && source && typeof source === 'object' && source.field ? source : null
+		},
+
+		/** The stored scheme reference, '' for none. */
+		sourceValue() {
+			if (!this.optionSource) {
+				return ''
+			}
+			const value = this.savedSource !== undefined ? this.savedSource : readPath(this.objectData || {}, this.optionSource.field)
+			return typeof value === 'string' ? value.trim() : ''
+		},
+
+		/** Whether the options come from a concept scheme: one is stored, or the switch says so. */
+		schemeMode() {
+			if (!this.optionSource) {
+				return false
+			}
+			return this.sourceMode !== null ? this.sourceMode === 'scheme' : this.sourceValue !== ''
 		},
 
 		/**
 		 * The rows to draw.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/abstract-field-list/specs/field-list/spec.md#requirement-a-field-list-draws-the-entries-of-one-object-field
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-draws-the-entries-of-one-object-field
 		 */
 		rows() {
 			const spec = this.content.row || {}
@@ -603,7 +663,32 @@ export default {
 
 		/** Whether the options can be moved: the options look on a list that saves. */
 		canReorder() {
-			return this.isOptions && !this.readOnly && Boolean(this.content.field)
+			return this.isOptions && !this.readOnly && !this.schemeMode && Boolean(this.content.field)
+		},
+
+		/**
+		 * Whether each option's code is an input (`code: { field, editable: true }`
+		 * on `variant: 'options'`): the codes live in one map on the record, from
+		 * the option's value to its code, and a change saves that map.
+		 *
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-choice-list-option-can-be-given-a-code
+		 * @return {boolean}
+		 */
+		canEditCodes() {
+			const spec = this.content.code
+			return this.isOptions && !this.readOnly && !this.schemeMode
+				&& Boolean(spec) && typeof spec === 'object' && spec.editable === true && typeof spec.field === 'string' && spec.field !== ''
+		},
+
+		/** @return {string} The code input's placeholder. */
+		codePlaceholder() {
+			return t('nextcloud-vue', 'Code')
+		},
+
+		/** @return {number} The longest code the input takes (`code.maxLength`, default 12). */
+		codeMaxLength() {
+			const max = this.content.code && Number(this.content.code.maxLength)
+			return Number.isInteger(max) && max > 0 ? max : 12
 		},
 
 		/** Whether the list is read-only. */
@@ -613,7 +698,7 @@ export default {
 
 		/** Whether entries can be added. */
 		canAdd() {
-			return !this.readOnly && this.addFields.length > 0 && Boolean(this.content.field)
+			return !this.readOnly && !this.schemeMode && this.addFields.length > 0 && Boolean(this.content.field)
 		},
 
 		/** Whether entries can be edited in place (`edit`). */
@@ -635,7 +720,7 @@ export default {
 
 		/** Whether entries can be removed. */
 		canRemove() {
-			return !this.readOnly && Boolean(this.content.remove) && Boolean(this.content.field)
+			return !this.readOnly && !this.schemeMode && Boolean(this.content.remove) && Boolean(this.content.field)
 		},
 
 		/**
@@ -732,7 +817,7 @@ export default {
 		/**
 		 * The line above the rows, filled from the object.
 		 *
-		 * @spec openspec/changes/field-list-links-lead-after-save/specs/field-list/spec.md#requirement-a-field-list-links-its-rows-leads-with-the-object-and-calls-after-a-save
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-links-its-rows-leads-with-the-object-and-calls-after-a-save
 		 * @return {string}
 		 */
 		lead() {
@@ -776,6 +861,8 @@ export default {
 
 		objectData() {
 			this.saved = null
+			this.sourceMode = null
+			this.savedSource = undefined
 			this.loadLive()
 			this.loadOptions()
 		},
@@ -860,7 +947,7 @@ export default {
 		 * string part a literal and an object part a value off the entry
 		 * (`{ path, map? }`), the filled parts joined with ", " ("E-mail, privé").
 		 *
-		 * @spec openspec/changes/contact-side-cards-generic/specs/contact-side-cards-generic/spec.md#requirement-a-field-list-draws-its-entries-as-label-and-value-pairs
+		 * @spec openspec/specs/contact-side-cards-generic/spec.md#requirement-a-field-list-draws-its-entries-as-label-and-value-pairs
 		 * @param {object} entry The entry.
 		 * @param {string|Array|undefined} label The `row.label` config.
 		 * @return {string}
@@ -890,7 +977,7 @@ export default {
 		 * The plain field `mirror` keeps in step with the list: the `path` of the
 		 * entry flagged `prefer`, else of the first entry, else ''.
 		 *
-		 * @spec openspec/changes/contact-side-cards-generic/specs/contact-side-cards-generic/spec.md#requirement-a-field-list-keeps-a-plain-field-in-step-with-its-preferred-entry
+		 * @spec openspec/specs/contact-side-cards-generic/spec.md#requirement-a-field-list-keeps-a-plain-field-in-step-with-its-preferred-entry
 		 * @param {Array} list The list about to be saved.
 		 * @return {object} `{ [mirror.field]: value }`, or `{}` without a mirror.
 		 */
@@ -938,6 +1025,12 @@ export default {
 					return ''
 				}
 				return def.format === 'date-long' ? formatBoardDate(date, new Date(date.getFullYear() + 1, 0, 1)) : formatBoardDate(date)
+			}
+			// `format: 'currency'`: a money amount ("€ 1.050,00"), in `currency`,
+			// else the code at `currencyField` on the entry or the record (a
+			// price list's prices are in the list's currency), else the app's.
+			if (def.format === 'currency') {
+				return formatMoney(raw, { currency: def.currency, currencyField: def.currencyField, decimals: def.decimals }, { ...(this.objectData || {}), ...entry })
 			}
 			if (Array.isArray(raw)) {
 				return raw.map((item) => this.wordOf(item, def)).filter((word) => word !== '').join(', ')
@@ -1102,7 +1195,7 @@ export default {
 		 * @param {string|Array<string>} templates The template or templates, in order.
 		 * @param {object} entry The entry.
 		 * @return {string}
-		 * @spec openspec/changes/organisation-page-template/specs/field-list/spec.md#requirement-a-table-column-can-be-a-template
+		 * @spec openspec/specs/field-list/spec.md
 		 */
 		fillFirst(templates, entry) {
 			for (const template of (Array.isArray(templates) ? templates : [templates])) {
@@ -1276,13 +1369,111 @@ export default {
 		},
 
 		/**
+		 * The source switch: the scheme mode shows the scheme picker; the own
+		 * list clears a stored scheme, the own options stay as they are.
+		 *
+		 * @param {string} mode `own` or `scheme`.
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-choice-list-can-take-its-options-from-a-concept-scheme
+		 */
+		async switchSource(mode) {
+			if (mode === 'own' && this.sourceValue !== '') {
+				if (await this.saveSource(null)) {
+					this.sourceMode = null
+				}
+				return
+			}
+			this.sourceMode = mode === 'scheme' ? 'scheme' : null
+		},
+
+		/**
+		 * Save the scheme reference with one PATCH of `source.field`.
+		 *
+		 * @param {string|null} value The scheme reference, null to clear it.
+		 * @return {Promise<boolean>} Whether it saved.
+		 */
+		async saveSource(value) {
+			const field = this.optionSource && this.optionSource.field
+			if (!field || this.readOnly) {
+				return false
+			}
+			if (!this.objectUrl) {
+				this.notify(this.tr('This list cannot be saved here.'))
+				return false
+			}
+			this.busy = 'source'
+			this.notice = ''
+			try {
+				const { axios } = await this.http()
+				const { data } = await axios.patch(prefixUrl(this.objectUrl), { [field]: value })
+				const written = readPath(data || {}, field)
+				this.savedSource = typeof written === 'string' ? written : (value || '')
+				this.$emit('saved', { field, value: this.savedSource })
+				await this.runAfterSave(axios)
+				return true
+			} catch (e) {
+				this.notify(serverErrorMessage(e))
+				return false
+			} finally {
+				this.busy = ''
+			}
+		},
+
+		/**
+		 * Save one option's code: re-read the stored code map, set or clear the
+		 * option's entry, and PATCH that one field. An empty code removes it.
+		 *
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-choice-list-option-can-be-given-a-code
+		 * @param {object} row The option's row.
+		 * @param {string} value The code as typed.
+		 * @return {Promise<boolean>} Whether it saved.
+		 */
+		async saveCode(row, value) {
+			const field = this.content.code && this.content.code.field
+			if (!this.canEditCodes || !field) {
+				return false
+			}
+			if (!this.objectUrl) {
+				this.notify(this.tr('This list cannot be saved here.'))
+				return false
+			}
+			// The same key codeOf() reads the chip by.
+			const option = String((row.entry && row.entry.value) ?? row.item)
+			const code = String(value ?? '').trim().slice(0, this.codeMaxLength)
+			this.busy = 'code'
+			this.notice = ''
+			try {
+				const { axios } = await this.http()
+				const { data: stored } = await axios.get(prefixUrl(this.objectUrl))
+				const current = readPath(stored || {}, field)
+				const next = { ...(current && typeof current === 'object' && !Array.isArray(current) ? current : {}) }
+				if (code === '') {
+					delete next[option]
+				} else {
+					next[option] = code
+				}
+				const { data } = await axios.patch(prefixUrl(this.objectUrl), { [field]: next })
+				const written = readPath(data || {}, field)
+				this.savedCodes = written && typeof written === 'object' && !Array.isArray(written) ? written : next
+				this.$emit('saved', { field, value: this.savedCodes })
+				await this.runAfterSave(axios)
+				return true
+			} catch (e) {
+				this.notify(serverErrorMessage(e))
+				return false
+			} finally {
+				this.busy = ''
+			}
+		},
+
+		/**
 		 * Save a new list: re-read the stored value, apply the change to it, and
 		 * PATCH that one field.
 		 *
 		 * @param {(stored: Array) => Array} change Builds the next list from the stored one, or throws an Error with a `userMessage`.
 		 * @param {string} busyKey What is busy.
 		 * @return {Promise<boolean>} Whether it saved.
-		 * @spec openspec/changes/abstract-field-list/specs/field-list/spec.md#requirement-a-field-list-saves-one-field-with-one-patch
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-saves-one-field-with-one-patch
 		 */
 		async save(change, busyKey) {
 			if (!this.objectUrl) {
@@ -1318,7 +1509,7 @@ export default {
 		 * Call `afterSave` once a save went through. A failure leaves the save
 		 * standing and shows `failureText`.
 		 *
-		 * @spec openspec/changes/field-list-links-lead-after-save/specs/field-list/spec.md#requirement-a-field-list-links-its-rows-leads-with-the-object-and-calls-after-a-save
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-links-its-rows-leads-with-the-object-and-calls-after-a-save
 		 * @param {object} axios The HTTP client.
 		 * @return {Promise<void>}
 		 */
@@ -1351,7 +1542,7 @@ export default {
 		 * Validate the draft and add it.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/abstract-field-list/specs/field-list/spec.md#requirement-a-field-list-adds-and-removes-entries
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-adds-and-removes-entries
 		 */
 		async add() {
 			const errors = {}
@@ -1406,7 +1597,7 @@ export default {
 		 * @param {Array<object>} list The list to save.
 		 * @param {number} index The entry just added or edited.
 		 * @return {Array<object>} The list.
-		 * @spec openspec/changes/field-list-edit/specs/field-list/spec.md#requirement-a-field-list-entry-can-be-edited-and-one-entry-can-be-the-primary
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-entry-can-be-edited-and-one-entry-can-be-the-primary
 		 */
 		withExclusive(list, index) {
 			const flags = Array.isArray(this.content.add?.exclusive) ? this.content.add.exclusive : []
@@ -1433,7 +1624,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {void}
-		 * @spec openspec/changes/field-list-edit/specs/field-list/spec.md#requirement-a-field-list-entry-can-be-edited-and-one-entry-can-be-the-primary
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-entry-can-be-edited-and-one-entry-can-be-the-primary
 		 */
 		startEdit(row) {
 			const draft = {}
@@ -1461,7 +1652,7 @@ export default {
 		 * first add field itself (a list of strings such as `enumValues`).
 		 *
 		 * @return {object|string} The entry.
-		 * @spec openspec/changes/side-card-follows-row/specs/side-card-follows-row/spec.md#requirement-a-field-list-adds-plain-values
+		 * @spec openspec/specs/side-card-follows-row/spec.md#requirement-a-field-list-adds-plain-values
 		 */
 		newEntry() {
 			const add = this.content.add || {}
@@ -1506,9 +1697,19 @@ export default {
 			if (item && typeof item === 'object' && typeof spec.path === 'string') {
 				return String(readPath(item, spec.path) ?? '')
 			}
-			const map = typeof spec.field === 'string' ? readPath(this.objectData || {}, spec.field) : null
+			const map = typeof spec.field === 'string' ? (this.savedCodes || readPath(this.objectData || {}, spec.field)) : null
 			const code = map && typeof map === 'object' ? map[String(entry.value ?? item)] : ''
 			return typeof code === 'string' ? code : ''
+		},
+
+		/**
+		 * The code input's accessible name.
+		 *
+		 * @param {object} row The row.
+		 * @return {string}
+		 */
+		codeLabel(row) {
+			return t('nextcloud-vue', 'Code for {option}', { option: row.title })
 		},
 
 		/**
@@ -1566,7 +1767,7 @@ export default {
 		 * @param {object} action The action.
 		 * @param {object} row The row.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/abstract-field-list/specs/field-list/spec.md#requirement-a-field-list-row-can-run-a-configured-request
+		 * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-row-can-run-a-configured-request
 		 */
 		/**
 		 * The copy buttons of a row's detail line: one per named value that is not empty.
@@ -1724,6 +1925,14 @@ export default {
 	cursor: grab;
 }
 
+.cn-field-list-widget__code-input {
+	width: 6em;
+	min-height: 28px;
+	padding: 0 6px;
+	font-family: var(--font-face-monospace, monospace);
+	font-size: 0.9em;
+}
+
 .cn-field-list-widget__code {
 	flex: none;
 	color: var(--color-text-maxcontrast);
@@ -1735,6 +1944,13 @@ export default {
 	align-items: center;
 	gap: 12px;
 	min-width: 0;
+}
+
+/* A row's buttons keep their label whole: the name and its meta beside them
+   shrink first (DqCaseType Varianten: 'Verwijderen' was cut to 'Verwij...'
+   on a row with a long description). */
+.cn-field-list-widget__line > .button-vue {
+	flex: 0 0 auto;
 }
 
 .cn-field-list-widget__avatar {

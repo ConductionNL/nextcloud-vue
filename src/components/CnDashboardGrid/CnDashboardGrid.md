@@ -99,10 +99,13 @@ export default {
 | `editable` | Boolean | `false` | Enable drag and resize interactions |
 | `columns` | Number | `12` | Number of grid columns |
 | `cellHeight` | Number | `80` | Cell height in pixels |
+| `keepStoredHeight` | Boolean | `false` | Keep a stored placement that is shorter than `minHeight` at its own height: its `gridHeight` becomes its minimum, so a one-row heading stays one row instead of being drawn two rows tall. |
+| `heightMemoryKey` | String | `''` | Remember the settled height of each size-to-content cell in localStorage under this key and start the cells at that height on the next visit, so the cards under a growing cell do not move down while the data arrives. Use one key per user, page and grid. Empty remembers nothing; not used in edit mode. |
 | `columnWeights` | Array | `null` | Optional weights for the twelve-column grid's column groups, as `[{ span, weight }]` (e.g. three groups of 4 weighted 352/435/352). Applies only on the full twelve-column grid and not while editing; items on a side-column track are left alone. `null` keeps twelve equal shares. |
 | `margin` | Number | `12` | Gutter between grid items in pixels |
 | `minWidth` | Number | `2` | Minimum widget width in grid units |
 | `minHeight` | Number | `2` | Minimum widget height in grid units. A layout item's own `minHeight` replaces it for that item (a divider registers `minHeight: 1`). |
+| `keepStoredHeight` | Boolean | `false` | Keep a stored placement that is shorter than `minHeight` at its own height: its `gridHeight` becomes its minimum, so a one-row heading stays one row instead of being drawn two rows tall. |
 | `columnOpts` | Object | `null` | GridStack v12 responsive `columnOpts` bag; when set the grid reflows its column count across screen sizes. Build with `getDashboardColumnOpts()`. Default `null` = fixed `columns`. |
 | `cellHeightCssVar` | String | `null` | When set, `cellHeight` is mirrored into this CSS custom property on the document root at init. Default `null` = none. |
 | `itemKey` | Function | `null` | Optional `(item) => string\|number` to derive each item's render key; forces a re-render when an item changes in a way its `id` doesn't capture (e.g. style edits). Default `null` = key on `item.id`. |

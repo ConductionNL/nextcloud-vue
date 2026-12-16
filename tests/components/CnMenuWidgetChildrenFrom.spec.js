@@ -7,7 +7,7 @@
  * types", one row per category the case types use, each opening the case
  * types index on that folder.
  *
- * @spec openspec/changes/menu-children-from-facet/specs/menu-widget/spec.md#requirement-a-menu-item-can-take-its-children-from-a-facet
+ * @spec openspec/specs/menu-widget/spec.md#requirement-a-menu-item-can-take-its-children-from-a-facet
  */
 import { flushPromises, mount } from '@vue/test-utils'
 

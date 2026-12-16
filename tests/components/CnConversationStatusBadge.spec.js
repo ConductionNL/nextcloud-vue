@@ -7,7 +7,7 @@
  * `onStatus` runs that action instead of showing a refusal (the WhatsApp
  * session closed: open the composer for a template).
  *
- * @spec openspec/changes/conversation-reply-tools/specs/conversation/spec.md#requirement-a-conversation-shows-the-latest-thread-status-and-a-status-can-open-a-follow-up
+ * @spec openspec/specs/conversation/spec.md#requirement-a-conversation-shows-the-latest-thread-status-and-a-status-can-open-a-follow-up
  */
 var mockRequest = jest.fn()
 var mockFetch = jest.fn()

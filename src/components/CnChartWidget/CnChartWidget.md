@@ -98,6 +98,8 @@ Fallback slot — shown when ApexCharts is not available:
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
+| `content` | Object | `null` | The widget's stored content; read only in `preview` (`chartKind`, `sampleSeries`, `sampleCategories`, `sampleLabels`). |
+| `preview` | Boolean | `false` | Widget picker miniature: draws `content.sampleSeries` as a `content.chartKind` chart (area by default) without toolbar or legend, and sends no request. |
 | `selectable` | Boolean | `false` | A slice, bar or bar-list row click emits `select` `{ field, value, label, index }` with the grouped field and the category's raw key. |
 | `selected` | Array | `[]` | The raw keys of the categories to show as selected: a ringed, pressed bar-list row or an outlined bar or slice. |
 | `width` | Number\|String | `'100%'` | Chart width (fills container by default) |
@@ -110,9 +112,11 @@ Fallback slot — shown when ApexCharts is not available:
 | `legendPosition` | String | `''` | Legend placement override (`top`/`bottom`/`left`/`right`); empty keeps the automatic placement |
 | `legendValues` | Boolean | `false` | Write each slice's value after its name in a pie or donut legend ("Afval 18"), in the value format of the chart. |
 | `barListWide` | Boolean | `false` | The wide `bar-list` of a share per category: a 220px label column, a 90px value column and 12px bars 12px apart. False keeps the compact list. |
+| `barListAvatars` | Boolean | `false` | A `bar-list` of people: a 28px round avatar with the person's initials before each label (the first letter of the first word and of the next capitalised word: "Lotte de Graaf" reads LG), rows 42px apart. False draws labels only. |
 | `barListFilter` | Boolean | `false` | The `bar-list` of a filtering dashboard (LpDemoDrilldown "Provincies"): 150px labels, 18px bars, rows 32px tall and 4px apart, the chosen row bold with a darker bar instead of a ring, the footnote under a rule. False keeps the compact list. |
 | `barListTotal` | String | `''` | A line over a `bar-list` that sums its rows, in the host's words with `{total}` for the bold sum (`'Totaal {total} meldingen'`). With `groupBy.limit` the sum still covers every group. Empty draws no line. |
 | `barNorm` | Object | `null` | A norm for a `bar-list`: `{ value?, valuePath?, direction?: 'above'\|'below', tone?: 'warning'\|'error' }`. A row past the norm draws its bar and value in the tone colour, and each track gets a mark at the norm. `valuePath` reads the norm from the endpoint answer. Null draws no norm. |
+| `barListWeighted` | Object | `null` | A weighted second bar in each `bar-list` row: `{ factors?, factorsPath?, percent?, label? }`. A row whose key (group key, else label) has a factor gets a solid bar of its value times the factor over the first, faded, bar on the same scale, and the weighted value after its value. `factors` is a map or a list of `{ key\|id\|name\|title, probability\|factor }` (a pipeline's `stages[]`); `factorsPath` reads it from the endpoint answer. With `percent` (default true) 30 means 30 %. `label` is translated with `{value}` filled. Not drawn with `barValueAtEnd`. Null draws the bar list as before. |
 | `barMax` | Number | `null` | `bar-list`: the value a full track stands for (100 for percentages); null takes the largest value |
 | `matrixLabelWidth` | Number | `null` | `matrix`: the row-label column's width in px; a long label wraps (DqProcesanalyse "Dagen per fase": 240). Null sizes the column to its longest label, at least 120px |
 | `footnote` | String | `''` | A line under the chart, through the host's translate: under the rows of a `bar-list` or `matrix`, under the plot of a `line`, `area` or `bar` chart |
@@ -147,3 +151,15 @@ ApexCharts is drawn inside the canvas box's shadow root (`.cn-chart-widget__canv
 |------|------|---------|-------------|
 | `widgetId` | String | `''` | Matches `cn:widget:refresh` event-bus events; on a matching id the chart re-queries its `dataSource`. Also exposes a ref-callable `refresh()`. |
 | `barValueAtEnd` | Boolean | `false` | A `bar-list` without a track: each bar as long as its share and its value right after the bar's end (DqProcesanalyse "Doorlooptijd per status"). False keeps the track and the value column. |
+
+## More props
+
+- `matrixColumnMinWidth` (`number|null`): a `matrix`'s smallest column width in px. `null` (default) lets every column take its share however narrow; with a width, a matrix of more columns than fit scrolls sideways instead of breaking its heads.
+
+## A link under the empty state
+
+`emptyAction: { label, route }` draws a link under the empty state: `route` is a URL or a vue-router location (followed in the app router), and `label` goes through the host's translate. Null, the default, leaves the empty state as before.
+
+```js
+{ emptyAction: { label: 'Add a lead', route: { name: 'lead-new' } } }
+```

@@ -94,6 +94,7 @@ import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcCheckboxRadioSwitch, NcTextArea } from '@nextcloud/vue'
 import { fetchEndpointSource, interpolateUrlTokens } from '../../composables/useEndpointSource.js'
+import { resolveOpenRegisterId } from '../../utils/bulkJobApi.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { describedGroupIds, groupSublines } from '../../utils/groupSublines.js'
 import { readPath } from '../../utils/readPath.js'
@@ -108,24 +109,6 @@ const PAGE_REFRESH = 'cn:page:refresh'
 
 /** OpenRegister's bulk action that writes one property on every selected object. */
 const ASSIGN_ACTION = 'openregister:assign'
-
-/**
- * OpenRegister's numeric id of a register or schema, read by slug when the
- * manifest names one: a bulk job takes ids only.
- *
- * @param {string} kind `registers` or `schemas`.
- * @param {string|number} ref The id or slug.
- * @param {string} [scope] The register a schema slug belongs to.
- * @return {Promise<number>}
- */
-async function openRegisterId(kind, ref, scope = '') {
-	if (/^\d+$/.test(String(ref))) {
-		return Number(ref)
-	}
-	const query = scope ? `?register=${encodeURIComponent(scope)}` : ''
-	const { data } = await axios.get(generateUrl(`/apps/openregister/api/${kind}/${encodeURIComponent(ref)}`) + query)
-	return Number(data && data.id)
-}
 
 /** How long typing rests before a search runs, in ms. */
 const SEARCH_DELAY = 250
@@ -318,7 +301,7 @@ export default {
 		/**
 		 * The bulk job config, when the dialog holds a selection.
 		 *
-		 * @spec openspec/changes/assign-dialog-bulk-job/specs/assign-dialog/spec.md#requirement-an-assign-dialog-can-hand-a-selection-over-as-a-bulk-job
+		 * @spec openspec/specs/assign-dialog/spec.md#requirement-an-assign-dialog-can-hand-a-selection-over-as-a-bulk-job
 		 * @return {object|null}
 		 */
 		bulkJob() {
@@ -355,7 +338,7 @@ export default {
 		/**
 		 * The hint under the assignee field: who has it now, else the configured hint.
 		 *
-		 * @spec openspec/changes/assign-dialog/specs/assign-dialog/spec.md#requirement-a-manifest-configures-an-assign-dialog
+		 * @spec openspec/specs/assign-dialog/spec.md#requirement-a-manifest-configures-an-assign-dialog
 		 * @return {string}
 		 */
 		assigneeHint() {
@@ -385,7 +368,7 @@ export default {
 		/**
 		 * Whether the assignment may run: an assignee, a note when needed, nothing in flight.
 		 *
-		 * @spec openspec/changes/assign-dialog/specs/assign-dialog/spec.md#requirement-a-manifest-configures-an-assign-dialog
+		 * @spec openspec/specs/assign-dialog/spec.md#requirement-a-manifest-configures-an-assign-dialog
 		 * @return {boolean}
 		 */
 		canConfirm() {
@@ -453,7 +436,7 @@ export default {
 		/**
 		 * Search the configured kinds; offer what was typed when allowed.
 		 *
-		 * @spec openspec/changes/assign-dialog/specs/assign-dialog/spec.md#requirement-a-manifest-configures-an-assign-dialog
+		 * @spec openspec/specs/assign-dialog/spec.md#requirement-a-manifest-configures-an-assign-dialog
 		 * @param {string} typed What was typed.
 		 * @return {Promise<void>}
 		 */
@@ -511,7 +494,7 @@ export default {
 		 * Assign once: send `confirm.request`, or dispatch `confirm.action`,
 		 * then show the done text and refresh the page.
 		 *
-		 * @spec openspec/changes/assign-dialog/specs/assign-dialog/spec.md#requirement-a-manifest-configures-an-assign-dialog
+		 * @spec openspec/specs/assign-dialog/spec.md#requirement-a-manifest-configures-an-assign-dialog
 		 * @return {Promise<void>}
 		 */
 		async confirm() {
@@ -554,7 +537,7 @@ export default {
 		 * Start OpenRegister's assign job over the selection. It comes back
 		 * rehearsed; the user applies it in CnBulkJobProgress.
 		 *
-		 * @spec openspec/changes/assign-dialog-bulk-job/specs/assign-dialog/spec.md#requirement-an-assign-dialog-can-hand-a-selection-over-as-a-bulk-job
+		 * @spec openspec/specs/assign-dialog/spec.md#requirement-an-assign-dialog-can-hand-a-selection-over-as-a-bulk-job
 		 * @param {object} choice The choice as built by `choice()`.
 		 * @return {Promise<object>} The rehearsed job.
 		 */
@@ -562,8 +545,8 @@ export default {
 			const { register, schema, property } = this.bulkJob
 			const field = this.assigneeConfig.field || 'assignee'
 			const [registerId, schemaId] = await Promise.all([
-				openRegisterId('registers', register),
-				openRegisterId('schemas', schema, /^\d+$/.test(String(register)) ? '' : String(register)),
+				resolveOpenRegisterId('registers', register),
+				resolveOpenRegisterId('schemas', schema, /^\d+$/.test(String(register)) ? '' : String(register)),
 			])
 			const { data } = await axios.post(generateUrl('/apps/openregister/api/bulk-jobs'), {
 				action: ASSIGN_ACTION,

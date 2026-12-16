@@ -8,7 +8,7 @@
  * shows a message's status (`statusField`) and acts on a message
  * (`messageActions`, such as "Send again" on a failed one).
  *
- * @spec openspec/changes/conversation-reply-tools/specs/conversation/spec.md
+ * @spec openspec/specs/conversation/spec.md
  */
 var mockPost = jest.fn()
 var mockRequest = jest.fn()

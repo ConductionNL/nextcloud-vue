@@ -6,7 +6,7 @@
  * team", DqNieuweZaak "Aanvrager"): rows with an icon or initials, a name, a
  * secondary line and a check on the chosen one.
  *
- * @spec openspec/changes/search-select-look/specs/search-select/spec.md#requirement-a-single-picker-can-take-the-search-look
+ * @spec openspec/specs/search-select/spec.md#requirement-a-single-picker-can-take-the-search-look
  */
 import { mount } from '@vue/test-utils'
 import CnSearchSelect from '../../src/components/CnSearchSelect/CnSearchSelect.vue'

@@ -5,7 +5,7 @@
  * The board variant of CnPagination: count text, numbered links, Previous and
  * Next only where they lead somewhere, no First, Last or page-size select.
  *
- * @spec openspec/changes/screens-index-list-parity/specs/index-list-board-look/spec.md#requirement-the-footer-sits-inside-the-card
+ * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-footer-sits-inside-the-card
  */
 import { mount } from '@vue/test-utils'
 import CnPagination from '../../src/components/CnPagination/CnPagination.vue'

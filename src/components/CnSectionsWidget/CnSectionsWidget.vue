@@ -71,6 +71,7 @@
 <script>
 import CnDetailWidgetHost from '../CnDetailWidgetHost/CnDetailWidgetHost.vue'
 import { normalizeLook } from '../../composables/useLook.js'
+import { isAppInstalled } from '../../utils/appInstalled.js'
 import { detailWidgetVisible } from '../../utils/detailWidgetVisibility.js'
 import { DEFAULT_HEADING_LEVEL, HEADING_LEVEL, headingTag, resolveHeadingLevel } from '../../utils/headingLevel.js'
 import { isLocallyDecidableVisibleWhen, isWorkspaceCondition } from '../../utils/visibleWhen.js'
@@ -111,7 +112,7 @@ let instanceCounter = 0
  * children share one cell, so an object list in a section renders every
  * fetched row (`content.fit: false`) unless its definition says otherwise.
  *
- * @spec openspec/changes/abstract-sections-widget/specs/sections-widget/spec.md
+ * @spec openspec/specs/sections-widget/spec.md
  */
 export default {
 	name: 'CnSectionsWidget',
@@ -131,6 +132,13 @@ export default {
 		cnHeadingLevel: { from: HEADING_LEVEL, default: DEFAULT_HEADING_LEVEL },
 		/** The app's look; the outline level applies in the board look only, the Nextcloud look keeps h3. */
 		cnLook: { default: 'nextcloud' },
+		/**
+		 * The records the detail page's `visibilityContext` names, keyed by
+		 * name (a case's case type), provided by CnDetailPage. A section's
+		 * `visibleWhen` reads them as `@context.<name>`, as a tab's does.
+		 * Null on any other page.
+		 */
+		cnDetailVisibilityRows: { default: null },
 	},
 
 	props: {
@@ -259,7 +267,7 @@ export default {
 		 * Whether the sections stack with no rule between them.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-sections-can-stack-without-dividers
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-sections-can-stack-without-dividers
 		 */
 		plain() {
 			return !this.cards && this.content?.dividers === false
@@ -271,7 +279,7 @@ export default {
 		 * PqJourney: the steps 14px under the facts.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/sections-gap/specs/sections-widget/spec.md#requirement-plain-sections-can-set-the-space-between-them
+		 * @spec openspec/specs/sections-widget/spec.md#requirement-plain-sections-can-set-the-space-between-them
 		 */
 		gapStyle() {
 			const gap = Number(this.content?.gap)
@@ -293,7 +301,7 @@ export default {
 		 * dropped (with a development warning for an unknown id).
 		 *
 		 * @return {Array<{key: string, title: string, description: string, column: string, widget: object}>}
-		 * @spec openspec/changes/abstract-sections-widget/specs/sections-widget/spec.md#requirement-a-sections-widget-stacks-configured-widgets-under-headings
+		 * @spec openspec/specs/sections-widget/spec.md#requirement-a-sections-widget-stacks-configured-widgets-under-headings
 		 */
 		sections() {
 			const raw = Array.isArray(this.content?.sections) ? this.content.sections : []
@@ -313,7 +321,7 @@ export default {
 				if (!widget || !widget.type) {
 					return
 				}
-				if (this.hiddenByRecord(widget)) {
+				if (this.hiddenByApp(widget) || this.hiddenByRecord(widget)) {
 					return
 				}
 				out.push({
@@ -342,7 +350,7 @@ export default {
 		 * when a section asks for the side column.
 		 *
 		 * @return {number}
-		 * @spec openspec/changes/sections-card-grid/specs/sections-card-grid/spec.md#requirement-a-sections-widget-can-lay-its-cards-out-in-columns
+		 * @spec openspec/specs/sections-card-grid/spec.md#requirement-a-sections-widget-can-lay-its-cards-out-in-columns
 		 */
 		gridColumns() {
 			const n = Math.floor(Number(this.content?.columns))
@@ -356,7 +364,7 @@ export default {
 		 * The translated footnote under the sections, or ''.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/sections-card-grid/specs/sections-card-grid/spec.md#requirement-a-sections-widget-can-close-with-a-footnote
+		 * @spec openspec/specs/sections-card-grid/spec.md#requirement-a-sections-widget-can-close-with-a-footnote
 		 */
 		footnote() {
 			return this.tr(this.content?.footnote || '')
@@ -366,7 +374,7 @@ export default {
 		 * The columns to draw, each with its sections in order.
 		 *
 		 * @return {Array<{id: string, sections: Array<object>}>}
-		 * @spec openspec/changes/abstract-sections-widget/specs/sections-widget/spec.md#requirement-a-sections-widget-can-draw-cards-in-a-main-and-a-side-column
+		 * @spec openspec/specs/sections-widget/spec.md#requirement-a-sections-widget-can-draw-cards-in-a-main-and-a-side-column
 		 */
 		columns() {
 			if (!this.twoColumn) {
@@ -423,20 +431,45 @@ export default {
 		},
 
 		/**
-		 * Whether the record hides a section: its widget's own `visibleWhen`
-		 * reads a field of the record and does not hold. Without a record, and
-		 * for a workspace condition or one that needs a request, nothing hides.
+		 * Whether a section's widget needs an app that is not here: its
+		 * `visibleWhen` names `appInstalled` and that app is not installed and
+		 * enabled. With or without a record: the app's absence does not depend
+		 * on it. The section is left out, so a widget backed by a missing app
+		 * (an integration leaf) says nothing rather than "not available".
 		 *
 		 * @param {object} widget The section's widget definition.
 		 * @return {boolean}
-		 * @spec openspec/changes/sections-child-visible-when/specs/sections-child-visible-when/spec.md#requirement-a-section-on-a-detail-page-follows-its-widgets-condition
+		 * @spec openspec/specs/sections-child-visible-when/spec.md#requirement-a-section-whose-widget-needs-a-missing-app-is-not-drawn
+		 */
+		hiddenByApp(widget) {
+			const cond = widget.visibleWhen
+			if (!cond || typeof cond !== 'object' || typeof cond.appInstalled !== 'string' || cond.appInstalled === '') {
+				return false
+			}
+			return !isAppInstalled(cond.appInstalled)
+		},
+
+		/**
+		 * Whether the record hides a section: its widget's own `visibleWhen`
+		 * reads a field of the record, or of a record the detail page loads
+		 * beside it (`@context.<name>`, such as a case's case type), and does
+		 * not hold. Without a record, and for a workspace condition or one that
+		 * needs a request, nothing hides. While the page is still loading those
+		 * records, `@context` reads as empty.
+		 *
+		 * @param {object} widget The section's widget definition.
+		 * @return {boolean}
+		 * @spec openspec/specs/sections-child-visible-when/spec.md#requirement-a-section-on-a-detail-page-follows-its-widgets-condition
 		 */
 		hiddenByRecord(widget) {
 			const cond = widget.visibleWhen
 			if (!this.objectData || !cond || typeof cond !== 'object' || isWorkspaceCondition(cond) || !isLocallyDecidableVisibleWhen(cond)) {
 				return false
 			}
-			return !detailWidgetVisible(widget, this.objectData)
+			const holder = this.cnDetailVisibilityRows
+			const rows = holder ? holder.value : null
+			const data = holder ? { ...this.objectData, '@context': rows || {} } : this.objectData
+			return !detailWidgetVisible(widget, data)
 		},
 
 		/**
@@ -444,7 +477,7 @@ export default {
 		 *
 		 * @param {string} key The section key.
 		 * @return {boolean}
-		 * @spec openspec/changes/abstract-sections-widget/specs/sections-widget/spec.md#requirement-a-section-whose-widget-draws-nothing-stays-silent
+		 * @spec openspec/specs/sections-widget/spec.md#requirement-a-section-whose-widget-draws-nothing-stays-silent
 		 */
 		isShown(key) {
 			return !this.hideEmpty || this.filled[key] === true
@@ -501,7 +534,14 @@ export default {
 			if (el.textContent && el.textContent.trim().length > 0) {
 				return true
 			}
-			return el.querySelector('img, svg, canvas, table, input, button, select, textarea') !== null
+			if (el.querySelector('img, svg, canvas, table, input, button, select, textarea') !== null) {
+				return true
+			}
+			// A chart draws inside a shadow root (CnChartWidget's chartShadow.js),
+			// which neither textContent nor querySelector reaches: without this
+			// every ApexCharts section read as empty and stayed hidden (dossiq
+			// DqLeadTime Naleving drew one of its four charts).
+			return Array.from(el.querySelectorAll('*')).some((node) => node.shadowRoot && node.shadowRoot.childElementCount > 0)
 		},
 
 		/**

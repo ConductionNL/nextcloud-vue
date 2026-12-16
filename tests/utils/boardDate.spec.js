@@ -6,7 +6,7 @@
  * Runs through the real @nextcloud/l10n and the library's own catalogue, so
  * a missing Dutch plural or a language/locale mix-up shows here.
  *
- * @spec openspec/changes/screens-cell-date-parity/specs/cell-date-age/spec.md
+ * @spec openspec/specs/cell-date-age/spec.md
  */
 const { registerTranslations } = require('../../src/l10n/index.js')
 const { ageInDays, boardDateLocale, formatAge, formatBoardDate, resolveAgeVariant, shownAgeDays } = require('../../src/utils/boardDate.js')

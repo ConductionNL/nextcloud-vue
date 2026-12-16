@@ -6,7 +6,7 @@
  * "Aangemaakt" column of PqKassabonnen): it reads the value from `@self` and
  * renders as a date-time although the schema has no property for it.
  *
- * @spec openspec/changes/screens-table-footer-and-system-dates-parity/specs/index-list-board-look/spec.md#requirement-a-system-date-can-be-a-column
+ * @spec openspec/specs/index-list-board-look/spec.md#requirement-a-system-date-can-be-a-column
  */
 const { mount } = require('@vue/test-utils')
 const CnDataTable = require('../../src/components/CnDataTable/CnDataTable.vue').default

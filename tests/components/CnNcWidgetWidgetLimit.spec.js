@@ -6,7 +6,7 @@
  * so it fits its dashboard cell (launchpad's activity widget drew a 411px list
  * in a 172px body), with a "Show all" link to the rest.
  *
- * @spec openspec/changes/screens-nc-widget-limit/specs/nc-widget/spec.md#requirement-a-nextcloud-widget-shows-at-most-its-limit
+ * @spec openspec/specs/nc-widget/spec.md#requirement-a-nextcloud-widget-shows-at-most-its-limit
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -63,6 +63,19 @@ describe('CnNcWidgetWidget limit', () => {
 		await flushPromises()
 		expect(noLimit.findAll('.cn-nc-widget-widget__item')).toHaveLength(6)
 		expect(noLimit.find('[data-testid="nc-widget-show-all"]').exists()).toBe(false)
+	})
+
+	// @spec openspec/specs/nc-widget/spec.md#requirement-a-limited-nextcloud-widget-can-leave-out-its-show-all-link
+	it('keeps the limit but draws no "Show all" link with showAll: false', async () => {
+		answer()
+		global.window.OCA = { Dashboard: { widgets: { activity: { title: 'Activity', url: '/apps/activity' } } } }
+		const off = mount(CnNcWidgetWidget, { propsData: { content: { widgetId: 'activity', limit: 3, showAll: false, showAllUrl: '/x' } } })
+		await flushPromises()
+		expect(off.findAll('.cn-nc-widget-widget__item')).toHaveLength(3)
+		expect(off.find('[data-testid="nc-widget-show-all"]').exists()).toBe(false)
+		const on = mount(CnNcWidgetWidget, { propsData: { content: { widgetId: 'activity', limit: 3, showAll: 'no' } } })
+		await flushPromises()
+		expect(on.find('[data-testid="nc-widget-show-all"]').attributes('href')).toBe('/apps/activity')
 	})
 
 	it('keeps the native fast path without a limit', async () => {

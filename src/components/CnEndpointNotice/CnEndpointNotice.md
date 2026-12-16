@@ -24,6 +24,7 @@ It renders nothing when the read succeeded in full. `CnWidgetObjectTable` and `C
 |---|---|---|---|
 | `error` | String | `''` | The read's error message; for a refusal, the server's sentence |
 | `refused` | Boolean | `false` | The read was refused rather than failing |
+| `refusedText` | String | `''` | A sentence, already translated, that a refusal (401/403) shows as a quiet muted line instead of the server's own sentence in a warning card. Empty keeps the warning card |
 | `truncated` | Boolean | `false` | The answer declared itself short |
 | `truncatedText` | String | `''` | Replaces the default truncation sentence |
 | `awaitingRequest` | Boolean | `false` | The source waits for the reader to ask |

@@ -22,7 +22,7 @@
  *   - Vimeo    → https://player.vimeo.com/video/{ID}
  *   - PeerTube → preserves origin, rewrites `/w/{slug}` to `/videos/embed/{slug}`
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 
 const YOUTUBE_HOSTS = new Set([

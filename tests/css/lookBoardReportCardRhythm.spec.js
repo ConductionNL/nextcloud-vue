@@ -8,7 +8,7 @@
  * as a figure of its card, not as a tile inside it. jsdom draws no layout, so
  * the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-report-card-rhythm/specs/board-report-card-rhythm/spec.md
+ * @spec openspec/specs/board-report-card-rhythm/spec.md
  */
 const fs = require('fs')
 const path = require('path')

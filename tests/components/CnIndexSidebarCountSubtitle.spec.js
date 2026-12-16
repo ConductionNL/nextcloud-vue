@@ -7,7 +7,7 @@
  * of the schema's description ("A case instance in the case management
  * system...", in English on a Dutch page).
  *
- * @spec openspec/changes/index-sidebar-count-subtitle/specs/index-sidebar-count-subtitle/spec.md
+ * @spec openspec/specs/index-sidebar-count-subtitle/spec.md
  */
 
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'

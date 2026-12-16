@@ -80,9 +80,8 @@
 					class="cn-rich-submit__file"
 					:aria-required="isBoardLook && filesRequired ? 'true' : undefined"
 					@change="onFilesChange">
-				<!-- Another source of files (rich-submit-file-sources): the consumer
-				     places its own picker here, such as "Choose from my files",
-				     and hands the files it fetched to addFiles. -->
+				<!-- @slot Another source of files: the consumer's own picker, such as "Choose from my files", which hands the files it fetched to addFiles. -->
+				<!-- @binding {Function} addFiles Adds the given files to the upload, as a pick from the file input does; returns false when they are refused. -->
 				<slot name="file-sources" v-bind="{ addFiles }" />
 				<small v-if="filesHint" class="cn-rich-submit__hint">{{ filesHint }}</small>
 				<ul v-if="formData.files.length > 0" class="cn-rich-submit__file-list">
@@ -334,7 +333,7 @@ export default {
 		 *
 		 * @param {File[]} files The files to add.
 		 * @return {boolean} True when they were added, false when refused (the banner says why).
-		 * @spec openspec/changes/rich-submit-file-sources/specs/rich-submit-dialog/spec.md#requirement-the-submit-dialog-takes-files-from-another-source
+		 * @spec openspec/specs/rich-submit-dialog/spec.md#requirement-the-submit-dialog-takes-files-from-another-source
 		 */
 		addFiles(files) {
 			const incoming = Array.from(files || [])
@@ -352,7 +351,7 @@ export default {
 		 *
 		 * @param {File[]} files The files.
 		 * @return {string} The reason, or ''.
-		 * @spec openspec/changes/rich-submit-file-sources/specs/rich-submit-dialog/spec.md#requirement-the-submit-dialog-takes-files-from-another-source
+		 * @spec openspec/specs/rich-submit-dialog/spec.md#requirement-the-submit-dialog-takes-files-from-another-source
 		 */
 		filesRefusal(files) {
 			this.validationError = ''
@@ -465,7 +464,7 @@ export default {
 }
 
 .cn-rich-submit__required {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	margin-left: 2px;
 }
 

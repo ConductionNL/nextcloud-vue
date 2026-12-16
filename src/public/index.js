@@ -44,6 +44,7 @@
 // portal draws the organisation's motif under its header with the same
 // component, and the same tokens, as a Nextcloud page (brand-motif-token).
 import CnBrandStripe from '../components/CnBrandStripe/CnBrandStripe.vue'
+import CnBuildiqSquare from './components/CnBuildiqSquare.vue'
 import CnSiteCard from './components/CnSiteCard.vue'
 import CnSiteCardGrid from './components/CnSiteCardGrid.vue'
 import CnSiteEmptyState from './components/CnSiteEmptyState.vue'
@@ -55,6 +56,7 @@ import CnSiteSection from './components/CnSiteSection.vue'
 
 export {
 	CnBrandStripe,
+	CnBuildiqSquare,
 	CnSiteCard,
 	CnSiteCardGrid,
 	CnSiteEmptyState,

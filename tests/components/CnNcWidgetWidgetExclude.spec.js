@@ -7,7 +7,7 @@
  * system-tags entries). An item belongs to an app by its own `app`, else by
  * an `/apps/<app>/` part of its link or icon URL.
  *
- * @spec openspec/changes/nc-widget-exclude-apps/specs/nc-widget/spec.md#requirement-a-nextcloud-widget-can-leave-out-items-of-an-app-or-type
+ * @spec openspec/specs/nc-widget/spec.md#requirement-a-nextcloud-widget-can-leave-out-items-of-an-app-or-type
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

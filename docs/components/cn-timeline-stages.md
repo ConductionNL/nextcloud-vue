@@ -54,6 +54,7 @@ function onStageClick({ stage, index }) {
 | `size` | String | | `'medium'` | Indicator size: `'medium'` (32px) or `'small'` (20px) |
 | `clickable` | Boolean | | `false` | Whether stages emit `stage-click` and support arrow-key navigation |
 | `ariaLabel` | String | | `'Progress stages'` | Accessible label for the timeline container |
+| `autoScroll` | Boolean | | `true` | Scroll the current stage into view on mount (horizontal strips). Off in a widget picker's miniature |
 
 ### Events
 

@@ -6,8 +6,8 @@
  * card's 22px inset, under its title (PqTicket "Gerelateerd": rows 9px in,
  * board 23).
  *
- * @spec openspec/changes/board-related-side-inset/specs/board-related-side-inset/spec.md#requirement-a-related-side-card-puts-its-rows-on-the-cards-inset
- * @spec openspec/changes/board-related-side-links-rhythm/specs/board-related-side-links-rhythm/spec.md#requirement-a-related-side-cards-links-take-the-boards-rhythm
+ * @spec openspec/specs/board-related-side-inset/spec.md#requirement-a-related-side-card-puts-its-rows-on-the-cards-inset
+ * @spec openspec/specs/board-related-side-links-rhythm/spec.md#requirement-a-related-side-cards-links-take-the-boards-rhythm
  */
 const fs = require('fs')
 const path = require('path')

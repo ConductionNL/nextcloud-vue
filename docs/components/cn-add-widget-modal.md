@@ -48,7 +48,7 @@ export default {
 | `languages` | `{ primary: string, available: string[] }` \| `null` | `null` | The dashboard's languages. With more than one, the window shows the switch "Language of the texts" above Content, and every translatable text field edits the chosen language. See [Texts in more than one language](#texts-in-more-than-one-language). |
 
 The window follows board LpWidgetInstellen and uses the `CnDialog` shell: the
-`kicker` above a left-aligned title "Set up widget: {type}" (the same in create
+`kicker` above a left-aligned title "Set up widget: \{type\}" (the same in create
 and edit mode) with the close button on the title's line, the per-type sub-form
 in a **Content** section, then one shared **Appearance** section (Title and
 Colour (`CnColorPicker`) side by side from a 720 px browser window, Icon
@@ -97,6 +97,7 @@ the first filled value).
 | Event | Payload | Description |
 |-------|---------|-------------|
 | `close` | — | Fired on the cancel button, backdrop click, or Esc key. |
+| `cancel` | — | Fired by the footer's Cancel button alone, just before `close`; the close button, backdrop and Escape fire only `close`. A host uses it to go back where the window came from (launchpad#3500). |
 | `submit` | `{ type, content, chrome: { showTitle, customTitle, customIcon, backgroundColor } }` | Fired with the assembled payload (content + Appearance chrome) for the parent to persist. When the active sub-form exposes an async `commit()` (e.g. the image widget uploads its pending file), the modal awaits it first — a commit failure keeps the modal open and suppresses this event. |
 | `dismiss-notice` | `string \| number` | Fired with a dismissible notice's `id` (its index without one) when the reader chooses Dismiss. |
 

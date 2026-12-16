@@ -40,7 +40,7 @@ To settle what a sync sent back, use [`CnOfflineQueue`](./cn-offline-queue.md). 
 | `done` | `Number` | `0` | How much has been transferred. |
 | `total` | `Number` | `0` | How much there is in total. With 0 the bar stays empty. |
 | `unit` | `String` | `''` | The unit, such as "MB". |
-| `amountTemplate` | `String` | `''` | The amount line, with `{done}`, `{total}` and `{unit}`. The default is "{done} {unit} of {total} {unit}". |
+| `amountTemplate` | `String` | `''` | The amount line, with `{done}`, `{total}` and `{unit}`. The default is "\{done\} \{unit\} of \{total\} \{unit\}". |
 | `remainingText` | `String` | `''` | How long it will still take. |
 | `hint` | `String` | `''` | A line under the bar. |
 | `items` | `Array` | `[]` | The parts: `{ id?, label, state }`. |

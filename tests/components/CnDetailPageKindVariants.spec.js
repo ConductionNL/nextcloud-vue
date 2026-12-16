@@ -6,8 +6,8 @@
  * requests and contact moments): a crumb can show for one kind only, and the
  * "what now" card can take its own steps per kind (`nextStep.variants`).
  *
- * @spec openspec/changes/detail-record-kind-variants/specs/detail-page/spec.md#requirement-a-crumb-can-show-for-one-kind-of-record
- * @spec openspec/changes/detail-record-kind-variants/specs/detail-page/spec.md#requirement-the-next-step-can-differ-per-kind-of-record
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-crumb-can-show-for-one-kind-of-record
+ * @spec openspec/specs/detail-page/spec.md#requirement-the-next-step-can-differ-per-kind-of-record
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import CnDetailPage from '../../src/components/CnDetailPage/CnDetailPage.vue'

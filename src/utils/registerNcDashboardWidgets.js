@@ -11,6 +11,7 @@ import { translate } from '@nextcloud/l10n'
 import { createApp } from 'vue'
 import CnNcDashboardList from '../components/CnNcDashboardList/CnNcDashboardList.vue'
 import CnNcDashboardQuickCreate from '../components/CnNcDashboardQuickCreate/CnNcDashboardQuickCreate.vue'
+import { ensureTranslations } from '../l10n/index.js'
 
 /**
  * Register each widget with `OCA.Dashboard.register(id, …)`. A widget mounts
@@ -22,8 +23,8 @@ import CnNcDashboardQuickCreate from '../components/CnNcDashboardQuickCreate/CnN
  * The widget ids are the ones the app's PHP `IWidget::getId()` returns; the
  * server side stays the app's.
  *
- * @spec openspec/changes/nc-dashboard-widgets/specs/nc-dashboard-widgets/spec.md#requirement-dashboard-widgets-are-configuration
- * @spec openspec/changes/pl4-nc-dashboard/specs/pl4-nc-dashboard/spec.md#requirement-a-dashboard-widget-can-create-an-object
+ * @spec openspec/specs/nc-dashboard-widgets/spec.md#requirement-dashboard-widgets-are-configuration
+ * @spec openspec/specs/pl4-nc-dashboard/spec.md#requirement-a-dashboard-widget-can-create-an-object
  * @param {Array<{id: string, type?: string, config?: object, component?: object, props?: object}>} widgets The widgets.
  * @param {object} options Options.
  * @param {string} options.appId The app id, for its translations.
@@ -44,6 +45,11 @@ export function registerNcDashboardWidgets(widgets, options = {}) {
 			continue
 		}
 		dashboard.register(widget.id, (el, context = {}) => {
+			// The list's own words ("View all", "{count} days overdue") are the
+			// library's: the Dashboard page loads no app entry that registers
+			// them, so without this they read in the language of whichever other
+			// app's widgets happened to register them first, or in English.
+			ensureTranslations()
 			const title = context.widget && context.widget.title ? context.widget.title : ''
 			const app = widget.component
 				? createApp(widget.component, { ...(widget.props || {}), title })

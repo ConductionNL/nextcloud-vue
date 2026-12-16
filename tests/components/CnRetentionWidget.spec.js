@@ -6,7 +6,7 @@
  * stored retention decision (dossiq's CaseArchivalPanel; any app on
  * OpenRegister).
  *
- * @spec openspec/changes/retention-widget/specs/retention-widget/spec.md#requirement-a-record-shows-its-stored-retention
+ * @spec openspec/specs/retention-widget/spec.md#requirement-a-record-shows-its-stored-retention
  */
 import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
@@ -191,7 +191,7 @@ describe('CnRetentionWidget before the record closes', () => {
 		expect(pending(w)['Retention period']).toBe('Depends on the result')
 	})
 
-	// @spec openspec/changes/retention-expected-per-field/specs/retention-widget/spec.md#requirement-each-expected-field-is-judged-on-its-own
+	// @spec openspec/specs/retention-widget/spec.md#requirement-each-expected-field-is-judged-on-its-own
 	it('judges each field on its own: a shared appraisal shows, a differing period and row depend on the result', async () => {
 		answer([
 			{ id: 'w1', archivalAction: 'vernietigen', archivalPeriod: 'P5Y', selectionListClass: 'https://sl.example/6.1' },
@@ -206,7 +206,7 @@ describe('CnRetentionWidget before the record closes', () => {
 		expect(w.find('[data-testid="cn-retention-transfer"]').text()).toContain('Not applicable')
 	})
 
-	// @spec openspec/changes/retention-expected-per-field/specs/retention-widget/spec.md#requirement-each-expected-field-is-judged-on-its-own
+	// @spec openspec/specs/retention-widget/spec.md#requirement-each-expected-field-is-judged-on-its-own
 	it('shows a shared period while the appraisal depends on the result', async () => {
 		answer([
 			{ id: 'k1', archivalAction: 'vernietigen', archivalPeriod: 'P5Y' },
@@ -217,7 +217,7 @@ describe('CnRetentionWidget before the record closes', () => {
 		expect(pending(w)['Retention period']).toBe('5 years after the decision')
 	})
 
-	// @spec openspec/changes/retention-expected-per-field/specs/retention-widget/spec.md#requirement-each-expected-field-is-judged-on-its-own
+	// @spec openspec/specs/retention-widget/spec.md#requirement-each-expected-field-is-judged-on-its-own
 	it('resolves an agreed selection list row through selectionListLookup', async () => {
 		axios.get.mockImplementation(async (url) => {
 			if (url.includes('/resultType')) {
@@ -238,7 +238,7 @@ describe('CnRetentionWidget before the record closes', () => {
 		expect(pending(w)['Retention period']).toBe('Depends on the result')
 	})
 
-	// @spec openspec/changes/retention-expected-per-field/specs/retention-widget/spec.md#requirement-each-expected-field-is-judged-on-its-own
+	// @spec openspec/specs/retention-widget/spec.md#requirement-each-expected-field-is-judged-on-its-own
 	it('shows the stored row when the selection list lookup fails', async () => {
 		axios.get.mockImplementation(async (url) => {
 			if (url.includes('/resultType')) {

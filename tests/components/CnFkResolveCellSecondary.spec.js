@@ -6,7 +6,7 @@
  * type in words ("Datawarehouse" / "PostgreSQL"), read off the record the
  * cell resolves.
  *
- * @spec openspec/changes/fk-resolve-secondary-line/specs/fk-resolve-secondary-line/spec.md#requirement-a-reference-cell-can-carry-a-muted-line-from-the-record-it-resolves
+ * @spec openspec/specs/fk-resolve-secondary-line/spec.md#requirement-a-reference-cell-can-carry-a-muted-line-from-the-record-it-resolves
  */
 import { flushPromises, mount } from '@vue/test-utils'
 

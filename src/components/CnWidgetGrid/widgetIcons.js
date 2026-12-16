@@ -16,7 +16,7 @@
  * Each icon is imported individually (no wildcard / barrel) so the production
  * bundle stays tree-shake-friendly.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 
 import { mdiIcon } from '../CnIcon/mdiIcon.js'

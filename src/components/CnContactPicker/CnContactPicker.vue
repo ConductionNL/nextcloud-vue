@@ -25,7 +25,7 @@
   - @spec openspec/changes/integration-contacts-tier2/specs/integrations/contacts/spec.md
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="title"
 		size="normal"
 		:noClose="loading"
@@ -41,7 +41,7 @@
 				class="cn-contact-picker__search"
 				@update:modelValue="onSearch" />
 
-			<NcLoadingIcon v-if="loading" class="cn-contact-picker__loading" />
+			<NcLoadingIcon v-if="loading" class="cn-contact-picker__loading" :name="t('nextcloud-vue', 'Loading …')" />
 
 			<NcEmptyContent
 				v-else-if="results.length === 0"
@@ -137,22 +137,16 @@
 				{{ confirmLabel }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import {
-	NcButton,
-	NcDateTimePickerNative,
-	NcDialog,
-	NcEmptyContent,
-	NcLoadingIcon,
-	NcSelect,
-	NcTextField,
-} from '@nextcloud/vue'
+import { NcButton, NcDateTimePickerNative, NcEmptyContent, NcLoadingIcon, NcSelect, NcTextField } from '@nextcloud/vue'
 import AccountSearchOutline from 'vue-material-design-icons/AccountSearchOutline.vue'
 import LinkVariant from 'vue-material-design-icons/LinkVariant.vue'
+import CnDialog from '../CnDialog/CnDialog.vue'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 
 /**
@@ -178,7 +172,7 @@ export default {
 	components: {
 		NcButton,
 		NcDateTimePickerNative,
-		NcDialog,
+		CnDialog,
 		NcEmptyContent,
 		NcLoadingIcon,
 		NcSelect,
@@ -359,6 +353,7 @@ export default {
 				const url = `${this.apiBase}/contacts/search?q=${encodeURIComponent(q || '')}`
 				const response = await fetch(prefixUrl(url), { headers: buildHeaders() })
 				if (!response.ok) {
+					discardResponseBody(response)
 					return []
 				}
 				return this.unwrapList(await response.json()).map((row) => ({ ...row, kind: 'contact' }))
@@ -392,6 +387,7 @@ export default {
 					headers: { ...buildHeaders(), 'OCS-APIRequest': 'true' },
 				})
 				if (!response.ok) {
+					discardResponseBody(response)
 					return []
 				}
 				const body = await response.json()

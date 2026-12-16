@@ -5,7 +5,7 @@
  * An endpoint index source takes the filters its page declares in
  * `sourceConfig.searchFields`, so a board's narrow select reaches the endpoint.
  *
- * @spec openspec/changes/pl4-board-card-actions/specs/pl4-board-card-actions/spec.md#requirement-an-endpoint-source-takes-declared-filters
+ * @spec openspec/specs/pl4-board-card-actions/spec.md#requirement-an-endpoint-source-takes-declared-filters
  */
 import { declaredSearchFields } from '../../src/components/CnIndexPage/useNamedSource.js'
 import { searchFieldParams } from '../../src/utils/searchFieldParams.js'

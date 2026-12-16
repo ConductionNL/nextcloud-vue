@@ -103,7 +103,7 @@
 							:data-testid="`cn-fi-answer-${q.questionId}`"
 							class="cn-field-inspection__input">
 							<option value="">
-								{{ t('nextcloud-vue', '— choose —') }}
+								{{ t('nextcloud-vue', 'Choose…') }}
 							</option>
 							<option value="yes">
 								{{ t('nextcloud-vue', 'Yes') }}
@@ -603,11 +603,11 @@ export default {
 	border-radius: 50%;
 }
 
-.cn-field-inspection__sync--success .cn-field-inspection__dot { background: var(--color-success); }
+.cn-field-inspection__sync--success .cn-field-inspection__dot { background: var(--color-element-success, var(--color-success)); }
 
-.cn-field-inspection__sync--warning .cn-field-inspection__dot { background: var(--color-warning); }
+.cn-field-inspection__sync--warning .cn-field-inspection__dot { background: var(--color-element-warning, var(--color-warning)); }
 
-.cn-field-inspection__sync--error .cn-field-inspection__dot { background: var(--color-error); }
+.cn-field-inspection__sync--error .cn-field-inspection__dot { background: var(--color-element-error, var(--color-error)); }
 
 .cn-field-inspection__actions {
 	display: flex;
@@ -676,10 +676,10 @@ export default {
 	margin-top: 6px;
 }
 
-.cn-field-inspection__required { color: var(--color-error); }
+.cn-field-inspection__required { color: var(--color-error-text, var(--color-error)); }
 
 .cn-field-inspection__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	font-size: 0.85em;
 	display: block;
 	margin-top: 4px;

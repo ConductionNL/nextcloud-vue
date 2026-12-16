@@ -8,7 +8,7 @@
  * runs past the card (DqZaakDocumenten r31: a 58px column holding a 106px
  * button and the 34px menu).
  *
- * @spec openspec/changes/files-actions-column-fits-row-button/specs/files-actions-column-fits-row-button/spec.md
+ * @spec openspec/specs/files-actions-column-fits-row-button/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnFilesBrowser from '../../src/components/CnFilesBrowser/CnFilesBrowser.vue'

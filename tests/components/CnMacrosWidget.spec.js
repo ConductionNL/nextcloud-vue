@@ -172,6 +172,64 @@ describe('CnMacrosWidget', () => {
 		expect(w.find('[data-testid="cn-macros-widget-empty"]').exists()).toBe(true)
 	})
 
+	describe('actionsFrom: "openregister"', () => {
+		const LIST = { actions: [
+			{ key: 'woo-finish', kind: 'flow', label: { nl: 'Woo-verzoek afronden', en: 'Finish Woo request' }, description: 'Status naar Besluit', available: true },
+			{ key: 'close', kind: 'transition', label: 'Sluiten', available: true },
+			{ key: 'suspend', kind: 'flow', label: 'Opschorten voor aanvulling', available: false, reason: 'Er loopt al een opschorting' },
+		] }
+
+		function mountListed(content = {}) {
+			axios.get.mockImplementation((url) => Promise.resolve(url.includes('/audit-trails')
+				? { data: { results: [] } }
+				: url.endsWith('/actions') ? { data: LIST } : { data: SCHEMA }))
+			return mount(CnMacrosWidget, { props: { objectData: OBJECT, objectId: 'c-1', content: { actionsFrom: 'openregister', ...content } } })
+		}
+
+		it('lists the record\'s flow actions from its action list, not the schema', async () => {
+			const w = mountListed()
+			await flushPromises()
+			expect(axios.get.mock.calls.some(([url]) => url.includes('/api/schemas/'))).toBe(false)
+			expect(axios.get.mock.calls[0][0]).toContain('/apps/openregister/api/objects/5/9/c-1/actions')
+			expect(w.findAll('.cn-macros-widget__name').map((n) => n.text())).toEqual(['Finish Woo request', 'Opschorten voor aanvulling'])
+		})
+
+		it('draws an unavailable action disabled with the server\'s reason', async () => {
+			const w = mountListed()
+			await flushPromises()
+			expect(w.find('[data-testid="cn-macros-widget-reason-suspend"]').text()).toBe('Er loopt al een opschorting')
+			expect(w.find('[data-testid="cn-macros-widget-run-suspend"]').attributes('disabled')).toBeDefined()
+			expect(w.find('[data-testid="cn-macros-widget-run-woo-finish"]').attributes('disabled')).toBeUndefined()
+		})
+
+		it('runs through the same run route and refreshes the page', async () => {
+			const w = mountListed()
+			await flushPromises()
+			await w.find('[data-testid="cn-macros-widget-run-woo-finish"]').trigger('click')
+			await flushPromises()
+			expect(axios.post.mock.calls[0][0]).toContain('/apps/openregister/api/objects/5/9/c-1/actions/woo-finish')
+			expect(axios.post.mock.calls[0][1]).toEqual({ inputs: {} })
+			expect(emit).toHaveBeenCalledWith('cn:page:refresh', expect.any(Object))
+		})
+
+		it('says so when the run is refused', async () => {
+			axios.post.mockRejectedValue({ response: { data: { message: 'Je mag dit niet' } } })
+			const w = mountListed()
+			await flushPromises()
+			await w.find('[data-testid="cn-macros-widget-run-woo-finish"]').trigger('click')
+			await flushPromises()
+			expect(w.find('[data-testid="cn-macros-widget-error"]').text()).toContain('Je mag dit niet')
+			expect(emit).not.toHaveBeenCalled()
+		})
+
+		it('still narrows the list through macrosFrom', async () => {
+			const w = mountListed({ macrosFrom: 'macros' })
+			w.setProps({ objectData: { ...OBJECT, macros: ['suspend'] } })
+			await flushPromises()
+			expect(w.findAll('.cn-macros-widget__name').map((n) => n.text())).toEqual(['Opschorten voor aanvulling'])
+		})
+	})
+
 	it('is a library widget key', () => {
 		expect(DASHBOARD_CATALOG_WIDGET_KEYS).toContain('macros')
 	})
