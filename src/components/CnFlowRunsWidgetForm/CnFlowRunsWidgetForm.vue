@@ -160,10 +160,13 @@ export default {
 		/**
 		 * The pages a row or run can open: the router's named routes that take
 		 * exactly one param, by the title the manifest gives them. A route that
-		 * needs more params cannot be opened from a dashboard row. A page already chosen
-		 * stays in the list even when the router no longer knows it.
+		 * needs more params cannot be opened from a dashboard row. An alias (which
+		 * vue-router 4 lists under the original's name) and a catch-all are no page
+		 * of their own. A page already chosen stays in the list even when the router
+		 * no longer knows it.
 		 *
 		 * @return {Array<{value: string, label: string}>}
+		 * @spec openspec/specs/cn-flow-runs-widget/spec.md
 		 */
 		pageOptions() {
 			const router = this.$router
@@ -172,7 +175,10 @@ export default {
 			const translate = typeof this.cnTranslate === 'function' ? this.cnTranslate : (text) => text
 			const options = []
 			for (const route of routes) {
-				if (!route || typeof route.name !== 'string' || route.name === '' || routeParamNames(route.path).length !== 1) {
+				if (!route || typeof route.name !== 'string' || route.name === '' || route.aliasOf || routeParamNames(route.path).length !== 1) {
+					continue
+				}
+				if (route.path.includes('(.*)')) {
 					continue
 				}
 				if (options.some((option) => option.value === route.name)) {
