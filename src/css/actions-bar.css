@@ -33,6 +33,18 @@
 
 .cn-actions-bar__count {
 	color: var(--color-text-maxcontrast);
+	/* One line, never squeezed: beside the view toggle it shrank to 40px and
+	   wrapped "Toont 3 van 3" over three lines (stackiq Omgevingen, 1440). */
+	flex-shrink: 0;
+	white-space: nowrap;
+}
+
+/* With the page header visually hidden (CnIndexPage), the bar is the first
+   thing in the content, so it clears the navigation toggle the way the
+   header does (56px). Nextcloud 35 keeps the toggle over the content's left
+   edge with the navigation open too, and it covered the count's first letter. */
+.cn-page-header--visually-hidden + .cn-actions-bar {
+	padding-inline-start: 56px;
 }
 
 /* Beside the inline search (`showCountWithSearch`): the search field shrinks
