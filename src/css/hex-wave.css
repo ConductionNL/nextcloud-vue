@@ -9,6 +9,13 @@
  * Colours are tokens; the fallbacks are the approved Conduction design
  * (peak #dce3f0 at 14 % over cobalt keeps white text at AA on every frame).
  * prefers-reduced-motion shows the static grid.
+ *
+ * The pulse can fade with the distance d from the origin:
+ * --cn-hex-wave-fade-radius (unitless px) on the host sets the radius R, and
+ * every stage of the beat is multiplied by f = 1 - smoothstep(d / R), so a
+ * cell at R or further no longer lights up. Unset, R is huge and f stays 1:
+ * no fade. The lines between cells do not fade. The token is read from the
+ * host and never declared on .cn-hw itself, which would shadow it.
  */
 .cn-hw {
 	position: absolute;
@@ -34,14 +41,16 @@
 	stroke-width: var(--hw-gap);
 	animation: cn-hw-beat var(--hw-period) ease-in-out infinite both;
 	animation-delay: calc(var(--hw-d) * 1s / var(--hw-speed));
+	--hw-t: clamp(0, var(--hw-d) / var(--cn-hex-wave-fade-radius, 1000000000), 1);
+	--hw-f: calc(1 - var(--hw-t) * var(--hw-t) * (3 - 2 * var(--hw-t)));
 }
 
 @keyframes cn-hw-beat {
 	0% { fill-opacity: 0; }
-	7% { fill-opacity: var(--cn-hex-wave-peak, 0.14); }
-	20% { fill-opacity: 0.02; }
-	26% { fill-opacity: 0.02; }
-	33% { fill-opacity: calc(var(--cn-hex-wave-peak, 0.14) * 0.57); }
+	7% { fill-opacity: calc(var(--cn-hex-wave-peak, 0.14) * var(--hw-f, 1)); }
+	20% { fill-opacity: calc(0.02 * var(--hw-f, 1)); }
+	26% { fill-opacity: calc(0.02 * var(--hw-f, 1)); }
+	33% { fill-opacity: calc(var(--cn-hex-wave-peak, 0.14) * 0.57 * var(--hw-f, 1)); }
 	48% { fill-opacity: 0; }
 	100% { fill-opacity: 0; }
 }

@@ -31,7 +31,9 @@ import '../../css/hex-wave.css'
  * custom properties: `--cn-hex-wave-light` (the light of a front),
  * `--cn-hex-wave-line` (the lines between cells), `--cn-hex-wave-peak` (the
  * strongest fill opacity), `--cn-hex-wave-speed` (px per second),
- * `--cn-hex-wave-period` (one beat) and `--cn-hex-wave-gap` (line width).
+ * `--cn-hex-wave-period` (one beat), `--cn-hex-wave-gap` (line width) and
+ * `--cn-hex-wave-fade-radius` (px from the origin over which the pulse fades
+ * out; unset, it does not fade).
  * Without them it draws the approved Conduction design on a cobalt ground.
  *
  * It does no work before first paint beyond laying out the grid once, it
@@ -98,6 +100,16 @@ export default {
 			type: Boolean,
 			default: true,
 		},
+
+		/**
+		 * Px from the origin over which the pulse fades out (1 - smoothstep of
+		 * the distance). `null` reads `--cn-hex-wave-fade-radius` from the
+		 * page, and without that the wave does not fade.
+		 */
+		fadeRadius: {
+			type: Number,
+			default: null,
+		},
 	},
 
 	computed: {
@@ -108,6 +120,7 @@ export default {
 				originY: this.originY,
 				emblem: this.emblem,
 				enabled: this.enabled,
+				fadeRadius: this.fadeRadius,
 			}
 		},
 	},
