@@ -8,7 +8,7 @@
  * dishonest:
  *  - it shows ALL non-terminal statuses, so an idle-looking widget means idle;
  *  - it states the endpoint's TOTAL, not the length of the page it rendered;
- *  - nothing running is a quiet line, not an error and not a void;
+ *  - nothing running is the shared empty state, not an error;
  *  - it polls, pauses on a hidden tab, and clears the timer on unmount;
  *  - rows are inert until a route is configured, then carry the FLOW id.
  */
@@ -115,15 +115,16 @@ describe('CnFlowRunsWidget', () => {
 		expect(w.find('.cn-flow-runs-widget__more').exists()).toBe(false)
 	})
 
-	it('treats nothing running as a quiet line, not an error', () => {
+	it('treats nothing running as the shared empty state, not an error', () => {
 		const w = mountWidget({ payload: { results: [], total: 0 } })
-		expect(w.find('.cn-flow-runs-widget__empty').exists()).toBe(true)
+		expect(w.find('[data-testid="cn-flow-runs-widget-empty"]').exists()).toBe(true)
+		expect(w.findComponent({ name: 'CnWidgetEmptyState' }).exists()).toBe(true)
 		expect(w.find('.cn-flow-runs-widget__error').exists()).toBe(false)
 	})
 
 	it('honours an overridden empty text', () => {
 		const w = mountWidget({ payload: { results: [], total: 0 }, content: { emptyText: 'All quiet' } })
-		expect(w.find('.cn-flow-runs-widget__empty').text()).toBe('All quiet')
+		expect(w.find('[data-testid="cn-flow-runs-widget-empty"]').text()).toContain('All quiet')
 	})
 
 	it('shows one quiet error line and never the raw request status text', () => {
@@ -256,6 +257,22 @@ describe('CnFlowRunsWidget', () => {
 			// An empty `?run=` is not a deep link, it is a value the
 			// destination has to defend against. Absent means absent.
 			expect(push).toHaveBeenCalledWith({ name: 'GraphDetail', params: { id: 'flow-9' } })
+		})
+
+		it('fill the param name the route declares', () => {
+			const push = jest.fn(() => Promise.resolve())
+			const router = {
+				...makeRouter(push),
+				resolve: () => ({ href: '/runs/run-9' }),
+				getRoutes: () => [{ name: 'RunDetail', path: '/runs/:runId' }],
+			}
+			const w = mountWidget({
+				payload: { results: [run({ flowId: 'flow-9', uuid: 'run-9' })], total: 1 },
+				content: { runRoute: 'RunDetail' },
+				router,
+			})
+			w.find('a.cn-flow-runs-widget__row-content').trigger('click')
+			expect(push).toHaveBeenCalledWith({ name: 'RunDetail', params: { runId: 'run-9' } })
 		})
 
 		it('still prefer runRoute, which addresses the run by path', () => {

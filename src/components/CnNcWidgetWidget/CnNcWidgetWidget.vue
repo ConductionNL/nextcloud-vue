@@ -916,7 +916,16 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async checkWidgetList() {
-			if (this.items.length > 0 || this.widgetMeta) {
+			if (this.items.length > 0) {
+				return
+			}
+			// A host registry that knows the whole catalogue can mark a widget
+			// it doesn't hold (`registered: false`), so it says so without a request.
+			if (this.widgetMeta && this.widgetMeta.registered === false) {
+				this.notRegistered = true
+				return
+			}
+			if (this.widgetMeta) {
 				return
 			}
 			const list = await fetchNcDashboardWidgetList()

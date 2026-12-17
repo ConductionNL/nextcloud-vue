@@ -33,13 +33,6 @@
 			{{ t('nextcloud-vue', 'Invalid video URL or domain not allowed.') }}
 		</div>
 
-		<NcTextField
-			v-if="sourceType === 'nc-file'"
-			:modelValue="String(fileId || '')"
-			:label="t('nextcloud-vue', 'Nextcloud file ID')"
-			placeholder="12345"
-			@update:modelValue="onFileIdInput" />
-
 		<NcSelect
 			:modelValue="aspectRatio"
 			:options="aspectRatioOptions"
@@ -89,7 +82,7 @@
 import { FilePickerClosed, getFilePickerBuilder } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcCheckboxRadioSwitch, NcSelect, NcTextField } from '@nextcloud/vue'
-import { detectVideoSource, normalizeEmbedUrl } from '../CnVideoWidget/videoUrlParser.js'
+import { detectVideoSource, isSameFilesLink, ncFileIdFromUrl, normalizeEmbedUrl } from '../CnVideoWidget/videoUrlParser.js'
 
 /** The kinds of file the picker offers. */
 const VIDEO_MIME_TYPES = ['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime', 'video/x-matroska']
@@ -167,7 +160,9 @@ export default {
 		return {
 			videoUrl: typeof initial.videoUrl === 'string' ? initial.videoUrl : DEFAULT_CONTENT.videoUrl,
 			sourceType: typeof initial.sourceType === 'string' ? initial.sourceType : DEFAULT_CONTENT.sourceType,
-			fileId: typeof initial.fileId === 'number' ? initial.fileId : DEFAULT_CONTENT.fileId,
+			fileId: typeof initial.fileId === 'number' ? initial.fileId : (ncFileIdFromUrl(initial.videoUrl) ?? DEFAULT_CONTENT.fileId),
+			/** The Files link and id the form opened with; only that link keeps an id it does not name. */
+			stored: { videoUrl: initial.videoUrl, fileId: initial.fileId },
 			/** The name of the video just chosen in Files, shown beside the button. */
 			pickedName: '',
 			/** Why the file picker could not open, '' when it could. */
@@ -296,15 +291,29 @@ export default {
 			this.videoUrl = value
 			const detected = detectVideoSource(value)
 			this.sourceType = detected
+			this.fileId = detected === 'nc-file' ? (ncFileIdFromUrl(value) ?? this.storedFileIdFor(value)) : null
+			this.pickedName = ''
 			this.$emit('update:content', this.assembledContent)
 		},
 
 		/**
-		 * File-id change handler for `nc-file` sources.
+		 * The stored file id, when the URL is still the stored Files link and
+		 * that link never named a file itself. Any other link without an id
+		 * names no file, so the form asks for one (#3251).
 		 *
-		 * @param {string} value the raw input value.
-		 * @return {void}
+		 * @param {string} url the URL in the field.
+		 * @return {number|null} the stored file id, or `null`.
+		 *
+		 * @spec openspec/specs/cn-widget-library/spec.md
 		 */
+		storedFileIdFor(url) {
+			const { videoUrl, fileId } = this.stored
+			if (typeof fileId !== 'number' || ncFileIdFromUrl(videoUrl) !== null) {
+				return null
+			}
+			return isSameFilesLink(url, videoUrl) ? fileId : null
+		},
+
 		/**
 		 * Open the Nextcloud file picker on videos; the chosen one becomes the
 		 * widget's video (#3251). Closing the picker changes nothing.
@@ -349,12 +358,6 @@ export default {
 			this.$emit('update:content', this.assembledContent)
 		},
 
-		onFileIdInput(value) {
-			const parsed = parseInt(String(value).trim(), 10)
-			this.fileId = Number.isFinite(parsed) ? parsed : null
-			this.$emit('update:content', this.assembledContent)
-		},
-
 		/**
 		 * Autoplay toggle handler — coerces muted=true while autoplay is on.
 		 *
@@ -389,7 +392,7 @@ export default {
 				return errors
 			}
 			if (this.detectedSource === 'nc-file' && this.fileId === null) {
-				errors.push(t('nextcloud-vue', 'Nextcloud file ID is required'))
+				errors.push(t('nextcloud-vue', 'This Files link names no file. Paste the link of the video itself, or choose it from Files.'))
 			}
 			return errors
 		},

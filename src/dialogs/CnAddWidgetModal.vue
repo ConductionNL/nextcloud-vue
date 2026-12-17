@@ -127,6 +127,20 @@
 				<NcLoadingIcon :size="20" />
 				<span>{{ t('nextcloud-vue', 'Loading…') }}</span>
 			</div>
+			<NcNoteCard
+				v-else-if="activeFormFailed"
+				type="error"
+				data-testid="cn-add-widget-modal-form-failed">
+				<div class="cn-add-widget-modal__notice">
+					<span class="cn-add-widget-modal__notice-text">{{ t('nextcloud-vue', 'The settings for this widget could not be loaded.') }}</span>
+					<NcButton
+						variant="secondary"
+						data-testid="cn-add-widget-modal-form-retry"
+						@click="retryActiveForm">
+						{{ t('nextcloud-vue', 'Try again') }}
+					</NcButton>
+				</div>
+			</NcNoteCard>
 			<component
 				:is="activeSubFormComponent"
 				ref="activeSubForm"
@@ -276,7 +290,7 @@ import {
 	userWidgetPresets,
 } from '../components/CnWidgetGrid/dashboardWidgetRegistry.js'
 import { useWidgetForm } from '../composables/useWidgetForm.js'
-import { resolveLazyComponent } from '../utils/lazyComponent.js'
+import { lazyComponentFailed, loadLazyComponent, resolveLazyComponent } from '../utils/lazyComponent.js'
 import {
 	baseLanguage,
 	countWidgetTexts,
@@ -718,7 +732,16 @@ export default {
 		 */
 		activeFormLoading() {
 			const form = this.activeSubFormComponent
-			return Boolean(form && form.__cnLazy) && resolveLazyComponent(form) === null
+			return Boolean(form && form.__cnLazy) && resolveLazyComponent(form) === null && !lazyComponentFailed(form)
+		},
+
+		/**
+		 * Whether the active type's lazy form could not be loaded.
+		 *
+		 * @return {boolean}
+		 */
+		activeFormFailed() {
+			return lazyComponentFailed(this.activeSubFormComponent)
 		},
 
 		/**
@@ -831,7 +854,7 @@ export default {
 		 * @return {boolean} true when the submit button is enabled.
 		 */
 		canSubmit() {
-			if (!this.isValid) {
+			if (!this.isValid || this.activeFormFailed) {
 				return false
 			}
 			return !this.editingWidget || this.isDirty
@@ -1031,6 +1054,15 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Load the active type's lazy form again after it failed.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async retryActiveForm() {
+			await loadLazyComponent(this.activeSubFormComponent)
+		},
+
 		/**
 		 * The note card type of a notice: its own when known, else `warning`.
 		 *

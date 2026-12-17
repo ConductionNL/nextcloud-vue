@@ -67,7 +67,11 @@
 			</div>
 		</div>
 
-		<div v-else class="cn-choice-cards__grid" :style="gridStyle">
+		<div
+			v-else
+			class="cn-choice-cards__grid"
+			:class="{ 'cn-choice-cards__grid--actions': Boolean($slots['option-actions']) }"
+			:style="gridStyle">
 			<!-- One cell per option: the card's label, and below it whatever the
 			     `#option-actions` slot adds. The slot sits OUTSIDE the label on
 			     purpose: a button inside a label is interactive content inside
@@ -466,16 +470,34 @@ export default {
 	min-inline-size: 0;
 }
 
+/* With per-option actions (a Load button), each cell spans a card row and an
+   actions row of the grid, so the cards of one row share a height and the
+   actions start on one line under them (#2806). */
+.cn-choice-cards__grid--actions .cn-choice-cards__cell {
+	display: grid;
+	grid-row: span 2;
+	grid-template-rows: subgrid;
+	row-gap: 8px;
+}
+
 .cn-choice-cards__actions {
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
 }
 
+/* The cards of one row take the height of the tallest, so a short
+   description doesn't leave its card shorter than its neighbour (#2806). */
 .cn-choice-cards__option {
 	position: relative;
-	display: block;
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
 	cursor: pointer;
+}
+
+.cn-choice-cards__option :deep(.cn-choice-cards__card) {
+	flex: 1 1 auto;
 }
 
 .cn-choice-cards__input {

@@ -86,6 +86,17 @@ describe('CnNcWidgetWidget: missing app and own empty words', () => {
 		expect(wrapper.find('[data-testid="nc-widget-unsupported"]').exists()).toBe(true)
 	})
 
+	it('says the app is missing for an entry the host marks as not registered, without asking the list', async () => {
+		global.window.OCA = { Dashboard: { getWidget: (id) => ({ id, itemApiVersions: [], registered: false }) } }
+		answer({ list: {} })
+		const wrapper = mount(CnNcWidgetWidget, { propsData: { content: { widgetId: 'sr-missing-app' } } })
+		await flushPromises()
+
+		expect(axios.get).not.toHaveBeenCalled()
+		expect(wrapper.find('[data-testid="nc-widget-not-registered"]').exists()).toBe(true)
+		expect(wrapper.find('[data-testid="nc-widget-unsupported"]').exists()).toBe(false)
+	})
+
 	it('shows the widget\'s own empty text and its "more" button', async () => {
 		answer({ v2: { favorites: { items: [], emptyContentMessage: 'No favorites' } }, list: { favorites } })
 		const wrapper = mount(CnNcWidgetWidget, { propsData: { content: { widgetId: 'favorites' } } })

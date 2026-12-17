@@ -436,6 +436,38 @@ export default {
 	display: none;
 }
 
+/* Nextcloud's global button rule paints a pale background on hover and focus,
+   under the bar's label (#3499). A plain button or off column takes
+   Nextcloud's primary colour, which it pairs with the label colour and which
+   differs from the bar's own background; the on column and Save keep their
+   own fill, so the two never look alike. */
+.cn-page-edit-bar__column:not(.cn-page-edit-bar__column--on):hover,
+.cn-page-edit-bar__column:not(.cn-page-edit-bar__column--on):focus,
+.cn-page-edit-bar__button:not(.cn-page-edit-bar__button--save):not(:disabled):hover,
+.cn-page-edit-bar__button:not(.cn-page-edit-bar__button--save):not(:disabled):focus {
+	background: var(--cn-page-edit-bar-hover-background, var(--color-primary-element));
+	color: var(--color-primary-element-text);
+}
+
+.cn-page-edit-bar__button:not(.cn-page-edit-bar__button--save):disabled:hover,
+.cn-page-edit-bar__button:not(.cn-page-edit-bar__button--save):disabled:focus {
+	background: transparent;
+	color: var(--color-primary-element-text);
+}
+
+.cn-page-edit-bar__column--on:hover,
+.cn-page-edit-bar__column--on:focus,
+.cn-page-edit-bar__button--save:disabled,
+.cn-page-edit-bar__button--save:hover,
+.cn-page-edit-bar__button--save:focus {
+	background: var(--color-primary-element-text);
+	color: var(--color-primary-element);
+}
+
+.cn-page-edit-bar__button--save:not(:disabled):hover {
+	background: color-mix(in srgb, var(--color-primary-element-text) 88%, var(--color-primary-element));
+}
+
 .cn-page-edit-bar__column:focus-visible,
 .cn-page-edit-bar__button:focus-visible {
 	outline: 2px solid var(--color-primary-element-text);

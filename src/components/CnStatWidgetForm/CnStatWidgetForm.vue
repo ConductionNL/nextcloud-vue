@@ -51,14 +51,14 @@
 					@update:modelValue="updateResolve('labelField', $event)" />
 				<NcTextField
 					:modelValue="recordResolve.variantField"
-					:label="t('nextcloud-vue', 'Colour property')"
+					:label="t('nextcloud-vue', 'Color property')"
 					placeholder="isFinal"
 					@update:modelValue="updateResolve('variantField', $event)" />
 			</div>
 			<template v-if="recordResolve.variantField">
-				<label class="cn-stat-widget-form__sublabel">{{ t('nextcloud-vue', 'Colour per value') }}</label>
+				<label class="cn-stat-widget-form__sublabel">{{ t('nextcloud-vue', 'Color per value') }}</label>
 				<p class="cn-stat-widget-form__hint">
-					{{ t('nextcloud-vue', 'Leave this empty when the colour property already holds a colour name.') }}
+					{{ t('nextcloud-vue', 'Leave this empty when the color property already holds a color name.') }}
 				</p>
 				<div
 					v-for="(row, i) in variantRows"
@@ -73,7 +73,7 @@
 					<NcSelect
 						:modelValue="row.variant"
 						:options="variantOptions"
-						:inputLabel="t('nextcloud-vue', 'Colour')"
+						:inputLabel="t('nextcloud-vue', 'Color')"
 						:clearable="false"
 						@update:modelValue="updateRow('variantRows', i, 'variant', $event)">
 						<template #option="{ label: id }">
@@ -85,7 +85,7 @@
 					</NcSelect>
 					<NcButton
 						variant="tertiary"
-						:aria-label="t('nextcloud-vue', 'Remove colour')"
+						:aria-label="t('nextcloud-vue', 'Remove color')"
 						@click="removeRow('variantRows', i)">
 						<template #icon>
 							<Close :size="18" />
@@ -96,7 +96,7 @@
 					<template #icon>
 						<Plus :size="18" />
 					</template>
-					{{ t('nextcloud-vue', 'Add a colour') }}
+					{{ t('nextcloud-vue', 'Add a color') }}
 				</NcButton>
 			</template>
 		</template>
@@ -272,7 +272,7 @@
 			{{ t('nextcloud-vue', 'Special states') }}
 		</h4>
 		<p class="cn-stat-widget-form__hint">
-			{{ t('nextcloud-vue', 'When the record matches, the tile shows this label and colour instead. The first match wins.') }}
+			{{ t('nextcloud-vue', 'When the record matches, the tile shows this label and color instead. The first match wins.') }}
 		</p>
 		<div
 			v-for="{ row, i } in shownOverrideRows"
@@ -310,7 +310,7 @@
 			<NcSelect
 				:modelValue="row.variant"
 				:options="variantOptions"
-				:inputLabel="t('nextcloud-vue', 'Colour')"
+				:inputLabel="t('nextcloud-vue', 'Color')"
 				:clearable="false"
 				@update:modelValue="updateRow('overrideRows', i, 'variant', $event)">
 				<template #option="{ label: id }">
