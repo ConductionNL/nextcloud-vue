@@ -1127,6 +1127,30 @@
 	clip-path: inset(50%);
 }
 
+/* The hidden head keeps its sort and filter buttons in the tab order, so a
+   keyboard user would focus controls nobody can see (WCAG 2.4.7). Show the head
+   as a wrapping row of controls while focus is inside it. */
+.cn-data-table--narrow thead:focus-within {
+	position: static;
+	width: auto;
+	height: auto;
+	overflow: visible;
+	clip-path: none;
+}
+
+.cn-data-table--narrow thead:focus-within tr {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 8px;
+	padding: 8px;
+}
+
+.cn-data-table--narrow thead:focus-within th {
+	display: flex;
+	align-items: center;
+	border: 0;
+}
+
 .cn-data-table--narrow,
 .cn-data-table--narrow tbody,
 .cn-data-table--narrow tr,
