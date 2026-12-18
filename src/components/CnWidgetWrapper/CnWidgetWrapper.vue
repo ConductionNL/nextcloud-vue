@@ -398,6 +398,16 @@ export default {
 			[WIDGET_NOTICES]: null,
 			// A titled card is a heading; a card inside it is one level deeper.
 			[HEADING_LEVEL]: () => resolveHeadingLevel(this.cnHeadingLevel) + (this.titleVisible ? 1 : 0),
+			/**
+			 * Lets the widget inside hand its see-all link to this card, which
+			 * draws it centred in the footer; an explicit `headerLink` wins.
+			 *
+			 * @param {object|null} link `{ label, route?, params?, query?, href? }`, or null to drop it
+			 * @return {void}
+			 */
+			cnWidgetFooterLink: (link) => {
+				this.providedFooterLink = link && typeof link === 'object' && link.label ? link : null
+			},
 		}
 	},
 
@@ -1022,6 +1032,8 @@ export default {
 	data() {
 		return {
 			titleIdSuffix: '',
+			// The see-all link a widget inside hands up (`cnWidgetFooterLink`).
+			providedFooterLink: null,
 		}
 	},
 
@@ -1150,8 +1162,22 @@ export default {
 		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
 		 * @return {string}
 		 */
+		/**
+		 * The link the card draws: its own `headerLink`, else the see-all link
+		 * the widget inside handed up, which goes to the footer.
+		 *
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-only-the-menu-sits-in-the-headers-right-corner-the-link-is-in-the-footer
+		 * @return {object|null}
+		 */
+		effectiveHeaderLink() {
+			if (this.headerLink) {
+				return this.headerLink
+			}
+			return this.providedFooterLink ? { ...this.providedFooterLink, placement: 'footer' } : null
+		},
+
 		headerLinkTag() {
-			return headerLinkTarget(this.headerLink, Boolean(this.$router)).tag
+			return headerLinkTarget(this.effectiveHeaderLink, Boolean(this.$router)).tag
 		},
 
 		/**
@@ -1161,7 +1187,7 @@ export default {
 		 * @return {object}
 		 */
 		headerLinkAttrs() {
-			return headerLinkTarget(this.headerLink, Boolean(this.$router)).attrs
+			return headerLinkTarget(this.effectiveHeaderLink, Boolean(this.$router)).attrs
 		},
 
 		/**
@@ -1171,7 +1197,7 @@ export default {
 		 * @return {string}
 		 */
 		headerLinkLabel() {
-			const label = this.headerLink && this.headerLink.label
+			const label = this.effectiveHeaderLink && this.effectiveHeaderLink.label
 			return label ? this.effectiveTranslate(label) : ''
 		},
 
@@ -1182,7 +1208,7 @@ export default {
 		 * @return {string}
 		 */
 		headerLinkLead() {
-			const lead = this.headerLink && this.headerLink.lead
+			const lead = this.effectiveHeaderLink && this.effectiveHeaderLink.lead
 			return typeof lead === 'string' && lead.trim() !== '' ? this.effectiveTranslate(lead) : ''
 		},
 
@@ -1213,7 +1239,7 @@ export default {
 		 * @spec openspec/specs/header-link-under-title/spec.md#requirement-a-header-link-can-sit-under-the-title
 		 */
 		headerLinkUnderTitle() {
-			return Boolean(this.headerLinkTag) && this.headerLink?.placement === 'title'
+			return Boolean(this.headerLinkTag) && this.effectiveHeaderLink?.placement === 'title'
 		},
 
 		/**
@@ -1239,7 +1265,7 @@ export default {
 		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-only-the-menu-sits-in-the-headers-right-corner-the-link-is-in-the-footer
 		 */
 		headerLinkInActions() {
-			const placement = this.headerLink?.placement
+			const placement = this.effectiveHeaderLink?.placement
 			return Boolean(this.headerLinkTag) && (placement === 'actions' || (!placement && Boolean(this.headerLinkLead)))
 		},
 

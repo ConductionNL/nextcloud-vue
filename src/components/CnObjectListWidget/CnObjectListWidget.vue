@@ -318,20 +318,20 @@
 				:minItemsToShow="0"
 				@pageChanged="onPageChange" />
 			<a
-				v-if="hiddenCount > 0 && content.viewAllRoute && viewAllHref"
+				v-if="hiddenCount > 0 && content.viewAllRoute && viewAllHref && !cnWidgetFooterLink"
 				class="cn-object-list-widget__view-all"
 				:href="viewAllHref"
 				@click="onViewAll">
 				{{ viewAllLabel }}
 			</a>
 			<button
-				v-else-if="hiddenCount > 0 && content.viewAllRoute"
+				v-else-if="hiddenCount > 0 && content.viewAllRoute && !cnWidgetFooterLink"
 				type="button"
 				class="cn-object-list-widget__view-all"
 				@click="onViewAll">
 				{{ viewAllLabel }}
 			</button>
-			<p v-else-if="hiddenCount > 0 && !showPager && !pagerOff" class="cn-object-list-widget__more">
+			<p v-else-if="hiddenCount > 0 && !content.viewAllRoute && !showPager && !pagerOff" class="cn-object-list-widget__more">
 				{{ moreLabel }}
 			</p>
 		</template>
@@ -569,6 +569,11 @@ export default {
 	mixins: [widgetLoaded, innerHeading],
 
 	inject: {
+		/**
+		 * The card's see-all registrar (CnWidgetWrapper): when present the
+		 * "View all (N)" link is handed to the card's footer instead of drawn here.
+		 */
+		cnWidgetFooterLink: { default: null },
 		/**
 		 * Detail-page object context (`{ objectId, object, register, schema }`)
 		 * provided by CnDetailPage. Enables `@objectId` / `@object.<field>`
@@ -1678,6 +1683,21 @@ export default {
 			return resolveHref(this.viewAllLocation, this.$router)
 		},
 
+		/**
+		 * The see-all link handed to the card's footer: "View all (N)" while rows
+		 * are hidden and a `viewAllRoute` is set, else null.
+		 *
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-only-the-menu-sits-in-the-headers-right-corner-the-link-is-in-the-footer
+		 * @return {{label: string, route: string, query: object}|null}
+		 */
+		wrapperFooterLink() {
+			const location = this.viewAllLocation
+			if (this.hiddenCount <= 0 || !this.content.viewAllRoute || !location) {
+				return null
+			}
+			return { label: this.viewAllLabel, route: location.name, query: location.query }
+		},
+
 		/** Pre-translated "+N more" footer label (no viewAllRoute configured). */
 		moreLabel() {
 			return t('nextcloud-vue', '+{count} more', { count: this.hiddenCount })
@@ -2081,6 +2101,16 @@ export default {
 	},
 
 	watch: {
+		/** Hand the see-all link to the card's footer whenever it changes. */
+		wrapperFooterLink: {
+			immediate: true,
+			handler(link) {
+				if (typeof this.cnWidgetFooterLink === 'function') {
+					this.cnWidgetFooterLink(link)
+				}
+			},
+		},
+
 		/** The shown rows or the counting columns changed: count the rows again. */
 		rowCountRequest: {
 			handler() {
@@ -2209,6 +2239,9 @@ export default {
 	},
 
 	beforeUnmount() {
+		if (typeof this.cnWidgetFooterLink === 'function') {
+			this.cnWidgetFooterLink(null)
+		}
 		clearTimeout(this._unavailableRetry)
 		if (this._onPageRefresh) {
 			unsubscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
