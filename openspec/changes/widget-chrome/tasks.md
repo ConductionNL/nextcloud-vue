@@ -28,9 +28,10 @@ Board canon: design-system `screens-src/conduction/WidgetChrome.buildmap.md` (36
 ## 5. Hover
 - [x] 5.1 `.cn-widget-wrapper--interactive` (prop, header link) plus `:has()` for clickable stat cards and linked rows; one hover/focus rule. spec_ref: REQ-WCH-009. files: CnWidgetRenderer.vue, CnWidgetWrapper.vue (its style block)
 - [x] 5.2 `kpi-card.css`: drop the clickable border/shadow hover and the card-fit `:has()` rule. spec_ref: REQ-WCH-009. files: src/css/kpi-card.css
+- [x] 5.3 (18 Dec rc-8, from the coordinator's 13:53Z correction) `card.css`: a `.cn-card` inside a widget wrapper no longer scales or lifts on hover, so the wrapper rule is the only hover source on list widgets; card grids outside widgets keep theirs. spec_ref: REQ-WCH-009. files: src/css/card.css
 
 ## 6. Docs and release
-- [ ] 6.1 Docs for `menuActions`, `rowCheck`, `joinAction`, the new props and events; `npm run check:docs`, `npm run check:jsdoc`.
+- [x] 6.1 (18 Dec rc-8: menuActions in cn-widget-wrapper.md and cn-dashboard-page.md, rowCheck in cn-data-table.md and cn-object-list-widget.md, joinAction in cn-calendar-widget.md, showConfigure/showHide in cn-actions-menu.md and cn-widget-wrapper.md; check:docs green; check:jsdoc needs the docusaurus deps and runs in CI) Docs for `menuActions`, `rowCheck`, `joinAction`, the new props and events; `npm run check:docs`, `npm run check:jsdoc`.
 - [ ] 6.2 (18 Dec rc-8: full jest 26194/26194 green at 1d0b2b5f; npm run lint had 1 error, a duplicate `variant` key in app-manifest-v2.schema.json from 3.3, merged into one key, schema 2.252.1; dev build not published yet) Full vitest and lint once; publish the dev build.
 
 ## 7. Consumers (other repos)
