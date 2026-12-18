@@ -12,7 +12,7 @@ Board canon: design-system `screens-src/conduction/WidgetChrome.buildmap.md` (36
 ## 2. Header and footer
 - [x] 2.1 `headerLink.placement` defaults to `footer`; footer link centred, 40 px. spec_ref: REQ-WCH-004. files: CnWidgetWrapper.vue (its style block)
 - [x] 2.2 (CnWidgetWrapper provides the `cnWidgetFooterLink` registrar and draws a handed-up link in its footer, an explicit `headerLink` wins; CnObjectListWidget and CnTasksWidget hand theirs up and draw their own only outside a card) Provide `cnWidgetFooterLink` from `CnObjectListWidget` and `CnTasksWidget`; drop their own see-all links. spec_ref: REQ-WCH-004. files: src/components/CnObjectListWidget/CnObjectListWidget.vue, src/components/CnTasksWidget/CnTasksWidget.vue
-- [ ] 2.3 `actions` slot drawn left of the menu; documented as the inline-edit exception. spec_ref: REQ-WCH-004
+- [x] 2.3 `actions` slot drawn left of the menu; documented as the inline-edit exception. spec_ref: REQ-WCH-004
 
 ## 3. Actionable rows
 - [ ] 3.1 `check` column type in `CnDataTable` (44 px button, 22 px box, labels, keyboard). spec_ref: REQ-WCH-005. files: src/components/CnDataTable/CnDataTable.vue, src/css/table.css

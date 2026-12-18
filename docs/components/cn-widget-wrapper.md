@@ -71,7 +71,7 @@ Container shell around a dashboard widget. Provides a header with icon and title
 | Slot | Description |
 |------|-------------|
 | default | Widget content rendered in the scrollable body area |
-| `actions` | Buttons or controls placed in the right side of the header |
+| `actions` | Buttons or controls in the header, drawn left of the ⋯ menu. It is the inline-edit exception (widget-chrome): a Save or Cancel that commits an edit in the card belongs here; every other widget action goes in the menu through `menuActions`, so the menu stays the only thing in the right corner. |
 | `title-icon` | Extra icon element rendered in the header at the position controlled by `titleIconPosition` (left of title or right of actions) |
 | `footer` | Custom footer content (replaces the `buttons` prop rendering) |
 

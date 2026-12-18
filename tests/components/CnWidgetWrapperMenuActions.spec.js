@@ -63,3 +63,16 @@ describe('CnWidgetWrapper menuActions', () => {
 		expect(order(mountWrapper([]))[0]).toBe('Refresh')
 	})
 })
+
+describe('CnWidgetWrapper actions slot (widget-chrome REQ-WCH-004)', () => {
+	it('draws the actions slot left of the ⋯ menu', () => {
+		const w = mount(CnWidgetWrapper, {
+			props: { title: 'Gegevens', widgetId: 'data', showRefresh: true },
+			slots: { actions: '<button class="save">Opslaan</button>' },
+			global: { stubs, mocks: { $route: { name: 'Dashboard' } }, provide: { cnAppId: 'launchpad', cnFeatureRequestRepo: 'ConductionNL/launchpad' } },
+		})
+		const save = w.find('.save').element
+		const menu = w.find('.menu').element
+		expect(save.compareDocumentPosition(menu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+	})
+})
