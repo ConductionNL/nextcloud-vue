@@ -1,0 +1,38 @@
+# Tasks: widget-chrome
+
+Board canon: design-system `screens-src/conduction/WidgetChrome.buildmap.md` (36bf6a9). Run `npm test`, `npm run lint` and `npm run build` after each group; update JSDoc, `docs/components/*` and the generated partials with every prop, event or slot.
+
+## 1. Menu
+- [ ] 1.1 `menuActions` resolved in `CnWidgetRenderer` (`resolveWidgetHeaderActions(widget, context, 'menuActions')`); on a dashboard also list `headerActions` and an object list's `createAction`. spec_ref: REQ-WCH-001. files: src/components/CnWidgetRenderer/CnWidgetRenderer.vue, src/utils/widgetHeaderActions.js
+- [ ] 1.2 `CnWidgetWrapper` draws them in `CnActionsMenu#primary-items` + separator. spec_ref: REQ-WCH-001. files: src/components/CnWidgetWrapper/CnWidgetWrapper.vue
+- [ ] 1.3 Reorder `CnActionsMenu`: lead-items, primary-items, Vernieuwen, configure, hide, separator, trio, action-items. spec_ref: REQ-WCH-002. files: src/components/CnActionsMenu/CnActionsMenu.vue
+- [ ] 1.4 `showConfigure` / `showHide` props (default false), `configure` / `hide` events; `CnDashboardPage` sets them, opens the widget form outside edit mode, hides and saves the layout. spec_ref: REQ-WCH-003. files: CnWidgetWrapper.vue, CnActionsMenu.vue, src/components/CnDashboardPage/CnDashboardPage.vue
+- [ ] 1.5 Labels: `actionsMenuLabel` default "Acties voor {title}"; nl "Probleem melden"; new strings in l10n. spec_ref: REQ-WCH-004. files: CnWidgetWrapper.vue, l10n/*
+
+## 2. Header and footer
+- [ ] 2.1 `headerLink.placement` defaults to `footer`; footer link centred, 40 px. spec_ref: REQ-WCH-004. files: CnWidgetWrapper.vue (its style block)
+- [ ] 2.2 Provide `cnWidgetFooterLink` from `CnObjectListWidget` and `CnTasksWidget`; drop their own see-all links. spec_ref: REQ-WCH-004. files: src/components/CnObjectListWidget/CnObjectListWidget.vue, src/components/CnTasksWidget/CnTasksWidget.vue
+- [ ] 2.3 `actions` slot drawn left of the menu; documented as the inline-edit exception. spec_ref: REQ-WCH-004
+
+## 3. Actionable rows
+- [ ] 3.1 `check` column type in `CnDataTable` (44 px button, 22 px box, labels, keyboard). spec_ref: REQ-WCH-005. files: src/components/CnDataTable/CnDataTable.vue, src/css/table.css
+- [ ] 3.2 `content.rowCheck` in `CnObjectListWidget`: PATCH through the object store, done state 600 ms, leave transition (reduced motion: none), undo toast 6 s `role="status"`, undo restores the row; failure keeps the row. spec_ref: REQ-WCH-005
+- [ ] 3.3 Inline row action `variant: 'primary'`. spec_ref: REQ-WCH-006. files: src/components/CnRowActions/CnRowActions.vue
+- [ ] 3.4 `patch` action type in the dispatcher as an alias over `object-op` `op: 'patch'` (`set` -> `values`); `@user` through the token context. spec_ref: REQ-WCH-006. files: src/utils/actionsDispatcher.js
+- [ ] 3.5 `CnCalendarWidget content.joinAction`. spec_ref: REQ-WCH-007. files: src/components/CnCalendarWidget/CnCalendarWidget.vue
+
+## 4. Cells
+- [ ] 4.1 Empty cells `''` in `applyBuiltinFormat()` and the aggregate fallbacks; flip the two dash tests. spec_ref: REQ-WCH-008. files: src/components/CnCellRenderer/CnCellRenderer.vue, src/components/CnDataTable/CnDataTable.vue
+- [ ] 4.2 Relative week date format with `cn-cell--today` / `cn-cell--overdue`, `<time datetime>`. spec_ref: REQ-WCH-008
+
+## 5. Hover
+- [ ] 5.1 `.cn-widget-wrapper--interactive` set by `CnWidgetRenderer`; one hover/focus rule. spec_ref: REQ-WCH-009. files: CnWidgetRenderer.vue, CnWidgetWrapper.vue (its style block)
+- [ ] 5.2 `kpi-card.css`: drop the clickable border/shadow hover and the card-fit `:has()` rule. spec_ref: REQ-WCH-009. files: src/css/kpi-card.css
+
+## 6. Docs and release
+- [ ] 6.1 Docs for `menuActions`, `rowCheck`, `joinAction`, the new props and events; `npm run check:docs`, `npm run check:jsdoc`.
+- [ ] 6.2 Full vitest and lint once; publish the dev build.
+
+## 7. Consumers (other repos)
+- [ ] 7.1 Launchpad: conduction-boards and officeeu-boards seeds use the new keys; bump nextcloud-vue; repair step moving stored header links to the footer default (explicit settings untouched).
+- [ ] 7.2 thematiq: drop the Conduction override's own widget `section:hover` rule.
