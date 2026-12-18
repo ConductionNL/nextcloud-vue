@@ -217,6 +217,7 @@ The colour is published once as `--cn-widget-icon-color` on the header and casca
 | `showDocumentation` | Boolean | `true` | Whether the Documentation entry renders. |
 | `showReportBug` | Boolean | `true` | Whether the Report-a-bug entry renders. |
 | `showConfigure` | Boolean | `false` | Whether the ⋯ menu offers "Customize widget"; emits `@configure` with `{ widgetId, title }`. |
+| `menuActions` | Array | `[]` | The widget's own actions for the top of its ⋯ menu, resolved by the host from the manifest `menuActions` (`[{ key, label, icon, run }]`); drawn first, followed by one separator. `CnDashboardPage` resolves them per widget. |
 | `showHide` | Boolean | `false` | Whether the ⋯ menu offers "Hide widget"; emits `@hide` with `{ widgetId, title }`. |
 | `reportBugUrl` | String | `''` | Explicit bug-report target; empty builds a new-issue deep-link on the app's own forge. |
 | `titleIconVariant` | String | `'primary'` | Semantic header-icon colour (`primary`/`success`/`warning`/`error`/`info`/`neutral`). |

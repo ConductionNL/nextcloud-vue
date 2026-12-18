@@ -6408,6 +6408,7 @@ export default {
 		 */
 		widgetMenuProps(item) {
 			return {
+				menuActions: this.getWidgetMenuActions(item),
 				showConfigure: this.allowEdit === true,
 				showHide: Boolean(this.layoutPanel) && !this.isLayoutLocked(item.widgetId),
 				onConfigure: () => this.configureWidget(item),
@@ -6784,6 +6785,24 @@ export default {
 					? this.cnDispatchAction(action, extra)
 					: dispatchAction(action, { router: this.$router || null, ...extra })),
 			})
+		},
+
+		/**
+		 * The widget's manifest `menuActions`, resolved for the top of its ⋯
+		 * menu through the same dispatcher as its header actions.
+		 *
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md
+		 * @param {object} item Layout placement entry.
+		 * @return {Array<object>} The menu items, or none.
+		 */
+		getWidgetMenuActions(item) {
+			return resolveWidgetHeaderActions(this.getWidgetDef(item.widgetId), {
+				workspace: this.workspaceContext,
+				translate: (key) => this.effectiveTranslate(key),
+				dispatch: (action, extra = {}) => (typeof this.cnDispatchAction === 'function'
+					? this.cnDispatchAction(action, extra)
+					: dispatchAction(action, { router: this.$router || null, ...extra })),
+			}, 'menuActions')
 		},
 
 		/**

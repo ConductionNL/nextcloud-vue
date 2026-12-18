@@ -89,3 +89,18 @@ describe('CnDashboardPage widget menu', () => {
 		expect(page.vm.layoutPanelItems.find((e) => e.id === 'tickets').hidden).toBe(true)
 	})
 })
+
+describe('CnDashboardPage widget menu actions', () => {
+	it('resolves the manifest menuActions for the top of the widget menu', () => {
+		const page = mountPage({
+			widgets: [
+				{ id: 'tasks', title: 'Mijn taken', type: 'custom', menuActions: [{ label: 'Nieuwe taak', icon: 'Plus', action: { type: 'open-form', schema: 'nc-task' } }] },
+			],
+			layout: [{ id: '1', widgetId: 'tasks', gridX: 0, gridY: 0, gridWidth: 6, gridHeight: 3 }],
+		})
+		const actions = page.vm.widgetMenuProps({ widgetId: 'tasks' }).menuActions
+		expect(actions.map((a) => a.label)).toEqual(['Nieuwe taak'])
+		expect(typeof actions[0].run).toBe('function')
+		expect(page.vm.widgetMenuProps({ widgetId: 'other' }).menuActions).toEqual([])
+	})
+})

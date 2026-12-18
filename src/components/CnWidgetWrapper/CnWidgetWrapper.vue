@@ -166,6 +166,22 @@
 					     items rendered inside the overflow menu, after the
 					     built-in Refresh / Documentation / Request-a-feature
 					     group. -->
+					<!-- The widget's own actions (manifest `menuActions`, resolved
+					     by the host) lead the menu, followed by one separator. -->
+					<template v-if="resolvedMenuActions.length" #primary-items>
+						<NcActionButton
+							v-for="entry in resolvedMenuActions"
+							:key="entry.key"
+							:data-testid="`cn-widget-wrapper-menu-action-${entry.key}`"
+							:closeAfterClick="true"
+							@click="entry.run()">
+							<template v-if="entry.icon" #icon>
+								<CnIcon :name="entry.icon" :size="20" />
+							</template>
+							{{ entry.label }}
+						</NcActionButton>
+						<NcActionSeparator />
+					</template>
 					<template v-if="hasActionItemsSlot" #action-items>
 						<slot name="action-items" />
 					</template>
@@ -264,6 +280,7 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
+import { NcActionButton, NcActionSeparator } from '@nextcloud/vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
 import ChevronUp from 'vue-material-design-icons/ChevronUp.vue'
 import CnCardNotices from '../CnCardNotices/CnCardNotices.vue'
@@ -278,6 +295,7 @@ import { slotRenders } from '../../utils/slotContent.js'
 import { WIDGET_HEADER_ACTIONS } from '../../utils/widgetHeaderActions.js'
 import { readWidgetReaderLanguage, resolveWidgetText, WIDGET_READER_LANGUAGE } from '../../utils/widgetText.js'
 import { CnActionsMenu } from '../CnActionsMenu/index.js'
+import { CnIcon } from '../CnIcon/index.js'
 
 /**
  * CnWidgetWrapper — Widget container with header, content, and footer.
@@ -355,6 +373,9 @@ export default {
 		ChevronUp,
 		CnActionsMenu,
 		CnCardNotices,
+		CnIcon,
+		NcActionButton,
+		NcActionSeparator,
 		CnWidgetHeaderActionButtons,
 		CnWidgetPlaceholder,
 	},
@@ -603,6 +624,20 @@ export default {
 		 * @spec openspec/specs/dashboard-widget-header-actions/spec.md#requirement-a-dashboard-card-draws-its-widgets-header-actions
 		 */
 		headerActions: {
+			type: Array,
+			default: () => [],
+		},
+
+		/**
+		 * The widget's own actions for the top of its ⋯ menu, resolved by the
+		 * host from the manifest `menuActions` (`resolveWidgetHeaderActions(widget,
+		 * context, 'menuActions')`): `[{ key, label, icon, run }]`. Drawn first,
+		 * followed by one separator; an empty list draws neither.
+		 *
+		 * @type {Array<{key: string, label: string, icon: string, run: () => unknown}>}
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md
+		 */
+		menuActions: {
 			type: Array,
 			default: () => [],
 		},
@@ -1047,6 +1082,16 @@ export default {
 				return list
 			}
 			return Array.isArray(this.headerActions) ? this.headerActions : []
+		},
+
+		/**
+		 * The menu actions that can run: a label and a run function each.
+		 *
+		 * @return {Array<object>}
+		 */
+		resolvedMenuActions() {
+			return (Array.isArray(this.menuActions) ? this.menuActions : [])
+				.filter((entry) => entry && typeof entry.label === 'string' && entry.label !== '' && typeof entry.run === 'function')
 		},
 
 		/**
