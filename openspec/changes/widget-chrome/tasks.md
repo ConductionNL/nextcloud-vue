@@ -31,7 +31,7 @@ Board canon: design-system `screens-src/conduction/WidgetChrome.buildmap.md` (36
 
 ## 6. Docs and release
 - [ ] 6.1 Docs for `menuActions`, `rowCheck`, `joinAction`, the new props and events; `npm run check:docs`, `npm run check:jsdoc`.
-- [ ] 6.2 Full vitest and lint once; publish the dev build.
+- [ ] 6.2 (18 Dec rc-8: full jest 26194/26194 green at 1d0b2b5f; npm run lint had 1 error, a duplicate `variant` key in app-manifest-v2.schema.json from 3.3, merged into one key, schema 2.252.1; dev build not published yet) Full vitest and lint once; publish the dev build.
 
 ## 7. Consumers (other repos)
 - [ ] 7.1 Launchpad: conduction-boards and officeeu-boards seeds use the new keys; bump nextcloud-vue; repair step moving stored header links to the footer default (explicit settings untouched).

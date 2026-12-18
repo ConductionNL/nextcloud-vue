@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.252.0",
+	"version": "2.252.1",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -3649,11 +3649,6 @@
 					"additionalProperties": true,
 					"description": "object-op only: the verb's payload. For patch: the partial object merged over the row's object. For create: the new object's properties. Omitted for delete."
 				},
-				"variant": {
-					"type": "string",
-					"enum": ["primary", "secondary"],
-					"description": "An inline row action's button: secondary (default) is the tonal pill, primary the filled pill (widget-chrome)."
-				},
 				"set": {
 					"type": "object",
 					"additionalProperties": true,
@@ -4011,7 +4006,7 @@
 				},
 				"variant": {
 					"type": "string",
-					"description": "CnActionButtons button variant (e.g. 'primary', 'secondary', 'error'). 'error' also styles the confirm dialog as destructive. A 'primary' action is never collapsed into CnActionButtons' overflow menu and consumes none of its `inline` slots: NcActions paints all of its inline actions with one shared variant, so a lone primary among them is not expressible."
+					"description": "CnActionButtons button variant (e.g. 'primary', 'secondary', 'error'). 'error' also styles the confirm dialog as destructive. On an inline row action: secondary (default) is the tonal pill, primary the filled pill (widget-chrome). A 'primary' action is never collapsed into CnActionButtons' overflow menu and consumes none of its `inline` slots: NcActions paints all of its inline actions with one shared variant, so a lone primary among them is not expressible."
 				},
 				"children": {
 					"type": "array",
