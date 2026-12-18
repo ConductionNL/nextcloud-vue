@@ -72,7 +72,7 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcCheckboxRadioSwitch, NcSelect, NcTextField } from '@nextcloud/vue'
-import { routeParamNames } from '../../utils/routeParams.js'
+import { isCatchAll, routeParamNames } from '../../utils/routeParams.js'
 
 const DEFAULT_CONTENT = Object.freeze({
 	limit: 6,
@@ -166,7 +166,7 @@ export default {
 		 * no longer knows it.
 		 *
 		 * @return {Array<{value: string, label: string}>}
-		 * @spec openspec/specs/cn-flow-runs-widget/spec.md
+		 * @spec openspec/specs/cn-flow-runs-widget-subject/spec.md#requirement-the-page-fields-offer-each-page-once
 		 */
 		pageOptions() {
 			const router = this.$router
@@ -178,7 +178,7 @@ export default {
 				if (!route || typeof route.name !== 'string' || route.name === '' || route.aliasOf || routeParamNames(route.path).length !== 1) {
 					continue
 				}
-				if (route.path.includes('(.*)')) {
+				if (isCatchAll(route)) {
 					continue
 				}
 				if (options.some((option) => option.value === route.name)) {

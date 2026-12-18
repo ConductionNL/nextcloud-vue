@@ -26,6 +26,16 @@ export function routeParamNames(path) {
 }
 
 /**
+ * Whether a route record is a catch-all (a path that matches anything).
+ *
+ * @param {object} record A route record.
+ * @return {boolean} True for `/:pathMatch(.*)*` and its kin.
+ */
+export function isCatchAll(record) {
+	return typeof record?.path === 'string' && record.path.includes('(.*)')
+}
+
+/**
  * The path registered for a named route, read off the router.
  *
  * @param {object} router The vue-router instance.

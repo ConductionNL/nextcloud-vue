@@ -180,3 +180,15 @@ as empty strings so a placement without them is today's widget.
 - **WHEN** a field changes
 - **THEN** the emitted content carries `subject` and `runRoute`
 - @e2e exclude covered by unit tests over the emitted content
+
+### Requirement: The page fields offer each page once
+
+"Page a flow opens" (`rowRoute`) and "Page a run opens" (`runRoute`) SHALL offer the router's named routes that take exactly one param, each once, by the title the manifest gives them. An alias record (vue-router lists one under the original's name, with `aliasOf` set) and a catch-all route (`/:pathMatch(.*)*` and its kin) SHALL NOT be offered: neither is a page a row or a run can open. A page already chosen SHALL stay in the list even when the router no longer knows it.
+
+#### Scenario: A start page with a catch-all alias is not offered twice
+
+- **GIVEN** a router with a start page `Workspace` at `/` and its alias `/:pathMatch(.*)*`, a page `dashboard-detail` at `/dashboards/:id`, and a named catch-all `NotFound`
+- **AND** a manifest that titles both `Workspace` and `dashboard-detail` "Dashboard"
+- **WHEN** the form lists its pages
+- **THEN** "Dashboard" is offered once, for `dashboard-detail`
+- @e2e exclude covered by unit tests over a stubbed router
