@@ -64,6 +64,27 @@ describe('CnFlowRunsWidgetForm', () => {
 		expect(wrapper.vm.pageOptions).toEqual([{ value: 'Application', label: 'Application' }])
 	})
 
+	it('leaves out an alias and a catch-all, so each page is offered once', () => {
+		const workspace = { name: 'Workspace', path: '/' }
+		const router = {
+			getRoutes: () => [
+				workspace,
+				{ name: 'dashboard-detail', path: '/dashboards/:id' },
+				// vue-router 4 lists an alias as a record of its own, with the original's name.
+				{ name: 'Workspace', path: '/:pathMatch(.*)*', aliasOf: workspace },
+				{ name: 'NotFound', path: '/:pathMatch(.*)*' },
+			],
+		}
+		const wrapper = mount(CnFlowRunsWidgetForm, {
+			propsData: {},
+			global: {
+				mocks: { $router: router },
+				provide: { cnManifest: { pages: [{ id: 'Workspace', title: 'Dashboard' }, { id: 'dashboard-detail', title: 'Dashboard' }] } },
+			},
+		})
+		expect(wrapper.vm.pageOptions).toEqual([{ value: 'dashboard-detail', label: 'Dashboard' }])
+	})
+
 	it('leaves both page fields out when the app has no page that opens one item', () => {
 		const wrapper = mount(CnFlowRunsWidgetForm, { propsData: {} })
 		expect(wrapper.find('[data-testid="cn-flow-runs-form-row-route"]').exists()).toBe(false)
