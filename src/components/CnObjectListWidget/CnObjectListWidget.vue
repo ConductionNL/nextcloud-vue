@@ -162,6 +162,8 @@
 						:filterable="content.filterable === true"
 						:filterSchema="content.filterable === true ? createSchema : null"
 						:activeFilters="headerFilters"
+						:rowCheck="rowCheckConfig"
+						@rowCheck="onRowCheck"
 						@rowClick="onRowClick"
 						@rowAuxClick="onRowAuxClick"
 						@select="onSelect"
@@ -225,6 +227,8 @@
 					:filterable="content.filterable === true"
 					:filterSchema="content.filterable === true ? createSchema : null"
 					:activeFilters="headerFilters"
+					:rowCheck="rowCheckConfig"
+					@rowCheck="onRowCheck"
 					@rowClick="onRowClick"
 					@rowAuxClick="onRowAuxClick"
 					@select="onSelect"
@@ -561,6 +565,12 @@ const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
 /** How long after a 5xx the list reads again (the default poll interval). */
 const UNAVAILABLE_RETRY_MS = 60 * 1000
 
+/** How long a completed row keeps its done state before it leaves (REQ-WCH-005). */
+const ROW_CHECK_DONE_MS = 600
+
+/** How long the undo toast of a completed row stays (REQ-WCH-005). */
+const ROW_CHECK_UNDO_MS = 6000
+
 export default {
 	name: 'CnObjectListWidget',
 
@@ -855,6 +865,25 @@ export default {
 		 * @return {((row: object) => string)|null} The class per row.
 		 * @spec openspec/specs/side-card-follows-row/spec.md#requirement-a-list-publishes-its-rows-and-its-selected-row
 		 */
+		/**
+		 * `content.rowCheck` as CnDataTable reads it: `{ field, doneValue,
+		 * titleKey? }`, or null without a field.
+		 *
+		 * @return {{field: string, doneValue: (string|number|boolean), titleKey?: string}|null} The row check.
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md
+		 */
+		rowCheckConfig() {
+			const check = (this.content || {}).rowCheck
+			if (!check || typeof check.field !== 'string' || check.field === '') {
+				return null
+			}
+			return {
+				field: check.field,
+				doneValue: check.doneValue === undefined ? true : check.doneValue,
+				...(typeof check.titleKey === 'string' && check.titleKey !== '' ? { titleKey: check.titleKey } : {}),
+			}
+		},
+
 		selectionRowClass() {
 			if (this.content.rowSelection !== true || !this.cnWidgetSelection || typeof this.cnHostWidgetId !== 'function') {
 				return null
@@ -2975,6 +3004,104 @@ export default {
 		closeForm() {
 			this.showCreate = false
 			this.editingRow = null
+		},
+
+		/**
+		 * Save one field of a row through OpenRegister (PATCH), so every other
+		 * key keeps its stored value.
+		 *
+		 * @param {object} row The row.
+		 * @param {object} changes The keys and values to save.
+		 * @return {Promise<void>}
+		 */
+		async patchRow(row, changes) {
+			const c = this.content || {}
+			const id = rowIdOf(row)
+			const [{ default: axios }, { generateUrl }] = await Promise.all([import('@nextcloud/axios'), import('@nextcloud/router')])
+			await axios.patch(
+				generateUrl('/apps/openregister/api/objects/{register}/{schema}/{id}', { register: c.register, schema: c.schema, id }),
+				changes,
+				{ headers: { 'X-Translation-Target-Language': requestLanguage() } },
+			)
+			dispatchObjectsChanged({ register: c.register, schema: c.schema, id })
+		},
+
+		/**
+		 * Put a row's field to a value in the shown rows, without a read.
+		 *
+		 * @param {object} row The row.
+		 * @param {string} field The field.
+		 * @param {string|number|boolean|null} value The value.
+		 * @return {object} The row as it now reads.
+		 */
+		setRowField(row, field, value) {
+			const id = rowIdOf(row)
+			const next = { ...row, [field]: value }
+			this.rows = this.rows.map((one) => (rowIdOf(one) === id ? next : one))
+			return next
+		},
+
+		/**
+		 * A row's check box was operated (`content.rowCheck`, widget-chrome
+		 * REQ-WCH-005): save `field` as `doneValue` (or back to `undoneValue`),
+		 * keep the done row 600 ms, then let it leave with an undo toast of 6 s.
+		 * A refused save puts the row back as it was and says so.
+		 *
+		 * @param {{row: object, checked: boolean}} event The row and the state asked for.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md
+		 */
+		async onRowCheck({ row, checked }) {
+			const check = (this.content || {}).rowCheck || {}
+			const config = this.rowCheckConfig
+			if (!config || rowIdOf(row) === '') {
+				return
+			}
+			const field = config.field
+			const previous = row[field]
+			const value = checked ? config.doneValue : (check.undoneValue === undefined ? null : check.undoneValue)
+			const index = this.rows.findIndex((one) => rowIdOf(one) === rowIdOf(row))
+			const shown = this.setRowField(row, field, value)
+			try {
+				await this.patchRow(row, { [field]: value })
+			} catch {
+				this.setRowField(shown, field, previous)
+				const { showError } = await import('@nextcloud/dialogs')
+				showError(t('nextcloud-vue', 'Could not save {title}', { title: String(row.title ?? row.name ?? '') }))
+				return
+			}
+			if (!checked) {
+				return
+			}
+			await new Promise((resolve) => setTimeout(resolve, ROW_CHECK_DONE_MS))
+			this.rows = this.rows.filter((one) => rowIdOf(one) !== rowIdOf(row))
+			if (check.undo === false) {
+				return
+			}
+			const { showUndo } = await import('@nextcloud/dialogs')
+			showUndo(t('nextcloud-vue', 'Task completed'), () => this.undoRowCheck({ row: shown, field, previous, index }), { timeout: ROW_CHECK_UNDO_MS })
+		},
+
+		/**
+		 * Undo a completed row: save its previous value and put it back at its
+		 * place.
+		 *
+		 * @param {{row: object, field: string, previous: (string|number|boolean|null), index: number}} done The completed row, its field, the value before and where it stood.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md
+		 */
+		async undoRowCheck({ row, field, previous, index }) {
+			const back = { ...row, [field]: previous }
+			try {
+				await this.patchRow(row, { [field]: previous })
+			} catch {
+				const { showError } = await import('@nextcloud/dialogs')
+				showError(t('nextcloud-vue', 'Could not save {title}', { title: String(row.title ?? row.name ?? '') }))
+				return
+			}
+			const rows = this.rows.filter((one) => rowIdOf(one) !== rowIdOf(row))
+			rows.splice(Math.max(0, Math.min(index, rows.length)), 0, back)
+			this.rows = rows
 		},
 
 		/**
