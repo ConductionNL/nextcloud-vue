@@ -143,6 +143,7 @@
 						({{ group.rows.length }})
 					</component>
 					<CnDataTable
+						:rowClass="tableRowClass"
 						:columns="resolvedColumns"
 						:rows="group.rows"
 						:loading="loading"
@@ -207,7 +208,7 @@
 					:reorderable="reorderField !== ''"
 					:columns="resolvedColumns"
 					:rows="facetedRows"
-					:rowClass="selectionRowClass"
+					:rowClass="tableRowClass"
 					:loading="loading"
 					:loadingPlaceholder="rowMark ? 'marked' : 'rows'"
 					:loadingRows="Math.min(pageSize, 6)"
@@ -568,6 +569,9 @@ const UNAVAILABLE_RETRY_MS = 60 * 1000
 /** How long a completed row keeps its done state before it leaves (REQ-WCH-005). */
 const ROW_CHECK_DONE_MS = 600
 
+/** How long a completed row takes to leave, without reduced motion (REQ-WCH-005). */
+const ROW_CHECK_LEAVE_MS = 160
+
 /** How long the undo toast of a completed row stays (REQ-WCH-005). */
 const ROW_CHECK_UNDO_MS = 6000
 
@@ -756,6 +760,8 @@ export default {
 
 	data() {
 		return {
+			/** The ids of completed rows that are leaving the list (REQ-WCH-005). */
+			leavingRowIds: [],
 			/** The current user's groups once a `footerLinks` entry with `group` asked for them; null before. */
 			footerGroups: null,
 			/** What the last reorder did, for the live region: the new place, or the server's refusal. */
@@ -859,12 +865,24 @@ export default {
 		},
 
 		/**
-		 * The class that marks the selected row (`content.rowSelection`), or
-		 * null when this list offers no row selection.
+		 * The row classes the table draws: the selected row, and a completed row
+		 * while it leaves (REQ-WCH-005).
 		 *
-		 * @return {((row: object) => string)|null} The class per row.
-		 * @spec openspec/specs/side-card-follows-row/spec.md#requirement-a-list-publishes-its-rows-and-its-selected-row
+		 * @return {Function|null}
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md
 		 */
+		tableRowClass() {
+			const selection = this.selectionRowClass
+			const leaving = this.leavingRowIds
+			if (!selection && leaving.length === 0) {
+				return null
+			}
+			return (row) => [
+				selection ? selection(row) : '',
+				leaving.includes(rowIdOf(row)) ? 'cn-object-list-widget__row--leaving' : '',
+			].filter(Boolean).join(' ')
+		},
+
 		/**
 		 * `content.rowCheck` as CnDataTable reads it: `{ field, doneValue,
 		 * titleKey? }`, or null without a field.
@@ -884,6 +902,13 @@ export default {
 			}
 		},
 
+		/**
+		 * The class that marks the selected row (`content.rowSelection`), or
+		 * null when this list offers no row selection.
+		 *
+		 * @return {((row: object) => string)|null} The class per row.
+		 * @spec openspec/specs/side-card-follows-row/spec.md#requirement-a-list-publishes-its-rows-and-its-selected-row
+		 */
 		selectionRowClass() {
 			if (this.content.rowSelection !== true || !this.cnWidgetSelection || typeof this.cnHostWidgetId !== 'function') {
 				return null
@@ -3044,7 +3069,8 @@ export default {
 		/**
 		 * A row's check box was operated (`content.rowCheck`, widget-chrome
 		 * REQ-WCH-005): save `field` as `doneValue` (or back to `undoneValue`),
-		 * keep the done row 600 ms, then let it leave with an undo toast of 6 s.
+		 * keep the done row 600 ms, let it fade out in 160 ms (none under reduced
+		 * motion), then remove it with an undo toast of 6 s.
 		 * A refused save puts the row back as it was and says so.
 		 *
 		 * @param {{row: object, checked: boolean}} event The row and the state asked for.
@@ -3074,7 +3100,15 @@ export default {
 				return
 			}
 			await new Promise((resolve) => setTimeout(resolve, ROW_CHECK_DONE_MS))
-			this.rows = this.rows.filter((one) => rowIdOf(one) !== rowIdOf(row))
+			const id = rowIdOf(row)
+			const reduced = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+				&& window.matchMedia('(prefers-reduced-motion: reduce)').matches
+			if (!reduced) {
+				this.leavingRowIds = [...this.leavingRowIds, id]
+				await new Promise((resolve) => setTimeout(resolve, ROW_CHECK_LEAVE_MS))
+				this.leavingRowIds = this.leavingRowIds.filter((one) => one !== id)
+			}
+			this.rows = this.rows.filter((one) => rowIdOf(one) !== id)
 			if (check.undo === false) {
 				return
 			}
@@ -4138,6 +4172,18 @@ export default {
 .cn-object-list-widget__row-count--none {
 	background-color: transparent;
 	color: var(--color-text-maxcontrast);
+}
+
+/* A completed row leaving the list (content.rowCheck, REQ-WCH-005). */
+.cn-object-list-widget :deep(.cn-object-list-widget__row--leaving) {
+	opacity: 0;
+	transition: opacity 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cn-object-list-widget :deep(.cn-object-list-widget__row--leaving) {
+		transition: none;
+	}
 }
 
 /* The row a following card describes (content.rowSelection). */

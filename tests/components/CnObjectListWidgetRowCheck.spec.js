@@ -51,21 +51,41 @@ describe('CnObjectListWidget rowCheck', () => {
 		expect((await mountWidget({ doneValue: 'x' })).vm.rowCheckConfig).toBeNull()
 	})
 
-	it('saves the done value, keeps the row 600 ms, then removes it with an undo toast', async () => {
+	it('saves the done value, keeps the row 600 ms, lets it leave in 160 ms, then removes it with an undo toast', async () => {
 		mockPatch.mockResolvedValue({ data: {} })
 		const wrapper = await mountWidget()
-		jest.useFakeTimers()
+		const leaving = []
+		wrapper.vm.$watch('leavingRowIds', (ids) => {
+			leaving.push([...ids])
+			if (ids.length > 0) {
+				leaving.push(wrapper.vm.tableRowClass(ROWS[0]), wrapper.vm.tableRowClass(ROWS[1]))
+			}
+		})
 		const pending = wrapper.vm.onRowCheck({ row: ROWS[0], checked: true })
 		await Promise.resolve()
 		await Promise.resolve()
 		await Promise.resolve()
 		expect(wrapper.vm.rows[0].status).toBe('completed')
-		jest.advanceTimersByTime(600)
-		jest.useRealTimers()
 		await pending
+		expect(leaving).toEqual([['t-1'], 'cn-object-list-widget__row--leaving', '', []])
 		expect(mockPatch).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/tasks/nc-task/t-1', { status: 'completed' }, expect.any(Object))
 		expect(wrapper.vm.rows.map((r) => r.id)).toEqual(['t-2'])
 		expect(mockShowUndo).toHaveBeenCalledWith('Task completed', expect.any(Function), { timeout: 6000 })
+	})
+
+	it('removes the row without the leave under reduced motion', async () => {
+		mockPatch.mockResolvedValue({ data: {} })
+		const matchMedia = window.matchMedia
+		window.matchMedia = jest.fn().mockReturnValue({ matches: true })
+		const wrapper = await mountWidget()
+		const leaving = []
+		wrapper.vm.$watch('leavingRowIds', (ids) => leaving.push([...ids]))
+		await wrapper.vm.onRowCheck({ row: ROWS[0], checked: true })
+		window.matchMedia = matchMedia
+		expect(leaving).toEqual([])
+		expect(window.matchMedia).toBe(matchMedia)
+		expect(wrapper.vm.rows.map((r) => r.id)).toEqual(['t-2'])
+		expect(wrapper.vm.leavingRowIds).toEqual([])
 	})
 
 	it('undo saves the value before and puts the row back at its place', async () => {
