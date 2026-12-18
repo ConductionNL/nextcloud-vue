@@ -23,7 +23,7 @@ Board canon: design-system `screens-src/conduction/WidgetChrome.buildmap.md` (36
 
 ## 4. Cells
 - [x] 4.1 Empty cells `''` in `applyBuiltinFormat()` and the aggregate fallbacks; flip the two dash tests. spec_ref: REQ-WCH-008. files: src/components/CnCellRenderer/CnCellRenderer.vue, src/components/CnDataTable/CnDataTable.vue
-- [ ] 4.2 (helper `formatWeekRelativeDate` in src/utils/boardDate.js with jest done, 18 Dec rc-7; left: CnCellRenderer `format: { style: "date", relative: "week" }` drawing it in a `<time datetime>` with `cn-cell--today` / `cn-cell--overdue`, overdue only while the row is not done) Relative week date format with `cn-cell--today` / `cn-cell--overdue`, `<time datetime>`. spec_ref: REQ-WCH-008
+- [x] 4.2 (18 Dec rc-7: `formatWeekRelativeDate` in src/utils/boardDate.js; CnCellRenderer `format: { style: "date", relative: "week", doneField, doneValue }`; tests/utils/boardDate.spec.js, tests/components/CnCellRendererWeekDate.spec.js) Relative week date format with `cn-cell--today` / `cn-cell--overdue`, `<time datetime>`. spec_ref: REQ-WCH-008
 
 ## 5. Hover
 - [x] 5.1 `.cn-widget-wrapper--interactive` (prop, header link) plus `:has()` for clickable stat cards and linked rows; one hover/focus rule. spec_ref: REQ-WCH-009. files: CnWidgetRenderer.vue, CnWidgetWrapper.vue (its style block)
