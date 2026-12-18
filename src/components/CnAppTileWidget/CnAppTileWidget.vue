@@ -27,9 +27,9 @@
 <script>
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
-import { generateOcsUrl } from '@nextcloud/router'
 import CnAppTile from '../CnAppTile/CnAppTile.vue'
 import { fetchListTotal } from '../../utils/fetchFilterCounts.js'
+import { loadNcWidgetItems } from '../../utils/ncWidgetSource.js'
 import { navigationApps, notificationCountsByApp } from '../../utils/nextcloudApps.js'
 
 /**
@@ -158,9 +158,8 @@ export default {
 			try {
 				if (source.dashboardWidget) {
 					// The dashboard API refuses a limit above 30.
-					const url = generateOcsUrl('/apps/dashboard/api/v2/widget-items')
-					const { data } = await axios.get(url, { params: { 'widgets[]': source.dashboardWidget, limit: 30 } })
-					const items = data?.ocs?.data?.[source.dashboardWidget]?.items
+					const data = await loadNcWidgetItems({ ids: [source.dashboardWidget], limit: 30, version: 2, idsParam: 'widgets[]' })
+					const items = data?.[source.dashboardWidget]?.items
 					return Array.isArray(items) ? items.length : null
 				}
 				if (source.register && source.schema) {
