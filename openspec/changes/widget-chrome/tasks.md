@@ -26,8 +26,8 @@ Board canon: design-system `screens-src/conduction/WidgetChrome.buildmap.md` (36
 - [ ] 4.2 Relative week date format with `cn-cell--today` / `cn-cell--overdue`, `<time datetime>`. spec_ref: REQ-WCH-008
 
 ## 5. Hover
-- [ ] 5.1 `.cn-widget-wrapper--interactive` set by `CnWidgetRenderer`; one hover/focus rule. spec_ref: REQ-WCH-009. files: CnWidgetRenderer.vue, CnWidgetWrapper.vue (its style block)
-- [ ] 5.2 `kpi-card.css`: drop the clickable border/shadow hover and the card-fit `:has()` rule. spec_ref: REQ-WCH-009. files: src/css/kpi-card.css
+- [x] 5.1 `.cn-widget-wrapper--interactive` (prop, header link) plus `:has()` for clickable stat cards and linked rows; one hover/focus rule. spec_ref: REQ-WCH-009. files: CnWidgetRenderer.vue, CnWidgetWrapper.vue (its style block)
+- [x] 5.2 `kpi-card.css`: drop the clickable border/shadow hover and the card-fit `:has()` rule. spec_ref: REQ-WCH-009. files: src/css/kpi-card.css
 
 ## 6. Docs and release
 - [ ] 6.1 Docs for `menuActions`, `rowCheck`, `joinAction`, the new props and events; `npm run check:docs`, `npm run check:jsdoc`.

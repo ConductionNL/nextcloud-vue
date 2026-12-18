@@ -28,7 +28,7 @@ The dispatcher already has `{ type: 'object-op', op: 'patch', values: {...} }`, 
 `CnCellRenderer.applyBuiltinFormat()` and the aggregate fallbacks return `''`. `emptyValue` and `emptyValueBy` stay. The relative date format `{ style: 'date', relative: 'week' }` renders Vandaag, Morgen, Gisteren, a weekday with date inside the week and a date outside it, in a `<time datetime>`, with `cn-cell--today` and `cn-cell--overdue` (overdue only while the row is not done).
 
 ### D8. One hover rule, on the wrapper
-`.cn-widget-wrapper--interactive:hover` and `:focus-within` draw `border-color: var(--color-primary-element)` and `box-shadow: 0 2px 8px var(--color-box-shadow)`, 160 ms, no transform. `CnWidgetRenderer` sets the modifier on widgets with rows, a header link or a link of their own. `kpi-card.css` keeps `cursor: pointer` and drops its border/shadow hover and the card-fit `:has()` rule. A stat card stays one tab stop.
+`.cn-widget-wrapper--interactive:hover` and `:focus-within` draw `border-color: var(--color-primary-element)` and `box-shadow: 0 2px 8px var(--color-box-shadow)`, 160 ms, no transform. The wrapper is mounted by the dashboard and detail hosts, not by `CnWidgetRenderer`, so the wrapper decides: an `interactive` prop, a header link, or content that acts, matched with `:has(.cn-kpi-card--clickable)` and `:has(.cn-table-row--linked)` (`:has()` is already used across the stylesheets). `kpi-card.css` keeps `cursor: pointer` and drops its border/shadow hover and the card-fit `:has()` rule. A stat card stays one tab stop.
 
 ### D9. Labels
 nl "Probleem melden" replaces "Een bug melden". `actionsMenuLabel` defaults to "Acties voor {title}" built from `displayTitle`, falling back to "Acties" without a title.

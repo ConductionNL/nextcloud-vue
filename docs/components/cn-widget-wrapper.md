@@ -196,6 +196,7 @@ The tables below are generated from the SFC source via `vue-docgen-cli`. They re
 | `documentationLabel` | String | `t('Documentation')` | Pre-translated label for the Documentation action. |
 | `refreshLabel` | String | `t('Refresh')` | Pre-translated label for the Refresh action. |
 | `requestFeatureLabel` | String | `t('Request a feature')` | Pre-translated label for the Request-a-feature action. |
+| `interactive` | Boolean | `false` | Draws the shared hover and focus edge on the card (widget-chrome). A card with a header link, a clickable stat card or linked table rows gets it without this prop; set it for a widget whose body acts in another way. |
 | `actionsMenuLabel` | String | `''` | Pre-translated aria-label / tooltip for the overflow `…` menu trigger. Empty reads "Actions for {title}" (nl "Acties voor {title}"), or "Actions" for a card without a title. |
 
 | Slot | Description |

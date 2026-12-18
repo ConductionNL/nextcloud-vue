@@ -108,7 +108,7 @@ An inline row action SHALL accept `variant: 'primary'` (filled pill) next to the
 
 ### Requirement: One hover and focus for every widget
 
-`CnWidgetRenderer` SHALL set `.cn-widget-wrapper--interactive` on a widget that has rows, a header or footer link, or a link of its own (a stat card with `route`, `clickRoute` or `link`). That class SHALL draw the hover and `:focus-within` edge (`--color-primary-element` border, `0 2px 8px var(--color-box-shadow)`, 160 ms, no transform). `kpi-card.css` SHALL NOT draw its own border or shadow hover; a clickable stat card SHALL remain one tab stop. (REQ-WCH-009)
+`CnWidgetWrapper` SHALL draw one hover and `:focus-within` edge for a widget that acts: with the `interactive` prop, with a header or footer link, or when its content holds a clickable stat card (`.cn-kpi-card--clickable`) or linked table rows (`.cn-table-row--linked`). That rule SHALL draw the hover and `:focus-within` edge (`--color-primary-element` border, `0 2px 8px var(--color-box-shadow)`, 160 ms, no transform). `kpi-card.css` SHALL NOT draw its own border or shadow hover; a clickable stat card SHALL remain one tab stop. (REQ-WCH-009)
 
 #### Scenario: Hover a KPI card and a list widget
 
@@ -116,4 +116,4 @@ An inline row action SHALL accept `variant: 'primary'` (filled pill) next to the
 - **WHEN** the user hovers each in turn
 - **THEN** both SHALL draw the same border colour and shadow, from the same wrapper rule
 
-@e2e exclude Asserted in tests/components/CnWidgetRenderer.spec.js (class) and by the board comparison of the laptop measurement (MEASURE PLEASE).
+@e2e exclude Asserted in tests/components/CnWidgetWrapperInteractive.spec.js (class) and by the board comparison of the laptop measurement (MEASURE PLEASE).

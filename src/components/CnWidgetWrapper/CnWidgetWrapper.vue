@@ -19,6 +19,7 @@
 			'cn-widget-wrapper--side-title': titleTone === 'side',
 			'cn-widget-wrapper--collapsed': isCollapsed,
 			'cn-widget-wrapper--single-row': singleRow,
+			'cn-widget-wrapper--interactive': isInteractive,
 		}"
 		:data-cn-high-contrast="highContrast ? 'true' : undefined"
 		:aria-busy="loading ? 'true' : undefined"
@@ -887,6 +888,16 @@ export default {
 		},
 
 		/**
+		 * Draws the shared hover and focus edge on the card: for a widget
+		 * whose rows or body act. A card with a header link, a clickable stat
+		 * card or linked table rows gets it without this prop.
+		 */
+		interactive: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
 		 * Pre-translated aria-label / tooltip for the overflow menu
 		 * trigger. Empty (the default) reads "Actions for {title}", or
 		 * "Actions" for a card without a title.
@@ -1168,6 +1179,17 @@ export default {
 		 * @return {string}
 		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-only-the-menu-sits-in-the-headers-right-corner-the-link-is-in-the-footer
 		 */
+		/**
+		 * Whether the card draws the shared hover edge itself; content that
+		 * acts (a clickable stat card, linked rows) is matched in the stylesheet.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-one-hover-and-focus-for-every-widget
+		 */
+		isInteractive() {
+			return this.interactive || Boolean(this.headerLinkTag)
+		},
+
 		effectiveActionsMenuLabel() {
 			if (this.actionsMenuLabel) {
 				return this.actionsMenuLabel
@@ -1954,6 +1976,29 @@ export default {
    colour above reaches them; this makes it reach a raw <svg> in the slot too. */
 .cn-widget-wrapper__title-icon :deep(svg) {
 	fill: currentcolor;
+}
+
+/* One hover and focus edge for every widget that acts: list widgets, links
+   and KPI cards alike (widget-chrome). The content that acts is matched here
+   so a stat card or a linked table needs no prop. */
+.cn-widget-wrapper {
+	transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.cn-widget-wrapper--interactive:hover,
+.cn-widget-wrapper--interactive:focus-within,
+.cn-widget-wrapper:has(.cn-kpi-card--clickable):hover,
+.cn-widget-wrapper:has(.cn-kpi-card--clickable):focus-within,
+.cn-widget-wrapper:has(.cn-table-row--linked):hover,
+.cn-widget-wrapper:has(.cn-table-row--linked):focus-within {
+	border-color: var(--color-primary-element);
+	box-shadow: 0 2px 8px var(--color-box-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cn-widget-wrapper {
+		transition: none;
+	}
 }
 
 /* The header link at the foot of the card: centred under a rule that spans
