@@ -156,8 +156,12 @@
 					:specRef="specRef"
 					refreshChannel="cn:widget:refresh"
 					testidBase="cn-widget-wrapper"
+					:showConfigure="showConfigure"
+					:showHide="showHide"
 					@refresh="onActionsRefresh"
-					@requestFeature="onActionsRequestFeature">
+					@requestFeature="onActionsRequestFeature"
+					@configure="onActionsConfigure"
+					@hide="onActionsHide">
 					<!-- @slot action-items Additional NcActionButton-family
 					     items rendered inside the overflow menu, after the
 					     built-in Refresh / Documentation / Request-a-feature
@@ -714,6 +718,28 @@ export default {
 		},
 
 		/**
+		 * Whether the ⋯ menu offers "Customize widget" (emits `configure`).
+		 * Off by default; CnDashboardPage turns it on for its widgets.
+		 *
+		 * @type {boolean}
+		 */
+		showConfigure: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * Whether the ⋯ menu offers "Hide widget" (emits `hide`). Off by
+		 * default; CnDashboardPage turns it on for its widgets.
+		 *
+		 * @type {boolean}
+		 */
+		showHide: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
 		 * Whether the built-in "Report a bug" item renders. On by default —
 		 * the trio Request a feature / Report a bug / Documentation is the
 		 * contract for every widget; this exists for the rare surface that
@@ -956,7 +982,7 @@ export default {
 		},
 	},
 
-	emits: ['refresh', 'request-feature', 'notice-action', 'notice-dismiss', 'toggle-collapse'],
+	emits: ['refresh', 'request-feature', 'configure', 'hide', 'notice-action', 'notice-dismiss', 'toggle-collapse'],
 
 	data() {
 		return {
@@ -1566,6 +1592,34 @@ export default {
 			 * @type {{ widgetId: string, title: string }}
 			 */
 			this.$emit('request-feature', payload, ev)
+		},
+
+		/**
+		 * Forward the menu's Customize widget choice.
+		 *
+		 * @param {{ widgetId: string, title: string }} payload The widget.
+		 * @return {void}
+		 */
+		onActionsConfigure(payload) {
+			/**
+			 * @event configure User chose Customize widget in the ⋯ menu.
+			 * @type {{ widgetId: string, title: string }}
+			 */
+			this.$emit('configure', payload)
+		},
+
+		/**
+		 * Forward the menu's Hide widget choice.
+		 *
+		 * @param {{ widgetId: string, title: string }} payload The widget.
+		 * @return {void}
+		 */
+		onActionsHide(payload) {
+			/**
+			 * @event hide User chose Hide widget in the ⋯ menu.
+			 * @type {{ widgetId: string, title: string }}
+			 */
+			this.$emit('hide', payload)
 		},
 	},
 }

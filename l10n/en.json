@@ -3324,7 +3324,9 @@
     "Setup wizard": "Setup wizard",
     "Run the setup wizard again": "Run the setup wizard again",
     "Open the setup of this app again, for example to load example data. Steps that are done stay done.": "Open the setup of this app again, for example to load example data. Steps that are done stay done.",
-    "Previous year": "Previous year"
+    "Previous year": "Previous year",
+    "Hide widget": "Hide widget",
+    "Actions for {title}": "Actions for {title}"
   },
   "plurals": {
     "{count} page found": [

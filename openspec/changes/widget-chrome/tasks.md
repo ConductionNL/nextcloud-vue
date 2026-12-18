@@ -5,8 +5,8 @@ Board canon: design-system `screens-src/conduction/WidgetChrome.buildmap.md` (36
 ## 1. Menu
 - [ ] 1.1 `menuActions` resolved in `CnWidgetRenderer` (`resolveWidgetHeaderActions(widget, context, 'menuActions')`); on a dashboard also list `headerActions` and an object list's `createAction`. spec_ref: REQ-WCH-001. files: src/components/CnWidgetRenderer/CnWidgetRenderer.vue, src/utils/widgetHeaderActions.js
 - [ ] 1.2 `CnWidgetWrapper` draws them in `CnActionsMenu#primary-items` + separator. spec_ref: REQ-WCH-001. files: src/components/CnWidgetWrapper/CnWidgetWrapper.vue
-- [ ] 1.3 Reorder `CnActionsMenu`: lead-items, primary-items, Vernieuwen, configure, hide, separator, trio, action-items. spec_ref: REQ-WCH-002. files: src/components/CnActionsMenu/CnActionsMenu.vue
-- [ ] 1.4 `showConfigure` / `showHide` props (default false), `configure` / `hide` events; `CnDashboardPage` sets them, opens the widget form outside edit mode, hides and saves the layout. spec_ref: REQ-WCH-003. files: CnWidgetWrapper.vue, CnActionsMenu.vue, src/components/CnDashboardPage/CnDashboardPage.vue
+- [x] 1.3 Reorder `CnActionsMenu`: lead-items, primary-items, Vernieuwen, configure, hide, separator, trio, action-items. spec_ref: REQ-WCH-002. files: src/components/CnActionsMenu/CnActionsMenu.vue
+- [ ] 1.4 (props and events on CnActionsMenu and CnWidgetWrapper done; CnDashboardPage wiring left) `showConfigure` / `showHide` props (default false), `configure` / `hide` events; `CnDashboardPage` sets them, opens the widget form outside edit mode, hides and saves the layout. spec_ref: REQ-WCH-003. files: CnWidgetWrapper.vue, CnActionsMenu.vue, src/components/CnDashboardPage/CnDashboardPage.vue
 - [x] 1.5 Labels: `actionsMenuLabel` default "Acties voor {title}"; nl "Probleem melden"; new strings in l10n. spec_ref: REQ-WCH-004. files: CnWidgetWrapper.vue, l10n/*
 
 ## 2. Header and footer

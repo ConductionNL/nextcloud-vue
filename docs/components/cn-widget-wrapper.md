@@ -216,6 +216,8 @@ The colour is published once as `--cn-widget-icon-color` on the header and casca
 | `docsAnchor` | String | `''` | This widget's own section in the app's documentation, appended to the app-wide base so the Documentation entry deep-links to this widget rather than the docs homepage. Prefer it over `documentationUrl`. |
 | `showDocumentation` | Boolean | `true` | Whether the Documentation entry renders. |
 | `showReportBug` | Boolean | `true` | Whether the Report-a-bug entry renders. |
+| `showConfigure` | Boolean | `false` | Whether the ⋯ menu offers "Customize widget"; emits `@configure` with `{ widgetId, title }`. |
+| `showHide` | Boolean | `false` | Whether the ⋯ menu offers "Hide widget"; emits `@hide` with `{ widgetId, title }`. |
 | `reportBugUrl` | String | `''` | Explicit bug-report target; empty builds a new-issue deep-link on the app's own forge. |
 | `titleIconVariant` | String | `'primary'` | Semantic header-icon colour (`primary`/`success`/`warning`/`error`/`info`/`neutral`). |
 
