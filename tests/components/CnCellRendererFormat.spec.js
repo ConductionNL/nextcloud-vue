@@ -63,13 +63,13 @@ describe('CnCellRenderer — declarative format', () => {
 			expect(wrapper.text()).toMatch(/9[,.]90/)
 		})
 
-		it('renders an em-dash for an empty value', () => {
+		it('renders an empty cell for an empty value', () => {
 			const wrapper = mountRenderer({
 				value: null,
 				property: { type: 'number' },
 				format: { style: 'currency' },
 			})
-			expect(wrapper.text()).toBe('—')
+			expect(wrapper.text()).toBe('')
 		})
 
 		it('falls back to plain text for a non-numeric value', () => {

@@ -2200,13 +2200,15 @@ export default {
 		 * Render the cell value per the declarative `format` spec (currency /
 		 * number / percent / duration). Mirrors CnStatWidget's formatting so a
 		 * KPI tile and a table column read identically. Non-numeric values fall
-		 * back to `formatValue`; an empty value renders an em-dash.
+		 * back to `formatValue`; an empty value renders as an empty cell (a column that
+		 * wants a placeholder sets `emptyValue`).
 		 *
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-empty-cells-are-empty-dates-within-the-week-are-relative
 		 * @return {string}
 		 */
 		applyBuiltinFormat() {
 			if (!this.hasValue) {
-				return '—'
+				return ''
 			}
 			// A literal prefix or suffix (" days") reads in the host's language, as on a stat tile.
 			const fmt = translateMetricAffixes(this.format || {}, this.cnTranslate)

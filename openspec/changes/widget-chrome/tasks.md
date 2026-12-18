@@ -22,7 +22,7 @@ Board canon: design-system `screens-src/conduction/WidgetChrome.buildmap.md` (36
 - [ ] 3.5 `CnCalendarWidget content.joinAction`. spec_ref: REQ-WCH-007. files: src/components/CnCalendarWidget/CnCalendarWidget.vue
 
 ## 4. Cells
-- [ ] 4.1 Empty cells `''` in `applyBuiltinFormat()` and the aggregate fallbacks; flip the two dash tests. spec_ref: REQ-WCH-008. files: src/components/CnCellRenderer/CnCellRenderer.vue, src/components/CnDataTable/CnDataTable.vue
+- [x] 4.1 Empty cells `''` in `applyBuiltinFormat()` and the aggregate fallbacks; flip the two dash tests. spec_ref: REQ-WCH-008. files: src/components/CnCellRenderer/CnCellRenderer.vue, src/components/CnDataTable/CnDataTable.vue
 - [ ] 4.2 Relative week date format with `cn-cell--today` / `cn-cell--overdue`, `<time datetime>`. spec_ref: REQ-WCH-008
 
 ## 5. Hover

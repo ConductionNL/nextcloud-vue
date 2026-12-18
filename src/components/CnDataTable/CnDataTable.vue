@@ -2960,8 +2960,8 @@ export default {
 		/**
 		 * Value to render in a cell. For a column that declares `aggregate`
 		 * (a count of related objects), returns the cached count once
-		 * `loadAggregates()` has resolved it (or `'…'` while pending, `'—'`
-		 * if it failed / there's nothing to count). A count of zero reads as
+		 * `loadAggregates()` has resolved it (or `'…'` while pending, an empty
+		 * cell if it failed / there's nothing to count). A count of zero reads as
 		 * `aggregate.zeroLabel` when the column sets one ("None", which the
 		 * app's `cnTranslate` turns into "Geen" as the boards draw it); without
 		 * it the cell shows `0` as before. Otherwise the row's value of the
@@ -2982,10 +2982,10 @@ export default {
 				const cached = this.aggregateValues[String(row[this.rowKey])]
 				const v = cached ? cached[col.key] : undefined
 				if (v === undefined) {
-					return this.aggregateLoading ? '…' : '—'
+					return this.aggregateLoading ? '…' : ''
 				}
 				if (v === null && !(typeof col.aggregate.zeroLabel === 'string' && col.aggregate.zeroLabel !== '')) {
-					return '—'
+					return ''
 				}
 				const zeroLabel = col.aggregate.zeroLabel
 				if ((v === 0 || v === '0' || v === null) && typeof zeroLabel === 'string' && zeroLabel !== '') {
@@ -3165,10 +3165,10 @@ export default {
 		 * answer in `aggregateValues`: `op: "count"` asks `_limit=0` for the
 		 * total, `op: "max"` asks for the one object with the highest `field`
 		 * (`_limit=1`, sorted descending) and keeps that value, null when there
-		 * is none (shown as `zeroLabel`, else a dash), `op: "list"` joins the
+		 * is none (shown as `zeroLabel`, else an empty cell), `op: "list"` joins the
 		 * `field` of every related object in `sort` order, all rows in one request.
 		 * Batched with `Promise.all`; a per-request failure degrades that one
-		 * cell to `'—'` (logged), never the page. A monotonic request id
+		 * cell to an empty cell (logged), never the page. A monotonic request id
 		 * discards a stale batch when `rows` / columns change mid-flight.
 		 *
 		 * @return {Promise<void>}
