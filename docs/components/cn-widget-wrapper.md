@@ -196,7 +196,7 @@ The tables below are generated from the SFC source via `vue-docgen-cli`. They re
 | `documentationLabel` | String | `t('Documentation')` | Pre-translated label for the Documentation action. |
 | `refreshLabel` | String | `t('Refresh')` | Pre-translated label for the Refresh action. |
 | `requestFeatureLabel` | String | `t('Request a feature')` | Pre-translated label for the Request-a-feature action. |
-| `actionsMenuLabel` | String | `t('Actions')` | Pre-translated aria-label / tooltip for the overflow `…` menu trigger. |
+| `actionsMenuLabel` | String | `''` | Pre-translated aria-label / tooltip for the overflow `…` menu trigger. Empty reads "Actions for {title}" (nl "Acties voor {title}"), or "Actions" for a card without a title. |
 
 | Slot | Description |
 |------|-------------|
@@ -265,7 +265,7 @@ Event `toggle-collapse` carries the state asked for (`true` = fold). On a dashbo
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `headerLink` | `Object \| null` | `null` | One text link in the header's actions group, before the overflow menu: `{ label, tab?, route?, params?, query?, href? }`. A `tab` opens that tab of the same page (a `#<tab>` anchor the tab strip follows), a `route` is a named router link (needs a router), an `href` a plain anchor. The label goes through the host translate function. With `placement: "title"` the link sits under the title instead, at the title's edge (DqDashboard "Alles bekijken"). With `placement: "footer"` it sits at the foot of the card, start-aligned under a rule (LpVandaag "Agenda openen"). In the header, `lead` is plain text drawn right before the link, through the same translate (kvk/LpStart "Ruud Hofstede is teamleider · " before "weekstart om 09:30 in kamer 3.08"). In a manifest: `headerLink` on the widget definition or its layout entry. |
+| `headerLink` | `Object \| null` | `null` | One text link, centred at the foot of the card under a rule by default (widget-chrome: the header's right corner holds only the menu): `{ label, tab?, route?, params?, query?, href?, placement? }`. A `tab` opens that tab of the same page (a `#<tab>` anchor the tab strip follows), a `route` is a named router link (needs a router), an `href` a plain anchor. The label goes through the host translate function. With `placement: "title"` the link sits under the title instead, at the title's edge (DqDashboard "Alles bekijken"). With `placement: "actions"` it sits in the header's actions group, before the overflow menu; a link with a `lead` and no placement stays there too, because it is a line of header prose. `placement: "footer"` is the default (LpVandaag "Agenda openen"). In the header, `lead` is plain text drawn right before the link, through the same translate (kvk/LpStart "Ruud Hofstede is teamleider · " before "weekstart om 09:30 in kamer 3.08"). In a manifest: `headerLink` on the widget definition or its layout entry. |
 
 ```json
 { "id": "week", "type": "custom", "title": "Deadlines this week", "headerLink": { "label": "All deadlines", "route": "Cases", "query": { "due": "7d" } } }

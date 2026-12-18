@@ -43,7 +43,7 @@ The ⋯ menu SHALL list, from the top: `lead-items`, the widget's own actions an
 
 ### Requirement: Only the menu sits in the header's right corner; the link is in the footer
 
-`headerLink.placement` SHALL default to `footer`. The footer link SHALL be centred, 40 px tall. `CnObjectListWidget.viewAllRoute` and `CnTasksWidget.viewAllRoute` SHALL NOT draw their own link; they SHALL provide `cnWidgetFooterLink` (`{ label, route | href }`) and the wrapper SHALL draw it. An explicit `headerLink` SHALL win over a provided one. `placement: 'title'` and `placement: 'actions'` SHALL keep working as explicit opt-ins. The `actions` slot SHALL be drawn left of the menu. The menu trigger SHALL be labelled "Acties voor {title}". (REQ-WCH-004)
+`headerLink.placement` SHALL default to `footer`. The footer link SHALL be centred, 40 px tall. `CnObjectListWidget.viewAllRoute` and `CnTasksWidget.viewAllRoute` SHALL NOT draw their own link; they SHALL provide `cnWidgetFooterLink` (`{ label, route | href }`) and the wrapper SHALL draw it. An explicit `headerLink` SHALL win over a provided one. `placement: 'title'` and `placement: 'actions'` SHALL keep working as explicit opt-ins; a link with a `lead` text and no placement is a line of header prose and SHALL stay in the header. The `actions` slot SHALL be drawn left of the menu. The menu trigger SHALL be labelled "Acties voor {title}". (REQ-WCH-004)
 
 #### Scenario: An object list's see-all link moves to the footer
 

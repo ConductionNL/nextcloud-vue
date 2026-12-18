@@ -147,7 +147,7 @@
 					:documentationLabel="documentationLabel"
 					:refreshLabel="refreshLabel"
 					:requestFeatureLabel="requestFeatureLabel"
-					:actionsMenuLabel="actionsMenuLabel"
+					:actionsMenuLabel="effectiveActionsMenuLabel"
 					:refreshing="refreshing"
 					:widgetId="resolvedWidgetId"
 					:title="displayTitle"
@@ -888,11 +888,12 @@ export default {
 
 		/**
 		 * Pre-translated aria-label / tooltip for the overflow menu
-		 * trigger. Defaults to "Actions".
+		 * trigger. Empty (the default) reads "Actions for {title}", or
+		 * "Actions" for a card without a title.
 		 */
 		actionsMenuLabel: {
 			type: String,
-			default: () => t('nextcloud-vue', 'Actions'),
+			default: '',
 		},
 
 		/**
@@ -1134,25 +1135,46 @@ export default {
 		},
 
 		/**
-		 * Whether the header link sits at the foot of the card, under a rule
-		 * (`placement: "footer"`).
+		 * Whether the header link sits centred at the foot of the card, under a
+		 * rule: `placement: "footer"`, and the default for a link without a
+		 * placement, so the header's right corner holds only the menu.
 		 *
 		 * @return {boolean}
 		 * @spec openspec/specs/header-link-in-footer/spec.md#requirement-a-header-link-can-sit-in-the-card-footer
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-only-the-menu-sits-in-the-headers-right-corner-the-link-is-in-the-footer
 		 */
 		headerLinkInFooter() {
-			return Boolean(this.headerLinkTag) && this.headerLink?.placement === 'footer'
+			return Boolean(this.headerLinkTag) && !this.headerLinkUnderTitle && !this.headerLinkInActions
 		},
 
 		/**
-		 * Whether the header link sits among the header's actions: a usable
-		 * link without a placement elsewhere.
+		 * Whether the header link sits among the header's actions, before the
+		 * menu: when it asks for it (`placement: "actions"`), or when it has no
+		 * placement but a `lead` text, because then it is a line of header
+		 * prose ("Ruud is teamleider · weekstart"), not a see-all link.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/specs/header-link-in-footer/spec.md#requirement-a-header-link-can-sit-in-the-card-footer
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-only-the-menu-sits-in-the-headers-right-corner-the-link-is-in-the-footer
 		 */
 		headerLinkInActions() {
-			return Boolean(this.headerLinkTag) && !this.headerLinkUnderTitle && !this.headerLinkInFooter
+			const placement = this.headerLink?.placement
+			return Boolean(this.headerLinkTag) && (placement === 'actions' || (!placement && Boolean(this.headerLinkLead)))
+		},
+
+		/**
+		 * Label of the overflow menu trigger: the caller's, else "Actions for
+		 * {title}", else "Actions".
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-only-the-menu-sits-in-the-headers-right-corner-the-link-is-in-the-footer
+		 */
+		effectiveActionsMenuLabel() {
+			if (this.actionsMenuLabel) {
+				return this.actionsMenuLabel
+			}
+			return this.title
+				? t('nextcloud-vue', 'Actions for {name}', { name: this.resolvedTitle })
+				: t('nextcloud-vue', 'Actions')
 		},
 
 		/**
@@ -1934,19 +1956,30 @@ export default {
 	fill: currentcolor;
 }
 
-/* The header link at the foot of the card: start-aligned under a rule that
-   spans the content's inset, 10px above the label. */
+/* The header link at the foot of the card: centred under a rule that spans
+   the content's inset, a 40px target with a hover ground. */
 .cn-widget-wrapper__link-footer {
 	display: flex;
 	flex-shrink: 0;
-	padding: 0 16px 12px;
+	justify-content: center;
+	margin: 0 16px;
+	padding: 4px 0 8px;
+	border-top: 1px solid var(--color-border);
 }
 
 .cn-widget-wrapper__header-link--footer {
-	flex: 1;
+	display: inline-flex;
+	align-items: center;
 	align-self: auto;
-	padding: 10px 0 0;
-	border-top: 1px solid var(--color-border);
+	min-height: 40px;
+	padding: 0 12px;
+	border-radius: var(--border-radius-element, 8px);
+	font-weight: 600;
+}
+
+.cn-widget-wrapper__header-link--footer:hover,
+.cn-widget-wrapper__header-link--footer:focus-visible {
+	background-color: var(--color-background-hover);
 }
 
 .cn-widget-wrapper__footer {
