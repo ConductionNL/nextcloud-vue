@@ -38,10 +38,9 @@
 </template>
 
 <script>
-import axios from '@nextcloud/axios'
-import { generateOcsUrl } from '@nextcloud/router'
 import { NcDashboardWidget, NcEmptyContent } from '@nextcloud/vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
+import { loadNcWidgetItems } from '../../utils/ncWidgetSource.js'
 
 /**
  * CnWidgetRenderer — Renders Nextcloud Dashboard API widgets.
@@ -154,12 +153,7 @@ export default {
 			this.loading = true
 			try {
 				const version = this.isApiWidgetV2 ? 2 : 1
-				const url = generateOcsUrl(`/apps/dashboard/api/v${version}/widget-items`)
-				const response = await axios.get(url, {
-					params: { widgets: [this.widget.id] },
-				})
-
-				const data = response.data?.ocs?.data
+				const data = await loadNcWidgetItems({ ids: [this.widget.id], version })
 				if (data && data[this.widget.id]) {
 					const widgetData = data[this.widget.id]
 					this.items = widgetData.items || widgetData || []
