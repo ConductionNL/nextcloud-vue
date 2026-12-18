@@ -1566,7 +1566,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.248.0: a metric source takes `zeroLabels` (openregister#2308).
 		// 2.250.0: a setup step may be `example-sets` and carry `removeAction`.
 		// 2.251.0: a tour may declare x-flows-stop "not-applicable" with x-flows-stop-reason (hydra gate 70).
-		expect(schema.version).toBe('2.251.0')
+		// 2.252.0: a `patch` action type with `set`, and an inline action `variant` (widget-chrome).
+		expect(schema.version).toBe('2.252.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {

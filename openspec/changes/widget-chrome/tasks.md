@@ -18,7 +18,7 @@ Board canon: design-system `screens-src/conduction/WidgetChrome.buildmap.md` (36
 - [ ] 3.1 `check` column type in `CnDataTable` (44 px button, 22 px box, labels, keyboard). spec_ref: REQ-WCH-005. files: src/components/CnDataTable/CnDataTable.vue, src/css/table.css
 - [ ] 3.2 `content.rowCheck` in `CnObjectListWidget`: PATCH through the object store, done state 600 ms, leave transition (reduced motion: none), undo toast 6 s `role="status"`, undo restores the row; failure keeps the row. spec_ref: REQ-WCH-005
 - [x] 3.3 Inline row action `variant: 'primary'`. spec_ref: REQ-WCH-006. files: src/components/CnRowActions/CnRowActions.vue
-- [ ] 3.4 `patch` action type in the dispatcher as an alias over `object-op` `op: 'patch'` (`set` -> `values`); `@user` through the token context. spec_ref: REQ-WCH-006. files: src/utils/actionsDispatcher.js
+- [x] 3.4 `patch` action type in the dispatcher as an alias over `object-op` `op: 'patch'` (`set` -> `values`); `@user` through the token context. spec_ref: REQ-WCH-006. files: src/utils/actionsDispatcher.js
 - [ ] 3.5 `CnCalendarWidget content.joinAction`. spec_ref: REQ-WCH-007. files: src/components/CnCalendarWidget/CnCalendarWidget.vue
 
 ## 4. Cells
