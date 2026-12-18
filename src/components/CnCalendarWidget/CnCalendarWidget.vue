@@ -167,11 +167,12 @@
 							<a
 								v-if="showsJoin(event)"
 								class="cn-calendar-widget__list-join"
-								:href="event.url"
+								:class="{ 'cn-calendar-widget__list-join--upcoming': joinIsUpcoming(event) }"
+								:href="joinUrl(event)"
 								target="_blank"
 								rel="noopener noreferrer"
-								:aria-label="t('nextcloud-vue', 'Join {title}', { title: event.title }, undefined, { escape: false })">
-								{{ t('nextcloud-vue', 'Join') }}
+								:aria-label="joinAriaLabel(event)">
+								{{ joinLabel }}
 							</a>
 						</li>
 					</template>
@@ -283,6 +284,26 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * `content.joinAction` (`{ field, label }`): the event field that holds
+		 * the call address and the pill's label; null when not set.
+		 *
+		 * @return {object|null} the join action.
+		 */
+		joinAction() {
+			const action = this.content && this.content.joinAction
+			return action && typeof action === 'object' ? action : null
+		},
+
+		/**
+		 * The Join pill's label: `content.joinAction.label`, else Join.
+		 *
+		 * @return {string} the label.
+		 */
+		joinLabel() {
+			return (this.joinAction && this.joinAction.label) || t('nextcloud-vue', 'Join')
+		},
+
 		/**
 		 * Whether the "Calendar" sub-heading renders (`content.showTitle`).
 		 *
@@ -762,7 +783,57 @@ export default {
 		 * @return {boolean} true when the row draws Join.
 		 */
 		showsJoin(event) {
-			return !this.stackedLayout && typeof event.url === 'string' && /^https?:\/\//i.test(event.url)
+			const url = this.joinUrl(event)
+			if (this.stackedLayout || typeof url !== 'string' || !/^https?:\/\//i.test(url)) {
+				return false
+			}
+			return !this.joinAction || !this.joinHasEnded(event)
+		},
+
+		/**
+		 * Join's accessible name: the pill's label and the event's title.
+		 *
+		 * @param {object} event the event.
+		 * @return {string} the name.
+		 */
+		joinAriaLabel(event) {
+			if (this.joinAction && this.joinAction.label) {
+				return this.joinAction.label + ' ' + event.title
+			}
+			return t('nextcloud-vue', 'Join {title}', { title: event.title }, undefined, { escape: false })
+		},
+
+		/**
+		 * The address Join links to: the `content.joinAction.field` of the
+		 * event, else its `url`.
+		 *
+		 * @param {object} event the event.
+		 * @return {string|null|undefined} the address, as the event carries it.
+		 */
+		joinUrl(event) {
+			const field = this.joinAction && this.joinAction.field
+			return field ? event[field] : event.url
+		},
+
+		/**
+		 * Whether a `joinAction` event has ended (its end, else its start, is past).
+		 *
+		 * @param {object} event the event.
+		 * @return {boolean} true after the event.
+		 */
+		joinHasEnded(event) {
+			const end = this.parseDate(event.end || event.start)
+			return end.getTime() <= Date.now()
+		},
+
+		/**
+		 * Whether a `joinAction` event has not started yet: its Join is outlined.
+		 *
+		 * @param {object} event the event.
+		 * @return {boolean} true before the start.
+		 */
+		joinIsUpcoming(event) {
+			return Boolean(this.joinAction) && this.parseDate(event.start).getTime() > Date.now()
 		},
 
 		/**
@@ -1305,6 +1376,18 @@ export default {
 .cn-calendar-widget__list-join:hover,
 .cn-calendar-widget__list-join:focus-visible {
 	background: var(--color-primary-element-hover);
+}
+
+/* Before the meeting starts its Join is outlined (`content.joinAction`). */
+.cn-calendar-widget__list-join--upcoming {
+	background: transparent;
+	box-shadow: inset 0 0 0 1px var(--color-primary-element);
+	color: var(--color-primary-element);
+}
+
+.cn-calendar-widget__list-join--upcoming:hover,
+.cn-calendar-widget__list-join--upcoming:focus-visible {
+	background: var(--color-background-hover);
 }
 
 .cn-calendar-widget__list-time {
