@@ -710,6 +710,7 @@ export { registerTranslations } from './l10n/index.js'
 export { buildHeaders, buildQueryString, genericError, networkError, parseAxiosError, parseResponseError } from './utils/index.js'
 export { evaluateVisibleWhenLocal, isLocallyDecidableVisibleWhen } from './utils/visibleWhen.js'
 export { applyOpenRegisterApiVersioning, openRegisterApiPath, openRegisterVersionedPrefix } from './utils/index.js'
+export { setNcWidgetSource } from './utils/ncWidgetSource.js'
 export { cnFetch, cnFetchJson, CnHttpError, configureCnFetch } from './utils/cnFetch.js'
 // The one reading of "is this record locked, and by whom" — shared by
 // CnLockIndicator, CnObjectCard and CnDataTable, and available to apps that

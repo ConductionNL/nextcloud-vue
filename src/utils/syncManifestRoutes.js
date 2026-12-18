@@ -18,16 +18,7 @@
  */
 
 import { buildManifestRoutes } from './buildManifestRoutes.js'
-
-/**
- * Whether a route record is a catch-all (a path that matches anything).
- *
- * @param {object} record A matched route record.
- * @return {boolean} True for `/:pathMatch(.*)*` and its kin.
- */
-function isCatchAll(record) {
-	return typeof record?.path === 'string' && record.path.includes('(.*)')
-}
+import { isCatchAll } from './routeParams.js'
 
 /**
  * Whether a resolved location matched no page of its own: nothing at all,
