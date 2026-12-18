@@ -4246,7 +4246,9 @@
     "The checklist could not be sent. Try again.": "De checklist kon niet worden verstuurd. Probeer het opnieuw.",
     "Previous year": "Vorig jaar",
     "Hide widget": "Widget verbergen",
-    "Actions for {title}": "Acties voor {title}"
+    "Actions for {title}": "Acties voor {title}",
+    "Complete {title}": "{title} afronden",
+    "Reopen {title}": "{title} heropenen"
   },
   "plurals": {
     "{count} page found": [
