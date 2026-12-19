@@ -3101,6 +3101,29 @@ export default {
 		},
 
 		/**
+		 * Save a row check: a PATCH on `content.rowCheck.endpoint` when the list
+		 * declares one (an app URL with `{id}`, e.g. OpenRegister's
+		 * `/apps/openregister/api/tasks/{id}` for the read-only nc-task
+		 * projection), else the row's own object PATCH.
+		 *
+		 * @param {object} row The row.
+		 * @param {object} changes The keys and values to save.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md
+		 */
+		async saveRowCheck(row, changes) {
+			const endpoint = ((this.content || {}).rowCheck || {}).endpoint
+			if (typeof endpoint !== 'string' || !endpoint.startsWith('/apps/') || !endpoint.includes('{id}')) {
+				return this.patchRow(row, changes)
+			}
+			const c = this.content || {}
+			const id = rowIdOf(row)
+			const [{ default: axios }, { generateUrl }] = await Promise.all([import('@nextcloud/axios'), import('@nextcloud/router')])
+			await axios.patch(generateUrl(endpoint, { id }), changes)
+			dispatchObjectsChanged({ register: c.register, schema: c.schema, id })
+		},
+
+		/**
 		 * Put a row's field to a value in the shown rows, without a read.
 		 *
 		 * @param {object} row The row.
@@ -3138,7 +3161,7 @@ export default {
 			const index = this.rows.findIndex((one) => rowIdOf(one) === rowIdOf(row))
 			const shown = this.setRowField(row, field, value)
 			try {
-				await this.patchRow(row, { [field]: value })
+				await this.saveRowCheck(row, { [field]: value })
 			} catch {
 				this.setRowField(shown, field, previous)
 				const { showError } = await import('@nextcloud/dialogs')
@@ -3176,7 +3199,7 @@ export default {
 		async undoRowCheck({ row, field, previous, index }) {
 			const back = { ...row, [field]: previous }
 			try {
-				await this.patchRow(row, { [field]: previous })
+				await this.saveRowCheck(row, { [field]: previous })
 			} catch {
 				const { showError } = await import('@nextcloud/dialogs')
 				showError(t('nextcloud-vue', 'Could not save {title}', { title: String(row.title ?? row.name ?? '') }))

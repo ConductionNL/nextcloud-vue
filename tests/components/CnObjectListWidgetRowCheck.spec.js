@@ -115,4 +115,25 @@ describe('CnObjectListWidget rowCheck', () => {
 		expect(wrapper.vm.rows).toEqual([{ id: 't-1', title: 'Offerte sturen', status: 'open' }])
 		expect(mockShowUndo).not.toHaveBeenCalled()
 	})
+
+	it('saves on rowCheck.endpoint when the list declares one, the undo too', async () => {
+		mockPatch.mockResolvedValue({ data: {} })
+		const wrapper = await mountWidget({ field: 'status', doneValue: 'completed', endpoint: '/apps/openregister/api/tasks/{id}' })
+		await wrapper.vm.onRowCheck({ row: ROWS[0], checked: true })
+		expect(mockPatch).toHaveBeenCalledWith('/index.php/apps/openregister/api/tasks/t-1', { status: 'completed' })
+		const undo = mockShowUndo.mock.calls[0][1]
+		await undo()
+		expect(mockPatch).toHaveBeenLastCalledWith('/index.php/apps/openregister/api/tasks/t-1', { status: 'open' })
+		expect(wrapper.vm.rows.map((r) => r.id)).toEqual(['t-1', 't-2'])
+	})
+
+	it('ignores an endpoint that is not an app URL with {id}', async () => {
+		mockPatch.mockResolvedValue({ data: {} })
+		for (const endpoint of ['https://evil.example/{id}', '/apps/openregister/api/tasks', 42]) {
+			mockPatch.mockClear()
+			const wrapper = await mountWidget({ field: 'status', doneValue: 'completed', undo: false, endpoint })
+			await wrapper.vm.onRowCheck({ row: ROWS[0], checked: true })
+			expect(mockPatch).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/tasks/nc-task/t-1', { status: 'completed' }, expect.any(Object))
+		}
+	})
 })
