@@ -17,10 +17,26 @@ const axios = require('@nextcloud/axios').default
 const { loadState } = require('@nextcloud/initial-state')
 const CnAdminSettingsShell = require('../../src/components/CnAdminSettingsShell/CnAdminSettingsShell.vue').default
 
-function mountShell(propsData = {}) {
+function mountShell(propsData = {}, options = {}) {
 	return shallowMount(CnAdminSettingsShell, {
 		propsData: { appId: 'shillinq', appName: 'Shillinq', ...propsData },
+		...options,
 	})
+}
+
+// CnCredentials is an async component in the shell (it loads on first render,
+// not with every admin page), so its shallow stub declares no props. Stub it
+// with its prop list to read what the shell forwards.
+const BROKER_STUB = {
+	global: {
+		stubs: {
+			CnCredentials: {
+				name: 'CnCredentials',
+				props: ['scope', 'appId', 'appName', 'appCredentials'],
+				template: '<div />',
+			},
+		},
+	},
 }
 
 describe('CnAdminSettingsShell', () => {
@@ -124,7 +140,7 @@ describe('CnAdminSettingsShell', () => {
 		})
 
 		it('renders the broker at organisation scope when opted in', () => {
-			const wrapper = mountShell({ showOrganisationCredentials: true })
+			const wrapper = mountShell({ showOrganisationCredentials: true }, BROKER_STUB)
 			const broker = wrapper.findComponent({ name: 'CnCredentials' })
 			expect(broker.exists()).toBe(true)
 			expect(broker.props('scope')).toBe('organisation')
@@ -136,7 +152,7 @@ describe('CnAdminSettingsShell', () => {
 				showOrganisationCredentials: true,
 				appName: 'Integriq',
 				appCredentials,
-			})
+			}, BROKER_STUB)
 			const broker = wrapper.findComponent({ name: 'CnCredentials' })
 			expect(broker.props('appName')).toBe('Integriq')
 			expect(broker.props('appCredentials')).toEqual(appCredentials)
