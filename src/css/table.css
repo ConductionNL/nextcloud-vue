@@ -168,6 +168,7 @@
 /* The control columns hold a checkbox or an icon, not text: clipping them would
    cut one in half. */
 .cn-data-table .cn-table-col--checkbox,
+.cn-data-table .cn-table-col--check,
 .cn-data-table .cn-table-col--icon,
 .cn-data-table .cn-table-col--actions {
 	max-width: none;
@@ -798,6 +799,57 @@
 	text-align: center;
 }
 
+/* Row check (`rowCheck`, board conduction/WidgetChrome): a 44 px button
+   around a 22 px box that completes the row from the table. */
+.cn-table-col--check {
+	width: 44px;
+	padding: 0;
+	text-align: center;
+}
+
+.cn-row-check {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	min-height: 44px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: var(--border-radius-element, 8px);
+	background: transparent;
+	color: var(--color-primary-element-text);
+	cursor: pointer;
+}
+
+.cn-row-check__box {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 22px;
+	height: 22px;
+	border: 2px solid var(--color-border-maxcontrast);
+	border-radius: 6px;
+	background: var(--color-main-background);
+}
+
+.cn-row-check:hover .cn-row-check__box,
+.cn-row-check:focus-visible .cn-row-check__box {
+	border-color: var(--color-primary-element);
+}
+
+.cn-row-check:focus-visible {
+	outline: 2px solid var(--color-primary-element);
+	outline-offset: -2px;
+}
+
+.cn-row-check--done .cn-row-check__box {
+	border-color: var(--color-primary-element);
+	background: var(--color-primary-element);
+}
+
 .cn-table-col--icon {
 	width: 40px;
 	padding-inline-end: 0;
@@ -1125,6 +1177,30 @@
 	height: 1px;
 	overflow: hidden;
 	clip-path: inset(50%);
+}
+
+/* The hidden head keeps its sort and filter buttons in the tab order, so a
+   keyboard user would focus controls nobody can see (WCAG 2.4.7). Show the head
+   as a wrapping row of controls while focus is inside it. */
+.cn-data-table--narrow thead:focus-within {
+	position: static;
+	width: auto;
+	height: auto;
+	overflow: visible;
+	clip-path: none;
+}
+
+.cn-data-table--narrow thead:focus-within tr {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 8px;
+	padding: 8px;
+}
+
+.cn-data-table--narrow thead:focus-within th {
+	display: flex;
+	align-items: center;
+	border: 0;
 }
 
 .cn-data-table--narrow,

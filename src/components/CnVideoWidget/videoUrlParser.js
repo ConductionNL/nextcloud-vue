@@ -44,6 +44,7 @@ const NC_FILE_PATH_PREFIXES = [
 	'/apps/files/',
 	'/index.php/apps/files/',
 	'/f/',
+	'/index.php/f/',
 ]
 
 /**
@@ -63,6 +64,47 @@ function safeParseUrl(input) {
 	} catch {
 		return null
 	}
+}
+
+/**
+ * The file id a Nextcloud Files link names: `/f/<id>`, `/apps/files/files/<id>`
+ * or `?fileid=<id>`, with or without `/index.php` (#3251).
+ *
+ * @param {string} input the user-provided URL.
+ * @return {number|null} the file id, or `null` when the link names none.
+ */
+export function ncFileIdFromUrl(input) {
+	const parsed = safeParseUrl(input)
+	if (!parsed) {
+		return null
+	}
+	const path = parsed.pathname || ''
+	const match = path.match(/^(?:\/index\.php)?\/f\/(\d+)\/?$/)
+		|| path.match(/^(?:\/index\.php)?\/apps\/files\/files\/(\d+)\/?$/)
+	const raw = match ? match[1] : parsed.searchParams.get('fileid')
+	if (!raw || !/^\d+$/.test(raw)) {
+		return null
+	}
+	return Number(raw)
+}
+
+/**
+ * Whether two Nextcloud Files links open the same place: the same page and
+ * folder, with or without `/index.php`.
+ *
+ * @param {string} a the one URL.
+ * @param {string} b the other URL.
+ * @return {boolean} true when both parse and open the same place.
+ */
+export function isSameFilesLink(a, b) {
+	const [one, other] = [a, b].map((input) => {
+		const parsed = safeParseUrl(input)
+		return parsed && [
+			parsed.pathname.replace(/^\/index\.php(?=\/)/, '').replace(/\/$/, ''),
+			parsed.searchParams.get('dir') || '/',
+		].join('?')
+	})
+	return Boolean(one) && one === other
 }
 
 /**

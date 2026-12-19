@@ -42,7 +42,10 @@ describe('CnMarkdownEditor toolbar names (#3253)', () => {
 		expect(code.attributes('title')).toBe('Inline code')
 		expect(code.text()).toBe('</>')
 		expect(code.find('span').attributes('aria-hidden')).toBe('true')
-		expect(wrapper.find('[data-testid="tool-list"]').attributes('aria-label')).toBe('List')
+		const list = wrapper.find('[data-testid="tool-list"]')
+		expect(list.attributes('aria-label')).toBe('List')
+		expect(list.find('.cn-markdown-editor__tool-icon').exists()).toBe(true)
+		expect(list.text()).not.toContain('•')
 		expect(wrapper.find('[data-testid="tool-bold"]').attributes('aria-label')).toBe('Bold (Ctrl+B)')
 	})
 

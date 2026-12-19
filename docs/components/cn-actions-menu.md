@@ -10,6 +10,8 @@ import GeneratedRef from './_generated/CnActionsMenu.md'
 
 Request a feature deep-links the forge's feature-request issue form directly, exactly like Report a bug. It's used internally by [`CnWidgetWrapper`](./cn-widget-wrapper.md) (per-widget menu) and by the page-level headers of [`CnDetailPage`](./cn-detail-page.md) and [`CnDashboardPage`](./cn-dashboard-page.md), so widgets and pages stay in lockstep. [`CnActionsBar`](./cn-actions-bar.md) (list pages) mirrors the same items inline.
 
+**Order** (widget-chrome): `#lead-items`, `#primary-items` (the surface's own actions, the caller adds the trailing separator), Refresh, Customize widget, Hide widget, one separator (only when both groups have an item), Documentation, Request a feature, Report a bug, then `#action-items`.
+
 Most apps never instantiate `CnActionsMenu` directly — they configure it through the host component's props (`documentation-url`, `show-refresh`, `show-request-feature`, …). Reach for it directly only when building a new surface that needs the same trio.
 
 ## Behaviour
@@ -85,6 +87,10 @@ Request a feature, Report a bug and Documentation render on **every** surface. N
 | `docsAnchor` | `''` | This surface's own section in the app's documentation, appended to the app-wide base. A bare slug (`open-cases`) becomes a `#fragment`; a value starting with `/` is resolved as a path; a full `scheme://` URL is used as written. **Supplying it per widget is what makes the docs link land on that widget's section instead of the docs homepage.** |
 | `showDocumentation` | `true` | Whether the Documentation item renders. For the rare surface that must suppress it deliberately. |
 | `showReportBug` | `true` | Whether the Report-a-bug item renders. |
+| `showConfigure` | `false` | Whether "Customize widget" renders under Refresh; a click emits `@configure` with `{ widgetId, title }`. `CnDashboardPage` turns it on. |
+| `showHide` | `false` | Whether "Hide widget" renders under "Customize widget"; a click emits `@hide` with `{ widgetId, title }`. `CnDashboardPage` turns it on. |
+| `configureLabel` | `t('Customize widget')` | Pre-translated label for the Customize widget item. |
+| `hideLabel` | `t('Hide widget')` | Pre-translated label for the Hide widget item. |
 | `reportBugUrl` | `''` | Explicit bug-report target. Empty builds a new-issue deep-link on the app's own forge from the injected `cnFeatureRequestRepo` / `cnFeatureRequestForge`, pre-filled with the surface's title. |
 | `reportBugLabel` | `t('Report a bug')` | Pre-translated label for the Report-a-bug item. |
 

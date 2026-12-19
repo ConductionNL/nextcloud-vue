@@ -88,4 +88,10 @@ describe('CnDataTable stackOnNarrow', () => {
 		expect(css).toMatch(/\n\.cn-data-table--narrow td\[data-label\]::before \{/)
 		expect(css).toMatch(/\.cn-data-table--narrow td\.cn-table-col--title::before \{\s*content: none;/)
 	})
+
+	it('shows the hidden head while a sort or filter button in it has focus', () => {
+		const css = fs.readFileSync(path.resolve(__dirname, '../../src/css/table.css'), 'utf8')
+		expect(css).toMatch(/\.cn-data-table--narrow thead \{[^}]*clip-path: inset\(50%\);/)
+		expect(css).toMatch(/\.cn-data-table--narrow thead:focus-within \{[^}]*position: static;[^}]*clip-path: none;/)
+	})
 })

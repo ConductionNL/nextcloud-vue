@@ -1421,6 +1421,7 @@ export default {
 	gap: 8px;
 	height: 100%;
 	overflow: hidden;
+	container: cn-files-widget / inline-size;
 }
 
 .cn-files-widget--dragging {
@@ -1574,11 +1575,28 @@ export default {
 
 .cn-files-widget__row {
 	display: grid;
-	grid-template-columns: 1fr 140px 80px auto;
+	grid-template-columns: minmax(0, 1fr) 140px 80px auto;
 	align-items: center;
 	gap: 8px;
 	padding: 4px 6px;
 	border-bottom: 1px solid var(--color-border);
+}
+
+/* A narrow card gives the name the room: a smaller date column and no size (#2817). */
+@container cn-files-widget (max-width: 480px) {
+	.cn-files-widget__row {
+		grid-template-columns: minmax(0, 1fr) 88px auto;
+	}
+
+	.cn-files-widget__list:not(.cn-files-widget__list--grid) .cn-files-widget__row-size {
+		display: none;
+	}
+
+	.cn-files-widget__list:not(.cn-files-widget__list--grid) .cn-files-widget__row-modified {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
 }
 
 .cn-files-widget__row-name {

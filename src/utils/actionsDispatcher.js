@@ -9,6 +9,7 @@
  * Types: handler | open-modal | open-page | navigate | object-op (the
  * declarative OpenRegister mutation verb added by ADR-049 — dispatched
  * via the shared object store, intent-only, RBAC stays server-side) |
+ * patch (shorthand for object-op `op: "patch"`: `set` is the values) |
  * export (opens the shared CnMassExportDialog export launcher configured
  * via the action's `entities[]` / `formats[]` — Wave 1 of
  * nextcloud-vue#91; the host page provides `context.openExport`) |
@@ -884,7 +885,7 @@ export async function postRunNode(action, context, config = {}) {
  *
  * @param {object} action The action object from the manifest.
  * @param {string} [action.type] Dispatch type: "handler" | "open-modal" | "open-page" | "navigate" |
- *   "object-op" | "export" | "open-form" | "refresh" | "api-call" | "agent".
+ *   "object-op" | "patch" | "export" | "open-form" | "refresh" | "api-call" | "agent".
  *   When absent, treated as "handler" for v1 backward compatibility.
  * @param {string} [action.handler] Registry key for "handler" type. For "export": the optional
  *   handler invoked by the host with the dialog's confirm payload (`{ format, entity }`).
@@ -1223,6 +1224,16 @@ export function dispatchAction(action, context = {}) {
 		// eslint-disable-next-line no-console
 			console.warn('[dispatchAction] "toggle" is a stateful header-actions control rendered by CnActionButtons — it cannot be dispatched.')
 			return
+		}
+
+		case 'patch': {
+		// Shorthand for object-op `op: 'patch'` (widget-chrome): `set` is the
+		// values, and `@user` names the signed-in user as `@me` does.
+			const values = {}
+			for (const [key, value] of Object.entries(action.set || action.values || {})) {
+				values[key] = value === '@user' ? '@me' : value
+			}
+			return dispatchAction({ ...action, type: 'object-op', op: 'patch', values }, context)
 		}
 
 		case 'object-op': {

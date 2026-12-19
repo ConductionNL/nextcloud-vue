@@ -58,7 +58,7 @@ test('the frame is sandboxed with allow-scripts only, and its fetch fails', asyn
 test('a setField on a record the reader may only read shows the refusal and the record stays', async ({ page }) => {
 	await page.goto('/?codeframe=setfield')
 	await expect(page.getByTestId('code-frame-requests')).toHaveText('setField,setField')
-	await expect(page.getByText('You cannot change this record.')).toBeVisible()
+	await expect(page.getByText('You cannot change this record.', { exact: true })).toBeVisible()
 	// The readOnly `status` never reached a write; only `title` was tried, on the page's own record.
 	await expect(page.getByTestId('code-frame-saves')).toHaveText('title')
 	await expect(page.getByTestId('code-frame-title')).toHaveText('Floor plan')

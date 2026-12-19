@@ -303,42 +303,24 @@
 	cursor: pointer;
 }
 
-.cn-kpi-card--clickable:hover {
-	border-color: var(--color-primary-element);
-	box-shadow: 0 2px 8px var(--color-box-shadow);
-}
-
 .cn-kpi-card--clickable:focus-visible {
 	outline: 2px solid var(--color-primary-element);
 	outline-offset: 2px;
 }
 
-/* ── Card-fit tiles: the WRAPPER is the card, so the hover goes on the wrapper ──
-   A stat / gauge / delta tile is rendered `flush` and then given its padding
-   back by the card-fit rule (`padding: 8px 14px`, CnDashboardPage), so that a
-   short KPI tile does not scroll. That leaves the KPI INSET inside the
-   wrapper, and the wrapper is what draws the border, the radius and the
-   background the user reads as "the card".
-
-   The `--clickable:hover` border above therefore paints a SECOND rounded box
-   8-14px inside the first, which reads as a card inside a card. Measured: a
-   card-fit stat widget sits 9px from the wrapper's top and 15px from its left,
-   while a non-card-fit stats block sits at 1px and so lands on the wrapper's
-   own edge. That is the whole difference, and it is why only the card-fit
-   variants show the effect.
-
-   So: suppress the inner border, and give the affordance to the wrapper, which
-   is the edge being hovered. `:has()` is Baseline since 2023 and is already
-   used across this stylesheet set (table.css, dashboard.css, detail-page.css).
-   Both card-fit hosts are covered: dashboard pages and detail pages. */
-.cn-dashboard-page__card-fit .cn-kpi-card--clickable:hover,
-.cn-detail-page__card-fit .cn-kpi-card--clickable:hover {
-	border-color: transparent;
-	box-shadow: none;
+/* A KPI card outside any widget wrapper is itself the card and keeps its own
+   hover edge. */
+.cn-kpi-card--clickable:hover:not(.cn-widget-wrapper *) {
+	border-color: var(--color-primary-element);
+	box-shadow: 0 2px 8px var(--color-box-shadow);
 }
 
-.cn-dashboard-page__card-fit:has(.cn-kpi-card--clickable:hover),
-.cn-detail-page__card-fit:has(.cn-kpi-card--clickable:hover) {
+/* The hover edge is the widget wrapper's, the same rule every widget uses
+   (widget-chrome, CnWidgetWrapper `.cn-widget-wrapper:has(.cn-kpi-card--clickable)`),
+   so a KPI card and a list widget hover alike. Card-fit hosts that are not a
+   CnWidgetWrapper keep the edge on themselves. */
+.cn-dashboard-page__card-fit:not(.cn-widget-wrapper):has(.cn-kpi-card--clickable:hover),
+.cn-detail-page__card-fit:not(.cn-widget-wrapper):has(.cn-kpi-card--clickable:hover) {
 	border-color: var(--color-primary-element);
 	box-shadow: 0 2px 8px var(--color-box-shadow);
 }

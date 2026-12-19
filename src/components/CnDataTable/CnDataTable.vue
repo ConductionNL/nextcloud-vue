@@ -127,6 +127,7 @@
 				<thead v-if="hideHeader" class="cn-data-table__hidden-head">
 					<tr>
 						<th v-if="selectable" scope="col" />
+						<th v-if="checkField" scope="col" class="cn-table-col--check" />
 						<th v-if="rowIcon" scope="col" />
 						<!-- The hidden row still sets the column widths: under a fixed
 						     layout the first row decides them, so a column's `width`
@@ -163,13 +164,23 @@
 								@update:modelValue="toggleSelectAll" />
 						</th>
 
+						<!-- Row check column (`rowCheck`, header names it for a screen reader) -->
+						<th
+							v-if="checkField"
+							scope="col"
+							class="cn-table-col--check"
+							:class="pinClass(selectable ? 1 : 0)"
+							:style="pinStyle(selectable ? 1 : 0)">
+							<span class="hidden-visually">{{ t('nextcloud-vue', 'Done') }}</span>
+						</th>
+
 						<!-- Leading icon column (header is intentionally blank) -->
 						<th
 							v-if="rowIcon"
 							scope="col"
 							class="cn-table-col--icon"
-							:class="pinClass(selectable ? 1 : 0)"
-							:style="pinStyle(selectable ? 1 : 0)" />
+							:class="pinClass(iconPinIndex)"
+							:style="pinStyle(iconPinIndex)" />
 
 						<!-- Data columns -->
 						<th
@@ -337,12 +348,41 @@
 									@update:modelValue="toggleSelect(row)" />
 							</td>
 
+							<!-- Row check: completes the row from the table (`rowCheck`) -->
+							<td
+								v-if="checkField"
+								class="cn-table-col--check"
+								:class="pinClass(selectable ? 1 : 0)"
+								:style="pinStyle(selectable ? 1 : 0)"
+								@click.stop
+								@auxclick.stop>
+								<button
+									type="button"
+									role="checkbox"
+									class="cn-row-check"
+									:class="{ 'cn-row-check--done': isRowChecked(row) }"
+									:aria-checked="isRowChecked(row) ? 'true' : 'false'"
+									:aria-label="rowCheckLabel(row)"
+									data-testid="cn-row-check"
+									@click="onRowCheck(row)">
+									<span class="cn-row-check__box" aria-hidden="true">
+										<svg v-if="isRowChecked(row)"
+											viewBox="0 0 24 24"
+											width="16"
+											height="16"
+											focusable="false">
+											<path fill="currentColor" d="M9,16.17L4.83,12L3.41,13.41L9,19L21,7L19.59,5.59L9,16.17Z" />
+										</svg>
+									</span>
+								</button>
+							</td>
+
 							<!-- Leading icon -->
 							<td
 								v-if="rowIcon"
 								class="cn-table-col--icon"
-								:class="[pinClass(selectable ? 1 : 0), 'cn-table-col--icon-' + rowIconToneOf(row)]"
-								:style="pinStyle(selectable ? 1 : 0)">
+								:class="[pinClass(iconPinIndex), 'cn-table-col--icon-' + rowIconToneOf(row)]"
+								:style="pinStyle(iconPinIndex)">
 								<CnIcon v-if="getRowIcon(row)" :name="getRowIcon(row)" :size="20" />
 							</td>
 
@@ -1110,6 +1150,20 @@ export default {
 		},
 
 		/**
+		 * A leading check column that completes a row from the table, apart
+		 * from the selection column: `{ field, doneValue, titleKey? }`. A row is
+		 * checked while `row[field] === doneValue`; the box is a 44 px button
+		 * labelled "{title} afronden" / "{title} heropenen" and emits
+		 * `row-check`. The table saves nothing itself: the host saves the row.
+		 *
+		 * @type {{field: string, doneValue: (string|number|boolean), titleKey?: string}|null}
+		 */
+		rowCheck: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * Optional card title rendered in a header above the table. When set, the
 		 * table reads as a self-contained card (the container's own border/radius
 		 * is the card chrome). Folded in from the retired CnTableWidget.
@@ -1475,7 +1529,7 @@ export default {
 		},
 	},
 
-	emits: ['row-click', 'row-aux-click', 'row-context-menu', 'row-move', 'select', 'select-all', 'sort', 'view-all', 'column-filter', 'notice-action', 'notice-dismiss'],
+	emits: ['row-click', 'row-aux-click', 'row-context-menu', 'row-move', 'select', 'select-all', 'sort', 'view-all', 'column-filter', 'notice-action', 'notice-dismiss', 'row-check'],
 
 	setup() {
 		// Tell a deliberate row click apart from a text-selection drag.
@@ -1694,7 +1748,22 @@ export default {
 		},
 
 		leadingCount() {
-			return (this.selectable ? 1 : 0) + (this.rowIcon ? 1 : 0)
+			return (this.selectable ? 1 : 0) + (this.checkField ? 1 : 0) + (this.rowIcon ? 1 : 0)
+		},
+
+		/**
+		 * @return {string} The field `rowCheck` reads, or '' without a row check.
+		 */
+		checkField() {
+			const field = this.rowCheck?.field
+			return typeof field === 'string' ? field : ''
+		},
+
+		/**
+		 * @return {number} The pin index of the leading icon column.
+		 */
+		iconPinIndex() {
+			return (this.selectable ? 1 : 0) + (this.checkField ? 1 : 0)
 		},
 
 		/**
@@ -1964,6 +2033,9 @@ export default {
 		totalColumns() {
 			let count = this.effectiveColumns.length
 			if (this.selectable) {
+				count++
+			}
+			if (this.checkField) {
 				count++
 			}
 			if (this.rowIcon) {
@@ -2960,8 +3032,8 @@ export default {
 		/**
 		 * Value to render in a cell. For a column that declares `aggregate`
 		 * (a count of related objects), returns the cached count once
-		 * `loadAggregates()` has resolved it (or `'…'` while pending, `'—'`
-		 * if it failed / there's nothing to count). A count of zero reads as
+		 * `loadAggregates()` has resolved it (or `'…'` while pending, an empty
+		 * cell if it failed / there's nothing to count). A count of zero reads as
 		 * `aggregate.zeroLabel` when the column sets one ("None", which the
 		 * app's `cnTranslate` turns into "Geen" as the boards draw it); without
 		 * it the cell shows `0` as before. Otherwise the row's value of the
@@ -2982,10 +3054,10 @@ export default {
 				const cached = this.aggregateValues[String(row[this.rowKey])]
 				const v = cached ? cached[col.key] : undefined
 				if (v === undefined) {
-					return this.aggregateLoading ? '…' : '—'
+					return this.aggregateLoading ? '…' : ''
 				}
 				if (v === null && !(typeof col.aggregate.zeroLabel === 'string' && col.aggregate.zeroLabel !== '')) {
-					return '—'
+					return ''
 				}
 				const zeroLabel = col.aggregate.zeroLabel
 				if ((v === 0 || v === '0' || v === null) && typeof zeroLabel === 'string' && zeroLabel !== '') {
@@ -3165,10 +3237,10 @@ export default {
 		 * answer in `aggregateValues`: `op: "count"` asks `_limit=0` for the
 		 * total, `op: "max"` asks for the one object with the highest `field`
 		 * (`_limit=1`, sorted descending) and keeps that value, null when there
-		 * is none (shown as `zeroLabel`, else a dash), `op: "list"` joins the
+		 * is none (shown as `zeroLabel`, else an empty cell), `op: "list"` joins the
 		 * `field` of every related object in `sort` order, all rows in one request.
 		 * Batched with `Promise.all`; a per-request failure degrades that one
-		 * cell to `'—'` (logged), never the page. A monotonic request id
+		 * cell to an empty cell (logged), never the page. A monotonic request id
 		 * discards a stale batch when `rows` / columns change mid-flight.
 		 *
 		 * @return {Promise<void>}
@@ -3386,6 +3458,37 @@ export default {
 		 * @param {object} row The row
 		 * @return {string} The checkbox's `aria-label`
 		 */
+		/**
+		 * @param {object} row The row.
+		 * @return {boolean} Whether the row is done under `rowCheck`.
+		 */
+		isRowChecked(row) {
+			return Boolean(this.checkField) && row?.[this.checkField] === this.rowCheck.doneValue
+		},
+
+		/**
+		 * @param {object} row The row.
+		 * @return {string} "{title} afronden", or "{title} heropenen" for a done row.
+		 */
+		rowCheckLabel(row) {
+			const key = this.rowCheck?.titleKey || this.effectiveColumns[this.titleColumnIndex]?.key || 'title'
+			const title = String(row?.[key] ?? row?.title ?? row?.name ?? '')
+			return this.isRowChecked(row)
+				? t('nextcloud-vue', 'Reopen {title}', { title })
+				: t('nextcloud-vue', 'Complete {title}', { title })
+		},
+
+		/**
+		 * @param {object} row The row whose box was operated.
+		 */
+		onRowCheck(row) {
+			/**
+			 * @event row-check Emitted when a row's check box is operated (`rowCheck`). Payload: `{ row, checked }`, `checked` the state the user asks for. The table saves nothing; the host saves the row.
+			 * @type {{row: object, checked: boolean}}
+			 */
+			this.$emit('row-check', { row, checked: !this.isRowChecked(row) })
+		},
+
 		rowSelectLabel(row) {
 			return typeof this.selectRowLabel === 'function'
 				? this.selectRowLabel(row)

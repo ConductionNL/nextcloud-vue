@@ -8,10 +8,11 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name      | Type      | Required | Default | Description                                                                                                                              |
-| --------- | --------- | -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `cell`    | `number`  |          | `38`    | Circumradius of one hex cell, in px.                                                                                                     |
-| `originX` | `union`   |          | `'50%'` | Horizontal position of the origin cell: px from the left (a number) or a percentage of the width (such as `'50%'`).                      |
-| `originY` | `union`   |          | `'50%'` | Vertical position of the origin cell: px from the top (a number) or a percentage of the height.                                          |
-| `emblem`  | `string`  |          | `''`    | URL of an image drawn in the origin cell, such as the organisation's emblem in white. Empty draws no emblem; the origin cell stays open. |
-| `enabled` | `boolean` |          | `true`  | Whether the waves run. `false` shows the static grid, as `prefers-reduced-motion: reduce` does.                                          |
+| Name         | Type      | Required | Default | Description                                                                                                                                                                          |
+| ------------ | --------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `cell`       | `number`  |          | `38`    | Circumradius of one hex cell, in px.                                                                                                                                                 |
+| `originX`    | `union`   |          | `'50%'` | Horizontal position of the origin cell: px from the left (a number) or a percentage of the width (such as `'50%'`).                                                                  |
+| `originY`    | `union`   |          | `'50%'` | Vertical position of the origin cell: px from the top (a number) or a percentage of the height.                                                                                      |
+| `emblem`     | `string`  |          | `''`    | URL of an image drawn in the origin cell, such as the organisation's emblem in white. Empty draws no emblem; the origin cell stays open.                                             |
+| `enabled`    | `boolean` |          | `true`  | Whether the waves run. `false` shows the static grid, as `prefers-reduced-motion: reduce` does.                                                                                      |
+| `fadeRadius` | `number`  |          | `null`  | Px from the origin over which the pulse fades out (1 - smoothstep of the distance). `null` reads `--cn-hex-wave-fade-radius` from the page, and without that the wave does not fade. |

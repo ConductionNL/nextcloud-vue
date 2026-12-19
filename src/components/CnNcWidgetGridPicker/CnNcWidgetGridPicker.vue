@@ -407,6 +407,13 @@ img.cn-nc-widget-grid-picker__icon {
 	text-overflow: ellipsis;
 }
 
+/* A `title` tooltip doesn't show on keyboard focus, so a focused card lets its name wrap instead. */
+.cn-nc-widget-grid-picker__card:focus-visible .cn-nc-widget-grid-picker__title,
+.cn-nc-widget-grid-picker__card:focus-within .cn-nc-widget-grid-picker__title {
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
 .cn-nc-widget-grid-picker__empty {
 	padding: 16px;
 	text-align: center;

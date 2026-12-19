@@ -391,6 +391,27 @@ export const CATEGORICAL_PALETTE = Object.freeze([
 ])
 
 /**
+ * One palette colour per slice. Past eight slices the palette repeats; on a
+ * ring the last slice touches the first, so when it would get the first
+ * slice's colour (9, 17, … slices, as with Top N 8 plus "Other") it takes the
+ * second colour instead (#3220).
+ *
+ * @param {number} count The number of slices.
+ * @return {string[]} The colours, at least the whole palette.
+ */
+export function categoricalColors(count) {
+	const size = CATEGORICAL_PALETTE.length
+	if (!(count > size)) {
+		return [...CATEGORICAL_PALETTE]
+	}
+	const colors = Array.from({ length: count }, (_, i) => CATEGORICAL_PALETTE[i % size])
+	if (count % size === 1) {
+		colors[count - 1] = CATEGORICAL_PALETTE[1]
+	}
+	return colors
+}
+
+/**
  * The colour of a label drawn on a slice: black or white, whichever has the
  * most contrast with the slice; one of the two always reaches 4.5:1 (#3220).
  * A colour that is not `#rrggbb` keeps the white label.
@@ -1742,7 +1763,8 @@ export default {
 			}
 			// #3220: slices are categories, not states: eight distinct colours.
 			if (['pie', 'donut', 'radialBar'].includes(this.type)) {
-				return [...CATEGORICAL_PALETTE]
+				const labels = this.resolvedLabels
+				return categoricalColors(Array.isArray(labels) ? labels.length : 0)
 			}
 			// Element tokens stay bright in dark mode, where the plain status
 			// tokens are dark background tints. Each falls back for Nextcloud < 32.
@@ -2464,7 +2486,7 @@ export default {
 		 * type or a horizontal bar chart.
 		 *
 		 * @return {Array<object>} The point annotations, possibly empty.
-		 * @spec openspec/changes/chart-reference-values-per-category/specs/chart-reference-values-per-category/spec.md#requirement-a-reference-line-can-differ-per-category
+		 * @spec openspec/specs/chart-reference-values-per-category/spec.md#requirement-a-reference-line-can-differ-per-category
 		 */
 		referencePointAnnotations() {
 			if (['pie', 'donut', 'radialBar', 'bar-list', 'matrix'].includes(this.type) || (this.type === 'bar' && this.horizontal)) {
@@ -2916,7 +2938,7 @@ export default {
 		 * @param {number} index The row's position.
 		 * @param {number} max The value a full track stands for.
 		 * @return {{weighted: number|null, weightedShare: number|null, weightedText: string}}
-		 * @spec openspec/changes/chart-bar-list-weighted/specs/chart-bar-list-weighted/spec.md#requirement-a-bar-list-can-draw-a-weighted-second-bar
+		 * @spec openspec/specs/chart-bar-list-weighted/spec.md#requirement-a-bar-list-can-draw-a-weighted-second-bar
 		 */
 		barWeightedParts(value, index, max) {
 			const factors = this.barWeightFactors

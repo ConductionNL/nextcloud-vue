@@ -789,6 +789,7 @@
 				     verdict arrives, without holding up the other widgets. -->
 				<CnWidgetWrapper
 					v-if="isPendingWidget(item)"
+					v-bind="widgetMenuProps(item)"
 					:title="getWidgetTitle(item)"
 					:eyebrow="getWidgetEyebrow(item)"
 					:titleTone="getWidgetTitleTone(item)"
@@ -805,6 +806,7 @@
 				</CnWidgetWrapper>
 				<CnWidgetWrapper
 					v-else-if="missingRequiredApp(item)"
+					v-bind="widgetMenuProps(item)"
 					:title="getWidgetTitle(item)"
 					:eyebrow="getWidgetEyebrow(item)"
 					:titleTone="getWidgetTitleTone(item)"
@@ -845,6 +847,7 @@
 				     does nothing. -->
 				<template v-else-if="hasWidgetSlot(item.widgetId)">
 					<CnWidgetWrapper
+						v-bind="widgetMenuProps(item)"
 						:widgetId="item.widgetId"
 						:collapsible="isWidgetCollapsible(item)"
 						:collapsed="isWidgetCollapsed(item)"
@@ -933,6 +936,7 @@
 				<!-- Chart widget — manifest-driven apexcharts mount -->
 				<template v-else-if="isChart(item)">
 					<CnWidgetWrapper
+						v-bind="widgetMenuProps(item)"
 						:widgetId="item.widgetId"
 						:collapsible="isWidgetCollapsible(item)"
 						:collapsed="isWidgetCollapsed(item)"
@@ -1020,6 +1024,7 @@
 				     headerless, so only CnStatsBlock's own title renders. -->
 				<template v-else-if="isStatsBlock(item)">
 					<CnWidgetWrapper
+						v-bind="widgetMenuProps(item)"
 						:widgetId="item.widgetId"
 						:collapsible="isWidgetCollapsible(item)"
 						:collapsed="isWidgetCollapsed(item)"
@@ -1054,6 +1059,7 @@
 				     integration registry (AD-19 surface fallback). -->
 				<template v-else-if="isIntegration(item)">
 					<CnWidgetWrapper
+						v-bind="widgetMenuProps(item)"
 						:widgetId="item.widgetId"
 						:collapsible="isWidgetCollapsible(item)"
 						:collapsed="isWidgetCollapsed(item)"
@@ -1100,6 +1106,7 @@
 				<!-- NC Dashboard API widget -->
 				<template v-else-if="isNcWidget(item)">
 					<CnWidgetWrapper
+						v-bind="widgetMenuProps(item)"
 						:widgetId="item.widgetId"
 						:collapsible="isWidgetCollapsible(item)"
 						:collapsed="isWidgetCollapsed(item)"
@@ -1135,6 +1142,7 @@
 				     this is how catalog widgets added via "Add widget…" appear. -->
 				<template v-else-if="registryRenderer(item)">
 					<CnWidgetWrapper
+						v-bind="widgetMenuProps(item)"
 						:widgetId="item.widgetId"
 						:collapsible="isWidgetCollapsible(item)"
 						:collapsed="isWidgetCollapsed(item)"
@@ -1251,6 +1259,7 @@
 				<!-- Unknown widget fallback -->
 				<CnWidgetWrapper
 					v-else
+					v-bind="widgetMenuProps(item)"
 					:title="getWidgetTitle(item)"
 					:eyebrow="getWidgetEyebrow(item)"
 					:titleTone="getWidgetTitleTone(item)"
@@ -6428,6 +6437,41 @@ export default {
 		},
 
 		/**
+		 * The ⋯ menu's Customize and Hide widget items for one grid widget:
+		 * Customize opens the same editor as the edit-mode cog (when the page
+		 * allows editing), Hide hides the section through the layout panel's
+		 * save path (when the page has a layout panel and the section is not
+		 * locked).
+		 *
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-configure-and-hide-a-widget-from-its-menu
+		 * @param {object} item The layout entry.
+		 * @return {object} Props and listeners for CnWidgetWrapper.
+		 */
+		widgetMenuProps(item) {
+			return {
+				menuActions: this.getWidgetMenuActions(item),
+				showConfigure: this.allowEdit === true,
+				showHide: Boolean(this.layoutPanel) && !this.isLayoutLocked(item.widgetId),
+				onConfigure: () => this.configureWidget(item),
+				onHide: () => this.hideWidget(item),
+			}
+		},
+
+		/**
+		 * Hide one section from its ⋯ menu and save the layout the way the
+		 * layout panel does, so the Widgets button lists it as hidden.
+		 *
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-configure-and-hide-a-widget-from-its-menu
+		 * @param {object} item The layout entry.
+		 * @return {Promise<void>}
+		 */
+		hideWidget(item) {
+			const id = String(item.widgetId)
+			const entries = this.layoutPanelItems.map((entry) => ({ id: entry.id, hidden: entry.id === id ? true : entry.hidden }))
+			return this.saveLayoutPanel(entries)
+		},
+
+		/**
 		 * Open the per-widget style/config editor for a layout item.
 		 * Launchpad-style cog: selects the widget and shows the modal.
 		 *
@@ -6782,6 +6826,24 @@ export default {
 					? this.cnDispatchAction(action, extra)
 					: dispatchAction(action, { router: this.$router || null, ...extra })),
 			})
+		},
+
+		/**
+		 * The widget's manifest `menuActions`, resolved for the top of its ⋯
+		 * menu through the same dispatcher as its header actions.
+		 *
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md
+		 * @param {object} item Layout placement entry.
+		 * @return {Array<object>} The menu items, or none.
+		 */
+		getWidgetMenuActions(item) {
+			return resolveWidgetHeaderActions(this.getWidgetDef(item.widgetId), {
+				workspace: this.workspaceContext,
+				translate: (key) => this.effectiveTranslate(key),
+				dispatch: (action, extra = {}) => (typeof this.cnDispatchAction === 'function'
+					? this.cnDispatchAction(action, extra)
+					: dispatchAction(action, { router: this.$router || null, ...extra })),
+			}, 'menuActions')
 		},
 
 		/**
