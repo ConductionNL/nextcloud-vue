@@ -209,6 +209,13 @@ FK-scoped list creates pre-linked children (a task added on a case detail
 already carries the case). Opt out with `content.allowCreate: false`; rename
 with `content.addLabel`. Emits `created` with the sent payload.
 
+`content.addPlacement` moves the Add: `"header"` draws it as a button in the
+card's title row, `"menu"` hands it to the card's ⋯ menu (after the widget's
+`menuActions`, icon from `content.addIcon`, default Plus) and draws no Add
+button at all. `"menu"` only applies inside a card that takes menu actions
+(CnWidgetWrapper's `cnWidgetMenuActions` registrar); elsewhere the Add stays
+below the rows (widget-chrome REQ-WCH-001).
+
 The form opens in the list's context: it receives the list's `register` (so a `$ref` field is a picker, not a text box) and `initialData` derived from the resolved filter. Only scalar filter keys the schema declares are used, after `@objectId`, `@me` and `@workspace.*` tokens resolve; operator keys such as `deadline[lt]` and unknown keys are dropped. Those prefilled parent fields render read-only with their label unless `content.lockFilterFields` is `false` (default `true`). `content.createDefaults` (an object of schema keys) merges over the filter-derived data for values a filter cannot express, for example `{ "direction": "outbound" }`; defaults are never locked.
 
 #### A create that goes through the app: `createAction`
@@ -357,3 +364,11 @@ A list without `register`/`schema` can read all its rows from an app endpoint: `
 ## Read-only rows from an endpoint (`readOnlyRows`)
 
 `"readOnlyRows": { "url": "/apps/dossiq/api/case-types/@objectId/blueprint", "responsePath": "propertyDefinitions", "where": { "origin": ["inherited", "shared"] } }` adds, after the list's own rows, the rows an app endpoint answers that the list does not own (DqZaaktypeVelden: the fields a case type inherits from its parent). `where` keeps the rows whose field equals the value, or one of the values. Each added row is tagged `_readOnly`: it carries no row actions and a click on it opens nothing. A list that owns no rows but adds some shows them instead of its empty state; a failed read adds nothing. A cell formatter reads the row's own origin fields (`origin`, `originCaseTypeTitle`) to say where it came from.
+
+## Completing rows from the list (`content.rowCheck`)
+
+`content.rowCheck: { field, doneValue, undoneValue?, undo?, titleKey? }` adds a leading check column (CnDataTable's `rowCheck`), apart from the selection column. Checking a row saves `field` as `doneValue` with a PATCH through OpenRegister; the row keeps its done state for 600 ms, leaves the list, and an undo toast ("Taak afgerond", 6 seconds) saves the value it had before and puts the row back at its place. Unchecking a done row saves `undoneValue` and the row stays. A refused save keeps the row as it was and shows the error. `undo: false` leaves the toast out (board conduction/WidgetChrome, widget-chrome REQ-WCH-005).
+
+```json
+{ "rowCheck": { "field": "status", "doneValue": "completed", "undoneValue": "needs-action" } }
+```

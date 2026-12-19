@@ -168,6 +168,7 @@
 /* The control columns hold a checkbox or an icon, not text: clipping them would
    cut one in half. */
 .cn-data-table .cn-table-col--checkbox,
+.cn-data-table .cn-table-col--check,
 .cn-data-table .cn-table-col--icon,
 .cn-data-table .cn-table-col--actions {
 	max-width: none;
@@ -796,6 +797,57 @@
 .cn-table-col--checkbox {
 	width: 50px;
 	text-align: center;
+}
+
+/* Row check (`rowCheck`, board conduction/WidgetChrome): a 44 px button
+   around a 22 px box that completes the row from the table. */
+.cn-table-col--check {
+	width: 44px;
+	padding: 0;
+	text-align: center;
+}
+
+.cn-row-check {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	min-height: 44px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: var(--border-radius-element, 8px);
+	background: transparent;
+	color: var(--color-primary-element-text);
+	cursor: pointer;
+}
+
+.cn-row-check__box {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 22px;
+	height: 22px;
+	border: 2px solid var(--color-border-maxcontrast);
+	border-radius: 6px;
+	background: var(--color-main-background);
+}
+
+.cn-row-check:hover .cn-row-check__box,
+.cn-row-check:focus-visible .cn-row-check__box {
+	border-color: var(--color-primary-element);
+}
+
+.cn-row-check:focus-visible {
+	outline: 2px solid var(--color-primary-element);
+	outline-offset: -2px;
+}
+
+.cn-row-check--done .cn-row-check__box {
+	border-color: var(--color-primary-element);
+	background: var(--color-primary-element);
 }
 
 .cn-table-col--icon {

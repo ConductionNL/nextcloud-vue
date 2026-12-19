@@ -621,6 +621,17 @@ With `config.userLayout: true` a user arranges each view for themselves, exactly
 
 The page needs an app id to store under: its `appId` prop, else the one `CnAppRoot` provides.
 
+## A widget's own menu items (`menuActions`, Customize and Hide)
+
+A widget definition's `menuActions` (`[{ label, icon?, visibleWhen?, action }]`, the `headerActions` shape) are the first group of its card's ⋯ menu, followed by a separator, and dispatch like header actions (Launchpad's Mijn taken: "Nieuwe taak" opening the `nc-task` form). The menu then reads Refresh, Customize widget, Hide widget, a separator, and Documentation / Request a feature / Report a problem. A widget without menu actions shows no first group and no separator.
+
+Customize widget appears when `allowEdit` is on and opens the same editor as the edit-mode cog; Hide widget appears when the page has a `layoutPanel` and the section is not locked, and hides the section through the layout panel's save path. Both are `CnWidgetWrapper`'s `showConfigure` / `showHide` with its `configure` / `hide` events, which this page sets per grid widget.
+
+```json
+{ "id": "my-tasks", "type": "object-list", "title": "Mijn taken",
+  "menuActions": [{ "label": "Nieuwe taak", "action": { "type": "open-form", "schema": "nc-task" } }] }
+```
+
 ## Dropping the widget menus (`showWidgetActions`)
 
 | Prop | Type | Default | Description |

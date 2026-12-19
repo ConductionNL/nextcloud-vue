@@ -225,7 +225,7 @@
 				</tbody>
 			</table>
 			<router-link
-				v-if="footerViewAll && $router"
+				v-if="footerViewAll && $router && !cnWidgetFooterLink"
 				class="cn-tasks-widget__view-all"
 				:to="footerViewAll.to"
 				data-testid="cn-tasks-widget-footer-link">
@@ -314,7 +314,7 @@
 				</ul>
 			</div>
 			<router-link
-				v-if="focusViewAll && $router"
+				v-if="focusViewAll && $router && !cnWidgetFooterLink"
 				class="cn-tasks-widget__view-all"
 				:to="focusViewAll.to"
 				data-testid="cn-tasks-widget-view-all">
@@ -566,6 +566,11 @@ export default {
 		 * so a library string localises through the consuming app's l10n.
 		 */
 		cnTranslate: { default: () => (key) => key },
+		/**
+		 * The card's see-all registrar (CnWidgetWrapper): when present the
+		 * "View all" link is handed to the card's footer instead of drawn here.
+		 */
+		cnWidgetFooterLink: { default: null },
 	},
 
 	props: {
@@ -840,6 +845,21 @@ export default {
 		},
 
 		/**
+		 * The see-all link handed to the card's footer: the one the table
+		 * (`viewAllPlacement: "footer"`) or the focus card draws, else null.
+		 *
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-only-the-menu-sits-in-the-headers-right-corner-the-link-is-in-the-footer
+		 * @return {{label: string, route: string, params?: object, query?: object}|null}
+		 */
+		wrapperFooterLink() {
+			const link = this.footerViewAll || (this.isFocus ? this.focusViewAll : null)
+			if (!link) {
+				return null
+			}
+			return { label: link.label, route: link.to.name, ...(link.to.params ? { params: link.to.params } : {}), ...(link.to.query ? { query: link.to.query } : {}) }
+		},
+
+		/**
 		 * The colours `content.stateColors` gives a state, by its raw value
 		 * (`{ active: "purple" }`), or null.
 		 *
@@ -1104,6 +1124,16 @@ export default {
 	},
 
 	watch: {
+		/** Hand the see-all link to the card's footer whenever it changes. */
+		wrapperFooterLink: {
+			immediate: true,
+			handler(link) {
+				if (typeof this.cnWidgetFooterLink === 'function') {
+					this.cnWidgetFooterLink(link)
+				}
+			},
+		},
+
 		header: {
 			immediate: true,
 			handler(header) {
@@ -1127,6 +1157,9 @@ export default {
 	},
 
 	beforeUnmount() {
+		if (typeof this.cnWidgetFooterLink === 'function') {
+			this.cnWidgetFooterLink(null)
+		}
 		this.stopPolling()
 		document.removeEventListener('visibilitychange', this.onVisibilityChange)
 	},

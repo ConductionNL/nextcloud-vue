@@ -193,6 +193,38 @@ export function formatRelativeDate(value, options = {}) {
 }
 
 /**
+ * A date as a widget row reads it within the week: "Today", "Tomorrow",
+ * "Yesterday", a short weekday with the date inside the current ISO week
+ * ("Fri 18 Dec") and the board's short date outside it. `today` and `overdue`
+ * (a past day) let the cell add `cn-cell--today` / `cn-cell--overdue`.
+ *
+ * @param {unknown} value A Date, a timestamp or an ISO string.
+ * @param {Date} [now] The reference moment.
+ * @return {{text: string, iso: string, today: boolean, overdue: boolean}|null} The reading, or null when the value is not a date.
+ * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-empty-cells-are-empty-dates-within-the-week-are-relative
+ */
+export function formatWeekRelativeDate(value, now = new Date()) {
+	const date = parseDateValue(value)
+	if (date === null) {
+		return null
+	}
+	const days = ageInDays(date, now)
+	let text
+	if (days === 0) {
+		text = t('nextcloud-vue', 'Today')
+	} else if (days === -1) {
+		text = t('nextcloud-vue', 'Tomorrow')
+	} else if (days === 1) {
+		text = t('nextcloud-vue', 'Yesterday')
+	} else if (Math.abs(days) < 7 && isoWeek(date) === isoWeek(now)) {
+		text = formatBoardWeekday(date, now)
+	} else {
+		text = formatBoardDate(date, now)
+	}
+	return { text, iso: date.toISOString(), today: days === 0, overdue: days > 0 }
+}
+
+/**
  * How long ago a past moment was, as people say it: "just now", "10 min ago",
  * "2 hours ago", then "this morning", "this afternoon" or "this evening" for
  * the rest of today, "yesterday", the weekday for two to six days back
