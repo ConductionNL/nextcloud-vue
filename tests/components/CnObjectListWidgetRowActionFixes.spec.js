@@ -91,3 +91,37 @@ describe('CnObjectListWidget header filters (#2142, #2143)', () => {
 		expect(table.attributes('filterschema') || table.props?.('filterSchema')).toBeTruthy()
 	})
 })
+
+describe('CnObjectListWidget inline row action pills (widget-chrome, Klanttickets)', () => {
+	const rowActions = [
+		{ label: 'Archiveren', type: 'object-op', op: 'delete' },
+		{ label: 'Oppakken', inline: true, variant: 'primary', visibleWhen: { field: 'status', value: 'new' }, type: 'patch', set: { status: 'in_progress', assignee: '@user' } },
+		{ label: 'Beantwoorden', inline: true, visibleWhen: { field: 'status', value: 'in_progress' }, type: 'navigate', target: '/index.php/apps/pipelinq/tickets/{id}' },
+	]
+
+	it('puts the inline actions first and forwards variant and visibleWhen', () => {
+		const w = mountList({ rowActions, editable: true })
+		expect(w.vm.mappedRowActions.map((a) => a.label)).toEqual(['Oppakken', 'Beantwoorden', 'Edit', 'Archiveren'])
+		expect(w.vm.mappedRowActions[0]).toMatchObject({ inline: true, variant: 'primary', visibleWhen: { field: 'status', value: 'new' } })
+		expect(w.vm.mappedRowActions[1].variant).toBeUndefined()
+	})
+
+	it('counts only the pills that hold for the row', () => {
+		const w = mountList({ rowActions, editable: true })
+		expect(w.vm.rowActionsInlineFor({ id: 't1', status: 'new' })).toBe(1)
+		expect(w.vm.rowActionsInlineFor({ id: 't2', status: 'in_progress' })).toBe(1)
+		expect(w.vm.rowActionsInlineFor({ id: 't3', status: 'awaiting_customer' })).toBe(0)
+		expect(mountList({ rowActions: [rowActions[0]] }).vm.rowActionsInlineFor({ id: 't1' })).toBe(0)
+	})
+
+	it('hands a patch action the object store, the source and the row', () => {
+		const dispatch = jest.fn(() => Promise.resolve(true))
+		const w = mountList({ rowActions, feedback: false }, { provide: { cnDispatchAction: dispatch } })
+		const row = { id: 't1', status: 'new' }
+		w.vm.runRowAction(rowActions[1], row)
+		const [, context] = dispatch.mock.calls[0]
+		expect(context.source).toEqual({ register: 'r', schema: 's' })
+		expect(context.row).toBe(row)
+		expect(typeof context.objectStore.patchObject === 'function' || typeof context.objectStore.saveObject === 'function').toBe(true)
+	})
+})
