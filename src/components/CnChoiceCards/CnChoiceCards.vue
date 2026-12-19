@@ -486,6 +486,14 @@ export default {
 	gap: 4px;
 }
 
+/* A card's action sits centred under it, at the bottom of the cell, so the
+   buttons of one row line up in the middle of their cards. */
+.cn-choice-cards__grid--actions .cn-choice-cards__actions {
+	align-items: center;
+	justify-content: flex-end;
+	text-align: center;
+}
+
 /* The cards of one row take the height of the tallest, so a short
    description doesn't leave its card shorter than its neighbour (#2806). */
 .cn-choice-cards__option {
