@@ -198,7 +198,10 @@
 							</span>
 						</template>
 						<template v-if="mappedRowActions.length > 0" #row-actions="{ row }">
-							<CnRowActions v-if="!row._readOnly" :actions="mappedRowActions" :row="row" />
+							<CnRowActions v-if="!row._readOnly"
+								:actions="mappedRowActions"
+								:row="row"
+								:inline="rowActionsInlineFor(row)" />
 						</template>
 					</CnDataTable>
 				</div>
@@ -279,7 +282,10 @@
 						</span>
 					</template>
 					<template v-if="mappedRowActions.length > 0" #row-actions="{ row }">
-						<CnRowActions v-if="!row._readOnly" :actions="mappedRowActions" :row="row" />
+						<CnRowActions v-if="!row._readOnly"
+							:actions="mappedRowActions"
+							:row="row"
+							:inline="rowActionsInlineFor(row)" />
 					</template>
 					<!-- `content.children`: each row's child records under it, as
 					     a nested list fed from one query for all rows. -->
@@ -517,6 +523,7 @@ import { readPath } from '../../utils/readPath.js'
 import { moveIndex, renumberRows, rowIdOf } from '../../utils/reorderRows.js'
 import { requestLanguage } from '../../utils/requestLanguage.js'
 import { dropOptionalUnresolved, hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
+import { isRowActionVisible } from '../../utils/rowActionItem.js'
 import { markNewTabHandled } from '../../utils/rowAuxClick.js'
 import { ruleHolds } from '../../utils/rowClassRules.js'
 import { countColumnsOf, fillRowTokens as fillCountTokens } from '../../utils/rowCountColumns.js'
@@ -1285,6 +1292,17 @@ export default {
 		 * @return {Array<object>}
 		 */
 		mappedRowActions() {
+			const all = this.allRowActions
+			// The inline pills (`inline: true`) come first, as CnRowActions draws the first `inline` actions as pills.
+			return [...all.filter((a) => a.inline === true), ...all.filter((a) => a.inline !== true)]
+		},
+
+		/**
+		 * Every row action in its own order, before the inline ones are put first.
+		 *
+		 * @return {Array<object>}
+		 */
+		allRowActions() {
 			const declared = Array.isArray(this.content.rowActions) ? this.content.rowActions : []
 			const mapped = declared
 				.filter((a) => a && typeof a === 'object')
@@ -1292,6 +1310,11 @@ export default {
 					label: action.label,
 					icon: action.icon,
 					destructive: action.destructive === true,
+					// The row decides whether it shows (`visibleWhen`), and an inline pill can be filled (`variant`).
+					...(action.visibleWhen ? { visibleWhen: action.visibleWhen } : {}),
+					...(action.variant === 'primary' ? { variant: 'primary' } : {}),
+					...(action.iconOnly === true ? { iconOnly: true } : {}),
+					...(action.inline === true ? { inline: true } : {}),
 					// CnRowActions renders a link when these are set and skips the handler.
 					...this.rowActionLink(action),
 					handler: (row) => this.runRowAction(action, row),
@@ -3101,6 +3124,43 @@ export default {
 		},
 
 		/**
+		 * How many of a row's actions show as pills beside its menu: the row
+		 * actions declared `inline: true` that hold for this row (`visibleWhen`),
+		 * which `mappedRowActions` puts first (widget-chrome, board
+		 * conduction/WidgetChrome: Klanttickets "Oppakken" / "Beantwoorden").
+		 *
+		 * @param {object} row The row.
+		 * @return {number}
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-primary-inline-row-actions-and-the-patch-action
+		 */
+		rowActionsInlineFor(row) {
+			return this.mappedRowActions.filter((a) => a.inline === true && isRowActionVisible(a, row)).length
+		},
+
+		/**
+		 * Save a row check: a PATCH on `content.rowCheck.endpoint` when the list
+		 * declares one (an app URL with `{id}`, e.g. OpenRegister's
+		 * `/apps/openregister/api/tasks/{id}` for the read-only nc-task
+		 * projection), else the row's own object PATCH.
+		 *
+		 * @param {object} row The row.
+		 * @param {object} changes The keys and values to save.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md
+		 */
+		async saveRowCheck(row, changes) {
+			const endpoint = ((this.content || {}).rowCheck || {}).endpoint
+			if (typeof endpoint !== 'string' || !endpoint.startsWith('/apps/') || !endpoint.includes('{id}')) {
+				return this.patchRow(row, changes)
+			}
+			const c = this.content || {}
+			const id = rowIdOf(row)
+			const [{ default: axios }, { generateUrl }] = await Promise.all([import('@nextcloud/axios'), import('@nextcloud/router')])
+			await axios.patch(generateUrl(endpoint, { id }), changes)
+			dispatchObjectsChanged({ register: c.register, schema: c.schema, id })
+		},
+
+		/**
 		 * Put a row's field to a value in the shown rows, without a read.
 		 *
 		 * @param {object} row The row.
@@ -3138,7 +3198,7 @@ export default {
 			const index = this.rows.findIndex((one) => rowIdOf(one) === rowIdOf(row))
 			const shown = this.setRowField(row, field, value)
 			try {
-				await this.patchRow(row, { [field]: value })
+				await this.saveRowCheck(row, { [field]: value })
 			} catch {
 				this.setRowField(shown, field, previous)
 				const { showError } = await import('@nextcloud/dialogs')
@@ -3176,7 +3236,7 @@ export default {
 		async undoRowCheck({ row, field, previous, index }) {
 			const back = { ...row, [field]: previous }
 			try {
-				await this.patchRow(row, { [field]: previous })
+				await this.saveRowCheck(row, { [field]: previous })
 			} catch {
 				const { showError } = await import('@nextcloud/dialogs')
 				showError(t('nextcloud-vue', 'Could not save {title}', { title: String(row.title ?? row.name ?? '') }))
@@ -3968,7 +4028,8 @@ export default {
 		 * @return {object} Extra dispatch context, `{}` for other action types.
 		 */
 		objectOpContext(action, row) {
-			if (!action || action.type !== 'object-op') {
+			// `patch` is the dispatcher's shorthand for object-op `op: 'patch'` and needs the same context.
+			if (!action || (action.type !== 'object-op' && action.type !== 'patch')) {
 				return {}
 			}
 			const c = this.content || {}

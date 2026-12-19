@@ -115,6 +115,21 @@ the trailing actions column is only painted when the slot is supplied.
 Actions carry **intent, not authority**: OpenRegister RBAC decides what a write
 may actually do.
 
+An action with `inline: true` is drawn as a pill beside the row's menu instead
+of inside it, filled with `variant: "primary"` and tonal otherwise, and the
+inline ones come first. `visibleWhen` (`{ field, value }`) decides per row
+whether an action shows, so each row draws only the pills that hold for it. A
+`patch` action (`set: { field: value }`, `@user` is the signed-in user) saves
+those keys on the row's object; the row then shows its new values. Board
+conduction/WidgetChrome, Klanttickets:
+
+```json
+"rowActions": [
+  { "label": "Oppakken", "inline": true, "variant": "primary", "visibleWhen": { "field": "status", "value": "new" }, "type": "patch", "set": { "status": "in_progress", "assignee": "@user" } },
+  { "label": "Beantwoorden", "inline": true, "visibleWhen": { "field": "status", "value": "in_progress" }, "type": "navigate", "target": "/index.php/apps/pipelinq/tickets/{id}" }
+]
+```
+
 ### Row tokens
 
 A row action reads the row it runs on: `@row.<field>` and `{field}` (dot paths) in its `target`, `url`, `payload`, `params`, `props`, `query` or `filename` fill from the row; `{objectId}` and the page's `@`-tokens still read the page. A `navigate` action whose target holds a row token is a link per row:
@@ -367,7 +382,7 @@ A list without `register`/`schema` can read all its rows from an app endpoint: `
 
 ## Completing rows from the list (`content.rowCheck`)
 
-`content.rowCheck: { field, doneValue, undoneValue?, undo?, titleKey? }` adds a leading check column (CnDataTable's `rowCheck`), apart from the selection column. Checking a row saves `field` as `doneValue` with a PATCH through OpenRegister; the row keeps its done state for 600 ms, leaves the list, and an undo toast ("Taak afgerond", 6 seconds) saves the value it had before and puts the row back at its place. Unchecking a done row saves `undoneValue` and the row stays. A refused save keeps the row as it was and shows the error. `undo: false` leaves the toast out (board conduction/WidgetChrome, widget-chrome REQ-WCH-005).
+`content.rowCheck: { field, doneValue, undoneValue?, undo?, titleKey?, endpoint? }` adds a leading check column (CnDataTable's `rowCheck`), apart from the selection column. Checking a row saves `field` as `doneValue` with a PATCH through OpenRegister; the row keeps its done state for 600 ms, leaves the list, and an undo toast ("Taak afgerond", 6 seconds) saves the value it had before and puts the row back at its place. Unchecking a done row saves `undoneValue` and the row stays. A refused save keeps the row as it was and shows the error. `undo: false` leaves the toast out (board conduction/WidgetChrome, widget-chrome REQ-WCH-005). `endpoint` sends the save somewhere else: an app URL with `{id}` (it must start with `/apps/`), PATCHed with `{ [field]: value }`. Use it for a read-only projection such as `nc-task`, whose own object PATCH OpenRegister refuses: `"endpoint": "/apps/openregister/api/tasks/{id}"` writes on the user's own VTODO.
 
 ```json
 { "rowCheck": { "field": "status", "doneValue": "completed", "undoneValue": "needs-action" } }
