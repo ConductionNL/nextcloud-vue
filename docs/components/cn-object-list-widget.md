@@ -209,6 +209,13 @@ FK-scoped list creates pre-linked children (a task added on a case detail
 already carries the case). Opt out with `content.allowCreate: false`; rename
 with `content.addLabel`. Emits `created` with the sent payload.
 
+`content.addPlacement` moves the Add: `"header"` draws it as a button in the
+card's title row, `"menu"` hands it to the card's ⋯ menu (after the widget's
+`menuActions`, icon from `content.addIcon`, default Plus) and draws no Add
+button at all. `"menu"` only applies inside a card that takes menu actions
+(CnWidgetWrapper's `cnWidgetMenuActions` registrar); elsewhere the Add stays
+below the rows (widget-chrome REQ-WCH-001).
+
 The form opens in the list's context: it receives the list's `register` (so a `$ref` field is a picker, not a text box) and `initialData` derived from the resolved filter. Only scalar filter keys the schema declares are used, after `@objectId`, `@me` and `@workspace.*` tokens resolve; operator keys such as `deadline[lt]` and unknown keys are dropped. Those prefilled parent fields render read-only with their label unless `content.lockFilterFields` is `false` (default `true`). `content.createDefaults` (an object of schema keys) merges over the filter-derived data for values a filter cannot express, for example `{ "direction": "outbound" }`; defaults are never locked.
 
 #### A create that goes through the app: `createAction`

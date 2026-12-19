@@ -4,7 +4,7 @@
 
 ### Requirement: A widget's own actions come first in its ⋯ menu
 
-A widget manifest entry SHALL accept `menuActions`, a list of actions in the `headerActions` shape (label, icon, action, visibleWhen, disabledWhen). `CnWidgetRenderer` SHALL resolve it with `resolveWidgetHeaderActions(widget, context, 'menuActions')` and `CnWidgetWrapper` SHALL draw the visible ones as the first group of the ⋯ menu, followed by one separator. On a dashboard, `headerActions` and an object list's `createAction` (label from `addLabel`) SHALL be listed in the same group instead of as buttons. A widget without any of them SHALL show no first group and no separator. (REQ-WCH-001)
+A widget manifest entry SHALL accept `menuActions`, a list of actions in the `headerActions` shape (label, icon, action, visibleWhen, disabledWhen). `CnWidgetRenderer` SHALL resolve it with `resolveWidgetHeaderActions(widget, context, 'menuActions')` and `CnWidgetWrapper` SHALL draw the visible ones as the first group of the ⋯ menu, followed by one separator. `headerActions` SHALL stay header buttons wherever an approved board draws them (dashboard-widget-header-actions, DqCatalogus, DqTermijnen); the menu does not repeat them. An object list's Add SHALL be listed in the same group (label from `addLabel`, icon from `addIcon`, default Plus) only when it shows no Add button, which it declares with `content.addPlacement: "menu"`; outside a card that takes menu actions the Add stays a button. A widget without any of them SHALL show no first group and no separator. (REQ-WCH-001; wording changed 19 Dec 2026 by the coordinator's decision on the 18 Dec 22:40Z question: approved boards are canon.)
 
 #### Scenario: Mijn taken offers Nieuwe taak in its menu
 
@@ -14,6 +14,15 @@ A widget manifest entry SHALL accept `menuActions`, a list of actions in the `he
 - **AND** choosing it SHALL open the create form for `nc-task`
 
 @e2e exclude Asserted at the component edge in tests/components/CnWidgetWrapper.spec.js and tests/components/CnWidgetRenderer.spec.js; Launchpad's Mijn taken widget drives it in a browser (launchpad widget-chrome).
+
+#### Scenario: An object list puts its Add in the menu
+
+- **GIVEN** an object-list widget with `content.addPlacement: "menu"` and `addLabel: "Nieuwe taak"` inside a widget card
+- **WHEN** the user opens its ⋯ menu
+- **THEN** "Nieuwe taak" SHALL be listed in the first group, after the manifest `menuActions`
+- **AND** the list SHALL draw no Add button below its rows or in its empty state
+
+@e2e exclude Asserted at the component edge in tests/components/CnWidgetMenuAdd.spec.js.
 
 ### Requirement: The menu has a fixed order
 

@@ -40,7 +40,7 @@
 			:name="resolvedEmptyText"
 			:compact="fitRows !== null && fitRows < 3"
 			class="cn-object-list-widget__empty">
-			<template v-if="allowCreate && !waitingForContext && !addInHeader" #action>
+			<template v-if="allowCreate && !waitingForContext && !addInHeader && !addInMenu" #action>
 				<NcButton class="cn-object-list-widget__empty-add" :class="{ 'cn-button--tonal': addTonal }" @click="openCreate">
 					<template #icon>
 						<Plus :size="20" />
@@ -410,7 +410,7 @@
 		     empty state is showing — that renders its own copy in its #action
 		     slot, and two Add buttons on one empty card read as a bug. -->
 		<div
-			v-if="allowCreate && !waitingForContext && !showingEmptyState && !addInHeader"
+			v-if="allowCreate && !waitingForContext && !showingEmptyState && !addInHeader && !addInMenu"
 			class="cn-object-list-widget__add">
 			<NcButton variant="tertiary"
 				:wide="!addTonal"
@@ -588,6 +588,12 @@ export default {
 		 * "View all (N)" link is handed to the card's footer instead of drawn here.
 		 */
 		cnWidgetFooterLink: { default: null },
+		/**
+		 * The card's menu registrar (CnWidgetWrapper): with
+		 * `content.addPlacement: "menu"` the Add is handed to the card's ⋯
+		 * menu instead of drawn as a button.
+		 */
+		cnWidgetMenuActions: { default: null },
 		/**
 		 * Detail-page object context (`{ objectId, object, register, schema }`)
 		 * provided by CnDetailPage. Enables `@objectId` / `@object.<field>`
@@ -2009,6 +2015,36 @@ export default {
 		},
 
 		/**
+		 * Whether the Add sits in the card's ⋯ menu (`content.addPlacement:
+		 * "menu"`) instead of as a button. Only inside a card that takes menu
+		 * actions; elsewhere the Add stays below the rows.
+		 *
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md
+		 * @return {boolean}
+		 */
+		addInMenu() {
+			return this.content?.addPlacement === 'menu' && typeof this.cnWidgetMenuActions === 'function'
+		},
+
+		/**
+		 * The Add handed to the card's ⋯ menu, or null.
+		 *
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md
+		 * @return {Array<object>|null}
+		 */
+		menuAddActions() {
+			if (!this.addInMenu || !this.allowCreate || this.waitingForContext) {
+				return null
+			}
+			return [{
+				key: 'add',
+				label: this.addLabel,
+				icon: typeof this.content.addIcon === 'string' && this.content.addIcon !== '' ? this.content.addIcon : 'Plus',
+				run: () => this.openCreate(),
+			}]
+		},
+
+		/**
 		 * The title-row Add reported to the card, or null: an outlined button
 		 * with `content.addIcon` (default Plus).
 		 *
@@ -2155,6 +2191,16 @@ export default {
 	},
 
 	watch: {
+		/** Hand the menu Add to the card's ⋯ menu whenever it changes. */
+		menuAddActions: {
+			immediate: true,
+			handler(list) {
+				if (typeof this.cnWidgetMenuActions === 'function') {
+					this.cnWidgetMenuActions(list)
+				}
+			},
+		},
+
 		/** Hand the see-all link to the card's footer whenever it changes. */
 		wrapperFooterLink: {
 			immediate: true,
@@ -2295,6 +2341,9 @@ export default {
 	beforeUnmount() {
 		if (typeof this.cnWidgetFooterLink === 'function') {
 			this.cnWidgetFooterLink(null)
+		}
+		if (typeof this.cnWidgetMenuActions === 'function') {
+			this.cnWidgetMenuActions(null)
 		}
 		clearTimeout(this._unavailableRetry)
 		if (this._onPageRefresh) {

@@ -408,6 +408,18 @@ export default {
 			cnWidgetFooterLink: (link) => {
 				this.providedFooterLink = link && typeof link === 'object' && link.label ? link : null
 			},
+
+			/**
+			 * Lets the widget inside hand actions to this card's ⋯ menu (an
+			 * object list's Add with `content.addPlacement: "menu"`), listed
+			 * after the manifest `menuActions`.
+			 *
+			 * @param {Array<object>|null} list `[{ key, label, icon?, run }]`, or null to drop them
+			 * @return {void}
+			 */
+			cnWidgetMenuActions: (list) => {
+				this.providedMenuActions = Array.isArray(list) ? list : []
+			},
 		}
 	},
 
@@ -1034,6 +1046,8 @@ export default {
 			titleIdSuffix: '',
 			// The see-all link a widget inside hands up (`cnWidgetFooterLink`).
 			providedFooterLink: null,
+			// The menu actions a widget inside hands up (`cnWidgetMenuActions`).
+			providedMenuActions: [],
 		}
 	},
 
@@ -1102,7 +1116,7 @@ export default {
 		 * @return {Array<object>}
 		 */
 		resolvedMenuActions() {
-			return (Array.isArray(this.menuActions) ? this.menuActions : [])
+			return [...(Array.isArray(this.menuActions) ? this.menuActions : []), ...this.providedMenuActions]
 				.filter((entry) => entry && typeof entry.label === 'string' && entry.label !== '' && typeof entry.run === 'function')
 		},
 
