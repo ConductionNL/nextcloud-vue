@@ -25,6 +25,7 @@ wave.destroy()
 | `originY` | `number \| string` | `'50%'` | Origin down: px, or a percentage of the height. |
 | `emblem` | `string` | `''` | URL of an image in the origin cell. |
 | `enabled` | `boolean` | `true` | `false` shows the static grid. |
+| `fadeRadius` | `number` | none | Px from the origin over which the pulse fades out; empty reads `--cn-hex-wave-fade-radius` from the host, without that no fade. |
 
 ## Returns
 

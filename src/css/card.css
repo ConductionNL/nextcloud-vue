@@ -26,6 +26,14 @@
 	box-shadow: 0 4px 12px var(--color-box-shadow);
 }
 
+/* Inside a widget the wrapper draws the one hover and focus edge (widget-chrome,
+   CnWidgetWrapper's .cn-widget-wrapper--interactive rule): a card there keeps still. */
+.cn-widget-wrapper.cn-card:hover,
+.cn-widget-wrapper .cn-card:hover {
+	transform: none;
+	box-shadow: 0 2px 8px var(--color-box-shadow);
+}
+
 /* Card Header */
 .cn-card-header {
 	display: flex;

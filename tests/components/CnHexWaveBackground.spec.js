@@ -12,6 +12,7 @@ import fs from 'fs'
 import path from 'path'
 import CnHexWaveBackground from '../../src/components/CnHexWaveBackground/CnHexWaveBackground.vue'
 import { CnHexWaveBackground as Barrel, hexWaveGrid, mountHexWave } from '../../src/index.js'
+import { hexWaveFade } from '../../src/utils/hexWave.js'
 
 const CSS = fs.readFileSync(path.resolve(__dirname, '../../src/css/hex-wave.css'), 'utf8')
 
@@ -44,6 +45,22 @@ describe('hexWaveGrid', () => {
 	})
 })
 
+describe('hexWaveFade', () => {
+	it('keeps the full pulse at the origin, half halfway and none at or past the radius', () => {
+		expect(hexWaveFade(0, 1000)).toBe(1)
+		expect(hexWaveFade(500, 1000)).toBe(0.5)
+		expect(hexWaveFade(1000, 1000)).toBe(0)
+		expect(hexWaveFade(2400, 1000)).toBe(0)
+		expect(hexWaveFade(250, 1000)).toBeCloseTo(0.84375)
+	})
+
+	it('does not fade without a positive radius', () => {
+		expect(hexWaveFade(5000)).toBe(1)
+		expect(hexWaveFade(5000, 0)).toBe(1)
+		expect(hexWaveFade(5000, 'x')).toBe(1)
+	})
+})
+
 describe('mountHexWave', () => {
 	it('draws a hidden grid with the emblem, and cleans up', () => {
 		const host = document.createElement('div')
@@ -61,6 +78,18 @@ describe('mountHexWave', () => {
 
 		wave.destroy()
 		expect(host.querySelector('.cn-hw')).toBeNull()
+	})
+
+	it('declares the fade radius only when the option asks for one', () => {
+		const host = document.createElement('div')
+		const wave = mountHexWave(host)
+		const root = host.querySelector('.cn-hw')
+		expect(root.style.getPropertyValue('--cn-hex-wave-fade-radius')).toBe('')
+		wave.update({ fadeRadius: 560 })
+		expect(root.style.getPropertyValue('--cn-hex-wave-fade-radius')).toBe('560')
+		wave.update({ fadeRadius: null })
+		expect(root.style.getPropertyValue('--cn-hex-wave-fade-radius')).toBe('')
+		wave.destroy()
 	})
 
 	it('pauses while the tab is hidden', () => {
@@ -83,6 +112,13 @@ describe('hex-wave.css', () => {
 
 	it.each(['light', 'line', 'peak', 'speed', 'period', 'gap'])('reads the --cn-hex-wave-%s token', (name) => {
 		expect(CSS).toContain(`var(--cn-hex-wave-${name},`)
+	})
+
+	it('fades every stage of the beat by 1 - smoothstep(d / --cn-hex-wave-fade-radius), not at all when unset', () => {
+		expect(CSS).toContain('--hw-t: clamp(0, var(--hw-d) / var(--cn-hex-wave-fade-radius, 1000000000), 1);')
+		expect(CSS).toContain('--hw-f: calc(1 - var(--hw-t) * var(--hw-t) * (3 - 2 * var(--hw-t)));')
+		expect(CSS.match(/\* var\(--hw-f, 1\)/g)).toHaveLength(4)
+		expect(CSS).not.toMatch(/\.cn-hw\s*{[^}]*--cn-hex-wave-fade-radius:/)
 	})
 
 	it('delays each cell by its distance over the speed, so fronts are circles', () => {

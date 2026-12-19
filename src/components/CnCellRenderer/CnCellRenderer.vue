@@ -426,6 +426,16 @@
 			</span>
 		</template>
 
+		<!-- `format: { style: 'date', relative: 'week' }`: Today, Tomorrow, a weekday inside the week, else the short date. -->
+		<template v-else-if="isWeekDate">
+			<time
+				v-if="weekDate"
+				class="cn-cell-renderer__date"
+				:class="{ 'cn-cell--today': weekDate.today, 'cn-cell--overdue': weekDate.overdue && !rowIsDone }"
+				:datetime="weekDate.iso"
+				data-testid="cn-cell-renderer-week-date">{{ weekDate.text }}</time>
+		</template>
+
 		<!-- Declarative built-in format (currency / duration / number / percent) -->
 		<template v-else-if="hasBuiltinFormat">
 			<span :title="rawTitle" class="cn-cell-renderer--number">{{ formattedValue }}</span>
@@ -504,7 +514,7 @@ import CnStepProgress from '../CnStepProgress/CnStepProgress.vue'
 import CnGroupNameCell from './CnGroupNameCell.vue'
 import { normalizeLook } from '../../composables/useLook.js'
 import { isBadgeVariant } from '../../utils/badgeVariants.js'
-import { ageInDays, boardDateLocale, formatAge, formatBoardDate, formatRelativeDate, formatTimeOfDay, resolveAgeVariant } from '../../utils/boardDate.js'
+import { ageInDays, boardDateLocale, formatAge, formatBoardDate, formatRelativeDate, formatTimeOfDay, formatWeekRelativeDate, resolveAgeVariant } from '../../utils/boardDate.js'
 import { daysUntil, parseDateValue, resolveDateVariant } from '../../utils/dateVariant.js'
 import { pillLook } from '../../utils/detailActionModel.js'
 import { resolveDue } from '../../utils/dueText.js'
@@ -2001,6 +2011,33 @@ export default {
 			return typeof s === 'string' ? s : null
 		},
 
+		/**
+		 * The week-relative reading of a `format: { style: 'date', relative: 'week' }` cell, or null.
+		 *
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-empty-cells-are-empty-dates-within-the-week-are-relative
+		 * @return {object|null}
+		 */
+		weekDate() {
+			if (!this.isWeekDate || !this.hasValue) {
+				return null
+			}
+			return formatWeekRelativeDate(this.value)
+		},
+
+		/** True for a `format: { style: 'date', relative: 'week' }` cell; it stays empty without a value. */
+		isWeekDate() {
+			return this.formatStyle === 'date' && this.format.relative === 'week'
+		},
+
+		/** True when `format.doneField` on the row holds `format.doneValue` (default 'completed'): a done row is never overdue. */
+		rowIsDone() {
+			const field = this.format && this.format.doneField
+			if (!field || !this.row) {
+				return false
+			}
+			return this.row[field] === (this.format.doneValue ?? 'completed')
+		},
+
 		/** True when a built-in NUMERIC format (currency/number/decimal/percent/duration) applies. */
 		hasBuiltinFormat() {
 			return ['currency', 'number', 'decimal', 'percent', 'duration'].includes(this.formatStyle)
@@ -2200,13 +2237,15 @@ export default {
 		 * Render the cell value per the declarative `format` spec (currency /
 		 * number / percent / duration). Mirrors CnStatWidget's formatting so a
 		 * KPI tile and a table column read identically. Non-numeric values fall
-		 * back to `formatValue`; an empty value renders an em-dash.
+		 * back to `formatValue`; an empty value renders as an empty cell (a column that
+		 * wants a placeholder sets `emptyValue`).
 		 *
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-empty-cells-are-empty-dates-within-the-week-are-relative
 		 * @return {string}
 		 */
 		applyBuiltinFormat() {
 			if (!this.hasValue) {
-				return '—'
+				return ''
 			}
 			// A literal prefix or suffix (" days") reads in the host's language, as on a stat tile.
 			const fmt = translateMetricAffixes(this.format || {}, this.cnTranslate)
@@ -2296,6 +2335,15 @@ export default {
 </script>
 
 <style scoped>
+/* A week-relative date (REQ-WCH-008): today in bold, a past day of an open row in the error text. */
+.cn-cell--today {
+	font-weight: 600;
+}
+
+.cn-cell--overdue {
+	color: var(--color-error-text, var(--color-error));
+}
+
 .cn-cell-renderer__next-action {
 	white-space: nowrap;
 }

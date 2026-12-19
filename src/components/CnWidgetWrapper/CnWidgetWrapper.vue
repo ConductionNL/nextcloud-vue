@@ -19,6 +19,7 @@
 			'cn-widget-wrapper--side-title': titleTone === 'side',
 			'cn-widget-wrapper--collapsed': isCollapsed,
 			'cn-widget-wrapper--single-row': singleRow,
+			'cn-widget-wrapper--interactive': isInteractive,
 		}"
 		:data-cn-high-contrast="highContrast ? 'true' : undefined"
 		:aria-busy="loading ? 'true' : undefined"
@@ -147,7 +148,7 @@
 					:documentationLabel="documentationLabel"
 					:refreshLabel="refreshLabel"
 					:requestFeatureLabel="requestFeatureLabel"
-					:actionsMenuLabel="actionsMenuLabel"
+					:actionsMenuLabel="effectiveActionsMenuLabel"
 					:refreshing="refreshing"
 					:widgetId="resolvedWidgetId"
 					:title="displayTitle"
@@ -155,12 +156,32 @@
 					:specRef="specRef"
 					refreshChannel="cn:widget:refresh"
 					testidBase="cn-widget-wrapper"
+					:showConfigure="showConfigure"
+					:showHide="showHide"
 					@refresh="onActionsRefresh"
-					@requestFeature="onActionsRequestFeature">
+					@requestFeature="onActionsRequestFeature"
+					@configure="onActionsConfigure"
+					@hide="onActionsHide">
 					<!-- @slot action-items Additional NcActionButton-family
 					     items rendered inside the overflow menu, after the
 					     built-in Refresh / Documentation / Request-a-feature
 					     group. -->
+					<!-- The widget's own actions (manifest `menuActions`, resolved
+					     by the host) lead the menu, followed by one separator. -->
+					<template v-if="resolvedMenuActions.length" #primary-items>
+						<NcActionButton
+							v-for="entry in resolvedMenuActions"
+							:key="entry.key"
+							:data-testid="`cn-widget-wrapper-menu-action-${entry.key}`"
+							:closeAfterClick="true"
+							@click="entry.run()">
+							<template v-if="entry.icon" #icon>
+								<CnIcon :name="entry.icon" :size="20" />
+							</template>
+							{{ entry.label }}
+						</NcActionButton>
+						<NcActionSeparator />
+					</template>
 					<template v-if="hasActionItemsSlot" #action-items>
 						<slot name="action-items" />
 					</template>
@@ -259,6 +280,7 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
+import { NcActionButton, NcActionSeparator } from '@nextcloud/vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
 import ChevronUp from 'vue-material-design-icons/ChevronUp.vue'
 import CnCardNotices from '../CnCardNotices/CnCardNotices.vue'
@@ -273,6 +295,7 @@ import { slotRenders } from '../../utils/slotContent.js'
 import { WIDGET_HEADER_ACTIONS } from '../../utils/widgetHeaderActions.js'
 import { readWidgetReaderLanguage, resolveWidgetText, WIDGET_READER_LANGUAGE } from '../../utils/widgetText.js'
 import { CnActionsMenu } from '../CnActionsMenu/index.js'
+import { CnIcon } from '../CnIcon/index.js'
 
 /**
  * CnWidgetWrapper — Widget container with header, content, and footer.
@@ -350,6 +373,9 @@ export default {
 		ChevronUp,
 		CnActionsMenu,
 		CnCardNotices,
+		CnIcon,
+		NcActionButton,
+		NcActionSeparator,
 		CnWidgetHeaderActionButtons,
 		CnWidgetPlaceholder,
 	},
@@ -372,6 +398,28 @@ export default {
 			[WIDGET_NOTICES]: null,
 			// A titled card is a heading; a card inside it is one level deeper.
 			[HEADING_LEVEL]: () => resolveHeadingLevel(this.cnHeadingLevel) + (this.titleVisible ? 1 : 0),
+			/**
+			 * Lets the widget inside hand its see-all link to this card, which
+			 * draws it centred in the footer; an explicit `headerLink` wins.
+			 *
+			 * @param {object|null} link `{ label, route?, params?, query?, href? }`, or null to drop it
+			 * @return {void}
+			 */
+			cnWidgetFooterLink: (link) => {
+				this.providedFooterLink = link && typeof link === 'object' && link.label ? link : null
+			},
+
+			/**
+			 * Lets the widget inside hand actions to this card's ⋯ menu (an
+			 * object list's Add with `content.addPlacement: "menu"`), listed
+			 * after the manifest `menuActions`.
+			 *
+			 * @param {Array<object>|null} list `[{ key, label, icon?, run }]`, or null to drop them
+			 * @return {void}
+			 */
+			cnWidgetMenuActions: (list) => {
+				this.providedMenuActions = Array.isArray(list) ? list : []
+			},
 		}
 	},
 
@@ -603,6 +651,20 @@ export default {
 		},
 
 		/**
+		 * The widget's own actions for the top of its ⋯ menu, resolved by the
+		 * host from the manifest `menuActions` (`resolveWidgetHeaderActions(widget,
+		 * context, 'menuActions')`): `[{ key, label, icon, run }]`. Drawn first,
+		 * followed by one separator; an empty list draws neither.
+		 *
+		 * @type {Array<{key: string, label: string, icon: string, run: () => unknown}>}
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md
+		 */
+		menuActions: {
+			type: Array,
+			default: () => [],
+		},
+
+		/**
 		 * The card's state banners, drawn at the top of the body (R1): each a
 		 * `notice` content (`{ variant, role?, layout?, title?, text,
 		 * actions?, dismissible?, visibleWhen? }`). A detail host's provided
@@ -710,6 +772,28 @@ export default {
 		showRequestFeature: {
 			type: Boolean,
 			default: true,
+		},
+
+		/**
+		 * Whether the ⋯ menu offers "Customize widget" (emits `configure`).
+		 * Off by default; CnDashboardPage turns it on for its widgets.
+		 *
+		 * @type {boolean}
+		 */
+		showConfigure: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * Whether the ⋯ menu offers "Hide widget" (emits `hide`). Off by
+		 * default; CnDashboardPage turns it on for its widgets.
+		 *
+		 * @type {boolean}
+		 */
+		showHide: {
+			type: Boolean,
+			default: false,
 		},
 
 		/**
@@ -887,12 +971,23 @@ export default {
 		},
 
 		/**
+		 * Draws the shared hover and focus edge on the card: for a widget
+		 * whose rows or body act. A card with a header link, a clickable stat
+		 * card or linked table rows gets it without this prop.
+		 */
+		interactive: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
 		 * Pre-translated aria-label / tooltip for the overflow menu
-		 * trigger. Defaults to "Actions".
+		 * trigger. Empty (the default) reads "Actions for {title}", or
+		 * "Actions" for a card without a title.
 		 */
 		actionsMenuLabel: {
 			type: String,
-			default: () => t('nextcloud-vue', 'Actions'),
+			default: '',
 		},
 
 		/**
@@ -944,11 +1039,15 @@ export default {
 		},
 	},
 
-	emits: ['refresh', 'request-feature', 'notice-action', 'notice-dismiss', 'toggle-collapse'],
+	emits: ['refresh', 'request-feature', 'configure', 'hide', 'notice-action', 'notice-dismiss', 'toggle-collapse'],
 
 	data() {
 		return {
 			titleIdSuffix: '',
+			// The see-all link a widget inside hands up (`cnWidgetFooterLink`).
+			providedFooterLink: null,
+			// The menu actions a widget inside hands up (`cnWidgetMenuActions`).
+			providedMenuActions: [],
 		}
 	},
 
@@ -1012,6 +1111,16 @@ export default {
 		},
 
 		/**
+		 * The menu actions that can run: a label and a run function each.
+		 *
+		 * @return {Array<object>}
+		 */
+		resolvedMenuActions() {
+			return [...(Array.isArray(this.menuActions) ? this.menuActions : []), ...this.providedMenuActions]
+				.filter((entry) => entry && typeof entry.label === 'string' && entry.label !== '' && typeof entry.run === 'function')
+		},
+
+		/**
 		 * The title as text: a language map resolves to the reader's language.
 		 *
 		 * @return {string}
@@ -1067,8 +1176,22 @@ export default {
 		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
 		 * @return {string}
 		 */
+		/**
+		 * The link the card draws: its own `headerLink`, else the see-all link
+		 * the widget inside handed up, which goes to the footer.
+		 *
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-only-the-menu-sits-in-the-headers-right-corner-the-link-is-in-the-footer
+		 * @return {object|null}
+		 */
+		effectiveHeaderLink() {
+			if (this.headerLink) {
+				return this.headerLink
+			}
+			return this.providedFooterLink ? { ...this.providedFooterLink, placement: 'footer' } : null
+		},
+
 		headerLinkTag() {
-			return headerLinkTarget(this.headerLink, Boolean(this.$router)).tag
+			return headerLinkTarget(this.effectiveHeaderLink, Boolean(this.$router)).tag
 		},
 
 		/**
@@ -1078,7 +1201,7 @@ export default {
 		 * @return {object}
 		 */
 		headerLinkAttrs() {
-			return headerLinkTarget(this.headerLink, Boolean(this.$router)).attrs
+			return headerLinkTarget(this.effectiveHeaderLink, Boolean(this.$router)).attrs
 		},
 
 		/**
@@ -1088,7 +1211,7 @@ export default {
 		 * @return {string}
 		 */
 		headerLinkLabel() {
-			const label = this.headerLink && this.headerLink.label
+			const label = this.effectiveHeaderLink && this.effectiveHeaderLink.label
 			return label ? this.effectiveTranslate(label) : ''
 		},
 
@@ -1099,7 +1222,7 @@ export default {
 		 * @return {string}
 		 */
 		headerLinkLead() {
-			const lead = this.headerLink && this.headerLink.lead
+			const lead = this.effectiveHeaderLink && this.effectiveHeaderLink.lead
 			return typeof lead === 'string' && lead.trim() !== '' ? this.effectiveTranslate(lead) : ''
 		},
 
@@ -1130,29 +1253,61 @@ export default {
 		 * @spec openspec/specs/header-link-under-title/spec.md#requirement-a-header-link-can-sit-under-the-title
 		 */
 		headerLinkUnderTitle() {
-			return Boolean(this.headerLinkTag) && this.headerLink?.placement === 'title'
+			return Boolean(this.headerLinkTag) && this.effectiveHeaderLink?.placement === 'title'
 		},
 
 		/**
-		 * Whether the header link sits at the foot of the card, under a rule
-		 * (`placement: "footer"`).
+		 * Whether the header link sits centred at the foot of the card, under a
+		 * rule: `placement: "footer"`, and the default for a link without a
+		 * placement, so the header's right corner holds only the menu.
 		 *
 		 * @return {boolean}
 		 * @spec openspec/specs/header-link-in-footer/spec.md#requirement-a-header-link-can-sit-in-the-card-footer
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-only-the-menu-sits-in-the-headers-right-corner-the-link-is-in-the-footer
 		 */
 		headerLinkInFooter() {
-			return Boolean(this.headerLinkTag) && this.headerLink?.placement === 'footer'
+			return Boolean(this.headerLinkTag) && !this.headerLinkUnderTitle && !this.headerLinkInActions
 		},
 
 		/**
-		 * Whether the header link sits among the header's actions: a usable
-		 * link without a placement elsewhere.
+		 * Whether the header link sits among the header's actions, before the
+		 * menu: when it asks for it (`placement: "actions"`), or when it has no
+		 * placement but a `lead` text, because then it is a line of header
+		 * prose ("Ruud is teamleider · weekstart"), not a see-all link.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/specs/header-link-in-footer/spec.md#requirement-a-header-link-can-sit-in-the-card-footer
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-only-the-menu-sits-in-the-headers-right-corner-the-link-is-in-the-footer
 		 */
 		headerLinkInActions() {
-			return Boolean(this.headerLinkTag) && !this.headerLinkUnderTitle && !this.headerLinkInFooter
+			const placement = this.effectiveHeaderLink?.placement
+			return Boolean(this.headerLinkTag) && (placement === 'actions' || (!placement && Boolean(this.headerLinkLead)))
+		},
+
+		/**
+		 * Label of the overflow menu trigger: the caller's, else "Actions for
+		 * {title}", else "Actions".
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-only-the-menu-sits-in-the-headers-right-corner-the-link-is-in-the-footer
+		 */
+		/**
+		 * Whether the card draws the shared hover edge itself; content that
+		 * acts (a clickable stat card, linked rows) is matched in the stylesheet.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-one-hover-and-focus-for-every-widget
+		 */
+		isInteractive() {
+			return this.interactive || Boolean(this.headerLinkTag)
+		},
+
+		effectiveActionsMenuLabel() {
+			if (this.actionsMenuLabel) {
+				return this.actionsMenuLabel
+			}
+			return this.title
+				? t('nextcloud-vue', 'Actions for {name}', { name: this.resolvedTitle })
+				: t('nextcloud-vue', 'Actions')
 		},
 
 		/**
@@ -1522,6 +1677,34 @@ export default {
 			 * @type {{ widgetId: string, title: string }}
 			 */
 			this.$emit('request-feature', payload, ev)
+		},
+
+		/**
+		 * Forward the menu's Customize widget choice.
+		 *
+		 * @param {{ widgetId: string, title: string }} payload The widget.
+		 * @return {void}
+		 */
+		onActionsConfigure(payload) {
+			/**
+			 * @event configure User chose Customize widget in the ⋯ menu.
+			 * @type {{ widgetId: string, title: string }}
+			 */
+			this.$emit('configure', payload)
+		},
+
+		/**
+		 * Forward the menu's Hide widget choice.
+		 *
+		 * @param {{ widgetId: string, title: string }} payload The widget.
+		 * @return {void}
+		 */
+		onActionsHide(payload) {
+			/**
+			 * @event hide User chose Hide widget in the ⋯ menu.
+			 * @type {{ widgetId: string, title: string }}
+			 */
+			this.$emit('hide', payload)
 		},
 	},
 }
@@ -1934,19 +2117,53 @@ export default {
 	fill: currentcolor;
 }
 
-/* The header link at the foot of the card: start-aligned under a rule that
-   spans the content's inset, 10px above the label. */
+/* One hover and focus edge for every widget that acts: list widgets, links
+   and KPI cards alike (widget-chrome). The content that acts is matched here
+   so a stat card or a linked table needs no prop. */
+.cn-widget-wrapper {
+	transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.cn-widget-wrapper--interactive:hover,
+.cn-widget-wrapper--interactive:focus-within,
+.cn-widget-wrapper:has(.cn-kpi-card--clickable):hover,
+.cn-widget-wrapper:has(.cn-kpi-card--clickable):focus-within,
+.cn-widget-wrapper:has(.cn-table-row--linked):hover,
+.cn-widget-wrapper:has(.cn-table-row--linked):focus-within {
+	border-color: var(--color-primary-element);
+	box-shadow: 0 2px 8px var(--color-box-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cn-widget-wrapper {
+		transition: none;
+	}
+}
+
+/* The header link at the foot of the card: centred under a rule that spans
+   the content's inset, a 40px target with a hover ground. */
 .cn-widget-wrapper__link-footer {
 	display: flex;
 	flex-shrink: 0;
-	padding: 0 16px 12px;
+	justify-content: center;
+	margin: 0 16px;
+	padding: 4px 0 8px;
+	border-top: 1px solid var(--color-border);
 }
 
 .cn-widget-wrapper__header-link--footer {
-	flex: 1;
+	display: inline-flex;
+	align-items: center;
 	align-self: auto;
-	padding: 10px 0 0;
-	border-top: 1px solid var(--color-border);
+	min-height: 40px;
+	padding: 0 12px;
+	border-radius: var(--border-radius-element, 8px);
+	font-weight: 600;
+}
+
+.cn-widget-wrapper__header-link--footer:hover,
+.cn-widget-wrapper__header-link--footer:focus-visible {
+	background-color: var(--color-background-hover);
 }
 
 .cn-widget-wrapper__footer {

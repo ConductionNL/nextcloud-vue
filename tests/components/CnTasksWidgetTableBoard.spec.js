@@ -38,10 +38,10 @@ const BASE = { variant: 'table', objectUuid: '@objectId', includeDone: true, vie
  * @param {object} extra Extra content.
  * @return {object} The widget.
  */
-function mountTable(extra = {}) {
+function mountTable(extra = {}, provide = {}) {
 	return mount(CnTasksWidget, {
 		props: { content: { ...BASE, ...extra }, objectId: 'case-1' },
-		global: { mocks: { $router: {} }, stubs: { NcAvatar: true, CnStatusBadge: { props: ['label', 'variant', 'colorMap', 'colorKey'], template: '<b class="badge" :data-variant="variant" :data-key="colorKey" :data-map="JSON.stringify(colorMap)">{{ label }}</b>' }, RouterLink: { props: ['to'], template: '<a class="router-link"><slot /></a>' } } },
+		global: { provide, mocks: { $router: {} }, stubs: { NcAvatar: true, CnStatusBadge: { props: ['label', 'variant', 'colorMap', 'colorKey'], template: '<b class="badge" :data-variant="variant" :data-key="colorKey" :data-map="JSON.stringify(colorMap)">{{ label }}</b>' }, RouterLink: { props: ['to'], template: '<a class="router-link"><slot /></a>' } } },
 	})
 }
 
@@ -83,5 +83,14 @@ describe('CnTasksWidget table on the board', () => {
 		const w = mountTable()
 		expect(w.emitted('header').at(-1)[0].link).not.toBeNull()
 		expect(w.find('[data-testid="cn-tasks-widget-footer-link"]').exists()).toBe(false)
+	})
+
+	it('hands the footer link to the card instead of drawing it, inside a card (widget-chrome D4)', () => {
+		const register = jest.fn()
+		const w = mountTable({ viewAllPlacement: 'footer' }, { cnWidgetFooterLink: register })
+		expect(register.mock.calls.at(-1)[0]).toMatchObject({ label: 'All tasks of this case', route: 'Tasks' })
+		expect(w.find('[data-testid="cn-tasks-widget-footer-link"]').exists()).toBe(false)
+		w.unmount()
+		expect(register).toHaveBeenLastCalledWith(null)
 	})
 })

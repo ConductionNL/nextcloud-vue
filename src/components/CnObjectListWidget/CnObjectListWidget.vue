@@ -40,7 +40,7 @@
 			:name="resolvedEmptyText"
 			:compact="fitRows !== null && fitRows < 3"
 			class="cn-object-list-widget__empty">
-			<template v-if="allowCreate && !waitingForContext && !addInHeader" #action>
+			<template v-if="allowCreate && !waitingForContext && !addInHeader && !addInMenu" #action>
 				<NcButton class="cn-object-list-widget__empty-add" :class="{ 'cn-button--tonal': addTonal }" @click="openCreate">
 					<template #icon>
 						<Plus :size="20" />
@@ -143,6 +143,7 @@
 						({{ group.rows.length }})
 					</component>
 					<CnDataTable
+						:rowClass="tableRowClass"
 						:columns="resolvedColumns"
 						:rows="group.rows"
 						:loading="loading"
@@ -162,6 +163,8 @@
 						:filterable="content.filterable === true"
 						:filterSchema="content.filterable === true ? createSchema : null"
 						:activeFilters="headerFilters"
+						:rowCheck="rowCheckConfig"
+						@rowCheck="onRowCheck"
 						@rowClick="onRowClick"
 						@rowAuxClick="onRowAuxClick"
 						@select="onSelect"
@@ -205,7 +208,7 @@
 					:reorderable="reorderField !== ''"
 					:columns="resolvedColumns"
 					:rows="facetedRows"
-					:rowClass="selectionRowClass"
+					:rowClass="tableRowClass"
 					:loading="loading"
 					:loadingPlaceholder="rowMark ? 'marked' : 'rows'"
 					:loadingRows="Math.min(pageSize, 6)"
@@ -225,6 +228,8 @@
 					:filterable="content.filterable === true"
 					:filterSchema="content.filterable === true ? createSchema : null"
 					:activeFilters="headerFilters"
+					:rowCheck="rowCheckConfig"
+					@rowCheck="onRowCheck"
 					@rowClick="onRowClick"
 					@rowAuxClick="onRowAuxClick"
 					@select="onSelect"
@@ -318,20 +323,20 @@
 				:minItemsToShow="0"
 				@pageChanged="onPageChange" />
 			<a
-				v-if="hiddenCount > 0 && content.viewAllRoute && viewAllHref"
+				v-if="hiddenCount > 0 && content.viewAllRoute && viewAllHref && !cnWidgetFooterLink"
 				class="cn-object-list-widget__view-all"
 				:href="viewAllHref"
 				@click="onViewAll">
 				{{ viewAllLabel }}
 			</a>
 			<button
-				v-else-if="hiddenCount > 0 && content.viewAllRoute"
+				v-else-if="hiddenCount > 0 && content.viewAllRoute && !cnWidgetFooterLink"
 				type="button"
 				class="cn-object-list-widget__view-all"
 				@click="onViewAll">
 				{{ viewAllLabel }}
 			</button>
-			<p v-else-if="hiddenCount > 0 && !showPager && !pagerOff" class="cn-object-list-widget__more">
+			<p v-else-if="hiddenCount > 0 && !content.viewAllRoute && !showPager && !pagerOff" class="cn-object-list-widget__more">
 				{{ moreLabel }}
 			</p>
 		</template>
@@ -405,7 +410,7 @@
 		     empty state is showing — that renders its own copy in its #action
 		     slot, and two Add buttons on one empty card read as a bug. -->
 		<div
-			v-if="allowCreate && !waitingForContext && !showingEmptyState && !addInHeader"
+			v-if="allowCreate && !waitingForContext && !showingEmptyState && !addInHeader && !addInMenu"
 			class="cn-object-list-widget__add">
 			<NcButton variant="tertiary"
 				:wide="!addTonal"
@@ -561,6 +566,15 @@ const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
 /** How long after a 5xx the list reads again (the default poll interval). */
 const UNAVAILABLE_RETRY_MS = 60 * 1000
 
+/** How long a completed row keeps its done state before it leaves (REQ-WCH-005). */
+const ROW_CHECK_DONE_MS = 600
+
+/** How long a completed row takes to leave, without reduced motion (REQ-WCH-005). */
+const ROW_CHECK_LEAVE_MS = 160
+
+/** How long the undo toast of a completed row stays (REQ-WCH-005). */
+const ROW_CHECK_UNDO_MS = 6000
+
 export default {
 	name: 'CnObjectListWidget',
 
@@ -569,6 +583,17 @@ export default {
 	mixins: [widgetLoaded, innerHeading],
 
 	inject: {
+		/**
+		 * The card's see-all registrar (CnWidgetWrapper): when present the
+		 * "View all (N)" link is handed to the card's footer instead of drawn here.
+		 */
+		cnWidgetFooterLink: { default: null },
+		/**
+		 * The card's menu registrar (CnWidgetWrapper): with
+		 * `content.addPlacement: "menu"` the Add is handed to the card's ⋯
+		 * menu instead of drawn as a button.
+		 */
+		cnWidgetMenuActions: { default: null },
 		/**
 		 * Detail-page object context (`{ objectId, object, register, schema }`)
 		 * provided by CnDetailPage. Enables `@objectId` / `@object.<field>`
@@ -741,6 +766,8 @@ export default {
 
 	data() {
 		return {
+			/** The ids of completed rows that are leaving the list (REQ-WCH-005). */
+			leavingRowIds: [],
 			/** The current user's groups once a `footerLinks` entry with `group` asked for them; null before. */
 			footerGroups: null,
 			/** What the last reorder did, for the live region: the new place, or the server's refusal. */
@@ -841,6 +868,44 @@ export default {
 				return ''
 			}
 			return JSON.stringify([this.rowCountColumns.map((col) => [col.key, col.countFrom]), this.facetedRows.map((row) => rowIdOf(row))])
+		},
+
+		/**
+		 * The row classes the table draws: the selected row, and a completed row
+		 * while it leaves (REQ-WCH-005).
+		 *
+		 * @return {Function|null}
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md
+		 */
+		tableRowClass() {
+			const selection = this.selectionRowClass
+			const leaving = this.leavingRowIds
+			if (!selection && leaving.length === 0) {
+				return null
+			}
+			return (row) => [
+				selection ? selection(row) : '',
+				leaving.includes(rowIdOf(row)) ? 'cn-object-list-widget__row--leaving' : '',
+			].filter(Boolean).join(' ')
+		},
+
+		/**
+		 * `content.rowCheck` as CnDataTable reads it: `{ field, doneValue,
+		 * titleKey? }`, or null without a field.
+		 *
+		 * @return {{field: string, doneValue: (string|number|boolean), titleKey?: string}|null} The row check.
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md
+		 */
+		rowCheckConfig() {
+			const check = (this.content || {}).rowCheck
+			if (!check || typeof check.field !== 'string' || check.field === '') {
+				return null
+			}
+			return {
+				field: check.field,
+				doneValue: check.doneValue === undefined ? true : check.doneValue,
+				...(typeof check.titleKey === 'string' && check.titleKey !== '' ? { titleKey: check.titleKey } : {}),
+			}
 		},
 
 		/**
@@ -1678,6 +1743,21 @@ export default {
 			return resolveHref(this.viewAllLocation, this.$router)
 		},
 
+		/**
+		 * The see-all link handed to the card's footer: "View all (N)" while rows
+		 * are hidden and a `viewAllRoute` is set, else null.
+		 *
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-only-the-menu-sits-in-the-headers-right-corner-the-link-is-in-the-footer
+		 * @return {{label: string, route: string, query: object}|null}
+		 */
+		wrapperFooterLink() {
+			const location = this.viewAllLocation
+			if (this.hiddenCount <= 0 || !this.content.viewAllRoute || !location) {
+				return null
+			}
+			return { label: this.viewAllLabel, route: location.name, query: location.query }
+		},
+
 		/** Pre-translated "+N more" footer label (no viewAllRoute configured). */
 		moreLabel() {
 			return t('nextcloud-vue', '+{count} more', { count: this.hiddenCount })
@@ -1935,6 +2015,36 @@ export default {
 		},
 
 		/**
+		 * Whether the Add sits in the card's ⋯ menu (`content.addPlacement:
+		 * "menu"`) instead of as a button. Only inside a card that takes menu
+		 * actions; elsewhere the Add stays below the rows.
+		 *
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md
+		 * @return {boolean}
+		 */
+		addInMenu() {
+			return this.content?.addPlacement === 'menu' && typeof this.cnWidgetMenuActions === 'function'
+		},
+
+		/**
+		 * The Add handed to the card's ⋯ menu, or null.
+		 *
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md
+		 * @return {Array<object>|null}
+		 */
+		menuAddActions() {
+			if (!this.addInMenu || !this.allowCreate || this.waitingForContext) {
+				return null
+			}
+			return [{
+				key: 'add',
+				label: this.addLabel,
+				icon: typeof this.content.addIcon === 'string' && this.content.addIcon !== '' ? this.content.addIcon : 'Plus',
+				run: () => this.openCreate(),
+			}]
+		},
+
+		/**
 		 * The title-row Add reported to the card, or null: an outlined button
 		 * with `content.addIcon` (default Plus).
 		 *
@@ -2081,6 +2191,26 @@ export default {
 	},
 
 	watch: {
+		/** Hand the menu Add to the card's ⋯ menu whenever it changes. */
+		menuAddActions: {
+			immediate: true,
+			handler(list) {
+				if (typeof this.cnWidgetMenuActions === 'function') {
+					this.cnWidgetMenuActions(list)
+				}
+			},
+		},
+
+		/** Hand the see-all link to the card's footer whenever it changes. */
+		wrapperFooterLink: {
+			immediate: true,
+			handler(link) {
+				if (typeof this.cnWidgetFooterLink === 'function') {
+					this.cnWidgetFooterLink(link)
+				}
+			},
+		},
+
 		/** The shown rows or the counting columns changed: count the rows again. */
 		rowCountRequest: {
 			handler() {
@@ -2209,6 +2339,12 @@ export default {
 	},
 
 	beforeUnmount() {
+		if (typeof this.cnWidgetFooterLink === 'function') {
+			this.cnWidgetFooterLink(null)
+		}
+		if (typeof this.cnWidgetMenuActions === 'function') {
+			this.cnWidgetMenuActions(null)
+		}
 		clearTimeout(this._unavailableRetry)
 		if (this._onPageRefresh) {
 			unsubscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
@@ -2942,6 +3078,113 @@ export default {
 		closeForm() {
 			this.showCreate = false
 			this.editingRow = null
+		},
+
+		/**
+		 * Save one field of a row through OpenRegister (PATCH), so every other
+		 * key keeps its stored value.
+		 *
+		 * @param {object} row The row.
+		 * @param {object} changes The keys and values to save.
+		 * @return {Promise<void>}
+		 */
+		async patchRow(row, changes) {
+			const c = this.content || {}
+			const id = rowIdOf(row)
+			const [{ default: axios }, { generateUrl }] = await Promise.all([import('@nextcloud/axios'), import('@nextcloud/router')])
+			await axios.patch(
+				generateUrl('/apps/openregister/api/objects/{register}/{schema}/{id}', { register: c.register, schema: c.schema, id }),
+				changes,
+				{ headers: { 'X-Translation-Target-Language': requestLanguage() } },
+			)
+			dispatchObjectsChanged({ register: c.register, schema: c.schema, id })
+		},
+
+		/**
+		 * Put a row's field to a value in the shown rows, without a read.
+		 *
+		 * @param {object} row The row.
+		 * @param {string} field The field.
+		 * @param {string|number|boolean|null} value The value.
+		 * @return {object} The row as it now reads.
+		 */
+		setRowField(row, field, value) {
+			const id = rowIdOf(row)
+			const next = { ...row, [field]: value }
+			this.rows = this.rows.map((one) => (rowIdOf(one) === id ? next : one))
+			return next
+		},
+
+		/**
+		 * A row's check box was operated (`content.rowCheck`, widget-chrome
+		 * REQ-WCH-005): save `field` as `doneValue` (or back to `undoneValue`),
+		 * keep the done row 600 ms, let it fade out in 160 ms (none under reduced
+		 * motion), then remove it with an undo toast of 6 s.
+		 * A refused save puts the row back as it was and says so.
+		 *
+		 * @param {{row: object, checked: boolean}} event The row and the state asked for.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md
+		 */
+		async onRowCheck({ row, checked }) {
+			const check = (this.content || {}).rowCheck || {}
+			const config = this.rowCheckConfig
+			if (!config || rowIdOf(row) === '') {
+				return
+			}
+			const field = config.field
+			const previous = row[field]
+			const value = checked ? config.doneValue : (check.undoneValue === undefined ? null : check.undoneValue)
+			const index = this.rows.findIndex((one) => rowIdOf(one) === rowIdOf(row))
+			const shown = this.setRowField(row, field, value)
+			try {
+				await this.patchRow(row, { [field]: value })
+			} catch {
+				this.setRowField(shown, field, previous)
+				const { showError } = await import('@nextcloud/dialogs')
+				showError(t('nextcloud-vue', 'Could not save {title}', { title: String(row.title ?? row.name ?? '') }))
+				return
+			}
+			if (!checked) {
+				return
+			}
+			await new Promise((resolve) => setTimeout(resolve, ROW_CHECK_DONE_MS))
+			const id = rowIdOf(row)
+			const reduced = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+				&& window.matchMedia('(prefers-reduced-motion: reduce)').matches
+			if (!reduced) {
+				this.leavingRowIds = [...this.leavingRowIds, id]
+				await new Promise((resolve) => setTimeout(resolve, ROW_CHECK_LEAVE_MS))
+				this.leavingRowIds = this.leavingRowIds.filter((one) => one !== id)
+			}
+			this.rows = this.rows.filter((one) => rowIdOf(one) !== id)
+			if (check.undo === false) {
+				return
+			}
+			const { showUndo } = await import('@nextcloud/dialogs')
+			showUndo(t('nextcloud-vue', 'Task completed'), () => this.undoRowCheck({ row: shown, field, previous, index }), { timeout: ROW_CHECK_UNDO_MS })
+		},
+
+		/**
+		 * Undo a completed row: save its previous value and put it back at its
+		 * place.
+		 *
+		 * @param {{row: object, field: string, previous: (string|number|boolean|null), index: number}} done The completed row, its field, the value before and where it stood.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md
+		 */
+		async undoRowCheck({ row, field, previous, index }) {
+			const back = { ...row, [field]: previous }
+			try {
+				await this.patchRow(row, { [field]: previous })
+			} catch {
+				const { showError } = await import('@nextcloud/dialogs')
+				showError(t('nextcloud-vue', 'Could not save {title}', { title: String(row.title ?? row.name ?? '') }))
+				return
+			}
+			const rows = this.rows.filter((one) => rowIdOf(one) !== rowIdOf(row))
+			rows.splice(Math.max(0, Math.min(index, rows.length)), 0, back)
+			this.rows = rows
 		},
 
 		/**
@@ -3978,6 +4221,18 @@ export default {
 .cn-object-list-widget__row-count--none {
 	background-color: transparent;
 	color: var(--color-text-maxcontrast);
+}
+
+/* A completed row leaving the list (content.rowCheck, REQ-WCH-005). */
+.cn-object-list-widget :deep(.cn-object-list-widget__row--leaving) {
+	opacity: 0;
+	transition: opacity 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cn-object-list-widget :deep(.cn-object-list-widget__row--leaving) {
+		transition: none;
+	}
 }
 
 /* The row a following card describes (content.rowSelection). */
