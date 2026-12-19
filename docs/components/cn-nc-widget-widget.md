@@ -58,3 +58,7 @@ A native widget draws as many items as it has, so in a short dashboard cell its 
 | --------- | -------- | -------- | ------- | --------------------------------------------------- |
 | `content` | `object` |          | `\{\}`  | Persisted widget content `{widgetId, displayMode}`. |
 | `preview` | `boolean` | | `false` | The widget is a miniature in a widget picker: it lists `content.sampleItems` under `content.sampleTitle` and reads nothing (no items API, no native callback). |
+
+## Without the Dashboard app
+
+By default the widget list and widget items come from the Dashboard app's OCS API. When the Dashboard app is disabled those routes answer 404, so point the widget source at your own routes once on boot: see [`setNcWidgetSource`](../utilities/set-nc-widget-source.md). `CnWidgetRenderer`, `CnAppTileWidget` and `useDashboardView` read through the same source.

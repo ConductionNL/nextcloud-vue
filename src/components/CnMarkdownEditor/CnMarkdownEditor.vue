@@ -10,7 +10,11 @@
 				:aria-label="toolName(tool)"
 				:data-testid="'tool-' + tool.id"
 				@click="invokeTool(tool)">
-				<span aria-hidden="true">{{ tool.label }}</span>
+				<FormatListBulleted v-if="tool.id === 'list'"
+					class="cn-markdown-editor__tool-icon"
+					:size="16"
+					aria-hidden="true" />
+				<span v-else aria-hidden="true">{{ tool.label }}</span>
 			</button>
 			<span class="cn-markdown-editor__spacer" />
 			<button v-if="!hideModeSwitch"
@@ -80,6 +84,7 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcActionButton, NcActions } from '@nextcloud/vue'
+import FormatListBulleted from 'vue-material-design-icons/FormatListBulleted.vue'
 import { cnRenderMarkdown } from '../../composables/cnRenderMarkdown.js'
 import { isVariableSyntax, plainTextPreview, unknownVariablesIn, writeVariable } from '../../utils/templateVariables.js'
 import { guardedToastUiEditorClass } from '../../utils/toastUiRawHtmlGuard.js'
@@ -202,7 +207,7 @@ const DEFAULT_WYSIWYG_TOOLBAR = Object.freeze([
 export default {
 	name: 'CnMarkdownEditor',
 
-	components: { NcActionButton, NcActions },
+	components: { FormatListBulleted, NcActionButton, NcActions },
 	props: {
 		/**
 		 * Markdown source (v-model).
@@ -1029,6 +1034,11 @@ export default {
 	cursor: pointer;
 	font-family: monospace;
 	min-width: 28px;
+}
+
+.cn-markdown-editor__tool-icon {
+	display: inline-flex;
+	vertical-align: middle;
 }
 
 .cn-markdown-editor__tool:hover {

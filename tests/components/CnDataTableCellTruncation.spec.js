@@ -70,10 +70,10 @@ describe('CnDataTable cell truncation', () => {
 		expect(ruleFor('table.css', CELLS)).toMatch(/max-width:\s*var\(--cn-table-cell-max-width,\s*[^)]+\)/)
 	})
 
-	it('leaves the control columns alone, so an icon or checkbox is not clipped', () => {
+	it('leaves the control columns alone, so an icon, a checkbox or a row check is not clipped', () => {
 		const rule = ruleFor(
 			'table.css',
-			'.cn-data-table .cn-table-col--checkbox,\n.cn-data-table .cn-table-col--icon,\n.cn-data-table .cn-table-col--actions',
+			'.cn-data-table .cn-table-col--checkbox,\n.cn-data-table .cn-table-col--check,\n.cn-data-table .cn-table-col--icon,\n.cn-data-table .cn-table-col--actions',
 		)
 
 		expect(rule).toMatch(/max-width:\s*none/)

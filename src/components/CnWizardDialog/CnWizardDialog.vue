@@ -660,10 +660,6 @@ export default {
 </script>
 
 <style scoped>
-.cn-wizard-dialog__step-body {
-	min-height: 200px;
-}
-
 .cn-wizard-dialog__result {
 	display: flex;
 	flex-direction: column;

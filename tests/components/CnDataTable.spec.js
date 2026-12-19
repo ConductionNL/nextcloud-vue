@@ -106,14 +106,14 @@ describe('CnDataTable — columns[].aggregate', () => {
 			.toEqual(expect.arrayContaining(['Welcome flow', '3', 'Lost-deal flow', '2']))
 	})
 
-	it('degrades a single failed aggregate cell to "—"', async () => {
+	it('degrades a single failed aggregate cell to an empty cell', async () => {
 		const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
 		axios.get
 			.mockResolvedValueOnce({ data: { total: 5 } })
 			.mockRejectedValueOnce(new Error('boom'))
 		const wrapper = mountTable({ rows, columns: [aggregateCol] })
 		await flush(wrapper)
-		expect(wrapper.findAll('.cell').map((w) => w.text())).toEqual(expect.arrayContaining(['5', '—']))
+		expect(wrapper.findAll('.cell').map((w) => w.text())).toEqual(expect.arrayContaining(['5', '']))
 		expect(warn).toHaveBeenCalled()
 		warn.mockRestore()
 	})

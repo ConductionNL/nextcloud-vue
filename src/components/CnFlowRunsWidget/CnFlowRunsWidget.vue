@@ -17,14 +17,18 @@
 		</div>
 		<!-- A subject where nothing EVER ran gets its own line: distinct from
 		     a case that is merely quiet right now. -->
-		<p v-else-if="neverRan" class="cn-flow-runs-widget__empty">
-			{{ tr('No flows have run yet') }}
-		</p>
-		<!-- Nothing running is the NORMAL state for this widget, not an
-		     error and not a void: one muted line, no illustration. -->
-		<p v-else-if="rows.length === 0 && showHistory === false" class="cn-flow-runs-widget__empty">
-			{{ emptyLabel }}
-		</p>
+		<!-- With nothing to list, the shared empty state, as other empty
+		     widgets draw it (Launchpad #3761). -->
+		<CnWidgetEmptyState
+			v-else-if="neverRan"
+			class="cn-flow-runs-widget__empty-state"
+			:name="tr('No flows have run yet')"
+			data-testid="cn-flow-runs-widget-empty" />
+		<CnWidgetEmptyState
+			v-else-if="rows.length === 0 && showHistory === false"
+			class="cn-flow-runs-widget__empty-state"
+			:name="emptyLabel"
+			data-testid="cn-flow-runs-widget-empty" />
 		<template v-else>
 			<p v-if="rows.length === 0 && content.quietLineWithHistory !== false" class="cn-flow-runs-widget__empty">
 				{{ emptyLabel }}
@@ -117,6 +121,7 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { computed, inject, ref } from 'vue'
+import CnWidgetEmptyState from '../CnWidgetEmptyState/CnWidgetEmptyState.vue'
 import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import { useEndpointSource } from '../../composables/useEndpointSource.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
@@ -126,6 +131,7 @@ import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { flowRunOutcome } from '../../utils/flowRunStatus.js'
 import { followLinkClick, resolveHref } from '../../utils/linkNavigation.js'
 import { resolveDeepTokens, resolveFilterValue } from '../../utils/resolveFilterTokens.js'
+import { buildRouteParams, routePathFor } from '../../utils/routeParams.js'
 import { samplePayload } from '../../utils/samplePayload.js'
 import { CnStatusBadge } from '../CnStatusBadge/index.js'
 
@@ -216,6 +222,7 @@ export default {
 	name: 'CnFlowRunsWidget',
 
 	components: {
+		CnWidgetEmptyState,
 		CnWidgetPlaceholder,
 		CnStatusBadge,
 	},
@@ -848,7 +855,7 @@ export default {
 			const hasUuid = run.uuid !== undefined && run.uuid !== null && run.uuid !== ''
 			const runRoute = this.content.runRoute
 			if (typeof runRoute === 'string' && runRoute !== '' && hasUuid) {
-				return { name: runRoute, params: { id: String(run.uuid) } }
+				return { name: runRoute, params: this.routeParams(runRoute, run.uuid) }
 			}
 			if (typeof this.content.rowRoute !== 'string' || this.content.rowRoute === '') {
 				return null
@@ -857,13 +864,24 @@ export default {
 			if (id === undefined || id === null || id === '') {
 				return null
 			}
-			const target = { name: this.content.rowRoute, params: { id: String(id) } }
+			const target = { name: this.content.rowRoute, params: this.routeParams(this.content.rowRoute, id) }
 			// An empty `?run=` is not a deep link; CnFlowDetail's `run` prop
 			// defaults to '' so "no run named" stays one value.
 			if (hasUuid) {
 				target.query = { run: String(run.uuid) }
 			}
 			return target
+		},
+
+		/**
+		 * Params that put `id` in the param the named route declares.
+		 *
+		 * @param {string} name The route name.
+		 * @param {string|number} id The flow id or run uuid.
+		 * @return {object} Params for `router.push()`.
+		 */
+		routeParams(name, id) {
+			return buildRouteParams(routePathFor(this.$router, name), id, this.$route?.params)
 		},
 
 		/**

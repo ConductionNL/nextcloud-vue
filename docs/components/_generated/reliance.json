@@ -4066,7 +4066,7 @@
 			"page": "cn-object-list"
 		},
 		"CnObjectListWidget": {
-			"direct": 12,
+			"direct": 13,
 			"transitive": 141,
 			"tier": "heavy",
 			"via": [

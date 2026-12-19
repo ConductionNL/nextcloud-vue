@@ -64,6 +64,25 @@ export function hexWaveGrid({ cell = 38, left = 600, right = 1400, up = 500, dow
 	return { cellWidth: w, cellHeight: 2 * r, width: ox + Math.max(0, right), height: oy + Math.max(0, down), points, cells }
 }
 
+/**
+ * How much of the pulse a cell keeps at distance `d` from the origin when the
+ * wave fades over `radius`: 1 - smoothstep(d / radius), so 1 at the origin,
+ * 0.5 halfway and 0 at the radius and beyond. Without a positive radius the
+ * wave does not fade (1). The same curve as `src/css/hex-wave.css`.
+ *
+ * @param {number} d Distance of the cell to the origin, in px
+ * @param {number} [radius] Fade radius in px; empty or 0 means no fade
+ * @return {number} The factor, between 0 and 1
+ */
+export function hexWaveFade(d, radius) {
+	const r = Number(radius)
+	if (!Number.isFinite(r) || r <= 0) {
+		return 1
+	}
+	const t = Math.min(1, Math.max(0, Number(d) / r))
+	return 1 - t * t * (3 - 2 * t)
+}
+
 let uidCounter = 0
 
 /**
@@ -99,6 +118,8 @@ export function isolate(el) {
  * @param {number|string} [options.originY] Origin y: px, or a percentage (default '50%')
  * @param {string} [options.emblem] URL of an image drawn in the origin cell; empty draws none
  * @param {boolean} [options.enabled] false shows the static grid without waves (default true)
+ * @param {number} [options.fadeRadius] Px from the origin over which the pulse fades out; empty reads
+ *   --cn-hex-wave-fade-radius from the host, and without that the wave does not fade
  * @return {{update: function(object): void, destroy: function(): void, element: HTMLElement}} A handle
  */
 export function mountHexWave(host, options = {}) {
@@ -136,6 +157,13 @@ export function mountHexWave(host, options = {}) {
 		root.style.setProperty('--hw-oy', `${fmt(oy)}px`)
 		root.style.setProperty('--hw-cell-w', `${fmt(grid.cellWidth)}px`)
 		root.style.setProperty('--hw-cell-h', `${fmt(grid.cellHeight)}px`)
+		// Only an explicit option is declared here: otherwise the host's token is inherited.
+		const fade = Number(opts.fadeRadius)
+		if (Number.isFinite(fade) && fade > 0) {
+			root.style.setProperty('--cn-hex-wave-fade-radius', fmt(fade))
+		} else {
+			root.style.removeProperty('--cn-hex-wave-fade-radius')
+		}
 
 		const svg = doc.createElementNS(SVG_NS, 'svg')
 		svg.setAttribute('width', fmt(grid.width))

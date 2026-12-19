@@ -110,13 +110,12 @@
 </template>
 
 <script>
-import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
-import { generateOcsUrl } from '@nextcloud/router'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { firstFilled } from '../../utils/fillTemplate.js'
 import { initialsOf } from '../../utils/initials.js'
 import { fetchNcDashboardWidgetList } from '../../utils/ncDashboardWidgetList.js'
+import { loadNcWidgetItems } from '../../utils/ncWidgetSource.js'
 
 /** The tones `content.itemTones` may give an item. */
 const ITEM_TONES = ['success', 'info', 'neutral', 'warning', 'error']
@@ -150,7 +149,7 @@ function getDashboardGlobal() {
  *    handed the render container and paints itself (native fast-path).
  *  - **api** — otherwise the OCS Dashboard endpoint
  *    `/apps/dashboard/api/v{1,2}/widget-items` is fetched directly via
- *    `@nextcloud/axios` and a flat item list is rendered.
+ *    the widget source (`ncWidgetSource`) and a flat item list is rendered.
  *
  * The header title + icon come from the dashboard widget metadata
  * (`OCA.Dashboard` registry, falling back to the configured `widgetId`). When
@@ -898,11 +897,7 @@ export default {
 		 * @return {Promise<object|Array|null>} the OCS `data` payload, or null when the response is malformed.
 		 */
 		async fetchWidgetItems(version) {
-			const url = generateOcsUrl(`/apps/dashboard/api/v${version}/widget-items`)
-			const response = await axios.get(url, {
-				params: { widgets: [this.widgetId], limit: this.requestLimit },
-			})
-			return response && response.data && response.data.ocs ? response.data.ocs.data : null
+			return loadNcWidgetItems({ ids: [this.widgetId], limit: this.requestLimit, version })
 		},
 
 		/**
@@ -916,7 +911,16 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async checkWidgetList() {
-			if (this.items.length > 0 || this.widgetMeta) {
+			if (this.items.length > 0) {
+				return
+			}
+			// A host registry that knows the whole catalogue can mark a widget
+			// it doesn't hold (`registered: false`), so it says so without a request.
+			if (this.widgetMeta && this.widgetMeta.registered === false) {
+				this.notRegistered = true
+				return
+			}
+			if (this.widgetMeta) {
 				return
 			}
 			const list = await fetchNcDashboardWidgetList()

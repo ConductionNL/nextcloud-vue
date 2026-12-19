@@ -49,6 +49,13 @@ describe('CnSetupWizard step heading', () => {
 		expect(eyebrow(w)).toBe('Set up Dossiq, step 2 of 2')
 	})
 
+	it('gives an info step\'s notice no heading of its own, so the title is not repeated (#3444)', () => {
+		const w = mountWizard('board')
+		const note = w.findComponent({ name: 'NcNoteCard' })
+		expect(note.exists()).toBe(true)
+		expect(note.props('heading')).toBeFalsy()
+	})
+
 	it('keeps "Set up <App>" as the dialog name outside the board look', () => {
 		const w = mountWizard('nextcloud')
 		expect(w.findComponent(CnWizardDialog).props('dialogTitle')).toBe('Set up Dossiq')

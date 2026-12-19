@@ -49,8 +49,14 @@ describe('CnWidgetWrapper — a header link in the footer', () => {
 		expect(wrapper.find('.cn-widget-wrapper__link-footer').exists()).toBe(false)
 	})
 
-	it('keeps the link in the header actions without the placement', () => {
+	it('puts the link centred in the footer without a placement, so only the menu is in the header corner', () => {
 		const wrapper = mountWrapper({ label: 'Open mail', href: '/apps/mail/' })
+		expect(wrapper.find('.cn-widget-wrapper__link-footer').find(LINK).exists()).toBe(true)
+		expect(wrapper.findAll(`.cn-widget-wrapper__actions ${LINK}`)).toHaveLength(0)
+	})
+
+	it('keeps the link in the header actions with placement actions', () => {
+		const wrapper = mountWrapper({ ...{ label: 'Open mail', href: '/apps/mail/' }, placement: 'actions' })
 		expect(wrapper.find('.cn-widget-wrapper__actions').find(LINK).exists()).toBe(true)
 		expect(wrapper.find('.cn-widget-wrapper__link-footer').exists()).toBe(false)
 	})

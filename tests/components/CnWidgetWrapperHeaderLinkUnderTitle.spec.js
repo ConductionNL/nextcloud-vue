@@ -47,9 +47,16 @@ describe('CnWidgetWrapper — a header link under the title', () => {
 		expect(wrapper.findAll(LINK)).toHaveLength(1)
 	})
 
-	it('keeps the link in the header actions without the placement', () => {
+	it('puts the link centred in the footer without a placement, so only the menu is in the header corner', () => {
 		const wrapper = mountWrapper({ label: 'View all', route: 'Cases' })
-		expect(wrapper.find('.cn-widget-wrapper__actions').find(LINK).exists()).toBe(true)
+		expect(wrapper.find('.cn-widget-wrapper__link-footer').find(LINK).exists()).toBe(true)
+		expect(wrapper.findAll(`.cn-widget-wrapper__actions ${LINK}`)).toHaveLength(0)
 		expect(wrapper.find('.cn-widget-wrapper__title-stack').exists()).toBe(false)
+	})
+
+	it('keeps the link in the header actions with placement actions', () => {
+		const wrapper = mountWrapper({ ...{ label: 'View all', route: 'Cases' }, placement: 'actions' })
+		expect(wrapper.find('.cn-widget-wrapper__actions').find(LINK).exists()).toBe(true)
+		expect(wrapper.find('.cn-widget-wrapper__link-footer').exists()).toBe(false)
 	})
 })

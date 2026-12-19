@@ -825,10 +825,14 @@ export default {
 	gap: 8px;
 }
 
-.cn-menu-form__style-card {
+/* Scoped under the group so it outranks NcCheckboxRadioSwitch's own root
+   padding and centring, which otherwise left an unchecked card at padding 0
+   with its text centred on the card's height (#2814). */
+.cn-menu-form__styles .cn-menu-form__style-card {
 	border: 1px solid var(--color-border);
 	border-radius: var(--border-radius-large, 8px);
 	padding: 8px;
+	align-items: flex-start;
 }
 
 /* NcCheckboxRadioSwitch centres its radio and text on the card's height and
@@ -847,7 +851,7 @@ export default {
 }
 
 /* The chosen style, as the board marks "Boom": a primary border on the tint. */
-.cn-menu-form__style-card:has(input:checked) {
+.cn-menu-form__styles .cn-menu-form__style-card:has(input:checked) {
 	border: 2px solid var(--color-primary-element);
 	background: var(--color-primary-element-light);
 	padding: 7px;

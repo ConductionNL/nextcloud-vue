@@ -1,12 +1,13 @@
 <template>
 	<!-- `inline`: the first actions as buttons beside the menu, the first a tonal
-	     pill, an `iconOnly` one an icon named by its label (board PqWachtrij). -->
+	     pill (a filled one with `variant: 'primary'`), an `iconOnly` one an icon
+	     named by its label (board PqWachtrij). -->
 	<div v-if="inlineActions.length > 0" class="cn-row-actions-inline" @click.stop>
 		<NcButton
 			v-for="{ action, link } in inlineActions"
 			:key="actionKey(action)"
-			:class="{ 'cn-button--tonal': !action.iconOnly }"
-			:variant="action.iconOnly ? 'tertiary' : 'secondary'"
+			:class="{ 'cn-button--tonal': !action.iconOnly && action.variant !== 'primary' }"
+			:variant="inlineVariant(action)"
 			:aria-label="action.iconOnly ? shownLabel(action) : undefined"
 			:title="getTitle(action) || (action.iconOnly ? shownLabel(action) : undefined)"
 			:href="link ? link.href : undefined"
@@ -210,7 +211,8 @@ export default {
 
 		/**
 		 * How many of the visible actions show as buttons beside the menu
-		 * (0, the default: all in the menu). The first is a tonal pill; an
+		 * (0, the default: all in the menu). The first is a tonal pill, or a
+		 * filled one when the action sets `variant: 'primary'`; an
 		 * action with `iconOnly: true` is its icon, named by its label. The
 		 * menu holds the rest and is left out when nothing is left.
 		 *
@@ -293,6 +295,21 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The NcButton variant of an inline action: an icon is tertiary, a pill
+		 * is secondary (tonal) unless the action asks for `variant: 'primary'`.
+		 *
+		 * @param {object} action The inline action.
+		 * @return {string} The variant.
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-primary-inline-row-actions-and-the-patch-action
+		 */
+		inlineVariant(action) {
+			if (action.iconOnly) {
+				return 'tertiary'
+			}
+			return action.variant === 'primary' ? 'primary' : 'secondary'
+		},
+
 		/**
 		 * Resolve disabled state for an action — supports both boolean and function.
 		 *
