@@ -78,6 +78,15 @@ The ⋯ menu SHALL list, from the top: `lead-items`, the widget's own actions an
 
 @e2e exclude Asserted in tests/components/CnDataTable.spec.js and tests/components/CnObjectListWidget.spec.js; Launchpad completes a real VTODO in a browser (STATUS:COMPLETED).
 
+#### Scenario: Save on a declared endpoint for a read-only projection
+
+- **GIVEN** "Mijn taken" lists the read-only `nc-task` projection with `rowCheck: { field: 'status', doneValue: 'completed', endpoint: '/apps/openregister/api/tasks/{id}' }`
+- **WHEN** the user checks a task, and later chooses Ongedaan maken
+- **THEN** both saves SHALL be a PATCH of `{ status: <value> }` on that endpoint with the row's id, not on the object URL
+- **AND** an endpoint that does not start with `/apps/` or has no `{id}` SHALL be ignored, and the object URL used
+
+@e2e exclude Asserted in tests/components/CnObjectListWidgetRowCheck.spec.js; the live write is OpenRegister's PATCH /api/tasks/{uid}.
+
 ### Requirement: Primary inline row actions and the patch action
 
 An inline row action SHALL accept `variant: 'primary'` (filled pill) next to the default tonal pill. The action dispatcher SHALL accept `{ type: 'patch', set: { <field>: <value> } }`, which saves the row's object with those fields through the same path as `object-op` with `op: 'patch'`, `@user` resolving to the current user id. After a patch the row SHALL re-render with the new values and SHALL NOT leave. (REQ-WCH-006)
