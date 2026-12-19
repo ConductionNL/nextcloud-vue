@@ -143,6 +143,33 @@ const HELD_MAX_MS = 4000
 /** Wait this long after the last change before remembering the heights, in ms. */
 const HEIGHT_SAVE_DELAY_MS = 1000
 
+/**
+ * The app navigation whose open/close width transition the grid waits out.
+ * NcAppNavigation animates `margin` and `transform` on `.app-navigation`;
+ * an app may host its own under `#app-navigation-vue`.
+ */
+const NAV_TRANSITION_SELECTOR = '.app-navigation, #app-navigation-vue'
+
+/** The longest the grid holds its re-measure for a navigation transition that never ends. */
+const NAV_TRANSITION_MAX_MS = 600
+
+/**
+ * Whether a transition event is the app navigation changing the room it
+ * takes: margin, transform, width, flex-basis or inset on the navigation
+ * element itself (a hover transition of an item inside it bubbles up too,
+ * and is not one).
+ *
+ * @param {TransitionEvent} event The transitionrun/-end/-cancel event.
+ * @return {boolean}
+ */
+function isNavWidthTransition(event) {
+	const target = event && event.target
+	if (!target || typeof target.matches !== 'function' || !target.matches(NAV_TRANSITION_SELECTOR)) {
+		return false
+	}
+	return /^(margin|transform|width|max-width|min-width|flex|left|right|inset)/.test(String(event.propertyName || ''))
+}
+
 /** Where remembered heights are kept in localStorage, before the grid's key. */
 const HEIGHT_STORAGE_PREFIX = 'cn-grid-heights:'
 
@@ -886,6 +913,7 @@ export default {
 
 	mounted() {
 		this.observeContainerWidth()
+		this.watchNavTransition()
 		this.$nextTick(() => this.observeScrollableCells())
 		if (this.filling) {
 			return
@@ -897,6 +925,7 @@ export default {
 	beforeUnmount() {
 		clearTimeout(this.heldReleaseTimer)
 		clearTimeout(this.heightSaveTimer)
+		this.unwatchNavTransition()
 		if (this.sizeObserver) {
 			this.sizeObserver.disconnect()
 			this.sizeObserver = null
@@ -1520,6 +1549,12 @@ export default {
 			}
 			const onResize = grid.onResize.bind(grid)
 			grid.onResize = (...args) => {
+				// Every frame of the navigation's open/close transition changes the
+				// width: resize once, when it has ended (releaseNavTransition).
+				if (this.navTransitionRunning()) {
+					this.navResizePending = true
+					return grid
+				}
 				const result = onResize(...args)
 				this.placeClearRows()
 				this.placeInRowOrder()
@@ -2477,6 +2512,12 @@ export default {
 					if (!this.contentObserver || !this.grid || typeof this.grid.resizeToContent !== 'function') {
 						return
 					}
+					if (this.navTransitionRunning()) {
+						for (const cell of cells) {
+							this.navPendingCells.add(cell)
+						}
+						return
+					}
 					this.resizeCellsMeasuredFirst(cells)
 					this.noteFitContentChange()
 				})
@@ -2562,6 +2603,123 @@ export default {
 				if (content.firstElementChild) {
 					this.scrollObserver.observe(content.firstElementChild)
 				}
+			}
+		},
+
+		/**
+		 * Hold the grid's re-measure while the app navigation opens or closes.
+		 * Its width transition changes the grid's width on every frame, and each
+		 * change made GridStack resize and the content observer re-measure every
+		 * size-to-content cell and re-match the row heights: one forced layout
+		 * per frame (dossiq Dashboard close: a 347 ms frame). Held, both run
+		 * once, at the final width, when the transition ends.
+		 *
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-the-grid-re-measures-once-after-the-app-navigation-opens-or-closes
+		 * @return {void}
+		 */
+		watchNavTransition() {
+			if (typeof document === 'undefined' || this.onNavTransitionRun) {
+				return
+			}
+			this.navTransitions = new Map()
+			this.navPendingCells = new Set()
+			this.onNavTransitionRun = (event) => {
+				if (!isNavWidthTransition(event)) {
+					return
+				}
+				const running = this.navTransitions.get(event.target) || new Set()
+				running.add(event.propertyName)
+				this.navTransitions.set(event.target, running)
+				clearTimeout(this.navTransitionTimer)
+				this.navTransitionTimer = setTimeout(() => this.releaseNavTransition(), NAV_TRANSITION_MAX_MS)
+			}
+			this.onNavTransitionEnd = (event) => {
+				if (!isNavWidthTransition(event)) {
+					return
+				}
+				const running = this.navTransitions.get(event.target)
+				if (!running) {
+					return
+				}
+				running.delete(event.propertyName)
+				if (running.size === 0) {
+					this.navTransitions.delete(event.target)
+				}
+				if (this.navTransitions.size === 0) {
+					this.releaseNavTransition()
+				}
+			}
+			document.addEventListener('transitionrun', this.onNavTransitionRun)
+			document.addEventListener('transitionend', this.onNavTransitionEnd)
+			document.addEventListener('transitioncancel', this.onNavTransitionEnd)
+		},
+
+		/**
+		 * Stop following the navigation's transitions, on unmount.
+		 *
+		 * @return {void}
+		 */
+		unwatchNavTransition() {
+			clearTimeout(this.navTransitionTimer)
+			if (typeof document === 'undefined' || !this.onNavTransitionRun) {
+				return
+			}
+			document.removeEventListener('transitionrun', this.onNavTransitionRun)
+			document.removeEventListener('transitionend', this.onNavTransitionEnd)
+			document.removeEventListener('transitioncancel', this.onNavTransitionEnd)
+			this.onNavTransitionRun = null
+			this.onNavTransitionEnd = null
+			this.navTransitions = null
+			this.navPendingCells = null
+			this.navResizePending = false
+		},
+
+		/**
+		 * Whether the app navigation's width transition is running.
+		 *
+		 * @return {boolean}
+		 */
+		navTransitionRunning() {
+			return !!this.navTransitions && this.navTransitions.size > 0
+		},
+
+		/**
+		 * The navigation transition ended (or its safety timer ran out): resize
+		 * the grid once at the final width, keeping the row order; when the
+		 * width did not change after all, size the cells whose content changed
+		 * meanwhile instead.
+		 *
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-the-grid-re-measures-once-after-the-app-navigation-opens-or-closes
+		 * @return {void}
+		 */
+		releaseNavTransition() {
+			clearTimeout(this.navTransitionTimer)
+			if (this.navTransitions) {
+				this.navTransitions.clear()
+			}
+			const resize = this.navResizePending
+			this.navResizePending = false
+			const cells = this.navPendingCells ? [...this.navPendingCells] : []
+			if (this.navPendingCells) {
+				this.navPendingCells.clear()
+			}
+			const grid = this.grid ? toRaw(this.grid) : null
+			if (!grid) {
+				return
+			}
+			if (resize && typeof grid.onResize === 'function') {
+				const widthBefore = grid.prevWidth
+				grid.onResize()
+				// GridStack's pass at a new width sized every size-to-content
+				// cell already; the reported ones need no second measure.
+				if (grid.prevWidth !== widthBefore) {
+					return
+				}
+			}
+			const connected = cells.filter((cell) => cell.isConnected)
+			if (connected.length > 0 && this.contentObserver && typeof grid.resizeToContent === 'function') {
+				this.resizeCellsMeasuredFirst(connected)
+				this.noteFitContentChange()
 			}
 		},
 

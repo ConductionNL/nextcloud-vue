@@ -527,6 +527,22 @@ SHALL be left as they are.
 - WHEN the grid's container gets narrower as the page's scrollbar appears, and GridStack resizes the grid
 - THEN the calendar stays on its layout row; it does not rise into the room of the hidden lists and drop back later
 
+### Requirement: The grid re-measures once after the app navigation opens or closes
+
+While the app navigation's own width transition runs (a `transitionrun` of `margin`, `transform`, `width`,
+`flex-basis` or `inset` on `.app-navigation` or `#app-navigation-vue`), CnDashboardGrid SHALL NOT run GridStack's
+resize pass nor size the cells the content observer reports. When the last such transition ends or is cancelled, or
+at the latest 600 ms after it started, it SHALL run GridStack's resize pass once (keeping the row order as above),
+which sizes every size-to-content cell at the new width; when the width did not change after all, it SHALL instead size
+every cell reported meanwhile once. A transition of an element inside the navigation SHALL NOT hold the grid.
+
+#### Scenario: closing the navigation re-measures the Dashboard once
+
+- GIVEN a Dashboard with size-to-content cards and the app navigation open
+- WHEN the user closes the navigation and the grid gets wider on every frame of its transition
+- THEN no card is measured during the transition, and when it ends GridStack resizes the grid once, sizing each card
+  once
+
 ### Requirement: A stretched fitted card keeps its content at the top
 
 A card in a `sameHeight` row that the row makes taller than its content SHALL
