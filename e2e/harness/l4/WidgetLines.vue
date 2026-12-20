@@ -19,23 +19,58 @@
 				<CnTasksWidget :content="{ variant: 'list', limit: 5, pollSeconds: 0 }" />
 			</CnWidgetWrapper>
 		</div>
+		<div class="widget-lines-harness__cell" data-testid="wl-object-tasks">
+			<CnWidgetWrapper title="Mijn taken" flush :headerLink="{ label: 'Alle taken', href: '/tasks', placement: 'footer' }">
+				<CnObjectListWidget :content="objectTasks" />
+			</CnWidgetWrapper>
+		</div>
 	</div>
 </template>
 
 <script>
 import { provide, ref } from 'vue'
 import CnNcWidgetWidget from '../../../src/components/CnNcWidgetWidget/CnNcWidgetWidget.vue'
+import CnObjectListWidget from '../../../src/components/CnObjectListWidget/CnObjectListWidget.vue'
 import CnTasksWidget from '../../../src/components/CnTasksWidget/CnTasksWidget.vue'
 import CnWidgetWrapper from '../../../src/components/CnWidgetWrapper/CnWidgetWrapper.vue'
 
 export default {
 	name: 'WidgetLines',
 
-	components: { CnNcWidgetWidget, CnTasksWidget, CnWidgetWrapper },
+	components: { CnObjectListWidget, CnNcWidgetWidget, CnTasksWidget, CnWidgetWrapper },
 
 	setup() {
 		provide('cnLook', 'board')
 		provide('cnWorkspaceContext', ref({}))
+	},
+
+	data() {
+		// Launchpad's conduction/LpToday "Mijn taken" placement, as seeded.
+		return {
+			objectTasks: {
+				register: 'tasks',
+				schema: 'nc-task',
+				filter: { status: ['needs-action', 'in-process'] },
+				sort: { field: 'dueDate', dir: 'asc' },
+				attentionWhen: [{ field: 'dueDate', before: 'now' }],
+				limit: 5,
+				allowCreate: true,
+				addPlacement: 'menu',
+				addLabel: 'Nieuwe taak',
+				columns: [
+					{ key: 'title', label: 'Taak', secondary: '{description}' },
+					{ key: 'dueDate', label: 'Wanneer', widget: 'date', align: 'end', widgetProps: { due: { todayLabel: 'vandaag', tomorrowLabel: 'morgen', overdueLabel: { one: '{count} dag te laat', other: '{count} dagen te laat' } }, variantWhen: [{ op: 'lt', value: 1, variant: 'error' }] } },
+				],
+
+				rowCheck: { field: 'status', doneValue: 'completed', undoneValue: 'needs-action', undo: true, endpoint: '/apps/openregister/api/tasks/{id}' },
+				rowTitle: 'plain',
+				hideHeader: true,
+				hideWhenUnavailable: true,
+				showActions: false,
+				pager: false,
+				sizeToContent: true,
+			},
+		}
 	},
 }
 </script>
@@ -43,7 +78,7 @@ export default {
 <style>
 .widget-lines-harness {
 	display: grid;
-	grid-template-columns: repeat(2, 360px);
+	grid-template-columns: repeat(3, 360px);
 	gap: 16px;
 	padding: 16px;
 }
