@@ -24,6 +24,19 @@
 	min-width: 0;
 }
 
+/* The line over the title (`eyebrow`, page-header-eyebrow). A theme sets its
+   face through the tokens; unset it is the detail page's type eyebrow. */
+.cn-page-header__eyebrow {
+	margin: 0 0 2px;
+	font-family: var(--cn-page-header-eyebrow-font-family, inherit);
+	font-size: var(--cn-page-header-eyebrow-font-size, 12px);
+	font-weight: var(--cn-page-header-eyebrow-font-weight, 600);
+	letter-spacing: var(--cn-page-header-eyebrow-letter-spacing, 0.02em);
+	text-transform: var(--cn-page-header-eyebrow-text-transform, uppercase);
+	color: var(--cn-page-header-eyebrow-color, var(--color-text-maxcontrast));
+	overflow-wrap: anywhere;
+}
+
 .cn-page-header__title {
 	margin: 0 0 var(--default-grid-baseline) 0;
 	font-size: 2rem;

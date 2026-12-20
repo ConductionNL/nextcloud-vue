@@ -22,6 +22,7 @@
 				:title="shownTitle"
 				:description="headerDescription"
 				:icon="showTitleIcon && !isBoardLook ? resolvedIcon : ''"
+				:eyebrow="presented('eyebrow')"
 				:breadcrumb="presented('breadcrumb')"
 				:meta="headerMetaText"
 				:visuallyHidden="!showTitle">
@@ -2267,6 +2268,17 @@ export default {
 		title: {
 			type: String,
 			required: true,
+		},
+
+		/**
+		 * A short line over the page title (manifest `config.eyebrow`), such
+		 * as "Dossiq · Dienstverlening". Empty draws none.
+		 *
+		 * @spec openspec/changes/page-header-eyebrow/specs/page-header/spec.md#requirement-a-page-header-can-carry-a-line-over-its-title
+		 */
+		eyebrow: {
+			type: String,
+			default: '',
 		},
 
 		/**
@@ -7159,6 +7171,7 @@ export default {
 				viewSwitch: this.viewSwitch,
 				addLabel: this.addLabel,
 				headerButtons: this.headerButtons,
+				eyebrow: this.eyebrow,
 				breadcrumb: this.breadcrumb,
 				headerMeta: this.headerMeta,
 				afterList: this.afterList,
