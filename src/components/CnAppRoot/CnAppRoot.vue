@@ -3599,8 +3599,17 @@ export default {
 		 * clears it, so navigating away left the dialog mounted over the new
 		 * page — open "New lead" on a dashboard, click through to another page,
 		 * and the dialog follows you there, still covering the content.
+		 * A query-only change on the same page is not navigating away: an
+		 * index page opens its create modal on `?action=create` and then drops
+		 * that parameter, which closed the modal it had just opened.
+		 *
+		 * @param {object} to The new route.
+		 * @param {object} from The previous route.
 		 */
-		$route() {
+		$route(to, from) {
+			if (to && from && to.path === from.path) {
+				return
+			}
 			this.activeModalKey = null
 		},
 
