@@ -761,6 +761,28 @@ function daysSince(value, now = Date.now()) {
 	return Math.max(0, Math.floor((now - at) / (24 * 3600 * 1000)))
 }
 
+/**
+ * Whether an actions cell holds only a closed, icon-only actions menu: the
+ * NcActions popover root (`action-item--default-popover`) with its one toggle
+ * button and no text (no `menuName`). The stylesheet sizes the actions column
+ * for exactly that, so such a cell needs no width read. Inline actions
+ * (`action-items`), a single action drawn as a button and a named menu are
+ * still measured. Cheap: it reads the DOM tree, not the layout.
+ *
+ * @param {Element} cell The row's actions cell.
+ * @return {boolean} True when the cell holds nothing but that menu.
+ */
+function holdsOnlyActionsMenu(cell) {
+	if (cell.children.length !== 1) {
+		return false
+	}
+	const only = cell.children[0]
+	return !!only.classList
+		&& only.classList.contains('action-item--default-popover')
+		&& only.querySelectorAll('button, a').length <= 1
+		&& (only.textContent || '').trim() === ''
+}
+
 export default {
 	name: 'CnDataTable',
 
@@ -2538,6 +2560,13 @@ export default {
 			const cells = el ? el.querySelectorAll('tbody td.cn-table-col--actions') : []
 			let needed = 0
 			cells.forEach((cell) => {
+				// A cell holding only its closed actions menu (one toggle
+				// button) fits the stylesheet's width, so it is not measured:
+				// a style and two layout reads per row cost ~34 ms per load
+				// on a 50-row menu-only table (OR Audit trails).
+				if (holdsOnlyActionsMenu(cell)) {
+					return
+				}
 				const style = typeof getComputedStyle === 'function' ? getComputedStyle(cell) : null
 				const padding = style ? (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0) : 0
 				let content = 0
