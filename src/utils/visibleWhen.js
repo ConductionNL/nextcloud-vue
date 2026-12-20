@@ -244,7 +244,10 @@ export function evaluateWorkspaceCondition(cond, workspace) {
  * hands in one map per record, so each url is asked once and every later
  * evaluation reuses the answer, in flight or settled. A refused read is
  * forgotten, so the next evaluation asks again. Without a map every call
- * fetches, as before.
+ * fetches, as before. An endpoint whose url names no record (`@objectId`,
+ * `@object.<field>`) is remembered in `ctx.recordFreeReads` instead when the
+ * caller passes that map, so a read made before the record loaded is reused
+ * after it did.
  *
  * @param {{remoteReads?: Map<string, Promise<unknown>>}|undefined} ctx The caller's context.
  * @param {string} url The app-relative url; it is prefixed here.
@@ -388,7 +391,10 @@ export async function readVisibleWhenValue(cond, ctx, sink) {
 				throw new Error(`endpoint names the record's ${field}, and it has none`)
 			}
 		}
-		const data = await rememberedRead(ctx, interpolateUrlTokens(cond.endpoint, ctx), 'endpoint')
+		// A url that names no record answers the same before and after the
+		// record loads, so it is remembered apart from the record's reads.
+		const recordFree = !/@object(Id|\.)/.test(cond.endpoint) && ctx?.recordFreeReads instanceof Map
+		const data = await rememberedRead(recordFree ? { remoteReads: ctx.recordFreeReads } : ctx, interpolateUrlTokens(cond.endpoint, ctx), 'endpoint')
 		if (sink && typeof sink === 'object') {
 			sink.row = data && typeof data === 'object' && !Array.isArray(data) ? data : undefined
 		}

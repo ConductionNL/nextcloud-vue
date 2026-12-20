@@ -131,4 +131,70 @@ describe('CnActionButtons: remote conditions are read once per record', () => {
 
 		expect(lifecycleReads()).toBe(2)
 	})
+
+	describe('a condition whose url names no record', () => {
+		const rebindActions = [
+			{
+				id: 'case-rebind',
+				label: 'Change type or version',
+				type: 'navigate',
+				route: 'Cases',
+				visibleWhen: { endpoint: '/apps/dossiq/api/rebind/permission', field: 'mayRebind', op: 'eq', value: true },
+			},
+		]
+		const rebindReads = () => global.fetch.mock.calls.filter(([url]) => String(url).includes('/rebind/permission')).length
+
+		beforeEach(() => {
+			global.fetch = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ mayRebind: true }) }))
+		})
+
+		/**
+		 * Mount a bar on a page whose record has not loaded yet.
+		 *
+		 * @return {{wrapper: object, ctx: object}} The bar and its context.
+		 */
+		function mountBeforeLoad() {
+			const ctx = ref({})
+			const wrapper = mount(CnActionButtons, {
+				propsData: { actions: rebindActions },
+				provide: { cnObjectContext: ctx },
+				mocks: { $router: { push: jest.fn() } },
+			})
+			return { wrapper, ctx }
+		}
+
+		it('is asked once across the pass before the record loads and the pass after', async () => {
+			const { wrapper, ctx } = mountBeforeLoad()
+			await flush()
+			ctx.value = { objectId: rid, object: record(), register: 'dossiq', schema: 'case' }
+			await flush()
+
+			expect(rebindReads()).toBe(1)
+			expect(wrapper.vm.visibleActions.map((a) => a.id)).toEqual(['case-rebind'])
+			wrapper.unmount()
+		})
+
+		it('is asked again after an action ran', async () => {
+			const { wrapper, ctx } = mountBeforeLoad()
+			ctx.value = { objectId: rid, object: record(), register: 'dossiq', schema: 'case' }
+			await flush()
+			wrapper.vm.onActionClick({ id: 'other', type: 'navigate', route: 'Cases', label: 'Other' })
+			ctx.value = { ...ctx.value, object: record() }
+			await flush()
+
+			expect(rebindReads()).toBe(2)
+			wrapper.unmount()
+		})
+
+		it('is asked afresh once every bar has gone', async () => {
+			const first = mountBeforeLoad()
+			await flush()
+			first.wrapper.unmount()
+			const second = mountBeforeLoad()
+			await flush()
+
+			expect(rebindReads()).toBe(2)
+			second.wrapper.unmount()
+		})
+	})
 })
