@@ -405,6 +405,18 @@ function sharedReadsFor(key) {
 }
 
 /**
+ * The reads of conditions whose url names no record (`/api/rebind/permission`),
+ * shared by every mounted action bar. Their answer does not depend on the
+ * record, so the pass a detail page runs before its record loads and the pass
+ * after it share one read (a dossiq case asked `/api/rebind/permission` twice
+ * per open). Cleared by any action and when the last bar unmounts.
+ *
+ * @type {{memo: Map<string, Promise<unknown>>, users: number}}
+ * @spec openspec/specs/action-buttons/spec.md#requirement-a-header-actions-remote-conditions-are-read-once-per-record
+ */
+const RECORD_FREE_READS = { memo: new Map(), users: 0 }
+
+/**
  * Let go of a record's memo; the last bar on a record drops it, so a record
  * visited again is read afresh.
  *
@@ -893,6 +905,10 @@ export default {
 
 	beforeUnmount() {
 		releaseSharedReads(this._sharedReadsKey ?? null)
+		if (this._recordFreeHeld && --RECORD_FREE_READS.users <= 0) {
+			RECORD_FREE_READS.users = 0
+			RECORD_FREE_READS.memo.clear()
+		}
 	},
 
 	methods: {
@@ -982,6 +998,10 @@ export default {
 				sharedReadsFor(key).users++
 				this._sharedReadsKey = key
 			}
+			if (!this._recordFreeHeld) {
+				RECORD_FREE_READS.users++
+				this._recordFreeHeld = true
+			}
 			return sharedReadsFor(key).memo
 		},
 
@@ -994,6 +1014,7 @@ export default {
 			if (entry) {
 				entry.memo.clear()
 			}
+			RECORD_FREE_READS.memo.clear()
 		},
 
 		/**
@@ -1016,7 +1037,7 @@ export default {
 					flat.push(...action.children.filter((c) => c && c.id))
 				}
 			}
-			const ctx = { ...this.tokenCtx, remoteReads: this.remoteReadsForRecord() }
+			const ctx = { ...this.tokenCtx, remoteReads: this.remoteReadsForRecord(), recordFreeReads: RECORD_FREE_READS.memo }
 			for (const action of flat) {
 				// An object action OpenRegister lists as not available now is
 				// drawn disabled with the server's reason.
