@@ -129,6 +129,11 @@ export function resolveQueryFilters(query, ctx) {
 		if (k.startsWith('_') || k === 'contentSearch' || k === 'savedView') {
 			continue
 		}
+		// `?action=create` asks the index page to open its create dialog; it is
+		// a command, not a filter. Another `action` value still filters.
+		if (k === 'action' && v === 'create') {
+			continue
+		}
 		if (v === undefined || v === null || v === '') {
 			continue
 		}

@@ -222,6 +222,33 @@ describe('CnAppRoot registry validation', () => {
 		expect(wrapper.vm.activeModalKey).toBeNull()
 	})
 
+	it('keeps an open registry modal when only the query changes', async () => {
+		// CnIndexPage opens its create modal on `?action=create` and then
+		// replaces the route without that parameter. Closing on every route
+		// change shut the modal it had just opened (pipelinq "New customer
+		// ticket" from the header New menu landed on the list, no dialog).
+		const registry = {
+			myModal: { kind: 'modal', component: MockModal, propsSchema: null },
+		}
+		const router = createRouter({
+			history: createMemoryHistory(),
+			routes: [{ path: '/tickets', name: 'tickets', component: { template: '<div />' } }],
+		})
+		await router.push('/tickets?action=create')
+		await router.isReady()
+
+		const wrapper = mount(CnAppRoot, {
+			propsData: { manifest: baseManifest, appId: 'testapp', requiresApps: [], registry },
+			global: { plugins: [router] },
+		})
+		wrapper.vm.$.provides.cnOpenModal('myModal', {})
+		await wrapper.vm.$nextTick()
+
+		await router.replace({ query: {} })
+		await wrapper.vm.$nextTick()
+		expect(wrapper.vm.activeModalKey).toBe('myModal')
+	})
+
 	it('provides empty object when no registry prop is passed', () => {
 		const wrapper = mountRoot({})
 		expect(wrapper.vm.$.provides.cnRegistry).toEqual({})
