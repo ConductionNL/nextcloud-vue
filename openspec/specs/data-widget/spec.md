@@ -87,6 +87,13 @@ When several data widgets on a page, or a data widget and the detail page's visi
 - THEN one GET `/apps/openregister/api/objects/{register}/caseType/type-1` is sent
 - AND every widget shows the case type's name
 
+#### Scenario: The schema named by slug and by id
+
+- GIVEN a visibility row reads case type `<uuid>` as `dossiq/caseType/<uuid>` and a data widget reads it as `dossiq/43/<uuid>`
+- WHEN the page opens
+- THEN one read is sent: a record whose id is a UUID is shared by that UUID, whatever names its register and schema
+- @e2e exclude {request shape; covered by tests/utils/readRelatedOnce.spec.js}
+
 #### Scenario: A failed read is tried again
 
 - GIVEN the read of a related record failed for the first widget

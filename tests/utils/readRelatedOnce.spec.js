@@ -6,7 +6,7 @@
  * @spec openspec/specs/data-widget/spec.md#requirement-a-related-record-is-read-once-per-page-open
  */
 
-import { forgetRelatedReads, readRelatedOnce, RELATED_READ_TTL } from '../../src/utils/readRelatedOnce.js'
+import { forgetRelatedReads, readRelatedOnce, RELATED_READ_TTL, sharedKeyOf } from '../../src/utils/readRelatedOnce.js'
 
 describe('readRelatedOnce', () => {
 	beforeEach(() => forgetRelatedReads())
@@ -66,5 +66,21 @@ describe('the visibility rows share the data cards\' read', () => {
 		expect(spy).not.toHaveBeenCalled()
 		expect(rows.caseType).toEqual({ id: 'type-1', title: 'Woo request' })
 		spy.mockRestore()
+	})
+
+	it('shares one read of a UUID record named by schema slug and by schema id', async () => {
+		const uuid = 'dafc6a5e-fb33-4103-923c-406faf17bfe7'
+		const get = jest.fn().mockResolvedValue({ id: uuid })
+		const [a, b] = await Promise.all([
+			readRelatedOnce(`dossiq/caseType/${uuid}`, get),
+			readRelatedOnce(`dossiq/43/${uuid.toUpperCase()}`, get),
+		])
+		expect(get).toHaveBeenCalledTimes(1)
+		expect(a).toBe(b)
+	})
+
+	it('keeps a key without a UUID as given', () => {
+		expect(sharedKeyOf('dossiq/caseType/type-1')).toBe('dossiq/caseType/type-1')
+		expect(sharedKeyOf('dossiq/caseType/type-2')).not.toBe(sharedKeyOf('dossiq/caseType/type-1'))
 	})
 })

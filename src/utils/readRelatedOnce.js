@@ -31,18 +31,36 @@ const reads = new Map()
  * @spec openspec/specs/data-widget/spec.md#requirement-a-related-record-is-read-once-per-page-open
  */
 export function readRelatedOnce(key, get, now = Date.now()) {
-	const kept = reads.get(key)
+	const shared = sharedKeyOf(key)
+	const kept = reads.get(shared)
 	if (kept && now - kept.at < RELATED_READ_TTL) {
 		return kept.promise
 	}
 	const promise = Promise.resolve().then(() => get(key))
-	reads.set(key, { promise, at: now })
+	reads.set(shared, { promise, at: now })
 	promise.catch(() => {
-		if (reads.get(key)?.promise === promise) {
-			reads.delete(key)
+		if (reads.get(shared)?.promise === promise) {
+			reads.delete(shared)
 		}
 	})
 	return promise
+}
+
+const UUID_KEY = /^[^/]+\/[^/]+\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i
+
+/**
+ * The key a read is kept under: a `register/schema/<uuid>` key by its UUID
+ * alone, so a read naming the schema by slug (`dossiq/caseType/<uuid>`) and
+ * one naming it by id (`dossiq/43/<uuid>`) share one request. Any other key
+ * is kept as given.
+ *
+ * @param {string} key The record's key.
+ * @return {string} The shared key.
+ * @spec openspec/specs/data-widget/spec.md#requirement-a-related-record-is-read-once-per-page-open
+ */
+export function sharedKeyOf(key) {
+	const match = typeof key === 'string' ? key.match(UUID_KEY) : null
+	return match ? 'uuid:' + match[1].toLowerCase() : key
 }
 
 /**
