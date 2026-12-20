@@ -49,11 +49,12 @@ import { definePerformanceSpec } from '@conduction/nextcloud-vue/testing/perform
 definePerformanceSpec(test)
 ```
 
-The spec creates one test per page. Before the first page, it measures the floor page once per worker: one priming load, then `PERF_PAGE_RUNS` warm loads, median. Each page test then loads its page once to warm the caches, loads it `PERF_PAGE_RUNS` times (default 3) and judges the medians.
+The spec creates one test per page. Before the first page, it measures the floor page once per worker: two priming loads, then `PERF_PAGE_RUNS` warm loads, median. Each page test then loads its page twice to warm the caches, loads it `PERF_PAGE_RUNS` times (default 10) and judges the medians. Two primes and ten loads is the ADR-124 method since 20 December 2026: with one prime and three loads, the loads were still warming up and read 150 to 330 ms higher than the first-paint specs on the same page, floor and runner.
 
 | Variable | Default | Effect |
 |---|---|---|
 | `PERF_FLOOR_PATH` | `/index.php/apps/dashboard/` | The floor page. |
+| `PERF_PAGE_RUNS` | `10` | Measured warm loads per page and floor page; the verdict is their median. |
 | `PERF_FLOOR_MS` | unset | Use this floor (ms) instead of measuring one, e.g. a Dashboard measured on the same stack with every Conduction app disabled. |
 
 Each test reports per page: floor, total, total minus floor, and first useful content, for example `Workspace: floor 566 ms, total 790 ms, total - floor +224 ms (limit +150), first useful content 420 ms (limit 300)`.

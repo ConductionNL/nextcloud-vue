@@ -22,9 +22,12 @@
  * definePerformanceSpec(test)
  * ```
  *
- * Each page is loaded once to prime the caches, then loaded
- * `PERF_PAGE_RUNS` times (default 3); the floor page the same way, once per
- * worker. The verdict is the median of the measured loads. The 150 ms
+ * Each page is loaded twice to prime the caches, then loaded
+ * `PERF_PAGE_RUNS` times (default 10); the floor page the same way, once per
+ * worker. The verdict is the median of the measured loads. (Ruben, 20 Dec
+ * 2026: one prime and three loads read 150-330 ms above two primes and ten
+ * loads on the same page, floor and runner, because the loads after a single
+ * prime were still warming up; the first-paint specs already used two and ten.) The 150 ms
  * allowance and the 300 ms first-content target scale with
  * `PERF_PAGE_BUDGET_MS / 300` (default 300, so factor 1; the shared CI
  * workflow sets 1000 on pull requests and pushes, because its runners are
@@ -84,6 +87,12 @@ const FIRST_CONTENT_TARGET_MS = 300
 
 /** The floor page: the bare Nextcloud Dashboard. */
 const FLOOR_PATH = '/index.php/apps/dashboard/'
+
+/** Priming loads before a page (or floor page) is measured (ADR-124 method, 20 Dec 2026). */
+const DEFAULT_PRIMES = 2
+
+/** Measured warm loads per page when `PERF_PAGE_RUNS` is unset; the verdict is their median. */
+const DEFAULT_RUNS = 10
 
 /** Target for an API request, in ms of server time. */
 const API_TARGET_MS = 100
@@ -914,19 +923,27 @@ async function measureLoad(page, url, options = {}) {
 }
 
 /**
- * Prime a page, then measure it `runs` times.
+ * Prime a page `primes` times, then measure it `runs` times.
  *
  * @param {object} page Playwright `Page`.
  * @param {object} target Page entry from `budget.json`.
- * @param {object} [options] Options for {@link measureLoad}, plus `runs`.
+ * @param {object} [options] Options for {@link measureLoad}, plus `runs`
+ *   (default {@link DEFAULT_RUNS}) and `primes` (default {@link DEFAULT_PRIMES}).
  * @return {Promise<{name: string, path: string, loads: number[], medianMs: number|null, firstContent: number[], firstContentMs: number|null, failure: string|null, slowest: object[]}>}
  *   `medianMs` is the median total full load; `firstContentMs` the median
  *   first useful content and `mainLcpMs` the median largest contentful paint
  *   of the same element, null when the browser reported none.
  */
 async function measurePage(page, target, options = {}) {
-	const runs = options.runs ?? 3
-	const prime = await measureLoad(page, target.path, { ...options, ready: target.ready })
+	const runs = options.runs ?? DEFAULT_RUNS
+	const primes = Math.max(1, options.primes ?? DEFAULT_PRIMES)
+	let prime = null
+	for (let i = 0; i < primes; i++) {
+		prime = await measureLoad(page, target.path, { ...options, ready: target.ready })
+		if (prime.usableMs === null) {
+			break
+		}
+	}
 	if (prime.usableMs === null) {
 		return {
 			name: target.name,
@@ -1155,7 +1172,7 @@ function measureFloor(page, options = {}) {
 			// Not measured yet in this run.
 		}
 	}
-	const pending = measurePage(page, { name: 'Nextcloud floor', path: floorPath }, { runs: options.runs, timeoutMs: options.timeoutMs, clock: options.clock })
+	const pending = measurePage(page, { name: 'Nextcloud floor', path: floorPath }, { runs: options.runs, primes: options.primes, timeoutMs: options.timeoutMs, clock: options.clock })
 		.then((result) => ({ path: floorPath, medianMs: result.medianMs, loads: result.loads, firstContentMs: result.firstContentMs, source: 'measured', failure: result.failure }))
 	floors.set(floorPath, pending)
 	pending.then((floor) => {
@@ -1212,7 +1229,7 @@ function measureFloorWithout(page, appId, options) {
 		await setAppEnabled(page, appId, false, options.env)
 		let result
 		try {
-			result = await measurePage(page, { name: 'Nextcloud floor without ' + appId, path: floorPath }, { runs: options.runs, timeoutMs: options.timeoutMs, clock: options.clock })
+			result = await measurePage(page, { name: 'Nextcloud floor without ' + appId, path: floorPath }, { runs: options.runs, primes: options.primes, timeoutMs: options.timeoutMs, clock: options.clock })
 		} finally {
 			await setAppEnabled(page, appId, true, options.env)
 		}
@@ -1248,7 +1265,7 @@ function measureFloorWithout(page, appId, options) {
 function definePerformanceSpec(test, options = {}) {
 	const env = options.env || process.env
 	const budget = loadBudget(options)
-	const runs = envInt(env, 'PERF_PAGE_RUNS', 3)
+	const runs = envInt(env, 'PERF_PAGE_RUNS', DEFAULT_RUNS)
 
 	// No trace while measuring. A Playwright trace (the fleet configs use
 	// 'retain-on-failure') snapshots the DOM on every action, and the
@@ -1269,7 +1286,7 @@ function definePerformanceSpec(test, options = {}) {
 			test(target.name + ' is usable within its budget', async ({ page }, testInfo) => {
 				const runLimit = pageLimit(budget, target.name, { env })
 				const timeoutMs = Math.max(10000, runLimit.limitMs * 10)
-				test.setTimeout(timeoutMs * (2 * runs + 4))
+				test.setTimeout(timeoutMs * (2 * (runs + DEFAULT_PRIMES) + 2))
 				await seedFirstVisitOverlaysSeen(page, budget.app).catch(() => {})
 				// The page a returning user opens: the optional setup wizard is closed once per
 				// browser, and a fresh test context would otherwise time it on every load.
