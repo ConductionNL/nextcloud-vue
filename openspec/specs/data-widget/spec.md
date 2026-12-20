@@ -87,6 +87,13 @@ When several data widgets on a page, or a data widget and the detail page's visi
 - THEN one GET `/apps/openregister/api/objects/{register}/caseType/type-1` is sent
 - AND every widget shows the case type's name
 
+#### Scenario: The schema named by slug and by id
+
+- GIVEN a visibility row reads case type `<uuid>` as `dossiq/caseType/<uuid>` and a data widget reads it as `dossiq/43/<uuid>`
+- WHEN the page opens
+- THEN one read is sent: a record whose id is a UUID is shared by that UUID, whatever names its register and schema
+- @e2e exclude {request shape; covered by tests/utils/readRelatedOnce.spec.js}
+
 #### Scenario: A failed read is tried again
 
 - GIVEN the read of a related record failed for the first widget
@@ -98,6 +105,14 @@ When several data widgets on a page, or a data widget and the detail page's visi
 - GIVEN a detail page whose `visibilityContext` reads the case type and a data card that names it
 - WHEN the page opens
 - THEN the case type is read once for both
+
+#### Scenario: The object store and a card read the same record
+
+- GIVEN the object store fetches record `<uuid>` by id (no `_extend`) while a data card names the same record, in either order
+- WHEN the page opens
+- THEN one read is sent: the card joins the store's read, or the store joins the card's read while it runs and caches its answer
+- AND the store never takes an answer that has already settled (it may predate a write), and a store write forgets every shared read
+- @e2e exclude {request shape; covered by tests/store/useObjectStoreSharesRelatedRead.spec.js}
 
 ### Requirement: A list-of-objects table fits its value cell
 

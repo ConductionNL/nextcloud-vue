@@ -87,3 +87,25 @@ client) SHALL NOT keep a read, axios or fetch, out of the batch.
 - **WHEN** a store read carries `X-OpenRegister-Organisation`
 - **THEN** it SHALL go out as its own GET
 - @e2e exclude {request shape; covered by tests/utils/batchedObjectReads.spec.js}
+
+### Requirement: An identical GET in flight is asked once
+
+The library SHALL send a plain GET it reads with `fetch` (through
+`trackedFetch`: the store, `cnFetch`) that the batch does not answer only once
+while an identical one is in flight: same URL, same headers (names compared
+without case), and an `init` holding nothing but `method` and `headers`. Every
+caller SHALL receive its own copy of the response, readable on its own. A
+GET with a signal or any other fetch option, and every write, SHALL go out
+unchanged. Once the GET settles, answered or failed, the next one SHALL be
+sent again.
+
+#### Scenario: the store and a visibility row read the case type in one wave
+- **GIVEN** a dossiq case page whose store reads the case type while a widget visibility row reads the same URL
+- **WHEN** both GETs are asked before the first answers
+- **THEN** one request SHALL go out and both callers SHALL read its body
+- @e2e exclude {request shape; covered by tests/utils/sharedGet.spec.js}
+
+#### Scenario: a settled GET is asked again
+- **WHEN** a GET has been answered or has failed and the same GET is asked
+- **THEN** it SHALL go out as a new request
+- @e2e exclude {request shape; covered by tests/utils/sharedGet.spec.js}

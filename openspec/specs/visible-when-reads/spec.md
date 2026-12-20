@@ -65,3 +65,16 @@ A `visibleWhen` `source` condition that reads only the total of its list, for a 
 - **GIVEN** a `source` filter with a field set to `null`
 - **WHEN** the condition is read
 - **THEN** it SHALL read its own list, not the counts batch
+
+### Requirement: An endpoint condition waits for the record fields it names
+
+An endpoint condition whose URL names a field of the record (`@object.<field>`)
+SHALL send no request while that field is absent, null or empty, and SHALL read
+false until it is there, so a page still loading its record never sends a
+half-built URL such as `/api/case-types//terms`.
+
+#### Scenario: a header action's condition while the case loads
+- **GIVEN** a header action `visibleWhen: { endpoint: "/apps/dossiq/api/case-types/@object.caseType/terms" }`
+- **WHEN** the condition is evaluated with the record's id but without its `caseType`
+- **THEN** no request SHALL go out and the action SHALL stay hidden
+- @e2e exclude {request shape; covered by tests/utils/visibleWhenEndpointTokens.spec.js}

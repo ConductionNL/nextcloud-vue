@@ -371,6 +371,7 @@ export function namesConditionSubject(def) {
  * @param {{row?: object}} [sink] Receives the first result of a `source` query as `row`.
  * @return {Promise<unknown>} The value `field` points at.
  * @spec openspec/specs/start-here-banner/spec.md#requirement-a-banner-can-name-the-first-row-of-a-query
+ * @spec openspec/specs/visible-when-reads/spec.md#requirement-an-endpoint-condition-waits-for-the-record-fields-it-names
  */
 export async function readVisibleWhenValue(cond, ctx, sink) {
 	if (cond.endpoint) {
@@ -378,6 +379,14 @@ export async function readVisibleWhenValue(cond, ctx, sink) {
 		// without that record there is nothing to ask about.
 		if (/@object(Id|\.)/.test(cond.endpoint) && (ctx?.objectId === undefined || ctx?.objectId === null || ctx?.objectId === '')) {
 			throw new Error('endpoint names the record, and there is none')
+		}
+		// A record field the URL names that is not there yet (the record is still
+		// loading) would send a half-built URL such as `/case-types//terms`.
+		for (const [, field] of cond.endpoint.matchAll(/@object\.([A-Za-z0-9_]+)/g)) {
+			const value = ctx?.object?.[field]
+			if (value === undefined || value === null || value === '') {
+				throw new Error(`endpoint names the record's ${field}, and it has none`)
+			}
 		}
 		const data = await rememberedRead(ctx, interpolateUrlTokens(cond.endpoint, ctx), 'endpoint')
 		if (sink && typeof sink === 'object') {

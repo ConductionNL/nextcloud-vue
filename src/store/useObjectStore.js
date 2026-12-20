@@ -7,6 +7,7 @@ import { normalizeFacets } from '../utils/facets.js'
 import { buildHeaders, buildQueryString, capitalize, prefixUrl } from '../utils/headers.js'
 import { extractId } from '../utils/id.js'
 import { readLensReports } from '../utils/lensAvailability.js'
+import { forgetRelatedReads, offerRelatedRead, runningRelatedRead } from '../utils/readRelatedOnce.js'
 import { dispatchObjectCreated } from '../utils/walkthroughSignals.js'
 import { mergePluginActions, mergePluginGetters, mergePluginState } from './pluginMerge.js'
 import { liveUpdatesPlugin } from './plugins/liveUpdates.js'
@@ -1228,10 +1229,12 @@ const baseActions = {
 	},
 
 	/**
-	 * Forget every remembered row of this store's pinia (after a write).
+	 * Forget every remembered row of this store's pinia, and the page's shared
+	 * related-record reads (after a write).
 	 */
 	forgetKnownRows() {
 		knownRowsOf(this).clear()
+		forgetRelatedReads()
 	},
 
 	/**
@@ -1257,13 +1260,52 @@ const baseActions = {
 		if (existing) {
 			return existing
 		}
-		const request = this._requestObject(type, id, url, extend)
+		const request = extend.length > 0
+			? this._requestObject(type, id, url, extend)
+			: this._joinOrRequestObject(type, id, url)
 		_inflightObjectFetches.set(key, request)
 		try {
 			return await request
 		} finally {
 			_inflightObjectFetches.delete(key)
 		}
+	},
+
+	/**
+	 * Fetch-by-id without `_extend`, shared with the page's related-record
+	 * reads (utils/readRelatedOnce): a data card reading the same record by
+	 * UUID while this runs joins it, and this joins a card's read that is
+	 * still running. A joined read that fails or answers nothing falls back
+	 * to this store's own request.
+	 *
+	 * @param {string} type The registered type slug
+	 * @param {string} id The object id
+	 * @param {string} url The pre-built request URL
+	 * @return {Promise<object|null>} The object or null on error
+	 * @spec openspec/specs/data-widget/spec.md#requirement-a-related-record-is-read-once-per-page-open
+	 */
+	async _joinOrRequestObject(type, id, url) {
+		const running = runningRelatedRead(String(id))
+		if (running) {
+			const body = await running.catch(() => null)
+			const data = body && typeof body === 'object' && !Array.isArray(body) && !Array.isArray(body.results) ? body : null
+			if (data !== null) {
+				this.objects = {
+					...this.objects,
+					[type]: { ...(this.objects[type] || {}), [id]: data },
+				}
+				return data
+			}
+			return this._requestObject(type, id, url)
+		}
+		const request = this._requestObject(type, id, url)
+		offerRelatedRead(String(id), request.then((data) => {
+			if (data === null || data === undefined) {
+				throw new Error('no record')
+			}
+			return data
+		}))
+		return request
 	},
 
 	/**

@@ -495,7 +495,70 @@ export async function fetchOrBatch(url, init) {
 	if (answer !== undefined) {
 		return responseOfAnswer(answer)
 	}
-	return fetch(url, init)
+	return sharedGet(url, init)
+}
+
+/** Plain GETs in flight, by URL and headers. */
+const getsInFlight = new Map()
+
+/**
+ * The key a plain GET shares its request under, or null when it is not one:
+ * a GET whose `init` holds nothing but `method` and `headers`.
+ *
+ * @param {string} url The request URL.
+ * @param {object} [init] The fetch options.
+ * @return {string|null} The key.
+ * @spec openspec/specs/object-list-reads/spec.md#requirement-an-identical-get-in-flight-is-asked-once
+ */
+export function sharedGetKey(url, init) {
+	if (typeof url !== 'string' || typeof Response === 'undefined') {
+		return null
+	}
+	if (init !== undefined && init !== null) {
+		if (typeof init !== 'object' || Object.keys(init).some((key) => key !== 'method' && key !== 'headers')) {
+			return null
+		}
+		if (String(init.method || 'GET').toUpperCase() !== 'GET') {
+			return null
+		}
+		if (init.headers !== undefined && (init.headers === null || typeof init.headers !== 'object' || Array.isArray(init.headers) || (typeof Headers !== 'undefined' && init.headers instanceof Headers))) {
+			return null
+		}
+	}
+	const headers = Object.entries((init && init.headers) || {})
+		.map(([name, value]) => [name.toLowerCase(), String(value)])
+		.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+	return url + '\n' + JSON.stringify(headers)
+}
+
+/**
+ * `fetch`, except that an identical plain GET asked while one is still in
+ * flight joins it and gets its own copy of the response. A dossiq case page
+ * read the case type twice in one wave: once through the store, once through
+ * a widget visibility row.
+ *
+ * @param {string} url The request URL.
+ * @param {object} [init] The fetch options.
+ * @return {Promise<Response>} The response.
+ * @spec openspec/specs/object-list-reads/spec.md#requirement-an-identical-get-in-flight-is-asked-once
+ */
+export function sharedGet(url, init) {
+	const key = sharedGetKey(url, init)
+	if (key === null) {
+		return fetch(url, init)
+	}
+	let request = getsInFlight.get(key)
+	if (!request) {
+		request = fetch(url, init)
+		getsInFlight.set(key, request)
+		const forget = () => {
+			if (getsInFlight.get(key) === request) {
+				getsInFlight.delete(key)
+			}
+		}
+		request.then(forget, forget)
+	}
+	return request.then((response) => (response && typeof response.clone === 'function' ? response.clone() : response))
 }
 
 /**
