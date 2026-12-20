@@ -321,6 +321,6 @@ The `#notice` slot replaces the drawn notices with your own markup. A notice's a
 
 `emptyAction: { label, route }` draws a link under the empty state: `route` is a URL or a vue-router location (followed in the app router), and `label` goes through the host's translate. Null, the default, leaves the empty state as before.
 
-```js
+```js static
 { emptyAction: { label: 'Add a lead', route: { name: 'lead-new' } } }
 ```
