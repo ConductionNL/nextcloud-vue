@@ -36,7 +36,10 @@ const actions = [
 	},
 ]
 
-const record = (extra = {}) => ({ id: 'c-1', title: 'Case', isFinalStatus: false, '@self': { id: 'c-1', locked: null, updated: '2026-11-25T03:00:00Z' }, ...extra })
+// The memo is shared across bars and tests, so each test works on its own record.
+let seq = 0
+let rid = 'c-0'
+const record = (extra = {}) => ({ id: rid, title: 'Case', isFinalStatus: false, '@self': { id: rid, locked: null, updated: '2026-11-25T03:00:00Z' }, ...extra })
 
 /**
  * Mount the bar on a page whose object context the test replaces.
@@ -44,7 +47,7 @@ const record = (extra = {}) => ({ id: 'c-1', title: 'Case', isFinalStatus: false
  * @return {{wrapper: object, ctx: object}} The bar and its context.
  */
 function mountOnPage() {
-	const ctx = ref({ objectId: 'c-1', object: record(), register: 'dossiq', schema: 'case' })
+	const ctx = ref({ objectId: rid, object: record(), register: 'dossiq', schema: 'case' })
 	const wrapper = mount(CnActionButtons, {
 		propsData: { actions },
 		provide: { cnObjectContext: ctx },
@@ -62,6 +65,7 @@ const lifecycleReads = () => global.fetch.mock.calls.filter(([url]) => String(ur
 
 describe('CnActionButtons: remote conditions are read once per record', () => {
 	beforeEach(() => {
+		rid = `c-${++seq}`
 		global.fetch = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ suspended: false }) }))
 	})
 
@@ -74,11 +78,28 @@ describe('CnActionButtons: remote conditions are read once per record', () => {
 		await flush()
 		ctx.value = { ...ctx.value, object: record(), context: { caseType: { id: 't-1' } } }
 		await flush()
-		ctx.value = { ...ctx.value, object: record({ '@self': { id: 'c-1', locked: { user: 'pieter' }, updated: '2026-11-25T03:00:00Z' } }) }
+		ctx.value = { ...ctx.value, object: record({ '@self': { id: rid, locked: { user: 'pieter' }, updated: '2026-11-25T03:00:00Z' } }) }
 		await flush()
 
 		expect(lifecycleReads()).toBe(1)
 		expect(wrapper.vm.visibleActions.map((a) => a.id)).toEqual(['request-information'])
+	})
+
+	it('asks once for two bars on the same record, one more after an action on either', async () => {
+		const first = mountOnPage()
+		const ctx = first.ctx
+		const second = mount(CnActionButtons, {
+			propsData: { actions },
+			provide: { cnObjectContext: ctx },
+			mocks: { $router: { push: jest.fn() } },
+		})
+		await flush()
+		expect(lifecycleReads()).toBe(1)
+
+		second.vm.onActionClick({ id: 'other', type: 'navigate', route: 'Cases', label: 'Other' })
+		ctx.value = { ...ctx.value, object: record() }
+		await flush()
+		expect(lifecycleReads()).toBe(2)
 	})
 
 	it('asks again when the record itself changed', async () => {
