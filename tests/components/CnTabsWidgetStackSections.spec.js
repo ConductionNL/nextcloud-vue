@@ -73,7 +73,7 @@ describe('look-board-detail.css: a stack of sections', () => {
 
 	it('frames the panel as one card again', () => {
 		const body = ruleBody('.cn-look-board .cn-tabs--board.cn-tabs-widget__tabs .cn-tabs__content:has(> .cn-tab:not([hidden]) > .cn-tabs-widget__stack--sections) {')
-		expect(body).toContain('border: 1px solid var(--color-border);')
+		expect(body).toContain('border: 1px solid var(--cn-board-hairline);')
 		expect(body).toContain('border-radius: 0 var(--cn-board-card-radius) var(--cn-board-card-radius) var(--cn-board-card-radius);')
 		expect(body).toContain('background: var(--color-main-background);')
 	})
