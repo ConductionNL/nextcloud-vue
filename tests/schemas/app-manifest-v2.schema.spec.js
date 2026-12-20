@@ -1568,7 +1568,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.251.0: a tour may declare x-flows-stop "not-applicable" with x-flows-stop-reason (hydra gate 70).
 		// 2.252.0: a `patch` action type with `set`, and an inline action `variant` (widget-chrome).
 		// 2.252.1: that `variant` merged into the action's one `variant` key (it was declared twice).
-		expect(schema.version).toBe('2.252.1')
+		// 2.253.0 lets an index page draw a line over its title (config.eyebrow; page-header-eyebrow).
+		expect(schema.version).toBe('2.253.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
