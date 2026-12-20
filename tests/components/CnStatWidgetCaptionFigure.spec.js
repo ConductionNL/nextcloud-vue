@@ -19,6 +19,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 const stubs = { NcLoadingIcon: { name: 'NcLoadingIcon', template: '<span class="loading" />' } }
 const CAPTION = '[data-testid="cn-stat-widget-caption"]'
 const FIGURE = '[data-testid="cn-stat-widget-figure"]'
+const COUNT = '.cn-stat-widget__figure-count'
 
 const base = {
 	label: 'Omgevingen',
@@ -54,7 +55,12 @@ describe('CnStatWidget: the caption count as a second figure', () => {
 		const w = await mountTile(base, 1)
 		expect(w.find('.cn-stat-widget__value').text()).toBe('3')
 		const figure = w.find(FIGURE)
-		expect(figure.text()).toBe('1')
+		expect(figure.find(COUNT).text()).toBe('1')
+		// Read as "3 / 1": the slash is drawn for the eye, a screen reader
+		// hears "3, of which 1" instead.
+		expect(figure.find('.cn-stat-widget__figure-slash').text()).toBe('/')
+		expect(figure.find('.cn-stat-widget__figure-slash').attributes('aria-hidden')).toBe('true')
+		expect(figure.find('.cn-stat-widget__sr-only').text()).toBe(', of which')
 		expect(figure.classes()).toContain('cn-kpi-card__label--error')
 		expect(w.find('.cn-stat-widget__value-row').classes()).toContain('cn-stat-widget__value-row--figure')
 		// The figure is in the number's row, after the number.
@@ -65,7 +71,7 @@ describe('CnStatWidget: the caption count as a second figure', () => {
 
 	it('writes the figure in the reader\'s locale', async () => {
 		const w = await mountTile(base, 1234)
-		expect(w.find(FIGURE).text()).toMatch(/^1\D?234$/)
+		expect(w.find(FIGURE).find(COUNT).text()).toMatch(/^1\D?234$/)
 	})
 
 	it('shows no figure at zero; the caption is left out as before', async () => {

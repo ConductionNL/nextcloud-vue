@@ -108,6 +108,7 @@ export default {
 |------|------|---------|-------------|
 | `flush` | Boolean | `false` | Remove content padding so content goes edge-to-edge |
 | `chromeless` | Boolean | `false` | Draw no card at all: no border, no background, no content padding, no title row, no header divider. For a surface that already drew the card and named it, a tab panel above all. Implies `borderless` and `flush`, and overrides `showTitle`. Controls in the `actions` slot keep their header, because a control is not chrome. The wrapper element still renders: `CnObjectDataWidget` measures its overflow against `.cn-widget-wrapper__content`, and the table and detail-page CSS size their content areas through it. |
+| `needsAction` | Boolean | `false` | The card holds something that needs the reader's action (a task past due, unread mail). Adds `cn-widget-wrapper--needs-action`, the class a theme draws its attention mark on (the Conduction look's orange hex). Purely visual: the card's content says what needs doing. |
 | `chrome` | String | `'default'` | Card chrome variant — `'default'` (library card) or `'nc-dashboard'` (native Nextcloud Dashboard panel look) |
 | `headerWrap` | Boolean | `false` | Let the header actions drop under a title block that fills the row, instead of squeezing the title |
 | `singleRow` | Boolean | `false` | Lay the card out as one row: the title group, then the body, then the header actions (header link, menu). For a strip such as a team bar (widget `singleRow`). |

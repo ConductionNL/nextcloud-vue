@@ -823,6 +823,24 @@
 	cursor: pointer;
 }
 
+/* Nextcloud core styles every `button:not(.button-vue)` (one class and one
+   element, so it beats `.cn-row-check`) with padding, a minimum width, a
+   border and a filled background: the check then sat in a coloured square
+   wider than its column. Two classes win back the bare check. */
+.cn-table-col--check .cn-row-check,
+.cn-table-col--check .cn-row-check:hover,
+.cn-table-col--check .cn-row-check:focus,
+.cn-table-col--check .cn-row-check:active {
+	min-width: 0;
+	max-width: 100%;
+	min-height: 44px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+}
+
 .cn-row-check__box {
 	display: inline-flex;
 	align-items: center;

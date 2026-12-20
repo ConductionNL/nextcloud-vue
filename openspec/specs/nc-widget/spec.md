@@ -69,3 +69,21 @@ widget list) under it when the widget has one (nextcloud-vue#3260).
 - **GIVEN** the Favorite files widget for someone without favorites
 - **WHEN** it renders
 - **THEN** it says "No favorites" and links to "More favorites"
+
+### Requirement: A Nextcloud widget can say it needs action
+
+With `content.attentionWhen: true`, CnNcWidgetWidget SHALL emit `header` with `{ attention: true }` while it shows at
+least one item from the items API, and `{ attention: false }` otherwise, so the hosting card draws its attention mark
+only then (Unread mail on the Conduction dashboard, widget-polish-1220). Without the option it SHALL emit nothing.
+
+#### Scenario: Unread mail
+
+- **GIVEN** a `mail-unread` widget with `attentionWhen: true`
+- **WHEN** the items API answers with one unread mail
+- **THEN** it emits `header` with `{ attention: true }`
+
+#### Scenario: Inbox empty
+
+- **GIVEN** the same widget
+- **WHEN** the items API answers with no items
+- **THEN** it emits `header` with `{ attention: false }`

@@ -20,6 +20,7 @@
 			'cn-widget-wrapper--collapsed': isCollapsed,
 			'cn-widget-wrapper--single-row': singleRow,
 			'cn-widget-wrapper--interactive': isInteractive,
+			'cn-widget-wrapper--needs-action': needsAction,
 		}"
 		:data-cn-high-contrast="highContrast ? 'true' : undefined"
 		:aria-busy="loading ? 'true' : undefined"
@@ -522,6 +523,17 @@ export default {
 			type: String,
 			default: 'default',
 			validator: (v) => ['default', 'nc-dashboard'].includes(v),
+		},
+
+		/**
+		 * The card holds something that needs the reader's action (a task past
+		 * due, unread mail). Adds `cn-widget-wrapper--needs-action`, the hook a
+		 * theme draws its attention mark on (the Conduction look's orange
+		 * hex). Purely visual: say the reason in the card's own content too.
+		 */
+		needsAction: {
+			type: Boolean,
+			default: false,
 		},
 
 		/**
