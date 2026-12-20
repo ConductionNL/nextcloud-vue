@@ -57,7 +57,7 @@ down. Switching between sections never re-fires a host widget's own
 
 ## Reference
 
-- Spec: `openspec/changes/guardian-portal-surface-pattern/specs/guardian-portal-surface/spec.md`
+- Spec: `openspec/specs/guardian-portal-surface/spec.md`
 - Implementation: [src/components/CnGuardianHome/CnGuardianHome.vue](../../src/components/CnGuardianHome/CnGuardianHome.vue)
 
 ## Props

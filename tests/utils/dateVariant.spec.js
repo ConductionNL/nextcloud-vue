@@ -4,7 +4,7 @@
  *
  * dateVariant: days until a date, and the variant the rules give it.
  *
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
  */
 
 import { dayKey, daysUntil, parseDateValue, resolveDateVariant } from '../../src/utils/dateVariant.js'

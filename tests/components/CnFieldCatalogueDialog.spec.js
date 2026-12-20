@@ -6,7 +6,7 @@
  * catalogus"): folders with counts, the attributes under their folder with
  * type and usage, Add emits the choice, a read refusal is the dialog's alert.
  *
- * @spec openspec/changes/field-catalogue-dialog/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
+ * @spec openspec/specs/field-catalogue-dialog/spec.md#requirement-a-dialog-picks-attributes-from-a-catalogue-in-folders
  */
 import { mount } from '@vue/test-utils'
 import CnFieldCatalogueDialog from '../../src/components/CnFieldCatalogueDialog/CnFieldCatalogueDialog.vue'

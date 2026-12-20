@@ -5,7 +5,7 @@
  * jsdom computes no layout, so this checks the classes and the summed offsets;
  * the scrolled bounding boxes are the Playwright run (e2e/data-table-pinned-columns.e2e.js).
  *
- * @spec openspec/changes/index-column-order-and-pinning/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-12-05-index-column-order-and-pinning/tasks.md#task-3
  */
 import { mount } from '@vue/test-utils'
 import CnDataTable from '../../src/components/CnDataTable/CnDataTable.vue'

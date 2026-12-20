@@ -5,7 +5,7 @@
  * An action dialog ticks several items, offers one choice as cards, and can
  * say what its request answered.
  *
- * @spec openspec/changes/action-dialog-checks-cards/specs/action-dialog-checks-cards/spec.md
+ * @spec openspec/specs/action-dialog-checks-cards/spec.md
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

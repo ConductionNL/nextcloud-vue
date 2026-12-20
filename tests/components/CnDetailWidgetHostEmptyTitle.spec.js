@@ -5,7 +5,7 @@
  * A widget whose title is the empty string draws no title row; a widget with
  * a title keeps it (DqDocumentenBeheer: the Files card without "Bestanden").
  *
- * @spec openspec/changes/widget-title-when/specs/widget-title-when/spec.md#requirement-an-empty-title-is-a-card-without-a-title-row
+ * @spec openspec/specs/widget-title-when/spec.md#requirement-an-empty-title-is-a-card-without-a-title-row
  */
 import { mount } from '@vue/test-utils'
 import CnDetailWidgetHost from '../../src/components/CnDetailWidgetHost/CnDetailWidgetHost.vue'

@@ -4,14 +4,16 @@
  *
  * rowAggregate: one row's figure over its related OpenRegister objects, as
  * a table's `aggregate` column and a record list's `aggregates` read it.
- * `op: "count"` asks `_limit=0` for the total; `op: "max"` asks for the one
+ * `op: "count"` asks one row (`_limit=1`) and keeps the total OpenRegister
+ * counts beside it (`_limit=0` means every row in OpenRegister, so it would
+ * read and serialise all related objects only to count them); `op: "max"` asks for the one
  * object with the highest `field` (`_limit=1`, sorted descending) and keeps
  * that value, null when there is none; `op: "list"` keeps the `field` of every
  * related object, in `sort` order, joined by `separator` (a case type's
  * steps, "Received, Check, Decision"), null when there is none.
  *
  * @module utils/rowAggregate
- * @spec openspec/changes/record-list-row-aggregates/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
+ * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
  */
 
 import axios from '@nextcloud/axios'
@@ -40,7 +42,7 @@ export const LIST_AGGREGATE_LIMIT = 500
  * @param {object} agg The declaration `{ field, sort?, separator? }`.
  * @param {Array<object>} objects The related objects.
  * @return {string|null} The line, or null when there is nothing to show.
- * @spec openspec/changes/aggregate-list-op/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
+ * @spec openspec/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
  */
 export function listLine(agg, objects) {
 	const sorted = [...(Array.isArray(objects) ? objects : [])]
@@ -90,7 +92,7 @@ function listParams(agg, filter) {
  * @param {Array<object>} rows The rows.
  * @param {(row: object, path: string) => unknown} readValue How a path is read off a row.
  * @return {Promise<Array<{value: string|null}|{error: unknown}>>} One outcome per row, in order.
- * @spec openspec/changes/aggregate-list-op/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
+ * @spec openspec/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
  */
 async function fetchRowLists(agg, rows, readValue) {
 	const url = generateUrl(`/apps/openregister/api/objects/${agg.register}/${agg.schema}`)
@@ -180,7 +182,7 @@ export async function fetchRowAggregate(agg, row, readValue = readPath) {
 	const isMax = agg.op === 'max'
 	const params = isMax
 		? { ...where, _limit: 1, [`_order[${agg.field}]`]: 'desc' }
-		: { ...where, _limit: 0 }
+		: { ...where, _limit: 1 }
 	const res = await axios.get(generateUrl(`/apps/openregister/api/objects/${agg.register}/${agg.schema}`), { params })
 	const data = res && res.data
 	if (isMax) {
@@ -217,7 +219,7 @@ function holdsToken(filter) {
  * @param {Array<object>} rows The rows.
  * @param {Function} [readValue] How a path is read off a row.
  * @return {Promise<Array<{value: unknown}|{error: unknown}>>} One outcome per row, in order.
- * @spec openspec/changes/record-list-row-aggregates/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
+ * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
  */
 export async function fetchRowAggregates(agg, rows, readValue = readPath) {
 	const list = Array.isArray(rows) ? rows : []

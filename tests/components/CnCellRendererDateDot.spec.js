@@ -5,7 +5,7 @@
  * date-cell-dot-longdate: a team lead's "Termijnen in gevaar" Termijn column
  * reads as a status line, a dot in the tone colour then the text.
  *
- * @spec openspec/changes/date-cell-dot-longdate/specs/date-cell-dot-longdate/spec.md
+ * @spec openspec/specs/date-cell-dot-longdate/spec.md
  */
 import { mount } from '@vue/test-utils'
 import { resolveDue } from '../../src/utils/dueText.js'

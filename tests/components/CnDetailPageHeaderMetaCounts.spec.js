@@ -8,7 +8,7 @@
  * list (`{ register, schema, filter? }`) or a named source
  * (`{ entitySource }`). While a count is missing the line is left out.
  *
- * @spec openspec/changes/detail-header-meta-counts/specs/detail-page/spec.md#requirement-a-record-page-header-line-can-count-a-list
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-record-page-header-line-can-count-a-list
  */
 const mockTotal = jest.fn()
 const mockSource = { load: jest.fn(async () => {}), rows: jest.fn(() => [{}, {}, {}, {}, {}, {}]) }

@@ -9,7 +9,7 @@
  * Size and Modified. Runs the real @nextcloud/l10n, because a mock that
  * returns its input cannot tell a translated string from an untranslated one.
  *
- * @spec openspec/changes/dutch-library-strings-and-files-crumb/specs/dutch-library-strings-and-files-crumb/spec.md#requirement-a-dutch-reader-meets-the-library-in-dutch
+ * @spec openspec/specs/dutch-library-strings-and-files-crumb/spec.md#requirement-a-dutch-reader-meets-the-library-in-dutch
  */
 
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'

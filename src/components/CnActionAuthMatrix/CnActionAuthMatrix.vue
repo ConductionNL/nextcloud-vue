@@ -119,7 +119,7 @@ function matrixOf(source, actions) {
  * <CnActionAuthMatrix endpoint="/apps/myapp/api/admin/action-matrix" />
  * ```
  *
- * @spec openspec/changes/action-auth-matrix/specs/action-auth-matrix/spec.md
+ * @spec openspec/specs/action-auth-matrix/spec.md
  */
 export default {
 	name: 'CnActionAuthMatrix',

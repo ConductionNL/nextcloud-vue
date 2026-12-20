@@ -6,7 +6,7 @@
  * subtitle, the phase groups sunken inside it. r25b on :8080 drew the
  * grouped cards bare on the page, without the title, subtitle or card.
  *
- * @spec openspec/changes/grouped-cards-titled-card/specs/grouped-cards/spec.md
+ * @spec openspec/specs/grouped-cards/spec.md
  */
 const fs = require('fs')
 const path = require('path')

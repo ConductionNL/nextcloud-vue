@@ -16,7 +16,7 @@ import axios from '@nextcloud/axios'
 import { generateOcsUrl } from '@nextcloud/router'
 import { reactive } from 'vue'
 import { fetchAutocompleteNow } from './autocompleteNow.js'
-import { forgetRememberedNames, recallName, rememberName } from './rememberedNames.js'
+import { forgetRememberedNames, isAnswered, markAnswered, recallName, rememberName } from './rememberedNames.js'
 
 const OCS_HEADERS = {
 	'OCS-APIRequest': 'true',
@@ -60,7 +60,7 @@ function toGroupOption(suggestion) {
 /**
  * Search Nextcloud groups by name or id. Fails soft: an error yields `[]`.
  *
- * @spec openspec/changes/form-pickers-from-schema/specs/schema-utilities/spec.md
+ * @spec openspec/specs/schema-utilities/spec.md
  * @param {string} [query] The search term (empty loads a first page).
  * @param {object} [options] Tuning options.
  * @param {number} [options.limit] Max results (default 25).
@@ -108,7 +108,7 @@ export async function searchNextcloudGroups(query = '', options = {}) {
  * Resolve a stored gid to `{ id, label }` for edit-mode display. Falls back
  * to the gid itself when the name cannot be looked up.
  *
- * @spec openspec/changes/form-pickers-from-schema/specs/schema-utilities/spec.md
+ * @spec openspec/specs/schema-utilities/spec.md
  * @param {string} gid The stored group id.
  * @return {Promise<{id: string, label: string}>} The resolved option.
  */
@@ -118,7 +118,8 @@ export async function resolveNextcloudGroup(gid) {
 		return fallback
 	}
 	const results = await searchNextcloudGroups(String(gid))
-	return results.find((opt) => opt.id === String(gid)) || fallback
+	// searchNextcloudGroups answers [] on failure too, so only a match counts as answered.
+	return markAnswered(results.find((opt) => opt.id === String(gid))) || fallback
 }
 
 /**
@@ -139,7 +140,7 @@ const pendingNames = new Map()
  * last minutes (an earlier page load) is answered without a lookup.
  *
  * @spec openspec/changes/display-names-remembered-per-tab/specs/data-display/spec.md#requirement-a-resolved-display-name-is-remembered-in-the-tab-for-five-minutes
- * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-a-group-cell-shows-the-groups-display-name
+ * @spec openspec/specs/data-display/spec.md
  * @param {string} gid The group id.
  * @return {string|null} The display name, or null when unknown.
  */
@@ -159,7 +160,7 @@ export function groupDisplayName(gid) {
  * callers for the same id share one request. A failed or empty lookup caches
  * the id itself, so the cell shows the id and does not ask again.
  *
- * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-a-group-cell-shows-the-groups-display-name
+ * @spec openspec/specs/data-display/spec.md
  * @param {string} gid The group id.
  * @return {Promise<string>} The display name, or the id.
  */
@@ -182,17 +183,18 @@ export function loadGroupDisplayName(gid) {
  * Cache the label a lookup of `key` gives (the id on failure), sharing the
  * lookup with every caller while it runs.
  *
+ * @spec openspec/specs/data-display/spec.md#requirement-a-name-lookup-the-server-answered-is-remembered-even-when-it-names-the-id
  * @param {string} key The group id.
  * @param {Promise<{label: string}|null>} lookup The lookup.
  * @return {Promise<string>} The display name, or the id.
  */
 function cacheGroupName(key, lookup) {
 	const request = lookup
-		.then((option) => (option && option.label) || key)
-		.catch(() => key)
-		.then((label) => {
+		.then((option) => ({ label: (option && option.label) || key, serverAnswered: isAnswered(option) }))
+		.catch(() => ({ label: key, serverAnswered: false }))
+		.then(({ label, serverAnswered }) => {
 			groupNames[key] = label
-			rememberName('group', key, label)
+			rememberName('group', key, label, serverAnswered)
 			pendingNames.delete(key)
 			return label
 		})
@@ -208,7 +210,7 @@ function cacheGroupName(key, lookup) {
  * `loadGroupDisplayName`: the autocomplete name, the provisioning fallback
  * when autocomplete knows no group, the id when neither names it.
  *
- * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-a-group-cell-shows-the-groups-display-name
+ * @spec openspec/specs/data-display/spec.md
  * @param {string} gid The group id.
  * @return {void}
  */
@@ -225,7 +227,7 @@ export function primeGroupDisplayName(gid) {
 		if (groups.length === 0) {
 			return resolveNextcloudGroup(key)
 		}
-		return groups.find((opt) => opt.id === key) || null
+		return markAnswered(groups.find((opt) => opt.id === key)) || null
 	}, () => resolveNextcloudGroup(key))
 	cacheGroupName(key, lookup)
 }
@@ -233,7 +235,7 @@ export function primeGroupDisplayName(gid) {
 /**
  * Forget every cached group name (tests, or after a group was renamed).
  *
- * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-a-group-cell-shows-the-groups-display-name
+ * @spec openspec/specs/data-display/spec.md
  * @return {void}
  */
 export function clearGroupNameCache() {

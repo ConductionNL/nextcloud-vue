@@ -6,7 +6,7 @@
  * (`/index.php/...`, e.g. OpenRegister's schemas from DqCatalogus
  * "Objecttype toevoegen") is a page load, not a route of this app.
  *
- * @spec openspec/changes/dashboard-widget-header-actions/specs/dashboard-widget-header-actions/spec.md#requirement-a-navigate-target-can-be-an-instance-page
+ * @spec openspec/specs/dashboard-widget-header-actions/spec.md#requirement-a-navigate-target-can-be-an-instance-page
  */
 import { dispatchAction } from '../../src/utils/actionsDispatcher.js'
 

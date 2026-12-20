@@ -16,7 +16,7 @@
 
 .cn-text-success { color: var(--color-success); }
 
-.cn-text-error { color: var(--color-error); }
+.cn-text-error { color: var(--color-error-text, var(--color-error)); }
 
 .cn-text-warning { color: var(--color-warning); }
 
@@ -49,4 +49,4 @@
 
 .successMessage { color: var(--color-success); }
 
-.errorMessage { color: var(--color-error); }
+.errorMessage { color: var(--color-error-text, var(--color-error)); }

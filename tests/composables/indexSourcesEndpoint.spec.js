@@ -5,7 +5,7 @@
  * The endpoint index source (index-endpoint-source): an index page lists rows
  * from an app's own endpoint, with the endpoint's own authorization (DqPostvak).
  *
- * @spec openspec/changes/index-endpoint-source/specs/index-page/spec.md#requirement-an-index-page-can-list-rows-from-an-app-endpoint
+ * @spec openspec/changes/archive/2026-12-05-index-endpoint-source/specs/index-page/spec.md#requirement-an-index-page-can-list-rows-from-an-app-endpoint
  */
 const mockGet = jest.fn()
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a) } }))

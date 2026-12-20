@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/tasks-tab-flow-task-source/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-tasks-tab-flow-task-source/tasks.md#task-1
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (p) => p }))

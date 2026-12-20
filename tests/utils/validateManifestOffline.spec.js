@@ -6,7 +6,7 @@
  * the schema's caps, the register a take-along entry may leave out, and the
  * rule that an offline form writes to a register and schema.
  *
- * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-the-manifest-declares-what-goes-offline
+ * @spec openspec/specs/manifest-offline/spec.md#requirement-the-manifest-declares-what-goes-offline
  */
 
 import {

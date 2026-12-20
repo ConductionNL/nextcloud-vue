@@ -5,7 +5,7 @@
  * A dashboard's header meta can name today (`{today}`), as DqDagAfsluiten's
  * crumb does ("Dag afsluiten, woensdag 7 oktober").
  *
- * @spec openspec/changes/record-list-notes/specs/record-list-notes/spec.md#requirement-a-dashboard-header-meta-can-name-today
+ * @spec openspec/specs/record-list-notes/spec.md#requirement-a-dashboard-header-meta-can-name-today
  */
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })
 jest.mock('gridstack/dist/gridstack.min.css', () => ({}), { virtual: true })

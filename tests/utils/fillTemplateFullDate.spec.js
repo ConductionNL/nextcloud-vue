@@ -5,7 +5,7 @@
  * `{path|fulldate}` writes a date out in full, weekday first and capitalised
  * (PqEvenement: "Donderdag 12 november 2026, 19:30 tot 21:30").
  *
- * @spec openspec/changes/template-full-date/specs/detail-page-board-look/spec.md
+ * @spec openspec/specs/detail-page-board-look/spec.md
  */
 import { fillTemplate, formatFullDate } from '../../src/utils/fillTemplate.js'
 

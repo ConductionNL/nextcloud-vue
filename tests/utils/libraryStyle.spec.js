@@ -7,7 +7,7 @@
  * launchpad load every app's widgets) held up to eight copies, and an older
  * copy overrode the newer one rule by rule.
  *
- * @spec openspec/changes/library-css-once-per-page/specs/library-stylesheet/spec.md#requirement-the-library-stylesheet-is-on-a-page-once-the-newest-build-winning
+ * @spec openspec/specs/library-stylesheet/spec.md#requirement-the-library-stylesheet-is-on-a-page-once-the-newest-build-winning
  */
 import { installLibraryStyle } from '../../src/utils/libraryStyle.js'
 

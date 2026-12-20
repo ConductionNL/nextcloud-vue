@@ -7,7 +7,7 @@
  * --nldesign-component-form-select-border-color, so the rule hands that token
  * the colour too. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-view-select-border/specs/board-view-select-border/spec.md
+ * @spec openspec/specs/board-view-select-border/spec.md
  */
 const fs = require('fs')
 const path = require('path')

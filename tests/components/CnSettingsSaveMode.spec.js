@@ -6,7 +6,7 @@
  * each section with fields its own Save, `"page"` one Save in the header and
  * a Changes card, `autosave` none. Without the keys the save bar stays.
  *
- * @spec openspec/changes/screens-chrome-parity/specs/settings-board-look/spec.md#requirement-a-settings-page-saves-in-one-declared-place
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-a-settings-page-saves-in-one-declared-place
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { put: jest.fn(() => Promise.resolve({ data: {} })) } }))
 

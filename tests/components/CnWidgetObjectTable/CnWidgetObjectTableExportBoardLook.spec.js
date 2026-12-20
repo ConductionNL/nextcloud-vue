@@ -9,7 +9,7 @@
  * look reaches only that button. jsdom draws no layout, so the board rules are
  * read from the stylesheet text.
  *
- * @spec openspec/changes/board-table-export-button/specs/board-table-export-button/spec.md#requirement-a-board-table-export-button-is-a-neutral-40px-control
+ * @spec openspec/specs/board-table-export-button/spec.md#requirement-a-board-table-export-button-is-a-neutral-40px-control
  */
 import axios from '@nextcloud/axios'
 import { shallowMount } from '@vue/test-utils'

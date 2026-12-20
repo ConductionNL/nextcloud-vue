@@ -7,8 +7,8 @@
  * the save button at the end. And the fetch: the register list comes without
  * expanded schemas, and only the mapped registers have their schemas fetched.
  *
- * @spec openspec/changes/register-mapping-board-look/specs/register-mapping/spec.md#requirement-the-board-look-draws-one-open-group-and-compact-rows
- * @spec openspec/changes/register-mapping-board-look/specs/register-mapping/spec.md#requirement-only-mapped-registers-have-their-schemas-fetched
+ * @spec openspec/specs/register-mapping/spec.md#requirement-the-board-look-draws-one-open-group-and-compact-rows
+ * @spec openspec/specs/register-mapping/spec.md#requirement-only-mapped-registers-have-their-schemas-fetched
  */
 jest.mock('@nextcloud/l10n', () => {
 	const fill = (text, params = {}) => text.replace(/\{(\w+)\}/g, (_, k) => params[k] ?? `{${k}}`)

@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/audit-trail-restore-version/tasks.md#task-1
+ * @spec openspec/specs/audit-trail-restore/spec.md
  */
 import { useRestoreVersion } from '../../src/composables/useRestoreVersion.js'
 

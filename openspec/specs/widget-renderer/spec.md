@@ -86,25 +86,6 @@ CnWidgetRenderer SHALL transform raw API items into the NcDashboardWidget item f
 
 ---
 
-### Requirement: loading state
-
-CnWidgetRenderer SHALL display a loading indicator while items are being fetched.
-
-#### Scenario: loading spinner shown during fetch
-
-- GIVEN the component has mounted and is fetching items
-- WHEN the API request is in progress
-- THEN a loading spinner (NcLoadingIcon at size 32) is displayed
-- AND the NcDashboardWidget receives `loading: true`
-
-#### Scenario: loading state cleared after fetch
-
-- GIVEN the component is fetching items
-- WHEN the API request completes (success or failure)
-- THEN the loading state is set to false
-
----
-
 ### Requirement: auto-refresh
 
 CnWidgetRenderer SHALL periodically refresh widget items based on the widget's reload interval.
@@ -306,7 +287,49 @@ CnWidgetRenderer SHALL render efficiently within the dashboard grid.
 - WHEN the loading spinner is shown
 - THEN it is vertically and horizontally centered using flexbox
 
+### Requirement: The renderer reports its first load
+
+CnWidgetRenderer SHALL emit `loaded` exactly once, when its first fetch of items settles with success, an empty result
+or an error. It SHALL NOT draw a spinner for that first fetch; its host's `CnWidgetWrapper` draws the widget's
+placeholder until `loaded`. For a later fetch (auto-refresh or a manual refresh) it SHALL keep the items it shows until
+the new ones arrive, and SHALL NOT emit `loaded` again.
+
+#### Scenario: loaded is emitted when the first fetch completes
+
+- GIVEN the component has mounted and is fetching items
+- WHEN the API request completes, with items, with none or with an error
+- THEN the component emits `loaded` once
+- AND no loading spinner was drawn while it waited
+
+#### Scenario: a refresh does not empty the widget
+
+- GIVEN the component shows items and its reload interval elapses
+- WHEN the refresh request is in progress
+- THEN the current items stay visible and `loaded` is not emitted again
+
 ---
+
+### Requirement: REQ-WR-POL-002 Header buttons share one height
+
+Every button in the detail page header SHALL have the same block size, and the
+lifecycle bar SHALL carry no margin there.
+
+#### Scenario: Edit next to lifecycle actions
+
+- **GIVEN** a detail page with lifecycle actions and an Edit button
+- **WHEN** the header renders
+- **THEN** Edit SHALL be as tall as the other buttons
+
+### Requirement: REQ-WR-POL-003 The install placeholder fits its tile
+
+The "Install <app>" placeholder SHALL use `justify-content: safe center`, a compact
+layout, and scroll rather than clip when the tile is too small.
+
+#### Scenario: Two-row tile
+
+- **GIVEN** a dashboard widget that requires a missing app in a two-row tile
+- **WHEN** it renders
+- **THEN** the top of the placeholder SHALL stay inside the widget
 
 ## Current Implementation Status
 

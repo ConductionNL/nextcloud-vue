@@ -6,7 +6,7 @@
  * height of the tallest of them, as the boards draw a row of cards
  * (DqProcesanalyse KPI tiles and the two charts under them).
  *
- * @spec openspec/changes/dashboard-row-same-height/specs/dashboard-grid/spec.md
+ * @spec openspec/specs/dashboard-grid/spec.md
  */
 import { planSameHeights } from '../../src/utils/gridStack.js'
 

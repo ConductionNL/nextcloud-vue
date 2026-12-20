@@ -6,7 +6,7 @@
  * layout rows divide that height, a row of `fitRows` items takes its
  * content's height, and the page around the grid does not scroll.
  *
- * @spec openspec/changes/lpvandaag-start-page/specs/lpvandaag-start-page/spec.md#requirement-a-dashboard-can-fill-the-height-below-the-top-bar
+ * @spec openspec/specs/lpvandaag-start-page/spec.md#requirement-a-dashboard-can-fill-the-height-below-the-top-bar
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'

@@ -26,6 +26,8 @@ registerDashboardWidget('quicklinks', {
 		tileBackgroundStyle: 'transparent',
 		hoverEffect: 'lift',
 	},
+	// What the picker's miniature draws with `preview` set (shared-widget-gallery REQ-SWG-014).
+	sampleContent: { links: [{ label: 'Files', url: '#', icon: 'Folder' }, { label: 'Mail', url: '#', icon: 'Email' }, { label: 'Calendar', url: '#', icon: 'Calendar' }], iconSize: 'medium', iconShape: 'rounded', showLabels: true, labelPosition: 'below', columns: 'auto', tileBackgroundStyle: 'transparent', hoverEffect: 'lift' },
 	displayName: 'Quicklinks',
 	translatable: ['links[].label'],
 	icon: 'Star',

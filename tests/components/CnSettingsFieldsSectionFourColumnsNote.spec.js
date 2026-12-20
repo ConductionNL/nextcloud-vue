@@ -8,7 +8,7 @@
  * websites (CORS)", a `note` field). A note holds no value: it is never read
  * as one, marked dirty or saved.
  *
- * @spec openspec/changes/settings-fields-four-columns-and-note/specs/settings-fields-four-columns-and-note/spec.md
+ * @spec openspec/specs/settings-fields-four-columns-and-note/spec.md
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -52,6 +52,16 @@ describe('CnSettingsFieldsSection: four columns and a note', () => {
 		expect(field.find('.cn-settings-field__note-label').text()).toBe('Allowed websites (CORS)')
 		expect(field.find('[data-testid="cn-settings-field-note-cors"]').text()).toBe('Set in the portal app, not here.')
 		expect(field.find('input').exists()).toBe(false)
+	})
+
+	it('draws a note without a label as its text alone (dossiq#6599)', async () => {
+		const wrapper = await mountSection({
+			fields: [{ key: 'texts', type: 'note', text: 'The text under each notification title.' }],
+		})
+		const field = wrapper.find('[data-testid="cn-settings-field-texts"]')
+		expect(field.find('.cn-settings-field__note-label').exists()).toBe(false)
+		expect(field.text()).not.toContain('texts')
+		expect(field.find('[data-testid="cn-settings-field-note-texts"]').text()).toBe('The text under each notification title.')
 	})
 
 	it('never saves a note', async () => {

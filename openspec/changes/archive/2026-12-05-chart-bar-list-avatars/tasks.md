@@ -1,0 +1,6 @@
+- [x] barListAvatars prop + initials helper + CnDashboardPage pass-through
+- [x] component CSS (theme variables only)
+- [x] docs
+- [x] jest
+- [x] launchpad: pass the key through ChartHost and set it on the teamleider Werkvoorraad placement after the release
+  - Shipped (5 Dec 2026, app lane launchpad, overflow): src/components/Widgets/Renderers/ChartHost.vue:62 passes `barListAvatars`; data/demo-seed/kvk-boards.json:1046 sets it on Werkvoorraad; launchpad development 26e4569f, lock @conduction/nextcloud-vue 2.312.0-dev.21 (carries it).

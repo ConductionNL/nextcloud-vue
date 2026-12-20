@@ -10,7 +10,7 @@
  * writes nothing.
  *
  * @module utils/saveEdited
- * @spec openspec/changes/forms-save-edited-keys/specs/object-store/spec.md#requirement-an-edit-writes-only-the-keys-it-changed
+ * @spec openspec/specs/object-store/spec.md#requirement-an-edit-writes-only-the-keys-it-changed
  */
 
 /** Keys that describe the object rather than hold its data; never written by an edit. */
@@ -20,7 +20,10 @@ const META_KEYS = new Set(['@self', 'id', 'uuid'])
  * The keys of `after` whose value differs from `before`, with their new
  * values. Values compare by content, so an array or object that was rebuilt
  * but holds the same data is not a change. A key `after` leaves out is not a
- * change either: a form that does not show a key does not clear it.
+ * change either: a form that does not show a key does not clear it; a form
+ * that clears a key says so with an explicit `null` (or `[]`). That `null` is
+ * a change even when `before` lacks the key, since a read can leave a stored
+ * key out (a write-only secret); `undefined` for a missing key is none.
  *
  * @param {object|null|undefined} before The object as it was loaded.
  * @param {object|null|undefined} after The edited values.
@@ -32,6 +35,10 @@ export function changedKeys(before, after) {
 	const out = {}
 	for (const [key, value] of Object.entries(now)) {
 		if (META_KEYS.has(key)) {
+			continue
+		}
+		if (value === null && !Object.hasOwn(was, key)) {
+			out[key] = null
 			continue
 		}
 		if (!sameValue(was[key], value)) {

@@ -7,7 +7,7 @@
  * the chip ground and the soft text. The widget drew a white 12px chip.
  * jsdom draws no layout, so the rule is read from the stylesheet text.
  *
- * @spec openspec/changes/board-grouped-cards-count-chip/specs/board-grouped-cards-count-chip/spec.md#requirement-a-grouped-cards-count-is-the-boards-grey-chip
+ * @spec openspec/specs/board-grouped-cards-count-chip/spec.md#requirement-a-grouped-cards-count-is-the-boards-grey-chip
  */
 const fs = require('fs')
 const path = require('path')

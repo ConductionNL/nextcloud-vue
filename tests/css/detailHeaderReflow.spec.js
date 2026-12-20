@@ -6,7 +6,7 @@
  * the mobile column the title block and the breadcrumb row take the column's
  * width, and a crumb shrinks with an ellipsis.
  *
- * @spec openspec/changes/detail-header-reflows/specs/detail-header-reflows/spec.md#requirement-the-board-detail-header-fits-a-320px-viewport-req-dhr-001
+ * @spec openspec/specs/detail-header-reflows/spec.md#requirement-the-board-detail-header-fits-a-320px-viewport-req-dhr-001
  */
 
 const { readFileSync } = require('fs')

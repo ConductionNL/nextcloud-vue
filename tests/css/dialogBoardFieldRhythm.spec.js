@@ -6,7 +6,7 @@
  * font's own leading, and a search select sits level with the selects beside it. jsdom draws no layout, so the rules
  * are read from the stylesheet.
  *
- * @spec openspec/changes/board-dialog-field-rhythm/specs/board-dialog-field-rhythm/spec.md#requirement-a-board-dialog-field-row-follows-the-board-rhythm
+ * @spec openspec/specs/board-dialog-field-rhythm/spec.md#requirement-a-board-dialog-field-row-follows-the-board-rhythm
  */
 const fs = require('fs')
 const path = require('path')

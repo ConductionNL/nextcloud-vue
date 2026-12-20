@@ -9,7 +9,7 @@
  * `CnLinkButtonWidget` and `CnQuicklinksWidget` carry their original
  * defence-in-depth behaviour without depending on the launchpad app.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 
 /** Maximum URL length the widgets will accept. */

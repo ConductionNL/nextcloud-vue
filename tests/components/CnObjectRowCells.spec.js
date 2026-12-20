@@ -7,7 +7,7 @@
  * template, then the case type badge and the due text, the way a table
  * column renders them, so the queue can drop its table header.
  *
- * @spec openspec/changes/index-row-list-cells/specs/object-row/spec.md#requirement-a-list-row-can-carry-leading-and-trailing-cells
+ * @spec openspec/specs/object-row/spec.md#requirement-a-list-row-can-carry-leading-and-trailing-cells
  */
 import { mount } from '@vue/test-utils'
 import CnObjectList from '../../src/components/CnObjectList/CnObjectList.vue'

@@ -6,7 +6,7 @@
  * or variants chosen by `when` (DqZaakDocumenten type · size · date,
  * DqDocumentenBeheer sender · date).
  *
- * @spec openspec/changes/files-second-line-fields/specs/files-second-line-fields/spec.md
+ * @spec openspec/specs/files-second-line-fields/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnFilesBrowser from '../../src/components/CnFilesBrowser/CnFilesBrowser.vue'
@@ -64,7 +64,7 @@ describe('CnFilesBrowser secondLine', () => {
 		review.unmount()
 	})
 
-	// @spec openspec/changes/files-second-line-modified-date/specs/files-second-line-modified-date/spec.md#requirement-the-second-line-shows-the-files-date
+	// @spec openspec/specs/files-second-line-modified-date/spec.md#requirement-the-second-line-shows-the-files-date
 	it('shows the modified date, which the file carries as a Date', async () => {
 		const wrapper = mountBrowser({ secondLine: ['type', 'modified|longdate:year'] })
 		await flushPromises()

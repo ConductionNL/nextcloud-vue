@@ -8,7 +8,7 @@
  * board's height: a 34px menu button made PqTaken's head row 58.5px where
  * the board draws 49.5 (COMPDIFF pl6). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-head-menu-keeps-head-row/specs/board-head-menu-keeps-head-row/spec.md#requirement-a-board-head-menu-keeps-the-head-row-height
+ * @spec openspec/specs/board-head-menu-keeps-head-row/spec.md#requirement-a-board-head-menu-keeps-the-head-row-height
  */
 const fs = require('fs')
 const path = require('path')

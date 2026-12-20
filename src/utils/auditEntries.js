@@ -34,7 +34,7 @@ export function isEmptyUpdate(entry) {
  * @param {Array<object>} entries The audit entries.
  * @param {{excludeActions?: Array<string>, excludeActors?: Array<string>}} [options] What to leave out.
  * @return {Array<object>} The entries kept.
- * @spec openspec/changes/tab-count-audit-trail/specs/tab-counts/spec.md#requirement-a-history-tab-can-count-the-records-changes
+ * @spec openspec/specs/tab-counts/spec.md#requirement-a-history-tab-can-count-the-records-changes
  */
 export function keepAuditEntries(entries, { excludeActions = [], excludeActors = [] } = {}) {
 	const excluded = (Array.isArray(excludeActions) ? excludeActions : []).map((action) => String(action).toLowerCase())

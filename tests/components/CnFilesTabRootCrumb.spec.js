@@ -7,7 +7,7 @@
  * The files browser's root crumb names the object, not the uuid its folder is
  * called on disk (a dossiq case read "95096834-daa7-…" on 10 October 2026).
  *
- * @spec openspec/changes/dutch-library-strings-and-files-crumb/specs/dutch-library-strings-and-files-crumb/spec.md#requirement-the-files-browser-names-the-object-in-its-root-crumb
+ * @spec openspec/specs/dutch-library-strings-and-files-crumb/spec.md#requirement-the-files-browser-names-the-object-in-its-root-crumb
  */
 
 const { flushPromises, mount } = require('@vue/test-utils')

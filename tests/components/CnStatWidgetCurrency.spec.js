@@ -8,7 +8,7 @@
  * format could only reach `@config.<key>`, so a contract in dollars printed
  * in the reporting currency.
  *
- * @spec openspec/changes/stat-currency-from-object/specs/dashboard-page/spec.md
+ * @spec openspec/specs/dashboard-page/spec.md
  */
 import { mount } from '@vue/test-utils'
 import { ref } from 'vue'

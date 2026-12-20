@@ -7,7 +7,7 @@
  * opening the list's own create form with its `createDefaults` merged over the
  * list's (`kind: "own"` for a line of your own).
  *
- * @spec openspec/changes/object-list-add-actions/specs/object-list/spec.md#requirement-a-list-can-offer-more-than-one-add
+ * @spec openspec/specs/object-list/spec.md#requirement-a-list-can-offer-more-than-one-add
  */
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => `/index.php${path}` }))
 jest.mock('@nextcloud/axios', () => ({

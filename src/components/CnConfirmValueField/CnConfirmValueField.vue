@@ -30,7 +30,7 @@ let uid = 0
  * CnConfirmValueField (internal) - the labelled text field of type-to-confirm,
  * with a hint that names the value to type.
  *
- * @spec openspec/changes/screens-dialog-parity/specs/dialog-system/spec.md#requirement-type-to-confirm-keeps-the-button-off-until-it-matches
+ * @spec openspec/specs/dialog-system/spec.md#requirement-type-to-confirm-keeps-the-button-off-until-it-matches
  *
  * @event update:modelValue Emitted with the typed text on every input.
  */

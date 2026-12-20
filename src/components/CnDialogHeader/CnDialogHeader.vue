@@ -29,7 +29,8 @@
 				{{ subtitle }}
 			</p>
 		</div>
-		<NcButton class="cn-dialog-header__close"
+		<NcButton v-if="!hideClose"
+			class="cn-dialog-header__close"
 			variant="tertiary"
 			:aria-label="closeLabel"
 			:disabled="noClose"
@@ -55,8 +56,8 @@ import Close from 'vue-material-design-icons/Close.vue'
  * The close button emits `close` and is disabled while `noClose` is set, so a
  * dialog that is loading cannot be dismissed (REQ-DG-015).
  *
- * @spec openspec/changes/screens-dialog-parity/specs/dialog-system/spec.md#requirement-a-dialog-can-carry-an-eyebrow-and-a-subtitle
- * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line
+ * @spec openspec/specs/dialog-system/spec.md#requirement-a-dialog-can-carry-an-eyebrow-and-a-subtitle
+ * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line
  *
  * @event close Emitted when the close button is pressed.
  */
@@ -78,6 +79,8 @@ export default {
 		subtitle: { type: String, default: '' },
 		/** Disable the close button (a loading dialog). */
 		noClose: { type: Boolean, default: false },
+		/** Draw no close button at all: a dialog that cannot be closed (#2636). */
+		hideClose: { type: Boolean, default: false },
 		/** Accessible name of the close button. */
 		closeLabel: { type: String, default: () => t('nextcloud-vue', 'Close') },
 	},
@@ -89,7 +92,7 @@ export default {
 		 * The kicker, or the `eyebrow` alias when no kicker is given.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line
+		 * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line
 		 */
 		kickerText() {
 			return this.kicker || this.eyebrow

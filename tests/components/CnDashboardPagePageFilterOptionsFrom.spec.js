@@ -7,7 +7,7 @@
  * Termijn dashboards (DtCaseTypeFilter, PmCaseTypeFilter, TdCaseTypeFilter)
  * as manifest config.
  *
- * @spec openspec/changes/page-filter-options-from/specs/dashboard-page/spec.md#requirement-a-page-filter-can-read-its-options
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-page-filter-can-read-its-options
  */
 
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })

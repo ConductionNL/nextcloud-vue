@@ -8,7 +8,7 @@
  * visit.
  *
  * @module utils/openApiModel
- * @spec openspec/changes/openapi-reference-component/tasks.md#task-1
+ * @spec openspec/specs/api-reference/spec.md
  */
 
 const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace']

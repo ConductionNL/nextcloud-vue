@@ -6,7 +6,7 @@
  * default view carries its own line (DqFilterBeheren "Mijn zaken /
  * Behandelaar is ik").
  *
- * @spec openspec/changes/default-views-secondary/specs/default-views-secondary/spec.md#requirement-a-default-view-can-wait-behind-more-default-views
+ * @spec openspec/specs/default-views-secondary/spec.md#requirement-a-default-view-can-wait-behind-more-default-views
  */
 const { mount } = require('@vue/test-utils')
 const CnSavedViewsPanel = require('../../src/components/CnSavedViewsPanel/CnSavedViewsPanel.vue').default

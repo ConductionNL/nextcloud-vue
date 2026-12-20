@@ -6,7 +6,7 @@
  * `sourceConfig.attach` puts them on the record, so a widget reads them as a
  * field (a report answered as `{ report, messages, terms }`).
  *
- * @spec openspec/changes/detail-endpoint-answer-parts/specs/detail-page/spec.md#requirement-a-detail-page-over-an-app-endpoint-keeps-the-other-parts-of-the-answer
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-over-an-app-endpoint-keeps-the-other-parts-of-the-answer
  */
 const mockGet = jest.fn()
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a) } }))

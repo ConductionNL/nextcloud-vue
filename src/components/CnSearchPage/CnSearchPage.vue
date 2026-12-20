@@ -211,7 +211,7 @@ export default {
 		 * the server refuses for its grammar keeps the results it had and says
 		 * so under the search field.
 		 *
-		 * @spec openspec/changes/search-refusal-notice/specs/index-search-refusal/spec.md#requirement-the-search-page-says-a-refused-term-under-its-field
+		 * @spec openspec/changes/archive/2026-12-05-search-refusal-notice/specs/index-search-refusal/spec.md#requirement-the-search-page-says-a-refused-term-under-its-field
 		 */
 		searchRefusal: {
 			type: Object,
@@ -254,7 +254,7 @@ export default {
 		 * The refused search as a notice under the field, or null.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/search-refusal-notice/specs/index-search-refusal/spec.md#requirement-the-search-page-says-a-refused-term-under-its-field
+		 * @spec openspec/changes/archive/2026-12-05-search-refusal-notice/specs/index-search-refusal/spec.md#requirement-the-search-page-says-a-refused-term-under-its-field
 		 */
 		refusalNotice() {
 			return this.refusal ? searchRefusalNotice(this.refusal, this.searchRefusal, (text) => this.shown(text)) : null
@@ -475,7 +475,7 @@ export default {
 		 * keep what each found. A search started later wins over this one.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/search-refusal-notice/specs/index-search-refusal/spec.md#requirement-the-search-page-says-a-refused-term-under-its-field
+		 * @spec openspec/changes/archive/2026-12-05-search-refusal-notice/specs/index-search-refusal/spec.md#requirement-the-search-page-says-a-refused-term-under-its-field
 		 */
 		async searchSources() {
 			const run = this.sourceRun + 1

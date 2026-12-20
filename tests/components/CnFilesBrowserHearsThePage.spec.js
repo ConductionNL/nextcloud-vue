@@ -11,7 +11,7 @@
  * appeared, and the manifest's row actions ("Document properties") were
  * English on a Dutch instance.
  *
- * @spec openspec/changes/files-browser-hears-the-page/specs/files-browser/spec.md#requirement-the-files-browser-re-reads-when-the-page-says-files-changed
+ * @spec openspec/specs/files-browser/spec.md#requirement-the-files-browser-re-reads-when-the-page-says-files-changed
  */
 import { emit } from '@nextcloud/event-bus'
 import { flushPromises, mount } from '@vue/test-utils'

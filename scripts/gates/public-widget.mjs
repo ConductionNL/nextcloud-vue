@@ -18,7 +18,7 @@
  * It also exits 1 when it inspects nothing, so a silent gate cannot read as a
  * pass. The negative fixture under tests/fixtures/public-widget/ is run in CI.
  *
- * @spec openspec/changes/widget-registry-public-flag/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-12-05-widget-registry-public-flag/tasks.md#task-3
  */
 import fs from 'node:fs'
 import path from 'node:path'

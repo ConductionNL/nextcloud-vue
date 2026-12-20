@@ -8,7 +8,7 @@
  * each figure a white tile padded 12px 14px with a 13px label over a 20px
  * value. Without it the band keeps its 20px gaps and 220px minimum.
  *
- * @spec openspec/changes/detail-band-compact/specs/detail-page/spec.md#requirement-a-detail-band-can-be-compact
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-band-can-be-compact
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import fs from 'fs'

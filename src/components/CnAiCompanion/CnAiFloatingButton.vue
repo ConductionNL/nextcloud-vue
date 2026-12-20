@@ -82,7 +82,7 @@ export default {
 		 * The button's name: the app's translation, else the library's.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/library-string-host-fallback/specs/i18n/spec.md
+		 * @spec openspec/specs/i18n/spec.md
 		 */
 		label() {
 			return translateLibraryString(this.cnTranslate, 'Open AI chat')

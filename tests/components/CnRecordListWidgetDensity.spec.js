@@ -5,7 +5,7 @@
  * `density: "compact"` draws a record list's rows as DqProcesanalyse's "Waar
  * zaken blijven hangen": 10px above and below, 56px tall, the title at 500.
  *
- * @spec openspec/changes/record-list-density/specs/record-list/spec.md#requirement-a-record-list-can-draw-compact-rows
+ * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-can-draw-compact-rows
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

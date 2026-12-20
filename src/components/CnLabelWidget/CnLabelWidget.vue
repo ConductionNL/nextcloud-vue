@@ -97,6 +97,18 @@ export default {
 			return this.content?.textAlign || 'center'
 		},
 
+		/** Where the span sits on the row: the span is only as wide as its words, so `text-align` alone moves nothing. */
+		justifyContent() {
+			const align = this.textAlign
+			if (align === 'left' || align === 'start' || align === 'justify') {
+				return 'flex-start'
+			}
+			if (align === 'right' || align === 'end') {
+				return 'flex-end'
+			}
+			return 'center'
+		},
+
 		/** Inline style for the flex wrapper. */
 		wrapperStyle() {
 			return {
@@ -105,7 +117,7 @@ export default {
 				padding: '12px',
 				display: 'flex',
 				'align-items': 'center',
-				'justify-content': 'center',
+				'justify-content': this.justifyContent,
 				'background-color': this.backgroundColor,
 			}
 		},

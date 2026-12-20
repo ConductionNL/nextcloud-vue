@@ -6,7 +6,7 @@
  * DqOverdragen), the count from Nextcloud's group details where the viewer may
  * read them, the description from the app's own records.
  *
- * @spec openspec/changes/assign-team-option-subline/specs/assign-dialog/spec.md
+ * @spec openspec/specs/assign-dialog/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
 jest.mock('../../src/utils/boardReferenceColumns.js', () => ({ __esModule: true, fetchReferenceObjects: jest.fn() }))

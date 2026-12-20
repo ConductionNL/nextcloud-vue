@@ -9,7 +9,7 @@
  * list's Add with `content.addVariant: "tonal"`, and a connection that is not
  * set up yet.
  *
- * @spec openspec/changes/board-tonal-card-actions/specs/board-tonal-card-actions/spec.md
+ * @spec openspec/specs/board-tonal-card-actions/spec.md
  */
 import { flushPromises, mount, shallowMount } from '@vue/test-utils'
 import fs from 'fs'

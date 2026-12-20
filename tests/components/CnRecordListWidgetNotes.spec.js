@@ -9,8 +9,8 @@
  * can open different pages (`rowRouteField`), and an empty list can say why
  * (`emptyTexts`).
  *
- * @spec openspec/changes/record-list-notes/specs/record-list-notes/spec.md#requirement-a-record-list-can-collect-and-record-a-note-per-row
- * @spec openspec/changes/record-list-notes/specs/record-list-notes/spec.md#requirement-a-record-list-can-say-why-it-is-empty
+ * @spec openspec/specs/record-list-notes/spec.md#requirement-a-record-list-can-collect-and-record-a-note-per-row
+ * @spec openspec/specs/record-list-notes/spec.md#requirement-a-record-list-can-say-why-it-is-empty
  */
 import axios from '@nextcloud/axios'
 import { emit } from '@nextcloud/event-bus'

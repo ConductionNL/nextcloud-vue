@@ -6,7 +6,7 @@
  * each record names a Nextcloud group and the group above it, so DqAfdelingen
  * draws its departments as a tree while the manifest names no group.
  *
- * @spec openspec/changes/group-parents-from-records/specs/index-page/spec.md#requirement-a-groups-pane-can-read-its-tree-from-records
+ * @spec openspec/changes/archive/2026-12-05-group-parents-from-records/specs/index-page/spec.md#requirement-a-groups-pane-can-read-its-tree-from-records
  */
 import { flushPromises, mount } from '@vue/test-utils'
 

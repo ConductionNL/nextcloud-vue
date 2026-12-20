@@ -80,6 +80,8 @@ On a `CnDetailPage`, the widget resolves the page's loaded object automatically 
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
+| `content` | `Object` | `null` | The widget's stored content; read only in `preview` (`samplePins`). |
+| `preview` | `Boolean` | `false` | Widget picker miniature: draws a still map frame with `content.samplePins` (`[{ x, y }]`, fractions of the frame) and loads no Leaflet, tile or object. |
 | `title` | `String` | `'Location'` | Widget title shown in the header |
 | `object-data` | `Object` | `{}` | The object data. Its `@self.geo` seeds the marker; `@self` also supplies `register` / `schema` / `id` fallbacks. May be `null` while the object loads (guarded) |
 | `object-id` | `String\|Number` | `''` | The object's id. Explicit prop wins over `object-data['@self'].id` |

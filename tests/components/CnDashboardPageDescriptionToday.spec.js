@@ -5,7 +5,7 @@
  * `{today|<format>}` in a dashboard description reads today through a
  * template format (DqTermijnen "Week 41 · alle teams").
  *
- * @spec openspec/changes/description-today-week/specs/description-today-week/spec.md#requirement-a-template-can-name-a-dates-week-and-a-dashboard-description-can-read-today
+ * @spec openspec/specs/description-today-week/spec.md#requirement-a-template-can-name-a-dates-week-and-a-dashboard-description-can-read-today
  */
 
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })

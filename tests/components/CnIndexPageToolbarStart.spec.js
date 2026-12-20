@@ -7,8 +7,8 @@
  * werk waarvoor u waarneemt") only on the Active line. The `toolbar-start`
  * slot is that row's start; `quickFilterPlacement: "active"` draws no tabs.
  *
- * @spec openspec/changes/index-toolbar-start-and-active-only-quick-filters/specs/index-page/spec.md#requirement-a-page-can-put-its-own-controls-at-the-start-of-the-toolbar-row
- * @spec openspec/changes/index-toolbar-start-and-active-only-quick-filters/specs/index-page/spec.md#requirement-quick-filters-can-show-only-on-the-active-line
+ * @spec openspec/changes/archive/2026-12-05-index-toolbar-start-and-active-only-quick-filters/specs/index-page/spec.md#requirement-a-page-can-put-its-own-controls-at-the-start-of-the-toolbar-row
+ * @spec openspec/changes/archive/2026-12-05-index-toolbar-start-and-active-only-quick-filters/specs/index-page/spec.md#requirement-quick-filters-can-show-only-on-the-active-line
  */
 
 const mockStore = {

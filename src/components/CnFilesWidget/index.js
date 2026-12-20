@@ -31,6 +31,17 @@ registerDashboardWidget('files', {
 	},
 	displayName: 'Files',
 	icon: 'Folder',
+	sampleContent: {
+		folderPath: '/',
+		viewMode: 'list',
+		showThumbnails: false,
+		sampleItems: [
+			{ fileId: -1, name: 'Projects', isFolder: true },
+			{ fileId: -2, name: 'Annual report 2026.pdf', mimeType: 'application/pdf', size: 482000 },
+			{ fileId: -3, name: 'Budget.ods', mimeType: 'application/vnd.oasis.opendocument.spreadsheet', size: 36000 },
+			{ fileId: -4, name: 'Meeting notes.md', mimeType: 'text/markdown', size: 4200 },
+		],
+	},
 })
 
 export { default as CnFilesWidget } from './CnFilesWidget.vue'

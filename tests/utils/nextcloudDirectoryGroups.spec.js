@@ -6,7 +6,7 @@
  * instance with 238 groups off before "zuiddrecht-…", so DqAfdelingen's
  * department tree read empty (r26c/r26d).
  *
- * @spec openspec/changes/groups-pane-reads-every-page/specs/index-page/spec.md#requirement-the-groups-pane-reads-every-group
+ * @spec openspec/changes/archive/2026-12-05-groups-pane-reads-every-page/specs/index-page/spec.md#requirement-the-groups-pane-reads-every-group
  */
 jest.mock('@nextcloud/router', () => ({ generateOcsUrl: (url) => `/ocs/v2.php/${url}` }))
 

@@ -9,7 +9,7 @@
  * show.
  *
  * @module utils/dottedFields
- * @spec openspec/changes/forms-dotted-path-fields/specs/form-dialog/spec.md#requirement-a-field-can-edit-one-key-inside-an-object-property
+ * @spec openspec/specs/form-dialog/spec.md#requirement-a-field-can-edit-one-key-inside-an-object-property
  */
 
 import { readPath } from './readPath.js'

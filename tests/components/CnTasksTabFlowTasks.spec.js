@@ -4,7 +4,7 @@
  *
  * CnTasksTab with source="flow-tasks".
  *
- * @spec openspec/changes/tasks-tab-flow-task-source/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-12-05-tasks-tab-flow-task-source/tasks.md#task-2
  */
 const mockStore = {
 	fetchFor: jest.fn(),

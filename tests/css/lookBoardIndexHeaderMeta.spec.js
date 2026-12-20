@@ -5,7 +5,7 @@
  * A list page's note after the breadcrumb is 14px, as all 37 Dq list boards
  * draw it (DqContracten, DqAfdelingen r26a: live 15px).
  *
- * @spec openspec/changes/board-index-header-meta-14/specs/index-page/spec.md
+ * @spec openspec/specs/index-page/spec.md
  */
 const fs = require('fs')
 const path = require('path')

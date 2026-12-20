@@ -86,6 +86,52 @@ function navigateParams(action, row, ctx, warn) {
 }
 
 /**
+ * The route query a `handler: "navigate"` action pushes for a row (#330): the
+ * declared `query` after the same `{field}` token grammar as `params`. A token
+ * naming a field the row lacks is dropped.
+ *
+ * @param {object} action Manifest action descriptor.
+ * @param {object} row The row.
+ * @param {boolean} warn Whether to warn about a dropped key.
+ * @return {object|null} The query, or null when the action declares none.
+ */
+function navigateQuery(action, row, warn) {
+	if (!action.query || typeof action.query !== 'object') {
+		return null
+	}
+	const query = {}
+	for (const [key, declared] of Object.entries(action.query)) {
+		const { resolved, value } = resolveRowToken(declared, row)
+		if (resolved) {
+			query[key] = value
+		} else if (warn) {
+			// eslint-disable-next-line no-console
+			console.warn(`[CnIndexPage] action "${action.id}" query "${key}" references `
+				+ `"${declared}" but the row carries no such field; dropping it.`)
+		}
+	}
+	return query
+}
+
+/**
+ * The vue-router location of a `handler: "navigate"` action for a row.
+ *
+ * @param {object} action Manifest action descriptor.
+ * @param {object} row The row.
+ * @param {object} ctx Dispatch context (`rowKey`, `router`).
+ * @param {boolean} warn Whether to warn about dropped params or query keys.
+ * @return {object} `{ name, params }`, plus `query` when the action declares one.
+ */
+function navigateLocation(action, row, ctx, warn) {
+	const location = { name: action.route, params: navigateParams(action, row, ctx, warn) }
+	const query = navigateQuery(action, row, warn)
+	if (query !== null) {
+		location.query = query
+	}
+	return location
+}
+
+/**
  * Where a navigating manifest action goes for a row, or null when the action
  * does not navigate (or is missing its target). Same resolution the
  * dispatcher uses: `type: "navigate"` → `target` (external when it leaves the
@@ -117,7 +163,7 @@ export function resolveActionTarget(action, row, ctx, warn = false) {
 		if (typeof action.route !== 'string' || action.route.length === 0) {
 			return null
 		}
-		return { target: { name: action.route, params: navigateParams(action, row, ctx, warn) }, external: false }
+		return { target: navigateLocation(action, row, ctx, warn), external: false }
 	}
 	return null
 }
@@ -158,7 +204,7 @@ export function resolveActionTarget(action, row, ctx, warn = false) {
  * @param {object} action Manifest action descriptor.
  * @param {{ router: object, rowKey: string, registry?: object, customComponents: object, refresh?: (() => Promise<void>), translate?: ((text: string) => string) }} ctx Dispatch context (router, rowKey, the v2 registry, the legacy customComponents map, and for `api-call` the list refresh and translate).
  * @return {((row?: object) => void)|null}
- * @spec openspec/changes/pl4-index-row-api-call/specs/pl4-index-row-api-call/spec.md#requirement-an-index-row-action-can-call-an-endpoint
+ * @spec openspec/specs/pl4-index-row-api-call/spec.md#requirement-an-index-row-action-can-call-an-endpoint
  */
 export function resolveActionHandler(action, ctx) {
 	const type = (typeof action.type === 'string' && action.type.length > 0) ? action.type : 'handler'
@@ -257,7 +303,7 @@ export function resolveActionHandler(action, ctx) {
 		// `{field}` row-token grammar first — an unresolved token is dropped
 		// rather than pushed as a literal `%7Bid%7D` path segment.
 		return (row) => {
-			ctx.router.push({ name: route, params: navigateParams(action, row, ctx, true) })
+			ctx.router.push(navigateLocation(action, row, ctx, true))
 		}
 	}
 

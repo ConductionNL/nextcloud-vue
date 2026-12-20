@@ -7,7 +7,7 @@
  * results (learniq/LqOpenLesmateriaal). No other width is reachable through the
  * `width` prop of a `Cn*` dialog.
  *
- * @spec openspec/changes/screens-dialog-parity/specs/dialog-system/spec.md#requirement-a-dialog-takes-one-of-four-widths
+ * @spec openspec/specs/dialog-system/spec.md#requirement-a-dialog-takes-one-of-four-widths
  * @type {Readonly<Record<string, number>>}
  */
 export const DIALOG_WIDTHS = Object.freeze({

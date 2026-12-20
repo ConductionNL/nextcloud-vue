@@ -7,7 +7,7 @@
  * `date` cell widget. Runs through the real @nextcloud/l10n and the library's
  * catalogue.
  *
- * @spec openspec/changes/screens-relative-dates/specs/relative-dates/spec.md
+ * @spec openspec/specs/relative-dates/spec.md
  */
 const { mount } = require('@vue/test-utils')
 const { registerTranslations } = require('../../src/l10n/index.js')

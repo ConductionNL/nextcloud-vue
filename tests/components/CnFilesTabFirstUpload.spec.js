@@ -9,7 +9,7 @@
  * shows the files browser (dossiq case Files tab, 30 Nov 2026: the dropped file
  * stayed in the legacy list until a reload).
  *
- * @spec openspec/changes/files-browser-openregister-source/specs/files-browser/spec.md#requirement-the-files-tab-reads-an-objects-folder-through-openregister-by-default
+ * @spec openspec/specs/files-browser/spec.md#requirement-the-files-tab-reads-an-objects-folder-through-openregister-by-default
  */
 
 const { flushPromises, mount } = require('@vue/test-utils')

@@ -178,3 +178,28 @@ describe('samplePayload', () => {
 		expect(samplePayload([null, 'x'], now)).toEqual({ results: [], total: 0 })
 	})
 })
+
+describe('gallery samples drawn from this week and a container', () => {
+	it('puts the week strip sample on this week\'s Monday, Tuesday and Thursday', async () => {
+		const { weekStripSampleItems } = await import('../../src/components/CnWidgetGrid/registerDashboardWidgets.js')
+		// Wednesday 9 December 2026.
+		expect(weekStripSampleItems(new Date(2026, 11, 9)).map((item) => item.date)).toEqual(['2026-12-07', '2026-12-08', '2026-12-10'])
+		// A Sunday belongs to the week that started the Monday before.
+		expect(weekStripSampleItems(new Date(2026, 11, 13))[0].date).toBe('2026-12-07')
+	})
+
+	it('draws the week strip and the container samples with their text', async () => {
+		const { mount, flushPromises } = await import('@vue/test-utils')
+		const { dashboardWidgetRegistry } = await import('../../src/components/CnWidgetGrid/dashboardWidgetRegistry.js')
+		const { loadLazyComponent } = await import('../../src/utils/lazyComponent.js')
+		await import('../../src/index.js')
+		const strip = dashboardWidgetRegistry['week-strip']
+		const stripWrapper = mount(await loadLazyComponent(strip.renderer), { props: { content: strip.sampleContent, preview: true } })
+		await flushPromises()
+		expect(stripWrapper.text()).toContain('Team meeting')
+		const box = dashboardWidgetRegistry.container
+		const boxWrapper = mount(await loadLazyComponent(box.renderer), { props: { content: box.sampleContent, preview: true } })
+		await flushPromises()
+		expect(boxWrapper.text()).toContain('This week')
+	})
+})

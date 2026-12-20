@@ -11,7 +11,7 @@
  * matrix the app computes with instead of a copy written into a manifest.
  *
  * @module utils/matrixCells
- * @spec openspec/changes/matrix-cell-records/specs/matrix-cell-records/spec.md#requirement-a-matrix-can-read-its-cells-from-records
+ * @spec openspec/specs/matrix-cell-records/spec.md#requirement-a-matrix-can-read-its-cells-from-records
  */
 
 import { readPath } from './readPath.js'
@@ -64,7 +64,7 @@ function orderKeys(found, listed) {
  * @param {Array<object>} records The cell records.
  * @param {object} config The `cellSource` config.
  * @return {{series: Array<{key: string, name: string, data: Array<unknown>}>, categories: string[], columnKeys: string[]}} The matrix.
- * @spec openspec/changes/matrix-cell-records/specs/matrix-cell-records/spec.md#requirement-a-matrix-can-read-its-cells-from-records
+ * @spec openspec/specs/matrix-cell-records/spec.md#requirement-a-matrix-can-read-its-cells-from-records
  */
 export function pivotCells(records, config) {
 	const cfg = config && typeof config === 'object' ? config : {}
@@ -131,7 +131,7 @@ export function pivotCells(records, config) {
  * @param {object} config The `cellSource` config.
  * @param {object} [cellFilter] The `cellFilter`, tokens already resolved.
  * @return {{cells: Array<object>, config: object}} The cells, and the config to lay them out with.
- * @spec openspec/changes/matrix-cell-records/specs/matrix-cell-records/spec.md#requirement-a-matrix-can-read-its-cells-from-one-record
+ * @spec openspec/specs/matrix-cell-records/spec.md#requirement-a-matrix-can-read-its-cells-from-one-record
  */
 export function cellsFromRecord(record, config, cellFilter = {}) {
 	const cfg = config && typeof config === 'object' ? config : {}

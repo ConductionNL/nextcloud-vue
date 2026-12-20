@@ -42,24 +42,27 @@
 		  dialog can do, so it asks. The canvas holds unsaved node positions and
 		  configuration that exist nowhere else.
 		-->
-		<NcDialog v-if="confirmDiscard"
+		<CnDialog v-if="confirmDiscard"
 			:name="t('nextcloud-vue', 'Discard changes?')"
+			defaultWidth="confirm"
+			variant="danger"
 			@closing="confirmDiscard = false">
 			<p>{{ t('nextcloud-vue', 'This flow has unsaved changes. Closing now discards them.') }}</p>
 			<template #actions>
-				<NcButton @click="confirmDiscard = false">
+				<NcButton data-cn-dialog-cancel @click="confirmDiscard = false">
 					{{ t('nextcloud-vue', 'Keep editing') }}
 				</NcButton>
 				<NcButton variant="error" @click="discard">
 					{{ t('nextcloud-vue', 'Discard') }}
 				</NcButton>
 			</template>
-		</NcDialog>
+		</CnDialog>
 	</NcDialog>
 </template>
 
 <script>
 import { NcButton, NcDialog } from '@nextcloud/vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 import CnFlowDetail from '../components/CnFlowDetail/CnFlowDetail.vue'
 import CnFlowSidebar from '../components/CnFlowDetail/CnFlowSidebar.vue'
 import CnFlowViewSwitch from '../components/CnFlowDetail/CnFlowViewSwitch.vue'
@@ -68,11 +71,14 @@ import { useFlowStore } from '../composables/useFlowStore.js'
 /**
  * @deprecated Link to the flow page in list mode (`/flows/{id}?view=list`).
  * Kept while callers move; it renders that same list view in a dialog.
+ *
+ * @dialog-shell exclude a full-screen editor (size full), not a dialog; its discard confirm is on the shell.
  */
 export default {
 	name: 'CnFlowEditModal',
 
 	components: {
+		CnDialog,
 		NcButton,
 		NcDialog,
 		CnFlowDetail,

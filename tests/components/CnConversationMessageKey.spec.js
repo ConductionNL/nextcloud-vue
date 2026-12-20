@@ -6,7 +6,7 @@
  * (`messageKey: "body"`), with the switch's state beside it; an answer that
  * does not echo the text makes the page read the record again.
  *
- * @spec openspec/changes/detail-endpoint-answer-parts/specs/detail-page/spec.md#requirement-a-conversation-reply-is-posted-under-the-endpoints-own-field
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-conversation-reply-is-posted-under-the-endpoints-own-field
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnConversationThread from '../../src/components/CnConversationThread/CnConversationThread.vue'

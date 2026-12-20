@@ -6,7 +6,7 @@
  * SENTENCE and about widening being a SEPARATE act: a correct payload behind a
  * sentence that says the wrong number is exactly the failure this prevents.
  *
- * @spec openspec/changes/dq-abstract-forms/specs/bulk-job-progress/spec.md
+ * @spec openspec/specs/bulk-job-progress/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnSelectionScope, { canOfferWholeResult } from '../../src/components/CnSelectionScope/CnSelectionScope.vue'
@@ -81,5 +81,16 @@ describe('CnSelectionScope', () => {
 
 		expect(wrapper.get('[data-testid="bulk-selection-sentence"]').text()).toBe('2 cases on this page are selected.')
 		expect(wrapper.get('[data-testid="bulk-selection-widen"]').text()).toBe('Select all 400 cases matching this search')
+	})
+
+	it('picks the word form a host label asks for by the number', () => {
+		const wrapper = mountScope({
+			selectedIds: ['a'],
+			total: 400,
+			scope: 'page',
+			labels: { page: '{count} {count|case|cases} on this page {count|is|are} selected.' },
+		})
+
+		expect(wrapper.get('[data-testid="bulk-selection-sentence"]').text()).toBe('1 case on this page is selected.')
 	})
 })

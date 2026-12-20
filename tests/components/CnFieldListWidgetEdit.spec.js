@@ -6,7 +6,7 @@
  * can be exclusive across the list (one primary address), and a row title
  * links with a scheme (`mailto:`, `tel:`).
  *
- * @spec openspec/changes/field-list-edit/specs/field-list/spec.md#requirement-a-field-list-entry-can-be-edited-and-one-entry-can-be-the-primary
+ * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-entry-can-be-edited-and-one-entry-can-be-the-primary
  */
 var mockGet = jest.fn()
 var mockPatch = jest.fn()

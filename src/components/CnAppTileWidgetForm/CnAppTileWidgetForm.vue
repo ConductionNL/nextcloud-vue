@@ -15,7 +15,7 @@
 			data-testid="cn-app-tile-form-app"
 			@update:modelValue="updateField('appId', $event ? $event.id : '')" />
 		<fieldset class="cn-app-tile-widget-form__colours" :aria-describedby="`${domId}-colour-hint`">
-			<legend>{{ t('nextcloud-vue', 'Tile colour') }}</legend>
+			<legend>{{ t('nextcloud-vue', 'Tile color') }}</legend>
 			<div class="cn-app-tile-widget-form__swatches">
 				<label
 					v-for="option in colours"
@@ -39,7 +39,7 @@
 				</label>
 			</div>
 			<p :id="`${domId}-colour-hint`" class="cn-app-tile-widget-form__hint">
-				{{ t('nextcloud-vue', 'Eight colours from the theme; the white icon keeps enough contrast on each colour.') }}
+				{{ t('nextcloud-vue', 'Eight colors from the theme; the white icon keeps enough contrast on each color.') }}
 			</p>
 		</fieldset>
 		<NcCheckboxRadioSwitch
@@ -72,7 +72,7 @@ let domIdCounter = 0
  * the eight theme colours (each swatch previews the white icon), whether it
  * is pinned and whether it shows the number of new items.
  *
- * @spec openspec/changes/app-tile/specs/app-tile/spec.md
+ * @spec openspec/specs/app-tile/spec.md
  */
 export default {
 	name: 'CnAppTileWidgetForm',

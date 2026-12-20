@@ -5,7 +5,7 @@
  * A file side card's facts undo core's dt/dd rules (inline-block, a fixed
  * end-aligned dt, padding), DqDocumentenBeheer. Read from the style block.
  *
- * @spec openspec/changes/files-side-facts-core-dl/specs/files-side-facts-core-dl/spec.md
+ * @spec openspec/specs/files-side-facts-core-dl/spec.md
  */
 const fs = require('fs')
 const path = require('path')

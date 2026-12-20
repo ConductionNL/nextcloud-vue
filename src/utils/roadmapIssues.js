@@ -7,7 +7,7 @@
  * (`enhancement,feature`, per openregister design D23), most-reacted first.
  *
  * @module utils/roadmapIssues
- * @spec openspec/changes/screens-roadmap-board-look/specs/features-roadmap-board-look/spec.md#requirement-the-next-card-lists-the-most-requested-issues
+ * @spec openspec/specs/features-roadmap-board-look/spec.md#requirement-the-next-card-lists-the-most-requested-issues
  */
 
 import axios from '@nextcloud/axios'
@@ -23,7 +23,7 @@ import { generateUrl } from '@nextcloud/router'
  * @param {string} repo `<owner>/<repo>` on the forge.
  * @param {{state?: ('open'|'closed'|'all')}} [options] `state` asks for closed issues too; unset sends no state (the proxy reads open).
  * @return {Promise<{items: Array<object>, degraded: (string|null)}>} The issues, most-reacted first.
- * @spec openspec/changes/screens-roadmap-board-look/specs/features-roadmap-board-look/spec.md#requirement-the-next-card-lists-the-most-requested-issues
+ * @spec openspec/specs/features-roadmap-board-look/spec.md#requirement-the-next-card-lists-the-most-requested-issues
  */
 export async function fetchRoadmapIssues(repo, { state } = {}) {
 	try {
@@ -50,7 +50,7 @@ export async function fetchRoadmapIssues(repo, { state } = {}) {
  *
  * @param {Array<object>} items The issues.
  * @return {Array<object>} A sorted copy.
- * @spec openspec/changes/screens-roadmap-board-look/specs/features-roadmap-board-look/spec.md#requirement-the-next-card-lists-the-most-requested-issues
+ * @spec openspec/specs/features-roadmap-board-look/spec.md#requirement-the-next-card-lists-the-most-requested-issues
  */
 export function sortByReactions(items) {
 	return [...items].sort((a, b) => (b.reactions?.total_count || 0) - (a.reactions?.total_count || 0))
@@ -63,7 +63,7 @@ export function sortByReactions(items) {
  * @param {object} issue The issue, with `labels: [{name}]` or `labels: ['name']`.
  * @param {object} labelStatuses Label name to status (`in_progress`, `planned`).
  * @return {string} The status, or '' for no badge.
- * @spec openspec/changes/screens-roadmap-board-look/specs/features-roadmap-board-look/spec.md#requirement-the-next-card-lists-the-most-requested-issues
+ * @spec openspec/specs/features-roadmap-board-look/spec.md#requirement-the-next-card-lists-the-most-requested-issues
  */
 export function issueStatus(issue, labelStatuses) {
 	if (!labelStatuses || typeof labelStatuses !== 'object') {
@@ -94,7 +94,7 @@ export const ROADMAP_IN_PROGRESS_LABELS = Object.freeze(['in progress', 'in-prog
  * @param {Array<object>} items The issues, with `state`, `state_reason` and `labels`.
  * @param {string[]} [inProgressLabels] Labels that mean work has started (case-insensitive).
  * @return {{planned: Array<object>, inProgress: Array<object>, available: Array<object>}} The columns.
- * @spec openspec/changes/roadmap-tab-columns/specs/roadmap-tab-columns/spec.md#requirement-a-roadmap-can-be-drawn-as-three-columns
+ * @spec openspec/specs/roadmap-tab-columns/spec.md#requirement-a-roadmap-can-be-drawn-as-three-columns
  */
 export function roadmapColumns(items, inProgressLabels = ROADMAP_IN_PROGRESS_LABELS) {
 	const started = new Set((Array.isArray(inProgressLabels) ? inProgressLabels : []).map((label) => String(label).toLowerCase()))

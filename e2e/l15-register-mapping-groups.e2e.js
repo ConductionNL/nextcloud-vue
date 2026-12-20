@@ -8,7 +8,7 @@
 //
 // WHY PLAYWRIGHT: laid-out heights and real keyboard activation.
 //
-// @spec openspec/changes/register-mapping-collapsed-groups/specs/register-mapping/spec.md
+// @spec openspec/specs/register-mapping/spec.md
 
 import { expect, test } from '@playwright/test'
 

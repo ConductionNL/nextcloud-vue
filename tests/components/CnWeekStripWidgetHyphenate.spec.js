@@ -5,7 +5,7 @@
  * CnWeekStripWidget: a long one-word title in a narrow day breaks at a
  * syllable with a hyphen, in the language of the page or of `content.lang`.
  *
- * @spec openspec/changes/week-strip-titles-hyphenate/specs/week-strip-titles-hyphenate/spec.md#requirement-a-week-strip-item-hyphenates-its-words
+ * @spec openspec/specs/week-strip-titles-hyphenate/spec.md#requirement-a-week-strip-item-hyphenates-its-words
  */
 import { mount } from '@vue/test-utils'
 import fs from 'fs'

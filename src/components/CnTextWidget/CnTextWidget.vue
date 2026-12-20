@@ -233,7 +233,7 @@ export default {
 		 * content and is shown as written, because the translate function
 		 * sanitises with its own allow-list (which drops `target`).
 		 *
-		 * @spec openspec/changes/text-widget-monospace/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-12-05-text-widget-monospace/tasks.md#task-2
 		 */
 		text() {
 			const field = this.content?.textField
@@ -251,7 +251,7 @@ export default {
 		/**
 		 * Whether the text shows as typed, in a fixed-width font.
 		 *
-		 * @spec openspec/changes/text-widget-monospace/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-text-widget-monospace/tasks.md#task-1
 		 */
 		monospace() {
 			return this.content?.monospace === true
@@ -598,6 +598,13 @@ export default {
 
 .cn-text-widget :deep(li) {
 	display: list-item;
+}
+
+/* A link in the author's text reads as a link (#3239): Nextcloud's server
+   CSS draws a bare <a> in the body colour without an underline. */
+.cn-text-widget__content :deep(a) {
+	color: var(--color-primary-element);
+	text-decoration: underline;
 }
 
 /* Nextcloud's server CSS flattens heading sizes (e.g. h1 → 100%, so it fell

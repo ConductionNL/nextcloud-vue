@@ -7,7 +7,7 @@
  * strip so its underline styles apply. Without the prop the folder strip
  * stays.
  *
- * @spec openspec/changes/admin-settings-underline-tabs/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-an-underline-tab-strip
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-an-underline-tab-strip
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
 jest.mock('@nextcloud/dialogs', () => ({ showSuccess: jest.fn(), showError: jest.fn() }))

@@ -4,8 +4,8 @@
  *
  * The settings forms of the week-strip and stacked-bar widgets.
  *
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
  */
 
 import { mount } from '@vue/test-utils'
@@ -14,6 +14,7 @@ import CnWeekStripWidgetForm from '../../src/components/CnWeekStripWidgetForm/Cn
 
 jest.mock('../../src/utils/fetchSchemaProperties.js', () => ({
 	fetchSchemaProperties: jest.fn().mockResolvedValue([]),
+	fetchSchemaPropertyDetails: jest.fn().mockResolvedValue([]),
 }))
 
 function last(wrapper) {

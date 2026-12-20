@@ -5,7 +5,7 @@
  * A widget header action with `variant: "link"` reads as the card's text
  * link (DqTermijnen "Kwartaalrapport downloaden") and still runs its action.
  *
- * @spec openspec/changes/widget-header-action-link/specs/widget-header-action-link/spec.md#requirement-a-widget-header-action-can-be-a-text-link
+ * @spec openspec/specs/widget-header-action-link/spec.md#requirement-a-widget-header-action-can-be-a-text-link
  */
 import { mount } from '@vue/test-utils'
 import CnWidgetHeaderActionButtons from '../../src/components/CnWidgetWrapper/CnWidgetHeaderActionButtons.vue'

@@ -6,7 +6,7 @@
  * banner's own behaviour is covered by CnBannerWidget.spec.js and must not
  * change, which the first test here pins from this side.
  *
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-attention-card
  */
 
 import { mount } from '@vue/test-utils'

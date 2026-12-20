@@ -5,7 +5,7 @@
  * A board table row marked for attention is tinted warm: a fifth of the
  * warning pill's light ground (PtToegangsverzoeken, PtUitnodigingen #fffdf7). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-attention-row/specs/board-attention-row/spec.md#requirement-a-board-table-row-marked-for-attention-is-tinted-warm
+ * @spec openspec/specs/board-attention-row/spec.md#requirement-a-board-table-row-marked-for-attention-is-tinted-warm
  */
 const fs = require('fs')
 const path = require('path')

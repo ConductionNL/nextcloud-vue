@@ -7,7 +7,7 @@
  * that each say what the view would hold (the saved criteria, or the list's
  * current search, filters and sort). The Nextcloud look keeps its form.
  *
- * @spec openspec/changes/saved-view-edit-board-form/specs/saved-views/spec.md
+ * @spec openspec/specs/saved-views/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnChoiceCards from '../../src/components/CnChoiceCards/CnChoiceCards.vue'

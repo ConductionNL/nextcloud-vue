@@ -32,7 +32,7 @@
  * sit, and a reset returns the view to the manifest.
  *
  * @mixin pageViews
- * @spec openspec/changes/view-switch-containers/specs/view-switch-containers/spec.md#requirement-a-page-declares-views-that-each-hold-a-widget-grid
+ * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-page-declares-views-that-each-hold-a-widget-grid
  */
 import { translate as t } from '@nextcloud/l10n'
 import { readUserPreference, USER_PREFERENCE_STORAGE_PREFIX, writeUserPreference } from '../composables/useUserPreferences.js'
@@ -53,7 +53,7 @@ export const PAGE_VIEW_PREFERENCE_PREFIX = 'cn_page_view:'
  * @param {string} pageKey The page's id.
  * @param {string} viewId The view id.
  * @return {string} The page id handed to the layout store.
- * @spec openspec/changes/page-view-user-layouts/specs/view-switch-containers/spec.md#requirement-a-user-arranges-each-view-for-themselves
+ * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-user-arranges-each-view-for-themselves
  */
 export function pageViewLayoutId(pageKey, viewId) {
 	return `${String(pageKey || 'page')}.view.${String(viewId)}`
@@ -68,7 +68,7 @@ let regionSeq = 0
  * @param {string} appId The app id.
  * @param {string} key The preference key.
  * @return {object|string|number|boolean|Array|null} The stored value, or null.
- * @spec openspec/changes/page-view-user-layouts/specs/view-switch-containers/spec.md#requirement-a-user-arranges-each-view-for-themselves
+ * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-user-arranges-each-view-for-themselves
  */
 function readPreferenceMirror(appId, key) {
 	try {
@@ -92,7 +92,7 @@ function readPreferenceMirror(appId, key) {
  * @param {string} appId The app id.
  * @param {string} key The preference key.
  * @return {string|null} The stored id, or null.
- * @spec openspec/changes/view-switch-containers/specs/view-switch-containers/spec.md#requirement-the-chosen-view-is-linkable-and-remembered
+ * @spec openspec/specs/view-switch-containers/spec.md#requirement-the-chosen-view-is-linkable-and-remembered
  */
 function readStoredViewMirror(appId, key) {
 	const value = readPreferenceMirror(appId, key)
@@ -213,7 +213,7 @@ export const pageViews = {
 		 * an id or a label are dropped, as are repeated ids.
 		 *
 		 * @return {Array<{id: string, label: string, icon: string, widgets: Array<object>, layout: Array<object>, emptyText: string, title: string, gridSideColumn: object|null}>}
-		 * @spec openspec/changes/view-switch-containers/specs/view-switch-containers/spec.md#requirement-a-page-declares-views-that-each-hold-a-widget-grid
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-page-declares-views-that-each-hold-a-widget-grid
 		 */
 		declaredViews() {
 			const translate = typeof this.cnTranslate === 'function' ? this.cnTranslate : (key) => key
@@ -248,7 +248,7 @@ export const pageViews = {
 		 * not answered yet, or could not be read, is left out.
 		 *
 		 * @return {Array<object>} The views, in their declared order.
-		 * @spec openspec/changes/view-visible-when/specs/view-switch-containers/spec.md#requirement-a-view-is-offered-only-to-the-readers-its-condition-names
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-view-is-offered-only-to-the-readers-its-condition-names
 		 */
 		normalizedViews() {
 			return this.declaredViews.filter((view) => !view.visibleWhen || this.viewConditionVerdicts[view.id] === true)
@@ -258,7 +258,7 @@ export const pageViews = {
 		 * Whether a view's condition left it out for this reader.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/view-visible-when/specs/view-switch-containers/spec.md#requirement-a-view-is-offered-only-to-the-readers-its-condition-names
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-view-is-offered-only-to-the-readers-its-condition-names
 		 */
 		viewsHiddenByCondition() {
 			return this.normalizedViews.length < this.declaredViews.length
@@ -287,7 +287,7 @@ export const pageViews = {
 		 * stored choice, then `defaultView`, then the first view.
 		 *
 		 * @return {string|null} The id, or null without views.
-		 * @spec openspec/changes/view-switch-containers/specs/view-switch-containers/spec.md#requirement-the-chosen-view-is-linkable-and-remembered
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-the-chosen-view-is-linkable-and-remembered
 		 */
 		activeViewId() {
 			const views = this.normalizedViews
@@ -323,7 +323,7 @@ export const pageViews = {
 		 * layout editor, and it shows and changes the manifest layout.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/page-view-user-layouts/specs/view-switch-containers/spec.md#requirement-a-user-arranges-each-view-for-themselves
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-user-arranges-each-view-for-themselves
 		 */
 		viewUserLayoutOn() {
 			return this.userLayout === true && this.hasViews && this.editingBody !== true
@@ -334,7 +334,7 @@ export const pageViews = {
 		 * one, the manifest's otherwise.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/page-view-user-layouts/specs/view-switch-containers/spec.md#requirement-a-user-arranges-each-view-for-themselves
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-user-arranges-each-view-for-themselves
 		 */
 		activeViewLayout() {
 			const view = this.activeView
@@ -358,7 +358,7 @@ export const pageViews = {
 		 * The switch's accessible name: `viewsLabel` translated, else "View".
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/view-switch-containers/specs/view-switch-containers/spec.md#requirement-the-view-switch-is-accessible
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-the-view-switch-is-accessible
 		 */
 		viewSwitchLabel() {
 			const translate = typeof this.cnTranslate === 'function' ? this.cnTranslate : (key) => key
@@ -370,7 +370,7 @@ export const pageViews = {
 		 * switch (an option with a `view`), so the page draws none.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/view-switch-containers/specs/view-switch-containers/spec.md#requirement-a-greeting-header-can-switch-the-pages-views
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-greeting-header-can-switch-the-pages-views
 		 */
 		viewSwitchInHeaderWidget() {
 			const widgets = Array.isArray(this.widgets) ? this.widgets : []
@@ -420,7 +420,7 @@ export const pageViews = {
 		 * The message of the chosen view's empty state.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/view-switch-containers/specs/view-switch-containers/spec.md#requirement-a-view-with-nothing-to-draw-says-so
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-view-with-nothing-to-draw-says-so
 		 */
 		viewEmptyText() {
 			if (this.activeView && this.activeView.emptyText) {
@@ -480,7 +480,7 @@ export const pageViews = {
 		 * An unchanged set of conditions is not read again.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/view-visible-when/specs/view-switch-containers/spec.md#requirement-a-view-is-offered-only-to-the-readers-its-condition-names
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-view-is-offered-only-to-the-readers-its-condition-names
 		 */
 		async evaluateViewConditions() {
 			const conditional = this.declaredViews.filter((view) => view.visibleWhen)
@@ -508,7 +508,7 @@ export const pageViews = {
 		 * preference on the server, which wins unless the user already chose.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/view-switch-containers/specs/view-switch-containers/spec.md#requirement-the-chosen-view-is-linkable-and-remembered
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-the-chosen-view-is-linkable-and-remembered
 		 */
 		async loadStoredView() {
 			if (!this.hasViews) {
@@ -532,7 +532,7 @@ export const pageViews = {
 		 *
 		 * @param {string} id The view id.
 		 * @return {void}
-		 * @spec openspec/changes/view-switch-containers/specs/view-switch-containers/spec.md#requirement-the-chosen-view-is-linkable-and-remembered
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-the-chosen-view-is-linkable-and-remembered
 		 */
 		selectView(id) {
 			const view = this.normalizedViews.find((candidate) => candidate.id === String(id))
@@ -575,7 +575,7 @@ export const pageViews = {
 		 *
 		 * @param {string} viewId The view id.
 		 * @return {string}
-		 * @spec openspec/changes/page-view-user-layouts/specs/view-switch-containers/spec.md#requirement-a-user-arranges-each-view-for-themselves
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-user-arranges-each-view-for-themselves
 		 */
 		viewLayoutPageId(viewId) {
 			const pageKey = this.viewPreferenceKey.slice(PAGE_VIEW_PREFERENCE_PREFIX.length)
@@ -603,7 +603,7 @@ export const pageViews = {
 		 *
 		 * @param {string|null} viewId The view id.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/page-view-user-layouts/specs/view-switch-containers/spec.md#requirement-a-user-arranges-each-view-for-themselves
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-user-arranges-each-view-for-themselves
 		 */
 		async loadViewUserLayout(viewId) {
 			if (!this.viewUserLayoutOn || viewId === null || viewId === undefined) {
@@ -640,7 +640,7 @@ export const pageViews = {
 		 * is not a write per pixel gesture.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/page-view-user-layouts/specs/view-switch-containers/spec.md#requirement-a-user-arranges-each-view-for-themselves
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-user-arranges-each-view-for-themselves
 		 */
 		async saveViewUserLayouts() {
 			if (!this.viewUserLayoutOn) {
@@ -674,7 +674,7 @@ export const pageViews = {
 		 *
 		 * @param {string} [viewId] The view id; the chosen view when left out.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/page-view-user-layouts/specs/view-switch-containers/spec.md#requirement-resetting-a-view-restores-its-manifest-layout
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-resetting-a-view-restores-its-manifest-layout
 		 */
 		async resetViewUserLayout(viewId) {
 			const id = viewId === undefined || viewId === null ? this.activeViewId : String(viewId)
@@ -734,7 +734,7 @@ export const pageViews = {
 		 *
 		 * @param {Array<object>} updated The layout from the grid.
 		 * @return {void}
-		 * @spec openspec/changes/page-view-user-layouts/specs/view-switch-containers/spec.md#requirement-a-user-arranges-each-view-for-themselves
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-user-arranges-each-view-for-themselves
 		 */
 		onViewLayoutChange(updated) {
 			const view = this.activeView

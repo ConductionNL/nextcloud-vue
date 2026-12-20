@@ -7,7 +7,7 @@
  * Kassa, Producten; the Dq boards draw every checkbox so). jsdom draws no
  * layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-settings-checkbox-native-box/specs/board-settings-checkbox-native-box/spec.md
+ * @spec openspec/specs/board-settings-checkbox-native-box/spec.md
  */
 const fs = require('fs')
 const path = require('path')

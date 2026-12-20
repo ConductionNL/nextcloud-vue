@@ -8,8 +8,9 @@
  * The speed rule (Ruben, 27 Nov 2026, replacing the flat 300 ms): a main page
  * of an app may add at most 150 ms to the Nextcloud floor for a full page
  * load, warm (page total <= floor + 150 ms), and its first useful content (the
- * largest contentful paint inside the page's main region) appears within
- * 300 ms. The floor is the bare Nextcloud Dashboard, measured in the same run
+ * first frame after the largest element of the page's main region is in the
+ * document; Ruben, 5 Dec 2026, option (b)) appears within 300 ms. The main
+ * region's largest contentful paint is reported beside it. The floor is the bare Nextcloud Dashboard, measured in the same run
  * on the same stack. An app lists its main pages in
  * `tests/performance/budget.json` and adds one spec:
  *
@@ -66,7 +67,7 @@
 
 const fs = require('fs')
 const path = require('path')
-const { seedFirstVisitOverlaysSeen } = require('./playwright.js')
+const { seedFirstVisitOverlaysSeen, seedSetupWizardDismissed } = require('./playwright.js')
 
 /**
  * The scale the run budget is expressed in: `PERF_PAGE_BUDGET_MS / PAGE_TARGET_MS`
@@ -233,6 +234,13 @@ function validateBudget(budget) {
 		if (typeof exception.expires !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(exception.expires)) {
 			problems.push(where + ' needs an "expires" date as YYYY-MM-DD')
 		}
+		if (exception.firstContentAllowanceMs !== undefined) {
+			if (exception.page === undefined) {
+				problems.push(where + ' has a "firstContentAllowanceMs", which only a "page" exception may carry')
+			} else if (!Number.isInteger(exception.firstContentAllowanceMs) || exception.firstContentAllowanceMs <= 0) {
+				problems.push(where + ' needs a positive integer "firstContentAllowanceMs"')
+			}
+		}
 	})
 	return problems
 }
@@ -268,10 +276,15 @@ function loadBudget(options = {}) {
  * scaled `budgetMs`) as before.
  *
  * The first useful content is held to 300 ms scaled by the same factor; an
- * exception does not change that. A page with its own floor passes
- * `options.floorFirstContentMs` (the floor page's first content in this run):
- * its first content may then be at most that plus the 150 ms allowance,
- * scaled, and never less than the 300 ms target.
+ * exception's `budgetMs` does not change that. A page with its own floor
+ * passes `options.floorFirstContentMs` (the floor page's first content in
+ * this run): its first content may then be at most that plus the 150 ms
+ * allowance, scaled, and never less than the 300 ms target. An unexpired page
+ * exception may carry its own `firstContentAllowanceMs` (ms over the own floor
+ * page's first content, at target scale), which replaces that 150 ms; without
+ * an own floor it has no effect (WSP4, 14 Dec 2026: a dashboard host mounts
+ * its widgets before its first useful content, which no total allowance
+ * reaches).
  *
  * @param {object} budget Loaded budget.
  * @param {string} pageName Page name.
@@ -298,9 +311,12 @@ function pageLimit(budget, pageName, options = {}) {
 	}
 	const allowanceMs = Math.round((exception ? exception.budgetMs : FLOOR_ALLOWANCE_MS) * factor)
 	const floorFirstContentMs = Number.isFinite(options.floorFirstContentMs) ? options.floorFirstContentMs : null
+	const firstContentAllowanceMs = exception && Number.isInteger(exception.firstContentAllowanceMs)
+		? exception.firstContentAllowanceMs
+		: FLOOR_ALLOWANCE_MS
 	const firstContentLimitMs = floorFirstContentMs === null
 		? targetFirstContentMs
-		: Math.max(targetFirstContentMs, floorFirstContentMs + Math.round(FLOOR_ALLOWANCE_MS * factor))
+		: Math.max(targetFirstContentMs, floorFirstContentMs + Math.round(firstContentAllowanceMs * factor))
 	return { limitMs: floorMs + allowanceMs, runBudgetMs, floorMs, allowanceMs, firstContentLimitMs, floorFirstContentMs, exception, expired }
 }
 
@@ -333,18 +349,354 @@ function isTracked(request) {
 
 /**
  * Installed before every document of a measured page: records each
- * largest-contentful-paint candidate with its element, so the first useful
- * content can be read for the page's main region after the load.
+ * largest-contentful-paint candidate with its element, and for every node put
+ * into the document (or text changed in it) the frame that followed: the first
+ * `requestAnimationFrame` after that DOM change. The first useful content is
+ * that frame for the main region's largest element, so it times when the app
+ * put its content on screen rather than when the browser presented the frame
+ * (a software-composited headless browser takes 90-150 ms per frame to present
+ * a 1920x1080 page, time a GPU browser does not spend).
+ *
+ * The frame is timed with `performance.now()` when its callback runs, not with
+ * the callback's timestamp argument: that is the time the frame was begun,
+ * which after a long task lies before the change itself (dossiq My work: page
+ * attached at 435-645 ms, argument 251-459 ms, callback 512-834 ms).
  */
 const PAINT_RECORDER = `(() => {
 	if (window.__cnPerfPaint) return
-	const store = window.__cnPerfPaint = { lcp: [] }
+	const store = window.__cnPerfPaint = { lcp: [], attached: new WeakMap() }
 	try {
 		new PerformanceObserver((list) => {
 			for (const e of list.getEntries()) store.lcp.push({ t: e.renderTime || e.loadTime || e.startTime, el: e.element || null })
 		}).observe({ type: 'largest-contentful-paint', buffered: true })
 	} catch (e) {}
+	try {
+		new MutationObserver((records) => {
+			const change = { frame: null }
+			requestAnimationFrame(() => { change.frame = performance.now() })
+			for (const record of records) {
+				if (record.type === 'characterData') {
+					store.attached.set(record.target, change)
+					continue
+				}
+				for (const node of record.addedNodes) store.attached.set(node, change)
+			}
+		}).observe(document, { childList: true, subtree: true, characterData: true })
+	} catch (e) {}
 })()`
+
+/**
+ * In the measured page: the paint times of the loaded document, from the
+ * recorder's store (see PAINT_RECORDER). Self-contained, because Playwright
+ * runs its source in the page.
+ *
+ * The main region is the first visible match of the ready selector. Its
+ * largest element is its last LCP candidate. Its attach frame is the latest
+ * frame among the change that put the element (or its nearest recorded
+ * ancestor) into the document and the changes to its own text children.
+ *
+ * With a cutoff (`[readySelector, cutoffMs]`, the moment the page became
+ * usable, in ms from navigation start) only candidates attached by then
+ * count: the read waits for late-presented frames, and content put in after
+ * the page was usable is not its first useful content.
+ *
+ * @param {string|Array} readySelector Ready selector, or `[readySelector, cutoffMs]`.
+ * @return {{firstContentMs: number|null, firstContentSource?: string, mainLcpMs?: number|null, lcpMs: number|null, fcpMs: number|null}}
+ * @spec openspec/specs/performance-budget/spec.md#requirement-first-useful-content-is-the-first-frame-after-the-main-regions-largest-element-is-attached
+ */
+function readPaintsInPage(readySelector) {
+	const [selector, cutoff] = Array.isArray(readySelector) ? readySelector : [readySelector, null]
+	const store = window.__cnPerfPaint
+	const fcp = performance.getEntriesByName('first-contentful-paint')[0]
+	const fcpMs = fcp ? Math.round(fcp.startTime) : null
+	if (!store || store.lcp.length === 0) {
+		return { firstContentMs: null, lcpMs: null, fcpMs }
+	}
+	const visible = (el) => {
+		const box = el.getBoundingClientRect()
+		return box.width > 0 && box.height > 0
+	}
+	const frameOf = (node) => {
+		const change = node && store.attached ? store.attached.get(node) : undefined
+		return change && Number.isFinite(change.frame) ? change.frame : null
+	}
+	const attachOf = (entry) => {
+		let frame = null
+		for (let node = entry.el; node && frame === null; node = node.parentNode) {
+			frame = frameOf(node)
+		}
+		if (entry.el) {
+			for (const child of Array.from(entry.el.childNodes)) {
+				const childFrame = frameOf(child)
+				if (childFrame !== null && (frame === null || childFrame > frame)) {
+					frame = childFrame
+				}
+			}
+		}
+		return frame
+	}
+	const inTime = (entry) => !Number.isFinite(cutoff) || attachOf(entry) === null || attachOf(entry) <= cutoff
+	const candidates = store.lcp.filter(inTime)
+	if (candidates.length === 0) {
+		return { firstContentMs: null, lcpMs: null, fcpMs }
+	}
+	const root = Array.from(document.querySelectorAll(selector)).find(visible)
+	const inMain = root ? candidates.filter((e) => e.el && root.contains(e.el)) : []
+	const largest = inMain.length ? inMain[inMain.length - 1] : candidates[candidates.length - 1]
+	const attachFrame = attachOf(largest)
+	const lcpOf = (entry) => Math.round(entry.t)
+	return {
+		firstContentMs: attachFrame === null ? lcpOf(largest) : Math.round(attachFrame),
+		firstContentSource: (inMain.length ? 'main' : 'page') + (attachFrame === null ? ' lcp' : ' frame'),
+		mainLcpMs: lcpOf(largest),
+		lcpMs: lcpOf(candidates[candidates.length - 1]),
+		fcpMs,
+	}
+}
+
+/**
+ * Installed before every document of a measured page (one per ready selector):
+ * decides in the page itself when it became usable, on the page's own clock
+ * (`performance.now()`, ms from navigation start). Usable is the moment the
+ * ready root is visible, the document has loaded, no loading indicator is on
+ * screen and no tracked fetch/XHR is in flight, provided that holds for the
+ * quiet window. The test reads the result once (see {@link awaitUsableInPage}),
+ * so Playwright's own polling no longer runs inside the measured window: each
+ * poll was a CDP round trip plus a layout on the page's main thread, about
+ * 110 ms of a launchpad Workspace load (WSP3, 13 Dec 2026).
+ *
+ * A DOM change is stamped when its MutationObserver callback runs; the
+ * readiness check (one layout) runs at the next frame, or at most every 100 ms
+ * without changes (a stylesheet that hides a spinner changes no DOM), and a
+ * state reached at that check is dated to the earliest change since the last
+ * one. Fetch and XHR are counted by wrapping them once per document.
+ * Self-contained: Playwright serialises it into the page.
+ *
+ * @param {{key: string, ready: string, busy: string, quietMs: number, ignored: string[]}} config Recorder settings.
+ * @return {void}
+ * @spec openspec/specs/performance-budget/spec.md#requirement-usable-is-timed-in-the-page-not-by-the-tests-polling
+ */
+function usableRecorder(config) {
+	const all = window.__cnPerfUsable = window.__cnPerfUsable || {}
+	if (all[config.key]) {
+		return
+	}
+	const now = () => performance.now()
+	// Requests: one shared counter per document, whatever the number of recorders.
+	let net = window.__cnPerfNet
+	if (!net) {
+		net = window.__cnPerfNet = { inflight: 0, listeners: [] }
+		const ignored = config.ignored.map((source) => new RegExp(source))
+		const tracked = (url) => !ignored.some((pattern) => pattern.test(String(url)))
+		const begin = () => {
+			net.inflight += 1
+			net.listeners.forEach((listener) => listener(now()))
+		}
+		const end = () => {
+			net.inflight = Math.max(0, net.inflight - 1)
+			const at = now()
+			net.listeners.forEach((listener) => listener(at))
+		}
+		if (typeof window.fetch === 'function') {
+			const ownFetch = window.fetch
+			window.fetch = function(input) {
+				const url = input && typeof input === 'object' && 'url' in input ? input.url : input
+				if (!tracked(url)) {
+					return ownFetch.apply(this, arguments)
+				}
+				begin()
+				let result
+				try {
+					result = ownFetch.apply(this, arguments)
+				} catch (error) {
+					end()
+					throw error
+				}
+				// A fetch is done when its response has arrived (as Playwright's `requestfinished`
+				// is): the body is read by the app afterwards, and a failed one ends here too.
+				Promise.resolve(result).then(end, end)
+				return result
+			}
+		}
+		if (typeof window.XMLHttpRequest === 'function') {
+			const proto = window.XMLHttpRequest.prototype
+			const ownOpen = proto.open
+			const ownSend = proto.send
+			proto.open = function(method, url) {
+				this.__cnPerfTracked = tracked(url)
+				return ownOpen.apply(this, arguments)
+			}
+			proto.send = function() {
+				if (this.__cnPerfTracked && !this.__cnPerfCounted) {
+					this.__cnPerfCounted = true
+					begin()
+					this.addEventListener('loadend', () => {
+						this.__cnPerfCounted = false
+						end()
+					}, { once: true })
+				}
+				return ownSend.apply(this, arguments)
+			}
+		}
+	}
+
+	const store = all[config.key] = { usableAt: null, cutoffAt: null, frameAfter: null, waiters: [], looks: false, since: null, timer: null, changedAt: null, checkedAt: -Infinity }
+	const visible = (el) => {
+		const box = el.getBoundingClientRect()
+		return box.width > 0 && box.height > 0 && getComputedStyle(el).visibility !== 'hidden'
+	}
+	// A loading indicator counts only while it is on screen (lazy content below the fold may wait).
+	const onScreen = (el) => {
+		const box = el.getBoundingClientRect()
+		return box.bottom > 0 && box.right > 0 && box.top < window.innerHeight && box.left < window.innerWidth
+	}
+	const finish = () => {
+		store.usableAt = store.since
+		store.cutoffAt = store.frameAfter !== null ? store.frameAfter : store.since + config.quietMs
+		store.waiters.splice(0).forEach((resolve) => resolve())
+	}
+	const check = (stamp) => {
+		if (store.usableAt !== null) {
+			return
+		}
+		store.checkedAt = now()
+		const changedAt = store.changedAt
+		store.changedAt = null
+		let looks = false
+		if (net.inflight === 0 && document.readyState === 'complete') {
+			const root = Array.from(document.querySelectorAll(config.ready)).find(visible)
+			const busy = Array.from(document.querySelectorAll(config.busy)).some((el) => visible(el) && onScreen(el))
+			looks = Boolean(root) && !busy
+		}
+		if (looks && !store.looks) {
+			const since = store.since = stamp !== undefined ? stamp : (changedAt !== null ? changedAt : store.checkedAt)
+			// The frame after: content attached by the change that made the page usable has
+			// its attach frame (PAINT_RECORDER) by then, so it still counts as first content.
+			store.frameAfter = null
+			requestAnimationFrame(() => {
+				if (store.since === since) {
+					store.frameAfter = now()
+				}
+			})
+			clearTimeout(store.timer)
+			store.timer = setTimeout(() => {
+				if (store.looks && store.usableAt === null) {
+					finish()
+				}
+			}, Math.max(0, store.since + config.quietMs - now()))
+		} else if (!looks) {
+			store.since = null
+			clearTimeout(store.timer)
+		}
+		store.looks = looks
+	}
+	// A request starting ends the settled state; the last one ending is when an
+	// already-ready page became usable.
+	net.listeners.push((at) => check(at))
+	try {
+		new MutationObserver(() => {
+			if (store.changedAt === null) {
+				store.changedAt = now()
+			}
+		}).observe(document, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'aria-busy'] })
+	} catch {
+		// No MutationObserver: the 100 ms checks still run.
+	}
+	const frame = () => {
+		if (store.usableAt !== null) {
+			return
+		}
+		if (store.changedAt !== null || now() - store.checkedAt >= 100) {
+			check()
+		}
+		requestAnimationFrame(frame)
+	}
+	requestAnimationFrame(frame)
+	// A page whose frames do not run (a background tab) is still checked.
+	const backup = setInterval(() => {
+		if (store.usableAt !== null) {
+			clearInterval(backup)
+			return
+		}
+		if (now() - store.checkedAt >= 100) {
+			check()
+		}
+	}, 100)
+	window.addEventListener('load', () => check(now()))
+}
+
+/**
+ * In the measured page: resolve with the moment the page became usable (ms
+ * from navigation start, see {@link usableRecorder}), or null after the
+ * timeout, with `cutoffMs`, the frame after it (the cutoff for first useful
+ * content, see {@link readPaints}). Resolves to `{ recorder: false }` when the recorder is not
+ * installed on this document. Self-contained, because Playwright runs its
+ * source in the page; awaiting it costs the page nothing while it loads.
+ *
+ * @param {Array} arg `[key, timeoutMs]`: the recorder key and how long to wait.
+ * @return {Promise<{recorder: boolean, usableMs?: number|null, cutoffMs?: number|null}>}
+ */
+function awaitUsableInPage(arg) {
+	const [key, timeoutMs] = arg
+	const store = window.__cnPerfUsable && window.__cnPerfUsable[key]
+	if (!store) {
+		return Promise.resolve({ recorder: false })
+	}
+	const found = () => ({ recorder: true, usableMs: store.usableAt, cutoffMs: store.cutoffAt })
+	if (store.usableAt !== null) {
+		return Promise.resolve(found())
+	}
+	return new Promise((resolve) => {
+		const timer = setTimeout(() => resolve({ recorder: true, usableMs: null }), timeoutMs)
+		store.waiters.push(() => {
+			clearTimeout(timer)
+			resolve(found())
+		})
+	})
+}
+
+/** Usable recorders installed, per page: the keys. */
+const usableRecorders = new WeakMap()
+
+/**
+ * The recorder key for a ready selector and quiet window.
+ *
+ * @param {string} ready Ready selector.
+ * @param {number} quietMs Quiet window.
+ * @return {string}
+ */
+function usableKey(ready, quietMs) {
+	return ready + '|' + quietMs
+}
+
+/**
+ * Install the usable recorder for a ready selector on a page once. A page
+ * without `addInitScript` (a test double) is measured by polling.
+ *
+ * @param {object} page Playwright `Page`.
+ * @param {string} ready Ready selector.
+ * @param {number} quietMs Quiet window.
+ * @return {Promise<boolean>} Whether the page carries the recorder.
+ */
+async function recordUsable(page, ready, quietMs) {
+	if (typeof page.addInitScript !== 'function') {
+		return false
+	}
+	const key = usableKey(ready, quietMs)
+	const keys = usableRecorders.get(page) || new Set()
+	usableRecorders.set(page, keys)
+	if (!keys.has(key)) {
+		keys.add(key)
+		await page.addInitScript(usableRecorder, {
+			key,
+			ready,
+			busy: BUSY_SELECTOR,
+			quietMs,
+			ignored: IGNORED_REQUESTS.map((pattern) => pattern.source),
+		})
+	}
+	return true
+}
 
 /** Pages that already carry the paint recorder. */
 const recording = new WeakSet()
@@ -366,43 +718,75 @@ async function recordPaints(page) {
 
 /**
  * Read the paint times of the loaded document, in ms from navigation start.
- * `firstContentMs` is the last LCP candidate inside the visible ready root
- * (the main region), else the last LCP candidate of the page
- * (`firstContentSource` says which); null when the browser reports no LCP
- * (not Chromium) or the recorder is absent. LCP only considers text and
- * images, so a main region holding neither falls back to the page's LCP.
+ * `firstContentMs` is the first frame after the largest element (last LCP
+ * candidate) inside the visible ready root (the main region) was put into the
+ * document, else that of the page's largest element; when no attach was
+ * recorded for it, its LCP time (`firstContentSource` says which: `main` or
+ * `page`, then `frame` or `lcp`). `mainLcpMs` is that element's LCP time,
+ * reported beside it, and `lcpMs` the page's. All null when the browser
+ * reports no LCP (not Chromium) or the recorder is absent. LCP only considers
+ * text and images, so a main region holding neither falls back to the page's
+ * largest element.
  *
  * @param {object} page Playwright `Page`.
  * @param {string} ready Ready selector.
- * @return {Promise<{firstContentMs: number|null, lcpMs: number|null, fcpMs: number|null}>}
+ * @param {number|null} [cutoffMs] When the page became usable, in ms from navigation start: later content does not count.
+ * @return {Promise<{firstContentMs: number|null, mainLcpMs?: number|null, lcpMs: number|null, fcpMs: number|null}>}
+ * @spec openspec/specs/performance-budget/spec.md#requirement-first-useful-content-is-the-first-frame-after-the-main-regions-largest-element-is-attached
  */
-async function readPaints(page, ready) {
+async function readPaints(page, ready, cutoffMs = null) {
 	const none = { firstContentMs: null, lcpMs: null, fcpMs: null }
 	if (typeof page.addInitScript !== 'function') {
 		return none
 	}
-	const paints = await page.evaluate((readySelector) => {
-		const store = window.__cnPerfPaint
-		const fcp = performance.getEntriesByName('first-contentful-paint')[0]
-		const fcpMs = fcp ? Math.round(fcp.startTime) : null
-		if (!store || store.lcp.length === 0) {
-			return { firstContentMs: null, lcpMs: null, fcpMs }
-		}
-		const visible = (el) => {
-			const box = el.getBoundingClientRect()
-			return box.width > 0 && box.height > 0
-		}
-		const root = Array.from(document.querySelectorAll(readySelector)).find(visible)
-		const inMain = root ? store.lcp.filter((e) => e.el && root.contains(e.el)) : []
-		const last = (list) => Math.round(list[list.length - 1].t)
-		return {
-			firstContentMs: inMain.length ? last(inMain) : last(store.lcp),
-			firstContentSource: inMain.length ? 'main' : 'page',
-			lcpMs: last(store.lcp),
-			fcpMs,
-		}
-	}, ready).catch(() => none)
+	// LCP entries arrive when their frame is presented, which a software-composited
+	// browser does 100-200 ms after painting it: let the frames in flight present.
+	await page.evaluate(presentPendingFrames).catch(() => {})
+	const arg = Number.isFinite(cutoffMs) ? [ready, cutoffMs] : ready
+	const paints = await page.evaluate(readPaintsInPage, arg).catch(() => none)
 	return paints || none
+}
+
+/**
+ * In the measured page: resolve once three more frames have run and 100 ms
+ * have passed (at most 1.5 s), so frames painted before the read are presented
+ * and their largest-contentful-paint entries delivered.
+ *
+ * @return {Promise<void>}
+ */
+function presentPendingFrames() {
+	return new Promise((resolve) => {
+		const cap = setTimeout(resolve, 1500)
+		let frames = 0
+		const step = () => {
+			frames += 1
+			if (frames < 3) {
+				requestAnimationFrame(step)
+				return
+			}
+			setTimeout(() => {
+				clearTimeout(cap)
+				resolve()
+			}, 100)
+		}
+		requestAnimationFrame(step)
+	})
+}
+
+/**
+ * Wait, without polling, for the page's own usable time (see
+ * {@link usableRecorder}). `{ recorder: false }` when this document has no
+ * recorder or the read failed (the document was replaced, e.g. by a redirect):
+ * the caller then measures by polling.
+ *
+ * @param {object} page Playwright `Page`.
+ * @param {string} key Recorder key.
+ * @param {number} timeoutMs Give up after this long.
+ * @return {Promise<{recorder: boolean, usableMs?: number|null}>}
+ */
+async function measureInPage(page, key, timeoutMs) {
+	const result = await page.evaluate(awaitUsableInPage, [key, timeoutMs]).catch(() => null)
+	return result && typeof result === 'object' && result.recorder === true ? result : { recorder: false }
 }
 
 /**
@@ -415,7 +799,7 @@ async function readPaints(page, ready) {
  * @param {number} [options.timeoutMs] Give up after this long.
  * @param {number} [options.quietMs] Settled window.
  * @param {() => number} [options.clock] Millisecond clock.
- * @return {Promise<{usableMs: number|null, firstContentMs: number|null, lcpMs: number|null, fcpMs: number|null, requests: object[], pending: string[]}>}
+ * @return {Promise<{usableMs: number|null, usableSource: string, firstContentMs: number|null, lcpMs: number|null, fcpMs: number|null, requests: object[], pending: string[]}>}
  *   `usableMs` (the total full load) is null when the page did not become
  *   usable within the timeout. The paint times are null when the browser
  *   reports none; see {@link readPaints}.
@@ -448,6 +832,7 @@ async function measureLoad(page, url, options = {}) {
 	page.on('requestfailed', onDone)
 
 	await recordPaints(page)
+	const pageSide = await recordUsable(page, ready, quietMs)
 	const start = clock()
 	lastSettled = start
 	let usableAt = null
@@ -458,6 +843,21 @@ async function measureLoad(page, url, options = {}) {
 		// with that document and never reports finished or failed, so it would hold
 		// the load open until the timeout. This document's requests start after commit.
 		inflight.clear()
+		if (pageSide) {
+			const measured = await measureInPage(page, usableKey(ready, quietMs), Math.max(0, timeoutMs - (clock() - start)))
+			if (measured.recorder) {
+				if (Number.isFinite(measured.usableMs)) {
+					paints = await readPaints(page, ready, Number.isFinite(measured.cutoffMs) ? measured.cutoffMs : measured.usableMs)
+				}
+				return {
+					usableMs: Number.isFinite(measured.usableMs) ? Math.round(measured.usableMs) : null,
+					usableSource: 'page',
+					...paints,
+					requests,
+					pending: Array.from(inflight.keys()).map((request) => request.method() + ' ' + request.url()),
+				}
+			}
+		}
 		let settledSince = null
 		let lookedReady = false
 		while (clock() - start < timeoutMs) {
@@ -494,7 +894,10 @@ async function measureLoad(page, url, options = {}) {
 			await page.waitForTimeout(10)
 		}
 		if (usableAt !== null) {
-			paints = await readPaints(page, ready)
+			// The moment the page became usable, on the page's clock (ms from navigation start).
+			const pageNow = await page.evaluate(() => performance.now()).catch(() => null)
+			const cutoffMs = Number.isFinite(pageNow) ? pageNow - (clock() - usableAt) : null
+			paints = await readPaints(page, ready, cutoffMs)
 		}
 	} finally {
 		page.off('request', onRequest)
@@ -503,6 +906,7 @@ async function measureLoad(page, url, options = {}) {
 	}
 	return {
 		usableMs: usableAt === null ? null : usableAt - start,
+		usableSource: 'poll',
 		...paints,
 		requests,
 		pending: Array.from(inflight.keys()).map((request) => request.method() + ' ' + request.url()),
@@ -517,7 +921,8 @@ async function measureLoad(page, url, options = {}) {
  * @param {object} [options] Options for {@link measureLoad}, plus `runs`.
  * @return {Promise<{name: string, path: string, loads: number[], medianMs: number|null, firstContent: number[], firstContentMs: number|null, failure: string|null, slowest: object[]}>}
  *   `medianMs` is the median total full load; `firstContentMs` the median
- *   first useful content, null when the browser reported none.
+ *   first useful content and `mainLcpMs` the median largest contentful paint
+ *   of the same element, null when the browser reported none.
  */
 async function measurePage(page, target, options = {}) {
 	const runs = options.runs ?? 3
@@ -536,6 +941,7 @@ async function measurePage(page, target, options = {}) {
 	}
 	const loads = []
 	const firstContent = []
+	const mainLcp = []
 	const seen = []
 	for (let i = 0; i < runs; i++) {
 		const result = await measureLoad(page, target.path, { ...options, ready: target.ready })
@@ -556,6 +962,9 @@ async function measurePage(page, target, options = {}) {
 		if (Number.isFinite(result.firstContentMs)) {
 			firstContent.push(result.firstContentMs)
 		}
+		if (Number.isFinite(result.mainLcpMs)) {
+			mainLcp.push(result.mainLcpMs)
+		}
 	}
 	return {
 		name: target.name,
@@ -564,6 +973,7 @@ async function measurePage(page, target, options = {}) {
 		medianMs: median(loads),
 		firstContent,
 		firstContentMs: firstContent.length === loads.length ? median(firstContent) : null,
+		mainLcpMs: mainLcp.length === loads.length ? median(mainLcp) : null,
 		failure: null,
 		slowest: slowest(seen),
 	}
@@ -609,6 +1019,7 @@ function formatSummary(result, limit) {
 	}
 	const content = Number.isFinite(result.firstContentMs)
 		? result.firstContentMs + ' ms (limit ' + limit.firstContentLimitMs + ')'
+		+ (Number.isFinite(result.mainLcpMs) ? ', its largest contentful paint ' + result.mainLcpMs + ' ms' : '')
 		: 'not reported'
 	if (limit.floorMs === null || limit.floorMs === undefined) {
 		return result.name + ': ' + result.medianMs + ' ms of ' + limit.limitMs + ' ms, first useful content ' + content
@@ -860,6 +1271,9 @@ function definePerformanceSpec(test, options = {}) {
 				const timeoutMs = Math.max(10000, runLimit.limitMs * 10)
 				test.setTimeout(timeoutMs * (2 * runs + 4))
 				await seedFirstVisitOverlaysSeen(page, budget.app).catch(() => {})
+				// The page a returning user opens: the optional setup wizard is closed once per
+				// browser, and a fresh test context would otherwise time it on every load.
+				await seedSetupWizardDismissed(page, budget.app).catch(() => {})
 				const ownFloor = Boolean(target.floor || target.floorWithout)
 				const floor = await measureFloor(page, {
 					env,
@@ -918,7 +1332,11 @@ module.exports = {
 	median,
 	isTracked,
 	measureLoad,
+	usableRecorder,
+	awaitUsableInPage,
 	measurePage,
+	readPaintsInPage,
+	PAINT_RECORDER,
 	measureFloor,
 	withinLimits,
 	formatSummary,

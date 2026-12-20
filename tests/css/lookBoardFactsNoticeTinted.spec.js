@@ -7,7 +7,7 @@
  * "Buiten de marge.": NcNoteCard drew a 4px left bar at radius 4). Read from
  * the stylesheet text.
  *
- * @spec openspec/changes/board-facts-notice-tinted/specs/board-facts-notice-tinted/spec.md#requirement-a-facts-cards-notice-is-a-tinted-box-in-its-tone
+ * @spec openspec/specs/board-facts-notice-tinted/spec.md#requirement-a-facts-cards-notice-is-a-tinted-box-in-its-tone
  */
 const fs = require('fs')
 const path = require('path')

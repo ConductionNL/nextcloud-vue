@@ -76,7 +76,7 @@ const TICK_MS = 1000
  * @event refreshed A refresh arrived, with the whole response.
  * @event refresh-error A refresh failed, with the error. The last code stays and the component tries again.
  * @event expired `refreshSeconds` passed without a new value, when there is no `refreshUrl`.
- * @spec openspec/changes/qr-code/specs/qr-code/spec.md
+ * @spec openspec/specs/qr-code/spec.md
  */
 export default {
 	name: 'CnQrCode',

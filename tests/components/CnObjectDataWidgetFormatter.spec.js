@@ -89,6 +89,22 @@ describe('CnObjectDataWidget: a field override can name a formatter', () => {
 		wrapper.unmount()
 	})
 
+	it('hands the formatter the override\'s formatterOptions, as a table cell does', () => {
+		const formatter = jest.fn(() => 'formatted')
+		const wrapper = mountWidget({
+			overrides: { blocks: { formatter: 'timeBlocks', formatterOptions: { time: true } } },
+			provide: { cnFormatters: { timeBlocks: formatter } },
+		})
+
+		expect(formatter).toHaveBeenCalledWith(
+			objectData.blocks,
+			objectData,
+			schema.properties.blocks,
+			{ time: true },
+		)
+		wrapper.unmount()
+	})
+
 	it('keeps the default rendering when the formatter id is not registered', () => {
 		const wrapper = mountWidget({
 			overrides: { blocks: { formatter: 'unknown' } },

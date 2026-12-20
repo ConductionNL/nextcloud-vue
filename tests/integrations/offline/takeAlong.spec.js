@@ -6,7 +6,7 @@
  * tokens and the limit, read back with the expiry, and a clear that leaves
  * other sets and the queue alone.
  *
- * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-the-offline-core-downloads-reads-and-clears-a-take-along-set
+ * @spec openspec/specs/manifest-offline/spec.md#requirement-the-offline-core-downloads-reads-and-clears-a-take-along-set
  */
 
 /* eslint-disable perfectionist/sort-imports -- `fake-indexeddb/auto` is a

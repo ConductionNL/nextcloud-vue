@@ -7,7 +7,7 @@
  * cards first under no heading, and each card's icon in a tile. Without the
  * look the page is unchanged.
  *
- * @spec openspec/changes/screens-reports-page-board-look/specs/reports-page/spec.md#requirement-the-reports-page-takes-the-board-look
+ * @spec openspec/specs/reports-page/spec.md#requirement-the-reports-page-takes-the-board-look
  */
 
 import { mount } from '@vue/test-utils'

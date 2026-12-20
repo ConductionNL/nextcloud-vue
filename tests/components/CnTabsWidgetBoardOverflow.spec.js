@@ -6,7 +6,7 @@
  * the overflow tabs are listed at the top of the Actions menu beside it, and
  * an opened overflow tab joins the strip just before the last tab.
  *
- * @spec openspec/changes/board-tabs-overflow-in-actions/specs/board-tabs-overflow-in-actions/spec.md
+ * @spec openspec/specs/board-tabs-overflow-in-actions/spec.md
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
@@ -142,5 +142,38 @@ describe('CnTabs overflowInNavEnd', () => {
 		const w = mountStrip(false, true)
 		await nextTick()
 		expect(stripOf(w)).toEqual(['One', 'Extra', 'Two', 'Last'])
+	})
+})
+
+describe('CnTabsWidget overflowMenu "separate" (dossiq#5373)', () => {
+	it('lists the overflow tabs under a "More tabs" control of their own, not in the Actions menu', async () => {
+		const w = mountWidget('board', { ...CASE_TABS, overflowMenu: 'separate' })
+		await nextTick()
+		expect(stripOf(w)).toEqual(['Overview', 'Files', 'Contact', 'Tasks', 'History'])
+		expect(w.vm.separateTabs.map((tab) => tab.label)).toEqual(['Notes', 'Decisions', 'Archiving'])
+		expect(w.vm.actionsMenuTabs).toEqual([])
+		expect(w.find('[data-testid="cn-tabs-widget-more-tabs"]').exists()).toBe(true)
+		expect(w.vm.separateMenuLabel).toBe('More tabs')
+		w.unmount()
+	})
+
+	it('still opens a picked tab before the last one and drops it from the control', async () => {
+		const w = mountWidget('board', { ...CASE_TABS, overflowMenu: 'separate', moreLabel: 'Meer tabbladen' })
+		await nextTick()
+		w.vm.openMenuTab(w.vm.separateTabs.find((tab) => tab.label === 'Decisions'))
+		await nextTick()
+		await nextTick()
+		expect(stripOf(w)).toEqual(['Overview', 'Files', 'Contact', 'Tasks', 'Decisions', 'History'])
+		expect(w.vm.separateTabs.map((tab) => tab.label)).toEqual(['Notes', 'Archiving'])
+		expect(w.vm.separateMenuLabel).toBe('Meer tabbladen')
+		w.unmount()
+	})
+
+	it('keeps the tabs in the Actions menu by default', async () => {
+		const w = mountWidget('board', CASE_TABS)
+		await nextTick()
+		expect(w.vm.actionsMenuTabs.map((tab) => tab.label)).toEqual(['Notes', 'Decisions', 'Archiving'])
+		expect(w.find('[data-testid="cn-tabs-widget-more-tabs"]').exists()).toBe(false)
+		w.unmount()
 	})
 })

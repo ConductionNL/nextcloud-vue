@@ -6,7 +6,7 @@
  * object-list cell can read "case type, company" and a pill can be named by
  * row rules. A column without them is unchanged.
  *
- * @spec openspec/changes/object-list-column-template-value-when/specs/object-list-column-template-value-when/spec.md
+ * @spec openspec/specs/object-list-column-template-value-when/spec.md
  */
 import { shallowMount } from '@vue/test-utils'
 import CnObjectListWidget from '../../src/components/CnObjectListWidget/CnObjectListWidget.vue'

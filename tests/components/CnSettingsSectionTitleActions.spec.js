@@ -8,7 +8,7 @@ const { mount } = require('@vue/test-utils')
  * DqInstellingenAlgemeen "Dag toevoegen"); a calendar can leave its own Add
  * day button out so the section's title row carries it.
  *
- * @spec openspec/changes/settings-section-title-actions/specs/settings-section-title-actions/spec.md#requirement-a-settings-section-can-draw-its-actions-in-its-title-row
+ * @spec openspec/specs/settings-section-title-actions/spec.md#requirement-a-settings-section-can-draw-its-actions-in-its-title-row
  */
 const fs = require('fs')
 const path = require('path')

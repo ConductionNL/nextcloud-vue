@@ -289,7 +289,7 @@ export default {
 			}
 			const checks = this.checksCount(op)
 			if (checks > 0) {
-				parts.push(t('nextcloud-vue', '{n} conditions', { n: checks }))
+				parts.push(n('nextcloud-vue', '{n} condition', '{n} conditions', checks, { n: checks }))
 			}
 			return parts.join(' · ')
 		},

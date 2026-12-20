@@ -165,7 +165,7 @@ export default {
 		 * The three columns of the `columns` layout, each with its heading.
 		 *
 		 * @return {Array<{key: string, label: string, items: Array<object>}>}
-		 * @spec openspec/changes/roadmap-tab-columns/specs/roadmap-tab-columns/spec.md#requirement-a-roadmap-can-be-drawn-as-three-columns
+		 * @spec openspec/specs/roadmap-tab-columns/spec.md#requirement-a-roadmap-can-be-drawn-as-three-columns
 		 */
 		columns() {
 			const grouped = roadmapColumns(this.sortedItems, this.inProgressLabels.length > 0 ? this.inProgressLabels : ROADMAP_IN_PROGRESS_LABELS)
@@ -193,7 +193,7 @@ export default {
 		},
 
 		rateLimitedDescription() {
-			return t('nextcloud-vue', 'GitHub rate limited the request — please retry in a few minutes.')
+			return t('nextcloud-vue', 'GitHub rate limited the request. Please retry in a few minutes.')
 		},
 
 		errorTitle() {

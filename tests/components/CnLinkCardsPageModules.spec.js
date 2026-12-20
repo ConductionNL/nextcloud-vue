@@ -7,7 +7,7 @@
  * admin settings, a count beside the heading and
  * a note under the cards.
  *
- * @spec openspec/changes/screens-links-module-cards/specs/link-cards-page/spec.md#requirement-a-links-page-can-show-modules
+ * @spec openspec/specs/link-cards-page/spec.md#requirement-a-links-page-can-show-modules
  */
 jest.mock('@nextcloud/capabilities', () => ({ getCapabilities: jest.fn(() => ({})) }))
 

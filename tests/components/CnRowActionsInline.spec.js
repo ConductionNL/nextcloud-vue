@@ -6,7 +6,7 @@
  * PqWachtrij draws "In behandeling nemen" as a light-blue pill and View as an
  * eye on every queue row, with no menu when nothing else is left.
  *
- * @spec openspec/changes/index-row-inline-actions/specs/index-row-inline-actions/spec.md#requirement-a-row-can-show-its-first-actions-as-buttons
+ * @spec openspec/specs/index-row-inline-actions/spec.md#requirement-a-row-can-show-its-first-actions-as-buttons
  */
 import { mount } from '@vue/test-utils'
 import fs from 'fs'
@@ -40,6 +40,17 @@ describe('CnRowActions inline', () => {
 		expect(withRest.vm.menuActions.map((a) => a.id)).toEqual(['archive'])
 		const allInline = mount(CnRowActions, { props: { actions: actions.slice(0, 2), row: { id: 't1' }, inline: 2 } })
 		expect(allInline.findComponent({ name: 'NcActions' }).exists()).toBe(false)
+	})
+
+	it('draws an inline action with variant primary as a filled pill, not a tonal one', () => {
+		const w = mount(CnRowActions, {
+			props: { actions: [{ id: 'pick-up', label: 'Oppakken', variant: 'primary', handler: jest.fn() }, actions[0]], row: { id: 't1' }, inline: 2 },
+		})
+		const buttons = w.findAll('[data-testid="cn-row-action-inline"]')
+		expect(buttons[0].classes()).not.toContain('cn-button--tonal')
+		expect(w.vm.inlineVariant(w.vm.inlineActions[0].action)).toBe('primary')
+		expect(buttons[1].classes()).toContain('cn-button--tonal')
+		expect(w.vm.inlineVariant(w.vm.inlineActions[1].action)).toBe('secondary')
 	})
 
 	it('draws the menu alone by default', () => {

@@ -5,7 +5,7 @@
  * DqOrganisaties: a count column draws its counts as pills and an empty count
  * as muted text when its aggregate says `zeroAs: "text"`.
  *
- * @spec openspec/changes/aggregate-zero-as-text/specs/index-page/spec.md#requirement-a-count-column-can-show-its-zero-label-as-text
+ * @spec openspec/changes/archive/2026-12-05-aggregate-zero-as-text/specs/index-page/spec.md#requirement-a-count-column-can-show-its-zero-label-as-text
  */
 jest.mock('@nextcloud/router', () => ({ generateUrl: (p) => `/index.php${p}` }))
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))

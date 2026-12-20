@@ -8,7 +8,7 @@
  * pads its content 7px on each side. In the board look the box sits flush.
  * jsdom draws no layout, so the rules are read as text.
  *
- * @spec openspec/changes/board-selection-box-flush/specs/board-selection-box-flush/spec.md#requirement-a-cards-and-a-rows-selection-box-sits-where-the-board-draws-it
+ * @spec openspec/specs/board-selection-box-flush/spec.md#requirement-a-cards-and-a-rows-selection-box-sits-where-the-board-draws-it
  */
 const fs = require('fs')
 const path = require('path')

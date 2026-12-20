@@ -6,6 +6,7 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
+import { userLocale } from './userLocale.js'
 
 /**
  * The quarter a date falls in, as `YYYY-Qn`.
@@ -46,23 +47,25 @@ export function quarterOptions(count = 8, today = new Date()) {
 }
 
 /**
- * The years a year page filter offers: the current one first, then
- * `count - 1` before it, valued and labelled `YYYY`.
+ * The years a year page filter offers: the current one, `ahead` after it
+ * and `count - 1` before it, newest first, valued and labelled `YYYY`.
  *
- * @param {number} [count] How many years to offer (default 5).
+ * @param {number} [count] How many years up to the current one (default 5).
  * @param {Date} [today] The reference day (default now).
+ * @param {number} [ahead] How many coming years to offer too (default 0).
  * @return {Array<{value: string, label: string}>} The options, newest first.
  */
-export function yearOptions(count = 5, today = new Date()) {
+export function yearOptions(count = 5, today = new Date(), ahead = 0) {
 	const total = Number.isInteger(count) && count > 0 ? count : 5
-	const year = today.getFullYear()
-	return Array.from({ length: total }, (_, i) => ({ value: String(year - i), label: String(year - i) }))
+	const after = Number.isInteger(ahead) && ahead > 0 ? ahead : 0
+	const newest = today.getFullYear() + after
+	return Array.from({ length: total + after }, (_, i) => ({ value: String(newest - i), label: String(newest - i) }))
 }
 
 /**
  * The options a page filter generates from its `type`, or null when its
  * type generates none. `type: 'quarter'` offers the last `count` quarters,
- * `type: 'year'` the last `count` years.
+ * `type: 'year'` the last `count` years and the `ahead` coming ones.
  *
  * @param {{type?: string, count?: number}} filter The page-filter descriptor.
  * @param {Date} [today] The reference day (default now).
@@ -73,7 +76,26 @@ export function generatedPageFilterOptions(filter, today = new Date()) {
 		return quarterOptions(filter.count, today)
 	}
 	if (filter && filter.type === 'year') {
-		return yearOptions(filter.count, today)
+		return yearOptions(filter.count, today, filter.ahead)
+	}
+	return null
+}
+
+/**
+ * The value a generated page filter starts on: the current year for
+ * `type: 'year'` (also when `ahead` offers coming years before it), the
+ * current quarter for `type: 'quarter'`; null for any other filter.
+ *
+ * @param {{type?: string}} filter The page-filter descriptor.
+ * @param {Date} [today] The reference day (default now).
+ * @return {string|null} The value.
+ */
+export function generatedPageFilterDefault(filter, today = new Date()) {
+	if (filter && filter.type === 'quarter') {
+		return quarterKey(today)
+	}
+	if (filter && filter.type === 'year') {
+		return String(today.getFullYear())
 	}
 	return null
 }
@@ -91,7 +113,7 @@ function monthText(date, withYear, locale) {
 	try {
 		return new Intl.DateTimeFormat(locale || undefined, options).format(date)
 	} catch {
-		return new Intl.DateTimeFormat(undefined, options).format(date)
+		return new Intl.DateTimeFormat(userLocale(), options).format(date)
 	}
 }
 
@@ -122,7 +144,7 @@ function monthsText(from, to, locale) {
  * @param {Date} [today] The reference day (default now).
  * @param {string} [locale] The locale for month names.
  * @return {string} The period, '' without an option.
- * @spec openspec/changes/description-period-from-filter/specs/description-period-from-filter/spec.md#requirement-a-dashboard-description-reads-the-active-period-of-a-page-filter
+ * @spec openspec/specs/description-period-from-filter/spec.md#requirement-a-dashboard-description-reads-the-active-period-of-a-page-filter
  */
 export function periodText(option, today = new Date(), locale = undefined) {
 	if (!option || typeof option !== 'object') {
@@ -156,7 +178,7 @@ export function periodText(option, today = new Date(), locale = undefined) {
  * @param {{period?: string, label?: string}|null} preset The range's preset, its label already translated.
  * @param {string} [locale] The locale for month names.
  * @return {string} The period, '' when there is nothing to name.
- * @spec openspec/changes/description-period-from-date-range/specs/description-period-from-date-range/spec.md#requirement-a-dashboard-description-reads-the-active-date-range-as-a-period
+ * @spec openspec/specs/description-period-from-date-range/spec.md#requirement-a-dashboard-description-reads-the-active-date-range-as-a-period
  */
 export function rangePeriodText(range, preset, locale = undefined) {
 	if (!range || typeof range !== 'object') {

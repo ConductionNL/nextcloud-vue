@@ -52,6 +52,7 @@ Pass pre-translated labels when your app handles i18n:
 | `collapsible` | Boolean | | `false` | Whether the card supports collapse/expand |
 | `chromeless` | Boolean | | `false` | Render the notes body without the surrounding `CnDetailCard`. Set it where the surface already supplies the card and the title, such as a tab panel whose open tab names the panel; leaving the card on there nests a card inside a card and shows the label twice. |
 | `composer` | String | | `'inline'` | Where the add form lives. `inline` keeps it open above the notes; `button` puts it behind an **Add note** button in the card's header (the DqTaak board) and closes it once the note is saved. A reply opens it either way. A chromeless card keeps it inline. From a manifest: `"props": { "composer": "button" }` on the `notes` integration widget. |
+| `templateSource` | Object | | `null` | Where note templates come from, handed to the composer: `{ url, params?, label?, placeholder? }` (`@objectId` in `params` is the record's id). A picked template fills an empty note. From a manifest: `"props": { "templateSource": { "url": "/apps/myapp/api/templates/note", "params": { "case": "@objectId" } } }` on the `notes` integration widget. |
 | `titleLabel` | String | | `'Notes'` | Card title |
 | `addNoteLabel` | String | | `'Add note'` | Submit button label |
 | `addNotePlaceholder` | String | | `'Write a note...'` | Textarea placeholder |
@@ -59,7 +60,7 @@ Pass pre-translated labels when your app handles i18n:
 | `showAllLabel` | String | | `'Show all'` | Footer link label |
 | `unavailableLabel` | String | | `'Notes are not available for this file'` | Text shown instead of the notes when Nextcloud refuses a file's comments (no access). |
 | `showVisibility` | Boolean | | `false` | Show a chip on every note reading Internal or Public. A note without a value reads as internal (OpenRegister's own read-time fallback). Not used for a file source. |
-| `canSetVisibility` | Boolean | | `false` | Whether the caller may set visibility on this object: the answer the server gives for `update` on it. The host passes it; the card never infers it from the current user. When true the add-note form offers a Public switch (default internal) and each note a Make public / Make internal toggle. |
+| `canSetVisibility` | Boolean | | `false` | Whether the caller may set visibility on this object: the answer the server gives for `update` on it. The host passes it, or the notes list answers it as `canSetVisibility` (OpenRegister's does); the card never infers it from the current user. When true the add-note form offers a Public switch (default internal) and each note a Make public / Make internal toggle. |
 | `publicSwitchLabel` | String | | `'Public (visible to the customer)'` | Label of the add-note switch. |
 | `makePublicLabel` | String | | `'Make public'` | Label of the toggle on an internal note. |
 | `makeInternalLabel` | String | | `'Make internal'` | Label of the toggle on a public note. |
@@ -113,4 +114,4 @@ The tables below are generated from the SFC source via `vue-docgen-cli`. They re
 
 ### Internal or public
 
-With `showVisibility` every note carries a chip, and the label (not the colour) says which side of the counter it is on. With `canSetVisibility` the add-note form carries the choice before the note is written (default internal) and a note can be flipped afterwards. Creating a note and changing its visibility both go out through one method (`writeNote`): `POST .../notes` with `{ message, visibility }` and `PATCH .../notes/{id}` with `{ visibility }`. A host that passes neither prop renders the card as before and sends `{ message }` only. The server still decides: a refused write shows an error and leaves the note as it was.
+With `showVisibility` every note carries a chip, and the label (not the colour) says which side of the counter it is on. With `canSetVisibility` the add-note form carries the choice before the note is written (default internal) and a note can be flipped afterwards. Creating a note and changing its visibility both go out through one method (`writeNote`): `POST .../notes` with `{ message, visibility }` and `PATCH .../notes/{id}` with `{ visibility }`. A host that passes neither prop renders the card as before and sends `{ message }` only, unless the notes list itself answers `canSetVisibility: true`. The server still decides: a refused write shows an error and leaves the note as it was.

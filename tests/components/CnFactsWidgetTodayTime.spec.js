@@ -5,7 +5,7 @@
  * A facts entry can write a moment as its time today and as its date on
  * another day: PqWerkplekKlant "Bron: BRP, opgezocht 10:24, vastgelegd".
  *
- * @spec openspec/changes/facts-today-time/specs/facts-widget/spec.md#requirement-a-facts-entry-can-write-a-moment-as-today-s-time-or-its-date
+ * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-entry-can-write-a-moment-as-today-s-time-or-its-date
  */
 var mockGet = jest.fn()
 

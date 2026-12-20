@@ -6,7 +6,7 @@
  * `button:not(.button-vue, ...)` rule (specificity 0,2,1) must not outrank
  * it. jsdom draws no layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/map-list-title-button/specs/map-list-title-button/spec.md#requirement-a-map-list-title-reads-as-text-not-as-a-button
+ * @spec openspec/specs/map-list-title-button/spec.md#requirement-a-map-list-title-reads-as-text-not-as-a-button
  */
 const fs = require('fs')
 const path = require('path')

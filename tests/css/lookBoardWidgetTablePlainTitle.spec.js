@@ -9,7 +9,7 @@
  * and DqProcesanalyse draw it; live drew it as the list page's link (COMPDIFF
  * r24 cell.fontWeight 400>600). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-widget-table-plain-title/specs/board-widget-table-plain-title/spec.md
+ * @spec openspec/specs/board-widget-table-plain-title/spec.md
  */
 const fs = require('fs')
 const path = require('path')

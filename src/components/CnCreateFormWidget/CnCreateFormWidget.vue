@@ -115,7 +115,7 @@ import { resolveDeepTokens, resolveFilterValue } from '../../utils/resolveFilter
  * `values` are written with every create, after token resolution (`@now`,
  * `@workspace.<key>`). After a create the fields return to their defaults.
  *
- * @spec openspec/changes/create-form-widget/specs/create-form-widget/spec.md#requirement-a-dashboard-card-can-create-an-object-from-declared-fields
+ * @spec openspec/specs/create-form-widget/spec.md#requirement-a-dashboard-card-can-create-an-object-from-declared-fields
  */
 export default {
 	name: 'CnCreateFormWidget',
@@ -295,7 +295,7 @@ export default {
 		 * with two decimals, minutes with `unit: "minutes"`, never less than the
 		 * smallest step so a short run does not read as nothing.
 		 *
-		 * @spec openspec/changes/create-form-date-number-timer/specs/create-form-date-number-timer/spec.md#requirement-a-timer-fills-a-field
+		 * @spec openspec/specs/create-form-date-number-timer/spec.md#requirement-a-timer-fills-a-field
 		 * @return {void}
 		 */
 		toggleTimer() {

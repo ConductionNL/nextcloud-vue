@@ -9,7 +9,7 @@
  * (DqZoekresultaten). In the board look the grid has no row gap; each present
  * part carries the section gap under it. Read from the stylesheet text.
  *
- * @spec openspec/changes/side-panel-grid-no-empty-row-gaps/specs/side-panel-grid-no-empty-row-gaps/spec.md
+ * @spec openspec/specs/side-panel-grid-no-empty-row-gaps/spec.md
  */
 const fs = require('fs')
 const path = require('path')

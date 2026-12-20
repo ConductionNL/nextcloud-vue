@@ -5,7 +5,7 @@
  * Reading a record's parties. Ported from dossiq (caseParties, gemachtigdeRole,
  * partyCorrespondence).
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
  */
 import { boardMetaLine, documentsOfParty, indicatorsOf, indicatorVerdict, newPartyRecord, partiesInOrder, partyNoteOf, representedByMap, roleLabel, roleRowsByParticipant, rolesInOrder, savedUuid, showsNoSecrecy, untilPillOf } from '../../src/utils/objectParties.js'
 

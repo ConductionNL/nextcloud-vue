@@ -6,7 +6,7 @@
  * messages of one sending, opened from a link with `?sendingRef=…`, read
  * "18 of 24 read", a count value over the same filters.
  *
- * @spec openspec/changes/index-count-text-filtered/specs/index-page/spec.md#requirement-the-count-line-can-differ-while-a-filter-narrows-the-list
+ * @spec openspec/changes/archive/2026-12-05-index-count-text-filtered/specs/index-page/spec.md#requirement-the-count-line-can-differ-while-a-filter-narrows-the-list
  */
 jest.mock('../../src/utils/fetchAggregate.js', () => ({
 	...jest.requireActual('../../src/utils/fetchAggregate.js'),

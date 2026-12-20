@@ -8,7 +8,7 @@
  * names each target from the schema its type points at, adds a link (and its
  * inverse) through a dialog, and removes both.
  *
- * @spec openspec/changes/contact-side-cards-generic/specs/contact-side-cards-generic/spec.md#requirement-a-records-links-to-other-records-are-listed-added-and-removed
+ * @spec openspec/specs/contact-side-cards-generic/spec.md#requirement-a-records-links-to-other-records-are-listed-added-and-removed
  */
 var mockGet = jest.fn()
 var mockPost = jest.fn()

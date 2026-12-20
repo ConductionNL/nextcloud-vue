@@ -6,7 +6,7 @@
  * object sidebar on that tab (DqZaakBetrokkenen Toegang "Delen" opens the
  * case's Sharing tab). It shows only where the page has an object sidebar.
  *
- * @spec openspec/changes/widget-header-open-sidebar-tab/specs/widget-header-actions/spec.md#requirement-a-widget-header-button-can-open-a-sidebar-tab
+ * @spec openspec/specs/widget-header-actions/spec.md#requirement-a-widget-header-button-can-open-a-sidebar-tab
  */
 import { resolveWidgetHeaderActions } from '../../src/utils/widgetHeaderActions.js'
 

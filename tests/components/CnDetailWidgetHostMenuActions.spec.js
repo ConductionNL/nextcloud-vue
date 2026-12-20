@@ -6,7 +6,7 @@
  * (`menuActions` on the `header` event), so a flow the board leaves out of
  * the title row stays reachable (DqTaak Afspraken: "Bestaande koppelen").
  *
- * @spec openspec/changes/appointment-create-quiet/specs/appointments/spec.md#requirement-a-cards-flows-can-sit-in-its-actions-menu
+ * @spec openspec/specs/appointments/spec.md#requirement-a-cards-flows-can-sit-in-its-actions-menu
  */
 import { mount } from '@vue/test-utils'
 import { h, nextTick } from 'vue'

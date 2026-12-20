@@ -5,7 +5,7 @@
  * With live updates on, a record read keeps the `_extend[]` values its caller
  * asks for, and shares an in-flight read only with callers asking the same.
  *
- * @spec openspec/changes/detail-page-record-read-once/specs/detail-page-record-read/spec.md#requirement-the-live-updates-read-keeps-the-callers-read-options
+ * @spec openspec/specs/detail-page-record-read/spec.md#requirement-the-live-updates-read-keeps-the-callers-read-options
  */
 import { createPinia, setActivePinia } from 'pinia'
 import { resetLiveUpdates } from '../../../src/store/liveUpdates/transport.js'

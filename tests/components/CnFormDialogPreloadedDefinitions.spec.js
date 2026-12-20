@@ -6,7 +6,7 @@
  * (dossiq's New case from a mail reads the case type's questions to answer
  * them from the mail) uses those records instead of reading them again.
  *
- * @spec openspec/changes/preloaded-form-definitions/specs/preloaded-form-definitions/spec.md#requirement-a-form-takes-definitions-its-caller-already-read
+ * @spec openspec/specs/preloaded-form-definitions/spec.md#requirement-a-form-takes-definitions-its-caller-already-read
  */
 
 import { mount } from '@vue/test-utils'

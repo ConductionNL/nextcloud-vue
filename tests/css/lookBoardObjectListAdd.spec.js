@@ -8,7 +8,7 @@
  * and every board rule that touches it is scoped away from the Nextcloud look.
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-object-list-add-button/specs/board-object-list-add-button/spec.md#requirement-the-board-look-draws-a-cards-add-as-a-title-row-button
+ * @spec openspec/specs/board-object-list-add-button/spec.md#requirement-the-board-look-draws-a-cards-add-as-a-title-row-button
  */
 const fs = require('fs')
 const path = require('path')

@@ -5,7 +5,7 @@
  * The CSV of a named source's rows: the table's columns, readable cells,
  * RFC 4180 quoting and no formula injection.
  *
- * @spec openspec/changes/index-named-source-export/specs/index-named-source-export/spec.md#requirement-a-named-source-list-downloads-its-rows
+ * @spec openspec/specs/index-named-source-export/spec.md#requirement-a-named-source-list-downloads-its-rows
  */
 import { cellText, csvField, rowsToCsv } from '../../src/components/CnIndexPage/rowsToCsv.js'
 

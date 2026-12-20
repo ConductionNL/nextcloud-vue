@@ -8,8 +8,8 @@
  * label and keep only the rows a condition holds for, and `limit` keeps the
  * newest few.
  *
- * @spec openspec/changes/timeline-worded-history/specs/timeline-widget/spec.md#requirement-a-timeline-says-what-an-audit-entry-changed-in-words
- * @spec openspec/changes/timeline-worded-history/specs/timeline-widget/spec.md#requirement-a-related-records-event-can-name-the-record
+ * @spec openspec/specs/timeline-widget/spec.md#requirement-a-timeline-says-what-an-audit-entry-changed-in-words
+ * @spec openspec/specs/timeline-widget/spec.md#requirement-a-related-records-event-can-name-the-record
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

@@ -27,7 +27,7 @@ import { isCustomIconUrl } from '../CnWidgetGrid/widgetIcons.js'
  * `<img>`; bare names route through {@link CnWidgetIcon}; the parent suppresses
  * the wrapper for empty values. Default size 20px keeps menu rows compact.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnMenuItemIcon',

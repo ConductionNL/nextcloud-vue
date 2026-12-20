@@ -8,7 +8,7 @@
  * with the values at 500 (DqDocumentenBeheer; COMPDIFF r21 "Controlegetal"
  * 700 vs 600). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-files-side-card/specs/board-files-side-card/spec.md#requirement-a-board-file-side-card-is-the-boards-side-card
+ * @spec openspec/specs/board-files-side-card/spec.md#requirement-a-board-file-side-card-is-the-boards-side-card
  */
 const fs = require('fs')
 const path = require('path')
@@ -45,8 +45,8 @@ describe('look-board-detail.css: a file side card', () => {
 	it('titles it as a side card', () => {
 		const body = bodyOf(`${CARD} .cn-files-browser__side-title`)
 		expect(body).toContain('font-size: var(--cn-board-side-heading-size);')
-		expect(body).toContain('font-weight: 600;')
-		expect(body).toContain('color: var(--color-text-maxcontrast) !important;')
+		expect(body).toContain('font-weight: var(--cn-board-side-heading-weight);')
+		expect(body).toContain('color: var(--cn-board-side-heading-color) !important;')
 	})
 
 	it('spaces the facts 8px 16px with the values at 500', () => {

@@ -7,7 +7,7 @@
  * activiteit" (board DqMijnWerk). It leaves its header out when the card draws
  * a title, or with `content.showHeader: false`.
  *
- * @spec openspec/changes/nc-widget-header/specs/nc-widget-header/spec.md#requirement-a-nextcloud-widget-draws-no-second-heading
+ * @spec openspec/specs/nc-widget-header/spec.md#requirement-a-nextcloud-widget-draws-no-second-heading
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

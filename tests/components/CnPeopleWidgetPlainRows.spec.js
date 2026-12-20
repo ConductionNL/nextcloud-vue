@@ -5,7 +5,7 @@
  * A people list can draw its rows without profile links
  * (`content.profileLinks: false`) and cap its rows (`content.limit`).
  *
- * @spec openspec/changes/people-plain-rows/specs/people-plain-rows/spec.md
+ * @spec openspec/specs/people-plain-rows/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnPeopleWidget from '@/components/CnPeopleWidget/CnPeopleWidget.vue'

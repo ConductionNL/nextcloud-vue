@@ -61,7 +61,7 @@ export function isBuiltInFileColumn(name) {
  *
  * @param {(string|string[]|undefined)} requiredApp The app id(s).
  * @return {boolean} True when the column applies.
- * @spec openspec/changes/files-column-required-app/specs/files-column-required-app/spec.md#requirement-a-file-column-can-require-another-app
+ * @spec openspec/specs/files-column-required-app/spec.md#requirement-a-file-column-can-require-another-app
  */
 function requiredAppPresent(requiredApp) {
 	const ids = (Array.isArray(requiredApp) ? requiredApp : [requiredApp]).filter((id) => typeof id === 'string' && id !== '')
@@ -96,7 +96,7 @@ export function normaliseFileColumns(columns) {
 			return
 		}
 		// `when`: the column applies only while it is true (a case type flag).
-		// @spec openspec/changes/files-review-row-when/specs/files-review-row-when/spec.md#requirement-a-files-browser-entry-can-apply-only-when-a-condition-holds
+		// @spec openspec/specs/files-review-row-when/spec.md#requirement-a-files-browser-entry-can-apply-only-when-a-condition-holds
 		if ('when' in entry && entry.when !== true) {
 			return
 		}

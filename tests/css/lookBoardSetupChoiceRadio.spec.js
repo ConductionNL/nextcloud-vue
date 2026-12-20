@@ -7,7 +7,7 @@
  * 13px and Nextcloud's input height stretched it to 13x36. jsdom draws no
  * layout, so the rule is read from the stylesheet text.
  *
- * @spec openspec/changes/board-setup-choice-radio/specs/board-setup-choice-radio/spec.md#requirement-a-setup-steps-choice-radio-is-20px
+ * @spec openspec/specs/board-setup-choice-radio/spec.md#requirement-a-setup-steps-choice-radio-is-20px
  */
 const fs = require('fs')
 const path = require('path')

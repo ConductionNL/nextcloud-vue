@@ -81,7 +81,7 @@ import { objectsUrl } from './objectLinks.js'
  * `save`, which answers `{ ok, message? }`. A refusal stays in the dialog in
  * the server's words.
  *
- * @spec openspec/changes/contact-side-cards-generic/specs/contact-side-cards-generic/spec.md#requirement-a-records-links-to-other-records-are-listed-added-and-removed
+ * @spec openspec/specs/contact-side-cards-generic/spec.md#requirement-a-records-links-to-other-records-are-listed-added-and-removed
  */
 export default {
 	name: 'CnObjectLinkDialog',

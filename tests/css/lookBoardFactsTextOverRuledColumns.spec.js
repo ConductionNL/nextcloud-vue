@@ -7,7 +7,7 @@
  * 14px under the text. Running text over chips (DqZaak "Het verzoek") keeps
  * its 12px start.
  *
- * @spec openspec/changes/board-facts-text-over-ruled-columns/specs/board-facts-text-over-ruled-columns/spec.md
+ * @spec openspec/specs/board-facts-text-over-ruled-columns/spec.md
  */
 const fs = require('fs')
 const path = require('path')

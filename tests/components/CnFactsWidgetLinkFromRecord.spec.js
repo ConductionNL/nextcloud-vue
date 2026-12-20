@@ -7,7 +7,7 @@
  * `last-segment` read one part of a path (Werkinstructie: "Hoe we
  * Woo-verzoeken behandelen", "Uit Collectives, team Woo en informatie.").
  *
- * @spec openspec/changes/facts-link-label-from-record/specs/facts-widget/spec.md
+ * @spec openspec/specs/facts-widget/spec.md
  */
 import { mount } from '@vue/test-utils'
 

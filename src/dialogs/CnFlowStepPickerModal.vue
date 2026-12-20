@@ -32,7 +32,8 @@
   SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcDialog :name="t('nextcloud-vue', 'Add a step')"
+	<CnDialog defaultWidth="browse"
+		:name="t('nextcloud-vue', 'Add a step')"
 		size="large"
 		data-testid="flow-step-picker"
 		@closing="$emit('close')">
@@ -79,21 +80,32 @@
 						<span class="cn-step-picker__group-count">{{ group.entries.length }}</span>
 					</h3>
 					<ul class="cn-step-picker__grid">
+						<!-- A LOCKED step needs a right this author does not hold
+						     (`locked` from the catalogue). It stays visible, so the
+						     author learns it exists and which right to ask for, but
+						     cannot be placed: the save would be refused anyway. -->
 						<li v-for="entry in group.entries"
 							:key="entry.id"
 							class="cn-step-picker__item"
-							draggable="true"
+							:class="{ 'cn-step-picker__item--locked': entry.locked === true }"
+							:draggable="entry.locked === true ? 'false' : 'true'"
+							:aria-disabled="entry.locked === true ? 'true' : null"
 							:title="entry.description"
 							data-testid="flow-step-picker-item"
-							@dragstart="store.paletteDragType = entry.id"
+							@dragstart="onDragStart($event, entry)"
 							@dragend="store.paletteDragType = null"
-							@click="add(entry.id)">
+							@click="add(entry.id, entry)">
 							<span class="cn-step-picker__head">
 								<span class="cn-step-picker__name">{{ entry.displayName || entry.id }}</span>
 								<span class="cn-step-picker__role"
 									:class="`cn-step-picker__role--${entry.role}`">
 									{{ roleWord(entry.role) }}
 								</span>
+							</span>
+							<span v-if="entry.locked === true"
+								class="cn-step-picker__lock"
+								data-testid="flow-step-picker-locked">
+								{{ lockText(entry) }}
 							</span>
 							<span v-if="entry.description" class="cn-step-picker__description">{{ entry.description }}</span>
 							<span class="cn-step-picker__id">{{ entry.id }}</span>
@@ -102,12 +114,13 @@
 				</section>
 			</template>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcDialog, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcSelect, NcTextField } from '@nextcloud/vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 import { useFlowStore } from '../composables/useFlowStore.js'
 
 /**
@@ -131,7 +144,7 @@ const CATEGORY_ORDER = [
 export default {
 	name: 'CnFlowStepPickerModal',
 
-	components: { NcDialog, NcSelect, NcTextField },
+	components: { CnDialog, NcSelect, NcTextField },
 
 	props: {
 		/** Add the step at the bottom of the list view, wired in, not loose on the canvas. */
@@ -243,6 +256,33 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * What a locked step says: the right it needs, when the catalogue names one.
+		 *
+		 * @param {object} entry The catalogue entry.
+		 * @return {string} The text.
+		 */
+		lockText(entry) {
+			return entry.requiresRight
+				? t('nextcloud-vue', 'Locked: needs the right {right}', { right: entry.requiresRight })
+				: t('nextcloud-vue', 'Locked: you may not add this step')
+		},
+
+		/**
+		 * Start dragging a step onto the canvas, unless it is locked.
+		 *
+		 * @param {DragEvent} event The drag event.
+		 * @param {object} entry The catalogue entry.
+		 * @return {void}
+		 */
+		onDragStart(event, entry) {
+			if (entry.locked === true) {
+				event.preventDefault()
+				return
+			}
+			this.store.paletteDragType = entry.id
+		},
+
 		t,
 
 		/**
@@ -295,9 +335,13 @@ export default {
 		 * arriving on the graph, or the message saying why it did not.
 		 *
 		 * @param {string} id The node type.
+		 * @param {object|null} entry The catalogue entry, when known; a locked entry is not added.
 		 * @return {void}
 		 */
-		add(id) {
+		add(id, entry = null) {
+			if (entry && entry.locked === true) {
+				return
+			}
 			if (this.append) {
 				this.store.appendStep(id)
 			} else {
@@ -370,6 +414,17 @@ export default {
 	border-radius: var(--border-radius-large, 12px);
 	background: var(--color-background-hover);
 	cursor: pointer;
+}
+
+.cn-step-picker__item--locked {
+	cursor: not-allowed;
+	opacity: 0.7;
+}
+
+.cn-step-picker__lock {
+	font-size: 0.85em;
+	font-weight: 600;
+	color: var(--color-text-maxcontrast);
 }
 
 .cn-step-picker__item:hover,

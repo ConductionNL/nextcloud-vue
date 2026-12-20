@@ -17,7 +17,7 @@
   - @spec openspec/changes/integration-contacts-tier2/specs/integrations/contacts/spec.md
   -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="title"
 		size="normal"
 		:noClose="loading"
@@ -77,25 +77,20 @@
 				:disabled="!canSubmit || loading"
 				@click="submit">
 				<template #icon>
-					<NcLoadingIcon v-if="loading" :size="20" />
+					<NcLoadingIcon v-if="loading" :size="20" :name="t('nextcloud-vue', 'Loading …')" />
 					<AccountPlus v-else :size="20" />
 				</template>
 				{{ confirmLabel }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import {
-	NcButton,
-	NcDialog,
-	NcLoadingIcon,
-	NcSelect,
-	NcTextField,
-} from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcSelect, NcTextField } from '@nextcloud/vue'
 import AccountPlus from 'vue-material-design-icons/AccountPlus.vue'
+import CnDialog from '../CnDialog/CnDialog.vue'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -118,7 +113,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcLoadingIcon,
 		NcSelect,
 		NcTextField,
@@ -139,7 +134,7 @@ export default {
 		/** Pre-translated label for the display-name field. */
 		displayNameLabel: { type: String, default: () => t('nextcloud-vue', 'Display name') },
 		/** Pre-translated helper text under the display-name field. */
-		displayNameHelper: { type: String, default: () => t('nextcloud-vue', 'Required — shown in the contact list.') },
+		displayNameHelper: { type: String, default: () => t('nextcloud-vue', 'Required. Shown in the contact list.') },
 		/** Pre-translated label for the email field. */
 		emailLabel: { type: String, default: () => t('nextcloud-vue', 'Email') },
 		/** Pre-translated helper text under the email field. */

@@ -7,7 +7,7 @@
  * DqZaakHistorie draws it, where the library catalog says "Alle". Without a
  * host translation it falls back to the library's own.
  *
- * @spec openspec/changes/timeline-all-chip-host-label/specs/timeline/spec.md#requirement-the-timelines-all-chip-reads-the-hosts-word
+ * @spec openspec/specs/timeline/spec.md#requirement-the-timelines-all-chip-reads-the-hosts-word
  */
 
 jest.mock('@nextcloud/axios', () => ({

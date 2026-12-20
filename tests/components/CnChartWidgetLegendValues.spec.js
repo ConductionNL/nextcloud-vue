@@ -6,7 +6,7 @@
  * as board PqOperationeel draws "Verzoeken per categorie". The name is text,
  * never markup.
  *
- * @spec openspec/changes/chart-legend-values/specs/chart-widget/spec.md#requirement-a-ring-legend-can-carry-each-slices-value
+ * @spec openspec/specs/chart-widget/spec.md#requirement-a-ring-legend-can-carry-each-slices-value
  */
 jest.mock('../../src/composables/useDataSource.js', () => ({
 	useDataSource: () => ({

@@ -7,7 +7,7 @@
  * endpoint, and a cell can read its own; a cell with `visibleWhen` shows only
  * once its condition holds.
  *
- * @spec openspec/changes/stat-grid-widget/specs/stat-grid-widget/spec.md
+ * @spec openspec/specs/stat-grid-widget/spec.md
  */
 jest.mock('../../src/utils/visibleWhen.js', () => ({ evaluateVisibleWhen: jest.fn() }))
 
@@ -85,6 +85,13 @@ describe('CnStatGridWidget', () => {
 
 		const flat = await mountGrid({ endpointSource: DAY, cells: [{ label: 'Opened', valueField: 'opened' }] })
 		expect(flat.find('.cn-stat-grid').classes()).not.toContain('cn-stat-grid--tiles-box')
+	})
+
+	it('puts each figure on a card of its own with tiles: "card", and boxes nothing then', async () => {
+		const carded = await mountGrid({ tiles: 'card', columns: 4, endpointSource: DAY, cells: [{ label: 'Klachten per maand', valueField: 'opened' }] })
+		const grid = carded.find('.cn-stat-grid')
+		expect(grid.classes()).toContain('cn-stat-grid--tiles-card')
+		expect(grid.classes()).not.toContain('cn-stat-grid--tiles-box')
 	})
 
 	it('takes the host\'s titled card on a detail page, since it draws no card of its own', () => {

@@ -7,7 +7,7 @@
  * every card. The CSS that hides them is tested in the browser
  * (e2e/l15-board-card-quiet.e2e.js); jsdom lays nothing out.
  *
- * @spec openspec/changes/board-card-quiet/specs/board-view/spec.md#requirement-a-board-card-reads-as-the-board-draws-it
+ * @spec openspec/specs/board-view/spec.md#requirement-a-board-card-reads-as-the-board-draws-it
  */
 
 jest.mock('@nextcloud/l10n', () => ({

@@ -5,7 +5,7 @@
  * The index map does what an app's own map page did: markers coloured by a
  * field, every matching row plotted, and a line saying how many it placed.
  *
- * @spec openspec/changes/index-map-parity/specs/index-page/spec.md
+ * @spec openspec/changes/archive/2026-12-05-index-map-parity/specs/index-page/spec.md
  */
 
 const mockStore = require('vue').reactive({

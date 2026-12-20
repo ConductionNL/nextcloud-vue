@@ -7,7 +7,7 @@
  * 1024px with the table inset added a second time). Read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-sections-table-single-inset/specs/board-sections-table-single-inset/spec.md#requirement-a-table-inside-a-dashboard-sections-card-is-inset-once
+ * @spec openspec/specs/board-sections-table-single-inset/spec.md#requirement-a-table-inside-a-dashboard-sections-card-is-inset-once
  */
 const fs = require('fs')
 const path = require('path')

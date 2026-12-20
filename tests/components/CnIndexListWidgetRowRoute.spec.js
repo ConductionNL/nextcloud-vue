@@ -5,7 +5,7 @@
  * A list in a detail page opens a row on its own page (`content.rowRoute`):
  * a notice in the portal's Mededelingen tab opens the notice's page.
  *
- * @spec openspec/changes/notice-list-in-a-tab/specs/index-list-widget/spec.md#requirement-a-list-in-a-detail-page-opens-its-rows-on-their-page
+ * @spec openspec/specs/index-list-widget/spec.md#requirement-a-list-in-a-detail-page-opens-its-rows-on-their-page
  */
 const { mount } = require('@vue/test-utils')
 

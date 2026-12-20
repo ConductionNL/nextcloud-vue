@@ -11,7 +11,7 @@
  * differently whether a form may be confirmed.
  *
  * @module utils/transitionInputs
- * @spec openspec/changes/dq-abstract-forms/specs/transition-inputs/spec.md
+ * @spec openspec/specs/transition-inputs/spec.md
  */
 
 import { formatDateForDisplay } from './dateDisplay.js'
@@ -71,7 +71,7 @@ export function declaredOptions(options) {
  *
  * @param {unknown} declared The declared `inputs`.
  * @return {Array<object>} The inputs.
- * @spec openspec/changes/transition-inputs-dotted-field/specs/transition-inputs/spec.md#requirement-an-input-can-name-a-sub-field-by-a-dotted-path
+ * @spec openspec/specs/transition-inputs/spec.md#requirement-an-input-can-name-a-sub-field-by-a-dotted-path
  */
 export function normaliseInputs(declared) {
 	return groupDottedInputs(normaliseEachInput(declared))
@@ -222,9 +222,10 @@ function objectField(input, prop) {
  * @param {object|null} options.schema The object's JSON Schema.
  * @param {string} options.register Register the reference pickers fall back to.
  * @param {object} options.context What `optionsSource` reads.
+ * @param {Function} options.translate The host's translate, for enum labels.
  * @return {object} The field descriptor.
  */
-function baseField(input, resolved, { schema, register, context }) {
+function baseField(input, resolved, { schema, register, context, translate }) {
 	const field = resolved.find((f) => f.key === input.field)
 	const label = input.label || (field && field.label) || input.field
 	const description = text(input.description) || (field && field.description) || ''
@@ -248,6 +249,18 @@ function baseField(input, resolved, { schema, register, context }) {
 	}
 	if (!field) {
 		return { key: input.field, label, description, widget: 'text', required: input.required }
+	}
+	// A property with a fixed set of values is picked from them, labelled by
+	// its `x-enum-labels` in the user's language (the code when it has none).
+	if (Array.isArray(field.enum) && field.enum.length > 0 && field.widget === 'select') {
+		const labels = field.enumLabels && typeof field.enumLabels === 'object' ? field.enumLabels : {}
+		const options = field.enum
+			.filter((value) => value !== null && value !== undefined && value !== '')
+			.map((value) => {
+				const label = labels[value]
+				return { value: String(value), label: typeof label === 'string' && label !== '' ? translate(label) : String(value) }
+			})
+		return { key: input.field, label, description, widget: 'select', options, rows: [], required: input.required }
 	}
 	if (field.reference && field.reference.multiple !== true) {
 		const referenceRegister = field.reference.register || register
@@ -281,7 +294,7 @@ function daysAfter(days, now) {
  * @param {unknown} days Whole days, 1 or more.
  * @param {Date} [now] What counts as today.
  * @return {string} `yyyy-mm-dd`, '' without a positive whole number.
- * @spec openspec/changes/days-input-as-date/specs/transition-inputs/spec.md
+ * @spec openspec/specs/transition-inputs/spec.md
  */
 export function dayAfterIso(days, now = new Date()) {
 	const date = daysAfter(days, now)
@@ -298,7 +311,7 @@ export function dayAfterIso(days, now = new Date()) {
  * @param {unknown} iso A `yyyy-mm-dd` date.
  * @param {Date} [now] What counts as today.
  * @return {string} The days, '' without a date.
- * @spec openspec/changes/days-input-as-date/specs/transition-inputs/spec.md
+ * @spec openspec/specs/transition-inputs/spec.md
  */
 export function daysUntilIso(iso, now = new Date()) {
 	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso ?? '').trim())
@@ -393,13 +406,14 @@ export function fillInputTemplate(template, values, now = new Date()) {
  * @param {object} [options.context] What `optionsSource` reads.
  * @param {object} [options.values] The values so far.
  * @param {Date} [options.now] What counts as today, for previews and `dateField`.
+ * @param {Function} [options.translate] The host's translate (`cnTranslate`), for a schema enum's `x-enum-labels`.
  * @return {Array<object>} The descriptors.
  */
-export function resolveInputFields(declared, { schema = null, register = '', context = {}, values = {}, now } = {}) {
+export function resolveInputFields(declared, { schema = null, register = '', context = {}, values = {}, now, translate = (key) => key } = {}) {
 	const inputs = normaliseInputs(declared)
 	const resolved = fieldsFromSchema(schema, { include: inputs.map((input) => input.field), includeReadOnly: true })
 	const fields = inputs.map((input) => ({
-		...baseField(input, resolved, { schema, register, context }),
+		...baseField(input, resolved, { schema, register, context, translate: typeof translate === 'function' ? translate : (key) => key }),
 		input,
 		hidden: false,
 	}))
@@ -562,7 +576,7 @@ export function applyTemplateText(values, target, option) {
  * @param {object} values The values, keyed by field.
  * @param {object} [options] `{ schema, register, context, now }`, as for `resolveInputFields`.
  * @return {{complete: boolean, data: object}}
- * @spec openspec/changes/dq-abstract-forms/specs/transition-inputs/spec.md
+ * @spec openspec/specs/transition-inputs/spec.md
  */
 export function readTransitionInputs(declared, values, options = {}) {
 	const current = values || {}

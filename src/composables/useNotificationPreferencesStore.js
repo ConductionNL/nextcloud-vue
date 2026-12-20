@@ -37,7 +37,7 @@ export const NOTIFICATION_TEST_SEND_URL = '/apps/openregister/api/notification-p
 /**
  * The preferences store for one screen.
  *
- * @spec openspec/changes/notification-preferences-ui/specs/notification-preferences/spec.md
+ * @spec openspec/specs/notification-preferences/spec.md
  */
 export const useNotificationPreferencesStore = defineStore('cnNotificationPreferences', {
 	state: () => ({

@@ -7,9 +7,9 @@
  * cell starts at the height it settled at last time, held there while its
  * widget loads, then sized to its content once the grid is quiet.
  *
- * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
- * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-held-height-is-released-once-the-widgets-have-loaded
- * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-the-cards-are-drawn-at-their-places-on-load
+ * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
+ * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-held-height-is-released-once-the-widgets-have-loaded
+ * @spec openspec/specs/dashboard-grid/spec.md#requirement-the-cards-are-drawn-at-their-places-on-load
  */
 import { mount } from '@vue/test-utils'
 import { GridStack } from 'gridstack'

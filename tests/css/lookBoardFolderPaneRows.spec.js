@@ -6,7 +6,7 @@
  * (DqAfdelingen). jsdom draws no layout, so the rules are read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-folder-pane-rows/specs/board-folder-pane-rows/spec.md#requirement-a-board-folder-pane-draws-the-boards-folder-rows
+ * @spec openspec/specs/board-folder-pane-rows/spec.md#requirement-a-board-folder-pane-draws-the-boards-folder-rows
  */
 const fs = require('fs')
 const path = require('path')

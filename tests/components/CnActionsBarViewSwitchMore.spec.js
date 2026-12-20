@@ -6,7 +6,7 @@
  * and lists every other offered view under "More views" (DqTeamwachtrij: list,
  * cards, board, map; the table under More views).
  *
- * @spec openspec/changes/view-switch-order-and-more/specs/view-switch-board-look/spec.md#requirement-viewswitch-sets-the-segments-and-their-order-the-other-views-go-under-more-views
+ * @spec openspec/specs/view-switch-board-look/spec.md#requirement-viewswitch-sets-the-segments-and-their-order-the-other-views-go-under-more-views
  */
 import { mount } from '@vue/test-utils'
 import FormatListBulleted from 'vue-material-design-icons/FormatListBulleted.vue'

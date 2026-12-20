@@ -7,7 +7,7 @@
  * the caption has none, picks the form, and each form is translated on its
  * own, so "1 loopt vandaag af" and "2 lopen vandaag af" both read right.
  *
- * @spec openspec/changes/stat-caption-plural/specs/stat-widget/spec.md#requirement-a-stat-caption-can-take-a-singular-and-a-plural-form
+ * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-caption-can-take-a-singular-and-a-plural-form
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

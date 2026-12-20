@@ -6,7 +6,7 @@
  * "Add note" button (DqZaakEmail "Notities"), as it does on CnNotesCard. The
  * notes integration forwards `composer` to the tab as well as to the card.
  *
- * @spec openspec/changes/notes-tab-composer-button/specs/notes-tab-composer-button/spec.md#requirement-the-notes-tab-can-keep-its-composer-behind-a-button
+ * @spec openspec/specs/notes-tab-composer-button/spec.md#requirement-the-notes-tab-can-keep-its-composer-behind-a-button
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

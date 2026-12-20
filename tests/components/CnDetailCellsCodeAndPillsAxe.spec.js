@@ -6,7 +6,7 @@
  * viewer's text area is named and reachable, and the lifecycle pills use the
  * text colours Nextcloud pairs with their backgrounds.
  *
- * @spec openspec/changes/detail-cells-code-and-pills-pass-axe/specs/detail-cells-code-and-pills-pass-axe/spec.md#requirement-code-scrolling-cells-and-lifecycle-pills-pass-axe
+ * @spec openspec/specs/detail-cells-code-and-pills-pass-axe/spec.md#requirement-code-scrolling-cells-and-lifecycle-pills-pass-axe
  */
 import * as fs from 'fs'
 import * as path from 'path'

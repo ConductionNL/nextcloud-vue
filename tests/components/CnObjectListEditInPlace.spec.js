@@ -7,7 +7,7 @@
  * declared patch that writes only its values, and a select whose options
  * follow another field (a property type's formats).
  *
- * @spec openspec/changes/object-list-edit-in-place/specs/object-list-widget/spec.md#requirement-a-list-can-edit-a-row-in-its-own-form
+ * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-edit-a-row-in-its-own-form
  */
 import axios from '@nextcloud/axios'
 import { shallowMount } from '@vue/test-utils'

@@ -118,7 +118,7 @@ let uid = 0
  *   :note="t('pipelinq', 'Double-click a label to rename it. A deleted label stays on the items that already use it.')" />
  * ```
  *
- * @spec openspec/changes/chip-list-manager/specs/chip-list-manager/spec.md#requirement-an-administrator-keeps-a-word-list-as-chips
+ * @spec openspec/specs/chip-list-manager/spec.md#requirement-an-administrator-keeps-a-word-list-as-chips
  */
 export default {
 	name: 'CnChipListManager',
@@ -204,7 +204,7 @@ export default {
 		/**
 		 * Read the words.
 		 *
-		 * @spec openspec/changes/chip-list-manager/specs/chip-list-manager/spec.md#requirement-an-administrator-keeps-a-word-list-as-chips
+		 * @spec openspec/specs/chip-list-manager/spec.md#requirement-an-administrator-keeps-a-word-list-as-chips
 		 */
 		async load() {
 			this.loading = true
@@ -266,7 +266,7 @@ export default {
 		/**
 		 * Add the typed word.
 		 *
-		 * @spec openspec/changes/chip-list-manager/specs/chip-list-manager/spec.md#requirement-an-administrator-keeps-a-word-list-as-chips
+		 * @spec openspec/specs/chip-list-manager/spec.md#requirement-an-administrator-keeps-a-word-list-as-chips
 		 */
 		async add() {
 			const name = this.draft.trim()
@@ -334,7 +334,7 @@ export default {
 		 * Save the rename, through `renameUrl` when given.
 		 *
 		 * @param {object} item The word.
-		 * @spec openspec/changes/chip-list-manager/specs/chip-list-manager/spec.md#requirement-an-administrator-keeps-a-word-list-as-chips
+		 * @spec openspec/specs/chip-list-manager/spec.md#requirement-an-administrator-keeps-a-word-list-as-chips
 		 */
 		async saveRename(item) {
 			if (this.renaming !== item.id) {
@@ -372,7 +372,7 @@ export default {
 		 * Delete a word after the confirm.
 		 *
 		 * @param {object} item The word.
-		 * @spec openspec/changes/chip-list-manager/specs/chip-list-manager/spec.md#requirement-an-administrator-keeps-a-word-list-as-chips
+		 * @spec openspec/specs/chip-list-manager/spec.md#requirement-an-administrator-keeps-a-word-list-as-chips
 		 */
 		async remove(item) {
 			this.confirming = null

@@ -7,7 +7,7 @@
  * export under a line, the 34px Download button on its own line under the
  * name and meta. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-saved-search-cards/specs/board-saved-search-cards/spec.md
+ * @spec openspec/specs/board-saved-search-cards/spec.md
  */
 const fs = require('fs')
 const path = require('path')

@@ -429,13 +429,25 @@ export default {
 			type: Object,
 			default: null,
 		},
+
+		/**
+		 * The list row the dialog was opened from, when a record list's row
+		 * action opens it (`type: "open-modal"`): the record, and its `uuid`
+		 * (else `id`) as the record's id, wherever `object` or `objectId` is not given.
+		 *
+		 * @type {object|null}
+		 */
+		row: {
+			type: Object,
+			default: null,
+		},
 	},
 
 	emits: ['close', 'done'],
 
 	data() {
 		return {
-			record: this.object,
+			record: this.object || this.row,
 			items: [],
 			checklistError: '',
 			allowed: true,
@@ -477,6 +489,10 @@ export default {
 			if (given !== '' && given !== null && given !== undefined && !String(given).startsWith('@')) {
 				return given
 			}
+			const fromRow = this.row ? (this.row.uuid ?? this.row.id) : null
+			if (fromRow !== null && fromRow !== undefined && fromRow !== '') {
+				return fromRow
+			}
 			return (this.$route && this.$route.params && this.$route.params.id) || ''
 		},
 
@@ -486,7 +502,7 @@ export default {
 		},
 
 		/**
-		 * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-each-act-posts-to-its-own-endpoint
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-each-act-posts-to-its-own-endpoint
 		 * @return {object|null} The request the chosen act posts.
 		 */
 		request() {
@@ -512,7 +528,7 @@ export default {
 		 * What the dialog says once the act ran: the answer, else the done text
 		 * filled from the sent values, the chosen entries and the record.
 		 *
-		 * @spec openspec/changes/action-dialog-share-look-and-outcome/specs/action-dialog/spec.md#requirement-the-done-text-names-what-was-chosen
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-the-done-text-names-what-was-chosen
 		 * @return {string}
 		 */
 		doneMessage() {
@@ -528,7 +544,7 @@ export default {
 		 * The entry each select field's `optionsSource` gave for its chosen
 		 * option, by field name (null when nothing is chosen).
 		 *
-		 * @spec openspec/changes/action-dialog-share-look-and-outcome/specs/action-dialog/spec.md#requirement-the-done-text-names-what-was-chosen
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-the-done-text-names-what-was-chosen
 		 * @return {object}
 		 */
 		chosenRows() {
@@ -549,7 +565,7 @@ export default {
 		 * The fields that show: their `visibleWhen` holds, and a checks field
 		 * with `hideWhenEmpty` has items.
 		 *
-		 * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-a-field-shows-only-when-another-value-says-so
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-a-field-shows-only-when-another-value-says-so
 		 * @return {Array<object>}
 		 */
 		shownFields() {
@@ -572,7 +588,7 @@ export default {
 		 * checks field with `sendUnticked` as the items left unticked and one
 		 * with `columns` as a list per column.
 		 *
-		 * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-ticked-can-mean-left-out
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-ticked-can-mean-left-out
 		 * @return {object}
 		 */
 		sentValues() {
@@ -586,7 +602,7 @@ export default {
 		/**
 		 * The summary row, or null without one or before the record is known.
 		 *
-		 * @spec openspec/changes/action-dialog/specs/action-dialog/spec.md#requirement-a-manifest-configures-an-action-dialog
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-a-manifest-configures-an-action-dialog
 		 * @return {{title: string, meta: string, badge: string}|null}
 		 */
 		summary() {
@@ -623,7 +639,7 @@ export default {
 		/**
 		 * The checklist rows: label and detail from `labels` by id, else the item's own.
 		 *
-		 * @spec openspec/changes/action-dialog/specs/action-dialog/spec.md#requirement-a-manifest-configures-an-action-dialog
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-a-manifest-configures-an-action-dialog
 		 * @return {Array<{id: string, met: (boolean|null), label: string, detail: string}>}
 		 */
 		checklist() {
@@ -668,7 +684,7 @@ export default {
 		 * Whether the action may run: allowed, required items met, a reason
 		 * when one is needed, and nothing in flight.
 		 *
-		 * @spec openspec/changes/action-dialog/specs/action-dialog/spec.md#requirement-a-manifest-configures-an-action-dialog
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-a-manifest-configures-an-action-dialog
 		 * @return {boolean}
 		 */
 		canConfirm() {
@@ -702,7 +718,7 @@ export default {
 		/**
 		 * Whether every required field has a value.
 		 *
-		 * @spec openspec/changes/action-dialog-fields-and-acts/specs/action-dialog/spec.md#requirement-an-action-dialog-asks-for-fields-and-reads-a-permission-from-a-list
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-an-action-dialog-asks-for-fields-and-reads-a-permission-from-a-list
 		 * @return {boolean}
 		 */
 		fieldsFilled() {
@@ -712,7 +728,7 @@ export default {
 		/**
 		 * Whether one of the fields `requireOneOf` names holds a value.
 		 *
-		 * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-a-checks-field-can-tick-in-columns-that-exclude-each-other
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-a-checks-field-can-tick-in-columns-that-exclude-each-other
 		 * @return {boolean}
 		 */
 		oneOfFilled() {
@@ -745,7 +761,7 @@ export default {
 		 * Whether a field's label sits above its control with "(optional)" after
 		 * it: a select or a text field the action does not require.
 		 *
-		 * @spec openspec/changes/action-dialog-optional-fields/specs/action-dialog/spec.md#requirement-an-optional-field-says-so-beside-its-label
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-an-optional-field-says-so-beside-its-label
 		 * @param {object} field The field.
 		 * @return {boolean}
 		 */
@@ -777,7 +793,7 @@ export default {
 		 * @param {object} field The field.
 		 * @param {string} typed What the reader typed.
 		 * @return {void}
-		 * @spec openspec/changes/action-dialog-search-field/specs/action-dialog-search-field/spec.md#requirement-an-action-dialog-field-can-search-records
+		 * @spec openspec/specs/action-dialog-search-field/spec.md#requirement-an-action-dialog-field-can-search-records
 		 */
 		onSearch(field, typed) {
 			clearTimeout(this.searchTimer)
@@ -822,7 +838,7 @@ export default {
 		/**
 		 * The items of a checks field, from `options` or the record's `itemsPath`.
 		 *
-		 * @spec openspec/changes/action-dialog-checks-cards/specs/action-dialog-checks-cards/spec.md#requirement-a-field-ticks-several-items
+		 * @spec openspec/specs/action-dialog-checks-cards/spec.md#requirement-a-field-ticks-several-items
 		 * @param {object} field The field.
 		 * @return {Array<{value: string, label: string, secondary: string}>}
 		 */
@@ -844,7 +860,7 @@ export default {
 		 * The ticked values of a checks field: what the reader ticked, else its
 		 * `default`, a list or "all".
 		 *
-		 * @spec openspec/changes/action-dialog-checks-cards/specs/action-dialog-checks-cards/spec.md#requirement-a-field-ticks-several-items
+		 * @spec openspec/specs/action-dialog-checks-cards/spec.md#requirement-a-field-ticks-several-items
 		 * @param {object} field The field.
 		 * @return {Array<string>}
 		 */
@@ -874,7 +890,7 @@ export default {
 		/**
 		 * The options of a cards field, through the host translate.
 		 *
-		 * @spec openspec/changes/action-dialog-checks-cards/specs/action-dialog-checks-cards/spec.md#requirement-a-field-offers-one-choice-as-cards
+		 * @spec openspec/specs/action-dialog-checks-cards/spec.md#requirement-a-field-offers-one-choice-as-cards
 		 * @param {object} field The field.
 		 * @return {Array<object>}
 		 */
@@ -901,7 +917,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {boolean}
-		 * @spec openspec/changes/action-dialog-checkbox-field/specs/action-dialog-checkbox-field/spec.md#requirement-an-action-dialog-field-can-be-a-checkbox
+		 * @spec openspec/specs/action-dialog-checkbox-field/spec.md#requirement-an-action-dialog-field-can-be-a-checkbox
 		 */
 		checkboxValue(field) {
 			return field.field in this.values ? this.values[field.field] === true : field.default === true
@@ -1006,7 +1022,7 @@ export default {
 		 * A select field's options read from its `optionsSource`: each entry's
 		 * `optionValue` (default `id`) and the first `optionLabel` that fills.
 		 *
-		 * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-a-field-reads-its-options-from-an-endpoint
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-a-field-reads-its-options-from-an-endpoint
 		 * @param {object} field The field.
 		 * @return {Array<{id: string, label: string}>}
 		 */
@@ -1022,7 +1038,7 @@ export default {
 		 * Whether a field's `visibleWhen` holds, and the field it reads (if any)
 		 * shows too, so hiding one field hides the fields that depend on it.
 		 *
-		 * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-a-field-shows-only-when-another-value-says-so
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-a-field-shows-only-when-another-value-says-so
 		 * @param {object} field The field.
 		 * @param {number} depth How many fields deep the check is, to stop a loop.
 		 * @return {boolean}
@@ -1066,7 +1082,7 @@ export default {
 		 * `required: true`; any other field has a value unless `required: false`
 		 * or a secret is stored.
 		 *
-		 * @spec openspec/changes/action-dialog-fields-and-acts/specs/action-dialog/spec.md#requirement-an-action-dialog-asks-for-fields-and-reads-a-permission-from-a-list
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-an-action-dialog-asks-for-fields-and-reads-a-permission-from-a-list
 		 * @param {object} field The field.
 		 * @return {boolean}
 		 */
@@ -1123,7 +1139,7 @@ export default {
 		 * Read a field's `optionsSource`, keep the entries `match` allows, and
 		 * say so when the read fails rather than offer an empty list.
 		 *
-		 * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-a-field-reads-its-options-from-an-endpoint
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-a-field-reads-its-options-from-an-endpoint
 		 * @param {object} field The field.
 		 * @param {string} term What the reader typed, or ''.
 		 * @return {Promise<void>}
@@ -1169,7 +1185,7 @@ export default {
 		/**
 		 * The items of an `exclusive` checks field ticked in more than one column.
 		 *
-		 * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-a-checks-field-can-tick-in-columns-that-exclude-each-other
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-a-checks-field-can-tick-in-columns-that-exclude-each-other
 		 * @param {object} field The field.
 		 * @return {Array<string>}
 		 */
@@ -1180,7 +1196,7 @@ export default {
 		/**
 		 * What one shown field sends, by key.
 		 *
-		 * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-ticked-can-mean-left-out
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-ticked-can-mean-left-out
 		 * @param {object} field The field.
 		 * @return {object}
 		 */
@@ -1252,7 +1268,7 @@ export default {
 		 * Run the action once: post `confirm.request`, or dispatch
 		 * `confirm.action`, then show the done text and refresh the page.
 		 *
-		 * @spec openspec/changes/action-dialog/specs/action-dialog/spec.md#requirement-a-manifest-configures-an-action-dialog
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-a-manifest-configures-an-action-dialog
 		 * @return {Promise<void>}
 		 */
 		async confirm() {
@@ -1275,7 +1291,7 @@ export default {
 		 * After the act: refresh the page, report `done`, and show the done
 		 * text, or with `closeOnDone` say it as a toast and close.
 		 *
-		 * @spec openspec/changes/action-dialog-share-look-and-outcome/specs/action-dialog/spec.md#requirement-the-dialog-can-close-once-the-act-ran
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-the-dialog-can-close-once-the-act-ran
 		 * @return {void}
 		 */
 		finish() {
@@ -1318,7 +1334,7 @@ export default {
 		/**
 		 * Post the chosen act's request, or dispatch `confirm.action`.
 		 *
-		 * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-each-act-posts-to-its-own-endpoint
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-each-act-posts-to-its-own-endpoint
 		 * @param {string} reason The reason given.
 		 * @return {Promise<void>}
 		 */
@@ -1341,8 +1357,12 @@ export default {
 		async post(request, reason) {
 			const url = interpolateUrlTokens(request.url, this.tokenCtx)
 			const method = String(request.method || 'POST').toLowerCase()
-			const send = axios[['post', 'put', 'patch', 'delete'].includes(method) ? method : 'post']
-			const answer = await send(/^https?:\/\//i.test(url) ? url : generateUrl(url), this.requestBody(request, reason))
+			const target = /^https?:\/\//i.test(url) ? url : generateUrl(url)
+			const body = this.requestBody(request, reason)
+			// axios.delete takes no data argument: its body (a release reason) goes in the config.
+			const answer = method === 'delete'
+				? await axios.delete(target, { data: body })
+				: await axios[['post', 'put', 'patch'].includes(method) ? method : 'post'](target, body)
 			if (request.answerPath) {
 				const said = readPath(answer?.data, request.answerPath)
 				this.answerText = said === null || said === undefined ? '' : String(said)
@@ -1354,7 +1374,7 @@ export default {
 		 * reason and `fields`, then the reason and the sent field values unless
 		 * `fieldsInBody` is false.
 		 *
-		 * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-each-act-posts-to-its-own-endpoint
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-each-act-posts-to-its-own-endpoint
 		 * @param {object} request The request.
 		 * @param {string} reason The reason given.
 		 * @return {object}
@@ -1378,7 +1398,7 @@ export default {
 		 * Start each field with `valuePath` from the record, unless it was
 		 * already edited.
 		 *
-		 * @spec openspec/changes/action-dialog-secret-field/specs/action-dialog/spec.md#requirement-a-field-can-start-from-the-record-and-a-secret-is-write-only
+		 * @spec openspec/specs/action-dialog/spec.md#requirement-a-field-can-start-from-the-record-and-a-secret-is-write-only
 		 * @return {void}
 		 */
 		startValues() {

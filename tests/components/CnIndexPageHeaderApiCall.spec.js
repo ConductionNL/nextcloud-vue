@@ -6,7 +6,7 @@
  * actions dispatcher, after its confirmation when it asks for one, and
  * reloads the list after a call that went through.
  *
- * @spec openspec/changes/index-actions-menu-selection-export/specs/index-header/spec.md#requirement-an-index-page-runs-an-api-call-header-action
+ * @spec openspec/specs/index-header/spec.md#requirement-an-index-page-runs-an-api-call-header-action
  */
 import { mount } from '@vue/test-utils'
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'

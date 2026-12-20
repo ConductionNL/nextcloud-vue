@@ -5,7 +5,7 @@
  * The user settings' tour button reads as the board words it
  * (DqPersoonlijkeInstellingen: "Verder met de rondleiding").
  *
- * @spec openspec/changes/tour-continue-wording/specs/i18n/spec.md
+ * @spec openspec/specs/i18n/spec.md
  */
 const nl = require('../../l10n/nl.json')
 

@@ -6,7 +6,7 @@
  * response reports it unavailable (`@self.lenses.recent`, openregister#4514),
  * and keeps its own empty text otherwise.
  *
- * @spec openspec/changes/lens-says-why-it-is-empty/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
+ * @spec openspec/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
  */
 
 const { reactive } = require('vue')

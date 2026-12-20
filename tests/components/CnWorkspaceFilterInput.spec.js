@@ -7,7 +7,7 @@
  * "Rapport laden", "Jaar" with "Audit laden"): the value is written to the
  * workspace only when the reader loads it, and only when it is valid.
  *
- * @spec openspec/changes/workspace-filter-input/specs/workspace-filter-input/spec.md#requirement-a-workspace-filter-can-be-an-input-loaded-by-a-button
+ * @spec openspec/specs/workspace-filter-input/spec.md#requirement-a-workspace-filter-can-be-an-input-loaded-by-a-button
  */
 
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))

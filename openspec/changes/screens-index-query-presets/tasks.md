@@ -20,4 +20,5 @@
 - **acceptance_criteria**:
   - The Woo menu entry shows the board's lenses and columns
 - [ ] Implement — not run: app-side, for the dossiq lane after release
+  - note (or-12, 5 Dec): dossiq draws DqWooVerzoeken another way: the case type's `x-index` presentation (heading, count line, quick filters, columns) shown while the Woo case type is picked (dossiq `lib/Settings/register.d/96-case-type-list-presentation.json`, change screens-round12-case-type-lists, archived 16 Nov). Adopting `queryPresets` there would duplicate it; whether to keep this task or close it as superseded is queued as a DECISION; not ticked without a live check
 - [ ] Test — not run: same reason

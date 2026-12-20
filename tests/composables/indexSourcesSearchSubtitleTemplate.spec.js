@@ -6,7 +6,7 @@
  * "Object · Lindelaan 40": a kind's `subtitleTemplate`, translated and filled
  * from the found object, wins over its `subtitleField`.
  *
- * @spec openspec/changes/search-subtitle-template/specs/search-subtitle-template/spec.md
+ * @spec openspec/specs/search-subtitle-template/spec.md
  */
 const mockGet = jest.fn()
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a) } }))

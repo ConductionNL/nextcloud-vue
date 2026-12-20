@@ -13,7 +13,7 @@
  * every key CnDataTable translates from its source, so a string added later
  * without Dutch fails here too.
  *
- * @spec openspec/changes/dutch-table-selection-labels/specs/dutch-table-selection-labels/spec.md#requirement-a-dutch-reader-meets-the-data-tables-own-strings-in-dutch
+ * @spec openspec/specs/dutch-table-selection-labels/spec.md#requirement-a-dutch-reader-meets-the-data-tables-own-strings-in-dutch
  */
 
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
@@ -35,7 +35,7 @@ describe('CnDataTable strings in Dutch', () => {
 		expect(t('nextcloud-vue', 'Select all rows')).toBe('Alle rijen selecteren')
 		expect(t('nextcloud-vue', 'Select row')).toBe('Rij selecteren')
 		expect(t('nextcloud-vue', 'Scrollable table')).toBe('Scrollbare tabel')
-		expect(t('nextcloud-vue', '{title} — scrollable table', { title: 'Zaken' })).toBe('Zaken, scrollbare tabel')
+		expect(t('nextcloud-vue', '{title}, scrollable table', { title: 'Zaken' })).toBe('Zaken, scrollbare tabel')
 		expect(n('nextcloud-vue', '{count} selected', '{count} selected', 3, { count: 3 })).toBe('3 geselecteerd')
 	})
 

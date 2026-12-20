@@ -242,6 +242,7 @@
 						`cn-flow-detail__node--role-${store.roleOfNodeType(node.data.stepType)}`,
 						{ 'cn-flow-detail__node--unknown': isUnknown(node.data.stepType) },
 						runStateOf(node.id) ? `cn-flow-detail__node--run-${runStateOf(node.id)}` : null,
+						{ 'cn-flow-detail__node--joined': node.data.joined },
 					]"
 					@dblclick.stop="store.editingNodeId = node.id">
 					<!-- ONE SPACE BETWEEN THE LINES, ON THE SAME LINE AS THE TAGS
@@ -271,6 +272,11 @@
 						<span class="cn-flow-detail__node-type">{{ typeLabel(node.data.stepType) }}</span> <span
 							class="cn-flow-detail__node-label">{{ node.data.label }}</span>
 					</template> <span
+						v-if="node.data.joined"
+						class="cn-flow-detail__node-join"
+						data-testid="flow-node-join">
+						{{ t('nextcloud-vue', 'Waits for all paths') }}
+					</span> <span
 						v-if="node.data.formDrift && node.data.formDrift.length"
 						class="cn-flow-detail__node-warning"
 						data-testid="flow-node-form-drift"
@@ -735,7 +741,7 @@ export default {
 		 * Whether the toolbar's editing buttons are drawn: not while a quiet
 		 * run is open.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-layout/specs/flow-board/spec.md#requirement-a-run-on-a-board-flow-page-shows-no-editing-chrome
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-run-on-a-board-flow-page-shows-no-editing-chrome
 		 * @return {boolean}
 		 */
 		editingShown() {
@@ -1028,6 +1034,10 @@ export default {
 					named: Boolean(this.nodeName(node)),
 					summary: this.nodeSummary(node),
 					badge: this.nodeBadge ? this.nodeBadge(node) : null,
+					// A JOINED node waits for every incoming path; a merging one
+					// continues on the first. Same shape, different meaning, so
+					// the canvas says which.
+					joined: node.join === true,
 					ports: this.store.portsOfNode ? this.store.portsOfNode(node) : undefined,
 
 					// A PORT THAT CANNOT BE CONNECTED IS NOT DRAWN.
@@ -1225,7 +1235,7 @@ export default {
 		 * The open run over the graph on screen. None over unsaved changes:
 		 * the log names the steps of the graph as it ran.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-layout/specs/flow-board/spec.md#requirement-a-run-on-the-canvas-shows-each-steps-outcome
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-run-on-the-canvas-shows-each-steps-outcome
 		 * @return {object|null} The picture.
 		 */
 		runPicture() {
@@ -1355,6 +1365,9 @@ export default {
 				'no-published-version': this.t('nextcloud-vue', 'This flow has no published version, so it cannot run. Publish a version first.'),
 				'dead-end': this.t('nextcloud-vue', 'This version cannot be published while a step has nowhere to send its work.'),
 				'version-in-use': this.t('nextcloud-vue', 'This version cannot be removed while a run is still using it.'),
+				'blocking-findings': this.t('nextcloud-vue', 'This version cannot be published while a step cannot run. Use Check to see which step and why.'),
+				'unknown-changed-field': this.t('nextcloud-vue', 'This version cannot be published while a trigger watches a field its schema does not have. That trigger would never start.'),
+				'runs-in-flight': this.t('nextcloud-vue', 'This flow cannot be deleted while one of its runs has not finished. Wait for the run to finish or cancel it first.'),
 			}
 
 			return messages[reason] || this.t('nextcloud-vue', 'That change was refused by the flow\'s current state.')
@@ -1732,6 +1745,8 @@ export default {
 	 * @return {void}
 	 */
 	created() {
+		// The last drag frame per node, committed when the drag ends; not reactive on purpose.
+		this.draggedPositions = {}
 		this.store.layoutDirection = this.layoutDirection
 		this.store.beginBootstrap(this.run)
 	},
@@ -1905,24 +1920,36 @@ export default {
 		 *
 		 * Vue Flow emits ONE change stream for drags, keyboard moves and
 		 * programmatic updates alike, so this replaces the old `@node-move`.
-		 * Only `position` changes with a settled position are persisted:
-		 * intermediate drag frames arrive with `dragging: true` and writing
-		 * those would put a store commit on every animation frame.
+		 * Drag frames arrive with `dragging: true` and a position; they are
+		 * remembered, not written, so a drag is not a store commit per frame.
+		 * The drag's end arrives with `dragging: false` and NO position
+		 * (Vue Flow 1.48), so it commits the last remembered frame. A settled
+		 * change that carries its own position is written as it comes.
 		 *
 		 * @param {Array<object>} changes Vue Flow's node changes.
 		 * @return {void}
 		 */
 		onNodesChange(changes) {
 			for (const change of (changes || [])) {
-				if (change.type !== 'position' || change.dragging === true) {
+				if (change.type !== 'position') {
 					continue
 				}
 
-				if (change.position === undefined || change.position === null) {
+				const hasPosition = change.position !== undefined && change.position !== null
+				if (change.dragging === true) {
+					if (hasPosition) {
+						this.draggedPositions[change.id] = change.position
+					}
 					continue
 				}
 
-				this.store.moveNode({ id: change.id, x: change.position.x, y: change.position.y })
+				const position = hasPosition ? change.position : this.draggedPositions[change.id]
+				delete this.draggedPositions[change.id]
+				if (position === undefined) {
+					continue
+				}
+
+				this.store.moveNode({ id: change.id, x: position.x, y: position.y })
 			}
 		},
 
@@ -2581,6 +2608,9 @@ export default {
 					parts.push(this.nodeSummary(node))
 				}
 			}
+			if (node.join === true) {
+				parts.push(this.t('nextcloud-vue', 'Waits for all paths'))
+			}
 			if (this.formDriftOf(node).length) {
 				parts.push(this.t('nextcloud-vue', 'Form out of date'))
 			}
@@ -2642,8 +2672,13 @@ export default {
 	inset-inline-end: 12px;
 	z-index: 10;
 	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
 	gap: 4px;
 	align-items: center;
+	/* Anchored right; without a cap a narrow canvas pushed the first button past its left edge. */
+	max-inline-size: calc(100% - 24px);
+	box-sizing: border-box;
 	padding: 4px;
 	border: 1px solid var(--color-border);
 	border-radius: var(--border-radius-large);
@@ -2742,7 +2777,7 @@ export default {
    class kept appearing in the shipped stylesheet and source maps, so it read
    as present while unknown nodes quietly lost their error border. */
 .cn-flow-detail :deep(.cn-flow-node:has(.cn-flow-detail__node--unknown)) {
-	border-color: var(--color-error);
+	border-color: var(--color-element-error, var(--color-error));
 }
 
 /* Role accents, keyed on the CATALOGUE's role — never on graph position,
@@ -2769,7 +2804,7 @@ export default {
 }
 
 .cn-flow-detail :deep(.cn-flow-node:has(.cn-flow-detail__node--role-end)) {
-	box-shadow: inset 4px 0 0 0 var(--color-error);
+	box-shadow: inset 4px 0 0 0 var(--color-element-error, var(--color-error));
 }
 
 .cn-flow-detail__node-type {
@@ -2802,6 +2837,18 @@ export default {
 
 .cn-flow-detail__node-warning {
 	color: var(--color-error-text);
+}
+
+.cn-flow-detail__node-join {
+	font-size: 0.85em;
+	font-weight: 600;
+	color: var(--color-primary-element-text-dark, var(--color-main-text));
+	white-space: nowrap;
+}
+
+/* A joined node reads differently from a merging one: a double edge. */
+.cn-flow-detail__node--joined {
+	box-shadow: 0 0 0 2px var(--color-main-background), 0 0 0 4px var(--color-primary-element);
 }
 
 /* ---- The card look (board DqFlow) ------------------------------------ */
@@ -2882,7 +2929,7 @@ export default {
 }
 
 .cn-flow-detail :deep(.cn-flow-node:has(.cn-flow-detail__node--run-failed)) {
-	outline: 3px solid var(--color-error);
+	outline: 3px solid var(--color-element-error, var(--color-error));
 	outline-offset: 1px;
 }
 
@@ -2960,7 +3007,7 @@ export default {
 }
 
 .cn-flow-detail__node-count--failed {
-	border-color: var(--color-error);
+	border-color: var(--color-element-error, var(--color-error));
 	color: var(--color-error-text, var(--color-error));
 }
 

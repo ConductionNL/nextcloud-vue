@@ -9,7 +9,7 @@
  * shared list fight over every row, and puts a field that means nothing
  * outside this screen into every export of them.
  *
- * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+ * @spec openspec/specs/index-page/spec.md
  */
 
 import {

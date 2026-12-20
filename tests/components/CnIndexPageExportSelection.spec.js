@@ -5,8 +5,8 @@
  * The header Actions menu exports the selected rows, and a header action can
  * be offered to administrators only.
  *
- * @spec openspec/changes/index-actions-menu-selection-export/specs/index-header/spec.md#requirement-the-actions-menu-exports-the-selection
- * @spec openspec/changes/index-actions-menu-selection-export/specs/index-header/spec.md#requirement-a-header-action-can-be-offered-to-administrators-only
+ * @spec openspec/specs/index-header/spec.md#requirement-the-actions-menu-exports-the-selection
+ * @spec openspec/specs/index-header/spec.md#requirement-a-header-action-can-be-offered-to-administrators-only
  */
 import { getCurrentUser } from '@nextcloud/auth'
 import { mount } from '@vue/test-utils'

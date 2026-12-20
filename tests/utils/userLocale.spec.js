@@ -5,7 +5,7 @@
  * Dates read in the user's Nextcloud locale, not the browser's. The
  * Zuiddrecht rehearsal (nl_NL instance, English browser) showed 10/15/2026.
  *
- * @spec openspec/changes/dates-in-the-users-locale/specs/data-display/spec.md#requirement-a-date-reads-in-the-users-nextcloud-locale
+ * @spec openspec/specs/data-display/spec.md#requirement-a-date-reads-in-the-users-nextcloud-locale
  */
 import { formatValue } from '../../src/utils/schema.js'
 import { userLocale } from '../../src/utils/userLocale.js'

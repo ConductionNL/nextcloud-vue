@@ -46,14 +46,39 @@
 								v-else-if="button.action === 'export' && button.exportMenu"
 								:button="button"
 								:entries="exportMenuEntries(button)" />
+							<!-- `columns`: the column chooser as a labelled menu beside the title, one checkbox per governed column. -->
+							<NcActions
+								v-else-if="button.action === 'columns'"
+								:forceMenu="true"
+								:forceName="true"
+								:menuName="button.label"
+								:aria-label="button.label"
+								:variant="button.variant"
+								:data-testid="`cn-index-header-button-${button.key}`">
+								<template #icon>
+									<CnIcon :name="button.icon" :size="20" />
+								</template>
+								<NcActionCheckbox
+									v-for="col in governedColumns"
+									:key="`header-col-${col.key}`"
+									:modelValue="isColumnVisible(col.key)"
+									@update:modelValue="toggleColumn(col.key)">
+									{{ cnTranslate(col.label || col.key) }}
+								</NcActionCheckbox>
+							</NcActions>
 							<NcButton
 								v-else
 								:variant="button.variant"
 								:href="button.link ? button.link.href : undefined"
 								:target="button.link ? button.link.target : undefined"
+								:disabled="button.action === 'export' && exportBusy"
+								:aria-busy="button.action === 'export' && exportBusy ? 'true' : undefined"
 								:data-testid="`cn-index-header-button-${button.key}`"
 								@click="onHeaderButton(button)">
-								<template v-if="button.icon" #icon>
+								<template v-if="button.action === 'export' && exportBusy" #icon>
+									<NcLoadingIcon :size="20" data-testid="cn-index-export-busy" />
+								</template>
+								<template v-else-if="button.icon" #icon>
 									<CnIcon :name="button.icon" :size="20" />
 								</template>
 								{{ button.label }}
@@ -188,7 +213,9 @@
 			:showSidebarToggle="hasSidebar"
 			:sidebarOpen="sidebarOpen"
 			:headerActions="mergedHeaderActions"
-			:bulkActions="viewBulkActions"
+			:bulkActions="stripBulkActions"
+			:allMatchingTotal="allMatchingOffer"
+			:allMatchingSelected="allMatchingSelected"
 			:documentationUrl="documentationUrl"
 			:documentationLabel="documentationLabel || undefined"
 			@add="onAddClick"
@@ -199,6 +226,8 @@
 			@refresh="onRefreshEvent"
 			@headerAction="onHeaderAction"
 			@bulkAction="onBulkAction"
+			@selectAllMatching="allMatchingSelected = true"
+			@selectPageOnly="allMatchingSelected = false"
 			@showImport="showImportDialog = true"
 			@showExport="showExportDialog = true"
 			@showCopy="showMassCopyDialog = true"
@@ -222,18 +251,18 @@
 					@change="onSegmentChange" />
 				<label
 					v-for="control in filterSelectControls"
-					:key="`filter-select-${control.field}`"
+					:key="`filter-select-${control.id}`"
 					class="cn-index-page__filter-select"
-					:data-testid="`cn-filter-select-${control.field}`">
+					:data-testid="`cn-filter-select-${control.id}`">
 					<span class="cn-index-page__filter-select-label">{{ control.label }}</span>
 					<select
 						class="cn-index-page__filter-select-input"
 						:value="control.value"
-						@change="onFilterSelectChange(control.field, $event.target.value)">
-						<option value="">{{ control.allLabel }}</option>
+						@change="onFilterSelectControlChange(control, $event.target.value)">
+						<option v-if="control.allLabel !== null" value="">{{ control.allLabel }}</option>
 						<option
 							v-for="option in control.options"
-							:key="`filter-select-${control.field}-${option.value}`"
+							:key="`filter-select-${control.id}-${option.value}`"
 							:value="option.value">
 							{{ option.label }}
 						</option>
@@ -448,6 +477,12 @@
 			</template>
 		</CnActionsBar>
 
+		<!-- A bulk job whose dialog was closed keeps writing; it is named here until it stops. -->
+		<p v-if="runningBulkJobs.length > 0" class="cn-index-page__jobs-running" data-testid="cn-index-jobs-running">
+			<a v-if="jobsHref" :href="jobsHref" data-testid="cn-index-jobs-running-link">{{ runningJobsText }}</a>
+			<span v-else>{{ runningJobsText }}</span>
+		</p>
+
 		<!-- A second filter strip on one field (`filterStrip`), under the
 		     toolbar: "All" and one pill per value, each with its count within
 		     the active quick filter (board PqWachtrij: "Soort, dan kanaal"). -->
@@ -486,8 +521,8 @@
 		<CnQuickEditDialog
 			v-if="quickEditRow !== null"
 			:object="quickEditRow"
-			:schema="effectiveSchema"
-			:register="register"
+			:schema="quickEditSchemaFor()"
+			:register="quickEditRegisterFor()"
 			:fields="quickEditFields"
 			:writableField="writableField"
 			:serverObject="quickEditServerRow"
@@ -513,6 +548,22 @@
 			</dl>
 		</CnConfirmDialog>
 
+		<!-- Built-in Change a field / Run a step (bulkEdit, bulkTransitions) -->
+		<CnBulkEditDialog
+			v-if="bulkEditMode"
+			:mode="bulkEditMode"
+			:fields="bulkEditFields"
+			:schema="effectiveSchema"
+			:register="bulkRegisterRef"
+			:schemaRef="bulkSchemaRef"
+			:selectedIds="internalSelectedIds"
+			:query="allMatchingSelected ? allMatchingQuery : null"
+			:total="allMatchingSelected ? allMatchingOffer : 0"
+			:translate="cnTranslate"
+			@done="onBulkEditDone"
+			@running="onBulkJobRunning"
+			@close="bulkEditMode = ''" />
+
 		<!-- Mass delete dialog -->
 		<CnMassDeleteDialog
 			v-if="showMassDeleteDialog"
@@ -531,8 +582,8 @@
 			:nameField="massActionNameField"
 			:nameFormatter="nameFormatter"
 			:include="copyIncludeKinds"
-			:register="copyRegisterSlug"
-			:schema="copySchemaSlug"
+			:register="copyPair(selectedObjects[0]).register"
+			:schema="copyPair(selectedObjects[0]).schema"
 			@confirm="onMassCopyConfirm"
 			@close="showMassCopyDialog = false" />
 
@@ -542,6 +593,7 @@
 			ref="exportDialog"
 			:formats="exportFormats"
 			:scopeText="massExportScopeText"
+			:personalDataOption="schemaHasPersonalData"
 			@confirm="onMassExportConfirm"
 			@close="showExportDialog = false" />
 
@@ -666,8 +718,8 @@
 				:nameField="massActionNameField"
 				:nameFormatter="nameFormatter"
 				:include="copyIncludeKinds"
-				:register="copyRegisterSlug"
-				:schema="copySchemaSlug"
+				:register="copyPair(actionTargetItem).register"
+				:schema="copyPair(actionTargetItem).schema"
 				@confirm="onSingleCopyConfirm"
 				@close="closeSingleCopy" />
 		</slot>
@@ -676,7 +728,7 @@
 		<!-- @binding {boolean} show Whether the form dialog is currently visible. -->
 		<!-- @binding {?object} item The item being edited, or null in create mode. -->
 		<!-- @binding {object} schema The effective JSON schema driving the form. -->
-		<!-- @binding {Function} confirm Persists the form data through the page's own save path (store / self-store / createOverride) and emits `create`/`edit`. Call this instead of saving in the replacement dialog, so a create or edit made there behaves exactly like one made in the built-in dialog. Takes the complete object to save. List refresh is automatic on the self-fetch and `createOverride` paths; with the `store` prop, refresh is driven by the consumer's `create`/`edit` handler as usual. -->
+		<!-- @binding {Function} confirm Persists the form data through the page's own save path (store / self-store / createOverride / saveEndpoint) and emits `create`/`edit`. Call this instead of saving in the replacement dialog, so a create or edit made there behaves exactly like one made in the built-in dialog. Takes the complete object to save. List refresh is automatic on the self-fetch and `createOverride` paths; with the `store` prop, refresh is driven by the consumer's `create`/`edit` handler as usual. -->
 		<!-- @binding {Function} close Closes the form dialog. -->
 		<!-- @binding {Function} refresh Re-reads the list. For a replacement dialog that saves through its own endpoint rather than `confirm`, so the list still shows what it saved. -->
 		<!--
@@ -704,11 +756,14 @@
 				:excludeFields="rowFormTarget ? [] : excludeFields"
 				:includeFields="rowFormTarget ? null : includeFields"
 				:fieldOverrides="rowFormTarget ? {} : fieldOverrides"
+				:requiredFields="rowFormTarget ? [] : formRequiredFields"
 				:nameField="massActionNameField"
 				:size="formSize"
 				:columns="formColumns"
 				:eyebrow="formHeaderText(formEyebrow)"
 				:subtitle="formHeaderText(formSubtitle)"
+				:dialogTitle="formHeaderText(formTitle)"
+				:confirmLabel="formHeaderText(formConfirmLabel)"
 				:initialData="resolvedCreateDefaults"
 				:draftAppId="draftAppId"
 				:allowDraft="allowDraft && !rowFormTarget && (!editItem || editItem[draftField] === true)"
@@ -924,7 +979,7 @@
 				</div>
 
 				<!-- Empty state -->
-				<div v-else-if="effectiveObjects.length === 0" class="cn-index-page__empty">
+				<div v-else-if="effectiveObjects.length === 0 && !(currentViewMode === 'tree' && treeAvailable)" class="cn-index-page__empty">
 					<slot name="empty">
 						<CnEmptyContent :name="lensReasonText || resolvedEmptyText"
 							:data-lens-unavailable="lensReasonText ? 'true' : null">
@@ -935,6 +990,14 @@
 						</CnEmptyContent>
 					</slot>
 				</div>
+
+				<!-- Tree view: a schema with a hierarchy, one level at a time -->
+				<CnIndexTree
+					v-else-if="currentViewMode === 'tree' && treeAvailable"
+					:register="register"
+					:schema="effectiveSchema"
+					:labelField="treeLabelField"
+					@open="onTreeOpen" />
 
 				<!-- Table view -->
 				<CnDataTable
@@ -954,6 +1017,8 @@
 					:sortKeys="effectiveSortKeys"
 					:selectable="selectable && !takeAlongActive"
 					:hideHeader="hideTableHeader"
+					:fitWidth="fitWidth"
+					:stackOnNarrow="stackOnNarrow"
 					:rowClickToView="rowClickOpens"
 					:rowClickRoute="rowLinkRoute"
 					:selectedIds="internalSelectedIds"
@@ -969,9 +1034,11 @@
 					:filterSchema="headerFilterSchema"
 					:activeFilters="tableActiveFilters"
 					:filterRegister="typeof register === 'string' ? register : ''"
+					:reorderable="rowsDraggable"
 					@columnFilter="onColumnFilterEvent"
 					@sort="onSortEvent"
 					@select="onSelect"
+					@rowMove="onTableRowMove"
 					@rowClick="onRowClick"
 					@rowAuxClick="onRowAuxClick"
 					@rowContextMenu="onRowContextMenu">
@@ -984,6 +1051,20 @@
 							:schema="favouriteSchemaSlug"
 							:objectId="String(row['@self'].id || row.id || '')"
 							:watching="row['@self'].watching === true" />
+					</template>
+
+					<!-- Count columns (`countFrom`): the row's count as a pill, "None" for 0. A consumer slot wins. -->
+					<template
+						v-for="col in rowCountColumns"
+						#[`column-${col.key}`]="{ row }">
+						<span
+							v-if="rowCountOf(col, row) !== undefined && rowCountOf(col, row) !== null"
+							:key="col.key"
+							class="cn-index-page__row-count"
+							:class="{ 'cn-index-page__row-count--none': rowCountOf(col, row) === 0 }"
+							data-testid="cn-row-count">
+							{{ rowCountOf(col, row) === 0 ? t('nextcloud-vue', 'None') : rowCountOf(col, row) }}
+						</span>
 					</template>
 
 					<!-- Pass through column slots -->
@@ -1426,6 +1507,7 @@
 					v-if="presentedAfterList.length > 0"
 					class="cn-index-page__after-list"
 					variant="after-list"
+					:section="afterListSection"
 					:widgets="presentedAfterList" />
 			</div>
 
@@ -1558,7 +1640,9 @@ import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import CnIndexHeaderMenu from './CnIndexHeaderMenu.vue'
 import CnIndexPageWidgets from './CnIndexPageWidgets.vue'
 import CnIndexSegmentSwitch from './CnIndexSegmentSwitch.vue'
+import CnIndexTree from './CnIndexTree.vue'
 import { useContextMenu } from '../../composables/index.js'
+import { BULK_ACTION_IDS, querySelectionOf, useBulkJob } from '../../composables/useBulkJob.js'
 import { fetchEndpointSource, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
 import { useLook } from '../../composables/useLook.js'
 import { actionLabelText, fetchSelectionActions, runSelectionAction } from '../../composables/useObjectActions.js'
@@ -1583,20 +1667,26 @@ import {
 	refIdOf,
 	resolveDropValue,
 } from '../../utils/boardReferenceColumns.js'
+import { fetchBulkJob, isBulkJobFinished } from '../../utils/bulkJobApi.js'
 import { normalizeNotice, PAGE_NOTICE_CHANNEL } from '../../utils/cardNotices.js'
 import { cnFetchJson } from '../../utils/cnFetch.js'
 import { isColumnSortable } from '../../utils/columnFilters.js'
-import { countAskingOnlyNew } from '../../utils/countAskingOnlyNew.js'
+import { carryCountMemo, countAskingOnlyNew } from '../../utils/countAskingOnlyNew.js'
 import { countLine, footerNoteForView } from '../../utils/countLine.js'
 import { reportBindingProblems } from '../../utils/diagnostics.js'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
+import { endpointSaveErrors, endpointSaveRequest } from '../../utils/endpointSave.js'
+import { MERGED_SEPARATOR } from '../../utils/facets.js'
 import { fetchAggregateValue, fetchGroupedCounts } from '../../utils/fetchAggregate.js'
 import { fetchFilterCounts, fetchListTotals } from '../../utils/fetchFilterCounts.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { listText, rangeChipText, rangeEnds, relativeRangeText } from '../../utils/filterRangeLabel.js'
 import { filterTokenWords, isFilterToken } from '../../utils/filterTokenWords.js'
+import { folderRowsInFlight, shareFolderRows } from '../../utils/folderRowsInFlight.js'
 import { unwrapAppConfig } from '../../utils/formatMetric.js'
 import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
 import { prefixUrl } from '../../utils/headers.js'
+import { buildHeaders } from '../../utils/headers.js'
 import { HEADING_LEVEL } from '../../utils/headingLevel.js'
 import { buildExportUrl } from '../../utils/indexExportHelpers.js'
 import { labelsByField } from '../../utils/labelsByField.js'
@@ -1623,6 +1713,7 @@ import { availableRowActions, DEFAULT_ROW_ACTION_FIELD, refusalReasonFor, undecl
 import { isRowActionVisible, rowActionPayload } from '../../utils/rowActionItem.js'
 import { isNewTabClick, isNewTabHandled, isRowMiddleClick, markNewTabHandled, preventMiddleClickAutoscroll } from '../../utils/rowAuxClick.js'
 import { compileRowClass } from '../../utils/rowClassRules.js'
+import { countColumnsOf, fillRowTokens } from '../../utils/rowCountColumns.js'
 import { DEFAULT_ROW_INDICATOR_CAP } from '../../utils/rowIndicators.js'
 import { buildRouteQueryFromViewState, buildViewCreatePayload, defaultFilterViews, extractViewState, extractViewStateFromRouteQuery, normalizeSharedWith, pageOffersSavedViews, savedViewScope, schemaSlug, viewAccess, viewMatchesScope } from '../../utils/savedViewHelpers.js'
 import { savedViewIcon } from '../../utils/savedViewMenu.js'
@@ -1656,14 +1747,16 @@ import { CnSavedViewsControl } from '../CnSavedViewsControl/index.js'
 import { CnScanField } from '../CnScanField/index.js'
 import { applyAiContext } from './aiContext.js'
 import { buildDefaultActions } from './defaultActions.js'
-import { chosenFilterSelectValue, declaredFilterSelectOptions, filterSelectEntriesOf } from './filterSelects.js'
+import { chosenFilterSelectValue, chosenSortSelectValue, declaredFilterSelectOptions, filterSelectControlEntriesOf, filterSelectEntriesOf } from './filterSelects.js'
+import { hierarchyParentField } from './indexTree.js'
 import { arrivedByHistoryStep, recallListScroll, rememberListScroll, restoreListScroll, scrollerOf } from './listScrollMemory.js'
 import { dispatchAction } from './manifestActionDispatch.js'
 import { applyManualOrder, dropInOrder, manualOrderKey, moveInOrder, visibleIdsOf } from './manualOrder.js'
 import { orderColumns, personalColumnsKey, reconcilePersonalColumns } from './personalColumns.js'
 import { rowsToCsv } from './rowsToCsv.js'
 import { resolveSegmentIndex, SEGMENT_QUERY_KEY, segmentEntriesOf } from './segmentFilters.js'
-import { createSelfModeActions, resolveRowTarget } from './selfModeActions.js'
+import { createSelfModeActions, resolveRowTarget, rowPairUnknown } from './selfModeActions.js'
+import { parseDispositionFilename, triggerBlobDownload } from './selfModeIO.js'
 import { applyRowPatches, normalisePaneWidth, rowIdOf, splitLayoutFor } from './splitView.js'
 import { declaredSearchFields, useNamedSource } from './useNamedSource.js'
 import { BOARD_PAGE_SIZE, mapPlotAllLimitOf, resolveInitialQuickFilterIndex, useSelfFetchList } from './useSelfFetchList.js'
@@ -1678,6 +1771,7 @@ const CnDeleteDialog = lazyComponent(() => import('../CnDeleteDialog/CnDeleteDia
 const CnFormDialog = lazyComponent(() => import('../CnFormDialog/CnFormDialog.vue'), 'CnFormDialog')
 const CnMapWidget = lazyComponent(() => import('../CnMapWidget/CnMapWidget.vue'), 'CnMapWidget')
 const CnMassCopyDialog = lazyComponent(() => import('../CnMassCopyDialog/CnMassCopyDialog.vue'), 'CnMassCopyDialog')
+const CnBulkEditDialog = lazyComponent(() => import('../CnBulkEditDialog/CnBulkEditDialog.vue'), 'CnBulkEditDialog')
 const CnMassDeleteDialog = lazyComponent(() => import('../CnMassDeleteDialog/CnMassDeleteDialog.vue'), 'CnMassDeleteDialog')
 const CnMassExportDialog = lazyComponent(() => import('../CnMassExportDialog/CnMassExportDialog.vue'), 'CnMassExportDialog')
 const CnMassImportDialog = lazyComponent(() => import('../CnMassImportDialog/CnMassImportDialog.vue'), 'CnMassImportDialog')
@@ -1688,8 +1782,33 @@ const CnSavedViewEditDialog = lazyComponent(() => import('../CnSavedViewEditDial
 const CnSavedViewPresentationDialog = lazyComponent(() => import('../CnSavedViewPresentationDialog/CnSavedViewPresentationDialog.vue'), 'CnSavedViewPresentationDialog')
 const CnSavedViewShareDialog = lazyComponent(() => import('../CnSavedViewShareDialog/CnSavedViewShareDialog.vue'), 'CnSavedViewShareDialog')
 
+/** How often the page re-reads a bulk job it names as running, in ms. */
+const RUNNING_JOBS_POLL_MS = 3000
+
 /** Rows fetched for one month in calendar mode. */
 const CALENDAR_PAGE_SIZE = 200
+
+/** The longest a named source's tab counts wait for its first page, in ms. */
+const NAMED_COUNTS_WAIT_CAP_MS = 1500
+
+/**
+ * Settles when `first` settles, or after `capMs`, whichever comes first.
+ *
+ * @param {Promise<unknown>|null|undefined} first The first load, or nothing to wait for.
+ * @param {number} capMs The cap in ms.
+ * @return {Promise<void>}
+ * @spec openspec/specs/index-list-board-look/spec.md#requirement-a-named-source-counts-its-quick-filters
+ */
+function firstLoadOrCap(first, capMs) {
+	if (!first || typeof first.then !== 'function') {
+		return Promise.resolve()
+	}
+	let timer = null
+	const cap = new Promise((resolve) => {
+		timer = setTimeout(resolve, capMs)
+	})
+	return Promise.race([first.then(() => undefined, () => undefined), cap]).finally(() => clearTimeout(timer))
+}
 
 /**
  * The separator a date-range filter uses in the URL: `2026-09-21..2026-09-25`.
@@ -1701,6 +1820,22 @@ const CALENDAR_PAGE_SIZE = 200
  * @type {string}
  */
 const RANGE_SEPARATOR = '..'
+
+/**
+ * The schema's fields for the given keys only, with read-only ones: the
+ * reference look-ups need a few keys, and building every field of a large
+ * schema cost ~9 ms per call (236 properties). Dotted keys are left out, as
+ * the full list never held them.
+ *
+ * @param {object} schema The page schema.
+ * @param {Array<string>} keys The keys looked up.
+ * @return {Array<object>} The fields, as fieldsFromSchema gives them.
+ * @spec openspec/specs/index-page/spec.md
+ */
+function fieldsNamed(schema, keys) {
+	const include = [...new Set(keys.filter((key) => typeof key === 'string' && key !== '' && !key.includes('.')))]
+	return include.length > 0 ? fieldsFromSchema(schema, { includeReadOnly: true, include }) : []
+}
 
 /**
  * Whether a filter map names the `@myTeam` token anywhere.
@@ -1722,7 +1857,7 @@ const FOLLOW_COLUMN_KEY = '__follow'
  *
  * @param {string|object} column A declared column.
  * @return {boolean} True for a column object with `hidden: true`.
- * @spec openspec/changes/screens-column-hidden-by-default/specs/index-page/spec.md
+ * @spec openspec/changes/archive/2026-12-05-screens-column-hidden-by-default/specs/index-page/spec.md
  */
 function isHiddenByDefault(column) {
 	return Boolean(column && typeof column === 'object' && column.hidden === true)
@@ -1767,6 +1902,7 @@ function declaredFilterFields(props) {
 
 /**
  * Fill a count line template: `{shown}`, `{total}`, `{term}`, `{view}`,
+ * `{sort}` (the order the list has now, as the Sort picker names it),
  * `{myTeam}` and the `countValues` names, after the app's translate.
  *
  * @param {object} vm The index page.
@@ -1782,6 +1918,7 @@ function fillCountText(vm, template, shown, total) {
 		.replace('{total}', String(total))
 		.replace(/\{term\}/g, vm.sourceTerm)
 		.replace(/\{view\}/g, vm.appliedViewConditionsText)
+		.replace(/\{sort\}/g, vm.sortText || '')
 		.replace(/\{(\w+)\|[^}]*\}|\{(\w+)\}/g, (token, a, b) => vm.countValueToken(token, a || b))
 }
 
@@ -1813,7 +1950,7 @@ function namedFiltersFromRoute(instance, props) {
  * @param {object} props The CnIndexPage props.
  *
  * @return {object} The `{ fieldKey: values | { from, to } }` map.
- * @spec openspec/changes/named-source-default-filters/specs/index-page/spec.md#requirement-a-named-source-page-can-open-with-removable-default-filters
+ * @spec openspec/specs/index-page/spec.md
  */
 function namedFiltersWithDefaults(instance, props) {
 	const fromRoute = namedFiltersFromRoute(instance, props)
@@ -1902,7 +2039,7 @@ function namedFilterToQuery(values) {
  *
  * @param {object} filters The active filters.
  * @return {object} The filters as a header filter reads them.
- * @spec openspec/changes/named-source-header-filters/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
+ * @spec openspec/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
  */
 function rangesAsBounds(filters) {
 	const out = {}
@@ -1927,7 +2064,7 @@ function rangesAsBounds(filters) {
  *
  * @param {object} params The header filter's params, `{ key: values[] }`.
  * @return {object} `{ key: values[] | { from, to } }`.
- * @spec openspec/changes/named-source-header-filters/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
+ * @spec openspec/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
  */
 function boundsAsRanges(params) {
 	const out = {}
@@ -2044,7 +2181,7 @@ function boundsAsRanges(params) {
  *
  * @param {object} vm The index page.
  * @return {boolean}
- * @spec openspec/changes/tasks-source-sorts-on-server/specs/index-sources/spec.md#requirement-a-named-source-can-sort-on-the-server
+ * @spec openspec/specs/index-sources/spec.md#requirement-a-named-source-can-sort-on-the-server
  */
 function namedSourceSorts(vm) {
 	return Boolean(vm.isNamedSource && vm.namedSource
@@ -2071,6 +2208,35 @@ function withFilterQuery(endpoint, filter) {
 		return endpoint
 	}
 	return endpoint + (endpoint.includes('?') ? '&' : '?') + parts.join('&')
+}
+
+/**
+ * Whether a filter's one value reads alone: the page's `filterLabels` entry
+ * sets `valuesAlone` and names that value.
+ *
+ * @param {object} filterLabels The page's `config.filterLabels`.
+ * @param {string} key The filter key.
+ * @param {Array<unknown>} values The filter's values.
+ * @return {boolean}
+ */
+function namedAlone(filterLabels, key, values) {
+	const named = filterLabels && filterLabels[key]
+	if (!named || named.valuesAlone !== true || values.length !== 1) {
+		return false
+	}
+	const label = named.values && named.values[String(values[0])]
+	return typeof label === 'string' && label !== ''
+}
+
+/**
+ * A quick filter's identity for its `visibleWhen` verdict: its label and
+ * condition, so a saved view that swaps the strip does not inherit a verdict.
+ *
+ * @param {object} tab The quick filter.
+ * @return {string} The signature.
+ */
+function quickFilterSignature(tab) {
+	return JSON.stringify([tab.label || '', tab.activeLabel || '', tab.visibleWhen || null])
 }
 
 export default {
@@ -2113,6 +2279,7 @@ export default {
 		CnActionsBar,
 		CnIcon,
 		CnDataTable,
+		CnIndexTree,
 		CnCardGrid,
 		CnExpandableRow,
 		CnBoardView,
@@ -2123,6 +2290,7 @@ export default {
 		CnFolderSidebar,
 		CnPagination,
 		CnRowActions,
+		CnBulkEditDialog,
 		CnMassDeleteDialog,
 		CnMassCopyDialog,
 		CnMassExportDialog,
@@ -2288,7 +2456,7 @@ export default {
 		 * header's breadcrumb row. Null (the default) draws none.
 		 *
 		 * @type {object|Array<object>|null}
-		 * @spec openspec/changes/page-header-breadcrumb/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
 		 */
 		breadcrumb: {
 			type: [Object, Array],
@@ -2301,7 +2469,7 @@ export default {
 		 * and `{count:<name>}` the count of a list named in `headerMetaCounts`
 		 * ("{total} contracten bij {count:suppliers} leveranciers").
 		 *
-		 * @spec openspec/changes/page-header-breadcrumb/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
 		 */
 		headerMeta: {
 			type: String,
@@ -2330,7 +2498,7 @@ export default {
 		 * value the note is left out.
 		 *
 		 * @type {{url: string, method?: string, params?: object, responsePath?: string}|null}
-		 * @spec openspec/changes/index-header-meta-from-endpoint/specs/index-page/spec.md#requirement-the-header-note-can-read-a-value-from-an-endpoint
+		 * @spec openspec/changes/archive/2026-12-05-index-header-meta-from-endpoint/specs/index-page/spec.md#requirement-the-header-note-can-read-a-value-from-an-endpoint
 		 */
 		headerMetaSource: {
 			type: Object,
@@ -2349,7 +2517,7 @@ export default {
 		 * own page tabs.
 		 *
 		 * @type {Array<object>|null}
-		 * @spec openspec/changes/index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs
+		 * @spec openspec/changes/archive/2026-12-05-index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs
 		 */
 		pageTabs: {
 			type: Array,
@@ -2366,8 +2534,8 @@ export default {
 		 * ground, instead of inside the list under its rows.
 		 *
 		 * @type {{text: string, variant?: string, placement?: string}|null}
-		 * @spec openspec/changes/index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-show-a-notice-under-its-list
-		 * @spec openspec/changes/index-notice-below-card/specs/index-page/spec.md#requirement-an-index-page-notice-can-sit-under-the-list-card
+		 * @spec openspec/changes/archive/2026-12-05-index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-show-a-notice-under-its-list
+		 * @spec openspec/changes/archive/2026-12-05-index-notice-below-card/specs/index-page/spec.md#requirement-an-index-page-notice-can-sit-under-the-list-card
 		 */
 		notice: {
 			type: Object,
@@ -2382,7 +2550,7 @@ export default {
 		 * the `cn:page:notice` event-bus channel, join them.
 		 *
 		 * @type {Array<object>}
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
 		 */
 		notices: {
 			type: Array,
@@ -2396,7 +2564,7 @@ export default {
 		 * is in one of `views` (every view when unset).
 		 *
 		 * @type {{url: string, interval?: number, views?: string[], titleTemplate?: string}|null}
-		 * @spec openspec/changes/realtime-toast/specs/realtime-toast/spec.md#requirement-an-index-page-follows-changes-live
+		 * @spec openspec/specs/realtime-toast/spec.md
 		 */
 		realtime: {
 			type: Object,
@@ -2422,8 +2590,8 @@ export default {
 		 * (`translatePlural` with the app id CnAppRoot provides), so a
 		 * language with other plural rules gets its own forms.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-an-index-page-title-is-a-manifest-key
-		 * @spec openspec/changes/index-count-plural/specs/index-header/spec.md#requirement-the-count-line-takes-a-singular-and-a-plural-form
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-an-index-page-title-is-a-manifest-key
+		 * @spec openspec/specs/index-header/spec.md#requirement-the-count-line-takes-a-singular-and-a-plural-form
 		 * @type {string|{singular: string, plural: string}}
 		 */
 		countSubtitle: {
@@ -2450,7 +2618,7 @@ export default {
 		 * view. A list embedded in another page (the `index-list` widget in a
 		 * detail tab) sets this false: the address belongs to the page.
 		 *
-		 * @spec openspec/changes/index-list-widget/specs/index-list-widget/spec.md#requirement-an-embedded-list-leaves-the-address-alone
+		 * @spec openspec/specs/index-list-widget/spec.md#requirement-an-embedded-list-leaves-the-address-alone
 		 */
 		routeState: {
 			type: Boolean,
@@ -2462,7 +2630,7 @@ export default {
 		 * (manifest `config.showTitleIcon: false`) drops it, for a title that
 		 * stands alone as the board draws it. True by default.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
 		 */
 		showTitleIcon: {
 			type: Boolean,
@@ -2475,7 +2643,7 @@ export default {
 		 * whose title line already gives the total (`countSubtitle`). True by
 		 * default.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
 		 */
 		showCount: {
 			type: Boolean,
@@ -2487,7 +2655,7 @@ export default {
 		 * does. Empty follows the `cnLook` CnAppRoot provides. Manifest key
 		 * `config.look`.
 		 *
-		 * @spec openspec/changes/screens-index-list-parity/specs/index-list-board-look/spec.md
+		 * @spec openspec/specs/index-list-board-look/spec.md
 		 * @type {('' | 'board' | 'nextcloud')}
 		 *
 		 * Read through `useLook(props)` in setup, which the unused-properties rule cannot see.
@@ -2503,7 +2671,7 @@ export default {
 		 * key `config.countText`. Without it the page's `countSubtitle`, else
 		 * "{shown} of {total}".
 		 *
-		 * @spec openspec/changes/screens-index-list-parity/specs/index-list-board-look/spec.md#requirement-the-index-header-reads-title-count-and-the-board-buttons
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-index-header-reads-title-count-and-the-board-buttons
 		 */
 		countText: {
 			type: String,
@@ -2518,7 +2686,7 @@ export default {
 		 * messages of one sending. Manifest key `config.countTextFiltered`.
 		 * Empty (the default) keeps the count line as it is.
 		 *
-		 * @spec openspec/changes/index-count-text-filtered/specs/index-page/spec.md#requirement-the-count-line-can-differ-while-a-filter-narrows-the-list
+		 * @spec openspec/changes/archive/2026-12-05-index-count-text-filtered/specs/index-page/spec.md#requirement-the-count-line-can-differ-while-a-filter-narrows-the-list
 		 */
 		countTextFiltered: {
 			type: String,
@@ -2533,7 +2701,7 @@ export default {
 		 * dagen, van mij · gesorteerd op termijn"). A view's own `countText`
 		 * override and a scope's come first.
 		 *
-		 * @spec openspec/changes/applied-view-lights-its-lens/specs/applied-view-lights-its-lens/spec.md
+		 * @spec openspec/specs/applied-view-lights-its-lens/spec.md
 		 */
 		savedViewCountText: {
 			type: String,
@@ -2547,7 +2715,7 @@ export default {
 		 * Translated through the app's catalogue; "This cannot be undone." follows
 		 * it. Empty (the default) keeps "The items themselves stay."
 		 *
-		 * @spec openspec/changes/board-delete-view-confirm-body/specs/board-delete-view-confirm-body/spec.md#requirement-the-delete-view-confirm-says-what-stays-in-the-apps-words
+		 * @spec openspec/specs/board-delete-view-confirm-body/spec.md#requirement-the-delete-view-confirm-says-what-stays-in-the-apps-words
 		 */
 		savedViewDeleteStays: {
 			type: String,
@@ -2568,7 +2736,7 @@ export default {
 		 * whole list ("73 aanmeldingen in totaal"); the footer note fills the
 		 * same tokens.
 		 *
-		 * @spec openspec/changes/index-count-values/specs/index-page/spec.md#requirement-the-count-line-can-name-sums-and-values
+		 * @spec openspec/changes/archive/2026-12-05-index-count-values/specs/index-page/spec.md#requirement-the-count-line-can-name-sums-and-values
 		 * @type {Record<string, object>|null}
 		 */
 		countValues: {
@@ -2583,7 +2751,7 @@ export default {
 		 * table says "gesorteerd op termijn" (DqWerkbord, DqZaken). A view it
 		 * does not name keeps `countText`; a scope's own `countText` comes first.
 		 *
-		 * @spec openspec/changes/count-text-per-view/specs/index-page/spec.md#requirement-the-count-line-can-differ-per-view
+		 * @spec openspec/specs/index-page/spec.md#requirement-the-count-line-can-differ-per-view
 		 */
 		countTextByView: {
 			type: Object,
@@ -2610,7 +2778,7 @@ export default {
 		 * its own `countSuffix`, which comes first. The text goes through the
 		 * host translate function. Null (the default) adds nothing.
 		 *
-		 * @spec openspec/changes/index-count-suffix-per-filter/specs/index-page/spec.md#requirement-the-count-line-can-say-what-the-selected-quick-filter-does
+		 * @spec openspec/changes/archive/2026-12-05-index-count-suffix-per-filter/specs/index-page/spec.md#requirement-the-count-line-can-say-what-the-selected-quick-filter-does
 		 */
 		countSuffixByFilter: {
 			type: Object,
@@ -2622,7 +2790,7 @@ export default {
 		 * `config.cardFields`). Without it the board look shows the first four
 		 * list columns.
 		 *
-		 * @spec openspec/changes/screens-card-parity/specs/card-board-look/spec.md#requirement-a-record-card-has-a-head-facts-and-one-action
+		 * @spec openspec/specs/card-board-look/spec.md#requirement-a-record-card-has-a-head-facts-and-one-action
 		 * @type {Array<string>}
 		 */
 		cardFields: {
@@ -2637,7 +2805,7 @@ export default {
 		 * a row action by its id, which runs as in the row's menu. Manifest key
 		 * `config.expandableRows` (index-expandable-rows).
 		 *
-		 * @spec openspec/changes/index-expandable-rows/specs/index-expandable-rows/spec.md
+		 * @spec openspec/specs/index-expandable-rows/spec.md
 		 */
 		expandableRows: {
 			type: Object,
@@ -2650,7 +2818,7 @@ export default {
 		 * the head row of a titled table reads on the card's white with a rule
 		 * under it (board PqInloop "In de wachtrij").
 		 *
-		 * @spec openspec/changes/index-table-title/specs/index-table-title/spec.md
+		 * @spec openspec/specs/index-table-title/spec.md
 		 */
 		tableTitle: {
 			type: String,
@@ -2664,7 +2832,7 @@ export default {
 		 * CnObjectCard `layout`.
 		 *
 		 * @type {object}
-		 * @spec openspec/changes/card-layout-part-formatter/specs/card-layout-part-formatter/spec.md#requirement-a-card-meta-part-can-name-its-own-formatter
+		 * @spec openspec/specs/card-layout-part-formatter/spec.md#requirement-a-card-meta-part-can-name-its-own-formatter
 		 */
 		cardLayout: {
 			type: Object,
@@ -2686,7 +2854,7 @@ export default {
 		 * Board look: free text after the footer's count ("8 of 48 · click a
 		 * column header to sort"). Manifest key `config.footerNote`.
 		 *
-		 * @spec openspec/changes/screens-index-list-parity/specs/index-list-board-look/spec.md#requirement-the-footer-sits-inside-the-card
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-footer-sits-inside-the-card
 		 */
 		footerNote: {
 			type: String,
@@ -2698,7 +2866,7 @@ export default {
 		 * count and the "1" with an inert Next (manifest `config.pagerOnOnePage`).
 		 * Off, it ends in its `footerNote` alone, as PqWachtrij does.
 		 *
-		 * @spec openspec/changes/index-footer-note-on-one-page/specs/index-list-board-look/spec.md#requirement-a-board-list-on-one-page-can-end-in-its-note-alone
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-a-board-list-on-one-page-can-end-in-its-note-alone
 		 */
 		pagerOnOnePage: {
 			type: Boolean,
@@ -2713,7 +2881,7 @@ export default {
 		 * "click a column header to sort". A view it does not name keeps
 		 * `footerNote`; a scope's, saved view's or preset's own note comes first.
 		 *
-		 * @spec openspec/changes/footer-note-per-view/specs/footer-note-per-view/spec.md
+		 * @spec openspec/specs/footer-note-per-view/spec.md
 		 */
 		footerNoteByView: {
 			type: Object,
@@ -2735,7 +2903,7 @@ export default {
 		 * Board look: the 13px hint after the bulk band's buttons ("See what
 		 * changes first, then run it"). Manifest key `config.bulkHint`.
 		 *
-		 * @spec openspec/changes/screens-index-list-parity/specs/index-list-board-look/spec.md#requirement-the-bulk-band-is-its-own-row
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-bulk-band-is-its-own-row
 		 */
 		bulkHint: {
 			type: String,
@@ -2778,9 +2946,12 @@ export default {
 		 * `run` and without a `@mass-export` listener it is not drawn),
 		 * `import`,
 		 * `refresh`, `save-view` (the save-current-view dialog: the board's
-		 * "Zoekopdracht opslaan", label "Save view" by default), or the id of a
-		 * `headerActions` entry; `variant` is
-		 * `primary` or `secondary` (the default). Shown only with
+		 * "Zoekopdracht opslaan", label "Save view" by default), `columns`
+		 * (the column chooser as a labelled menu, one checkbox per governed
+		 * column, label "Columns" and the column icon by default; not drawn
+		 * without columns), or the id of a `headerActions` entry; `variant` is
+		 * `primary`, `secondary` (the default) or `tertiary` (no fill or
+		 * border, as the board's text buttons). Shown only with
 		 * `showTitle`. When they show, the actions bar drops its Views and
 		 * Actions menus, and the Add button and Export menu when a button
 		 * takes their action. Empty (the default) changes nothing.
@@ -2794,9 +2965,9 @@ export default {
 		 * tabs' row instead of in the header (PqBiExport); without page tabs
 		 * it stays in the header.
 		 *
-		 * @spec openspec/changes/index-actions-menu-beside-tabs/specs/index-header/spec.md#requirement-the-header-actions-menu-can-stand-beside-the-page-tabs
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
-		 * @type {Array<{label?: string, action: string, variant?: ('primary'|'secondary'), icon?: string, format?: ('csv'|'excel'), id?: string, items?: Array<(string|{heading: string})>, placement?: ('header'|'tabs')}>}
+		 * @spec openspec/specs/index-header/spec.md#requirement-the-header-actions-menu-can-stand-beside-the-page-tabs
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
+		 * @type {Array<{label?: string, action: string, variant?: ('primary'|'secondary'|'tertiary'), icon?: string, format?: ('csv'|'excel'), id?: string, items?: Array<(string|{heading: string})>, placement?: ('header'|'tabs')}>}
 		 */
 		headerButtons: {
 			type: Array,
@@ -2808,7 +2979,7 @@ export default {
 		 * list embedded in a page that draws its own (CnIndexListWidget), so a
 		 * page carries one square.
 		 *
-		 * @spec openspec/changes/embedded-list-one-buildiq-square/specs/embedded-list-one-buildiq-square/spec.md#requirement-an-index-page-can-leave-the-buildiq-square-out-of-its-toolbar
+		 * @spec openspec/specs/embedded-list-one-buildiq-square/spec.md#requirement-an-index-page-can-leave-the-buildiq-square-out-of-its-toolbar
 		 */
 		buildiqButton: {
 			type: Boolean,
@@ -2822,7 +2993,7 @@ export default {
 		 * search), `false` leaves it out. Null derives it: drawn unless the
 		 * header carries buttons.
 		 *
-		 * @spec openspec/changes/index-actions-menu-with-header-buttons/specs/index-actions-menu-with-header-buttons/spec.md#requirement-an-index-page-decides-its-toolbar-actions-menu
+		 * @spec openspec/specs/index-actions-menu-with-header-buttons/spec.md#requirement-an-index-page-decides-its-toolbar-actions-menu
 		 */
 		showActionsMenu: {
 			type: Boolean,
@@ -2837,8 +3008,8 @@ export default {
 		 * 14px weight 600 name in the main ink. The row stays clickable. The
 		 * Nextcloud look ignores it. Maps to CnDataTable `rowTitle`.
 		 *
-		 * @spec openspec/changes/screens-table-rows-parity/specs/index-list-board-look/spec.md#requirement-a-row-title-can-be-plain-text
-		 * @spec openspec/changes/index-row-title-text-strong/specs/index-list-board-look/spec.md#requirement-an-index-list-takes-every-title-look-the-table-draws
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-a-row-title-can-be-plain-text
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-an-index-list-takes-every-title-look-the-table-draws
 		 */
 		rowTitle: {
 			type: String,
@@ -2887,7 +3058,9 @@ export default {
 		 * unchanged. Under the board look a tab with `activeLabel` ("Pipeline:
 		 * Sales") adds a removable chip with that text to the Active line and
 		 * counts on the Filter badge while it is selected; removing the chip
-		 * goes back to the default tab. A tab can say `empty: "field"` (or a
+		 * goes back to the default tab. A tab with `visibleWhen` (the header
+		 * actions' condition shape) shows that chip only once it holds for the
+		 * reader. A tab can say `empty: "field"` (or a
 		 * list of fields) for the rows where the field has no value, and
 		 * `notEmpty` for the rows where it has one: it reads as the filter
 		 * `{ field: { isnull: true } }`. A tab can set its own order with
@@ -2911,7 +3084,7 @@ export default {
 		 * within the segment. The pressed entry is kept in the route query
 		 * (`_segment`). Null, the default, draws nothing and adds nothing.
 		 *
-		 * @spec openspec/changes/index-page-segment-switch/specs/index-page/spec.md#requirement-an-index-page-can-narrow-its-list-with-a-segment-switch-beside-the-quick-filters
+		 * @spec openspec/specs/index-page/spec.md#requirement-an-index-page-can-narrow-its-list-with-a-segment-switch-beside-the-quick-filters
 		 */
 		segmentFilters: {
 			type: Array,
@@ -2939,8 +3112,17 @@ export default {
 		 * (default `title`). Absent (the default) draws nothing (board
 		 * frankendesk/DqCases: "Zaaktype: Alle").
 		 *
-		 * @type {Array<{field: string, label?: string, allLabel?: string, options?: Array<{value: string, label?: string}>, source?: object}>|null}
-		 * @spec openspec/changes/index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
+		 * Two kinds of entry set no field. `{ kind: 'quickFilters', label? }`
+		 * offers the page's quick filters by label and shows the one in force;
+		 * a choice picks that quick filter, as clicking its tab does ("Status:
+		 * Open" beside the state tabs). `{ kind: 'sort', label?, options: [{
+		 * value, label, order? }] }` offers the declared orders (`order` an
+		 * `orderToSortKeys` form, else `value` read as one) and shows the one in
+		 * force; a choice sorts the list by it ("Sortering: Termijn"). Neither
+		 * offers All.
+		 *
+		 * @type {Array<{field?: string, kind?: string, label?: string, allLabel?: string, options?: Array<{value: string, label?: string, order?: (string|object|Array)}>, source?: object}>|null}
+		 * @spec openspec/changes/archive/2026-12-05-index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
 		 */
 		filterSelects: {
 			type: Array,
@@ -2960,7 +3142,7 @@ export default {
 		 * Ignored when `quickFilters` is set.
 		 *
 		 * @type {{field: string, register?: string, schema?: string, valueField?: string, labelField?: string, allLabel?: string}|null}
-		 * @spec openspec/changes/index-quick-filters-from/specs/index-page/spec.md#requirement-quick-filters-can-come-from-a-field-s-values
+		 * @spec openspec/changes/archive/2026-12-05-index-quick-filters-from/specs/index-page/spec.md#requirement-quick-filters-can-come-from-a-field-s-values
 		 */
 		quickFiltersFrom: {
 			type: Object,
@@ -2989,7 +3171,7 @@ export default {
 		 * keeps the look's default (see `marksUnreadRows`). Manifest
 		 * `config.showUnreadRows`.
 		 *
-		 * @spec openspec/changes/cell-config-growth/specs/cell-config-growth/spec.md#requirement-a-page-can-ask-for-its-unread-rows
+		 * @spec openspec/specs/cell-config-growth/spec.md#requirement-a-page-can-ask-for-its-unread-rows
 		 */
 		showUnreadRows: {
 			type: Boolean,
@@ -3028,8 +3210,8 @@ export default {
 		 * filter. Absent (the default) draws nothing.
 		 *
 		 * @type {{field: string, label?: string, allLabel?: string, options?: Array<{value?: string, values?: Array<string>, label?: string}>, showCount?: boolean}|null}
-		 * @spec openspec/changes/filter-strip-option-values/specs/index-filter-strip/spec.md#requirement-a-filter-strip-pill-can-gather-several-values
-		 * @spec openspec/changes/screens-filter-strip/specs/index-filter-strip/spec.md#requirement-an-index-page-can-draw-a-second-filter-strip
+		 * @spec openspec/specs/index-filter-strip/spec.md#requirement-a-filter-strip-pill-can-gather-several-values
+		 * @spec openspec/specs/index-filter-strip/spec.md#requirement-an-index-page-can-draw-a-second-filter-strip
 		 */
 		filterStrip: {
 			type: Object,
@@ -3042,7 +3224,7 @@ export default {
 		 * for a page whose views live in the side panel's Weergaven tab
 		 * (DqZaken, DqZakenSorteren, DqZakenKaart, DqWerkbord, DqFilterBeheren).
 		 *
-		 * @spec openspec/changes/saved-view-chips-switch/specs/saved-views/spec.md#requirement-an-index-page-can-leave-the-saved-view-chips-out-of-the-toolbar
+		 * @spec openspec/specs/saved-views/spec.md#requirement-an-index-page-can-leave-the-saved-view-chips-out-of-the-toolbar
 		 */
 		savedViewChips: {
 			type: Boolean,
@@ -3065,7 +3247,7 @@ export default {
 		 * view of the reader's own, opening the side panel's share dialog
 		 * (PqTicketsSelectie).
 		 *
-		 * @spec openspec/changes/saved-view-share-from-toolbar/specs/saved-views/spec.md#requirement-an-index-page-can-share-the-open-view-from-the-toolbar
+		 * @spec openspec/specs/saved-views/spec.md#requirement-an-index-page-can-share-the-open-view-from-the-toolbar
 		 */
 		savedViewShare: {
 			type: Boolean,
@@ -3078,7 +3260,7 @@ export default {
 		 * the panel heads the list with its own name (DqFilterInMenu "Termijn
 		 * deze week"). Off, the page keeps its title.
 		 *
-		 * @spec openspec/changes/saved-view-names-the-page/specs/saved-view-names-the-page/spec.md#requirement-an-applied-saved-view-can-name-the-page
+		 * @spec openspec/specs/saved-view-names-the-page/spec.md#requirement-an-applied-saved-view-can-name-the-page
 		 */
 		savedViewTitle: {
 			type: Boolean,
@@ -3112,7 +3294,7 @@ export default {
 		 * `quickFilterPlacement` (dossiq's case list: the chips beside Filter in
 		 * its board and map views, on their own row in its table view).
 		 *
-		 * @spec openspec/changes/index-quick-filter-placement-per-view/specs/index-page/spec.md#requirement-the-quick-filter-placement-can-differ-per-view
+		 * @spec openspec/changes/archive/2026-12-05-index-quick-filter-placement-per-view/specs/index-page/spec.md#requirement-the-quick-filter-placement-can-differ-per-view
 		 */
 		quickFilterPlacementByView: {
 			type: Object,
@@ -3153,7 +3335,7 @@ export default {
 		 * hairline with each count in a pill (board frankendesk/DqCases).
 		 * Chips mode only.
 		 *
-		 * @spec openspec/changes/quick-filter-tabs-style/specs/index-page/spec.md#requirement-quick-filters-can-draw-as-underlined-tabs
+		 * @spec openspec/specs/index-page/spec.md
 		 * @type {'chips'|'tabs'}
 		 */
 		quickFilterStyle: {
@@ -3259,7 +3441,7 @@ export default {
 		 * field with the note "Searching by phone number"; `null` sends the
 		 * term as typed. Self-fetch pages only. Manifest: `config.searchHandler`.
 		 *
-		 * @spec openspec/changes/index-search-handler/specs/index-page/spec.md#requirement-a-registered-handler-can-read-the-search-before-it-is-sent
+		 * @spec openspec/changes/archive/2026-12-05-index-search-handler/specs/index-page/spec.md#requirement-a-registered-handler-can-read-the-search-before-it-is-sent
 		 */
 		searchHandler: {
 			type: String,
@@ -3272,7 +3454,7 @@ export default {
 		 * { url, path? }, groups?, keyField?, titleField?, descriptionField?,
 		 * metaTemplate?, ungroupedTitle? }`. Manifest: `config.rowGroups`.
 		 *
-		 * @spec openspec/changes/table-row-groups/specs/index-page/spec.md#requirement-a-table-can-show-its-rows-in-sections-by-a-field
+		 * @spec openspec/changes/archive/2026-12-05-table-row-groups/specs/index-page/spec.md#requirement-a-table-can-show-its-rows-in-sections-by-a-field
 		 */
 		rowGroups: {
 			type: Object,
@@ -3363,6 +3545,30 @@ export default {
 		hideTableHeader: {
 			type: Boolean,
 			default: false,
+		},
+
+		/**
+		 * Fit the table to the page (manifest `config.fitWidth`): the title
+		 * column takes the width the other columns leave and cuts a long title
+		 * with an ellipsis at its end, the other columns keep their content on
+		 * one line. Without it the board-look list fixes the title at 18%, so
+		 * a page with many columns cut a long title to a few letters.
+		 */
+		fitWidth: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * Draw the table's rows as cards when the table is narrower than
+		 * 600px (manifest `config.stackOnNarrow`): on a phone, or in a narrow
+		 * split pane. On by default; `false` keeps the table at every width.
+		 *
+		 * @spec openspec/specs/phone-width-layout/spec.md#requirement-a-narrow-table-shows-its-rows-as-cards
+		 */
+		stackOnNarrow: {
+			type: Boolean,
+			default: true,
 		},
 
 		/**
@@ -3482,7 +3688,7 @@ export default {
 		},
 
 		/**
-		 * View mode: 'table', 'cards', 'list', 'map', 'board', 'dateAxis' or 'calendar'.
+		 * View mode: 'table', 'cards', 'list', 'map', 'board', 'dateAxis', 'calendar' or 'tree'.
 		 * Default 'table'. List is opted in via `availableViewModes`; map via
 		 * `mapConfig` / `config.viewModes`; board and dateAxis via
 		 * `config.viewModes` and their own config blocks.
@@ -3544,8 +3750,9 @@ export default {
 		 * `pages[].config.viewModes`. When set it takes precedence over the
 		 * inferred availability (map otherwise appears iff `mapConfig` is
 		 * non-empty). Cards/table always render regardless of this list.
+		 * `'tree'` needs a schema with a hierarchy and a `register`.
 		 *
-		 * @type {Array<'table' | 'cards' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar'>}
+		 * @type {Array<'table' | 'cards' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar' | 'tree'>}
 		 */
 		viewModes: {
 			type: Array,
@@ -3563,7 +3770,7 @@ export default {
 		 * a built-in mode, or a component that does not resolve, is left out.
 		 *
 		 * @type {Array<{id: string, label: string, icon?: string, component: string}>}
-		 * @spec openspec/changes/index-page-custom-views/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
+		 * @spec openspec/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
 		 */
 		customViews: {
 			type: Array,
@@ -3579,7 +3786,7 @@ export default {
 		 * board look; absent, the board look draws all four.
 		 *
 		 * @type {Array<'table' | 'cards' | 'board' | 'map'>}
-		 * @spec openspec/changes/screens-view-switch-parity/specs/view-switch-board-look/spec.md#requirement-the-manifest-can-draw-segments-the-page-cannot-open
+		 * @spec openspec/specs/view-switch-board-look/spec.md#requirement-the-manifest-can-draw-segments-the-page-cannot-open
 		 */
 		viewSwitch: {
 			type: Array,
@@ -3596,7 +3803,7 @@ export default {
 		 * the board look.
 		 *
 		 * @type {{[mode: string]: {route?: string, params?: object, query?: object, href?: string}}}
-		 * @spec openspec/changes/screens-view-switch-links/specs/view-switch/spec.md#requirement-a-view-switch-segment-can-open-another-page
+		 * @spec openspec/specs/view-switch/spec.md#requirement-a-view-switch-segment-can-open-another-page
 		 */
 		viewSwitchLinks: {
 			type: Object,
@@ -3660,12 +3867,15 @@ export default {
 		 * list view. Fed from the manifest as `pages[].config.availableViewModes`.
 		 * Map is added separately via `mapConfig` / `viewModes`.
 		 *
-		 * @type {Array<'cards' | 'table' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar'>}
+		 * `'tree'` is offered only when the schema declares a hierarchy
+		 * (`configuration['x-openregister-hierarchy'].parent`) and `register` is set.
+		 *
+		 * @type {Array<'cards' | 'table' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar' | 'tree'>}
 		 */
 		availableViewModes: {
 			type: Array,
 			default: () => ['cards', 'table'],
-			validator: (modes) => modes.every((m) => ['cards', 'table', 'list', 'map', 'board', 'dateAxis', 'calendar'].includes(m)),
+			validator: (modes) => modes.every((m) => ['cards', 'table', 'list', 'map', 'board', 'dateAxis', 'calendar', 'tree'].includes(m)),
 		},
 
 		/** Current sort key */
@@ -3793,7 +4003,7 @@ export default {
 		 * the empty state explains why instead of showing `emptyText`.
 		 *
 		 * @type {object|null}
-		 * @spec openspec/changes/lens-says-why-it-is-empty/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
+		 * @spec openspec/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
 		 */
 		lenses: {
 			type: Object,
@@ -3806,7 +4016,7 @@ export default {
 		 * wins, and both win over the library's object-neutral text.
 		 *
 		 * @type {{[key: string]: string}|null}
-		 * @spec openspec/changes/lens-says-why-it-is-empty/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
+		 * @spec openspec/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
 		 */
 		lensReasonTexts: {
 			type: Object,
@@ -3817,7 +4027,7 @@ export default {
 		 * What to do after a refused search, through the app's translate. The
 		 * default explains AND, OR, NOT and quotes.
 		 *
-		 * @spec openspec/changes/index-search-refusal/specs/index-search-refusal/spec.md#requirement-a-refused-search-is-said-where-it-was-typed
+		 * @spec openspec/specs/index-search-refusal/spec.md#requirement-a-refused-search-is-said-where-it-was-typed
 		 */
 		searchRefusalHint: {
 			type: String,
@@ -3832,7 +4042,7 @@ export default {
 		 * and the line after the server's reason ("The list is not filtered;
 		 * adjust the term."). Unset, the refusal replaces the rows.
 		 *
-		 * @spec openspec/changes/search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
+		 * @spec openspec/changes/archive/2026-12-05-search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
 		 */
 		searchRefusal: {
 			type: Object,
@@ -3885,7 +4095,7 @@ export default {
 		 * PqWachtrij "In behandeling nemen" and an eye). 0 keeps them all in
 		 * the menu.
 		 *
-		 * @spec openspec/changes/index-row-inline-actions/specs/index-row-inline-actions/spec.md#requirement-a-row-can-show-its-first-actions-as-buttons
+		 * @spec openspec/specs/index-row-inline-actions/spec.md#requirement-a-row-can-show-its-first-actions-as-buttons
 		 */
 		rowInlineActions: {
 			type: Number,
@@ -4178,6 +4388,24 @@ export default {
 		},
 
 		/**
+		 * The built-in Add/Edit form's title instead of "Create {schema}" /
+		 * "Edit {schema}" ("New segment"). Same shape as `formEyebrow`.
+		 */
+		formTitle: {
+			type: [String, Object],
+			default: '',
+		},
+
+		/**
+		 * The built-in form's confirm button instead of "Create" / "Save"
+		 * ("Create segment"). Same shape as `formEyebrow`.
+		 */
+		formConfirmLabel: {
+			type: [String, Object],
+			default: '',
+		},
+
+		/**
 		 * The app a form draft belongs to, forwarded to every form this page
 		 * opens as CnFormDialog's `draftAppId`, so what a user typed and did not
 		 * save is kept and offered back under this app's key.
@@ -4251,7 +4479,10 @@ export default {
 		 * created object (a truthy value) on success; return a falsy value to
 		 * signal failure. The returned object is used as the created result
 		 * (`@create` payload + dialog success). Throwing rejects with the
-		 * error surfaced in the form dialog. Edits are never routed here.
+		 * error surfaced in the form dialog. Return `{ cancelled: true }` when
+		 * the user called the create off (the hook's own picker or confirm was
+		 * dismissed): the form stays open and editable, no error, no toast, no
+		 * `@create`. Edits are never routed here.
 		 *
 		 * `ctx` carries `{ register, schema, objectType, effectiveSchema }`
 		 * so a single handler can branch per schema.
@@ -4262,6 +4493,23 @@ export default {
 		 */
 		createOverride: {
 			type: Function,
+			default: null,
+		},
+
+		/**
+		 * Save the built-in form through the app's own endpoint instead of the
+		 * object store, for a record whose endpoint validates or checks more
+		 * than the object API (manifest `config.saveEndpoint`). `create` is
+		 * POSTed; `update` (with `{id}` or `:id` for the edited object's id) is
+		 * sent with `updateMethod` (default PATCH). `fields` limits the body to
+		 * those keys. A 400/422 keeps the form open: an `{errors: {field: msg}}`
+		 * body marks those fields, an `{error}` body lands on `errorField` when
+		 * set. A `createOverride` still wins for a create. Absent: unchanged.
+		 *
+		 * @type {{create?: string, update?: string, updateMethod?: ('PATCH'|'PUT'|'POST'), fields?: Array<string>, errorField?: string}|null}
+		 */
+		saveEndpoint: {
+			type: Object,
 			default: null,
 		},
 
@@ -4368,6 +4616,19 @@ export default {
 			default: () => ({}),
 		},
 
+		/**
+		 * Extra required field keys for the built-in form dialog: a list, or a
+		 * map from schema slug (or id) to a list, for a host whose rules differ
+		 * per schema. Merged with the schema's `required`; the server stays the
+		 * enforcement. Maps to manifest `config.requiredFields`.
+		 *
+		 * @type {string[]|Object<string, string[]>}
+		 */
+		requiredFields: {
+			type: [Array, Object],
+			default: null,
+		},
+
 		/** Whether to show the Cards/Table view toggle in the actions bar */
 		showViewToggle: {
 			type: Boolean,
@@ -4430,7 +4691,7 @@ export default {
 		 * aanvrager" (DqWerkbord, DqZakenKaart). A view it does not name keeps
 		 * `searchPlaceholder`.
 		 *
-		 * @spec openspec/changes/search-placeholder-per-view/specs/index-page/spec.md#requirement-the-search-placeholder-can-differ-per-view
+		 * @spec openspec/changes/archive/2026-12-05-search-placeholder-per-view/specs/index-page/spec.md#requirement-the-search-placeholder-can-differ-per-view
 		 */
 		searchPlaceholderByView: {
 			type: Object,
@@ -4506,7 +4767,7 @@ export default {
 		 * `sortOption` does.
 		 *
 		 * @type {Array<{ value: string, label: string, order?: (string|object|Array), default?: boolean, source?: object }>}
-		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
+		 * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
 		 */
 		sortSelectOptions: {
 			type: Array,
@@ -4575,7 +4836,13 @@ export default {
 		 *   "list"]`; other views keep the page's own look. Default: every view.
 		 * - `pane` — `false` draws no pane: the scope still comes from the
 		 *   deep-link filter (`?caseType=<id>`) and still applies its look, as
-		 *   a list narrowed to one case type does without a folder column.
+		 *   a list narrowed to one case type does without a folder column;
+		 *   it then follows the list's own filter on `filterField` (one value
+		 *   scopes, none or several do not).
+		 * - `fieldColumns` — `{ element, nameKey?, valueKey? }`: a scope column
+		 *   the page does not declare is shown as a field of the picked type,
+		 *   read from the row's `element` list (`[{ name, value }]`) instead
+		 *   of being dropped.
 		 *
 		 * A folder entry is also a SCOPE: it may carry `columns`, `defaultSort`
 		 * and `searchFields`, and while it is selected the list is shown that
@@ -4607,7 +4874,7 @@ export default {
 		 * Types resolve like dashboard widgets: the app registry, then the
 		 * dashboard catalog. Empty by default.
 		 *
-		 * @spec openspec/changes/screens-index-stat-row/specs/index-page/spec.md#requirement-an-index-page-can-draw-a-stat-row-above-the-list
+		 * @spec openspec/specs/index-page/spec.md#requirement-an-index-page-can-draw-a-stat-row-above-the-list
 		 * @type {Array<object>}
 		 */
 		statRow: {
@@ -4621,7 +4888,7 @@ export default {
 		 * drawn in a 300px column right of the toolbar and the list. Empty
 		 * by default; below 1024px the column moves above the list.
 		 *
-		 * @spec openspec/changes/screens-index-stat-row/specs/index-page/spec.md#requirement-an-index-page-can-draw-a-side-panel-beside-the-list
+		 * @spec openspec/specs/index-page/spec.md#requirement-an-index-page-can-draw-a-side-panel-beside-the-list
 		 * @type {Array<object>}
 		 */
 		sidePanel: {
@@ -4635,7 +4902,7 @@ export default {
 		 * under the list in the listed order, the counterpart of `statRow`
 		 * above it. A query preset or a scope can set its own.
 		 *
-		 * @spec openspec/changes/index-scope-presentation/specs/index-page/spec.md#requirement-an-index-page-can-draw-widgets-after-its-list
+		 * @spec openspec/changes/archive/2026-12-05-index-scope-presentation/specs/index-page/spec.md#requirement-an-index-page-can-draw-widgets-after-its-list
 		 * @type {Array<object>}
 		 */
 		afterList: {
@@ -4644,11 +4911,26 @@ export default {
 		},
 
 		/**
+		 * The section the cards after the list form (manifest `config.afterListSection`):
+		 * `{ title?, subtitle?, columns? }`. A title draws a heading with the subtitle under it;
+		 * `columns: 'auto'` sets the cards side by side (at least 300px each) instead of stacked.
+		 * Pair it with a record list carrying `content.selects` and cards carrying
+		 * `selectionFrom` for a list that chooses what the cards beside it show (board DqContracts).
+		 *
+		 * @spec openspec/changes/archive/2026-12-05-list-chooses-the-record-beside-it/specs/index-page/spec.md#requirement-the-cards-after-the-list-can-form-a-headed-section-of-columns
+		 * @type {{title?: string, subtitle?: string, columns?: 'auto'}|null}
+		 */
+		afterListSection: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * The route query pairs that chose this page's query preset, set by
 		 * CnPageRenderer. They scope the list, so they show no removable
 		 * active-filter chip.
 		 *
-		 * @spec openspec/changes/index-scope-presentation/specs/index-page/spec.md#requirement-the-query-that-chose-a-preset-is-not-a-removable-filter
+		 * @spec openspec/changes/archive/2026-12-05-index-scope-presentation/specs/index-page/spec.md#requirement-the-query-that-chose-a-preset-is-not-a-removable-filter
 		 * @type {object|null}
 		 */
 		fixedFilters: {
@@ -4663,7 +4945,7 @@ export default {
 		 * their chip or "Clear all" like any other filter. An address that
 		 * names a filter wins (DqContracten "Status: actief en verlopend").
 		 *
-		 * @spec openspec/changes/index-default-filters/specs/index-page/spec.md#requirement-an-index-page-can-open-with-removable-default-filters
+		 * @spec openspec/changes/archive/2026-12-05-index-default-filters/specs/index-page/spec.md#requirement-an-index-page-can-open-with-removable-default-filters
 		 * @type {object|null}
 		 */
 		defaultFilters: {
@@ -4677,7 +4959,7 @@ export default {
 		 * type keeps `isFinalStatus: false`; a link that names the key itself,
 		 * or a saved view, decides on its own.
 		 *
-		 * @spec openspec/changes/index-held-default-filters/specs/index-page/spec.md#requirement-a-held-default-filter-stays-under-a-links-own-filters
+		 * @spec openspec/changes/archive/2026-12-05-index-held-default-filters/specs/index-page/spec.md#requirement-a-held-default-filter-stays-under-a-links-own-filters
 		 * @type {Array<string>|null}
 		 */
 		heldDefaultFilters: {
@@ -4857,7 +5139,7 @@ export default {
 		 * same active-filter map as the facet sidebar, so they persist in the
 		 * route query and reach the same OpenRegister query parameters.
 		 *
-		 * @spec openspec/changes/table-header-sort-and-filter/specs/cn-data-table/spec.md#requirement-every-backed-column-filters-from-its-header
+		 * @spec openspec/specs/cn-data-table/spec.md#requirement-every-backed-column-filters-from-its-header
 		 */
 		headerFilters: {
 			type: Boolean,
@@ -4886,7 +5168,7 @@ export default {
 		 * names a user id by its display name (PqContracten "Eigenaar").
 		 *
 		 * @type {Array<{key: string, label?: string, values?: string[], referenceType?: string}>}
-		 * @spec openspec/changes/filter-menu-fields/specs/filter-menu-fields/spec.md#requirement-a-filter-menu-entry-needs-no-column
+		 * @spec openspec/specs/filter-menu-fields/spec.md#requirement-a-filter-menu-entry-needs-no-column
 		 */
 		filterMenuFields: {
 			type: Array,
@@ -5147,6 +5429,52 @@ export default {
 		},
 
 		/**
+		 * Built-in **Change a field** on the selection strip: `{ fields: ['status', 'theme'] }`
+		 * names the properties a user may set on every selected row at once, as one previewed
+		 * OpenRegister bulk job (`CnBulkEditDialog`). Not offered when absent, when `fields` is
+		 * empty, or when the instance's `/api/bulk-actions` lacks `openregister:set-properties`.
+		 *
+		 * @type {{fields: Array<string>}|null}
+		 */
+		bulkEdit: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * Built-in **Run a step** on the selection strip: runs one lifecycle action, picked from
+		 * the actions the selected rows allow, as one previewed bulk job. Off by default; hidden
+		 * when the instance's `/api/bulk-actions` lacks `openregister:transition`.
+		 */
+		bulkTransitions: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * Where the running bulk jobs are listed (OpenRegister: its Operations page). When a
+		 * Change a field or Run a step dialog closes over a job that is still writing, the page
+		 * shows "1 job running" above the list, as a link to this address; without it the line
+		 * is plain text. The line goes once the job stops.
+		 */
+		jobsHref: {
+			type: String,
+			default: '',
+		},
+
+		/**
+		 * The list request of a host-managed list (`objects` passed in), without paging: its filters,
+		 * search and sort. Lets such a page offer **Select all N matching** to its bulk edits; the
+		 * job then selects by this query. A self-fetched list builds it itself and ignores this.
+		 *
+		 * @type {object|null}
+		 */
+		listQuery: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * Active organisation entity (multi-tenancy-context). When
 		 * bound from a tenant-switcher higher in the tree, CnIndexPage
 		 * watches it and calls `store.setActiveTenantOrganisation(uuid)`
@@ -5184,6 +5512,7 @@ export default {
 		'board-move',
 		'board-column-field-change',
 		'bulk-action',
+		'bulk-edit-done',
 		'clear-filters',
 		'columns-change',
 		'quick-edit-save',
@@ -5283,6 +5612,7 @@ export default {
 			namedLoading,
 			namedQuickFilters,
 			namedReload,
+			namedFirstLoad,
 		} = useNamedSource(props, { activeQuickFilterIndex, activeFilters: namedActiveFilters, paging: namedPaging, searchTerm: namedSearchTerm, sort: namedSort })
 
 		return {
@@ -5298,6 +5628,7 @@ export default {
 			namedLoading,
 			namedQuickFilters,
 			namedReload,
+			namedFirstLoad,
 			namedActiveFilters,
 			namedPaging,
 			namedSearchTerm,
@@ -5321,6 +5652,12 @@ export default {
 
 	data() {
 		return {
+			/** Per-row counts of the `countFrom` columns, by column key and row key (null: unreadable). */
+			rowCounts: {},
+			/** Bulk jobs still writing after their dialog closed. */
+			runningBulkJobs: [],
+			/** The interval that re-reads `runningBulkJobs`, or null. */
+			runningBulkJobsTimer: null,
 			/** The pressed entry of `segmentFilters`: the route's `_segment`, else the default entry. */
 			activeSegmentIndex: resolveSegmentIndex(this.segmentFilters, this.$route && this.$route.query && this.$route.query[SEGMENT_QUERY_KEY]),
 			/** Notices this page's actions answered, or that were raised on the page channel. */
@@ -5331,9 +5668,15 @@ export default {
 			headerActionVisibility: {},
 			/** Whether each header action's `disabledWhen` holds, by id. */
 			headerActionDisabled: {},
+			/** The verdict of each quick filter's `visibleWhen`, by its signature; its Active chip waits hidden until it is in. */
+			quickFilterVisibility: {},
 			/** The code in the scan field, the code waiting to open its record, and whether the last scan found nothing. */
 			scanCode: null,
 			pendingScanOpen: null,
+			// The scan waiting for its answer: the field, the code, and the
+			// field's value in the address before the scan (to put back when
+			// nothing matches).
+			pendingScan: null,
 			scanNoMatch: false,
 			/**
 			 * The chosen sort option that names an endpoint `source`, its rows,
@@ -5413,6 +5756,12 @@ export default {
 			 */
 			persistedFilterKeys: [...(this.initialQueryFilterKeys || [])],
 			internalSelectedIds: [...this.selectedIds],
+			// The bulk actions this instance runs (`/api/bulk-actions`), read once when the page asks for one.
+			bulkCatalogueIds: null,
+			// 'field' or 'step' while CnBulkEditDialog is open.
+			bulkEditMode: '',
+			// The user widened the selection to every row matching the list's query.
+			allMatchingSelected: false,
 			// Rows seen in a collectionUrl list, so a selection kept across pages still resolves its own pair.
 			collectionRowsById: markRaw(new Map()),
 			// Folder-sidebar state: selected folder id + the register-fetched list.
@@ -5446,6 +5795,8 @@ export default {
 			showMassDeleteDialog: false,
 			showMassCopyDialog: false,
 			showExportDialog: false,
+			// A download is being prepared (dossiq#5314): the header Download button shows it.
+			exportBusy: false,
 			showImportDialog: false,
 			// Single-object dialogs
 			showSingleDeleteDialog: false,
@@ -5507,11 +5858,55 @@ export default {
 
 	computed: {
 		/**
+		 * The rendered columns that count related objects per row (`countFrom`),
+		 * without the ones a consumer `#column-<key>` slot draws.
+		 *
+		 * @return {Array<object>}
+		 * @spec openspec/changes/screens-relation-pages/specs/relation-pages/spec.md#requirement-a-list-column-can-count-related-objects-per-row
+		 */
+		rowCountColumns() {
+			return countColumnsOf(this.renderedColumns).filter((col) => !this.slotColumns.includes(col.key))
+		},
+
+		/**
+		 * What the per-row counts depend on: the counting columns and the visible rows.
+		 *
+		 * @return {string}
+		 */
+		rowCountRequest() {
+			if (this.rowCountColumns.length === 0) {
+				return ''
+			}
+			const rows = (this.displayObjects || []).map((row) => this.rowCountKey(row))
+			return JSON.stringify([this.rowCountColumns.map((col) => [col.key, col.countFrom]), rows])
+		},
+
+		/**
+		 * The `requiredFields` for the form's schema: the list as given, or the
+		 * entry of a per-schema map under the schema's slug or id.
+		 *
+		 * @return {string[]} The extra required keys.
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-host-adds-required-fields-at-runtime
+		 */
+		formRequiredFields() {
+			const given = this.requiredFields
+			if (Array.isArray(given)) {
+				return given
+			}
+			if (!given || typeof given !== 'object') {
+				return []
+			}
+			const schema = this.formSchema || {}
+			const entry = given[schema.slug] || given[schema.id]
+			return Array.isArray(entry) ? entry : []
+		},
+
+		/**
 		 * The segment switch's entries (`segmentFilters`) with their labels
 		 * in the host's translation; empty draws no switch.
 		 *
 		 * @return {Array<{label: string}>} The entries.
-		 * @spec openspec/changes/index-page-segment-switch/specs/index-page/spec.md#requirement-an-index-page-can-narrow-its-list-with-a-segment-switch-beside-the-quick-filters
+		 * @spec openspec/specs/index-page/spec.md#requirement-an-index-page-can-narrow-its-list-with-a-segment-switch-beside-the-quick-filters
 		 */
 		segmentEntries() {
 			return segmentEntriesOf(this.segmentFilters).map((entry) => ({ label: this.cnTranslate(entry.label) }))
@@ -5523,16 +5918,22 @@ export default {
 		 * options do not name stays offered, so the select still shows it.
 		 *
 		 * @return {Array<{field: string, label: string, allLabel: string, value: string, options: Array<{value: string, label: string}>}>}
-		 * @spec openspec/changes/index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
+		 * @spec openspec/changes/archive/2026-12-05-index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
 		 */
 		filterSelectControls() {
-			const entries = filterSelectEntriesOf(this.filterSelects)
+			const entries = filterSelectControlEntriesOf(this.filterSelects)
 			if (entries.length === 0) {
 				return []
 			}
 			const properties = this.effectiveSchema?.properties || {}
 			const active = this.effectiveActiveFilters || {}
-			return entries.map((entry) => {
+			return entries.map((entry, index) => {
+				if (entry.kind === 'quickFilters') {
+					return this.quickFilterSelectControl(entry, index)
+				}
+				if (entry.kind === 'sort') {
+					return this.sortSelectControl(entry, index)
+				}
 				const property = properties[entry.field] || null
 				const declared = declaredFilterSelectOptions(entry, property)
 				const options = (declared || this.filterSelectRefOptions[entry.field] || [])
@@ -5543,6 +5944,8 @@ export default {
 				}
 				const label = this.cnTranslate(entry.label || propertyTitle(property || {}, entry.field))
 				return {
+					id: entry.field,
+					kind: 'field',
 					field: entry.field,
 					label: t('nextcloud-vue', '{label}:', { label }),
 					allLabel: entry.allLabel ? this.cnTranslate(entry.allLabel) : t('nextcloud-vue', 'All'),
@@ -5586,7 +5989,7 @@ export default {
 		 * strip entries of type `object-action`.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-a-selection-can-run-an-action-openregister-offers-in-bulk
+		 * @spec openspec/specs/object-actions/spec.md#requirement-a-selection-can-run-an-action-openregister-offers-in-bulk
 		 */
 		objectBulkEntries() {
 			if (this.actionsFrom !== 'openregister') {
@@ -5616,7 +6019,7 @@ export default {
 		 * dialog's defaults stand.
 		 *
 		 * @return {{dialogTitle?: string, warningText?: string, description?: string}}
-		 * @spec openspec/changes/index-delete-dialog-texts/specs/index-delete-dialog-texts/spec.md#requirement-an-index-page-can-word-its-delete-dialog
+		 * @spec openspec/specs/index-delete-dialog-texts/spec.md#requirement-an-index-page-can-word-its-delete-dialog
 		 */
 		singleDeleteDialogTexts() {
 			const texts = this.deleteDialog && typeof this.deleteDialog === 'object' ? this.deleteDialog : {}
@@ -5631,7 +6034,7 @@ export default {
 
 		/**
 		 * @return {boolean} Whether the page follows changes now.
-		 * @spec openspec/changes/realtime-toast/specs/realtime-toast/spec.md#requirement-an-index-page-follows-changes-live
+		 * @spec openspec/specs/realtime-toast/spec.md
 		 */
 		realtimeShown() {
 			const config = this.realtime
@@ -5643,8 +6046,8 @@ export default {
 
 		/**
 		 * @return {Array<object>} The manifest's notices, then the ones this page's actions raised.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
-		 * @spec openspec/changes/notice-text-from-endpoint/specs/card-state-notices/spec.md#requirement-an-index-page-notice-can-belong-to-saved-views
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
+		 * @spec openspec/specs/card-state-notices/spec.md
 		 */
 		pageNotices() {
 			const view = this.appliedSavedView
@@ -5660,7 +6063,7 @@ export default {
 		 * Whether the table card draws its title.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/index-table-title/specs/index-table-title/spec.md
+		 * @spec openspec/specs/index-table-title/spec.md
 		 */
 		tableTitleShown() {
 			return this.currentViewMode === 'table' && typeof this.tableTitle === 'string' && this.tableTitle !== ''
@@ -5670,7 +6073,7 @@ export default {
 		 * The quick-filter placement in the current view: its entry in
 		 * `quickFilterPlacementByView`, else `quickFilterPlacement`.
 		 *
-		 * @spec openspec/changes/index-quick-filter-placement-per-view/specs/index-page/spec.md#requirement-the-quick-filter-placement-can-differ-per-view
+		 * @spec openspec/changes/archive/2026-12-05-index-quick-filter-placement-per-view/specs/index-page/spec.md#requirement-the-quick-filter-placement-can-differ-per-view
 		 * @return {''|'toolbar'|'row'|'active'} The placement.
 		 */
 		effectiveQuickFilterPlacement() {
@@ -5684,7 +6087,7 @@ export default {
 		 * tabs, and the placement is neither a row of their own nor the Active
 		 * line only.
 		 *
-		 * @spec openspec/changes/index-toolbar-start-and-active-only-quick-filters/specs/index-page/spec.md#requirement-quick-filters-can-show-only-on-the-active-line
+		 * @spec openspec/changes/archive/2026-12-05-index-toolbar-start-and-active-only-quick-filters/specs/index-page/spec.md#requirement-quick-filters-can-show-only-on-the-active-line
 		 * @return {boolean} True when the toolbar draws the tabs.
 		 */
 		quickFilterTabsInToolbar() {
@@ -5694,7 +6097,7 @@ export default {
 		/**
 		 * Whether the page draws cards beside its list (`sidePanel`).
 		 *
-		 * @spec openspec/changes/screens-index-stat-row/specs/index-page/spec.md#requirement-an-index-page-can-draw-a-side-panel-beside-the-list
+		 * @spec openspec/specs/index-page/spec.md#requirement-an-index-page-can-draw-a-side-panel-beside-the-list
 		 * @return {boolean}
 		 */
 		hasSidePanel() {
@@ -5721,7 +6124,7 @@ export default {
 		 * of the latest response in self-fetch mode, else the `lenses` prop.
 		 *
 		 * @return {object}
-		 * @spec openspec/changes/lens-says-why-it-is-empty/specs/personal-lens-availability/spec.md#requirement-a-list-response-carries-the-report-of-the-lenses-it-was-asked-for
+		 * @spec openspec/specs/personal-lens-availability/spec.md#requirement-a-list-response-carries-the-report-of-the-lenses-it-was-asked-for
 		 */
 		effectiveLenses() {
 			if (this.isNamedSource) {
@@ -5739,7 +6142,7 @@ export default {
 		 * read), or `''` to keep the generic empty text.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/lens-says-why-it-is-empty/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
+		 * @spec openspec/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
 		 */
 		lensReasonText() {
 			const text = lensUnavailableText(this.effectiveLenses, this.lensReasonTexts)
@@ -5830,8 +6233,8 @@ export default {
 		 * `activeFilters`, so it knows what the list shows (the pipeline a
 		 * board is narrowed to); the action's own props win.
 		 *
-		 * @spec openspec/changes/index-header-open-form/specs/index-header/spec.md#requirement-an-index-header-action-can-open-the-create-form
-		 * @spec openspec/changes/pl4-board-card-actions/specs/pl4-board-card-actions/spec.md#requirement-a-header-modal-knows-the-lists-filters
+		 * @spec openspec/specs/index-header/spec.md#requirement-an-index-header-action-can-open-the-create-form
+		 * @spec openspec/specs/pl4-board-card-actions/spec.md#requirement-a-header-modal-knows-the-lists-filters
 		 * @return {Array<object>}
 		 */
 		dialogHeaderActions() {
@@ -5853,8 +6256,8 @@ export default {
 		 * `resolveHeaderHandler` (a manifest `href` entry becomes a link with
 		 * `_dispatchSuppress`, so the page neither runs nor emits it).
 		 *
-		 * @spec openspec/changes/header-action-href/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
-		 * @spec openspec/changes/index-actions-menu-selection-export/specs/index-header/spec.md#requirement-a-header-action-can-be-offered-to-administrators-only
+		 * @spec openspec/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
+		 * @spec openspec/specs/index-header/spec.md#requirement-a-header-action-can-be-offered-to-administrators-only
 		 * @return {Array<object>}
 		 */
 		mergedHeaderActions() {
@@ -5920,7 +6323,7 @@ export default {
 		 * @return {Array<object>}
 		 */
 		mergedBulkActions() {
-			const reserved = new Set(['copy', 'delete'])
+			const reserved = new Set(['copy', 'delete', 'edit-field', 'run-step'])
 			const merged = []
 			for (const entry of [...(this.bulkActions || []), ...this.objectBulkEntries]) {
 				if (!entry || typeof entry !== 'object' || !entry.id || !entry.label) {
@@ -5951,7 +6354,7 @@ export default {
 		 * null when none is named or it is not registered.
 		 *
 		 * @return {((term: string) => (object|null|Promise<object|null>))|null} The handler.
-		 * @spec openspec/changes/index-search-handler/specs/index-page/spec.md#requirement-a-registered-handler-can-read-the-search-before-it-is-sent
+		 * @spec openspec/changes/archive/2026-12-05-index-search-handler/specs/index-page/spec.md#requirement-a-registered-handler-can-read-the-search-before-it-is-sent
 		 */
 		searchInterpreterFn() {
 			if (!this.searchHandler) {
@@ -5966,7 +6369,7 @@ export default {
 		 * app's translate; '' when it gave none.
 		 *
 		 * @return {string} The note.
-		 * @spec openspec/changes/index-search-handler/specs/index-page/spec.md#requirement-a-registered-handler-can-read-the-search-before-it-is-sent
+		 * @spec openspec/changes/archive/2026-12-05-index-search-handler/specs/index-page/spec.md#requirement-a-registered-handler-can-read-the-search-before-it-is-sent
 		 */
 		searchNoteText() {
 			const note = this.isSelfFetchMode && this.list.searchNote ? this.list.searchNote.value : ''
@@ -5985,7 +6388,7 @@ export default {
 		/**
 		 * The offline status bar's sentence, or '' while online.
 		 *
-		 * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-index-and-detail-pages-read-from-the-device-when-offline
+		 * @spec openspec/specs/manifest-offline/spec.md#requirement-index-and-detail-pages-read-from-the-device-when-offline
 		 * @return {string}
 		 */
 		takeAlongText() {
@@ -5995,7 +6398,7 @@ export default {
 		/**
 		 * The failed fetch as a refused search, or null when it is not one.
 		 *
-		 * @spec openspec/changes/index-search-refusal/specs/index-search-refusal/spec.md#requirement-a-refused-search-is-said-where-it-was-typed
+		 * @spec openspec/specs/index-search-refusal/spec.md#requirement-a-refused-search-is-said-where-it-was-typed
 		 * @return {object|null}
 		 */
 		searchRefused() {
@@ -6006,7 +6409,7 @@ export default {
 		 * Whether a refused search keeps the rows and says so in a notice under
 		 * the search field (`searchRefusal` set), rather than in place of them.
 		 *
-		 * @spec openspec/changes/search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
+		 * @spec openspec/changes/archive/2026-12-05-search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
 		 * @return {boolean}
 		 */
 		searchRefusalAsNotice() {
@@ -6028,7 +6431,7 @@ export default {
 		 * the tabs: a list nobody may read is not an empty list.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/index-endpoint-source-states/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-index-endpoint-source-states/specs/index-page/spec.md
 		 */
 		sourceRefusal() {
 			return this.isNamedSource && this.namedSource && typeof this.namedSource.refusal === 'function' ? (this.namedSource.refusal() || '') : ''
@@ -6047,7 +6450,7 @@ export default {
 		 * The note the named source read off its last answer, or ''.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/index-endpoint-source-states/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-index-endpoint-source-states/specs/index-page/spec.md
 		 */
 		/**
 		 * The endpoint source's facets as pickers: per declared facet its
@@ -6058,8 +6461,8 @@ export default {
 		 * the side panel instead (DqPostvak's channel).
 		 *
 		 * @return {Array<{field: string, label: string, allLabel: string, value: string, options: Array<{value: string, label: string}>}>}
-		 * @spec openspec/changes/index-endpoint-source-states/specs/index-page/spec.md
-		 * @spec openspec/changes/source-facet-picker-off/specs/source-facet-picker-off/spec.md#requirement-a-source-facet-can-leave-its-picker-out
+		 * @spec openspec/changes/archive/2026-12-05-index-endpoint-source-states/specs/index-page/spec.md
+		 * @spec openspec/specs/source-facet-picker-off/spec.md#requirement-a-source-facet-can-leave-its-picker-out
 		 */
 		sourceFacetControls() {
 			const source = this.isNamedSource ? this.namedSource : null
@@ -6102,7 +6505,7 @@ export default {
 		/**
 		 * Rows: store collection in self-fetch mode, else the `objects` prop.
 		 *
-		 * @spec openspec/changes/search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
+		 * @spec openspec/changes/archive/2026-12-05-search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
 		 */
 		effectiveObjects() {
 			if (this.takeAlongActive) {
@@ -6138,6 +6541,26 @@ export default {
 		},
 
 		/**
+		 * The filters of the selected quick-filter chips, merged and unresolved.
+		 *
+		 * @return {object} The filter map.
+		 */
+		activeQuickFilterFilters() {
+			const tabs = this.tabStripEntries || []
+			const indices = this.quickFilterMultiple
+				? (this.selectedQuickFilterIndices || [])
+				: [this.activeQuickFilterIndex]
+			const filters = {}
+			for (const index of indices) {
+				const tab = typeof index === 'number' ? tabs[index] : null
+				if (tab && tab.filter && typeof tab.filter === 'object' && !Array.isArray(tab.filter)) {
+					Object.assign(filters, tab.filter)
+				}
+			}
+			return filters
+		},
+
+		/**
 		 * What the selected lenses ask a sort source for: the `sourceParams` of
 		 * each selected quick filter, merged. A lens that changes WHICH rows an
 		 * endpoint answers ("Including work you cover") cannot say so through its
@@ -6145,7 +6568,7 @@ export default {
 		 * loaded.
 		 *
 		 * @return {object} The parameters.
-		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
+		 * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
 		 */
 		lensSourceParams() {
 			const tabs = this.tabStripEntries || []
@@ -6166,7 +6589,7 @@ export default {
 		 * The sort option whose endpoint lists the rows now, or null.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
+		 * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
 		 */
 		activeSortSource() {
 			if (!this.sortSource.value) {
@@ -6209,7 +6632,7 @@ export default {
 		 * page of them at the list's page size.
 		 *
 		 * @return {{rows: Array<object>, pagination: object}}
-		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
+		 * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
 		 */
 		sortSourceView() {
 			const limit = (this.list && this.list.pagination && this.list.pagination.value && this.list.pagination.value.limit) || 20
@@ -6245,7 +6668,7 @@ export default {
 		 * (`source.annotate`), once its rows are read, or null.
 		 *
 		 * @return {object|null} The option's source.
-		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-row-field-the-source-supplies-reaches-every-order
+		 * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-row-field-the-source-supplies-reaches-every-order
 		 */
 		annotatingSource() {
 			const option = this.sourceSortOptions.find((o) => o.source.annotate === true)
@@ -6281,7 +6704,7 @@ export default {
 		 * the server / prop order wins. No-op when `defaultSort` is empty.
 		 *
 		 * @return {object[]}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		displayObjects() {
 			// The pane's saves and this person's own order are applied over
@@ -6300,7 +6723,7 @@ export default {
 		 * each re-deriving it.
 		 *
 		 * @return {object[]}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		sortedObjects() {
 			const spec = this.effectiveDefaultSort
@@ -6318,7 +6741,7 @@ export default {
 		 * Whether this page declares a working split view.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		splitViewEnabled() {
 			return this.splitView?.enabled === true
@@ -6330,7 +6753,7 @@ export default {
 		 * breakpoint.
 		 *
 		 * @return {'list'|'split'|'detail'}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		/**
 		 * Whether the open record is the page's side column: in the board look
@@ -6338,7 +6761,7 @@ export default {
 		 * toolbar's top (PqKassaAudit), as a side panel does. A page that
 		 * already has a side panel or a folder pane keeps the pane in the body.
 		 *
-		 * @spec openspec/changes/board-split-pane-side-column/specs/board-split-pane-side-column/spec.md
+		 * @spec openspec/specs/board-split-pane-side-column/spec.md
 		 * @return {boolean}
 		 */
 		splitPaneAsSideColumn() {
@@ -6359,7 +6782,7 @@ export default {
 		 * the browser would drop.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		splitPaneWidth() {
 			return normalisePaneWidth(this.splitView?.paneWidth)
@@ -6370,7 +6793,7 @@ export default {
 		 * the list route, so without one it would do nothing.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		splitCloseVisible() {
 			return this.splitCloseButton && Boolean(this.$router)
@@ -6411,12 +6834,23 @@ export default {
 		 * list ignoring them.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		manualOrderActive() {
 			return this.manualOrder === true
 				&& this.manualOrderIds.length > 0
 				&& !this.effectiveSortKey
+		},
+
+		/**
+		 * Whether the table's rows can be dragged into this person's order:
+		 * `manualOrder` is on and no sort is active (a sort stands the order down).
+		 *
+		 * @return {boolean}
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-person-orders-their-own-lists-and-their-own-navigation
+		 */
+		rowsDraggable() {
+			return this.manualOrder === true && !this.effectiveSortKey
 		},
 
 		/**
@@ -6439,7 +6873,7 @@ export default {
 		 * cannot resolve, and an entry with neither route nor href, is left out.
 		 *
 		 * @return {{[mode: string]: {href: string, to?: object}}}
-		 * @spec openspec/changes/screens-view-switch-links/specs/view-switch/spec.md#requirement-a-view-switch-segment-can-open-another-page
+		 * @spec openspec/specs/view-switch/spec.md#requirement-a-view-switch-segment-can-open-another-page
 		 */
 		viewSwitchLinkTargets() {
 			const declared = this.viewSwitchLinks
@@ -6475,7 +6909,7 @@ export default {
 		 * drawn as disabled segments.
 		 *
 		 * @return {Array<string>} The disabled modes.
-		 * @spec openspec/changes/screens-view-switch-parity/specs/view-switch-board-look/spec.md#requirement-the-manifest-can-draw-segments-the-page-cannot-open
+		 * @spec openspec/specs/view-switch-board-look/spec.md#requirement-the-manifest-can-draw-segments-the-page-cannot-open
 		 */
 		viewSwitchDisabledModes() {
 			if (!this.isBoardLook) {
@@ -6522,8 +6956,32 @@ export default {
 				if (mode === 'calendar') {
 					return Boolean(this.calendar?.dateField)
 				}
+				if (mode === 'tree') {
+					return this.treeAvailable
+				}
 				return true
 			})
+		},
+
+		/**
+		 * Whether the tree view can open: the schema declares a hierarchy and
+		 * the page knows its register.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/records-tree-view/specs/saved-search-views/spec.md#requirement-a-saved-view-can-present-hierarchical-records-as-a-tree
+		 */
+		treeAvailable() {
+			return Boolean(hierarchyParentField(this.effectiveSchema)) && Boolean(this.register)
+		},
+
+		/**
+		 * The tree's node label: the schema's `objectNameField`, else the record's name.
+		 *
+		 * @return {string}
+		 */
+		treeLabelField() {
+			const field = this.effectiveSchema?.configuration?.objectNameField
+			return typeof field === 'string' ? field : ''
 		},
 
 		/**
@@ -6531,10 +6989,10 @@ export default {
 		 * mode, a label, and a component that resolves.
 		 *
 		 * @return {Array<{id: string, label: string, icon: string, component: object}>}
-		 * @spec openspec/changes/index-page-custom-views/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
+		 * @spec openspec/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
 		 */
 		customViewEntries() {
-			const builtIn = ['table', 'cards', 'list', 'map', 'board', 'dateAxis', 'calendar']
+			const builtIn = ['table', 'cards', 'list', 'map', 'board', 'dateAxis', 'calendar', 'tree']
 			const views = Array.isArray(this.customViews) ? this.customViews : []
 			return views.flatMap((view) => {
 				const id = typeof view?.id === 'string' ? view.id : ''
@@ -6550,7 +7008,7 @@ export default {
 		 * The page's own view that is open, or null.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/index-page-custom-views/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
+		 * @spec openspec/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
 		 */
 		activeCustomView() {
 			return this.customViewEntries.find((view) => view.id === this.currentViewMode) || null
@@ -6560,7 +7018,7 @@ export default {
 		 * The view-switch segments of the page's own views, for CnActionsBar.
 		 *
 		 * @return {Array<{mode: string, label: string, icon: string}>}
-		 * @spec openspec/changes/index-page-custom-views/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
+		 * @spec openspec/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
 		 */
 		customViewSegments() {
 			return this.customViewEntries.map((view) => ({ mode: view.id, label: view.label, icon: view.icon }))
@@ -6571,7 +7029,7 @@ export default {
 		 * the page offers it.
 		 *
 		 * @return {Array<string>} The modes.
-		 * @spec openspec/changes/screens-index-board-gaps/specs/index-list-board-look/spec.md#requirement-the-address-opens-a-view-mode-that-arrives-later
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-address-opens-a-view-mode-that-arrives-later
 		 */
 		routeViewModes() {
 			return [...this.effectiveToggleModes, ...(this.showMapSegment ? ['map'] : [])]
@@ -6582,7 +7040,7 @@ export default {
 		 * column switch (screens-board-reference-columns).
 		 *
 		 * @return {Array<object>} The normalised fields; empty for a board on `statusField` only.
-		 * @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md#requirement-a-board-can-switch-the-field-its-columns-come-from
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-board-can-switch-the-field-its-columns-come-from
 		 */
 		boardColumnFields() {
 			return columnFieldsOf(this.board)
@@ -6630,7 +7088,7 @@ export default {
 		 * field the schema's enum or lifecycle states back.
 		 *
 		 * @return {object|null} `{ states, keyByValue, refsByKey }`.
-		 * @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md#requirement-columns-can-be-the-rows-a-field-references
+		 * @spec openspec/specs/board-view/spec.md#requirement-columns-can-be-the-rows-a-field-references
 		 */
 		boardStages() {
 			const active = this.boardActiveColumnField
@@ -6670,7 +7128,7 @@ export default {
 		 * `board.cardActions`, in that order.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/pl4-board-card-actions/specs/pl4-board-card-actions/spec.md#requirement-a-card-carries-the-row-actions
+		 * @spec openspec/specs/pl4-board-card-actions/spec.md#requirement-a-card-carries-the-row-actions
 		 */
 		boardCardActions() {
 			const ids = Array.isArray(this.board?.cardActions) ? this.board.cardActions : []
@@ -6697,7 +7155,7 @@ export default {
 					states: declared.map((state) => ({ ...state, label: this.cnTranslate(state.label) })),
 				}
 			}
-			return property
+			return this.translatedStatusProperty(property)
 		},
 
 		/**
@@ -6729,7 +7187,7 @@ export default {
 		 * The server still guards; this only spares the round trip.
 		 *
 		 * @return {((move: {card: object, toKey: string}) => Promise<object>)|null} The move, or null for a read-only board.
-		 * @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md#requirement-a-drop-writes-the-reference
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-drop-writes-the-reference
 		 */
 		boardRunTransition() {
 			const active = this.boardActiveColumnField
@@ -6784,8 +7242,8 @@ export default {
 		 * with the sentence that says why.
 		 *
 		 * @return {((card: object) => Promise<Array<string|{key: string, allowed: boolean, reason: string}>|null>)|null} The question, or null.
-		 * @spec openspec/changes/board-move-block-reasons/specs/board-view/spec.md#requirement-a-move-target-can-be-blocked-with-a-reason
-		 * @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md#requirement-the-board-shows-where-a-card-can-go
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-move-target-can-be-blocked-with-a-reason
+		 * @spec openspec/specs/board-view/spec.md#requirement-the-board-shows-where-a-card-can-go
 		 */
 		boardAllowedMoves() {
 			const active = this.boardActiveColumnField
@@ -6881,7 +7339,7 @@ export default {
 		 * `"percent"`), else a plain number.
 		 *
 		 * @return {object|null} A metric format, or null for the plain default.
-		 * @spec openspec/changes/screens-kanban-parity/specs/board-view/spec.md#requirement-the-board-column-header
+		 * @spec openspec/specs/board-view/spec.md#requirement-the-board-column-header
 		 */
 		boardSumFormat() {
 			if (this.board?.sumFormat && typeof this.board.sumFormat === 'object') {
@@ -6920,7 +7378,7 @@ export default {
 		 * draws its own footer in place of the pagination.
 		 *
 		 * @return {boolean} True for a self-fetching page in board view.
-		 * @spec openspec/changes/board-loads-every-row/specs/board-view/spec.md#requirement-the-index-board-shows-every-matching-row
+		 * @spec openspec/specs/board-view/spec.md#requirement-the-index-board-shows-every-matching-row
 		 */
 		boardLoadsAll() {
 			return this.currentViewMode === 'board' && this.isSelfFetchMode && !this.isNamedSource && typeof this.list.loadMore === 'function'
@@ -6941,7 +7399,7 @@ export default {
 		 * Whether the folder pane is drawn: a `folderSidebar` without
 		 * `pane: false`.
 		 *
-		 * @spec openspec/changes/folder-sidebar-pane-off/specs/index-page/spec.md#requirement-a-folder-scope-without-a-pane
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-folder-scope-without-a-pane
 		 * @return {boolean}
 		 */
 		showsFolderPane() {
@@ -6984,7 +7442,7 @@ export default {
 		 * or null while "All" is selected.
 		 *
 		 * @return {(object|null)} The active scope's folder entry.
-		 * @spec openspec/changes/index-columns-per-scope/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-index-columns-per-scope/specs/index-page/spec.md
 		 */
 		activeScope() {
 			if (this.selectedFolderId === null || this.selectedFolderId === undefined) {
@@ -7009,7 +7467,7 @@ export default {
 		 * nothing.
 		 *
 		 * @return {{name: string, subtitle: string}|null} The heading, or null on All.
-		 * @spec openspec/changes/folder-heading-parts/specs/index-page/spec.md#requirement-a-group-heading-can-name-what-its-record-carries
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-group-heading-can-name-what-its-record-carries
 		 */
 		scopeHeading() {
 			const cfg = this.folderSidebar
@@ -7066,6 +7524,34 @@ export default {
 		},
 
 		/**
+		 * The order the list has now, as the Sort picker names it, for `{sort}`
+		 * in the count line ("sorted by {sort}", dossiq#6610): the chosen
+		 * option, else the option or column whose first key leads the current
+		 * order, else ''. Lower case after the first word is the picker's own.
+		 *
+		 * @return {string}
+		 */
+		sortText() {
+			const options = this.sidebarSortOptions
+			if (this.sortSource && this.sortSource.value) {
+				const chosen = options.find((option) => option.value === this.sortSource.value)
+				if (chosen) {
+					return chosen.label
+				}
+			}
+			const lead = this.currentSortKeys[0]
+			if (!lead || !lead.key) {
+				return ''
+			}
+			const byKeys = options.find((option) => Array.isArray(option.keys) && option.keys[0] && option.keys[0].key === lead.key)
+			if (byKeys) {
+				return byKeys.label
+			}
+			const column = (this.tableColumns || []).find((c) => c && c.key === lead.key)
+			return column ? this.cnTranslate(column.label || column.key) : ''
+		},
+
+		/**
 		 * The orders the index sidebar's Sort section offers: none in the table
 		 * view, which sorts by its column headers; else `sortSelectOptions`,
 		 * or else the sortable columns, ascending.
@@ -7104,7 +7590,7 @@ export default {
 		 * manifest by hand, has no record behind it to read.
 		 *
 		 * @return {(object|null)} A row-shaped object carrying `x-index`, or null.
-		 * @spec openspec/changes/index-columns-per-scope/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-index-columns-per-scope/specs/index-page/spec.md
 		 */
 		activeScopeRow() {
 			if (this.selectedFolderId === null || this.selectedFolderId === undefined) {
@@ -7123,7 +7609,7 @@ export default {
 		 * scope written before a column was taken out cannot bring it back.
 		 *
 		 * @return {{columns: (Array|null), sortKeys: Array, searchFields: string[]}}
-		 * @spec openspec/changes/index-columns-per-scope/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-index-columns-per-scope/specs/index-page/spec.md
 		 */
 		activeScopeLayout() {
 			if (!this.folderSidebar || !this.scopeShapesView) {
@@ -7133,6 +7619,7 @@ export default {
 				scope: this.activeScope,
 				row: this.activeScopeRow,
 				pageColumns: this.declaredColumns,
+				fieldColumns: this.folderSidebar.fieldColumns || null,
 			})
 		},
 
@@ -7142,7 +7629,7 @@ export default {
 		 * for (`["table", "list"]`), so the board keeps the page's generic
 		 * look (DqWerkbord). The scope's filter applies in every view.
 		 *
-		 * @spec openspec/changes/index-scope-views/specs/index-page/spec.md#requirement-a-scope-look-can-be-limited-to-view-modes
+		 * @spec openspec/changes/archive/2026-12-05-index-scope-views/specs/index-page/spec.md#requirement-a-scope-look-can-be-limited-to-view-modes
 		 * @return {boolean}
 		 */
 		scopeShapesView() {
@@ -7158,7 +7645,7 @@ export default {
 		 * may have set: what `presented()` falls back to without a scope.
 		 *
 		 * @return {object}
-		 * @spec openspec/changes/index-scope-presentation/specs/index-page/spec.md#requirement-a-preset-or-a-scope-sets-the-list-s-presentation
+		 * @spec openspec/changes/archive/2026-12-05-index-scope-presentation/specs/index-page/spec.md#requirement-a-preset-or-a-scope-sets-the-list-s-presentation
 		 */
 		ownPresentation() {
 			return {
@@ -7185,7 +7672,7 @@ export default {
 		 * scope, so the page's own values stand.
 		 *
 		 * @return {object}
-		 * @spec openspec/changes/index-scope-presentation/specs/index-page/spec.md#requirement-a-preset-or-a-scope-sets-the-list-s-presentation
+		 * @spec openspec/changes/archive/2026-12-05-index-scope-presentation/specs/index-page/spec.md#requirement-a-preset-or-a-scope-sets-the-list-s-presentation
 		 */
 		activeScopePresentation() {
 			if (!this.folderSidebar || !this.scopeShapesView) {
@@ -7199,7 +7686,7 @@ export default {
 		 * else the page's.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/index-scope-presentation/specs/index-page/spec.md#requirement-an-index-page-can-draw-widgets-after-its-list
+		 * @spec openspec/changes/archive/2026-12-05-index-scope-presentation/specs/index-page/spec.md#requirement-an-index-page-can-draw-widgets-after-its-list
 		 */
 		presentedAfterList() {
 			const list = this.presented('afterList')
@@ -7213,7 +7700,7 @@ export default {
 		 * without a second search path.
 		 *
 		 * @return {string[]} The scope's search fields, or [].
-		 * @spec openspec/changes/index-columns-per-scope/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-index-columns-per-scope/specs/index-page/spec.md
 		 */
 		activeScopeSearchFields() {
 			return this.activeScopeLayout.searchFields
@@ -7224,7 +7711,7 @@ export default {
 		 * narrowed to what the instance offers them now.
 		 *
 		 * @return {string[]} The claimed team ids.
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		claimedTeamIds() {
 			return resolveClaimedTeams(this.offeredTeams, this.claimedTeams)
@@ -7239,7 +7726,7 @@ export default {
 		 * use as a tab than it is as a dropdown entry.
 		 *
 		 * @return {{tabs: Array<object>, control: Array<object>}}
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		splitSavedViews() {
 			return splitViewsIntoTabs(this.visibleSavedViews, this.viewTabs)
@@ -7250,7 +7737,7 @@ export default {
 		 * them, with each lens's claim tokens resolved against this person.
 		 *
 		 * @return {Array<object>} The tabs.
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		lensTabs() {
 			return this.splitSavedViews.tabs.map((view) => {
@@ -7276,7 +7763,7 @@ export default {
 		 * over the page config while the view is active (`view-overrides`).
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/saved-view-overrides/specs/saved-views-ui/spec.md#requirement-a-view-can-override-the-page-config-while-it-is-active
+		 * @spec openspec/specs/saved-views-ui/spec.md#requirement-a-view-can-override-the-page-config-while-it-is-active
 		 */
 		activeSavedViewOverrides() {
 			const id = this.appliedSavedViewId
@@ -7302,7 +7789,7 @@ export default {
 		 * does not offer saved views.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-6
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-6
 		 */
 		savedViewsForSidebar() {
 			if (!this.savedViewsOffered) {
@@ -7333,7 +7820,7 @@ export default {
 		 * no menu to add to.
 		 *
 		 * @return {Array<string>|null}
-		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-7
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-7
 		 */
 		savedViewMenuIds() {
 			const menu = this.cnSavedViewMenu
@@ -7347,7 +7834,7 @@ export default {
 		 * The page's `defaultSavedViews` as read-only views.
 		 *
 		 * @return {Array<object>} The views.
-		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-4
 		 */
 		defaultFilterViews() {
 			const defaults = (Array.isArray(this.defaultSavedViews) ? this.defaultSavedViews : []).map((entry) => (entry && typeof entry.name === 'string'
@@ -7387,7 +7874,7 @@ export default {
 		 * The pills of the `filterStrip`: All, then one per value, with the
 		 * active one marked and its count when `showCount` is on.
 		 *
-		 * @spec openspec/changes/screens-filter-strip/specs/index-filter-strip/spec.md#requirement-an-index-page-can-draw-a-second-filter-strip
+		 * @spec openspec/specs/index-filter-strip/spec.md#requirement-an-index-page-can-draw-a-second-filter-strip
 		 * @return {Array<{key: string, value: string, label: string, active: boolean, count: (number|null)}>}
 		 */
 		filterStripEntries() {
@@ -7441,7 +7928,7 @@ export default {
 		 * asks again. Empty without the prop, or with `quickFilters` holding tabs.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/index-quick-filters-from/specs/index-page/spec.md#requirement-quick-filters-can-come-from-a-field-s-values
+		 * @spec openspec/changes/archive/2026-12-05-index-quick-filters-from/specs/index-page/spec.md#requirement-quick-filters-can-come-from-a-field-s-values
 		 */
 		quickFiltersFromKey() {
 			const from = this.quickFiltersFrom
@@ -7458,7 +7945,7 @@ export default {
 		 * tabs as they narrow the list, and picking a tab keeps the others.
 		 *
 		 * @return {object}
-		 * @spec openspec/changes/quick-filters-from-active-scope/specs/quick-filters-from-active-scope/spec.md#requirement-generated-quick-filters-count-within-the-active-filters
+		 * @spec openspec/specs/quick-filters-from-active-scope/spec.md#requirement-generated-quick-filters-count-within-the-active-filters
 		 */
 		quickFiltersFromScope() {
 			const field = this.quickFiltersFrom && this.quickFiltersFrom.field
@@ -7491,7 +7978,7 @@ export default {
 		 * request nobody asked for.
 		 *
 		 * @return {Array<{key: string, filter: object}>} The filters to count.
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
 		 */
 		countEntries() {
 			const entries = []
@@ -7518,7 +8005,7 @@ export default {
 		 * (a record was added, removed, or left a filter).
 		 *
 		 * @return {string} The signature.
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
 		 */
 		countRequestKey() {
 			if (this.countEntries.length === 0) {
@@ -7543,7 +8030,7 @@ export default {
 		 * offered the same narrowing twice under two names.
 		 *
 		 * @return {(Array<object>|null)} The tabs.
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		/**
 		 * The lens chip an applied saved view narrows within: the non-default
@@ -7553,7 +8040,7 @@ export default {
 		 * name). Null without an applied view or a fitting tab.
 		 *
 		 * @return {number|null} The tab index.
-		 * @spec openspec/changes/applied-view-lights-its-lens/specs/applied-view-lights-its-lens/spec.md
+		 * @spec openspec/specs/applied-view-lights-its-lens/spec.md
 		 */
 		appliedViewLensIndex() {
 			const view = this.appliedSavedView
@@ -7645,7 +8132,7 @@ export default {
 		 * record; nothing here derives one.
 		 *
 		 * @return {Array<object>} The sort spec.
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		effectiveDefaultSort() {
 			const declared = Array.isArray(this.defaultSort) ? this.defaultSort : []
@@ -7665,7 +8152,7 @@ export default {
 		 * shortcut with nothing behind it is left out rather than listed.
 		 *
 		 * @return {object} Handlers by shortcut id.
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		listShortcutHandlers() {
 			const handlers = {
@@ -7799,14 +8286,14 @@ export default {
 		 * referenced register and schema read off the page schema's `$ref`.
 		 *
 		 * @return {Array<{key: string, labelField: string, register: string, schema: string, route: (string|null), sortByLabel: boolean}>}
-		 * @spec openspec/changes/index-ref-column-labels/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-12-05-index-ref-column-labels/tasks.md#task-2
 		 */
 		refLabelSpecs() {
 			const cols = this.tableColumns.filter((c) => c && typeof c === 'object' && typeof c.labelField === 'string' && c.labelField !== '' && !c.widget)
 			if (cols.length === 0 || !this.effectiveSchema) {
 				return []
 			}
-			const fields = fieldsFromSchema(this.effectiveSchema, { includeReadOnly: true })
+			const fields = fieldsNamed(this.effectiveSchema, cols.map((col) => col.key))
 			const specs = []
 			for (const col of cols) {
 				const field = fields.find((f) => f.key === col.key)
@@ -7849,7 +8336,7 @@ export default {
 		 * `cardFields`, else the first four list columns. Null without the
 		 * look and without `cardFields`, so the card keeps its own default.
 		 *
-		 * @spec openspec/changes/screens-card-parity/specs/card-board-look/spec.md#requirement-a-record-card-has-a-head-facts-and-one-action
+		 * @spec openspec/specs/card-board-look/spec.md#requirement-a-record-card-has-a-head-facts-and-one-action
 		 * @return {?Array<string>}
 		 */
 		resolvedCardFields() {
@@ -7875,7 +8362,7 @@ export default {
 		 * (sorting by the key would sort by id, not by what the cell shows).
 		 *
 		 * @return {Array} The columns to render.
-		 * @spec openspec/changes/index-ref-column-labels/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-12-05-index-ref-column-labels/tasks.md#task-2
 		 */
 		renderedColumns() {
 			let cols = this.tableColumns
@@ -7895,7 +8382,7 @@ export default {
 					return {
 						...col,
 						widget: 'refLabel',
-						widgetProps: { ...(col.widgetProps || {}), labels: this.refLabels[spec.key] || {}, route: spec.route },
+						widgetProps: { ...(col.widgetProps || {}), labels: this.refLabels[spec.key] || {}, route: spec.route, labelField: spec.labelField },
 						sortable: spec.sortByLabel,
 					}
 				})
@@ -7933,7 +8420,7 @@ export default {
 		 * field pointed at its `optionsSource`. Null otherwise.
 		 *
 		 * @return {{properties: object}|null}
-		 * @spec openspec/changes/named-source-header-filters/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-named-source-can-filter-from-its-column-headers-through-its-search-fields
 		 */
 		headerFilterSchema() {
 			if (!this.isNamedSource || !this.namedSource || this.namedSource.headerFilters !== 'searchFields') {
@@ -7947,9 +8434,10 @@ export default {
 					continue
 				}
 				const options = field.optionsSource
+				const shown = this.headerFilterFieldInLanguage(field)
 				properties[key] = (field.inputControl === 'reference' && options && typeof options.schema === 'string')
-					? { ...field, $ref: options.schema, 'x-external-register': options.register || '' }
-					: field
+					? { ...shown, $ref: options.schema, 'x-external-register': options.register || '' }
+					: shown
 			}
 			return { properties }
 		},
@@ -7958,7 +8446,7 @@ export default {
 		 * Whether the follow column renders (`showFollowColumn`, or the deprecated `showFavouriteColumn`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/one-follow-control/specs/record-follow/spec.md#requirement-index-pages-offer-one-following-lens-and-a-follow-column
+		 * @spec openspec/specs/record-follow/spec.md#requirement-index-pages-offer-one-following-lens-and-a-follow-column
 		 */
 		followColumnOn() {
 			return this.showFollowColumn || this.showFavouriteColumn
@@ -7968,7 +8456,7 @@ export default {
 		 * Whether the active quick filter is the Recent lens.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/record-favourite-and-follow/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-12-05-record-favourite-and-follow/tasks.md#task-3
 		 */
 		recentLensActive() {
 			const tabs = this.effectiveQuickFilters || []
@@ -8004,7 +8492,7 @@ export default {
 		 * Register and schema default to the field's reference in the schema.
 		 *
 		 * @return {Array<{key: string, register: string, schema: string, colorField: string, iconField: string}>} The specs.
-		 * @spec openspec/changes/pill-color-field/specs/pill-color-field/spec.md#requirement-a-badge-cell-takes-its-tone-and-icon-from-the-referenced-record
+		 * @spec openspec/specs/pill-color-field/spec.md#requirement-a-badge-cell-takes-its-tone-and-icon-from-the-referenced-record
 		 */
 		refLookSpecs() {
 			const list = this.listConfig || {}
@@ -8036,7 +8524,7 @@ export default {
 			if (cols.length === 0) {
 				return []
 			}
-			const fields = this.effectiveSchema ? fieldsFromSchema(this.effectiveSchema, { includeReadOnly: true }) : []
+			const fields = this.effectiveSchema ? fieldsNamed(this.effectiveSchema, cols.map((col) => col.key)) : []
 			const specs = []
 			for (const col of cols) {
 				const resolve = col.resolve
@@ -8057,7 +8545,7 @@ export default {
 		 * as `renderedColumns` does for the table.
 		 *
 		 * @return {object} The list view's config.
-		 * @spec openspec/changes/pill-color-field/specs/pill-color-field/spec.md#requirement-a-badge-cell-takes-its-tone-and-icon-from-the-referenced-record
+		 * @spec openspec/specs/pill-color-field/spec.md#requirement-a-badge-cell-takes-its-tone-and-icon-from-the-referenced-record
 		 */
 		renderedListConfig() {
 			const list = this.listConfig
@@ -8268,7 +8756,7 @@ export default {
 		 * The marker colour rule (`mapConfig.markerColor`), or null.
 		 *
 		 * @return {object|null} The normalised rule.
-		 * @spec openspec/changes/index-map-parity/specs/index-page/spec.md#requirement-a-marker-can-take-its-colour-from-a-field
+		 * @spec openspec/changes/archive/2026-12-05-index-map-parity/specs/index-page/spec.md#requirement-a-marker-can-take-its-colour-from-a-field
 		 */
 		mapMarkerColor() {
 			return normalizeMarkerColor(this.mapConfig && this.mapConfig.markerColor)
@@ -8294,7 +8782,7 @@ export default {
 		 * number), 0 when it plots the current page.
 		 *
 		 * @return {number} The limit.
-		 * @spec openspec/changes/index-map-parity/specs/index-page/spec.md#requirement-the-map-can-plot-every-matching-row
+		 * @spec openspec/changes/archive/2026-12-05-index-map-parity/specs/index-page/spec.md#requirement-the-map-can-plot-every-matching-row
 		 */
 		mapPlotAllLimit() {
 			return mapPlotAllLimitOf(this.mapConfig)
@@ -8311,7 +8799,7 @@ export default {
 		 * `{total}` through the host's translate. '' when not asked for.
 		 *
 		 * @return {string} The line.
-		 * @spec openspec/changes/index-map-parity/specs/index-page/spec.md#requirement-the-map-can-say-how-many-rows-it-placed
+		 * @spec openspec/changes/archive/2026-12-05-index-map-parity/specs/index-page/spec.md#requirement-the-map-can-say-how-many-rows-it-placed
 		 */
 		mapCountLine() {
 			const count = this.mapConfig && this.mapConfig.count
@@ -8393,7 +8881,7 @@ export default {
 		 * C have no location, so they are not on the map." Empty without a
 		 * title template.
 		 *
-		 * @spec openspec/changes/map-missing-card-names-the-cases/specs/map-missing-card-names-the-cases/spec.md#requirement-the-missing-address-card-names-the-cases-it-counts
+		 * @spec openspec/specs/map-missing-card-names-the-cases/spec.md#requirement-the-missing-address-card-names-the-cases-it-counts
 		 * @return {string} The sentence.
 		 */
 		mapMissingNote() {
@@ -8518,7 +9006,7 @@ export default {
 		/**
 		 * Pagination: store pagination in self-fetch mode, else the `pagination` prop.
 		 *
-		 * @spec openspec/changes/search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
+		 * @spec openspec/changes/archive/2026-12-05-search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
 		 */
 		effectivePagination() {
 			if (this.sortSourceShown) {
@@ -8555,10 +9043,26 @@ export default {
 		},
 
 		/**
+		 * The page's own default view (`config.defaultSavedViews`) the page
+		 * has applied, or null. Kept apart from `appliedSavedView`, which
+		 * only knows the stored views.
+		 *
+		 * @return {object|null}
+		 * @spec openspec/specs/saved-views/spec.md
+		 */
+		appliedDefaultView() {
+			const id = this.appliedSavedViewId
+			if (!id) {
+				return null
+			}
+			return (this.defaultFilterViews || []).find((view) => view && (String(view.id) === id || String(view.slug) === id)) || null
+		},
+
+		/**
 		 * The search field's placeholder: the open view's own
 		 * (`searchPlaceholderByView`), else the page's or its preset's.
 		 *
-		 * @spec openspec/changes/search-placeholder-per-view/specs/index-page/spec.md#requirement-the-search-placeholder-can-differ-per-view
+		 * @spec openspec/changes/archive/2026-12-05-search-placeholder-per-view/specs/index-page/spec.md#requirement-the-search-placeholder-can-differ-per-view
 		 * @return {string}
 		 */
 		shownSearchPlaceholder() {
@@ -8603,8 +9107,8 @@ export default {
 		 * the board look only a page that offers the Unread lens
 		 * (`personalLenses`) marks them; the Nextcloud look always does.
 		 *
-		 * @spec openspec/changes/screens-index-board-gaps/specs/index-list-board-look/spec.md#requirement-unread-rows-are-marked-only-where-the-reader-asked-for-them
-		 * @spec openspec/changes/cell-config-growth/specs/cell-config-growth/spec.md#requirement-a-page-can-ask-for-its-unread-rows
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-unread-rows-are-marked-only-where-the-reader-asked-for-them
+		 * @spec openspec/specs/cell-config-growth/spec.md#requirement-a-page-can-ask-for-its-unread-rows
 		 * @return {boolean} True when unread rows read in bold with the dot.
 		 */
 		marksUnreadRows() {
@@ -8626,7 +9130,7 @@ export default {
 		 * when the host listens for `filter-change`; a filter nobody applies
 		 * would be a control that does nothing.
 		 *
-		 * @spec openspec/changes/audit-round-lib-fixes/specs/cn-data-table/spec.md
+		 * @spec openspec/specs/cn-data-table/spec.md
 		 * @return {boolean} True when header filters show.
 		 */
 		tableHeaderFilters() {
@@ -8665,6 +9169,21 @@ export default {
 			return Object.entries(properties)
 				.filter(([, prop]) => prop && prop.readOnly !== true)
 				.map(([key, prop]) => ({ key, label: propertyTitle(prop, key) }))
+		},
+
+		/**
+		 * Whether the schema on screen declares any field personal data
+		 * (`x-openregister-personal: true`), so the export dialog offers to
+		 * leave those fields out (dossiq#5323).
+		 *
+		 * @return {boolean}
+		 */
+		schemaHasPersonalData() {
+			const properties = this.effectiveSchema && this.effectiveSchema.properties
+			if (!properties || typeof properties !== 'object') {
+				return false
+			}
+			return Object.values(properties).some((property) => Boolean(property) && property['x-openregister-personal'] === true)
 		},
 
 		effectiveSchema() {
@@ -8729,6 +9248,10 @@ export default {
 		 */
 		massExportScopeText() {
 			const selected = this.internalSelectedIds.length
+			// "Select all N matching" widened the selection to the whole filtered set.
+			if (this.allMatchingSelected && this.allMatchingOffer > 0) {
+				return t('nextcloud-vue', 'Export {count} rows matching the current filter', { count: this.allMatchingOffer })
+			}
 			if (selected > 0) {
 				return selected === 1
 					? t('nextcloud-vue', 'Export 1 selected row')
@@ -8783,7 +9306,7 @@ export default {
 		 * in the board look, as on the view's edit and share dialogs.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/board-delete-view-confirm-header/specs/board-delete-view-confirm-header/spec.md#requirement-the-board-delete-view-confirm-names-the-saved-view
+		 * @spec openspec/specs/board-delete-view-confirm-header/spec.md#requirement-the-board-delete-view-confirm-names-the-saved-view
 		 */
 		deleteViewEyebrow() {
 			return this.isBoardLook ? t('nextcloud-vue', 'Saved view') : ''
@@ -8794,7 +9317,7 @@ export default {
 		 * name, in the board look.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/board-delete-view-confirm-header/specs/board-delete-view-confirm-header/spec.md#requirement-the-board-delete-view-confirm-names-the-saved-view
+		 * @spec openspec/specs/board-delete-view-confirm-header/spec.md#requirement-the-board-delete-view-confirm-names-the-saved-view
 		 */
 		deleteViewSubtitle() {
 			return this.isBoardLook && this.viewPendingDelete ? String(this.viewPendingDelete.name || '') : ''
@@ -8808,7 +9331,7 @@ export default {
 		 * What stays is the page's own `savedViewDeleteStays` when it gives one.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/board-delete-view-confirm-body/specs/board-delete-view-confirm-body/spec.md#requirement-the-delete-view-confirm-says-what-stays-in-the-apps-words
+		 * @spec openspec/specs/board-delete-view-confirm-body/spec.md#requirement-the-delete-view-confirm-says-what-stays-in-the-apps-words
 		 */
 		deleteViewMessage() {
 			if (!this.viewPendingDelete) {
@@ -8980,7 +9503,7 @@ export default {
 		 * fields, schema properties beyond the default set). The page's
 		 * `columnOverrides` apply, so such a column renders like a declared one.
 		 *
-		 * @spec openspec/changes/sidebar-column-overrides/specs/index-page/spec.md#requirement-a-column-turned-on-in-the-sidebar-gets-the-pages-column-overrides
+		 * @spec openspec/changes/archive/2026-12-05-sidebar-column-overrides/specs/index-page/spec.md#requirement-a-column-turned-on-in-the-sidebar-gets-the-pages-column-overrides
 		 */
 		governedColumns() {
 			const defs = []
@@ -9074,7 +9597,7 @@ export default {
 		tableColumns() {
 			const reg = typeof this.register === 'string' && this.register ? this.register : undefined
 			// The active sidebar scope may narrow and reorder the page's
-			// declared columns; it cannot add to them.
+			// declared columns; it adds only fields of the picked type (`fieldColumns`).
 			let cols = this.activeScopeLayout.columns || this.declaredColumns
 			if (reg) {
 				cols = cols.map((c) => (
@@ -9236,7 +9759,7 @@ export default {
 		 * for built-in defaults. Function-typed handlers (the existing
 		 * runtime path) pass through untouched.
 		 *
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
 		 */
 		mergedActions() {
 			const ctx = {
@@ -9325,7 +9848,7 @@ export default {
 		 * them out, so a row does not offer the same action twice (DqPostvak).
 		 *
 		 * @return {Set<string>}
-		 * @spec openspec/changes/column-actions-leave-the-row-menu/specs/column-actions-leave-the-row-menu/spec.md
+		 * @spec openspec/specs/column-actions-leave-the-row-menu/spec.md
 		 */
 		columnActionRefs() {
 			const refs = new Set()
@@ -9366,12 +9889,12 @@ export default {
 		 * `countFrom` count once known, else a named source's own.
 		 *
 		 * @return {Array<object>} The tabs, `{ id, label, to, count? }`.
-		 * @spec openspec/changes/index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs
+		 * @spec openspec/changes/archive/2026-12-05-index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs
 		 */
 		/**
 		 * Whether the notice sits under the list card rather than inside it.
 		 *
-		 * @spec openspec/changes/index-notice-below-card/specs/index-page/spec.md#requirement-an-index-page-notice-can-sit-under-the-list-card
+		 * @spec openspec/changes/archive/2026-12-05-index-notice-below-card/specs/index-page/spec.md#requirement-an-index-page-notice-can-sit-under-the-list-card
 		 * @return {boolean}
 		 */
 		noticeOnPage() {
@@ -9382,7 +9905,7 @@ export default {
 		 * The notice band's NcNoteCard type: its `variant`, else info.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-show-a-notice-under-its-list
+		 * @spec openspec/changes/archive/2026-12-05-index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-show-a-notice-under-its-list
 		 */
 		noticeType() {
 			const variant = this.notice && this.notice.variant
@@ -9412,7 +9935,7 @@ export default {
 		 * What the page tab counts depend on, as one key.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs
+		 * @spec openspec/changes/archive/2026-12-05-index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs
 		 */
 		pageTabCountKey() {
 			const tabs = Array.isArray(this.pageTabs) ? this.pageTabs : []
@@ -9441,7 +9964,7 @@ export default {
 		 * alone when no pager is needed. Before, a default-look list on one
 		 * page never mounted the footer, so its note was never drawn.
 		 *
-		 * @spec openspec/changes/footer-note-in-the-default-look/specs/index-list-board-look/spec.md#requirement-the-default-look-shows-its-footer-note
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-default-look-shows-its-footer-note
 		 * @return {boolean} True when the footer is mounted.
 		 */
 		paginationMounted() {
@@ -9562,10 +10085,10 @@ export default {
 		 * The declared header buttons with a label, translated, each with a
 		 * stable key and a variant.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
-		 * @spec openspec/changes/screens-index-header-buttons-parity/specs/index-list-board-look/spec.md#requirement-the-add-header-button-carries-a-plus
-		 * @spec openspec/changes/header-action-href/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
-		 * @spec openspec/changes/index-export-menu/specs/index-header/spec.md#requirement-header-buttons-can-differ-per-view
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-add-header-button-carries-a-plus
+		 * @spec openspec/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
+		 * @spec openspec/changes/archive/2026-12-05-index-export-menu/specs/index-header/spec.md#requirement-header-buttons-can-differ-per-view
 		 * @return {Array<{key: string, label: string, action: string, variant: string, icon: string, format: string, link: ({href: string, target: (string|undefined)}|null)}>}
 		 */
 		resolvedHeaderButtons() {
@@ -9575,7 +10098,7 @@ export default {
 				: undefined
 			const headerButtons = Array.isArray(ownForView) ? ownForView : this.presented('headerButtons')
 			const declared = Array.isArray(headerButtons) ? headerButtons : []
-			const builtInActions = new Set(['add', 'export', 'import', 'refresh', 'save-view', 'actions-menu'])
+			const builtInActions = new Set(['add', 'export', 'import', 'refresh', 'save-view', 'actions-menu', 'columns'])
 			return declared
 				.filter((button) => button && typeof button === 'object' && typeof button.action === 'string' && button.action !== '')
 				// A button that runs an `adminOnly` header action is drawn for an
@@ -9609,6 +10132,12 @@ export default {
 					if (label === '' && button.action === 'save-view') {
 						label = t('nextcloud-vue', 'Save view')
 					}
+					// The column chooser reads "Columns" with the column icon
+					// unless the manifest names its own.
+					if (button.action === 'columns') {
+						label = label || t('nextcloud-vue', 'Columns')
+						icon = icon || 'ViewColumnOutline'
+					}
 					const run = typeof button.run === 'string' ? button.run : ''
 					// A button that runs a manifest `href` header action is that link;
 					// a `type: "navigate"` or function-handler entry keeps dispatching.
@@ -9620,7 +10149,7 @@ export default {
 						key: String(button.id || button.action || index),
 						label,
 						action: button.action,
-						variant: button.variant === 'primary' ? 'primary' : 'secondary',
+						variant: button.variant === 'primary' || button.variant === 'tertiary' ? button.variant : 'secondary',
 						icon,
 						format: button.format === 'excel' ? 'excel' : 'csv',
 						run,
@@ -9645,15 +10174,17 @@ export default {
 				// entries its `items` name), so a menu with nothing to list
 				// is not drawn.
 				.filter((button) => button.action !== 'actions-menu' || this.headerMenuEntries(button).length > 0)
+				// The column chooser with no columns to choose is not drawn.
+				.filter((button) => button.action !== 'columns' || this.governedColumns.length > 0)
 		},
 
 		/**
 		 * The header buttons in the order they render. Under the board look
-		 * the order is fixed whatever the manifest declares: export (Download),
-		 * the Actions menu, any other secondary button, the buildiq square,
+		 * the order is fixed whatever the manifest declares: the column
+		 * chooser (`columns`), export (Download), the Actions menu, any other secondary button, the buildiq square,
 		 * then the primary button. Without the look it is the declared order.
 		 *
-		 * @spec openspec/changes/screens-index-list-parity/specs/index-list-board-look/spec.md#requirement-the-index-header-reads-title-count-and-the-board-buttons
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-index-header-reads-title-count-and-the-board-buttons
 		 * @return {Array<object>} The buttons; the buildiq square is `{ key: '__buildiq', action: '__buildiq' }`.
 		 */
 		orderedHeaderButtons() {
@@ -9664,6 +10195,10 @@ export default {
 			const rank = (button) => {
 				if (button.variant === 'primary') {
 					return 4
+				}
+				// The column chooser leads, before Export (board frankendesk/DqCases: Kolommen, Exporteren).
+				if (button.action === 'columns') {
+					return -1
 				}
 				if (button.action === 'export') {
 					return 0
@@ -9691,7 +10226,7 @@ export default {
 		 * header buttons and the page tabs show. Without tabs it stays in the
 		 * header.
 		 *
-		 * @spec openspec/changes/index-actions-menu-beside-tabs/specs/index-header/spec.md#requirement-the-header-actions-menu-can-stand-beside-the-page-tabs
+		 * @spec openspec/specs/index-header/spec.md#requirement-the-header-actions-menu-can-stand-beside-the-page-tabs
 		 * @return {object|null} The resolved header button, or null.
 		 */
 		tabsMenuButton() {
@@ -9705,7 +10240,7 @@ export default {
 		 * The header buttons drawn beside the title: every ordered button but
 		 * the Actions menu that stands beside the page tabs.
 		 *
-		 * @spec openspec/changes/index-actions-menu-beside-tabs/specs/index-header/spec.md#requirement-the-header-actions-menu-can-stand-beside-the-page-tabs
+		 * @spec openspec/specs/index-header/spec.md#requirement-the-header-actions-menu-can-stand-beside-the-page-tabs
 		 * @return {Array<object>} The buttons.
 		 */
 		headerRowButtons() {
@@ -9719,7 +10254,7 @@ export default {
 		 * slot beside its menu name, so the badge is a pseudo-element; nothing is
 		 * set while no filter is active, and no badge is drawn then.
 		 *
-		 * @spec openspec/changes/screens-filter-menu-count/specs/index-toolbar/spec.md#requirement-the-filter-menu-button-counts-the-active-filters
+		 * @spec openspec/specs/index-toolbar/spec.md#requirement-the-filter-menu-button-counts-the-active-filters
 		 * @return {object|null}
 		 */
 		filterMenuCountStyle() {
@@ -9731,7 +10266,7 @@ export default {
 		 * The accessible name of the Filter menu button: "Filter" plus the count
 		 * while filters are active (the badge itself is decoration).
 		 *
-		 * @spec openspec/changes/screens-filter-menu-count/specs/index-toolbar/spec.md#requirement-the-filter-menu-button-counts-the-active-filters
+		 * @spec openspec/specs/index-toolbar/spec.md#requirement-the-filter-menu-button-counts-the-active-filters
 		 * @return {string}
 		 */
 		filterMenuLabel() {
@@ -9743,6 +10278,27 @@ export default {
 		/** @return {string} The field the folder sidebar filters by, or ''. */
 		folderFilterKey() {
 			return (this.folderSidebar && (this.folderSidebar.filterField || this.folderSidebar.field)) || ''
+		},
+
+		/**
+		 * The scope a pane-less folder scope (`folderSidebar.pane: false`) reads
+		 * off the list's own filter on `filterField`: the one value it holds,
+		 * else null (no value, or several). Undefined while a pane is drawn,
+		 * because then the pane picks the scope.
+		 *
+		 * @return {(string|null|undefined)} The folder id, null, or undefined.
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-folder-scope-without-a-pane-follows-the-list-s-filter
+		 */
+		paneLessScopeId() {
+			if (!this.folderSidebar || this.showsFolderPane) {
+				return undefined
+			}
+			const key = this.folderFilterKey
+			const value = key ? (this.effectiveActiveFilters || {})[key] : undefined
+			const values = Array.isArray(value)
+				? value.filter((v) => v !== undefined && v !== null && v !== '')
+				: ((value === undefined || value === null || value === '') ? [] : [value])
+			return values.length === 1 ? String(values[0]) : null
 		},
 
 		/**
@@ -9773,9 +10329,9 @@ export default {
 		 * one chip; `keys` lists the filter keys it stands for. Several values
 		 * of one filter read as a list in the locale ("A en B").
 		 *
-		 * @spec openspec/changes/screens-index-list-parity/specs/index-list-board-look/spec.md#requirement-the-toolbar-sits-on-the-ground-in-two-rows
-		 * @spec openspec/changes/index-filter-labels/specs/active-filter-line-board-look/spec.md#requirement-a-range-is-one-chip
-		 * @spec openspec/changes/index-filter-labels/specs/active-filter-line-board-look/spec.md#requirement-several-values-read-as-a-list
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-toolbar-sits-on-the-ground-in-two-rows
+		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-range-is-one-chip
+		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-several-values-read-as-a-list
 		 * @return {Array<{key: string, label: string, keys?: string[]}>}
 		 */
 		activeFilterChips() {
@@ -9784,8 +10340,12 @@ export default {
 			}
 			// An applied saved view names itself; its own filters are not chips
 			// (DqFilterBeheren draws "Wacht op inwoner" with no chip for it).
-			const view = this.appliedSavedView
-			const viewFilters = view && view.query && view.query.filters && typeof view.query.filters === 'object' ? view.query.filters : {}
+			// That holds for a view the page ships (`default:<slug>`) too, and
+			// for the filters it locks (DqKamervragen: no "Concept: false").
+			const view = this.appliedSavedView || this.appliedDefaultView
+			const query = view && view.query && typeof view.query === 'object' ? view.query : {}
+			const locked = query.overrides && query.overrides.lockedFilters && typeof query.overrides.lockedFilters === 'object' ? query.overrides.lockedFilters : {}
+			const viewFilters = { ...locked, ...(query.filters && typeof query.filters === 'object' ? query.filters : {}) }
 			const ownToView = (key, value) => Object.hasOwn(viewFilters, key)
 				&& (Array.isArray(viewFilters[key]) ? viewFilters[key].map(String) : [String(viewFilters[key])]).includes(String(value))
 			return [
@@ -9801,7 +10361,7 @@ export default {
 		 * The Active line's chip for the search term, on a named source that
 		 * asks for one (`searchChip`, the search source): "Search term: Lindelaan".
 		 *
-		 * @spec openspec/changes/search-source-term-in-box/specs/index-page/spec.md#requirement-the-search-page-keeps-its-term-in-the-search-box
+		 * @spec openspec/changes/archive/2026-12-05-search-source-term-in-box/specs/index-page/spec.md#requirement-the-search-page-keeps-its-term-in-the-search-box
 		 * @return {Array<{key: string, label: string, searchTerm: true}>}
 		 */
 		searchTermChips() {
@@ -9818,7 +10378,7 @@ export default {
 		 * through the app's translate. A tab without one (an "All" tab) adds no
 		 * chip. The chip carries the tab's index so removing it can deselect it.
 		 *
-		 * @spec openspec/changes/screens-active-filter-line-parity/specs/active-filter-line-board-look/spec.md#requirement-a-quick-filter-with-an-active-label-joins-the-active-line
+		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-quick-filter-with-an-active-label-joins-the-active-line
 		 * @return {Array<{key: string, label: string, quickFilterIndex: number}>}
 		 */
 		quickFilterActiveChips() {
@@ -9831,6 +10391,8 @@ export default {
 				: [this.activeQuickFilterIndex]
 			return indices
 				.filter((index) => typeof index === 'number' && tabs[index] && typeof tabs[index].activeLabel === 'string' && tabs[index].activeLabel !== '')
+				// A tab with `visibleWhen` shows its chip only for a reader it holds for (dossiq#5306).
+				.filter((index) => !tabs[index].visibleWhen || this.quickFilterVisibility[quickFilterSignature(tabs[index])] === true)
 				.map((index) => ({ key: `quick-filter:${index}`, label: this.cnTranslate(tabs[index].activeLabel), quickFilterIndex: index }))
 		},
 
@@ -9839,7 +10401,7 @@ export default {
 		 * and that no reference column resolves already: one spec each, with the
 		 * referenced register and schema off the page schema's `$ref`.
 		 *
-		 * @spec openspec/changes/screens-active-filter-line-parity/specs/active-filter-line-board-look/spec.md#requirement-an-active-chip-names-the-value-not-its-id
+		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-an-active-chip-names-the-value-not-its-id
 		 * @return {Array<{key: string, labelField: string, register: string, schema: string}>}
 		 */
 		activeFilterRefSpecs() {
@@ -9851,7 +10413,7 @@ export default {
 				return []
 			}
 			const covered = new Set(this.refLabelSpecs.map((spec) => spec.key))
-			const fields = fieldsFromSchema(this.effectiveSchema, { includeReadOnly: true })
+			const fields = fieldsNamed(this.effectiveSchema, keys.filter((key) => !covered.has(key)))
 			const specs = []
 			for (const key of keys) {
 				if (covered.has(key)) {
@@ -9927,6 +10489,135 @@ export default {
 		},
 
 		/**
+		 * The `bulkEdit.fields` the page declared.
+		 *
+		 * @return {Array<string>}
+		 */
+		bulkEditFields() {
+			const fields = this.bulkEdit && Array.isArray(this.bulkEdit.fields) ? this.bulkEdit.fields : []
+			return fields.filter((key) => typeof key === 'string' && key !== '')
+		},
+
+		/**
+		 * Whether the page asks for a built-in bulk edit.
+		 *
+		 * @return {boolean}
+		 */
+		bulkEditWanted() {
+			return this.bulkEditFields.length > 0 || this.bulkTransitions === true
+		},
+
+		/**
+		 * The built-in Change a field and Run a step entries, each only when the page asked for it
+		 * and the instance runs its bulk action.
+		 *
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-bulk-act-is-previewed-and-committed-as-one-openregister-job
+		 * @return {Array<object>}
+		 */
+		builtinBulkEntries() {
+			const runs = this.bulkCatalogueIds
+			if (!runs) {
+				return []
+			}
+			const entries = []
+			if (this.bulkEditFields.length > 0 && runs.has(BULK_ACTION_IDS.setField)) {
+				entries.push({ id: 'edit-field', label: t('nextcloud-vue', 'Change a field'), icon: 'PencilOutline' })
+			}
+			if (this.bulkTransitions === true && runs.has(BULK_ACTION_IDS.transition)) {
+				entries.push({ id: 'run-step', label: t('nextcloud-vue', 'Run a step'), icon: 'ArrowRightBoldCircleOutline' })
+			}
+			return entries
+		},
+
+		/**
+		 * What the selection strip offers: the built-in bulk edits, then the page's own actions.
+		 *
+		 * @return {Array<object>}
+		 */
+		stripBulkActions() {
+			return this.builtinBulkEntries.length > 0 ? [...this.builtinBulkEntries, ...this.viewBulkActions] : this.viewBulkActions
+		},
+
+		/**
+		 * The register a bulk job runs on: the page's, else the selected rows' own `@self.register`
+		 * (a host-managed list that passes rows but no register).
+		 *
+		 * @return {string|number}
+		 */
+		bulkRegisterRef() {
+			if (this.register) {
+				return this.register
+			}
+			const row = (this.selectedObjects || []).find((r) => r && r['@self'] && r['@self'].register)
+			return row ? row['@self'].register : ''
+		},
+
+		/**
+		 * The schema a bulk job runs on, as the page names it (slug) or its loaded id.
+		 *
+		 * @return {string|number}
+		 */
+		bulkSchemaRef() {
+			if (typeof this.schema === 'string' && this.schema !== '') {
+				return this.schema
+			}
+			return (this.effectiveSchema && this.effectiveSchema.id) || ''
+		},
+
+		/**
+		 * How many rows "Select all N matching" would take, or 0 when it is not offered: only on a
+		 * list whose query is known (self-fetched, or a host's `listQuery`) with a bulk edit, once
+		 * every row on the page is ticked and more match.
+		 *
+		 * @spec openspec/specs/index-page/spec.md#requirement-select-all-matching-hands-the-query-to-the-bulk-job
+		 * @return {number}
+		 */
+		/** @return {string} "1 job running" / "3 jobs running". */
+		runningJobsText() {
+			return n('nextcloud-vue', '%n job running', '%n jobs running', this.runningBulkJobs.length)
+		},
+
+		allMatchingOffer() {
+			if (this.allMatchingQuery === null || this.builtinBulkEntries.length === 0) {
+				return 0
+			}
+			const onPage = this.effectiveObjects.length
+			const total = Number((this.effectivePagination && this.effectivePagination.total) || 0)
+			const ticked = this.internalSelectedIds.length
+			return onPage > 0 && ticked >= onPage && total > onPage ? total : 0
+		},
+
+		/**
+		 * The list's query without paging: what a "Select all N matching" job selects.
+		 *
+		 * @return {object|null}
+		 */
+		allMatchingQuery() {
+			if (this.isSelfFetchMode && typeof this.list.buildParams === 'function') {
+				return querySelectionOf(this.list.buildParams(1))
+			}
+			if (!this.isSelfFetchMode && this.listQuery && typeof this.listQuery === 'object') {
+				return querySelectionOf(this.listQuery)
+			}
+			return null
+		},
+
+		/**
+		 * The list's filters, search and quick filter, as one key: when it changes, a widened
+		 * selection no longer names what the user saw counted.
+		 *
+		 * @return {string}
+		 */
+		allMatchingKey() {
+			const query = this.allMatchingQuery
+			if (!query) {
+				return ''
+			}
+			const { _order, ...rest } = query
+			return JSON.stringify(rest)
+		},
+
+		/**
 		 * The view's lead line counting the selection ("1 zaak geselecteerd"),
 		 * or '' for the band's own lead.
 		 *
@@ -9974,7 +10665,7 @@ export default {
 		 * actions bar: under the board look, when the header shows (a hidden
 		 * header or a `#header` slot keeps the square in the bar).
 		 *
-		 * @spec openspec/changes/screens-chrome-parity/specs/layout-components/spec.md#requirement-the-buildiq-square-is-one-square-everywhere
+		 * @spec openspec/specs/layout-components/spec.md#requirement-the-buildiq-square-is-one-square-everywhere
 		 * @return {boolean}
 		 */
 		buildiqInHeader() {
@@ -9985,7 +10676,7 @@ export default {
 		 * Index of the header button the buildiq square sits directly before:
 		 * the first primary one. -1 puts it after the last button.
 		 *
-		 * @spec openspec/changes/screens-chrome-parity/specs/layout-components/spec.md#requirement-the-buildiq-square-is-one-square-everywhere
+		 * @spec openspec/specs/layout-components/spec.md#requirement-the-buildiq-square-is-one-square-everywhere
 		 * @return {number}
 		 */
 		buildiqBeforeIndex() {
@@ -10000,7 +10691,7 @@ export default {
 		 * off (`savedViewSave: false`) or its header carries one, and in the
 		 * board look only once the view has changed.
 		 *
-		 * @spec openspec/changes/board-save-view-only-when-changed/specs/saved-views/spec.md#requirement-the-board-look-offers-save-view-once-the-view-has-changed
+		 * @spec openspec/specs/saved-views/spec.md#requirement-the-board-look-offers-save-view-once-the-view-has-changed
 		 * @return {boolean}
 		 */
 		toolbarSavesView() {
@@ -10018,7 +10709,7 @@ export default {
 		 * `savedViewShare`, a stored view the reader owns. A default view and
 		 * a view shared with the reader are not theirs to share.
 		 *
-		 * @spec openspec/changes/saved-view-share-from-toolbar/specs/saved-views/spec.md#requirement-an-index-page-can-share-the-open-view-from-the-toolbar
+		 * @spec openspec/specs/saved-views/spec.md#requirement-an-index-page-can-share-the-open-view-from-the-toolbar
 		 * @return {object|null}
 		 */
 		toolbarSharesView() {
@@ -10034,7 +10725,7 @@ export default {
 		 * leaves its own Save view out.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/saved-views-hide-toolbar-save/specs/saved-views/spec.md
+		 * @spec openspec/specs/saved-views/spec.md
 		 */
 		headerSavesView() {
 			return this.headerButtonsShown && (this.resolvedHeaderButtons || []).some((button) => button && button.action === 'save-view')
@@ -10044,7 +10735,7 @@ export default {
 		 * Whether the header buttons render: there are some, the title shows
 		 * (they sit beside it) and no `#header` slot replaces the header.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
 		 * @return {boolean}
 		 */
 		headerButtonsShown() {
@@ -10055,7 +10746,7 @@ export default {
 		 * Whether the toolbar draws the Actions menu: `showActionsMenu` when
 		 * set, else unless the header carries buttons.
 		 *
-		 * @spec openspec/changes/index-actions-menu-with-header-buttons/specs/index-actions-menu-with-header-buttons/spec.md#requirement-an-index-page-decides-its-toolbar-actions-menu
+		 * @spec openspec/specs/index-actions-menu-with-header-buttons/spec.md#requirement-an-index-page-decides-its-toolbar-actions-menu
 		 * @return {boolean}
 		 */
 		actionsMenuShown() {
@@ -10066,7 +10757,7 @@ export default {
 		 * Whether the actions bar shows the saved-views control: opted in
 		 * with `allowSavedViews` and not given up for header buttons.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
 		 * @return {boolean}
 		 */
 		barShowsSavedViews() {
@@ -10081,7 +10772,7 @@ export default {
 		 * unless a header button, or an Actions menu listing `export`, took
 		 * the export over (DqAanMijToegewezen).
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
 		 * @return {boolean}
 		 */
 		barShowsExportMenu() {
@@ -10094,8 +10785,8 @@ export default {
 		 * The header's description line: `countSubtitle` with the total
 		 * filled in when one is known, else `description`.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-an-index-page-title-is-a-manifest-key
-		 * @spec openspec/changes/screens-table-footer-and-system-dates-parity/specs/index-list-board-look/spec.md#requirement-the-count-reads-in-the-users-language
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-an-index-page-title-is-a-manifest-key
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-count-reads-in-the-users-language
 		 * @return {string}
 		 */
 		/**
@@ -10104,7 +10795,7 @@ export default {
 		 * waarnemer"), and a part in square brackets is left out while a count
 		 * in it is zero.
 		 *
-		 * @spec openspec/changes/page-header-breadcrumb/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
 		 * @return {string}
 		 */
 		headerMetaText() {
@@ -10177,7 +10868,7 @@ export default {
 		 * request, '' without one.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/index-header-meta-from-endpoint/specs/index-page/spec.md#requirement-the-header-note-can-read-a-value-from-an-endpoint
+		 * @spec openspec/changes/archive/2026-12-05-index-header-meta-from-endpoint/specs/index-page/spec.md#requirement-the-header-note-can-read-a-value-from-an-endpoint
 		 */
 		headerMetaSourceKey() {
 			const source = this.headerMetaSource
@@ -10211,7 +10902,7 @@ export default {
 		 * tab that carries a filter.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/index-count-text-filtered/specs/index-page/spec.md#requirement-the-count-line-can-differ-while-a-filter-narrows-the-list
+		 * @spec openspec/changes/archive/2026-12-05-index-count-text-filtered/specs/index-page/spec.md#requirement-the-count-line-can-differ-while-a-filter-narrows-the-list
 		 */
 		listIsNarrowed() {
 			const active = Object.values(this.effectiveActiveFilters || {})
@@ -10225,7 +10916,7 @@ export default {
 		 * id, then by label), translated and joined by a middle dot.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/index-count-suffix-per-filter/specs/index-page/spec.md#requirement-the-count-line-can-say-what-the-selected-quick-filter-does
+		 * @spec openspec/changes/archive/2026-12-05-index-count-suffix-per-filter/specs/index-page/spec.md#requirement-the-count-line-can-say-what-the-selected-quick-filter-does
 		 */
 		quickFilterCountSuffix() {
 			const tabs = this.tabStripEntries || []
@@ -10263,7 +10954,7 @@ export default {
 		 * The count line template: a scope's own, else the open view's
 		 * (`countTextByView`), else the page's `countText`.
 		 *
-		 * @spec openspec/changes/count-text-per-view/specs/index-page/spec.md#requirement-the-count-line-can-differ-per-view
+		 * @spec openspec/specs/index-page/spec.md#requirement-the-count-line-can-differ-per-view
 		 * @return {string}
 		 */
 		presentedCountText() {
@@ -10287,7 +10978,7 @@ export default {
 		 * its description, else its filters in words, starting lower case.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/applied-view-lights-its-lens/specs/applied-view-lights-its-lens/spec.md
+		 * @spec openspec/specs/applied-view-lights-its-lens/spec.md
 		 */
 		appliedViewConditionsText() {
 			const view = this.appliedSavedView
@@ -10403,7 +11094,7 @@ export default {
 		 * Whether the page's side panel is open now; the board look then lays
 		 * the header out narrower (DqZakenSorteren).
 		 *
-		 * @spec openspec/changes/board-header-buttons-under-title-beside-side-panel/specs/board-header-buttons-under-title-beside-side-panel/spec.md#requirement-the-header-buttons-sit-under-the-title-while-the-side-panel-is-open
+		 * @spec openspec/specs/board-header-buttons-under-title-beside-side-panel/spec.md#requirement-the-header-buttons-sit-under-the-title-while-the-side-panel-is-open
 		 * @return {boolean}
 		 */
 		sidebarPanelOpen() {
@@ -10438,7 +11129,7 @@ export default {
 		 * the schema's description.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/index-sidebar-count-subtitle/specs/index-sidebar-count-subtitle/spec.md
+		 * @spec openspec/specs/index-sidebar-count-subtitle/spec.md
 		 */
 		sidebarSubtitle() {
 			const declared = this.sidebar && this.sidebar.subtitle
@@ -10479,7 +11170,7 @@ export default {
 		 * Reactive — the sidebar in CnAppRoot re-renders whenever
 		 * any of these change.
 		 *
-		 * @spec openspec/changes/sidebar-column-overrides/specs/index-page/spec.md#requirement-both-column-pickers-show-a-columns-override-label
+		 * @spec openspec/changes/archive/2026-12-05-sidebar-column-overrides/specs/index-page/spec.md#requirement-both-column-pickers-show-a-columns-override-label
 		 */
 		hoistedSidebarProps() {
 			return {
@@ -10552,6 +11243,15 @@ export default {
 	},
 
 	watch: {
+		/** The visible page or the counting columns changed: count the rows again. */
+		rowCountRequest: {
+			handler() {
+				this.loadRowCounts()
+			},
+
+			immediate: true,
+		},
+
 		/**
 		 * Another segment pressed: keep it in the route and fetch again, the
 		 * quick-filter tab staying as it is.
@@ -10621,6 +11321,13 @@ export default {
 			},
 		},
 
+		tabStripEntries: {
+			immediate: true,
+			handler() {
+				this.evaluateQuickFilterVisibility()
+			},
+		},
+
 		/**
 		 * A scan waiting to open its record: once the list has loaded, one
 		 * match opens it and none says so.
@@ -10634,15 +11341,20 @@ export default {
 					this.countsFirstLoadDone = true
 				})
 			}
-			if (loading || this.pendingScanOpen === null) {
+			if (loading || !this.pendingScan) {
 				return
 			}
+			const pending = this.pendingScan
 			const rows = this.effectiveObjects || []
 			this.scanNoMatch = rows.length === 0
-			if (rows.length === 1) {
+			if (rows.length === 1 && this.pendingScanOpen !== null) {
 				this.onView(rows[0])
 			}
+			this.pendingScan = null
 			this.pendingScanOpen = null
+			if (this.scanNoMatch) {
+				this.restoreScanQuery(pending)
+			}
 		},
 
 		// A group filter's chip names the group: ask for each id's display
@@ -10813,7 +11525,7 @@ export default {
 
 		quickFiltersFromKey: {
 			immediate: true,
-			/** @spec openspec/changes/index-quick-filters-from/specs/index-page/spec.md#requirement-quick-filters-can-come-from-a-field-s-values */
+			/** @spec openspec/changes/archive/2026-12-05-index-quick-filters-from/specs/index-page/spec.md#requirement-quick-filters-can-come-from-a-field-s-values */
 			handler() {
 				this.loadGeneratedQuickFilters()
 			},
@@ -10835,7 +11547,7 @@ export default {
 
 		pageTabCountKey: {
 			immediate: true,
-			/** @spec openspec/changes/index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs */
+			/** @spec openspec/changes/archive/2026-12-05-index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs */
 			handler() {
 				this.loadPageTabCounts()
 			},
@@ -10843,7 +11555,7 @@ export default {
 
 		filterStripCountKey: {
 			immediate: true,
-			/** @spec openspec/changes/screens-filter-strip/specs/index-filter-strip/spec.md#requirement-an-index-page-can-draw-a-second-filter-strip */
+			/** @spec openspec/specs/index-filter-strip/spec.md#requirement-an-index-page-can-draw-a-second-filter-strip */
 			handler() {
 				this.loadFilterStripCounts()
 			},
@@ -10851,7 +11563,7 @@ export default {
 
 		countValuesKey: {
 			immediate: true,
-			/** @spec openspec/changes/index-count-values/specs/index-page/spec.md#requirement-the-count-line-can-name-sums-and-values */
+			/** @spec openspec/changes/archive/2026-12-05-index-count-values/specs/index-page/spec.md#requirement-the-count-line-can-name-sums-and-values */
 			handler() {
 				this.loadCountValues()
 			},
@@ -10862,17 +11574,33 @@ export default {
 			/**
 			 * @param {string} now The new count key.
 			 * @param {string} before The previous count key.
-			 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+			 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
 			 */
 			handler(now, before) {
 				if (this.onlyFirstTotalArrived(now, before)) {
 					// The load asked under `before` still answers: it must not
 					// drop its counts because the key moved on.
 					this.countKeyCarried = { from: before, to: now }
+					carryCountMemo(this, before, now)
 					return
 				}
 				this.loadFilterCounts()
 			},
+		},
+
+		// A pane-less scope follows the list's filter on its field: picking one
+		// case type in the filter panel scopes the list as the pane would.
+		paneLessScopeId(id) {
+			if (id === undefined) {
+				return
+			}
+			const current = (this.selectedFolderId === null || this.selectedFolderId === undefined) ? null : String(this.selectedFolderId)
+			if (current === id) {
+				return
+			}
+			this.selectedFolderId = id
+			this.applyScopeSort()
+			this.$emit('folder-change', id)
 		},
 
 		// Remember the whole folder set whenever no folder narrows the query.
@@ -10932,6 +11660,44 @@ export default {
 
 		selectedIds(val) {
 			this.internalSelectedIds = [...val]
+		},
+
+		/**
+		 * A page that asks for a bulk edit after mounting (its schema arrived later, as on
+		 * OpenRegister's Tables page) reads the bulk catalogue then.
+		 *
+		 * @param {boolean} wanted Whether a built-in bulk edit is asked for.
+		 */
+		bulkEditWanted(wanted) {
+			if (wanted && this.bulkCatalogueIds === null) {
+				this.loadBulkCatalogue()
+			}
+		},
+
+		/**
+		 * Unticking a row narrows a widened selection back to the page.
+		 *
+		 * @param {Array} val The ticked ids.
+		 */
+		internalSelectedIds(val) {
+			if (this.allMatchingSelected && val.length < this.effectiveObjects.length) {
+				this.allMatchingSelected = false
+			}
+		},
+
+		/**
+		 * A filter, search or quick filter change drops a widened selection: it would select
+		 * rows the user never saw counted.
+		 *
+		 * @spec openspec/specs/index-page/spec.md#requirement-select-all-matching-hands-the-query-to-the-bulk-job
+		 * @param {string} next The new key.
+		 * @param {string} prev The old key.
+		 */
+		allMatchingKey(next, prev) {
+			if (this.allMatchingSelected && next !== prev) {
+				this.allMatchingSelected = false
+				this.onSelect([])
+			}
 		},
 
 		/**
@@ -11030,7 +11796,7 @@ export default {
 		 *
 		 * @param {string} next The layout now.
 		 * @param {string} previous The layout before it.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		splitLayout(next, previous) {
 			if (previous === 'detail' && next !== 'detail') {
@@ -11054,7 +11820,7 @@ export default {
 	 * Measure the viewport, follow a resize, and read this person's own
 	 * row order for this list.
 	 *
-	 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+	 * @spec openspec/specs/index-page/spec.md
 	 */
 	mounted() {
 		subscribe(PAGE_NOTICE_CHANNEL, this.onPageNoticeEvent)
@@ -11067,6 +11833,7 @@ export default {
 			window.addEventListener(OBJECTS_CHANGED_EVENT, this.onObjectsChanged)
 		}
 		this.loadManualOrder()
+		this.loadBulkCatalogue()
 		this.startLive()
 		this.loadPersonalColumns()
 		this.startScrollMemory()
@@ -11095,6 +11862,7 @@ export default {
 			isSelfFetchMode: () => this.isSelfFetchMode,
 			selfObjectStore: () => this.selfObjectStore,
 			rowTarget: (row) => this.rowTypeTarget(row),
+			rowPairUnknown: (row) => rowPairUnknown({ collectionUrl: this.isSelfFetchMode ? this.collectionUrl : '' }, row),
 			knownRow: (id) => this.collectionRowsById.get(id),
 			selfObjectType: () => this.selfObjectType,
 			list: () => this.list,
@@ -11124,11 +11892,12 @@ export default {
 	/**
 	 * Drop the window listeners and the hoisted sidebar.
 	 *
-	 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+	 * @spec openspec/specs/index-page/spec.md
 	 */
 	beforeUnmount() {
 		unsubscribe(PAGE_NOTICE_CHANNEL, this.onPageNoticeEvent)
 		this.stopLive()
+		this.stopRunningBulkJobs()
 		this.keepScrollForBack()
 		if (typeof window !== 'undefined') {
 			window.removeEventListener('resize', this.measureSplitViewport)
@@ -11144,6 +11913,114 @@ export default {
 
 	methods: {
 		/**
+		 * The status property with its column names in the reader's language:
+		 * `enumLabels` / `x-enum-labels` and lifecycle `states` labels come
+		 * from the schema in English, as the cells' labels do.
+		 *
+		 * @param {object|null} property The schema property.
+		 * @return {object|null} A translated copy, or the input when it has nothing to translate.
+		 */
+		translatedStatusProperty(property) {
+			if (!property || typeof property !== 'object') {
+				return property
+			}
+			const translateMap = (map) => Object.fromEntries(Object.entries(map).map(([k, v]) => [k, typeof v === 'string' ? this.cnTranslate(v) : v]))
+			const out = { ...property }
+			for (const key of ['enumLabels', 'x-enum-labels']) {
+				if (property[key] && typeof property[key] === 'object' && !Array.isArray(property[key])) {
+					out[key] = translateMap(property[key])
+				}
+			}
+			if (Array.isArray(property.states)) {
+				out.states = property.states.map((state) => (state && typeof state === 'object' && typeof state.label === 'string' && state.label !== ''
+					? { ...state, label: this.cnTranslate(state.label) }
+					: state))
+			}
+			return out
+		},
+
+		/**
+		 * A sidebar search field with its title and choice labels in the reader's language, as the sidebar shows them.
+		 *
+		 * @param {object} field The field as the manifest declares it.
+		 * @return {object} A copy with `title` and `enumLabels` through the host's translate.
+		 */
+		headerFilterFieldInLanguage(field) {
+			const tr = (text) => (typeof text === 'string' && text !== '' ? this.cnTranslate(text) : text)
+			const shown = { ...field }
+			if (typeof field.title === 'string') {
+				shown.title = tr(field.title)
+			}
+			if (field.enumLabels && typeof field.enumLabels === 'object') {
+				shown.enumLabels = Object.fromEntries(Object.entries(field.enumLabels).map(([value, label]) => [value, tr(label)]))
+			}
+			return shown
+		},
+
+		/**
+		 * The key of one row in `rowCounts`.
+		 *
+		 * @param {object} row The row.
+		 * @return {string} Its key.
+		 */
+		rowCountKey(row) {
+			const self = row && row['@self'] ? row['@self'] : {}
+			return String(row?.[this.rowKey] ?? self.id ?? row?.id ?? row?.uuid ?? '')
+		},
+
+		/**
+		 * One row's count for a `countFrom` column: a number, null when it could
+		 * not be read, undefined while unread.
+		 *
+		 * @param {object} col The column.
+		 * @param {object} row The row.
+		 * @return {number|null|undefined} The count.
+		 */
+		rowCountOf(col, row) {
+			return this.rowCounts[`${col.key}|${this.rowCountKey(row)}`]
+		},
+
+		/**
+		 * Count every `countFrom` column for the visible rows only, as one batch.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/screens-relation-pages/specs/relation-pages/spec.md#requirement-a-list-column-can-count-related-objects-per-row
+		 */
+		async loadRowCounts() {
+			const columns = this.rowCountColumns
+			if (columns.length === 0) {
+				return
+			}
+			const keys = []
+			const lists = []
+			for (const row of this.displayObjects || []) {
+				for (const col of columns) {
+					const key = `${col.key}|${this.rowCountKey(row)}`
+					const filter = fillRowTokens(col.countFrom.filter, row)
+					if (filter === null || key in this.rowCounts) {
+						continue
+					}
+					keys.push(key)
+					lists.push({ register: col.countFrom.register, schema: col.countFrom.schema, filter })
+				}
+			}
+			if (lists.length === 0) {
+				return
+			}
+			let totals = []
+			try {
+				totals = await fetchListTotals(lists)
+			} catch {
+				totals = []
+			}
+			const next = { ...this.rowCounts }
+			keys.forEach((key, i) => {
+				next[key] = typeof totals[i] === 'number' ? totals[i] : null
+			})
+			this.rowCounts = next
+		},
+
+		/**
 		 * The segment switch pressed another entry.
 		 *
 		 * @param {number} index The entry.
@@ -11157,7 +12034,7 @@ export default {
 		 * Read the bulk-surface actions OpenRegister offers for this schema.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-a-selection-can-run-an-action-openregister-offers-in-bulk
+		 * @spec openspec/specs/object-actions/spec.md#requirement-a-selection-can-run-an-action-openregister-offers-in-bulk
 		 */
 		async loadObjectBulkActions() {
 			if (this.actionsFrom !== 'openregister' || !this.copyRegisterSlug || !this.copySchemaSlug) {
@@ -11174,7 +12051,7 @@ export default {
 		 * @param {object} entry The bulk entry (`action`, `inputs?`).
 		 * @param {Array<string>} ids The selected ids.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-a-selection-can-run-an-action-openregister-offers-in-bulk
+		 * @spec openspec/specs/object-actions/spec.md#requirement-a-selection-can-run-an-action-openregister-offers-in-bulk
 		 */
 		async runBulkObjectAction(entry, ids) {
 			if (!entry.action || ids.length === 0) {
@@ -11202,8 +12079,33 @@ export default {
 		 * hidden until its answer holds; a failed request hides it.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/index-header-action-visible-when/specs/index-header-action-visible-when/spec.md#requirement-an-index-header-action-can-show-only-for-some-readers
+		 * @spec openspec/specs/index-header-action-visible-when/spec.md#requirement-an-index-header-action-can-show-only-for-some-readers
 		 */
+		/**
+		 * Ask each quick filter's `visibleWhen` (the same conditions a header
+		 * action takes: reader groups, an endpoint, an installed app). Its
+		 * Active-line chip stays hidden until the answer holds; a failed
+		 * request hides it. The filter itself still applies, so a lens that
+		 * adds nothing for this reader (dossiq's "Including work you cover"
+		 * for a reader who covers nobody) costs nothing and shows nothing.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-quick-filter-with-an-active-label-joins-the-active-line
+		 */
+		async evaluateQuickFilterVisibility() {
+			const tabs = (this.tabStripEntries || []).filter((tab) => tab && tab.visibleWhen)
+			if (tabs.length === 0) {
+				return
+			}
+			const ctx = { config: this.effectiveAppConfig }
+			const verdicts = await Promise.all(tabs.map((tab) => evaluateVisibleWhen(tab.visibleWhen, ctx).catch(() => false)))
+			const next = { ...this.quickFilterVisibility }
+			tabs.forEach((tab, index) => {
+				next[quickFilterSignature(tab)] = verdicts[index] === true
+			})
+			this.quickFilterVisibility = next
+		},
+
 		async evaluateHeaderActionVisibility() {
 			const ctx = { config: this.effectiveAppConfig }
 			const ask = (cond) => evaluateVisibleWhen(cond, ctx).catch(() => false)
@@ -11229,7 +12131,7 @@ export default {
 		 * address), and with `onMatch: "open"` open a single match.
 		 *
 		 * @param {string} code The code.
-		 * @spec openspec/changes/index-scan/specs/index-scan/spec.md#requirement-an-index-page-finds-a-record-by-scanning-its-code
+		 * @spec openspec/specs/index-scan/spec.md#requirement-an-index-page-finds-a-record-by-scanning-its-code
 		 */
 		applyScan(code) {
 			const value = typeof code === 'string' ? code.trim() : ''
@@ -11239,7 +12141,32 @@ export default {
 			this.scanCode = value
 			this.scanNoMatch = false
 			this.pendingScanOpen = this.scan.onMatch === 'open' ? value : null
-			const query = { ...((this.$route && this.$route.query) || {}), [this.scan.field]: value }
+			const current = (this.$route && this.$route.query) || {}
+			const field = this.scan.field
+			this.pendingScan = { field, value, had: Object.hasOwn(current, field), previous: current[field] }
+			const query = { ...current, [field]: value }
+			if (this.$router && typeof this.$router.replace === 'function') {
+				this.$router.replace({ query }).catch(() => {})
+			}
+		},
+
+		/**
+		 * A scan that matched nothing leaves the list as it was: the scanned
+		 * code leaves the address again (or the field's earlier value returns).
+		 *
+		 * @param {{field: string, value: string, had: boolean, previous: (string|Array<string>|undefined)}} pending The scan.
+		 * @spec openspec/specs/index-scan/spec.md#requirement-an-index-page-finds-a-record-by-scanning-its-code
+		 */
+		restoreScanQuery(pending) {
+			const query = { ...((this.$route && this.$route.query) || {}) }
+			if (query[pending.field] !== pending.value) {
+				return
+			}
+			if (pending.had) {
+				query[pending.field] = pending.previous
+			} else {
+				delete query[pending.field]
+			}
 			if (this.$router && typeof this.$router.replace === 'function') {
 				this.$router.replace({ query }).catch(() => {})
 			}
@@ -11252,7 +12179,7 @@ export default {
 		 *
 		 * @param {string|object} value `formEyebrow` or `formSubtitle`.
 		 * @return {string} The translated text, or ''.
-		 * @spec openspec/changes/index-form-eyebrow-subtitle/specs/index-page/spec.md#requirement-an-index-pages-form-can-carry-an-eyebrow-and-a-subtitle
+		 * @spec openspec/changes/archive/2026-12-05-index-form-eyebrow-subtitle/specs/index-page/spec.md#requirement-an-index-pages-form-can-carry-an-eyebrow-and-a-subtitle
 		 */
 		formHeaderText(value) {
 			if (!value || this.rowFormTarget) {
@@ -11266,7 +12193,7 @@ export default {
 		 * Show a notice above the list, replacing an earlier answer.
 		 *
 		 * @param {object} notice The notice.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
 		 */
 		addPageNotice(notice) {
 			if (notice && typeof notice === 'object') {
@@ -11278,7 +12205,7 @@ export default {
 		 * A notice raised on the page channel without a `widgetId`.
 		 *
 		 * @param {{notice?: object, widgetId?: string}} payload The event.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
 		 */
 		onPageNoticeEvent(payload) {
 			if (payload && !payload.widgetId) {
@@ -11288,7 +12215,7 @@ export default {
 
 		/**
 		 * @param {object} notice The closed notice.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
 		 */
 		onPageNoticeDismiss(notice) {
 			this.runtimeNotices = this.runtimeNotices.filter((entry) => entry !== notice)
@@ -11300,7 +12227,7 @@ export default {
 		 * and read an annotating source's rows for the other orders.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
+		 * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
 		 */
 		openSortSource() {
 			if (!this.isSelfFetchMode || this.sourceSortOptions.length === 0) {
@@ -11331,8 +12258,8 @@ export default {
 		 * @param {object} option The sort option.
 		 * @param {{annotateOnly?: boolean}} [opts] Read only for the carried fields.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
-		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-row-field-the-source-supplies-reaches-every-order
+		 * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
+		 * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-row-field-the-source-supplies-reaches-every-order
 		 */
 		async loadSortSource(option, { annotateOnly = false } = {}) {
 			const source = option.source
@@ -11385,7 +12312,7 @@ export default {
 		 *
 		 * @param {string} key One of the query preset keys.
 		 * @return {unknown} The value.
-		 * @spec openspec/changes/index-scope-presentation/specs/index-page/spec.md#requirement-a-preset-or-a-scope-sets-the-list-s-presentation
+		 * @spec openspec/changes/archive/2026-12-05-index-scope-presentation/specs/index-page/spec.md#requirement-a-preset-or-a-scope-sets-the-list-s-presentation
 		 */
 		presented(key) {
 			const scoped = this.activeScopePresentation
@@ -11399,16 +12326,20 @@ export default {
 		 * @param {string} key The filter key.
 		 * @param {unknown} value One filter value.
 		 * @return {boolean}
-		 * @spec openspec/changes/index-scope-presentation/specs/index-page/spec.md#requirement-the-query-that-chose-a-preset-is-not-a-removable-filter
+		 * @spec openspec/changes/archive/2026-12-05-index-scope-presentation/specs/index-page/spec.md#requirement-the-query-that-chose-a-preset-is-not-a-removable-filter
 		 */
 		/**
 		 * Whether a filter key is the folder pane's (`folderSidebar.filterField`).
 		 *
 		 * @param {string} key The filter key.
 		 * @return {boolean}
-		 * @spec openspec/changes/board-folder-scope-outside-card/specs/index-page/spec.md#requirement-the-selected-folder-heads-the-list-from-outside-its-card
+		 * @spec openspec/specs/index-page/spec.md#requirement-the-selected-folder-heads-the-list-from-outside-its-card
 		 */
 		isFolderFilter(key) {
+			// Without a pane nothing else names the scope, so its filter keeps its chip.
+			if (!this.showsFolderPane) {
+				return false
+			}
 			const field = this.folderSidebar && this.folderSidebar.filterField
 			return typeof field === 'string' && field !== '' && key === field
 		},
@@ -11443,7 +12374,7 @@ export default {
 		 * referenced schema, for the rows on screen. A failure leaves ids as is.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/index-ref-column-labels/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-12-05-index-ref-column-labels/tasks.md#task-2
 		 */
 		async loadRefLabels() {
 			const specs = [...this.refLabelSpecs, ...this.activeFilterRefSpecs]
@@ -11477,7 +12408,7 @@ export default {
 		 * leaves the badge as declared.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/pill-color-field/specs/pill-color-field/spec.md#requirement-a-badge-cell-takes-its-tone-and-icon-from-the-referenced-record
+		 * @spec openspec/specs/pill-color-field/spec.md#requirement-a-badge-cell-takes-its-tone-and-icon-from-the-referenced-record
 		 */
 		async loadRefLooks() {
 			if (this.refLookSpecs.length === 0) {
@@ -11515,7 +12446,7 @@ export default {
 		 *
 		 * @param {string} id The view id.
 		 * @return {boolean} True when the view opted in.
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
 		 */
 		viewWantsCount(id) {
 			if (this.viewCounts === true) {
@@ -11532,7 +12463,7 @@ export default {
 		 * request draws no tabs.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/index-quick-filters-from/specs/index-page/spec.md#requirement-quick-filters-can-come-from-a-field-s-values
+		 * @spec openspec/changes/archive/2026-12-05-index-quick-filters-from/specs/index-page/spec.md#requirement-quick-filters-can-come-from-a-field-s-values
 		 */
 		async loadGeneratedQuickFilters() {
 			const key = this.quickFiltersFromKey
@@ -11625,7 +12556,7 @@ export default {
 		 * read is null and leaves the note out.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/index-header-meta-from-endpoint/specs/index-page/spec.md#requirement-the-header-note-can-read-a-value-from-an-endpoint
+		 * @spec openspec/changes/archive/2026-12-05-index-header-meta-from-endpoint/specs/index-page/spec.md#requirement-the-header-note-can-read-a-value-from-an-endpoint
 		 */
 		async loadHeaderMetaSource() {
 			const key = this.headerMetaSourceKey
@@ -11645,7 +12576,7 @@ export default {
 		 * batch count request. A failed count is null and leaves the note out.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+		 * @spec openspec/changes/archive/2026-12-05-list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
 		 */
 		async loadHeaderMetaCounts() {
 			const key = this.headerMetaCountKey
@@ -11670,8 +12601,8 @@ export default {
 		 * one batch count request. A failed count shows no number.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs
-		 * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+		 * @spec openspec/changes/archive/2026-12-05-index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-link-its-sibling-pages-as-tabs
+		 * @spec openspec/changes/archive/2026-12-05-list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
 		 */
 		async loadPageTabCounts() {
 			const key = this.pageTabCountKey
@@ -11698,7 +12629,7 @@ export default {
 		 * narrowed by the page filter and the active quick filter. A failed
 		 * count leaves that pill without a number.
 		 *
-		 * @spec openspec/changes/screens-filter-strip/specs/index-filter-strip/spec.md#requirement-an-index-page-can-draw-a-second-filter-strip
+		 * @spec openspec/specs/index-filter-strip/spec.md#requirement-an-index-page-can-draw-a-second-filter-strip
 		 * @return {Promise<void>}
 		 */
 		async loadFilterStripCounts() {
@@ -11765,7 +12696,7 @@ export default {
 		 * endpoint. A failed read leaves that value out.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/index-count-values/specs/index-page/spec.md#requirement-the-count-line-can-name-sums-and-values
+		 * @spec openspec/changes/archive/2026-12-05-index-count-values/specs/index-page/spec.md#requirement-the-count-line-can-name-sums-and-values
 		 */
 		async loadCountValues() {
 			const key = this.countValuesKey
@@ -11814,7 +12745,7 @@ export default {
 		 * request. A failed count leaves that entry without a number.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
 		 */
 		/**
 		 * Whether the count key changed only because the list's first answer
@@ -11866,7 +12797,8 @@ export default {
 				return
 			}
 			const schema = this.exportSchemaSlug
-			if (requestKey === '' || !this.register || !schema) {
+			// A collectionUrl list mixes pairs; counting the page's own pair would show a wrong number (#1420).
+			if (requestKey === '' || !this.register || !schema || (this.isSelfFetchMode && this.collectionUrl)) {
 				this.tabCounts = null
 				this.savedViewCounts = null
 				return
@@ -11934,13 +12866,20 @@ export default {
 		 *
 		 * @param {string} requestKey The `countRequestKey` this load answers.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/screens-index-board-gaps/specs/index-list-board-look/spec.md#requirement-a-named-source-counts-its-quick-filters
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-a-named-source-counts-its-quick-filters
 		 */
 		async loadNamedSourceCounts(requestKey) {
 			const count = this.namedSource ? this.namedSource.count : null
 			if (requestKey === '' || typeof count !== 'function') {
 				this.tabCounts = null
 				this.savedViewCounts = null
+				return
+			}
+			// The rows first: one count request per tab beside the first page
+			// slows the page's own read (dossiq Tasks: six beside one). The
+			// first page's total moves the key; that move keeps these counts.
+			await firstLoadOrCap(this.namedFirstLoad, NAMED_COUNTS_WAIT_CAP_MS)
+			if (!this.countAnswersCurrentKey(requestKey)) {
 				return
 			}
 			const params = (this.$route && this.$route.params) || {}
@@ -11959,7 +12898,7 @@ export default {
 						// No number for this tab.
 					}
 				}))
-			if (requestKey !== this.countRequestKey) {
+			if (!this.countAnswersCurrentKey(requestKey)) {
 				return
 			}
 			this.tabCounts = tabCounts
@@ -11973,7 +12912,7 @@ export default {
 		 * not only a reload. Measured rather than read off a media query
 		 * because the breakpoint is the page's own declaration, not a global.
 		 *
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		measureSplitViewport() {
 			if (typeof window !== 'undefined' && Number.isFinite(window.innerWidth)) {
@@ -11991,7 +12930,7 @@ export default {
 		 * already names the record being opened.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/index-page-keeps-its-place-on-back/specs/index-page-keeps-its-place-on-back/spec.md
+		 * @spec openspec/specs/index-page-keeps-its-place-on-back/spec.md
 		 */
 		startScrollMemory() {
 			const route = this.$route
@@ -12015,7 +12954,7 @@ export default {
 		 * Keep where the list is scrolled to for the way back.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/index-page-keeps-its-place-on-back/specs/index-page-keeps-its-place-on-back/spec.md
+		 * @spec openspec/specs/index-page-keeps-its-place-on-back/spec.md
 		 */
 		keepScrollForBack() {
 			if (typeof this.stopScrollRestore === 'function') {
@@ -12040,7 +12979,7 @@ export default {
 		 * all, so the position is held here and put back on the way out.
 		 *
 		 * @param {Event} [event] The scroll event.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		onListScroll(event) {
 			const top = event?.target?.scrollTop
@@ -12053,7 +12992,7 @@ export default {
 		 * Put the list back where it was.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		async restoreListScroll() {
 			await this.$nextTick()
@@ -12069,7 +13008,7 @@ export default {
 		 * The list is already mounted and already at row 180, so this is a
 		 * route change and nothing else: no refetch, no remount, no reset.
 		 *
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		closeSplitPane() {
 			/**
@@ -12092,7 +13031,7 @@ export default {
 		 * cases, which is the failure the split view was built to end.
 		 *
 		 * @param {object} saved The saved record.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		onSplitPaneSaved(saved) {
 			const id = rowIdOf(saved, this.rowKey) ?? (this.splitId || null)
@@ -12113,7 +13052,7 @@ export default {
 		 * The key this list's manual order is held under.
 		 *
 		 * @return {string} The preference key.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		manualOrderPreferenceKey() {
 			return manualOrderKey(this.manualOrderId || this.objectType || this.schema || 'default')
@@ -12127,7 +13066,7 @@ export default {
 		 * refuses to render because of one is not.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		async loadManualOrder() {
 			if (!this.manualOrder) {
@@ -12150,7 +13089,7 @@ export default {
 		 *
 		 * @param {Array<string>} ids The new order.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		async persistManualOrder(ids) {
 			this.manualOrderIds = ids
@@ -12178,7 +13117,7 @@ export default {
 		 * @param {string} id The row being moved.
 		 * @param {number} delta -1 for up, 1 for down.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		moveRowByHand(id, delta) {
 			return this.persistManualOrder(moveInOrder(visibleIdsOf(this.displayObjects, this.rowKey), id, delta))
@@ -12190,10 +13129,24 @@ export default {
 		 * @param {string} id The row being dragged.
 		 * @param {number} toIndex The index it was dropped at.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		dropRowByHand(id, toIndex) {
 			return this.persistManualOrder(dropInOrder(visibleIdsOf(this.displayObjects, this.rowKey), id, toIndex))
+		},
+
+		/**
+		 * A table row dropped at another place: hold it there in this person's order.
+		 *
+		 * @param {{row: object, to: number}} move The table's `row-move` payload.
+		 * @return {Promise<void>|undefined}
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-person-orders-their-own-lists-and-their-own-navigation
+		 */
+		onTableRowMove({ row, to } = {}) {
+			if (!this.rowsDraggable || !row) {
+				return undefined
+			}
+			return this.dropRowByHand(String(row[this.rowKey]), to)
 		},
 
 		/**
@@ -12233,7 +13186,7 @@ export default {
 		 * manifest-actions-dispatch — `navigate`, `emit`, `none`, or a
 		 * registry name (resolved through `resolveRegisteredHandler`).
 		 *
-		 * @spec openspec/changes/header-action-href/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
+		 * @spec openspec/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
 		 * @param {object} entry Raw headerActions entry.
 		 * @return {object} Possibly-mutated copy: an `href` becomes a
 		 *   resolved link with `linkTarget`, no handler (a function one
@@ -12346,6 +13299,10 @@ export default {
 		 */
 		onBulkAction(payload) {
 			const id = payload && (payload.id ?? payload.action)
+			if (id === 'edit-field' || id === 'run-step') {
+				this.bulkEditMode = id === 'edit-field' ? 'field' : 'step'
+				return
+			}
 			const selectedIds = (payload && Array.isArray(payload.selectedIds)) ? payload.selectedIds : []
 			const count = selectedIds.length
 			const entry = this.mergedBulkActions.find((e) => e.id === id)
@@ -12421,7 +13378,7 @@ export default {
 		/**
 		 * Whether a shown header button takes `action` over from the bar.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
 		 * @param {string} action The action, e.g. `add`.
 		 * @return {boolean}
 		 */
@@ -12442,9 +13399,9 @@ export default {
 		 * entry of `kind` `heading` or `separator`, drawn only when an entry
 		 * follows it.
 		 *
-		 * @spec openspec/changes/screens-index-header-actions-menu/specs/index-header/spec.md#requirement-the-header-actions-menu-lists-what-its-items-name
-		 * @spec openspec/changes/screens-index-header-menu-headings/specs/index-header/spec.md#requirement-the-header-actions-menu-can-draw-group-headings-and-separators
-		 * @spec openspec/changes/header-action-href/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
+		 * @spec openspec/specs/index-header/spec.md#requirement-the-header-actions-menu-lists-what-its-items-name
+		 * @spec openspec/specs/index-header/spec.md#requirement-the-header-actions-menu-can-draw-group-headings-and-separators
+		 * @spec openspec/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
 		 * @param {{items?: Array<(string|{heading: string})>|null, format?: string}} button The resolved header button.
 		 * @return {Array<{key: string, label: string, kind?: ('heading'|'separator'), icon?: string, href?: string, linkTarget?: string, disabled?: boolean, title?: string, iconComponent?: object, run?: () => void}>}
 		 */
@@ -12548,7 +13505,7 @@ export default {
 		 * URL, an unknown id) leaves no empty heading or double rule behind,
 		 * and a menu of marks only has no entries and is not drawn.
 		 *
-		 * @spec openspec/changes/screens-index-header-menu-headings/specs/index-header/spec.md#requirement-the-header-actions-menu-can-draw-group-headings-and-separators
+		 * @spec openspec/specs/index-header/spec.md#requirement-the-header-actions-menu-can-draw-group-headings-and-separators
 		 * @param {Array<{key: string, kind?: string}>} entries The entries with their marks, in order.
 		 * @return {Array<{key: string, kind?: string}>} The entries to draw.
 		 */
@@ -12586,7 +13543,7 @@ export default {
 		 * goes through the router (a modified click is left to the browser),
 		 * and the entry is reported as a header action, as the actions bar does.
 		 *
-		 * @spec openspec/changes/screens-index-header-actions-menu/specs/index-header/spec.md#requirement-the-header-actions-menu-lists-what-its-items-name
+		 * @spec openspec/specs/index-header/spec.md#requirement-the-header-actions-menu-lists-what-its-items-name
 		 * @param {{key: string, link: object}} entry The menu entry.
 		 * @param {MouseEvent} event The click.
 		 * @return {void}
@@ -12606,7 +13563,7 @@ export default {
 		 *
 		 * @param {object} button The resolved Export button.
 		 * @return {Array<object>} The menu entries.
-		 * @spec openspec/changes/index-export-menu/specs/index-header/spec.md#requirement-an-export-header-button-can-be-a-menu-of-formats
+		 * @spec openspec/changes/archive/2026-12-05-index-export-menu/specs/index-header/spec.md#requirement-an-export-header-button-can-be-a-menu-of-formats
 		 */
 		exportMenuEntries(button) {
 			const entries = (button.exportMenu || []).map((entry) => ({
@@ -12626,8 +13583,8 @@ export default {
 		 * it as the `headerActions` entry with that id. A button that is a
 		 * link is left to the browser.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
-		 * @spec openspec/changes/header-action-href/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
+		 * @spec openspec/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
 		 * @param {{action: string, format: string, link?: object}} button The resolved button.
 		 * @return {void}
 		 */
@@ -12665,7 +13622,7 @@ export default {
 		 * needs a `run` naming one of the page's header actions, or a
 		 * `@mass-export` listener.
 		 *
-		 * @spec openspec/changes/index-header-export-source/specs/index-page/spec.md#requirement-a-header-export-is-drawn-only-when-it-can-export
+		 * @spec openspec/changes/archive/2026-12-05-index-header-export-source/specs/index-page/spec.md#requirement-a-header-export-is-drawn-only-when-it-can-export
 		 * @param {{run?: string}} button The resolved header button.
 		 * @return {boolean}
 		 */
@@ -12688,12 +13645,27 @@ export default {
 		},
 
 		/**
+		 * The file name of a named source's download: the title as the page
+		 * shows it (translated, `{term}` filled in), as a slug; accented
+		 * letters keep their base letter.
+		 *
+		 * @return {string}
+		 */
+		namedDownloadName() {
+			const fn = typeof this.cnTranslate === 'function' ? this.cnTranslate : (k) => k
+			const shown = this.shownTitle
+			const title = typeof shown === 'string' && shown !== '' ? fn(shown) : ''
+			return String(title || this.entitySource || 'export').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+				.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'export'
+		},
+
+		/**
 		 * Download the rows of a named or endpoint source as CSV: every row the
 		 * source holds for the current query, with the table's columns. Such a
 		 * source has no server export, and a Download that does nothing is
 		 * worse than none.
 		 *
-		 * @spec openspec/changes/index-named-source-export/specs/index-named-source-export/spec.md#requirement-a-named-source-list-downloads-its-rows
+		 * @spec openspec/specs/index-named-source-export/spec.md#requirement-a-named-source-list-downloads-its-rows
 		 * @return {void}
 		 */
 		downloadNamedRows() {
@@ -12701,9 +13673,8 @@ export default {
 			const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' })
 			const url = URL.createObjectURL(blob)
 			const link = document.createElement('a')
-			const name = String(this.title || this.entitySource || 'export').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'export'
 			link.href = url
-			link.download = `${name}.csv`
+			link.download = `${this.namedDownloadName()}.csv`
 			document.body.appendChild(link)
 			link.click()
 			link.remove()
@@ -12717,7 +13688,7 @@ export default {
 		 * handler if any and (unless the entry is `'none'`-suppressed) emits
 		 * `@header-action({ action: id, id })` upward.
 		 *
-		 * @spec openspec/changes/index-actions-menu-selection-export/specs/index-header/spec.md#requirement-an-index-page-runs-an-api-call-header-action
+		 * @spec openspec/specs/index-header/spec.md#requirement-an-index-page-runs-an-api-call-header-action
 		 * @param {{action: string, id: string}} payload Bar payload.
 		 * @return {Promise<void>|undefined} The call, for an api-call entry that runs now.
 		 */
@@ -12752,7 +13723,7 @@ export default {
 		 * translate. A call that went through reloads the list, unless the
 		 * action sets `refresh: false`.
 		 *
-		 * @spec openspec/changes/index-actions-menu-selection-export/specs/index-header/spec.md#requirement-an-index-page-runs-an-api-call-header-action
+		 * @spec openspec/specs/index-header/spec.md#requirement-an-index-page-runs-an-api-call-header-action
 		 * @param {object} entry The header action.
 		 * @return {Promise<{ok: boolean}>} The dispatcher's outcome.
 		 */
@@ -12772,7 +13743,7 @@ export default {
 		 * The confirmation of an `api-call` header action was given: run it and
 		 * report the outcome to the dialog.
 		 *
-		 * @spec openspec/changes/index-actions-menu-selection-export/specs/index-header/spec.md#requirement-an-index-page-runs-an-api-call-header-action
+		 * @spec openspec/specs/index-header/spec.md#requirement-an-index-page-runs-an-api-call-header-action
 		 * @return {Promise<void>}
 		 */
 		async onHeaderApiCallConfirm() {
@@ -12795,7 +13766,7 @@ export default {
 		 * through the app's plural translation, or by `total === 1` when no app
 		 * id is provided. `{total}` (and `{shown}` when given) are filled in.
 		 *
-		 * @spec openspec/changes/index-count-plural/specs/index-header/spec.md#requirement-the-count-line-takes-a-singular-and-a-plural-form
+		 * @spec openspec/specs/index-header/spec.md#requirement-the-count-line-takes-a-singular-and-a-plural-form
 		 * @param {string|{singular: string, plural: string}} subtitle The declared line.
 		 * @param {number} total The collection's total.
 		 * @param {number|null} shown The rows on this page, or null to leave `{shown}` alone.
@@ -12809,7 +13780,7 @@ export default {
 		 * An `open-form` header action saved a record: the list reloads so the
 		 * new row shows.
 		 *
-		 * @spec openspec/changes/index-header-open-form/specs/index-header/spec.md#requirement-an-index-header-action-can-open-the-create-form
+		 * @spec openspec/specs/index-header/spec.md#requirement-an-index-header-action-can-open-the-create-form
 		 * @return {void}
 		 */
 		onHeaderActionCreated() {
@@ -12887,10 +13858,18 @@ export default {
 		 */
 		onSidebarSortChange(keys, value) {
 			this.viewChanged = true
-			if (value !== undefined && this.selectSortOption(value)) {
-				return
+			// The keys carry the chosen direction; only an endpoint option is
+			// chosen by value, since choosing a plain option by value applied
+			// its declared order and dropped Descending (#2203).
+			const hasKeys = Array.isArray(keys) && keys.length > 0
+			if (value !== undefined) {
+				const option = (this.sortSelectOptions || []).find((o) => o && o.value !== undefined && String(o.value) === String(value))
+				const bySource = option && this.sourceSortOptions.includes(option) && this.isSelfFetchMode
+				if ((bySource || !hasKeys) && this.selectSortOption(value)) {
+					return
+				}
 			}
-			if (!Array.isArray(keys) || keys.length === 0) {
+			if (!hasKeys) {
 				return
 			}
 			this.onSortEvent({ key: keys[0].key, order: keys[0].order, keys })
@@ -12903,7 +13882,7 @@ export default {
 		 *
 		 * @param {string} value The option's value.
 		 * @return {boolean} Whether an option of that value was chosen.
-		 * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
+		 * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
 		 */
 		selectSortOption(value) {
 			const option = (this.sortSelectOptions || []).find((o) => o && o.value !== undefined && String(o.value) === String(value))
@@ -12951,7 +13930,7 @@ export default {
 		 *
 		 * @param {string} text The text, already translated.
 		 * @return {string} The text with the config values in.
-		 * @spec openspec/changes/pl4-cell-rules/specs/pl4-cell-rules/spec.md#requirement-a-token-can-take-a-config-value
+		 * @spec openspec/specs/pl4-cell-rules/spec.md#requirement-a-token-can-take-a-config-value
 		 */
 		fillConfigTokens(text) {
 			const config = this.effectiveAppConfig
@@ -12998,7 +13977,7 @@ export default {
 		 *
 		 * @param {object} state A view state (`extractViewState` or `currentViewState`).
 		 * @return {string} The sentences.
-		 * @spec openspec/changes/saved-view-edit-board-form/specs/saved-views/spec.md
+		 * @spec openspec/specs/saved-views/spec.md
 		 */
 		criteriaSummaryOf(state) {
 			const schema = this.effectiveSchema
@@ -13085,7 +14064,7 @@ export default {
 		 *
 		 * @param {{savedView?: string}} [options] The saved view the address keeps naming, or `''` for none.
 		 * @return {void}
-		 * @spec openspec/changes/saved-view-kept-in-route/specs/saved-view-kept-in-route/spec.md#requirement-the-address-keeps-naming-the-applied-view
+		 * @spec openspec/specs/saved-view-kept-in-route/spec.md#requirement-the-address-keeps-naming-the-applied-view
 		 */
 		persistViewStateToRoute(state, { savedView } = {}) {
 			if (!this.routeState || !this.$router || !this.$route) {
@@ -13142,7 +14121,7 @@ export default {
 		 *
 		 * @param {object} filters The filters.
 		 * @return {string}
-		 * @spec openspec/changes/saved-view-kept-in-route/specs/saved-view-kept-in-route/spec.md#requirement-the-address-keeps-naming-the-applied-view
+		 * @spec openspec/specs/saved-view-kept-in-route/spec.md#requirement-the-address-keeps-naming-the-applied-view
 		 */
 		viewFiltersKey(filters) {
 			const out = {}
@@ -13233,7 +14212,7 @@ export default {
 		 * field (once per field) and the narrowing select's options.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md#requirement-columns-can-be-the-rows-a-field-references
+		 * @spec openspec/specs/board-view/spec.md#requirement-columns-can-be-the-rows-a-field-references
 		 */
 		async loadBoardSources() {
 			const active = this.boardActiveColumnField
@@ -13276,7 +14255,7 @@ export default {
 		 *
 		 * @param {string} field The column field picked.
 		 * @return {void}
-		 * @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md#requirement-a-board-can-switch-the-field-its-columns-come-from
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-board-can-switch-the-field-its-columns-come-from
 		 */
 		onBoardColumnFieldChange(field) {
 			this.viewChanged = true
@@ -13304,7 +14283,7 @@ export default {
 		 * field has no enum: the records the field references, by `labelField`.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
+		 * @spec openspec/changes/archive/2026-12-05-index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
 		 */
 		async loadFilterSelectSources() {
 			const properties = this.effectiveSchema?.properties || {}
@@ -13340,6 +14319,85 @@ export default {
 		 * @param {string} value The value chosen, '' for All.
 		 * @return {void}
 		 */
+		/**
+		 * A `filterSelects` entry of kind `quickFilters`: the quick filters by
+		 * label, showing the one in force.
+		 *
+		 * @param {object} entry The entry.
+		 * @param {number} index Its position, for its id.
+		 * @return {object} The control.
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-filter-select-can-pick-the-quick-filter-or-the-order
+		 */
+		quickFilterSelectControl(entry, index) {
+			const tabs = this.tabStripEntries || []
+			const label = entry.label ? this.cnTranslate(entry.label) : t('nextcloud-vue', 'Status')
+			const shown = this.shownQuickFilterIndex
+			return {
+				id: `quick-filters-${index}`,
+				kind: 'quickFilters',
+				label: t('nextcloud-vue', '{label}:', { label }),
+				allLabel: null,
+				value: shown === null || shown === undefined ? '' : String(shown),
+				options: tabs.map((tab, i) => ({ value: String(i), label: this.cnTranslate(tab.label || '') })),
+			}
+		},
+
+		/**
+		 * A `filterSelects` entry of kind `sort`: its declared orders, showing
+		 * the one in force.
+		 *
+		 * @param {object} entry The entry.
+		 * @param {number} index Its position, for its id.
+		 * @return {object} The control.
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-filter-select-can-pick-the-quick-filter-or-the-order
+		 */
+		sortSelectControl(entry, index) {
+			const options = (Array.isArray(entry.options) ? entry.options : [])
+				.filter((o) => o && o.value !== undefined && o.value !== null && o.value !== '')
+				.map((o) => ({
+					value: String(o.value),
+					label: this.cnTranslate(o.label || String(o.value)),
+					keys: orderToSortKeys(o.order !== undefined ? o.order : o.value),
+				}))
+				.filter((o) => o.keys.length > 0)
+			const label = entry.label ? this.cnTranslate(entry.label) : t('nextcloud-vue', 'Sort')
+			return {
+				id: `sort-${index}`,
+				kind: 'sort',
+				label: t('nextcloud-vue', '{label}:', { label }),
+				allLabel: null,
+				value: chosenSortSelectValue(options, this.currentSortKeys),
+				options,
+			}
+		},
+
+		/**
+		 * A filter select changed: a field entry filters, a `quickFilters`
+		 * entry picks the quick filter, a `sort` entry sorts.
+		 *
+		 * @param {object} control The control.
+		 * @param {string} value The value chosen.
+		 * @return {void}
+		 */
+		onFilterSelectControlChange(control, value) {
+			if (control.kind === 'quickFilters') {
+				const index = Number(value)
+				if (value !== '' && Number.isInteger(index) && index !== this.shownQuickFilterIndex) {
+					this.onQuickFilterChange(index)
+				}
+				return
+			}
+			if (control.kind === 'sort') {
+				const option = control.options.find((o) => o.value === value)
+				if (option && option.keys.length > 0) {
+					this.viewChanged = true
+					this.onSortEvent({ key: option.keys[0].key, order: option.keys[0].order, keys: option.keys })
+				}
+				return
+			}
+			this.onFilterSelectChange(control.field, value)
+		},
+
 		onFilterSelectChange(field, value) {
 			this.viewChanged = true
 			this.onFilterEvent({ key: field, values: value === '' ? [] : [value] })
@@ -13349,7 +14407,7 @@ export default {
 		 * A paged board's "Show N more": ask for the next page.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/screens-kanban-parity/specs/board-view/spec.md#requirement-a-long-column-is-cut-with-a-show-more-button
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-long-column-is-cut-with-a-show-more-button
 		 */
 		onBoardLoadMore() {
 			if (this.boardLoadsAll) {
@@ -13424,7 +14482,7 @@ export default {
 		 *
 		 * @param {{key: string}} chip The chip from `activeFilterChips`.
 		 * @return {void}
-		 * @spec openspec/changes/screens-index-list-parity/specs/index-list-board-look/spec.md#requirement-the-toolbar-sits-on-the-ground-in-two-rows
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-toolbar-sits-on-the-ground-in-two-rows
 		 */
 		onRemoveActiveFilter(chip) {
 			this.viewChanged = true
@@ -13455,7 +14513,7 @@ export default {
 		 *
 		 * @param {string} key The filter key.
 		 * @return {string} The translated field name.
-		 * @spec openspec/changes/index-filter-labels/specs/active-filter-line-board-look/spec.md#requirement-a-page-names-its-filters
+		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-page-names-its-filters
 		 */
 		activeFilterFieldLabel(key) {
 			const whole = this.filterLabels && this.filterLabels[key]
@@ -13527,14 +14585,18 @@ export default {
 					}
 					continue
 				}
-				const values = (Array.isArray(raw) ? raw : [raw])
+				const kept = (Array.isArray(raw) ? raw : [raw])
 					.filter((value) => value !== null && value !== undefined && value !== '')
 					.filter((value) => !isFixed(key, value))
-					.map((value) => this.activeFilterValueLabel(key, value))
+				const values = kept.map((value) => this.activeFilterValueLabel(key, value))
 				if (values.length === 0) {
 					continue
 				}
-				chips.push({ key, label: `${this.activeFilterFieldLabel(key)}: ${listText(values, getCanonicalLocale() || undefined)}` })
+				const chip = { key, label: `${this.activeFilterFieldLabel(key)}: ${listText(values, getCanonicalLocale() || undefined)}` }
+				if (namedAlone(this.filterLabels, key, kept)) {
+					chip.alone = values[0]
+				}
+				chips.push(chip)
 			}
 			return chips.map((chip) => {
 				if (!chip.rangeOf) {
@@ -13550,7 +14612,8 @@ export default {
 		 * line under its name in the side panel: its search term, then each
 		 * filter ("Search term: Lindelaan, Status: Open"). A filter the page's
 		 * `filterLabels` marks `hidden` (a working-list rule every view
-		 * carries) is left out. '' when it filters on nothing else.
+		 * carries) is left out, and one it marks `valuesAlone` reads as its
+		 * named value alone ("Mijn zaken"). '' when it filters on nothing else.
 		 *
 		 * @param {object} view The saved view.
 		 * @return {string}
@@ -13566,7 +14629,8 @@ export default {
 			const hidden = (key) => Boolean(this.filterLabels && this.filterLabels[key] && this.filterLabels[key].hidden === true)
 			for (const chip of this.filterChipsOf(filters)) {
 				if (!hidden(chip.key)) {
-					parts.push(chip.label)
+					// `valuesAlone`: the named value is the whole part ("Mijn zaken"), as the menu settings say it.
+					parts.push(chip.alone || chip.label)
 				}
 			}
 			return parts.join(', ')
@@ -13602,8 +14666,8 @@ export default {
 		 * @param {unknown} to The upper end, or null.
 		 * @param {string} key The filter key the range is on.
 		 * @return {string} The text.
-		 * @spec openspec/changes/index-filter-labels/specs/active-filter-line-board-look/spec.md#requirement-a-range-is-one-chip
-		 * @spec openspec/changes/index-filter-labels/specs/active-filter-line-board-look/spec.md#requirement-a-range-from-today-is-named-in-words
+		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-range-is-one-chip
+		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-range-from-today-is-named-in-words
 		 */
 		activeFilterRangeText(from, to, key) {
 			const named = this.filterLabels && this.filterLabels[key]
@@ -13630,7 +14694,7 @@ export default {
 		 *
 		 * @param {number} index The tab index the chip stands for.
 		 * @return {void}
-		 * @spec openspec/changes/screens-active-filter-line-parity/specs/active-filter-line-board-look/spec.md#requirement-a-quick-filter-with-an-active-label-joins-the-active-line
+		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-quick-filter-with-an-active-label-joins-the-active-line
 		 */
 		deselectQuickFilterChip(index) {
 			if (this.quickFilterMultiple) {
@@ -13658,8 +14722,8 @@ export default {
 		 * @param {string} key The filter key.
 		 * @param {unknown} value One value of that filter.
 		 * @return {string} The label.
-		 * @spec openspec/changes/screens-active-filter-line-parity/specs/active-filter-line-board-look/spec.md#requirement-an-active-chip-names-the-value-not-its-id
-		 * @spec openspec/changes/index-filter-labels/specs/active-filter-line-board-look/spec.md#requirement-a-page-names-its-filters
+		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-an-active-chip-names-the-value-not-its-id
+		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-page-names-its-filters
 		 */
 		/**
 		 * Whether a filter holds Nextcloud group ids: its column draws the
@@ -13667,7 +14731,7 @@ export default {
 		 *
 		 * @param {string} key The filter key.
 		 * @return {boolean}
-		 * @spec openspec/changes/index-filter-labels/specs/active-filter-line-board-look/spec.md#requirement-a-group-filter-is-named-by-the-groups-display-name
+		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-group-filter-is-named-by-the-groups-display-name
 		 */
 		isGroupFilter(key) {
 			const column = (Array.isArray(this.columns) ? this.columns : []).find((c) => c && typeof c === 'object' && c.key === key)
@@ -13685,7 +14749,7 @@ export default {
 		 *
 		 * @param {object} facets `{ fieldName: { values: [...] } }`.
 		 * @return {object} The facets, group buckets labelled.
-		 * @spec openspec/changes/index-filter-labels/specs/active-filter-line-board-look/spec.md#requirement-a-group-filter-is-named-by-the-groups-display-name
+		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-group-filter-is-named-by-the-groups-display-name
 		 */
 		groupFacetsByName(facets) {
 			let out = facets
@@ -13712,6 +14776,11 @@ export default {
 
 		activeFilterValueLabel(key, value) {
 			const id = String(value)
+			// A side-panel option that merged buckets sharing a label holds their
+			// values joined; it is named once, by that label (#2204).
+			if (id.includes(MERGED_SEPARATOR)) {
+				return this.activeFilterValueLabel(key, id.split(MERGED_SEPARATOR)[0])
+			}
 			const named = this.filterLabels && this.filterLabels[key] && this.filterLabels[key].values
 			if (named && typeof named[id] === 'string' && named[id] !== '') {
 				return this.cnTranslate(named[id])
@@ -13758,6 +14827,11 @@ export default {
 			if (option) {
 				return this.cnTranslate(option.title)
 			}
+			// The schema's own value labels, on the property or on its items.
+			const valueLabels = prop ? (prop.enumLabels || prop['x-enum-labels'] || prop.items?.enumLabels || prop.items?.['x-enum-labels']) : null
+			if (valueLabels && typeof valueLabels[id] === 'string' && valueLabels[id] !== '') {
+				return this.cnTranslate(valueLabels[id])
+			}
 			if (this.isGroupFilter(key)) {
 				const name = groupDisplayName(id)
 				if (name) {
@@ -13769,6 +14843,10 @@ export default {
 			if (typeof enumLabel === 'string' && enumLabel !== '') {
 				return this.cnTranslate(enumLabel)
 			}
+			// A yes/no filter reads "Yes"/"No", never "true"/"false".
+			if (id === 'true' || id === 'false') {
+				return id === 'true' ? t('nextcloud-vue', 'Yes') : t('nextcloud-vue', 'No')
+			}
 			return id
 		},
 
@@ -13779,7 +14857,7 @@ export default {
 		 *
 		 * @param {{key: string, params: object}} payload From CnDataTable's `column-filter`.
 		 * @return {void}
-		 * @spec openspec/changes/table-header-sort-and-filter/specs/cn-data-table/spec.md#requirement-a-header-filter-speaks-the-sidebars-query-language
+		 * @spec openspec/specs/cn-data-table/spec.md#requirement-a-header-filter-speaks-the-sidebars-query-language
 		 */
 		onColumnFilterEvent(payload) {
 			const params = (payload && payload.params) || {}
@@ -13900,14 +14978,14 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {Array<object>} The actions to render for that row.
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		/**
 		 * Move the keyboard's focus one row, staying inside the list.
 		 *
 		 * @param {number} delta 1 for the next row, -1 for the previous one.
 		 * @return {void}
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		moveFocusedRow(delta) {
 			const rows = this.displayObjects || []
@@ -13942,7 +15020,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {(object|null)} The action, or null.
-		 * @spec openspec/changes/row-action-builtin-placement/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		primaryRowActionFor(row) {
 			return this.rowActionsFor(row).find((action) => isRowActionVisible(action, row)
@@ -13953,7 +15031,7 @@ export default {
 		 * Run the focused row's primary action (see `primaryRowActionFor`).
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		runPrimaryRowAction() {
 			const row = this.focusedRow
@@ -13975,7 +15053,7 @@ export default {
 		 *
 		 * @param {KeyboardEvent} event The event.
 		 * @return {void}
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		onListKeydown(event) {
 			if (!this.listShortcuts) {
@@ -13998,7 +15076,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {void}
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		openQuickEdit(row) {
 			if (this.quickEditFields.length === 0 || !row) {
@@ -14020,21 +15098,22 @@ export default {
 		 * @param {(string|number)} payload.id The row id.
 		 * @param {object} payload.patch The fields to write.
 		 * @return {void}
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		onQuickEditSave({ id, patch }) {
 			if (id === undefined || id === null || !patch || Object.keys(patch).length === 0) {
 				this.quickEditRow = null
 				return
 			}
+			const target = this.quickEditRow ? this.rowTypeTarget(this.quickEditRow) : null
 			const current = this.splitRowPatches[id] || {}
 			this.splitRowPatches = { ...this.splitRowPatches, [id]: { ...current, ...patch } }
 			this.quickEditRow = null
 			/**
-			 * @event quick-edit-save Emitted with the fields a quick edit wrote onto a row.
-			 * @type {{id: (string|number), patch: object}}
+			 * @event quick-edit-save Emitted with the fields a quick edit wrote onto a row. A `collectionUrl` row of another register/schema pair than the page's carries that pair as `register` and `schema` (#1420).
+			 * @type {{id: (string|number), patch: object, register?: string, schema?: string}}
 			 */
-			this.$emit('quick-edit-save', { id, patch })
+			this.$emit('quick-edit-save', target ? { id, patch, register: target.register, schema: target.schema } : { id, patch })
 		},
 
 		/**
@@ -14045,7 +15124,7 @@ export default {
 		 * @param {object} col The column.
 		 * @param {object} row The row.
 		 * @return {Array<{key: string, label: string, variant: string, disabled: boolean}>}
-		 * @spec openspec/changes/table-actions-column/specs/index-page/spec.md#requirement-a-column-can-show-row-actions-as-buttons
+		 * @spec openspec/changes/archive/2026-12-05-table-actions-column/specs/index-page/spec.md#requirement-a-column-can-show-row-actions-as-buttons
 		 */
 		actionColumnItems(col, row) {
 			const wanted = Array.isArray(col.widgetProps && col.widgetProps.actions) ? col.widgetProps.actions : []
@@ -14068,7 +15147,7 @@ export default {
 		 * @param {string} key The action's id, else its label.
 		 * @param {object} row The row.
 		 * @return {void}
-		 * @spec openspec/changes/table-actions-column/specs/index-page/spec.md#requirement-a-column-can-show-row-actions-as-buttons
+		 * @spec openspec/changes/archive/2026-12-05-table-actions-column/specs/index-page/spec.md#requirement-a-column-can-show-row-actions-as-buttons
 		 */
 		runColumnAction(key, row) {
 			const action = this.rowActionsFor(row).find((entry) => (entry.id || entry.label) === key)
@@ -14088,7 +15167,7 @@ export default {
 		 *
 		 * @param {object} saved The record as the server holds it.
 		 * @return {void}
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		onQuickEditKeepTheirs(saved) {
 			const id = saved && saved[this.rowKey]
@@ -14112,7 +15191,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {Array<object>}
-		 * @spec openspec/changes/column-actions-leave-the-row-menu/specs/column-actions-leave-the-row-menu/spec.md
+		 * @spec openspec/specs/column-actions-leave-the-row-menu/spec.md
 		 */
 		rowMenuActionsFor(row) {
 			const refs = this.columnActionRefs
@@ -14131,7 +15210,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {string} The name, or ''.
-		 * @spec openspec/changes/screens-index-list-parity/specs/index-list-board-look/spec.md#requirement-the-table-is-a-white-card-with-one-row-menu
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-table-is-a-white-card-with-one-row-menu
 		 */
 		rowTitleFor(row) {
 			if (!row) {
@@ -14160,7 +15239,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {boolean} True when the row opens a detail page.
-		 * @spec openspec/changes/row-menu-edits-when-the-row-opens-the-detail/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		rowOpensDetailFor(row) {
 			if (!this.rowClickOpens) {
@@ -14180,7 +15259,7 @@ export default {
 		 * @param {object} row The row.
 		 * @param {object} action The declared action.
 		 * @return {string} The refusal reason, or ''.
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		rowActionRefusal(row, action) {
 			return refusalReasonFor(action, row, this.rowActionField)
@@ -14193,7 +15272,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {string[]} The undeclared action ids.
-		 * @spec openspec/changes/working-list-row-actions/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-working-list-row-actions/specs/index-page/spec.md
 		 */
 		rowActionsNotDeclared(row) {
 			return undeclaredRowActions(this.mergedActions, row, this.rowActionField)
@@ -14236,7 +15315,7 @@ export default {
 		 * Used when the loaded schema changes under them.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/cnindexpage-folder-schema/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-12-05-cnindexpage-folder-schema/tasks.md#task-3
 		 */
 		resetSelectionAndDialogs() {
 			this.onSelect([])
@@ -14257,7 +15336,7 @@ export default {
 		 * sort to be cleared.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/index-columns-per-scope/specs/index-page/spec.md
+		 * @spec openspec/changes/archive/2026-12-05-index-columns-per-scope/specs/index-page/spec.md
 		 */
 		applyScopeSort() {
 			const sortKeys = this.activeScopeLayout.sortKeys
@@ -14280,8 +15359,8 @@ export default {
 		 * Without either every group shows, by name. A refused request lists none.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
-		 * @spec openspec/changes/group-parents-from-records/specs/index-page/spec.md#requirement-a-groups-pane-can-read-its-tree-from-records
+		 * @spec openspec/changes/archive/2026-12-05-index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
+		 * @spec openspec/changes/archive/2026-12-05-group-parents-from-records/specs/index-page/spec.md#requirement-a-groups-pane-can-read-its-tree-from-records
 		 */
 		async loadFolderGroups() {
 			const cfg = this.folderSidebar
@@ -14320,7 +15399,7 @@ export default {
 		 *
 		 * @param {object|undefined} from The `parentsFrom` config.
 		 * @return {Promise<Array<{id: string, parent: string|null}>|null>} The entries, or null.
-		 * @spec openspec/changes/group-parents-from-records/specs/index-page/spec.md#requirement-a-groups-pane-can-read-its-tree-from-records
+		 * @spec openspec/changes/archive/2026-12-05-group-parents-from-records/specs/index-page/spec.md#requirement-a-groups-pane-can-read-its-tree-from-records
 		 */
 		async groupParentsFromRecords(from) {
 			if (!from || !from.register || !from.schema) {
@@ -14348,6 +15427,39 @@ export default {
 		},
 
 		/**
+		 * The rows of a register folder pane. A read of the same register and
+		 * schema the app already has on its way (folderRowsInFlight) is taken
+		 * instead of a request of its own; the pane's own read is shared the
+		 * same way while it runs.
+		 *
+		 * @spec openspec/specs/index-page/spec.md
+		 * @param {object} cfg The `folderSidebar` config.
+		 * @param {number} limit The most rows the pane lists.
+		 * @param {Promise<Array<object>|null>|undefined} shared The rows of a read already on its way.
+		 * @return {Promise<Array<object>>} The rows.
+		 */
+		async folderRegisterRows(cfg, limit, shared) {
+			const sharedRows = shared ? await shared : null
+			if (Array.isArray(sharedRows)) {
+				return sharedRows.slice(0, limit)
+			}
+			const [{ default: axios }, { generateUrl }] = await Promise.all([
+				import('@nextcloud/axios'),
+				import('@nextcloud/router'),
+			])
+			const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}', { register: cfg.register, schema: cfg.schema })
+			const read = axios.get(url, { params: { _limit: limit } }).then((res) => {
+				const body = (res && res.data && (res.data.results || res.data)) || []
+				// A response that is not a list is an empty folder list, not a
+				// crash: the pane then shows only "All" rather than logging a
+				// TypeError that names this component for the server's shape.
+				return Array.isArray(body) ? body : []
+			})
+			shareFolderRows(cfg.register, cfg.schema, read)
+			return read
+		},
+
+		/**
 		 * Load the folder list from an OpenRegister register/schema for a
 		 * `folderSidebar.source === 'register'` config. Maps each object to
 		 * `{ id: <idField|@self.uuid>, name: <nameField|title> }`.
@@ -14359,18 +15471,11 @@ export default {
 			if (!cfg || cfg.source !== 'register' || !cfg.register || !cfg.schema) {
 				return
 			}
+			// Taken before anything is awaited, while the other read still runs.
+			const shared = folderRowsInFlight(cfg.register, cfg.schema)
 			try {
-				const [{ default: axios }, { generateUrl }] = await Promise.all([
-					import('@nextcloud/axios'),
-					import('@nextcloud/router'),
-				])
-				const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}', { register: cfg.register, schema: cfg.schema })
-				const res = await axios.get(url, { params: { _limit: cfg.limit || 200 } })
-				const body = (res && res.data && (res.data.results || res.data)) || []
-				// A response that is not a list is an empty folder list, not a
-				// crash: the pane then shows only "All" rather than logging a
-				// TypeError that names this component for the server's shape.
-				const rows = Array.isArray(body) ? body : []
+				const limit = cfg.limit || 200
+				const rows = await this.folderRegisterRows(cfg, limit, shared)
 				const idField = cfg.idField || '@self.uuid'
 				const nameField = cfg.nameField || 'title'
 				const layouts = {}
@@ -14421,7 +15526,7 @@ export default {
 		 *
 		 * @param {{key: string, values?: Array}} entry The `filterMenuFields` entry.
 		 * @return {string[]} The values.
-		 * @spec openspec/changes/filter-menu-fields/specs/filter-menu-fields/spec.md#requirement-a-filter-menu-entry-needs-no-column
+		 * @spec openspec/specs/filter-menu-fields/spec.md#requirement-a-filter-menu-entry-needs-no-column
 		 */
 		filterMenuValuesOf(entry) {
 			const valueOf = (bucket) => (bucket && typeof bucket === 'object' ? bucket.value : bucket)
@@ -14505,7 +15610,7 @@ export default {
 		 * @param {string[]} columns The visible columns in their order.
 		 * @param {number} pinned How many leading columns are pinned.
 		 * @return {void}
-		 * @spec openspec/changes/index-column-order-and-pinning/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-12-05-index-column-order-and-pinning/tasks.md#task-4
 		 */
 		keepPersonalColumns(columns, pinned) {
 			if (!this.personalColumns || !Array.isArray(columns)) {
@@ -14644,7 +15749,7 @@ export default {
 		 * Subscribe to the `live` object types and read the list again after a change.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/pl4-index-live/specs/pl4-index-live/spec.md#requirement-an-index-page-follows-live-changes
+		 * @spec openspec/specs/pl4-index-live/spec.md#requirement-an-index-page-follows-live-changes
 		 */
 		async startLive() {
 			const types = Array.isArray(this.live) ? this.live.filter((type) => typeof type === 'string' && type !== '') : []
@@ -14761,7 +15866,7 @@ export default {
 		 *
 		 * @param {{id: string, row: object}} payload The action id and the row.
 		 * @return {void}
-		 * @spec openspec/changes/index-expandable-rows/specs/index-expandable-rows/spec.md
+		 * @spec openspec/specs/index-expandable-rows/spec.md
 		 */
 		onExpandableRowAction({ id, row }) {
 			const entry = this.rowMenuActionsFor(row).find((action) => action.id === id)
@@ -14780,7 +15885,7 @@ export default {
 		 *
 		 * @param {{row: object, field: string, entries: Array}} payload The row, the list field and the list.
 		 * @return {Promise<void>} Nothing.
-		 * @spec openspec/changes/expandable-row-table-tools/specs/expandable-row-table-tools/spec.md
+		 * @spec openspec/specs/expandable-row-table-tools/spec.md
 		 */
 		async onExpandableRowReorder(payload) {
 			const values = { ...payload.row, [payload.field]: payload.entries }
@@ -14835,6 +15940,22 @@ export default {
 			 */
 			this.$emit('board-move', move)
 			await this.onRefreshEvent()
+		},
+
+		/**
+		 * A record chosen in the tree opens, as a row click. The tree has no
+		 * selection checkboxes, so choosing never toggles a selection.
+		 *
+		 * @param {object} row The chosen record.
+		 * @return {void}
+		 * @spec openspec/changes/records-tree-view/specs/saved-search-views/spec.md#requirement-a-saved-view-can-present-hierarchical-records-as-a-tree
+		 */
+		onTreeOpen(row) {
+			if (this.selectable && !this.rowClickOpens) {
+				this.$emit('row-click', row)
+				return
+			}
+			this.onRowClick(row)
 		},
 
 		/**
@@ -15359,8 +16480,8 @@ export default {
 		 * unless the reader picked a view first.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md#requirement-the-address-can-open-a-list-in-a-view-mode
-		 * @spec openspec/changes/screens-index-board-gaps/specs/index-list-board-look/spec.md#requirement-the-address-opens-a-view-mode-that-arrives-later
+		 * @spec openspec/specs/board-view/spec.md#requirement-the-address-can-open-a-list-in-a-view-mode
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-address-opens-a-view-mode-that-arrives-later
 		 */
 		applyViewModeFromRoute() {
 			const wanted = this.$route?.query?._view
@@ -15385,6 +16506,72 @@ export default {
 		onSelect(ids) {
 			this.internalSelectedIds = ids
 			this.$emit('select', ids)
+		},
+
+		/**
+		 * Read which bulk actions the instance runs, once, when the page offers a built-in bulk edit.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadBulkCatalogue() {
+			if (!this.bulkEditWanted) {
+				return
+			}
+			this.bulkCatalogueIds = await useBulkJob().actionIds()
+		},
+
+		/**
+		 * A built-in bulk edit ran: re-read the list and drop the selection.
+		 *
+		 * @param {object} job The finished job.
+		 */
+		onBulkEditDone(job) {
+			this.allMatchingSelected = false
+			this.onSelect([])
+			this.onRefreshEvent()
+			/**
+			 * @event bulk-edit-done A built-in Change a field or Run a step job ran to its end.
+			 * @type {object}
+			 */
+			this.$emit('bulk-edit-done', job)
+		},
+
+		/**
+		 * The bulk dialog closed over a job that still writes: name it and follow it.
+		 *
+		 * @param {object} job The job as last read.
+		 */
+		onBulkJobRunning(job) {
+			if (!job || job.id === undefined || job.id === null) {
+				return
+			}
+			this.runningBulkJobs = [...this.runningBulkJobs.filter((entry) => entry.id !== job.id), job]
+			if (this.runningBulkJobsTimer === null) {
+				this.runningBulkJobsTimer = setInterval(() => this.pollRunningBulkJobs(), RUNNING_JOBS_POLL_MS)
+			}
+		},
+
+		/**
+		 * Re-read the running jobs; a job that stopped leaves the line and the list is re-read.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async pollRunningBulkJobs() {
+			const answers = await Promise.all(this.runningBulkJobs.map((job) => fetchBulkJob(job.id).catch(() => job)))
+			const finished = answers.filter((job) => isBulkJobFinished(job))
+			this.runningBulkJobs = answers.filter((job) => !isBulkJobFinished(job))
+			if (this.runningBulkJobs.length === 0) {
+				this.stopRunningBulkJobs()
+			}
+			finished.forEach((job) => this.onBulkEditDone(job))
+		},
+
+		/** Stop following the running jobs. */
+		stopRunningBulkJobs() {
+			if (this.runningBulkJobsTimer !== null) {
+				clearInterval(this.runningBulkJobsTimer)
+				this.runningBulkJobsTimer = null
+			}
 		},
 
 		// --- Mass action handlers ---
@@ -15412,11 +16599,11 @@ export default {
 
 		/**
 		 * Native Export menu entry click (`allowExport` + `schema.exportable`).
-		 * Navigates the browser to OpenRegister's export leaf, passing the
-		 * list's own query (without paging) so the file holds the rows the
-		 * table is filtered to.
+		 * Downloads OpenRegister's export leaf, passing the list's own query
+		 * (without paging) so the file holds the rows the table is filtered to.
 		 *
 		 * @param {'csv'|'excel'} format The requested export format.
+		 * @return {Promise<void>}
 		 */
 		onExportClick(format) {
 			// The query the list itself sends, so the file follows the table:
@@ -15425,8 +16612,41 @@ export default {
 			const query = this.isSelfFetchMode && typeof this.list.buildParams === 'function'
 				? this.list.buildParams(1)
 				: ((this.$route && this.$route.query) || {})
-			const url = buildExportUrl(this.register, this.exportSchemaSlug, query, format)
-			window.location.assign(url)
+			return this.downloadExport(query, format)
+		},
+
+		/**
+		 * Fetch an export and save it, with the header Download button busy
+		 * meanwhile and a toast when it fails (dossiq#5314). A plain navigation
+		 * showed nothing while the server built the file. The file keeps the
+		 * name the server gives it.
+		 *
+		 * @param {object} query The list's query (paging is dropped).
+		 * @param {string} format The export format.
+		 * @return {Promise<void>}
+		 */
+		async downloadExport(query, format) {
+			if (this.exportBusy) {
+				return
+			}
+			this.exportBusy = true
+			try {
+				const url = buildExportUrl(this.register, this.exportSchemaSlug, query, format)
+				const response = await fetch(url, { method: 'GET', headers: buildHeaders() })
+				if (!response.ok) {
+					discardResponseBody(response)
+					throw new Error(`Export failed (${response.status})`)
+				}
+				const blob = await response.blob()
+				const ext = format === 'excel' ? 'xlsx' : (format || 'csv')
+				const fallback = `${this.register}_${this.exportSchemaSlug}.${ext}`
+				triggerBlobDownload(blob, parseDispositionFilename(response.headers.get('content-disposition'), fallback))
+			} catch {
+				const { showError } = await import('@nextcloud/dialogs')
+				showError(t('nextcloud-vue', 'Export failed'))
+			} finally {
+				this.exportBusy = false
+			}
 		},
 
 		/**
@@ -15434,7 +16654,7 @@ export default {
 		 * register and schema, with the selected ids as `_ids`.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/index-actions-menu-selection-export/specs/index-header/spec.md#requirement-the-actions-menu-exports-the-selection
+		 * @spec openspec/specs/index-header/spec.md#requirement-the-actions-menu-exports-the-selection
 		 */
 		onExportSelected() {
 			const ids = this.internalSelectedIds.map((id) => String(id))
@@ -15480,7 +16700,7 @@ export default {
 		 *
 		 * @param {object} view The View API object to apply.
 		 * @param {{keepSavedViewKey?: boolean, narrowBy?: object}} [options] Keep `?savedView=<id>` in the address, as a menu entry's link does; `narrowBy` holds the filters the address carries beside the view, laid over the view's own.
-		 * @spec openspec/changes/saved-view-link-narrows/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-saved-view-link-narrows/tasks.md#task-1
 		 */
 		onApplySavedView(view, { keepSavedViewKey = false, narrowBy = null } = {}) {
 			this.appliedSavedViewId = view && (view.id || view.slug) ? String(view.id || view.slug) : ''
@@ -15601,6 +16821,11 @@ export default {
 			const state = this.isSelfFetchMode
 				? this.currentViewState()
 				: extractViewStateFromRouteQuery((this.$route && this.$route.query) || {})
+			// The pressed quick-filter chip narrows the rows too, so the view
+			// keeps its filter (tokens as written); the person's own filters win
+			// on a shared key (#2205).
+			const filtersOnScreen = state.filters || {}
+			state.filters = { ...this.activeQuickFilterFilters, ...filtersOnScreen }
 			const payload = buildViewCreatePayload({
 				name,
 				description,
@@ -15626,6 +16851,13 @@ export default {
 					throw new Error(t('nextcloud-vue', 'The server did not return the saved view'))
 				}
 				this.savedViews = [...this.savedViews, view]
+				// The view just saved is the one on screen: mark it applied, so
+				// the switcher shows it and a later change reads as a change (#2196).
+				if (view.id || view.slug) {
+					this.appliedSavedViewId = String(view.id || view.slug)
+					this.appliedViewFiltersKey = this.viewFiltersKey(filtersOnScreen)
+					this.lensChosenByHand = true
+				}
 				this.showSaveViewDialog = false
 				this.viewChanged = false
 				this.sidebarActiveTab = 'filters-tab'
@@ -15649,7 +16881,7 @@ export default {
 		 * (CnSavedViewsControl `@presentation-request`).
 		 *
 		 * @param {object} view The View API object.
-		 * @spec openspec/changes/view-presentation-picker/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-12-05-view-presentation-picker/tasks.md#task-3
 		 */
 		onPresentationViewRequest(view) {
 			this.viewPendingPresentation = view
@@ -15661,7 +16893,7 @@ export default {
 		 * `sharedWith` or `owner`. A refusal keeps the dialog open.
 		 *
 		 * @param {object} presentation The presentation in OpenRegister's shape.
-		 * @spec openspec/changes/view-presentation-picker/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-12-05-view-presentation-picker/tasks.md#task-3
 		 */
 		async onPresentationViewConfirm(presentation) {
 			const view = this.viewPendingPresentation
@@ -15683,7 +16915,7 @@ export default {
 		 * One saved-view intent from the sidebar's Search tab.
 		 *
 		 * @param {{action: string, view: (object|null)}} event The intent.
-		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-6
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-6
 		 */
 		onSavedViewAction({ action, view } = {}) {
 			const handlers = {
@@ -15708,7 +16940,7 @@ export default {
 		 * with this user can be added as well as an own one.
 		 *
 		 * @param {object} view The view.
-		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-7
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-7
 		 */
 		onToggleSavedViewInMenu(view) {
 			const menu = this.cnSavedViewMenu
@@ -15729,8 +16961,8 @@ export default {
 		 *
 		 * @param {object} view The view.
 		 * @return {{count: object, counterVariant?: string}|null}
-		 * @spec openspec/changes/saved-view-overrides/specs/saved-views-ui/spec.md#requirement-a-view-in-the-menu-can-show-a-count
-		 * @spec openspec/changes/saved-view-icon-description-count/specs/saved-view-icon-description-count/spec.md#requirement-a-saved-view-in-the-menu-shows-its-count
+		 * @spec openspec/specs/saved-views-ui/spec.md#requirement-a-view-in-the-menu-can-show-a-count
+		 * @spec openspec/specs/saved-view-icon-description-count/spec.md#requirement-a-saved-view-in-the-menu-shows-its-count
 		 */
 		savedViewMenuBadge(view) {
 			const overrides = savedViewOverrides(view)
@@ -15747,7 +16979,7 @@ export default {
 		 *
 		 * @param {object|null} overrides The view's overrides.
 		 * @return {void}
-		 * @spec openspec/changes/saved-view-overrides/specs/saved-views-ui/spec.md#requirement-a-view-can-select-a-sort-option
+		 * @spec openspec/specs/saved-views-ui/spec.md#requirement-a-view-can-select-a-sort-option
 		 */
 		applyViewSortOption(overrides) {
 			const wanted = overrides && typeof overrides.sortOption === 'string' ? overrides.sortOption : ''
@@ -15766,7 +16998,7 @@ export default {
 		 * stay as they are, as after any other change to them.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/saved-view-overrides/specs/saved-views-ui/spec.md#requirement-a-view-can-override-the-page-config-while-it-is-active
+		 * @spec openspec/specs/saved-views-ui/spec.md#requirement-a-view-can-override-the-page-config-while-it-is-active
 		 */
 		leaveSavedView() {
 			this.appliedSavedViewId = ''
@@ -15778,7 +17010,7 @@ export default {
 		 * Bring this page's menu entries in line with the views it can show:
 		 * current names, and none for a view deleted or no longer shared.
 		 *
-		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-7
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-7
 		 */
 		syncSavedViewMenu() {
 			const menu = this.cnSavedViewMenu
@@ -15798,8 +17030,8 @@ export default {
 		 * would limit the list. A menu entry's link names the view alone, so it
 		 * opens the view as saved.
 		 *
-		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-7
-		 * @spec openspec/changes/saved-view-link-narrows/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-7
+		 * @spec openspec/changes/archive/2026-12-05-saved-view-link-narrows/tasks.md#task-1
 		 */
 		applySavedViewFromRoute() {
 			const query = this.$route && this.$route.query ? this.$route.query : {}
@@ -15820,7 +17052,7 @@ export default {
 		 * Open the edit dialog for an own view (CnSavedViewsControl `@edit-request`).
 		 *
 		 * @param {object} view The View API object.
-		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-3
 		 */
 		onEditViewRequest(view) {
 			this.viewPendingEdit = view
@@ -15833,7 +17065,7 @@ export default {
 		 * view is rewritten from this tab's copy. A refusal keeps the dialog open.
 		 *
 		 * @param {{ name: string, replaceCriteria: boolean }} payload The dialog payload.
-		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-3
 		 */
 		async onEditViewConfirm({ name, replaceCriteria, description, icon }) {
 			const view = this.viewPendingEdit
@@ -15888,7 +17120,7 @@ export default {
 		 * Open the share dialog for an own view (CnSavedViewsControl `@share-request`).
 		 *
 		 * @param {object} view The View API object to share.
-		 * @spec openspec/changes/saved-views-shared-by-role/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-shared-by-role/tasks.md#task-2
 		 */
 		onShareViewRequest(view) {
 			this.viewPendingShare = view
@@ -15899,7 +17131,7 @@ export default {
 		 * keeps the dialog open with the server's message.
 		 *
 		 * @param {Array<{group: string, mode: string}>} sharedWith The audience, `[]` to stop sharing.
-		 * @spec openspec/changes/saved-views-shared-by-role/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-shared-by-role/tasks.md#task-2
 		 */
 		async onShareViewConfirm(sharedWith) {
 			const view = this.viewPendingShare
@@ -15924,7 +17156,7 @@ export default {
 		 * audience cannot be changed from here.
 		 *
 		 * @param {object} view The shared View API object.
-		 * @spec openspec/changes/saved-views-shared-by-role/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-shared-by-role/tasks.md#task-3
 		 */
 		async onUpdateViewRequest(view) {
 			const state = this.isSelfFetchMode
@@ -15961,8 +17193,8 @@ export default {
 		 * own view is named "{name} (copy)". The original stays untouched.
 		 *
 		 * @param {object} view The View API object.
-		 * @spec openspec/changes/saved-views-shared-by-role/tasks.md#task-3
-		 * @spec openspec/changes/board-saved-view-manage-menu/specs/board-saved-view-manage-menu/spec.md#requirement-an-own-view-can-be-copied
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-shared-by-role/tasks.md#task-3
+		 * @spec openspec/specs/board-saved-view-manage-menu/spec.md#requirement-an-own-view-can-be-copied
 		 */
 		async onCopyViewRequest(view) {
 			const own = viewAccess(view, this.currentSavedViewsUserId) === 'owner'
@@ -16178,6 +17410,42 @@ export default {
 			}
 		},
 
+		/**
+		 * Save the form through `saveEndpoint`.
+		 *
+		 * @param {object} formData The form's values.
+		 * @return {Promise<boolean>} False when the endpoint config has no url for this save, so the normal path runs.
+		 */
+		async saveThroughEndpoint(formData) {
+			const wasCreate = !this.editItem
+			const request = endpointSaveRequest(this.saveEndpoint, formData, this.editItem)
+			if (!request) {
+				return false
+			}
+			try {
+				const answer = await cnFetchJson(request.url, { method: request.method, body: JSON.stringify(request.body) })
+				const saved = answer && typeof answer === 'object' ? answer : { ...(this.editItem || {}), ...request.body }
+				this.setFormResult({ success: true })
+				this.$emit(wasCreate ? 'create' : 'edit', saved)
+				if (wasCreate) {
+					this.notifyWalkthroughObjectCreated(saved)
+					this.afterCreateSuccess(saved)
+				}
+				if (this.list && typeof this.list.refresh === 'function') {
+					this.list.refresh()
+				}
+			} catch (err) {
+				if (err && (err.status === 400 || err.status === 422)) {
+					const { fields, message } = endpointSaveErrors(err, this.saveEndpoint)
+					this.setFormValidationErrors(fields, message || null)
+				} else {
+					// Not a validation refusal: the whole save failed, so no field is marked.
+					this.setFormResult({ error: endpointSaveErrors(err).message })
+				}
+			}
+			return true
+		},
+
 		async onFormConfirm(formData) {
 			// Opt-in create-override hook: an app supplies a custom async create
 			// handler (e.g. a contact-aware endpoint that fills a required FK)
@@ -16191,7 +17459,9 @@ export default {
 						objectType: this.objectType || this.selfObjectType,
 						effectiveSchema: this.effectiveSchema,
 					})
-					if (created) {
+					if (created && created.cancelled === true) {
+						this.setFormResult({ cancelled: true })
+					} else if (created) {
 						this.setFormResult({ success: true })
 						/**
 						 * @event create Emitted after a create is confirmed (store, self-store, or createOverride).
@@ -16209,6 +17479,9 @@ export default {
 				} catch (err) {
 					this.setFormResult({ error: (err && err.message) || 'Save failed' })
 				}
+				return
+			}
+			if (this.saveEndpoint && await this.saveThroughEndpoint(formData)) {
 				return
 			}
 			if (this.store) {
@@ -16360,6 +17633,47 @@ export default {
 		 * @param {object} row The row.
 		 * @return {{register: string, schema: string, type: string}|null} The pair, or null.
 		 */
+		/**
+		 * The schema the quick edit renders from: the row's own when a
+		 * `collectionUrl` row belongs to another register/schema pair and the
+		 * store holds that schema (#1420), else the page's.
+		 *
+		 * @return {object|null} The schema.
+		 */
+		quickEditSchemaFor() {
+			const target = this.quickEditRow ? this.rowTypeTarget(this.quickEditRow) : null
+			const own = target && this.selfObjectStore && typeof this.selfObjectStore.getSchema === 'function'
+				? this.selfObjectStore.getSchema(target.type)
+				: null
+			return own || this.effectiveSchema
+		},
+
+		/**
+		 * The register the quick edit resolves references in: the row's own
+		 * for a foreign `collectionUrl` row (#1420), else the page's.
+		 *
+		 * @return {string} The register.
+		 */
+		quickEditRegisterFor() {
+			const target = this.quickEditRow ? this.rowTypeTarget(this.quickEditRow) : null
+			return target ? target.register : (this.register || '')
+		},
+
+		/**
+		 * The register and schema a copy dialog reads the item's links under:
+		 * the row's own pair for a foreign `collectionUrl` row (#1420), else
+		 * the page's.
+		 *
+		 * @param {object|undefined} item The row being copied (the first, for a mass copy).
+		 * @return {{register: string, schema: string}} The pair.
+		 */
+		copyPair(item) {
+			const target = item ? this.rowTypeTarget(item) : null
+			return target
+				? { register: target.register, schema: target.schema }
+				: { register: this.copyRegisterSlug, schema: this.copySchemaSlug }
+		},
+
 		rowTypeTarget(row) {
 			return resolveRowTarget({
 				collectionUrl: this.isSelfFetchMode ? this.collectionUrl : '',

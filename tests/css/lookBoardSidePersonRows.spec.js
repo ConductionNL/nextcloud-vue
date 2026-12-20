@@ -5,7 +5,7 @@
  * DqSociaalDomein: a side row with initials keeps a 28px circle beside the
  * regular-weight text. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-side-person-rows/specs/board-side-person-rows/spec.md#requirement-a-board-side-row-with-initials-keeps-them-beside-the-text
+ * @spec openspec/changes/archive/2026-12-05-board-side-person-rows/specs/board-side-person-rows/spec.md#requirement-a-board-side-row-with-initials-keeps-them-beside-the-text
  */
 const fs = require('fs')
 const path = require('path')

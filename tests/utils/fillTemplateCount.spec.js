@@ -5,7 +5,7 @@
  * `{list|count}` in a template: how many entries a list holds, and nothing for
  * an empty one, so "{occurrences|count} opened so far" is left out with it.
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-line-can-be-chosen-by-condition
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-line-can-be-chosen-by-condition
  */
 import { fillTemplate } from '../../src/utils/fillTemplate.js'
 

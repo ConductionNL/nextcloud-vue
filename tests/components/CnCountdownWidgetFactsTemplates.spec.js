@@ -7,7 +7,7 @@
  * "Verdaging: mogelijk met 4 weken, nog niet gebruikt" and the
  * acknowledgement row, none of which is one property of the case.
  *
- * @spec openspec/changes/countdown-facts-templates/specs/countdown-facts-templates/spec.md
+ * @spec openspec/specs/countdown-facts-templates/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnCountdownWidget from '../../src/components/CnCountdownWidget/CnCountdownWidget.vue'

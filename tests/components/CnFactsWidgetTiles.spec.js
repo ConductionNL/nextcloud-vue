@@ -7,7 +7,7 @@
  * steps Trigger, Wachten, Voorwaarde, Actie). Without the key the rows stay
  * as they were.
  *
- * @spec openspec/changes/facts-tiles/specs/facts-widget/spec.md#requirement-facts-can-be-drawn-as-tiles
+ * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-be-drawn-as-tiles
  */
 import { mount } from '@vue/test-utils'
 import { readFileSync } from 'node:fs'

@@ -1,0 +1,6 @@
+- [x] groupBy.flag second read in fetchGroupBy, matched by raw key
+- [x] row class + flagged count in the bar-list template, CSS with theme variables
+- [x] docs (docs/components/cn-chart-widget.md)
+- [x] jest
+- [x] launchpad: set groupBy.flag on the kvk teamleider Werkvoorraad placement after the release
+  - Shipped (5 Dec 2026, app lane launchpad, overflow): data/demo-seed/kvk-boards.json:1064 `groupBy.flag`; launchpad development 26e4569f, lock @conduction/nextcloud-vue 2.312.0-dev.21 (carries it).

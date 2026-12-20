@@ -8,7 +8,7 @@
  * map read from an endpoint and written through `save`, or held in one field
  * of the current object.
  *
- * @spec openspec/changes/toggle-table-objects-and-map/specs/toggle-table/spec.md#requirement-a-toggle-table-can-switch-objects-or-a-config-map
+ * @spec openspec/specs/toggle-table/spec.md#requirement-a-toggle-table-can-switch-objects-or-a-config-map
  */
 var mockGet = jest.fn()
 var mockPatch = jest.fn()

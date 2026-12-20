@@ -8,7 +8,7 @@
  * an aside with the category index and a note. Without `catalogue` the board
  * look keeps its sections (DcRapportages).
  *
- * @spec openspec/changes/reports-page-catalogue/specs/reports-page-catalogue/spec.md#requirement-a-board-reports-page-can-be-a-catalogue
+ * @spec openspec/specs/reports-page-catalogue/spec.md#requirement-a-board-reports-page-can-be-a-catalogue
  */
 
 import { mount } from '@vue/test-utils'

@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/journey-repeating-item-review/tasks.md#task-1
+ * @spec openspec/specs/journey-runtime/spec.md#requirement-the-review-lists-a-list-answer-item-by-item
  */
 import { mount } from '@vue/test-utils'
 import CnJourneyReviewList from '../../src/components/CnJourneyReviewList/CnJourneyReviewList.vue'

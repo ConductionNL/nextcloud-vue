@@ -8,7 +8,7 @@
  * view's conditions hold, most specific first; none when no chip fits; and a
  * chip the reader picks afterwards wins.
  *
- * @spec openspec/changes/applied-view-lights-its-lens/specs/applied-view-lights-its-lens/spec.md
+ * @spec openspec/specs/applied-view-lights-its-lens/spec.md
  */
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'
 

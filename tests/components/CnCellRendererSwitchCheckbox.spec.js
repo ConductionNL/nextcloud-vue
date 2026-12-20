@@ -7,7 +7,7 @@
  * checkbox with `widgetProps.type: "checkbox"`, and without a `checked`
  * function a formatter that answers true or false decides whether it is on.
  *
- * @spec openspec/changes/cell-toggle-request/specs/cell-renderer/spec.md#requirement-a-switch-cell-can-draw-a-checkbox-whose-state-a-formatter-answers
+ * @spec openspec/specs/cell-renderer/spec.md#requirement-a-switch-cell-can-draw-a-checkbox-whose-state-a-formatter-answers
  */
 import { mount } from '@vue/test-utils'
 
