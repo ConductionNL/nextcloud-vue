@@ -185,6 +185,8 @@ export default {
 		 * item's title and grey line from its fields; `{since}` is the moment in
 		 * its numeric `sinceId` (seconds). Default: the item's title and subtitle.
 		 * `itemSort: 'newest'` lists the items newest `since` first.
+		 * `attentionWhen: true` reports `header` `{ attention }` while any item
+		 * shows (an unread mail), for the hosting card's attention mark.
 		 *
 		 * @type {object}
 		 */
@@ -203,6 +205,8 @@ export default {
 			default: false,
 		},
 	},
+
+	emits: ['header'],
 
 	data() {
 		return {
@@ -497,6 +501,39 @@ export default {
 		 */
 		itemClass() {
 			return `cn-nc-widget-widget__item--${this.displayMode}`
+		},
+
+		/**
+		 * Whether the card needs the reader's action (`content.attentionWhen:
+		 * true`): any item shown, such as an unread mail. Null when the
+		 * content does not ask, so a card that never asks says nothing.
+		 *
+		 * @return {boolean|null}
+		 * @spec openspec/specs/nc-widget/spec.md#requirement-a-nextcloud-widget-can-say-it-needs-action
+		 */
+		attentionValue() {
+			if (this.content?.attentionWhen !== true) {
+				return null
+			}
+			return !this.preview && this.mode === 'api' && this.shownItems.length > 0
+		},
+	},
+
+	watch: {
+		/** The card's attention mark follows the items shown. */
+		attentionValue: {
+			immediate: true,
+			handler(value) {
+				if (value === null) {
+					return
+				}
+				/**
+				 * @event header Whether the card needs the reader's action, for
+				 * the hosting card's attention mark (`content.attentionWhen: true`).
+				 * @type {{attention: boolean}}
+				 */
+				this.$emit('header', { attention: value })
+			},
 		},
 	},
 
