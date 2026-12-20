@@ -22,8 +22,8 @@ as read-only.
 ## The filter context
 
 `@me`, `@me.displayName`, `@me.email`, `@myGroups`, `@myTeam`, `@now`, `@today`,
-`@today±Nd`, `@monthStart`, `@monthEnd`, `@nextMonthStart`, `@quarterStart` and
-`@yearStart`.
+`@today±Nd`, `@monthStart`, `@monthEnd`, `@nextMonthStart`, `@weekStart`,
+`@nextWeekStart`, `@quarterStart` and `@yearStart`.
 
 The day count of `@today±Nd` may be an app setting: `@today-{@config.lead_stale_threshold_days}d`
 fills the value from the app config first, and stays as written while the config

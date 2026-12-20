@@ -32,6 +32,9 @@
  *                           date-time field use `lt: '@nextMonthStart'` instead,
  *                           since `lte` a date stops at that day's midnight
  *  - `@nextMonthStart`    → first day of the next month, `YYYY-MM-DD`
+ *  - `@weekStart`         → Monday of the current ISO week, `YYYY-MM-DD` (local time)
+ *  - `@nextWeekStart`     → Monday of the next ISO week, `YYYY-MM-DD`; pair it as
+ *                           `{ gte: '@weekStart', lt: '@nextWeekStart' }` for "this week"
  *  - `@quarterStart`      → first day of the current quarter, `YYYY-MM-DD`
  *  - `@yearStart`         → first day of the current year, `YYYY-MM-DD`
  *  - `@currentFiscalYear` → the current calendar year as a number string, e.g. `2026`
@@ -298,6 +301,15 @@ export function resolveFilterValue(v, ctx) {
 	}
 	if (v === '@nextMonthStart') {
 		return ymd(new Date(now.getFullYear(), now.getMonth() + 1, 1))
+	}
+	if (v === '@weekStart' || v === '@nextWeekStart') {
+		// ISO week: Monday is day 1, Sunday day 7 (getDay() answers 0 for it).
+		const offset = (now.getDay() + 6) % 7
+		const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset)
+		if (v === '@nextWeekStart') {
+			monday.setDate(monday.getDate() + 7)
+		}
+		return ymd(monday)
 	}
 	if (v === '@quarterStart') {
 		return ymd(new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1))

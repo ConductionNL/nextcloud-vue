@@ -735,6 +735,9 @@ export default {
 			captionValue: null,
 			// The limit `content.limitSource` counted, or null.
 			limitCount: null,
+			// Whether `content.limitSource` has been read (or failed), so its
+			// fallback (`content.limit`) does not flash before the read.
+			limitCountRead: false,
 			// The parts of a ratio caption (`captionSource.kind: "ratio"`): the
 			// numerator read (null: the tile's own value) and the denominator.
 			captionRatioParts: null,
@@ -1871,7 +1874,14 @@ export default {
 		limitValue() {
 			let raw = this.content.limit
 			if (this.hasLimitSource) {
-				raw = this.limitCount
+				// A count of none (null, or a sum over no records: 0) falls back
+				// to the static `content.limit` once read, e.g. a default 40
+				// contract hours for a person with no contract on record.
+				const counted = this.limitCount
+				const none = counted === null || Number(counted) === 0
+				raw = none && this.limitCountRead && this.content.limit !== undefined && this.content.limit !== null
+					? this.content.limit
+					: counted
 			} else if (this.endpointMode && this.content.limitField) {
 				raw = getByPath(this.epData, this.content.limitField)
 			}
@@ -1891,11 +1901,35 @@ export default {
 		 * @return {string}
 		 */
 		formattedLimit() {
-			if (this.limitValue === null) {
+			const limit = this.shownLimit
+			if (limit === null) {
 				return ''
 			}
 			const { prefix, suffix, ...rest } = (this.content.format || {})
-			return formatMetricValue(this.limitValue, rest, this.configCtx, this.objectCtx?.object || null)
+			return formatMetricValue(limit, rest, this.configCtx, this.objectCtx?.object || null)
+		},
+
+		/**
+		 * The number drawn after "/": the limit, or with `content.limitStyle:
+		 * "remaining"` what is left of it, `limit - value`, never below 0
+		 * ("32 / 8": 32 hours booked, 8 still to book of 40). Null without a
+		 * limit, and for "remaining" also while the value is unread.
+		 *
+		 * @spec openspec/changes/stat-limit-remaining/specs/stat-widget/spec.md#requirement-a-stat-tile-can-show-what-is-left-of-its-limit
+		 * @return {number|null}
+		 */
+		shownLimit() {
+			if (this.limitValue === null) {
+				return null
+			}
+			if (this.content.limitStyle !== 'remaining') {
+				return this.limitValue
+			}
+			const current = Number(this.displayValue)
+			if (this.displayValue === null || this.displayValue === undefined || this.displayValue === '' || !Number.isFinite(current)) {
+				return null
+			}
+			return Math.max(0, this.limitValue - current)
 		},
 
 		/**
@@ -1905,7 +1939,7 @@ export default {
 		 * @return {boolean}
 		 */
 		atLimit() {
-			if (this.limitValue === null || this.content.limitStyle === 'of') {
+			if (this.limitValue === null || this.content.limitStyle === 'of' || this.content.limitStyle === 'remaining') {
 				return false
 			}
 			const current = Number(this.displayValue)
@@ -2434,6 +2468,7 @@ export default {
 		async fetchLimitCount() {
 			if (!this.hasLimitSource) {
 				this.limitCount = null
+				this.limitCountRead = false
 				return
 			}
 			const own = this.content.limitSource
@@ -2449,6 +2484,7 @@ export default {
 			} catch {
 				this.limitCount = null
 			}
+			this.limitCountRead = true
 		},
 
 		/**
