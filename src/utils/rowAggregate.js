@@ -4,7 +4,9 @@
  *
  * rowAggregate: one row's figure over its related OpenRegister objects, as
  * a table's `aggregate` column and a record list's `aggregates` read it.
- * `op: "count"` asks `_limit=0` for the total; `op: "max"` asks for the one
+ * `op: "count"` asks one row (`_limit=1`) and keeps the total OpenRegister
+ * counts beside it (`_limit=0` means every row in OpenRegister, so it would
+ * read and serialise all related objects only to count them); `op: "max"` asks for the one
  * object with the highest `field` (`_limit=1`, sorted descending) and keeps
  * that value, null when there is none; `op: "list"` keeps the `field` of every
  * related object, in `sort` order, joined by `separator` (a case type's
@@ -180,7 +182,7 @@ export async function fetchRowAggregate(agg, row, readValue = readPath) {
 	const isMax = agg.op === 'max'
 	const params = isMax
 		? { ...where, _limit: 1, [`_order[${agg.field}]`]: 'desc' }
-		: { ...where, _limit: 0 }
+		: { ...where, _limit: 1 }
 	const res = await axios.get(generateUrl(`/apps/openregister/api/objects/${agg.register}/${agg.schema}`), { params })
 	const data = res && res.data
 	if (isMax) {
