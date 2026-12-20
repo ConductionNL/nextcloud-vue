@@ -229,7 +229,8 @@ describe('measureFloor', () => {
 		expect(first).toMatchObject({ path: '/index.php/apps/floor-test/', source: 'measured', failure: null })
 		expect(first.medianMs).toBe(400)
 		expect(second).toBe(first)
-		expect(gotos).toBe(4)
+		// Two priming loads and three measured loads, once.
+		expect(gotos).toBe(5)
 	})
 })
 
@@ -491,10 +492,10 @@ describe('measureLoad', () => {
 })
 
 describe('measurePage and formatFailure', () => {
-	it('primes once, measures each run and reports the median', async () => {
+	it('primes twice by default, measures each run and reports the median', async () => {
 		let loads = 0
 		let clockNow = 0
-		const durations = [900, 210, 260, 230]
+		const durations = [900, 400, 210, 260, 230]
 		let readyAt = 0
 		const page = {
 			on: () => {},
@@ -504,9 +505,43 @@ describe('measurePage and formatFailure', () => {
 			waitForTimeout: async (ms) => { clockNow += ms },
 		}
 		const result = await measurePage(page, VALID.pages[0], { runs: 3, clock: () => clockNow, quietMs: 0 })
-		expect(loads).toBe(4)
+		expect(loads).toBe(5)
 		expect(result.loads).toEqual([210, 260, 230])
 		expect(result.medianMs).toBe(230)
+	})
+
+	it('measures ten warm loads when no run count is given, after the primes', async () => {
+		let loads = 0
+		let clockNow = 0
+		let readyAt = 0
+		const page = {
+			on: () => {},
+			off: () => {},
+			goto: async () => { readyAt = clockNow + 100 + loads++ },
+			evaluate: async () => ({ ready: clockNow >= readyAt, busy: false }),
+			waitForTimeout: async (ms) => { clockNow += ms },
+		}
+		const result = await measurePage(page, VALID.pages[0], { clock: () => clockNow, quietMs: 0 })
+		expect(loads).toBe(12)
+		expect(result.loads).toHaveLength(10)
+	})
+
+	it('takes the primes count from the options', async () => {
+		let loads = 0
+		let clockNow = 0
+		let readyAt = 0
+		const page = {
+			on: () => {},
+			off: () => {},
+			goto: async () => {
+				readyAt = clockNow + 100
+				loads++
+			},
+			evaluate: async () => ({ ready: clockNow >= readyAt, busy: false }),
+			waitForTimeout: async (ms) => { clockNow += ms },
+		}
+		await measurePage(page, VALID.pages[0], { runs: 3, primes: 1, clock: () => clockNow, quietMs: 0 })
+		expect(loads).toBe(4)
 	})
 
 	it('writes the measured loads and the slowest requests into the failure', () => {
