@@ -1800,6 +1800,68 @@ export default {
 	padding: 0;
 }
 
+/* A LIST GOES EDGE TO EDGE TOO (widget-lines-1220).
+   The card owns the two dividers, under the header and above the footer, and
+   both run border to border. A list inside the card sits against the card's
+   sides: no gutter between the list and the border, so its row separators run
+   border to border and its scrollbar sits at the border. The rows keep their
+   own inset instead. Keyed on the list widgets' root classes, like the table
+   rule above, so no caller has to remember a prop; a list outside a card (a
+   full page) keeps its own spacing. */
+.cn-widget-wrapper__content:has(> .cn-nc-widget-widget),
+.cn-widget-wrapper__content:has(> .cn-tasks-widget--list),
+.cn-widget-wrapper__content:has(> .cn-calendar-widget) {
+	padding: 0;
+}
+
+.cn-widget-wrapper__content > :deep(.cn-nc-widget-widget .cn-nc-widget-widget__body),
+.cn-widget-wrapper__content > :deep(.cn-nc-widget-widget .cn-nc-widget-widget__native) {
+	padding-inline: 0;
+}
+
+.cn-widget-wrapper__content > :deep(.cn-nc-widget-widget .cn-nc-widget-widget__body--vertical) {
+	gap: 0;
+}
+
+.cn-widget-wrapper__content > :deep(.cn-nc-widget-widget .cn-nc-widget-widget__item--vertical) {
+	padding: 8px 16px;
+	border-radius: 0;
+	border-top: 1px solid var(--color-border);
+}
+
+.cn-widget-wrapper__content > :deep(.cn-nc-widget-widget .cn-nc-widget-widget__item--vertical:first-child) {
+	border-top: none;
+}
+
+.cn-widget-wrapper__content > :deep(.cn-nc-widget-widget .cn-nc-widget-widget__state) {
+	padding-inline: 16px;
+}
+
+.cn-widget-wrapper__content > :deep(.cn-tasks-widget--list .cn-tasks-widget__row) {
+	padding-inline: 16px;
+}
+
+.cn-widget-wrapper__content > :deep(.cn-tasks-widget--list .cn-tasks-widget__empty),
+.cn-widget-wrapper__content > :deep(.cn-tasks-widget--list .cn-tasks-widget__error),
+.cn-widget-wrapper__content > :deep(.cn-tasks-widget--list .cn-tasks-widget__more) {
+	padding: 8px 16px;
+}
+
+/* The calendar's own title band would draw a second line under the card's
+   header; inside a card the card's divider is the only one. */
+.cn-widget-wrapper__content > :deep(.cn-calendar-widget .cn-calendar-widget__header) {
+	border-bottom: none;
+}
+
+.cn-widget-wrapper__content > :deep(.cn-calendar-widget .cn-calendar-widget__body) {
+	padding-inline: 0;
+}
+
+.cn-widget-wrapper__content > :deep(.cn-calendar-widget .cn-calendar-widget__list-row),
+.cn-widget-wrapper__content > :deep(.cn-calendar-widget .cn-calendar-widget__agenda-header) {
+	padding-inline: 16px;
+}
+
 /* Keyboard focus ring for the now-focusable scrollable content region. */
 .cn-widget-wrapper__content:focus-visible {
 	outline: 2px solid var(--color-primary-element);
@@ -2152,14 +2214,15 @@ export default {
 	}
 }
 
-/* The header link at the foot of the card: centred under a rule that spans
-   the content's inset, a 40px target with a hover ground. */
+/* The header link at the foot of the card: centred under a rule that runs
+   border to border, like the one under the header, a 40px target with a
+   hover ground (widget-lines-1220). */
 .cn-widget-wrapper__link-footer {
 	display: flex;
 	flex-shrink: 0;
 	justify-content: center;
-	margin: 0 16px;
-	padding: 4px 0 8px;
+	margin: 0;
+	padding: 4px 16px 8px;
 	border-top: 1px solid var(--color-border);
 }
 
