@@ -106,6 +106,14 @@ When several data widgets on a page, or a data widget and the detail page's visi
 - WHEN the page opens
 - THEN the case type is read once for both
 
+#### Scenario: The object store and a card read the same record
+
+- GIVEN the object store fetches record `<uuid>` by id (no `_extend`) while a data card names the same record, in either order
+- WHEN the page opens
+- THEN one read is sent: the card joins the store's read, or the store joins the card's read while it runs and caches its answer
+- AND the store never takes an answer that has already settled (it may predate a write), and a store write forgets every shared read
+- @e2e exclude {request shape; covered by tests/store/useObjectStoreSharesRelatedRead.spec.js}
+
 ### Requirement: A list-of-objects table fits its value cell
 
 The data widget's table for a list of objects SHALL wrap its cells and SHALL NOT be wider than its value cell, also
