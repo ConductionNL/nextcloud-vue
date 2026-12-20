@@ -527,6 +527,7 @@ import { isRowActionVisible } from '../../utils/rowActionItem.js'
 import { markNewTabHandled } from '../../utils/rowAuxClick.js'
 import { ruleHolds } from '../../utils/rowClassRules.js'
 import { countColumnsOf, fillRowTokens as fillCountTokens } from '../../utils/rowCountColumns.js'
+import { indicatorApplies } from '../../utils/rowIndicators.js'
 import { actionForRow, fillRowTokens, hasRowTokens, resolveRowFilter, rowTokenField } from '../../utils/rowTokens.js'
 import { changedKeys } from '../../utils/saveEdited.js'
 import { normalizeRef } from '../../utils/schema.js'
@@ -1869,6 +1870,25 @@ export default {
 		},
 
 		/**
+		 * Whether a loaded row needs the reader's action (`content.attentionWhen`:
+		 * a condition, or a list of them, in the row-indicator grammar; any row
+		 * meeting any condition counts). Null when the list declares none, so a
+		 * card that never asks says nothing.
+		 *
+		 * @return {boolean|null}
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-say-it-needs-action
+		 */
+		attentionValue() {
+			const declared = this.content.attentionWhen
+			const conditions = (Array.isArray(declared) ? declared : [declared]).filter((c) => c && typeof c === 'object')
+			if (conditions.length === 0) {
+				return null
+			}
+			const now = new Date()
+			return this.rows.some((row) => conditions.some((condition) => indicatorApplies(condition, row, now)))
+		},
+
+		/**
 		 * The total for the card title (`content.headerCount: true`), or null.
 		 *
 		 * @return {number|null}
@@ -2281,6 +2301,11 @@ export default {
 
 		/** The total after the card title follows the rows (`content.headerCount`). */
 		headerCountValue() {
+			this.emitHeader()
+		},
+
+		/** Whether the card needs action follows the rows (`content.attentionWhen`). */
+		attentionValue() {
 			this.emitHeader()
 		},
 
@@ -2732,21 +2757,24 @@ export default {
 			// not keep a stale count; a list that never had one stays silent.
 			const add = this.headerAddAction
 			const count = this.headerCountValue
-			if (!this.headerAction && !add && subtitle === '' && note === '' && count === null && !this.headerSubtitleShown) {
+			const attention = this.attentionValue
+			if (!this.headerAction && !add && subtitle === '' && note === '' && count === null && attention === null && !this.headerSubtitleShown) {
 				return
 			}
-			this.headerSubtitleShown = subtitle !== '' || note !== '' || add !== null || count !== null
+			this.headerSubtitleShown = subtitle !== '' || note !== '' || add !== null || count !== null || attention !== null
 			/**
 			 * @event header The card header's parts: the Download action for the
 			 * list as filtered here (`content.export`) and the counts line under
 			 * the title (`content.headerSubtitle`) and, with `content.headerCount`,
-			 * the total drawn after the title.
-			 * @type {{action?: {label: string, icon: string, run: Function}, subtitle: string, note: string, count?: number}}
+			 * the total drawn after the title, and with `content.attentionWhen`
+			 * whether a row needs the reader's action (`attention`).
+			 * @type {{action?: {label: string, icon: string, run: Function}, subtitle: string, note: string, count?: number, attention?: boolean}}
 			 */
 			this.$emit('header', {
 				...(this.headerAction ? { action: this.headerAction } : {}),
 				...(add ? { actions: [add] } : {}),
 				...(count !== null ? { count } : {}),
+				...(attention !== null ? { attention } : {}),
 				subtitle,
 				note,
 			})

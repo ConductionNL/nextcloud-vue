@@ -165,14 +165,17 @@
 						{{ noPreviousText }}
 					</span>
 					<!-- `content.captionFigure`: the caption's own count as a
-					     second, smaller figure after the number ("3  1"); it wraps
-					     below the number in a narrow card. -->
+					     second, smaller figure after the number, read as "68 / 8"
+					     (the slash in the smaller size too); it wraps below the
+					     number in a narrow card. A screen reader hears "68, of
+					     which 8" instead of the slash. -->
 					<span
 						v-if="captionFigureText"
 						class="cn-stat-widget__figure"
 						:class="captionVariantClass"
 						data-testid="cn-stat-widget-figure">
-						{{ captionFigureText }}
+						<span class="cn-stat-widget__figure-slash" aria-hidden="true">/</span>
+						<span class="cn-stat-widget__sr-only">, {{ ofWhichText() }} </span><span class="cn-stat-widget__figure-count">{{ captionFigureText }}</span>
 					</span>
 				</template>
 				<span
@@ -1997,6 +2000,16 @@ export default {
 
 	methods: {
 		/**
+		 * The words a screen reader hears where the eye sees the slash of a
+		 * "68 / 8" figure ("68, of which 8 failing").
+		 *
+		 * @return {string}
+		 */
+		ofWhichText() {
+			return t('nextcloud-vue', 'of which')
+		},
+
+		/**
 		 * Step the number's font down until it fits its row, instead of the
 		 * card clipping it ("€ 1.012.4" in a narrow tile). A value that fits
 		 * keeps its own size; text values wrap and clamp on their own.
@@ -2794,6 +2807,19 @@ export default {
 	font-size: calc(var(--cn-kpi-value-size, 2rem) * 0.5);
 	font-weight: var(--cn-kpi-value-weight, 700);
 	line-height: var(--cn-kpi-value-line, 1.1);
+	white-space: nowrap;
+}
+
+.cn-stat-widget__figure-slash {
+	margin-inline-end: 0.25em;
+}
+
+.cn-stat-widget__sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
 	white-space: nowrap;
 }
 

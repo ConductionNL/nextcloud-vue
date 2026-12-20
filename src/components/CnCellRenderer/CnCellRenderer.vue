@@ -300,7 +300,10 @@
 				:class="[dateVariant ? 'cn-cell-renderer__date--' + dateVariant : null, dateMarkerClass]"
 				:datetime="dateTimestamp.toISOString()"
 				:title="isRelativeDate ? absoluteDateLabel : rawTitle">{{ dateLabel }}</time>
-			<span v-else-if="!dateStateText" class="cn-cell-renderer__dash">—</span>
+			<!-- A due column (`widgetProps.due`) with no date says nothing
+			     unless it declares `due.emptyText` ("Geen deadline"): a bare
+			     dash on every row read as data nobody could explain. -->
+			<span v-else-if="!dateStateText && !hasDueConfig" class="cn-cell-renderer__dash">—</span>
 			<!-- `widgetProps.pastText` / `otherText`: a state beside the date ("Ended", "Active"). -->
 			<span v-if="dateStateText"
 				class="cn-cell-renderer__date-state"
@@ -1245,6 +1248,16 @@ export default {
 		badgeEmptyLabel() {
 			const label = this.widgetProps && this.widgetProps.emptyLabel
 			return typeof label === 'string' && label !== '' ? this.cnTranslate(label) : ''
+		},
+
+		/**
+		 * Whether the `date` widget reads as a due date (`widgetProps.due`).
+		 *
+		 * @return {boolean}
+		 */
+		hasDueConfig() {
+			const due = this.widgetProps && this.widgetProps.due
+			return this.widget === 'date' && !!due && typeof due === 'object'
 		},
 
 		/**
