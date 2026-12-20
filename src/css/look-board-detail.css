@@ -44,6 +44,11 @@
 	/* Card h2 and side heading. */
 	--cn-board-heading-size: 17px;
 	--cn-board-side-heading-size: 15px;
+	/* A side heading's weight and ink: a muted label by default; a theme
+	   whose boards draw it as a dark title sets both (conduction PqCustomer:
+	   700, #0a172f). */
+	--cn-board-side-heading-weight: 600;
+	--cn-board-side-heading-color: var(--color-text-maxcontrast);
 	/* The boards set text at the font's normal line height (1.2 for Fira
 	   Sans), Nextcloud at 1.5: a card body's first line carries this much
 	   half-leading above its glyphs that a board does not draw. A gap the
@@ -1400,9 +1405,9 @@
    (thematiq's heading colour). */
 .cn-look-board .cn-detail-page__side .cn-widget-wrapper__title,
 .cn-look-board .cn-detail-page__side .cn-detail-card__title {
-	color: var(--color-text-maxcontrast) !important;
+	color: var(--cn-board-side-heading-color) !important;
 	font-size: var(--cn-board-side-heading-size);
-	font-weight: 600;
+	font-weight: var(--cn-board-side-heading-weight);
 }
 
 /* A side card whose widget draws its own heading (the timeline's title, an
@@ -1412,9 +1417,9 @@
 .cn-look-board .cn-detail-page__side .cn-timeline-widget__title,
 .cn-look-board .cn-detail-page__side .cn-side-heading {
 	margin: 0;
-	color: var(--color-text-maxcontrast) !important;
+	color: var(--cn-board-side-heading-color) !important;
 	font-size: var(--cn-board-side-heading-size);
-	font-weight: 600;
+	font-weight: var(--cn-board-side-heading-weight);
 	line-height: normal;
 }
 
@@ -2490,9 +2495,9 @@
 }
 
 .cn-look-board .cn-files-browser__side-card:not(.cn-look-nextcloud *) .cn-files-browser__side-title {
-	color: var(--color-text-maxcontrast) !important;
+	color: var(--cn-board-side-heading-color) !important;
 	font-size: var(--cn-board-side-heading-size);
-	font-weight: 600;
+	font-weight: var(--cn-board-side-heading-weight);
 	line-height: normal;
 }
 

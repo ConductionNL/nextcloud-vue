@@ -128,12 +128,14 @@ describe('the board card anatomy rules', () => {
 	})
 
 	it('keeps the side card heading muted under a theme that colours every h3', () => {
-		expect(rule('.cn-look-board .cn-detail-page__side .cn-widget-wrapper__title,\n.cn-look-board .cn-detail-page__side .cn-detail-card__title')).toContain('color: var(--color-text-maxcontrast) !important')
+		expect(rule('.cn-look-board .cn-detail-page__side .cn-widget-wrapper__title,\n.cn-look-board .cn-detail-page__side .cn-detail-card__title')).toContain('color: var(--cn-board-side-heading-color) !important')
 	})
 
 	it('draws a side card heading as a 15px muted label and hides its Actions menu', () => {
-		expect(rule('.cn-look-board .cn-detail-page__side .cn-widget-wrapper__title,\n.cn-look-board .cn-detail-page__side .cn-detail-card__title')).toMatch(/var\(--color-text-maxcontrast\)[\s\S]*var\(--cn-board-side-heading-size\)[\s\S]*font-weight: 600/)
+		expect(rule('.cn-look-board .cn-detail-page__side .cn-widget-wrapper__title,\n.cn-look-board .cn-detail-page__side .cn-detail-card__title')).toMatch(/var\(--cn-board-side-heading-color\)[\s\S]*var\(--cn-board-side-heading-size\)[\s\S]*font-weight: var\(--cn-board-side-heading-weight\)/)
 		expect(css).toMatch(/--cn-board-side-heading-size: 15px/)
+		expect(css).toMatch(/--cn-board-side-heading-weight: 600/)
+		expect(css).toMatch(/--cn-board-side-heading-color: var\(--color-text-maxcontrast\)/)
 		expect(rule('.cn-look-board .cn-detail-page__side .cn-widget-wrapper__actions')).toMatch(/display: none/)
 	})
 
