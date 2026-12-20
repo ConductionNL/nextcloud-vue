@@ -59,8 +59,8 @@ describe('CnRecordListWidget aggregates', () => {
 		await flush()
 		const asked = axios.get.mock.calls.filter(([url]) => url.endsWith('/case')).map(([, config]) => config.params)
 		expect(asked).toEqual([
-			{ caseType: 'v-4', isFinalStatus: false, _limit: 0 },
-			{ caseType: 'v-3', isFinalStatus: false, _limit: 0 },
+			{ caseType: 'v-4', isFinalStatus: false, _limit: 1 },
+			{ caseType: 'v-3', isFinalStatus: false, _limit: 1 },
 		])
 	})
 

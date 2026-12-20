@@ -3263,8 +3263,8 @@ export default {
 		/**
 		 * For every column that declares `aggregate`, issue one request per
 		 * visible row against the related OpenRegister collection and cache the
-		 * answer in `aggregateValues`: `op: "count"` asks `_limit=0` for the
-		 * total, `op: "max"` asks for the one object with the highest `field`
+		 * answer in `aggregateValues`: `op: "count"` asks one row (`_limit=1`) and keeps
+		 * the total, `op: "max"` asks for the one object with the highest `field`
 		 * (`_limit=1`, sorted descending) and keeps that value, null when there
 		 * is none (shown as `zeroLabel`, else an empty cell), `op: "list"` joins the
 		 * `field` of every related object in `sort` order, all rows in one request.

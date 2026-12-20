@@ -55,8 +55,19 @@ describe('fetchRowAggregates', () => {
 		const out = await fetchRowAggregates(openTickets, rows.slice(0, 2))
 
 		expect(axios.get).toHaveBeenCalledTimes(2)
-		expect(axios.get.mock.calls[0][1].params).toEqual({ client: 'c1', status: { ne: 'closed' }, _limit: 0 })
+		expect(axios.get.mock.calls[0][1].params).toEqual({ client: 'c1', status: { ne: 'closed' }, _limit: 1 })
 		expect(out).toEqual([{ value: 1 }, { value: 7 }])
+	})
+
+	it('asks one row per fallback count and keeps the total, not the rows it got', async () => {
+		// OpenRegister reads `_limit=0` as "every row", so a count must not send it.
+		axios.post.mockRejectedValue(new Error('404'))
+		axios.get.mockResolvedValue({ data: { total: 57, results: [{ id: 't1' }] } })
+
+		const out = await fetchRowAggregates(openTickets, rows.slice(0, 1))
+
+		expect(axios.get.mock.calls[0][1].params._limit).toBe(1)
+		expect(out).toEqual([{ value: 57 }])
 	})
 
 	it('falls back when the batch answers a different number of results', async () => {

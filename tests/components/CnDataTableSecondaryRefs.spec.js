@@ -87,7 +87,7 @@ describe('CnDataTable secondary line from referenced records', () => {
 		expect(urls.filter((u) => u.endsWith('/segment/s1'))).toHaveLength(1)
 		expect(urls.filter((u) => u.endsWith('/mailingList/l1'))).toHaveLength(1)
 		const count = axios.get.mock.calls.find((c) => c[0].endsWith('/subscription'))
-		expect(count[1]).toEqual({ params: { listId: 'l1', status: 'active', _limit: 0 } })
+		expect(count[1]).toEqual({ params: { listId: 'l1', status: 'active', _limit: 1 } })
 	})
 
 	it('draws no line while a referenced record cannot be read', async () => {
