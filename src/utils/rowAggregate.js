@@ -247,7 +247,7 @@ function groupedKey(agg, link) {
 
 /**
  * Count the related objects per value of the link key in ONE list request: a
- * terms facet on that key, `_limit=0`. Null when the answer is not complete
+ * terms facet on that key, `_limit=1` (OpenRegister reads 0 as every row). Null when the answer is not complete
  * (a bucket left out, or the buckets do not add up to the total), so the
  * caller asks per row instead.
  *
@@ -256,7 +256,7 @@ function groupedKey(agg, link) {
  * @return {Promise<Map<string, number>|null>} The count per link value.
  */
 async function fetchGroupedCount(agg, link) {
-	const params = { ...countFilterParams(link.fixed), _limit: 0, [`_facets[${link.linkKey}][type]`]: 'terms' }
+	const params = { ...countFilterParams(link.fixed), _limit: 1, [`_facets[${link.linkKey}][type]`]: 'terms' }
 	const res = await axios.get(generateUrl(`/apps/openregister/api/objects/${agg.register}/${agg.schema}`), { params })
 	const body = (res && res.data) || {}
 	const facet = body.facets && body.facets[link.linkKey]

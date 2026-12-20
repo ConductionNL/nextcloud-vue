@@ -43,7 +43,7 @@ describe('CnIndexPage row-count prefetch', () => {
 			},
 		})
 
-		expect(facetReads()).toEqual([{ _limit: 0, '_facets[portal][type]': 'terms' }])
+		expect(facetReads()).toEqual([{ _limit: 1, '_facets[portal][type]': 'terms' }])
 	})
 
 	it('asks nothing for a column without a groupable count', () => {

@@ -62,7 +62,7 @@ describe('prefetchRowCounts', () => {
 		expect(axios.get).toHaveBeenCalledTimes(1)
 		const [url, { params }] = axios.get.mock.calls[0]
 		expect(url).toBe('/index.php/apps/openregister/api/objects/portaliq/page')
-		expect(params).toEqual({ _limit: 0, '_facets[portal][type]': 'terms' })
+		expect(params).toEqual({ _limit: 1, '_facets[portal][type]': 'terms' })
 
 		const out = await fetchRowAggregates(pages, rows)
 
@@ -119,7 +119,7 @@ describe('prefetchRowCounts', () => {
 		axios.get.mockResolvedValue(facetAnswer([]))
 		prefetchRowCounts({ ...pages, where: { portal: '@self.slug', status: 'published' } })
 
-		expect(axios.get.mock.calls[0][1].params).toEqual({ status: 'published', _limit: 0, '_facets[portal][type]': 'terms' })
+		expect(axios.get.mock.calls[0][1].params).toEqual({ status: 'published', _limit: 1, '_facets[portal][type]': 'terms' })
 	})
 
 	it('starts nothing for an aggregate that cannot be grouped', () => {
