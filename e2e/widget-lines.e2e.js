@@ -44,7 +44,18 @@ test.beforeEach(async ({ page }) => {
 		contentType: 'application/json',
 		body: JSON.stringify({ results: [task('t1', 'Beoordeel offerte', true), task('t2', 'Vraag stukken op', false)], total: 2 }),
 	}))
-	await page.setViewportSize({ width: 900, height: 600 })
+	await page.route('**/apps/openregister/api/objects/tasks/nc-task**', (route) => route.fulfill({
+		status: 200,
+		contentType: 'application/json',
+		body: JSON.stringify({
+			total: 2,
+			results: [
+				{ id: 'n1', title: 'Offerte nalopen', description: '', status: 'needs-action', dueDate: '2026-09-01T09:00:00Z' },
+				{ id: 'n2', title: 'Release notes schrijven', description: 'Voor 1.2.0', status: 'in-process', dueDate: null },
+			],
+		}),
+	}))
+	await page.setViewportSize({ width: 1200, height: 600 })
 	await page.goto('/?l4=widget-lines', { waitUntil: 'domcontentloaded', timeout: 90_000 })
 })
 
@@ -96,3 +107,20 @@ for (const [cell, rows] of [['wl-mail', '.cn-nc-widget-widget__item'], ['wl-task
 		m.lines.forEach((l) => expect({ cls: l.cls, l: l.l, r: l.r }).toEqual({ cls: l.cls, ...m.inner }))
 	})
 }
+
+// Mijn taken on Launchpad's Vandaag board is an object list with a row check.
+// Launchpad clips every cell of an object-list table with an ellipsis; the
+// check cell kept 12px of cell padding, squeezed its 44px button to 20px and
+// drew a stray "…" beside the box. The check cell has no padding of its own.
+test('wl-object-tasks: the row check keeps its 44px under a host ellipsis rule', async ({ page }) => {
+	const cell = page.getByTestId('wl-object-tasks')
+	await cell.locator('[data-testid="cn-row-check"]').first().waitFor({ state: 'visible', timeout: 30_000 })
+	await page.evaluate(() => document.body.classList.add('launchpad-container'))
+	await page.addStyleTag({ content: '.launchpad-container .cn-object-list-widget table.cn-data-table { table-layout: fixed; width: 100%; } .launchpad-container .cn-object-list-widget table.cn-data-table td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }' })
+	const m = await cell.locator('td.cn-table-col--check').first().evaluate((td) => ({
+		padding: getComputedStyle(td).paddingInlineStart,
+		button: Math.round(td.querySelector('button').getBoundingClientRect().width),
+		overflows: td.scrollWidth > td.clientWidth,
+	}))
+	expect(m).toEqual({ padding: '0px', button: 44, overflows: false })
+})

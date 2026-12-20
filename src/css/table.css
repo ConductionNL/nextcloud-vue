@@ -176,6 +176,16 @@
 	white-space: normal;
 }
 
+/* The row check is a 44 px button in a 44 px column: the cell's own padding
+   must go, or the button is squeezed to 20 px and a host rule that clips cells
+   with an ellipsis (Launchpad's object-list widgets) draws a stray "…" beside
+   it (widget-lines-1220). `.cn-data-table td` outranks the bare column class,
+   so the reset lives here. */
+.cn-data-table td.cn-table-col--check,
+.cn-data-table th.cn-table-col--check {
+	padding: 0;
+}
+
 /* The secondary line of a cell (`columns[].secondary`): muted, smaller, on its
    own line under the value. Theme hooks: --cn-table-secondary-size and
    --cn-table-secondary-color. */
