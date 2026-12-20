@@ -57,6 +57,22 @@
 	color: var(--color-text-maxcontrast);
 }
 
+/* The eyebrow (`eyebrow`, board conduction/Shell "Dossiq · Dienstverlening")
+   shares the title's cell at its top and the title moves down by its line
+   and the row gap, so every row the rules below number stays where it is.
+   @spec openspec/changes/page-header-eyebrow/specs/page-header/spec.md#requirement-a-page-header-can-carry-a-line-over-its-title */
+.cn-look-board .cn-index-page .cn-page-header .cn-page-header__eyebrow {
+	grid-column: 1;
+	grid-row: 1;
+	align-self: start;
+	margin: 0;
+	line-height: 16px;
+}
+
+.cn-look-board .cn-index-page .cn-page-header:has(.cn-page-header__eyebrow) .cn-page-header__title {
+	padding-top: 22px;
+}
+
 /* The breadcrumb row stays under the title, in the title's column, with a
    count line below it. Unplaced, the trail took the next free cell: beside
    the count line, under the header buttons (DqZaaktypen).
