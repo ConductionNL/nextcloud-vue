@@ -199,7 +199,7 @@ weight 600, with the `after` line under it at 13px in
 ### Requirement: Body and side cards take the board anatomy
 
 Under the board look a body card SHALL be `--color-main-background` with a 1px
-`--color-border` border, radius 12px, padding 20px 22px, an h2 of 17px weight
+`--cn-board-hairline` border (`--color-border` unless the theme sets it), radius 12px, padding 20px 22px, an h2 of 17px weight
 700, and 12px to 14px between its parts. A data card SHALL list its fields in
 a grid of `repeat(auto-fit, minmax(200px, 1fr))` with a 12px 24px gap at
 15px, each field a 13px muted label over a weight 500 value with a 1px

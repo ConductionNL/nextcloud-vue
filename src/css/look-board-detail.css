@@ -607,7 +607,7 @@
 	--nldesign-component-button-font-weight: 400;
 	--nldesign-component-button-border-radius: var(--cn-tab-radius, 8px) var(--cn-tab-radius, 8px) 0 0;
 	background-color: var(--color-background-dark);
-	border: 1px solid var(--color-border);
+	border: 1px solid var(--cn-board-hairline);
 	border-bottom: none;
 	border-radius: var(--cn-tab-radius, 8px) var(--cn-tab-radius, 8px) 0 0;
 	font-size: 14px;
@@ -622,7 +622,7 @@
 	--nldesign-component-button-font-weight: 700;
 	background-color: var(--color-main-background);
 	border-bottom: 1px solid var(--color-main-background);
-	border-top: 1px solid var(--color-border);
+	border-top: 1px solid var(--cn-board-hairline);
 	font-weight: 700;
 	min-height: 38px;
 	padding-bottom: 9px;
@@ -639,7 +639,7 @@
    (0,4,1) selector.
    @spec openspec/specs/board-tabs-widget-border/spec.md#requirement-board-folder-tabs-draw-the-widget-card-border */
 .cn-look-board .cn-tabs--board .cn-tabs__nav .cn-tabs__nav-item:is(:hover, :focus) {
-	border-color: var(--color-border);
+	border-color: var(--cn-board-hairline);
 }
 
 .cn-look-board .cn-tabs--board .cn-tabs__nav .cn-tabs__nav-item.cn-tabs__nav-item--active:is(:hover, :focus) {
@@ -684,7 +684,7 @@
 .cn-look-board .cn-tabs--board .cn-tabs__content > .cn-tab > :first-child .cn-widget-wrapper,
 .cn-look-board .cn-tabs--board .cn-tabs__content > .cn-tab > .cn-widget-wrapper,
 .cn-look-board .cn-tabs--board .cn-tabs__content > .cn-tab > .cn-detail-card {
-	border-top: 1px solid var(--color-border);
+	border-top: 1px solid var(--cn-board-hairline);
 	border-radius: 0 12px 12px 12px;
 }
 
@@ -693,7 +693,7 @@
    Being the card, it is padded as one (DqZaakHistorie, DqZaakDocumenten:
    20px 22px), not with the 12px of the Nextcloud look. */
 .cn-look-board .cn-tabs--board.cn-tabs-widget__tabs .cn-tabs__content {
-	border: 1px solid var(--color-border);
+	border: 1px solid var(--cn-board-hairline);
 	border-radius: 0 12px 12px 12px;
 	padding: var(--cn-board-card-padding);
 }
@@ -762,7 +762,7 @@
    @spec openspec/specs/tab-stack-sections/spec.md#requirement-a-stack-of-sections-is-one-sheet-in-the-board-look */
 .cn-look-board .cn-tabs--board.cn-tabs-widget__tabs .cn-tabs__content:has(> .cn-tab:not([hidden]) > .cn-tabs-widget__stack--sections) {
 	background: var(--color-main-background);
-	border: 1px solid var(--color-border);
+	border: 1px solid var(--cn-board-hairline);
 	border-radius: 0 var(--cn-board-card-radius) var(--cn-board-card-radius) var(--cn-board-card-radius);
 	padding: 0;
 }
@@ -801,7 +801,7 @@
 
 .cn-look-board .cn-tabs--board .cn-tabs__content .cn-tab .cn-tabs-widget__stack-first:not(:has(> * > *)) + .cn-tabs-widget__stack-item .cn-widget-wrapper,
 .cn-look-board .cn-tabs--board .cn-tabs__content .cn-tab .cn-tabs-widget__stack-first:not(:has(> * > *)) + .cn-tabs-widget__stack-item .cn-detail-card {
-	border-top: 1px solid var(--color-border);
+	border-top: 1px solid var(--cn-board-hairline);
 	border-radius: 0 var(--cn-board-card-radius) var(--cn-board-card-radius) var(--cn-board-card-radius);
 }
 
@@ -1023,10 +1023,13 @@
    (a 12px 16px header over a rule). The doubled class keeps the specificity
    the page-scoped rule had. */
 
+/* The frame is the board hairline (--cn-board-hairline, --color-border unless
+   the theme sets it), as a launchpad card's: board conduction/PqCustomer draws
+   every .cn-card in cobalt-200, a shade darker than --color-border. */
 .cn-look-board .cn-detail-page .cn-widget-wrapper,
 .cn-look-board .cn-detail-card.cn-detail-card:not(.cn-detail-card--chromeless) {
 	background: var(--color-main-background);
-	border: 1px solid var(--color-border);
+	border: 1px solid var(--cn-board-hairline);
 	border-radius: var(--cn-board-card-radius);
 }
 
@@ -1835,7 +1838,7 @@
 
 .cn-look-board .cn-detail-page__side-identifier {
 	background: var(--color-main-background);
-	border: 1px solid var(--color-border);
+	border: 1px solid var(--cn-board-hairline);
 	border-radius: 0 0 var(--cn-board-card-radius) var(--cn-board-card-radius);
 	border-top: 1px solid var(--cn-board-hairline);
 	color: var(--color-text-maxcontrast);
