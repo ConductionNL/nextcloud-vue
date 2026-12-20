@@ -2948,6 +2948,17 @@ export default {
 			 * conditional endpoint on every keystroke.
 			 */
 			widgetEvalSignature: null,
+			/**
+			 * Per conditional widget, the token-filled signature of the
+			 * `visibleWhen` its current outcome was read with. A run that
+			 * finds the set changed re-reads only the widgets whose own
+			 * signature differs (or that have no outcome yet); an unrelated
+			 * widget keeps its outcome without a fetch, so one workspace
+			 * condition changing does not refetch every conditional endpoint.
+			 *
+			 * @type {Record<string, string>}
+			 */
+			widgetEvalByDef: {},
 		}
 	},
 
@@ -5894,8 +5905,9 @@ export default {
 			// predicate is signed with its page tokens filled, so a workspace
 			// change re-asks only the conditions whose url it changes.
 			const ctx = this.sectionContext
-			const signature = JSON.stringify(conditional
-				.map((def) => [def.id, interpolateUrlTokens(JSON.stringify(this.widgetDisplayConfig(def).visibleWhen), ctx)])
+			const defSignatures = new Map(conditional
+				.map((def) => [def.id, interpolateUrlTokens(JSON.stringify(this.widgetDisplayConfig(def).visibleWhen), ctx)]))
+			const signature = JSON.stringify([...defSignatures]
 				.sort((a, b) => String(a[0]).localeCompare(String(b[0]))))
 			if (signature === this.widgetEvalSignature && this.widgetConditionsSettled) {
 				return
@@ -5906,7 +5918,11 @@ export default {
 				this.widgetConditionsSettled = true
 				return
 			}
-			await Promise.all(conditional.map(async (def) => {
+			// Only the widgets whose own predicate changed (or that have no
+			// outcome yet) are read again; the others keep their outcome.
+			const changed = conditional.filter((def) => this.widgetEvalByDef[def.id] !== defSignatures.get(def.id)
+				|| !(def.id in this.widgetConditionOutcome))
+			await Promise.all(changed.map(async (def) => {
 				const cond = this.widgetDisplayConfig(def).visibleWhen
 				let outcome
 				try {
@@ -5944,6 +5960,7 @@ export default {
 				// a def that no longer exists) must not overwrite its writes.
 				if (seq === this.widgetEvalSeq) {
 					this.widgetConditionOutcome[def.id] = outcome
+					this.widgetEvalByDef[def.id] = defSignatures.get(def.id)
 				}
 			}))
 			if (seq !== this.widgetEvalSeq) {
@@ -5956,6 +5973,11 @@ export default {
 			for (const id of Object.keys(this.widgetConditionOutcome)) {
 				if (!live.has(id)) {
 					delete this.widgetConditionOutcome[id]
+				}
+			}
+			for (const id of Object.keys(this.widgetEvalByDef)) {
+				if (!live.has(id)) {
+					delete this.widgetEvalByDef[id]
 				}
 			}
 			this.widgetConditionsSettled = true
