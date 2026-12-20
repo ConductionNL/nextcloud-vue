@@ -1681,6 +1681,7 @@ import { fetchFilterCounts, fetchListTotals } from '../../utils/fetchFilterCount
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { listText, rangeChipText, rangeEnds, relativeRangeText } from '../../utils/filterRangeLabel.js'
 import { filterTokenWords, isFilterToken } from '../../utils/filterTokenWords.js'
+import { folderRowsInFlight, shareFolderRows } from '../../utils/folderRowsInFlight.js'
 import { unwrapAppConfig } from '../../utils/formatMetric.js'
 import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
 import { prefixUrl } from '../../utils/headers.js'
@@ -15413,6 +15414,39 @@ export default {
 		},
 
 		/**
+		 * The rows of a register folder pane. A read of the same register and
+		 * schema the app already has on its way (folderRowsInFlight) is taken
+		 * instead of a request of its own; the pane's own read is shared the
+		 * same way while it runs.
+		 *
+		 * @spec openspec/specs/index-page/spec.md
+		 * @param {object} cfg The `folderSidebar` config.
+		 * @param {number} limit The most rows the pane lists.
+		 * @param {Promise<Array<object>|null>|undefined} shared The rows of a read already on its way.
+		 * @return {Promise<Array<object>>} The rows.
+		 */
+		async folderRegisterRows(cfg, limit, shared) {
+			const sharedRows = shared ? await shared : null
+			if (Array.isArray(sharedRows)) {
+				return sharedRows.slice(0, limit)
+			}
+			const [{ default: axios }, { generateUrl }] = await Promise.all([
+				import('@nextcloud/axios'),
+				import('@nextcloud/router'),
+			])
+			const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}', { register: cfg.register, schema: cfg.schema })
+			const read = axios.get(url, { params: { _limit: limit } }).then((res) => {
+				const body = (res && res.data && (res.data.results || res.data)) || []
+				// A response that is not a list is an empty folder list, not a
+				// crash: the pane then shows only "All" rather than logging a
+				// TypeError that names this component for the server's shape.
+				return Array.isArray(body) ? body : []
+			})
+			shareFolderRows(cfg.register, cfg.schema, read)
+			return read
+		},
+
+		/**
 		 * Load the folder list from an OpenRegister register/schema for a
 		 * `folderSidebar.source === 'register'` config. Maps each object to
 		 * `{ id: <idField|@self.uuid>, name: <nameField|title> }`.
@@ -15424,18 +15458,11 @@ export default {
 			if (!cfg || cfg.source !== 'register' || !cfg.register || !cfg.schema) {
 				return
 			}
+			// Taken before anything is awaited, while the other read still runs.
+			const shared = folderRowsInFlight(cfg.register, cfg.schema)
 			try {
-				const [{ default: axios }, { generateUrl }] = await Promise.all([
-					import('@nextcloud/axios'),
-					import('@nextcloud/router'),
-				])
-				const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}', { register: cfg.register, schema: cfg.schema })
-				const res = await axios.get(url, { params: { _limit: cfg.limit || 200 } })
-				const body = (res && res.data && (res.data.results || res.data)) || []
-				// A response that is not a list is an empty folder list, not a
-				// crash: the pane then shows only "All" rather than logging a
-				// TypeError that names this component for the server's shape.
-				const rows = Array.isArray(body) ? body : []
+				const limit = cfg.limit || 200
+				const rows = await this.folderRegisterRows(cfg, limit, shared)
 				const idField = cfg.idField || '@self.uuid'
 				const nameField = cfg.nameField || 'title'
 				const layouts = {}
