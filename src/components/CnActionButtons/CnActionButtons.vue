@@ -354,16 +354,16 @@ function hasInputFields(inputs) {
 }
 
 /**
- * What a remote condition's answer depends on: the record and the action list,
- * without the record's lock (taken and dropped around an edit) and without the
- * page's visibility rows.
+ * What a remote condition's answer depends on: the record, without the
+ * record's lock (taken and dropped around an edit) and without the page's
+ * visibility rows. The action list is no part of it: a condition is asked by
+ * url, so two bars on one record share an answer.
  *
  * @param {object} objectCtx The merged object token context.
- * @param {Array} actions The actions.
  * @return {string} The key.
  * @spec openspec/specs/action-buttons/spec.md#requirement-a-header-actions-remote-conditions-are-read-once-per-record
  */
-function recordReadKey(objectCtx, actions) {
+function recordReadKey(objectCtx) {
 	const object = objectCtx && objectCtx.object && typeof objectCtx.object === 'object' ? { ...objectCtx.object } : null
 	if (object) {
 		delete object.locked
@@ -373,10 +373,47 @@ function recordReadKey(objectCtx, actions) {
 		}
 	}
 	try {
-		return JSON.stringify([objectCtx?.objectId ?? null, objectCtx?.register ?? '', objectCtx?.schema ?? '', object, actions || []])
+		return JSON.stringify([objectCtx?.objectId ?? null, objectCtx?.register ?? '', objectCtx?.schema ?? '', object])
 	} catch {
 		// A record that cannot be written out (a cycle) is never reused.
 		return String(Math.random())
+	}
+}
+
+/**
+ * The remote reads of each record's conditions, shared by every action bar on
+ * that record while one is mounted (a detail page mounts one in its header and one in a widget, and
+ * each used to ask `/api/rebind/permission` itself).
+ *
+ * @type {Map<string, {memo: Map<string, Promise<unknown>>, users: number}>}
+ */
+const SHARED_REMOTE_READS = new Map()
+
+/**
+ * The shared read memo of a record, created on first use.
+ *
+ * @param {string} key The record key.
+ * @return {Map<string, Promise<unknown>>} The memo.
+ */
+function sharedReadsFor(key) {
+	let entry = SHARED_REMOTE_READS.get(key)
+	if (!entry) {
+		entry = { memo: new Map(), users: 0 }
+		SHARED_REMOTE_READS.set(key, entry)
+	}
+	return entry
+}
+
+/**
+ * Let go of a record's memo; the last bar on a record drops it, so a record
+ * visited again is read afresh.
+ *
+ * @param {string|null} key The record key.
+ */
+function releaseSharedReads(key) {
+	const entry = key === null ? null : SHARED_REMOTE_READS.get(key)
+	if (entry && --entry.users <= 0) {
+		SHARED_REMOTE_READS.delete(key)
 	}
 }
 
@@ -854,6 +891,10 @@ export default {
 		},
 	},
 
+	beforeUnmount() {
+		releaseSharedReads(this._sharedReadsKey ?? null)
+	},
+
 	methods: {
 		/**
 		 * The inputs dialog of an object action was confirmed: run it with
@@ -928,19 +969,31 @@ export default {
 		 * the record loads, when its visibility rows arrive and when a lock is
 		 * taken for an edit, and each used to ask every endpoint again (a dossiq
 		 * case read `/lifecycle` three times while its Edit dialog opened). A
-		 * change of the record itself, or of the action list, starts a new map;
-		 * the record's lock and the page's visibility rows do not.
+		 * change of the record itself starts a new map; the record's lock and the
+		 * page's visibility rows do not. Shared by every bar on the record.
 		 *
 		 * @return {Map<string, Promise<unknown>>}
 		 * @spec openspec/specs/action-buttons/spec.md#requirement-a-header-actions-remote-conditions-are-read-once-per-record
 		 */
 		remoteReadsForRecord() {
-			const key = recordReadKey(this.objectCtx, this.actions)
-			if (!this._remoteReads || this._remoteReadsKey !== key) {
-				this._remoteReads = new Map()
-				this._remoteReadsKey = key
+			const key = recordReadKey(this.objectCtx)
+			if (this._sharedReadsKey !== key) {
+				releaseSharedReads(this._sharedReadsKey ?? null)
+				sharedReadsFor(key).users++
+				this._sharedReadsKey = key
 			}
-			return this._remoteReads
+			return sharedReadsFor(key).memo
+		},
+
+		/**
+		 * Forget this record's remote reads, for every bar on it: an action ran
+		 * and may have changed what the endpoints answer.
+		 */
+		dropRemoteReads() {
+			const entry = SHARED_REMOTE_READS.get(recordReadKey(this.objectCtx))
+			if (entry) {
+				entry.memo.clear()
+			}
 		},
 
 		/**
@@ -1102,7 +1155,7 @@ export default {
 				if (typeof dialogs.showSuccess === 'function') {
 					dialogs.showSuccess(this.tr(entry.successMessage) || t('nextcloud-vue', 'Done.'))
 				}
-				this._remoteReads = null
+				this.dropRemoteReads()
 				emitBus(PAGE_REFRESH_CHANNEL, {})
 				this.evaluateVisibility()
 				return { ok: true }
@@ -1363,7 +1416,7 @@ export default {
 			// An action may change what the conditions read (a request for
 			// information makes the case wait) without changing the record, so
 			// the next evaluation asks again.
-			this._remoteReads = null
+			this.dropRemoteReads()
 			if (entry.confirm === true) {
 				// Counted afresh on every press, so the numbers are today's.
 				this.confirmCounts = entry.confirmCounts && typeof entry.confirmCounts === 'object'
