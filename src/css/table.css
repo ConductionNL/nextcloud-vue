@@ -1099,26 +1099,6 @@
 	padding-inline: 16px;
 }
 
-/* One line under a widget card's title (widget-title-lines-1221): the wrapper
-   header draws it edge to edge, so the table's own head underline and the
-   first row's top edge must not draw a second, inset one. Row separators stay
-   on every cell, including the check and action columns, so they run border to
-   border. */
-.cn-widget-wrapper__content .cn-data-table thead th,
-.cn-widget-wrapper__content .cn-data-table tbody > tr:first-child > td {
-	border-top: 0;
-}
-
-.cn-widget-wrapper__content .cn-data-table thead.cn-data-table__hidden-head th {
-	border-bottom: 0;
-}
-
-.cn-widget-wrapper__content .cn-data-table td.cn-table-col--check,
-.cn-widget-wrapper__content .cn-data-table td.cn-table-col--checkbox,
-.cn-widget-wrapper__content .cn-data-table td.cn-table-col--actions {
-	border-bottom: 1px solid var(--color-border);
-}
-
 /* Declared state indicators, beside the padlock on the first data cell.
    Each one is an icon plus a visually hidden text alternative, so a reader
    who cannot tell the icons apart still gets the word. */
