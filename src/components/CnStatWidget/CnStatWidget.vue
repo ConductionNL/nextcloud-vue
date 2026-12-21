@@ -134,10 +134,18 @@
 						data-testid="cn-stat-widget-badge"
 						:label="shownValue"
 						:variant="badgeVariant" />
+					<!-- A "68 / 8" or "32 / 40" headline reads to a screen reader as
+					     one sentence ("68, of which 8"; "32 of 40"; "32, 8 left"),
+					     and the drawn pieces with their slash are hidden from it. -->
 					<span
-						v-else
+						v-if="!isBadge && accessibleFigureText"
+						class="cn-stat-widget__sr-only"
+						data-testid="cn-stat-widget-sr-text">{{ accessibleFigureText }}</span>
+					<span
+						v-if="!isBadge"
 						ref="value"
 						class="cn-kpi-card__value cn-stat-widget__value"
+						:aria-hidden="accessibleFigureText ? 'true' : null"
 						:data-testid="isCountdown ? 'cn-stat-widget-countdown' : null"
 						:class="{ 'cn-kpi-card__value--text': isTextValue || shownValueIsText, 'cn-stat-widget__value--empty': isEmptyMessage }"
 						:title="shownValueIsText ? shownValue : (isTextValue ? String(displayValue) : null)"
@@ -147,7 +155,8 @@
 					<span
 						v-if="formattedLimit !== '' && !limitOfText"
 						class="cn-stat-widget__limit"
-						data-testid="cn-stat-widget-limit">
+						data-testid="cn-stat-widget-limit"
+						aria-hidden="true">
 						/ {{ formattedLimit }}
 					</span>
 					<span
@@ -167,15 +176,16 @@
 					<!-- `content.captionFigure`: the caption's own count as a
 					     second, smaller figure after the number, read as "68 / 8"
 					     (the slash in the smaller size too); it wraps below the
-					     number in a narrow card. A screen reader hears "68, of
-					     which 8" instead of the slash. -->
+					     number in a narrow card. A screen reader hears the
+					     sentence above ("68, of which 8") instead. -->
 					<span
 						v-if="captionFigureText"
 						class="cn-stat-widget__figure"
 						:class="captionVariantClass"
-						data-testid="cn-stat-widget-figure">
-						<span class="cn-stat-widget__figure-slash" aria-hidden="true">/</span>
-						<span class="cn-stat-widget__sr-only">, {{ ofWhichText() }} </span><span class="cn-stat-widget__figure-count">{{ captionFigureText }}</span>
+						data-testid="cn-stat-widget-figure"
+						aria-hidden="true">
+						<span class="cn-stat-widget__figure-slash">/</span>
+						<span class="cn-stat-widget__figure-count">{{ captionFigureText }}</span>
 					</span>
 				</template>
 				<span
@@ -1014,6 +1024,32 @@ export default {
 				return ''
 			}
 			return t('nextcloud-vue', '{shown} of {total}', { shown: this.shownValue, total: this.formattedLimit })
+		},
+
+		/**
+		 * The headline as one sentence for a screen reader, where the eye sees
+		 * a slash: "68, of which 8" for a `captionFigure`, "32 of 40" for a
+		 * limit, "32, 8 left" for `limitStyle: "remaining"`. Empty when the
+		 * headline is a single figure, which then reads as itself.
+		 *
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-caption-count-can-stand-as-a-second-figure
+		 * @return {string}
+		 */
+		accessibleFigureText() {
+			const hasLimit = this.formattedLimit !== '' && !this.limitOfText
+			if (!hasLimit && !this.captionFigureText) {
+				return ''
+			}
+			let value = this.limitOfText || this.shownValue
+			if (hasLimit) {
+				value = this.content.limitStyle === 'remaining'
+					? t('nextcloud-vue', '{value}, {remaining} left', { value, remaining: this.formattedLimit })
+					: t('nextcloud-vue', '{shown} of {total}', { shown: value, total: this.formattedLimit })
+			}
+			if (this.captionFigureText) {
+				value = t('nextcloud-vue', '{value}, of which {count}', { value, count: this.captionFigureText })
+			}
+			return value
 		},
 
 		/**
@@ -2033,16 +2069,6 @@ export default {
 	},
 
 	methods: {
-		/**
-		 * The words a screen reader hears where the eye sees the slash of a
-		 * "68 / 8" figure ("68, of which 8 failing").
-		 *
-		 * @return {string}
-		 */
-		ofWhichText() {
-			return t('nextcloud-vue', 'of which')
-		},
-
 		/**
 		 * Step the number's font down until it fits its row, instead of the
 		 * card clipping it ("€ 1.012.4" in a narrow tile). A value that fits
