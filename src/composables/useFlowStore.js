@@ -27,7 +27,7 @@ import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { defineStore } from 'pinia'
 import { flowEdgeCondition, flowEdgeConditionText } from '../utils/flowCondition.js'
-import { flowStepBridge, flowStepSwap, flowStepTail, insertStepEdges, swapStepEdges, swapStepPlaces } from '../utils/flowStepList.js'
+import { flowStepBridge, flowStepSwap, flowStepTail, insertStepEdges, splitStepEdge, swapStepEdges, swapStepPlaces } from '../utils/flowStepList.js'
 import { layoutFlowNodes, needsFullLayout, placeLooseNodes } from './flowGraphLayout.js'
 import { DEFAULT_EDGE_LINE_TYPE } from './useFlowEdgeStyles.js'
 
@@ -156,8 +156,16 @@ export const useFlowStore = defineStore('cnFlow', {
 		// The stack is capped — see pushUndo() — because a flow document is
 		// held whole in each entry.
 		undoStack: [],
+		// Snapshots undone since the last edit, newest last, for Redo.
+		redoStack: [],
 		selectedNodeId: null,
 		paletteDragType: null,
+
+		// Where the step picker places the next step, or null for "loose on
+		// the canvas": `{ kind: 'edge', source, target }` (between two steps),
+		// `{ kind: 'after', node }` (after a step nothing follows) or
+		// `{ kind: 'canvas', x, y }` (a point on the canvas).
+		stepTarget: null,
 
 		// The node whose edit dialog is open, or null. Lives here because the
 		// dialog is hosted by the canvas while it is opened from the sidebar,
@@ -515,6 +523,7 @@ export const useFlowStore = defineStore('cnFlow', {
 		 * @return {boolean} True when the stack holds at least one snapshot.
 		 */
 		canUndo: (state) => state.undoStack.length > 0,
+		canRedo: (state) => state.redoStack.length > 0,
 
 		selectedNode: (state) => {
 			if (state.selectedNodeId === null) {
@@ -1241,6 +1250,9 @@ export const useFlowStore = defineStore('cnFlow', {
 			if (this.undoStack.length > 50) {
 				this.undoStack.shift()
 			}
+			// A new edit starts a new history: what was undone before it can
+			// no longer be redone on top of it.
+			this.redoStack = []
 		},
 
 		/**
@@ -1264,6 +1276,7 @@ export const useFlowStore = defineStore('cnFlow', {
 					continue
 				}
 
+				this.redoStack.push(current)
 				this.flow = JSON.parse(previous)
 				this.dirty = true
 
@@ -1283,6 +1296,84 @@ export const useFlowStore = defineStore('cnFlow', {
 			}
 
 			return false
+		},
+
+		/**
+		 * Take back the last undo. Refused on a locked graph, as every edit is.
+		 *
+		 * @return {boolean} Whether anything was redone.
+		 */
+		redo() {
+			if (this.redoStack.length === 0 || this.graphLocked) {
+				return false
+			}
+
+			const next = this.redoStack.pop()
+			this.undoStack.push(JSON.stringify(this.flow))
+			this.flow = JSON.parse(next)
+			this.dirty = true
+			this.checkResult = null
+			if (this.nodes.some((node) => node.id === this.selectedNodeId) === false) {
+				this.selectedNodeId = null
+			}
+
+			return true
+		},
+
+		/**
+		 * Open the step picker aimed at a place in the graph.
+		 *
+		 * @param {object|null} target Where the step goes, see `stepTarget`.
+		 * @return {void}
+		 */
+		aimStep(target = null) {
+			this.stepTarget = target
+		},
+
+		/**
+		 * Place a step where the picker was aimed, as one undoable change:
+		 * between two steps (the line is split and keeps its exit and label
+		 * on the first half), after a step nothing follows, or loose at a
+		 * point on the canvas.
+		 *
+		 * @param {string} type The step type.
+		 * @param {object|null} [target] Where it goes; defaults to `stepTarget`.
+		 * @return {string|undefined} The new node's id, unless the graph is locked.
+		 */
+		insertStep(type, target = undefined) {
+			const aim = target === undefined ? this.stepTarget : target
+			this.stepTarget = null
+			const place = (id) => this.nodes.find((node) => node.id === id)
+			const at = (node) => ({ x: node?.x ?? node?.position?.x ?? 0, y: node?.y ?? node?.position?.y ?? 0 })
+
+			if (aim?.kind === 'edge' && this.locateEdge({ source: aim.source, target: aim.target }) !== null) {
+				const from = at(place(aim.source))
+				const to = at(place(aim.target))
+				const id = this.addNode(type, Math.round((from.x + to.x) / 2), Math.round((from.y + to.y) / 2))
+				if (id === undefined) {
+					return undefined
+				}
+				this.flow.edges = splitStepEdge(this.edges, { source: aim.source, target: aim.target, id })
+
+				return id
+			}
+
+			if (aim?.kind === 'after' && place(aim.node) !== undefined) {
+				const from = at(place(aim.node))
+				const down = this.layoutDirection === 'down'
+				const id = this.addNode(type, down ? from.x : from.x + 260, down ? from.y + 140 : from.y)
+				if (id !== undefined) {
+					this.flow.edges = [...this.edges, { from: aim.node, to: id }]
+				}
+
+				return id
+			}
+
+			if (aim?.kind === 'canvas') {
+				return this.addNode(type, aim.x, aim.y)
+			}
+
+			return this.addNode(type)
 		},
 
 		addNode(type, x = null, y = null) {

@@ -125,6 +125,13 @@
 
 			<Background v-if="showBackground" :gap="snapGrid[0]" />
 			<MiniMap v-if="showMiniMap" />
+
+			<!-- @slot overlay Host controls placed in canvas space, inside the
+			     graph's context: render them through Vue Flow's
+			     `EdgeLabelRenderer` so they pan and zoom with the steps.
+			     Receives `{ boxOf }`, which gives a step's measured box
+			     `{ x, y, width, height }` by id, or null before it is measured. -->
+			<slot name="overlay" :boxOf="boxOf" />
 		</VueFlow>
 
 		<!-- OUR OWN CONTROLS, not `@vue-flow/controls`.
@@ -364,9 +371,9 @@ export default {
 		// symptom would have been a fit button that tries to call `true`.
 		// `zoomTo` and `viewport` so a HOST toolbar can drive the zoom and show
 		// the real figure — including one the wheel or a fit-view changed.
-		const { project, zoomIn, zoomOut, zoomTo, fitView: fitViewNow, viewport } = useVueFlow()
+		const { project, zoomIn, zoomOut, zoomTo, fitView: fitViewNow, viewport, findNode } = useVueFlow()
 
-		return { project, zoomIn, zoomOut, zoomTo, fitViewNow, viewport }
+		return { project, zoomIn, zoomOut, zoomTo, fitViewNow, viewport, findNode }
 	},
 
 	data() {
@@ -731,6 +738,23 @@ export default {
 		 * @param {DragEvent} event The drop event.
 		 * @return {void}
 		 */
+		/**
+		 * A step's measured box in canvas space.
+		 *
+		 * @param {string} id The node id.
+		 * @return {{x: number, y: number, width: number, height: number}|null} The box, or null before it is measured.
+		 */
+		boxOf(id) {
+			const node = typeof this.findNode === 'function' ? this.findNode(id) : null
+			const width = node?.dimensions?.width
+			if (!node || !width) {
+				return null
+			}
+			const place = node.computedPosition || node.position || { x: 0, y: 0 }
+
+			return { x: place.x, y: place.y, width, height: node.dimensions.height }
+		},
+
 		onDrop(event) {
 			if (this.readOnly === true) {
 				return

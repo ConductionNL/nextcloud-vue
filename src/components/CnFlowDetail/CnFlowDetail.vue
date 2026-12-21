@@ -21,10 +21,97 @@
   SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<div class="cn-flow-detail" :class="{ 'cn-flow-detail--card-nodes': !!nodeBadge, 'cn-flow-detail--quiet-lines': !!nodeBadge && !store.inRunView, 'cn-flow-detail--list': inList }">
+	<div class="cn-flow-detail"
+		:class="{
+			'cn-flow-detail--card-nodes': !!nodeBadge,
+			'cn-flow-detail--quiet-lines': !!nodeBadge && !store.inRunView,
+			'cn-flow-detail--list': inList,
+			'cn-flow-detail--floating': floating,
+			'cn-flow-detail--dragging': floating && store.paletteDragType !== null,
+		}">
+		<!-- FLOATING: one cluster at the bottom right, in the order the board
+		     draws it: what the host adds first (the run legend), the validity,
+		     undo, redo, arrange, then the zoom and fit. Adding a step happens at
+		     the place it goes: a "+" on a line, after a loose step, or the empty
+		     canvas. -->
+		<div v-if="floating && !inList"
+			class="cn-flow-detail__cluster"
+			role="toolbar"
+			:aria-label="toolbarLabel"
+			data-testid="flow-canvas-cluster">
+			<slot name="toolbar-start" />
+			<slot name="toolbar-end" />
+			<template v-if="editingShown">
+				<NcButton variant="tertiary"
+					:disabled="!store.canUndo"
+					:aria-label="t('nextcloud-vue', 'Undo the last change')"
+					:title="t('nextcloud-vue', 'Undo the last change')"
+					data-testid="flow-undo"
+					@click="store.undo()">
+					<template #icon>
+						<UndoVariant :size="20" />
+					</template>
+				</NcButton>
+				<NcButton variant="tertiary"
+					:disabled="!store.canRedo"
+					:aria-label="t('nextcloud-vue', 'Redo the last change')"
+					:title="t('nextcloud-vue', 'Redo the last change')"
+					data-testid="flow-redo"
+					@click="store.redo()">
+					<template #icon>
+						<RedoVariant :size="20" />
+					</template>
+				</NcButton>
+				<NcButton variant="tertiary"
+					:disabled="!store.nodes.length"
+					:aria-label="t('nextcloud-vue', 'Arrange steps automatically')"
+					:title="t('nextcloud-vue', 'Arrange steps automatically')"
+					data-testid="flow-arrange"
+					@click="store.autoSort()">
+					<template #icon>
+						<SortVariant :size="20" />
+					</template>
+				</NcButton>
+				<span class="cn-flow-detail__cluster-rule" aria-hidden="true" />
+			</template>
+			<NcButton variant="tertiary"
+				:disabled="zoom <= minZoom"
+				:aria-label="t('nextcloud-vue', 'Zoom out')"
+				@click="zoomBy(-0.1)">
+				<template #icon>
+					<Minus :size="20" />
+				</template>
+			</NcButton>
+			<NcButton variant="tertiary"
+				:aria-label="t('nextcloud-vue', 'Reset zoom from {percent}%', { percent: Math.round(zoom * 100) })"
+				@click="zoomTo(1)">
+				{{ Math.round(zoom * 100) }}%
+			</NcButton>
+			<NcButton variant="tertiary"
+				:disabled="zoom >= maxZoom"
+				:aria-label="t('nextcloud-vue', 'Zoom in')"
+				@click="zoomBy(0.1)">
+				<template #icon>
+					<Plus :size="20" />
+				</template>
+			</NcButton>
+			<NcButton variant="tertiary"
+				:aria-label="t('nextcloud-vue', 'Fit the whole flow in view')"
+				:title="t('nextcloud-vue', 'Fit the whole flow in view')"
+				data-testid="flow-fit"
+				@click="fitView">
+				<template #icon>
+					<FitToScreenOutline :size="20" />
+				</template>
+			</NcButton>
+		</div>
+
 		<!-- The editor's controls, ON the canvas: the actions that concern the
 		     graph live with the graph, the way every flow tool draws it. -->
-		<div class="cn-flow-detail__toolbar" role="toolbar" :aria-label="toolbarLabel">
+		<div v-else-if="!floating"
+			class="cn-flow-detail__toolbar"
+			role="toolbar"
+			:aria-label="toolbarLabel">
 			<!-- @slot toolbar-start What a host puts first in the toolbar (the canvas run's outcome legend). -->
 			<slot name="toolbar-start" />
 			<!--
@@ -245,7 +332,21 @@
 						{ 'cn-flow-detail__node--joined': node.data.joined },
 					]"
 					@dblclick.stop="store.editingNodeId = node.id">
-					<!-- ONE SPACE BETWEEN THE LINES, ON THE SAME LINE AS THE TAGS
+					<template v-if="floating">
+						<CnFlowStepChip :category="categoryOf(node.data.stepType)" :role="store.roleOfNodeType(node.data.stepType)" />
+						<span class="cn-flow-detail__node-text">
+							<span class="cn-flow-detail__node-title" data-testid="flow-node-title">{{ floatingTitle(node) }}</span> <span
+								v-if="floatingLine(node)"
+								class="cn-flow-detail__node-line"
+								data-testid="flow-node-line">{{ floatingLine(node) }}</span>
+						</span> <span
+							v-if="runStateOf(node.id)"
+							class="cn-flow-detail__node-status"
+							:class="`cn-flow-detail__node-status--${runStateOf(node.id)}`"
+							data-testid="flow-node-status">{{ runStateLabel(runStateOf(node.id)) }}</span>
+					</template>
+					<template v-else>
+						<!-- ONE SPACE BETWEEN THE LINES, ON THE SAME LINE AS THE TAGS
 					     (`</span> <span`). The template drops whitespace that
 					     holds a line break, so the node's text would read "Edit
 					     fieldsLonely" and not match its accessible name (WCAG
@@ -255,51 +356,52 @@
 					     A state told by colour alone is invisible to anyone who
 					     cannot tell the colours apart (WCAG 1.4.1), so every
 					     coloured node also says what it is. -->
-					<template v-if="node.data.badge">
-						<span class="cn-flow-detail__node-label">{{ node.data.label }}</span> <CnStatusBadge
-							class="cn-flow-detail__node-badge"
-							:label="node.data.badge.label"
-							:variant="node.data.badge.variant || 'default'"
-							size="small" />
+						<template v-if="node.data.badge">
+							<span class="cn-flow-detail__node-label">{{ node.data.label }}</span> <CnStatusBadge
+								class="cn-flow-detail__node-badge"
+								:label="node.data.badge.label"
+								:variant="node.data.badge.variant || 'default'"
+								size="small" />
+						</template>
+						<template v-else-if="node.data.named">
+							<span class="cn-flow-detail__node-kind">{{ typeLabel(node.data.stepType) }}</span> <span
+								class="cn-flow-detail__node-type">{{ node.data.label }}</span> <span
+								v-if="node.data.summary"
+								class="cn-flow-detail__node-label">{{ node.data.summary }}</span>
+						</template>
+						<template v-else>
+							<span class="cn-flow-detail__node-type">{{ typeLabel(node.data.stepType) }}</span> <span
+								class="cn-flow-detail__node-label">{{ node.data.label }}</span>
+						</template> <span
+							v-if="node.data.joined"
+							class="cn-flow-detail__node-join"
+							data-testid="flow-node-join">
+							{{ t('nextcloud-vue', 'Waits for all paths') }}
+						</span> <span
+							v-if="node.data.formDrift && node.data.formDrift.length"
+							class="cn-flow-detail__node-warning"
+							data-testid="flow-node-form-drift"
+							:title="t('nextcloud-vue', 'A field this step asks for is no longer available in the schema.')">
+							{{ t('nextcloud-vue', 'Form out of date') }}
+						</span> <span
+							v-if="isUnknown(node.data.stepType)"
+							class="cn-flow-detail__node-warning"
+							:title="t('nextcloud-vue', 'The engine does not know this node type, so this step will fail when the flow runs.')">
+							{{ t('nextcloud-vue', 'Unknown step') }}
+						</span> <span
+							v-if="runLinesOf(node.id)"
+							class="cn-flow-detail__node-count"
+							:class="`cn-flow-detail__node-count--${runStateOf(node.id)}`"
+							:aria-label="runLinesLabel(node.id)"
+							data-testid="flow-node-log-count">
+							{{ runLinesOf(node.id) }}
+						</span> <span
+							v-if="runStateOf(node.id)"
+							class="cn-flow-detail__node-run"
+							:class="`cn-flow-detail__node-run--${runStateOf(node.id)}`">
+							{{ runStateLabel(runStateOf(node.id)) }}
+						</span>
 					</template>
-					<template v-else-if="node.data.named">
-						<span class="cn-flow-detail__node-kind">{{ typeLabel(node.data.stepType) }}</span> <span
-							class="cn-flow-detail__node-type">{{ node.data.label }}</span> <span
-							v-if="node.data.summary"
-							class="cn-flow-detail__node-label">{{ node.data.summary }}</span>
-					</template>
-					<template v-else>
-						<span class="cn-flow-detail__node-type">{{ typeLabel(node.data.stepType) }}</span> <span
-							class="cn-flow-detail__node-label">{{ node.data.label }}</span>
-					</template> <span
-						v-if="node.data.joined"
-						class="cn-flow-detail__node-join"
-						data-testid="flow-node-join">
-						{{ t('nextcloud-vue', 'Waits for all paths') }}
-					</span> <span
-						v-if="node.data.formDrift && node.data.formDrift.length"
-						class="cn-flow-detail__node-warning"
-						data-testid="flow-node-form-drift"
-						:title="t('nextcloud-vue', 'A field this step asks for is no longer available in the schema.')">
-						{{ t('nextcloud-vue', 'Form out of date') }}
-					</span> <span
-						v-if="isUnknown(node.data.stepType)"
-						class="cn-flow-detail__node-warning"
-						:title="t('nextcloud-vue', 'The engine does not know this node type, so this step will fail when the flow runs.')">
-						{{ t('nextcloud-vue', 'Unknown step') }}
-					</span> <span
-						v-if="runLinesOf(node.id)"
-						class="cn-flow-detail__node-count"
-						:class="`cn-flow-detail__node-count--${runStateOf(node.id)}`"
-						:aria-label="runLinesLabel(node.id)"
-						data-testid="flow-node-log-count">
-						{{ runLinesOf(node.id) }}
-					</span> <span
-						v-if="runStateOf(node.id)"
-						class="cn-flow-detail__node-run"
-						:class="`cn-flow-detail__node-run--${runStateOf(node.id)}`">
-						{{ runStateLabel(runStateOf(node.id)) }}
-					</span>
 				</div>
 			</template>
 
@@ -313,6 +415,47 @@
 				<template v-if="edgeText(edge)">
 					{{ edgeText(edge) }}
 				</template>
+			</template>
+
+			<!-- A "+" on every line: it opens the picker aimed between the two
+			     steps, and it is a drop target for a card dragged out of it. -->
+			<template v-if="placing" #edge-adornment="{ edge }">
+				<button v-if="lineOf(edge.id)"
+					type="button"
+					class="cn-flow-detail__plus"
+					:class="{ 'cn-flow-detail__plus--target': dropTarget === edge.id }"
+					:aria-label="t('nextcloud-vue', 'Add a step between {from} and {to}', { from: nameOfId(lineOf(edge.id).source), to: nameOfId(lineOf(edge.id).target) })"
+					:title="t('nextcloud-vue', 'Add a step here')"
+					data-testid="flow-edge-plus"
+					@click.stop="openPicker({ kind: 'edge', source: lineOf(edge.id).source, target: lineOf(edge.id).target })"
+					@dragover.prevent.stop="dropTarget = edge.id"
+					@dragleave="dropTarget = null"
+					@drop.prevent.stop="dropOn({ kind: 'edge', source: lineOf(edge.id).source, target: lineOf(edge.id).target })">
+					<Plus :size="16" />
+				</button>
+			</template>
+
+			<!-- A "+" under every step nothing follows yet (an end step closes
+			     the flow, so it gets none). -->
+			<template v-if="placing" #overlay="{ boxOf }">
+				<EdgeLabelRenderer>
+					<template v-for="loose in looseSteps" :key="loose.id">
+						<button v-if="boxOf(loose.id)"
+							type="button"
+							class="cn-flow-detail__plus cn-flow-detail__plus--after"
+							:class="{ 'cn-flow-detail__plus--target': dropTarget === `after:${loose.id}` }"
+							:style="afterPlusStyle(boxOf(loose.id))"
+							:aria-label="t('nextcloud-vue', 'Add a step after {name}', { name: nameOfId(loose.id) })"
+							:title="t('nextcloud-vue', 'Add a step here')"
+							data-testid="flow-after-plus"
+							@click.stop="openPicker({ kind: 'after', node: loose.id })"
+							@dragover.prevent.stop="dropTarget = `after:${loose.id}`"
+							@dragleave="dropTarget = null"
+							@drop.prevent.stop="dropOn({ kind: 'after', node: loose.id })">
+							<Plus :size="16" />
+						</button>
+					</template>
+				</EdgeLabelRenderer>
 			</template>
 		</CnGraphCanvas>
 
@@ -360,6 +503,33 @@
 				<NcLoadingIcon :size="20" />
 			</template>
 		</NcEmptyContent>
+		<div v-else-if="floating && store.nodes.length === 0 && !inList"
+			class="cn-flow-detail__start"
+			data-testid="flow-canvas-empty"
+			@dragover.prevent
+			@drop.prevent="dropOn(null)">
+			<span class="cn-flow-detail__start-icon" aria-hidden="true">
+				<LightningBolt :size="22" />
+			</span>
+			<h2 class="cn-flow-detail__start-title">
+				{{ t('nextcloud-vue', 'Begin with a trigger') }}
+			</h2>
+			<p class="cn-flow-detail__start-text">
+				{{ t('nextcloud-vue', 'Choose what starts the flow: a record that changes, a moment, or a call from outside.') }}
+			</p>
+			<NcButton v-if="editingShown"
+				variant="primary"
+				data-testid="flow-start-add"
+				@click="openPicker(null)">
+				<template #icon>
+					<Plus :size="20" />
+				</template>
+				{{ t('nextcloud-vue', 'Add a step') }}
+			</NcButton>
+			<p class="cn-flow-detail__start-hint">
+				{{ t('nextcloud-vue', 'Or drag a step from the picker here.') }}
+			</p>
+		</div>
 		<NcEmptyContent
 			v-else-if="store.nodes.length === 0 && !inList"
 			class="cn-flow-detail__empty"
@@ -370,7 +540,11 @@
 				<Sitemap :size="20" />
 			</template>
 		</NcEmptyContent>
-		<CnFlowStepPickerModal v-if="stepPickerOpen" :append="inList" @close="stepPickerOpen = false" />
+		<CnFlowStepPickerModal v-if="stepPickerOpen"
+			:append="inList"
+			:docked="floating && !inList"
+			:targetText="pickerTargetText"
+			@close="closePicker" />
 	</div>
 </template>
 
@@ -379,13 +553,17 @@ import axios from '@nextcloud/axios'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcEmptyContent, NcLoadingIcon } from '@nextcloud/vue'
+import { EdgeLabelRenderer } from '@vue-flow/core'
 import CheckDecagram from 'vue-material-design-icons/CheckDecagram.vue'
 import ContentPaste from 'vue-material-design-icons/ContentPaste.vue'
 import ContentSave from 'vue-material-design-icons/ContentSave.vue'
 import DockRight from 'vue-material-design-icons/DockRight.vue'
+import FitToScreenOutline from 'vue-material-design-icons/FitToScreenOutline.vue'
+import LightningBolt from 'vue-material-design-icons/LightningBolt.vue'
 import Minus from 'vue-material-design-icons/Minus.vue'
 import Play from 'vue-material-design-icons/Play.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
+import RedoVariant from 'vue-material-design-icons/RedoVariant.vue'
 import Sitemap from 'vue-material-design-icons/Sitemap.vue'
 import SortVariant from 'vue-material-design-icons/SortVariant.vue'
 import UndoVariant from 'vue-material-design-icons/UndoVariant.vue'
@@ -398,6 +576,7 @@ import CnFlowStepPickerModal from '../../dialogs/CnFlowStepPickerModal.vue'
 import CnContextMenu from '../CnContextMenu/CnContextMenu.vue'
 import CnGraphCanvas from '../CnGraphCanvas/CnGraphCanvas.vue'
 import CnFlowCanvasMessages from './CnFlowCanvasMessages.vue'
+import CnFlowStepChip from './CnFlowStepChip.vue'
 import CnFlowStepList from './CnFlowStepList.vue'
 import { useContextMenu } from '../../composables/useContextMenu.js'
 import { DEFAULT_EDGE_LINE_TYPE, EDGE_LINE_TYPES } from '../../composables/useFlowEdgeStyles.js'
@@ -456,6 +635,7 @@ export default {
 		CnFlowCanvasMessages,
 		CnFlowEdgeEditModal,
 		CnFlowNodeEditModal,
+		CnFlowStepChip,
 		CnFlowStepList,
 		CnFlowStepPickerModal,
 		CnContextMenu,
@@ -463,12 +643,16 @@ export default {
 		CnStatusBadge,
 		ContentSave,
 		DockRight,
+		EdgeLabelRenderer,
+		FitToScreenOutline,
+		LightningBolt,
 		Minus,
 		NcButton,
 		NcEmptyContent,
 		NcLoadingIcon,
 		Play,
 		Plus,
+		RedoVariant,
 		Sitemap,
 		SortVariant,
 		UndoVariant,
@@ -607,6 +791,19 @@ export default {
 			type: Array,
 			default: () => [],
 		},
+
+		/**
+		 * Draw the canvas as the whole page (board OrFlow): the controls are
+		 * one cluster at the bottom right (undo, redo, arrange, zoom, fit), a
+		 * step is an icon chip, a title and one line, ports show on the
+		 * selected step only, every line and every loose step carries a "+"
+		 * that opens the step picker docked on the left aimed at that spot,
+		 * and an empty flow invites a trigger.
+		 */
+		floating: {
+			type: Boolean,
+			default: false,
+		},
 	},
 
 	emits: ['save', 'run'],
@@ -650,6 +847,8 @@ export default {
 			// The step picker replaced the sidebar palette; it is a modal, so
 			// its open state is the editor's rather than the sidebar's.
 			stepPickerOpen: false,
+			// The "+" a dragged card is over, highlighted as the drop target.
+			dropTarget: null,
 			// Zoom is owned here, not by the canvas: a consumer that does not
 			// bind it pins the canvas at 1 and silently kills the wheel gesture.
 			zoom: 1,
@@ -992,6 +1191,40 @@ export default {
 		 *
 		 * @return {Array<object>} Vue Flow nodes.
 		 */
+		/**
+		 * @return {boolean} Whether the "+" places are offered: a floating canvas the viewer may edit.
+		 */
+		placing() {
+			return this.floating && this.editingShown && !this.inList && !this.store.inRunView && !this.store.graphLocked
+		},
+
+		/**
+		 * The steps nothing follows yet, which carry a "+" under them; an end
+		 * step closes the flow and gets none.
+		 *
+		 * @return {Array<object>} The nodes.
+		 */
+		looseSteps() {
+			const sourced = new Set(this.store.canvasEdges.map((line) => line.source))
+
+			return (this.store.nodes || []).filter((node) => !sourced.has(node.id) && this.store.roleOfNodeType(node.type) !== 'end')
+		},
+
+		/**
+		 * @return {string} Where the picker places the step, in words.
+		 */
+		pickerTargetText() {
+			const aim = this.store.stepTarget
+			if (aim?.kind === 'edge') {
+				return this.t('nextcloud-vue', 'Between {from} and {to}', { from: this.nameOfId(aim.source), to: this.nameOfId(aim.target) })
+			}
+			if (aim?.kind === 'after') {
+				return this.t('nextcloud-vue', 'After the step {name}', { name: this.nameOfId(aim.node) })
+			}
+
+			return this.store.paletteDragType !== null ? this.t('nextcloud-vue', 'Drag to a line, a plus or an empty spot') : ''
+		},
+
 		canvasNodes() {
 			// WHICH STEPS A LINE ACTUALLY TOUCHES, measured once per render
 			// rather than once per node: `canvasEdges` expands the document's
@@ -1882,18 +2115,19 @@ export default {
 		 * same reason: while a node's dialog is up, the user is editing that
 		 * node, not the graph.
 		 *
-		 * Shift+Ctrl+Z is deliberately NOT claimed — that is redo, and there is
-		 * no redo stack yet. Claiming it would swallow the key and do nothing.
+		 * Shift+Ctrl+Z and Ctrl+Y redo what was undone.
 		 *
 		 * @param {KeyboardEvent} event The key event.
 		 * @return {void}
 		 */
 		onDocumentKeydown(event) {
-			if (event.key !== 'z' && event.key !== 'Z') {
+			const key = String(event.key || '').toLowerCase()
+			const redo = key === 'y' || (key === 'z' && event.shiftKey === true)
+			if (key !== 'z' && key !== 'y') {
 				return
 			}
 
-			if ((event.ctrlKey || event.metaKey) === false || event.shiftKey === true || event.altKey === true) {
+			if ((event.ctrlKey || event.metaKey) === false || event.altKey === true || (key === 'y' && event.shiftKey === true)) {
 				return
 			}
 
@@ -1904,6 +2138,14 @@ export default {
 			}
 
 			if (this.store.editingNodeId !== null) {
+				return
+			}
+
+			if (redo) {
+				if (this.store.canRedo) {
+					event.preventDefault()
+					this.store.redo()
+				}
 				return
 			}
 
@@ -2122,18 +2364,168 @@ export default {
 		 *
 		 * @param {object} drop            The drop payload.
 		 * @param {object} drop.position   The point, already in canvas space.
+		 * @param {DragEvent} drop.event The native drop event.
 		 * @return {void}
 		 */
-		onCanvasDrop({ position }) {
+		onCanvasDrop({ position, event }) {
 			if (!this.store.paletteDragType) {
+				return
+			}
+
+			// On a floating canvas a card let go over a line goes ON that line.
+			const line = this.floating ? this.lineAt(event) : null
+			if (line !== null) {
+				this.dropOn({ kind: 'edge', source: line.source, target: line.target })
 				return
 			}
 
 			// `position` is already canvas space — Vue Flow's `project()` undid
 			// pan and zoom in the canvas, same contract as before, different
 			// arithmetic.
+			if (this.floating) {
+				this.dropOn({ kind: 'canvas', x: Math.round(position.x), y: Math.round(position.y) })
+				return
+			}
 			this.store.addNode(this.store.paletteDragType, position.x, position.y)
 			this.store.paletteDragType = null
+		},
+
+		/**
+		 * The drawn line a drop landed on, read off the element under the
+		 * pointer (Vue Flow marks each line's group with its id).
+		 *
+		 * @param {DragEvent|undefined} event The drop event.
+		 * @return {object|null} The line `{ source, target }`, or null.
+		 */
+		lineAt(event) {
+			const group = event?.target?.closest?.('.vue-flow__edge')
+			const id = group?.getAttribute?.('data-id') || ''
+			if (!id) {
+				return null
+			}
+
+			return this.lineOf(id.replace(/^vue-flow__edge-/, ''))
+		},
+
+		/**
+		 * A drawn line by its id.
+		 *
+		 * @param {string} id The line id.
+		 * @return {object|null} The line, or null.
+		 */
+		lineOf(id) {
+			return this.store.canvasEdges.find((line) => line.id === id) || null
+		},
+
+		/**
+		 * A step's name by id, for the "+" names and the picker's context line.
+		 *
+		 * @param {string} id The node id.
+		 * @return {string} The name.
+		 */
+		nameOfId(id) {
+			const node = (this.store.nodes || []).find((candidate) => candidate.id === id)
+
+			return node ? (this.nodeName(node) || this.typeLabel(node.type)) : id
+		},
+
+		/**
+		 * @param {string} type The node type.
+		 * @return {string} Its catalogue category, or ''.
+		 */
+		categoryOf(type) {
+			return (this.store.nodeCatalog || []).find((entry) => entry.id === type)?.category || ''
+		},
+
+		/**
+		 * A floating step's title: the name the author gave it, else its type.
+		 *
+		 * @param {object} node The canvas node.
+		 * @return {string} The title.
+		 */
+		floatingTitle(node) {
+			return node.data.named ? node.data.label : this.typeLabel(node.data.stepType)
+		},
+
+		/**
+		 * A floating step's one line: in a run its outcome and log lines,
+		 * otherwise what its configuration says.
+		 *
+		 * @param {object} node The canvas node.
+		 * @return {string} The line, or ''.
+		 */
+		floatingLine(node) {
+			const state = this.runStateOf(node.id)
+			if (state) {
+				const lines = this.runLinesOf(node.id)
+				return lines ? `${this.runStateLabel(state)} · ${this.runLinesLabel(node.id)}` : this.runStateLabel(state)
+			}
+			if (node.data.badge) {
+				return node.data.badge.label
+			}
+
+			return node.data.named ? node.data.summary : (node.data.label === this.t('nextcloud-vue', 'not configured') ? '' : node.data.label)
+		},
+
+		/**
+		 * Open the step picker aimed at a place: a line, after a step, or
+		 * nowhere in particular (null).
+		 *
+		 * @param {object|null} target See `store.stepTarget`.
+		 * @return {void}
+		 */
+		openPicker(target = null) {
+			this.store.aimStep(target)
+			this.stepPickerOpen = true
+		},
+
+		/**
+		 * @return {void}
+		 */
+		closePicker() {
+			this.stepPickerOpen = false
+			this.store.aimStep(null)
+		},
+
+		/**
+		 * Place the dragged card at a spot and close the picker.
+		 *
+		 * @param {object|null} target Where it goes, see `store.stepTarget`.
+		 * @return {void}
+		 */
+		dropOn(target) {
+			const type = this.store.paletteDragType
+			this.dropTarget = null
+			if (!type) {
+				return
+			}
+			this.store.paletteDragType = null
+			this.store.insertStep(type, target)
+			this.closePicker()
+		},
+
+		/**
+		 * Where the "+" after a loose step sits: centred under the step, or to
+		 * its right on a left-to-right canvas.
+		 *
+		 * @param {{x: number, y: number, width: number, height: number}} box The step's box.
+		 * @return {object} The style.
+		 */
+		afterPlusStyle(box) {
+			const down = this.layoutDirection === 'down'
+			const x = down ? box.x + box.width / 2 : box.x + box.width + 28
+			const y = down ? box.y + box.height + 28 : box.y + box.height / 2
+
+			return { position: 'absolute', transform: `translate(-50%, -50%) translate(${x}px, ${y}px)`, pointerEvents: 'all' }
+		},
+
+		/**
+		 * Fit the whole flow in view.
+		 *
+		 * @return {void}
+		 */
+		fitView() {
+			this.$refs.canvas?.fitToView?.()
 		},
 
 		/**
@@ -2600,7 +2992,19 @@ export default {
 		nodeAccessibleName(node) {
 			const badge = this.nodeBadge ? this.nodeBadge(node) : null
 			const parts = [this.nodeLabel(node)]
-			if (badge) {
+			if (this.floating) {
+				// The visible title and line first, then the kind the chip's colour shows.
+				const named = Boolean(this.nodeName(node))
+				parts.splice(0, 1, named ? this.nodeName(node) : this.typeLabel(node.type))
+				if (named && this.nodeSummary(node)) {
+					parts.push(this.nodeSummary(node))
+				} else if (!named && this.nodeSummary(node)) {
+					parts.push(this.nodeSummary(node))
+				}
+				if (named) {
+					parts.push(this.typeLabel(node.type))
+				}
+			} else if (badge) {
 				parts.push(badge.label)
 			} else {
 				parts.unshift(this.typeLabel(node.type))
