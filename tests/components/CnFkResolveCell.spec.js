@@ -137,3 +137,42 @@ describe('CnFkResolveCell', () => {
 		expect(mount(CnFkResolveCell, { propsData: { ...baseProps, value: [] } }).text()).toBe('')
 	})
 })
+
+describe('CnFkResolveCell batched misses (fk-resolve-batched-per-tick)', () => {
+	/**
+	 * Let every pending promise and timer settle.
+	 *
+	 * @return {Promise<void>}
+	 */
+	const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+	it('20 cells with 20 different ids mounted together share ONE _ids read', async () => {
+		const store = makeStore({}, {
+			fetchCollectionForOptions: jest.fn(async (type, params) => params._ids.split(',').map((id) => ({ id, name: `Course ${id}` }))),
+		})
+		useObjectStore.mockReturnValue(store)
+		const ids = Array.from({ length: 20 }, (_, i) => `uuid-${i}`)
+		const wrappers = ids.map((id) => mount(CnFkResolveCell, { propsData: { ...baseProps, value: id } }))
+		await settle()
+		await settle()
+		expect(store.fetchCollectionForOptions).toHaveBeenCalledTimes(1)
+		expect(store.fetchCollectionForOptions.mock.calls[0][1]).toEqual({ _ids: ids.join(','), _limit: 20 })
+		expect(store.fetchObject).not.toHaveBeenCalled()
+		expect(wrappers.map((w) => w.text())).toEqual(ids.map((id) => `Course ${id}`))
+	})
+
+	it('a cell whose id the shared read leaves out still resolves on its own', async () => {
+		const store = makeStore({}, {
+			fetchCollectionForOptions: jest.fn(async () => [{ id: 'uuid-a', name: 'A BV' }]),
+			fetchObject: jest.fn().mockResolvedValue({ name: 'B BV' }),
+		})
+		useObjectStore.mockReturnValue(store)
+		const a = mount(CnFkResolveCell, { propsData: { ...baseProps, value: 'uuid-a' } })
+		const b = mount(CnFkResolveCell, { propsData: { ...baseProps, value: 'uuid-b' } })
+		await settle()
+		await settle()
+		expect(a.text()).toBe('A BV')
+		expect(b.text()).toBe('B BV')
+		expect(store.fetchObject).toHaveBeenCalledTimes(1)
+	})
+})

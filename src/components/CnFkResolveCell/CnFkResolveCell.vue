@@ -21,6 +21,7 @@
 <script>
 import { useObjectStore } from '../../store/useObjectStore.js'
 import { resolveObjectOpType } from '../../utils/actionsDispatcher.js'
+import { readRefBatched } from '../../utils/batchedRefReads.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { findByMatch } from '../../utils/fkMatchLookup.js'
 import { readPath } from '../../utils/readPath.js'
@@ -305,16 +306,18 @@ export default {
 
 		/**
 		 * Fetch one referenced object; null on any failure so the raw id
-		 * stays visible.
+		 * stays visible. Misses of every cell in the same tick share one
+		 * `_ids` read per store and type (utils/batchedRefReads).
 		 *
 		 * @param {object} store The object store instance.
 		 * @param {string} type The `<register>/<schema>` type slug.
 		 * @param {string} id The object id.
 		 * @return {Promise<object|null>}
+		 * @spec openspec/changes/fk-resolve-batched-per-tick/specs/fk-resolve-batched-per-tick/spec.md#requirement-reference-cells-that-miss-the-cache-in-the-same-tick-share-one-read-per-schema
 		 */
 		async fetchOne(store, type, id) {
 			try {
-				return await store.fetchObject(type, id)
+				return await readRefBatched(store, type, id)
 			} catch {
 				return null
 			}
