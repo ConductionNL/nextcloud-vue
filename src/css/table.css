@@ -1075,6 +1075,23 @@
 	box-shadow: none;
 }
 
+/* ONE LINE UNDER THE TITLE. The wrapper header already draws an edge-to-edge
+   border; the table's own column header and the first row must not add a second,
+   inset one beneath it. Row separators below stay border to border. */
+.cn-widget-wrapper__content .cn-data-table > thead th,
+.cn-widget-wrapper__content .cn-data-table > thead td {
+	border-top: 0;
+}
+
+.cn-widget-wrapper__content .cn-data-table > tbody > tr:first-child > td,
+.cn-widget-wrapper__content .cn-data-table > tbody > tr:first-child > th {
+	border-top: 0;
+}
+
+.cn-widget-wrapper__content .cn-data-table > thead:empty + tbody > tr:first-child > td {
+	border-top: 0;
+}
+
 /* The header/footer keep their own inset so the title and "View all" do not
    collide with the card edge — the rows are what go edge to edge. */
 .cn-widget-wrapper__content .cn-data-table__header,
