@@ -59,8 +59,8 @@ describe('CnStatWidget: the caption count as a second figure', () => {
 		// Read as "3 / 1": the slash is drawn for the eye, a screen reader
 		// hears "3, of which 1" instead.
 		expect(figure.find('.cn-stat-widget__figure-slash').text()).toBe('/')
-		expect(figure.find('.cn-stat-widget__figure-slash').attributes('aria-hidden')).toBe('true')
-		expect(figure.find('.cn-stat-widget__sr-only').text()).toBe(', of which')
+		expect(figure.attributes('aria-hidden')).toBe('true')
+		expect(w.find('[data-testid="cn-stat-widget-sr-text"]').text()).toBe('3, of which 1')
 		expect(figure.classes()).toContain('cn-kpi-card__label--error')
 		expect(w.find('.cn-stat-widget__value-row').classes()).toContain('cn-stat-widget__value-row--figure')
 		// The figure is in the number's row, after the number.

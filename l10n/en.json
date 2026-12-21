@@ -1,6 +1,7 @@
 {
     "translations": {
-        "of which": "of which",
+        "{value}, of which {count}": "{value}, of which {count}",
+        "{value}, {remaining} left": "{value}, {remaining} left",
         "This feature needs another app": "This feature needs another app",
         "\"{page}\" needs the following app to be installed and enabled.": "\"{page}\" needs the following app to be installed and enabled.",
         "This page needs the following app to be installed and enabled.": "This page needs the following app to be installed and enabled.",
