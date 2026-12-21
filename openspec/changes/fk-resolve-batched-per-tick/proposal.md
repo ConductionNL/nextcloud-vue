@@ -1,6 +1,6 @@
 # Proposal: fk-resolve-batched-per-tick
 
-Status: PROPOSAL for discussion (CLAUDE.md rule 4: a component change is proposed first). Nothing is built yet.
+Status: AGREED and BUILT (tasks 0-2). Open questions decided 2026-12-21T00:14Z by the coordinator (delegated by Ruben): (1) the collector lives in `src/utils/batchedRefReads.js` with its own jest spec; (2) no axios routing now, only the fkResolve misses are batched; if the A/B still shows the third wave over floor+150 ms, routing the label reads through axios is its own OpenSpec change; (3) whole rows, so they go into the object cache. Task 3 (seeded A/B) is still open.
 
 ## Why
 
