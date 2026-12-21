@@ -1833,6 +1833,17 @@ export default {
 	border-top: none;
 }
 
+/* One line under the card title: the header's bottom border is the separator,
+   so the first table row draws no top border of its own (it was an inset
+   second line); row separators between the rest run the full table width. */
+.cn-widget-wrapper__content :deep(.cn-data-table tbody tr:first-child > td) {
+	border-top: 0;
+}
+
+.cn-widget-wrapper__content :deep(.cn-data-table) {
+	border-collapse: collapse;
+}
+
 .cn-widget-wrapper__content > :deep(.cn-nc-widget-widget .cn-nc-widget-widget__state) {
 	padding-inline: 16px;
 }
