@@ -1711,6 +1711,7 @@ import { resolveRowActions } from '../../utils/resolveRowActions.js'
 import { heldDefaultFilters, resolveFilterMap, resolveQueryFilters } from '../../utils/routeFilters.js'
 import { availableRowActions, DEFAULT_ROW_ACTION_FIELD, refusalReasonFor, undeclaredRowActions, withoutViewWhenRowOpensDetail } from '../../utils/rowActionAvailability.js'
 import { isRowActionVisible, rowActionPayload } from '../../utils/rowActionItem.js'
+import { prefetchRowCounts } from '../../utils/rowAggregate.js'
 import { isNewTabClick, isNewTabHandled, isRowMiddleClick, markNewTabHandled, preventMiddleClickAutoscroll } from '../../utils/rowAuxClick.js'
 import { compileRowClass } from '../../utils/rowClassRules.js'
 import { countColumnsOf, fillRowTokens } from '../../utils/rowCountColumns.js'
@@ -11854,6 +11855,7 @@ export default {
 
 	created() {
 		this.applyViewModeFromRoute()
+		this.prefetchRowCounts()
 		this.pushAiContext()
 		if (this.savedViewsOffered) {
 			this.fetchSavedViews()
@@ -12018,6 +12020,27 @@ export default {
 				next[key] = typeof totals[i] === 'number' ? totals[i] : null
 			})
 			this.rowCounts = next
+		},
+
+		/**
+		 * Start the grouped read of every row-count column in the table view
+		 * before the list answers, so the counts do not wait for the rows.
+		 *
+		 * @spec openspec/changes/row-count-beside-the-list/specs/index-page/spec.md#requirement-a-row-count-column-is-read-beside-the-list
+		 */
+		prefetchRowCounts() {
+			if (this.currentViewMode !== 'table') {
+				return
+			}
+			try {
+				for (const col of this.tableColumns || []) {
+					if (col && col.aggregate && !col.aggregate.endpoint) {
+						prefetchRowCounts(col.aggregate)
+					}
+				}
+			} catch {
+				// A prefetch is only a head start; the table asks for itself.
+			}
 		},
 
 		/**
