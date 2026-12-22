@@ -4,7 +4,7 @@
  *
  * ISO 8601 duration helpers for the `duration` form widget.
  *
- * @spec openspec/changes/form-widgets-duration-and-subobject-table/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-form-widgets-duration-and-subobject-table/tasks.md#task-1
  */
 
 const PATTERN = /^P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/

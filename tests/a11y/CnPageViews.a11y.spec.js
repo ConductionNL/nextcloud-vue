@@ -6,7 +6,7 @@
  * options control a named region, and an empty view is a region with a
  * sentence. axe scans both, with the real CnSegmentedControl.
  *
- * @spec openspec/changes/view-switch-containers/specs/view-switch-containers/spec.md#requirement-the-view-switch-is-accessible
+ * @spec openspec/specs/view-switch-containers/spec.md#requirement-the-view-switch-is-accessible
  */
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })
 jest.mock('gridstack/dist/gridstack.min.css', () => ({}), { virtual: true })

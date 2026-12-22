@@ -6,7 +6,7 @@
  * badge can read as words in its tone (`look: "text"`), as PqMijnWerk draws
  * "Normaal priority" and "Hoog priority" beside the kind pill.
  *
- * @spec openspec/changes/record-list-board-chevron-and-text-badges/specs/record-list/spec.md
+ * @spec openspec/specs/record-list/spec.md
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

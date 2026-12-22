@@ -7,7 +7,7 @@
  * "Contactmomenten", "2 bij dit ticket, nieuwste eerst", "Contact vastleggen").
  * With those the heading shows even when it repeats the tab label.
  *
- * @spec openspec/changes/list-add-in-panel-heading/specs/object-list/spec.md#requirement-a-tab-panel-heading-carries-what-its-widget-reports
+ * @spec openspec/specs/object-list/spec.md#requirement-a-tab-panel-heading-carries-what-its-widget-reports
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'

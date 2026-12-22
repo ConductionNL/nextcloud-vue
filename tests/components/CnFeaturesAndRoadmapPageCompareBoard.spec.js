@@ -7,7 +7,7 @@
  * board draws it. pl6 drew it 16px in and 12px down at 15px, so the title
  * and every card under it stood off the board.
  *
- * @spec openspec/changes/roadmap-compare-board-inset/specs/features-roadmap/spec.md
+ * @spec openspec/specs/features-roadmap/spec.md
  */
 const fs = require('fs')
 const path = require('path')

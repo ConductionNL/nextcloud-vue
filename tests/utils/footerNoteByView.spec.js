@@ -9,7 +9,7 @@
  * it does not name keeps `footerNote`; a saved view's or preset's own
  * `footerNote` stands in every view.
  *
- * @spec openspec/changes/footer-note-per-view/specs/footer-note-per-view/spec.md
+ * @spec openspec/specs/footer-note-per-view/spec.md
  */
 import { footerNoteForView } from '../../src/utils/countLine.js'
 import { applyQueryPreset } from '../../src/utils/queryPresets.js'

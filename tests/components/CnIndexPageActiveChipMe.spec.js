@@ -7,7 +7,7 @@
  * where the chip read the uid, "pieter". Another user keeps their id, and a
  * page's own `filterLabels` value wins.
  *
- * @spec openspec/changes/active-chip-me/specs/active-chip-me/spec.md
+ * @spec openspec/specs/active-chip-me/spec.md
  */
 jest.mock('@nextcloud/auth', () => ({ getCurrentUser: () => ({ uid: 'pieter', isAdmin: false }) }))
 

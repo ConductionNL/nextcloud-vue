@@ -7,7 +7,7 @@
  * CnUserSettingsDialogDqBoard.spec.js). CnAppRoot draws it under the board
  * look only; the Nextcloud look keeps NcAppSettingsDialog.
  *
- * @spec openspec/changes/user-settings-board-dialog/specs/user-settings-board-dialog/spec.md#requirement-the-user-settings-dialog-takes-the-board-look
+ * @spec openspec/specs/user-settings-board-dialog/spec.md#requirement-the-user-settings-dialog-takes-the-board-look
  */
 
 import { flushPromises, mount } from '@vue/test-utils'
@@ -64,6 +64,32 @@ describe('CnUserSettingsDialog', () => {
 		expect(links[0].attributes('aria-current')).toBe('true')
 		expect(links[1].attributes('aria-current')).toBeUndefined()
 		expect(links[1].attributes('href')).toBe('#settings-section_availability')
+		w.unmount()
+	})
+
+	it('lists sections without an order as the pane stacks them, also one that registers late', async () => {
+		let late = null
+		const LATE = {
+			setup() {
+				const registration = inject(Symbol.for('NcAppSettingsDialog:registration'))
+				late = () => registration.registerSection('notifications', 'Notifications')
+				return () => h('section', { id: 'settings-section_notifications' }, 'Notifications')
+			},
+		}
+		const CONTACTS = section('contacts', 'Contacts')
+		const TIMER = section('timer', 'Timer')
+		const w = mount(CnUserSettingsDialog, {
+			props: { open: true, title: 'User settings', appName: 'Pipelinq' },
+			slots: { default: () => [h(LATE), h(CONTACTS), h(TIMER)] },
+			attachTo: document.body,
+		})
+		await w.vm.$nextTick()
+		late()
+		await w.vm.$nextTick()
+		await w.vm.$nextTick()
+		const links = w.findAll('.cn-user-settings-dialog__nav-link')
+		expect(links.map((l) => l.text())).toEqual(['Notifications', 'Contacts', 'Timer'])
+		expect(links[0].attributes('aria-current')).toBe('true')
 		w.unmount()
 	})
 

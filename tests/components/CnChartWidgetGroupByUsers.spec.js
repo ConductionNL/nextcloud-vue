@@ -7,7 +7,7 @@
  * A workload chart per employee drew `iris.brouwer` where the board draws
  * "Iris Brouwer".
  *
- * @spec openspec/changes/chart-groupby-user-names/specs/chart-groupby-user-names/spec.md
+ * @spec openspec/specs/chart-groupby-user-names/spec.md
  */
 
 jest.mock('@nextcloud/axios', () => ({

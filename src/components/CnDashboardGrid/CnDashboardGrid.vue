@@ -15,7 +15,9 @@
 	<div ref="gridContainer"
 		class="cn-dashboard-grid"
 		:class="{ 'cn-dashboard-grid--side-column': sideColumnStyle !== null, 'cn-dashboard-grid--weighted': columnBounds !== null, 'cn-dashboard-grid--fill': filling }"
-		:style="sideColumnStyle">
+		:style="sideColumnStyle"
+		:data-cell-height="cellHeight"
+		:data-margin="margin">
 		<!--
 			Keyboard instructions, referenced by every grid item through
 			`aria-describedby`. Rendered once (not per item) so a screen
@@ -80,7 +82,7 @@
 import { translate as t } from '@nextcloud/l10n'
 import { GridStack } from 'gridstack'
 import { toRaw } from 'vue'
-import { planClearRows, planGrowth, planSameHeights } from '../../utils/gridStack.js'
+import { planClearRows, planGrowth, planRowOrder, planSameHeights } from '../../utils/gridStack.js'
 // `gridstack` is a peerDependency (see package.json), not bundled — this
 // component's JS and the consumer's GridStack stylesheet MUST come from the
 // exact same installed copy, because GridStack's JS writes layout state
@@ -116,7 +118,7 @@ const MENU_ANCHOR_OFFSET = 8
  * stacked card could end up to 4px low, and the rounding added up down a
  * column (r33 DqHandhaving "De overtreding" y +6).
  *
- * @spec openspec/changes/fit-cells-on-4px-rows/specs/fit-cells-on-4px-rows/spec.md#requirement-a-size-to-content-cell-ends-within-4px-of-its-content
+ * @spec openspec/specs/fit-cells-on-4px-rows/spec.md#requirement-a-size-to-content-cell-ends-within-4px-of-its-content
  */
 const ROW_SPLIT = 80
 
@@ -141,6 +143,33 @@ const HELD_MAX_MS = 4000
 /** Wait this long after the last change before remembering the heights, in ms. */
 const HEIGHT_SAVE_DELAY_MS = 1000
 
+/**
+ * The app navigation whose open/close width transition the grid waits out.
+ * NcAppNavigation animates `margin` and `transform` on `.app-navigation`;
+ * an app may host its own under `#app-navigation-vue`.
+ */
+const NAV_TRANSITION_SELECTOR = '.app-navigation, #app-navigation-vue'
+
+/** The longest the grid holds its re-measure for a navigation transition that never ends. */
+const NAV_TRANSITION_MAX_MS = 600
+
+/**
+ * Whether a transition event is the app navigation changing the room it
+ * takes: margin, transform, width, flex-basis or inset on the navigation
+ * element itself (a hover transition of an item inside it bubbles up too,
+ * and is not one).
+ *
+ * @param {TransitionEvent} event The transitionrun/-end/-cancel event.
+ * @return {boolean}
+ */
+function isNavWidthTransition(event) {
+	const target = event && event.target
+	if (!target || typeof target.matches !== 'function' || !target.matches(NAV_TRANSITION_SELECTOR)) {
+		return false
+	}
+	return /^(margin|transform|width|max-width|min-width|flex|left|right|inset)/.test(String(event.propertyName || ''))
+}
+
 /** Where remembered heights are kept in localStorage, before the grid's key. */
 const HEIGHT_STORAGE_PREFIX = 'cn-grid-heights:'
 
@@ -163,7 +192,7 @@ function viewportBucket() {
  * The remembered heights (grid rows by item id) of a grid's size-to-content
  * cells, when they were saved for the same row split and viewport width.
  *
- * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
+ * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
  * @param {string} key The grid's `heightMemoryKey`.
  * @param {boolean} editable Whether the grid starts in edit mode.
  * @param {number} rowSplit The row split the grid starts with.
@@ -222,7 +251,7 @@ export function writeHeights(key, state, ownColumns) {
  * share of the height there (LpVandaag: three rows of app tiles at their own
  * size beside the agenda, which runs on to the bottom of the screen).
  *
- * @spec openspec/changes/lpvandaag-start-page/specs/lpvandaag-start-page/spec.md#requirement-a-dashboard-can-fill-the-height-below-the-top-bar
+ * @spec openspec/specs/lpvandaag-start-page/spec.md#requirement-a-dashboard-can-fill-the-height-below-the-top-bar
  * @param {Array<object>} layout The layout items.
  * @return {string[]} One track per layout row.
  */
@@ -299,7 +328,7 @@ const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]:not([tab
  * `scrollable-region-focusable`). The stop is removed again once the content
  * fits, and a tabindex the cell did not get from here is left alone.
  *
- * @spec openspec/changes/detail-cells-code-and-pills-pass-axe/specs/detail-cells-code-and-pills-pass-axe/spec.md#requirement-code-scrolling-cells-and-lifecycle-pills-pass-axe
+ * @spec openspec/specs/detail-cells-code-and-pills-pass-axe/spec.md#requirement-code-scrolling-cells-and-lifecycle-pills-pass-axe
  * @param {HTMLElement} content A `.grid-stack-item-content` element.
  * @return {boolean} Whether the cell is now a scroll stop.
  */
@@ -311,7 +340,7 @@ export function markScrollableCell(content) {
  * Mark several cells: every cell is measured before any tab stop is written,
  * so a batch forces one layout instead of one per cell.
  *
- * @spec openspec/changes/detail-cells-code-and-pills-pass-axe/specs/detail-cells-code-and-pills-pass-axe/spec.md#requirement-code-scrolling-cells-and-lifecycle-pills-pass-axe
+ * @spec openspec/specs/detail-cells-code-and-pills-pass-axe/spec.md#requirement-code-scrolling-cells-and-lifecycle-pills-pass-axe
  * @param {HTMLElement[]} contents `.grid-stack-item-content` elements.
  * @return {boolean[]} Per cell, whether it is now a scroll stop.
  */
@@ -406,6 +435,15 @@ export default {
 		},
 
 		/**
+		 * Keep a stored placement that is shorter than `minHeight` at its own height: its `gridHeight` becomes its
+		 * minimum, so a one-row heading stays one row instead of being drawn two rows tall.
+		 */
+		keepStoredHeight: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
 		 * GridStack v12 responsive `columnOpts` bag (breakpoints + reflow
 		 * layout). When set, the grid reflows column count across screen sizes.
 		 * Build it with `getDashboardColumnOpts()`. Default `null` = fixed
@@ -487,7 +525,7 @@ export default {
 		 * items upward, so a size-to-content cell that shrinks, or a widget
 		 * that is not shown, closes its gap instead of leaving a band.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-dashboard-closes-the-gap-a-shrinking-or-hidden-widget-leaves
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-dashboard-closes-the-gap-a-shrinking-or-hidden-widget-leaves
 		 */
 		float: {
 			type: Boolean,
@@ -505,7 +543,7 @@ export default {
 		 * grid and not while editing; GridStack keeps the twelve columns
 		 * underneath.
 		 *
-		 * @spec openspec/changes/dashboard-side-column-width/specs/dashboard-side-column-width/spec.md#requirement-a-dashboard-can-draw-its-side-column-at-a-fixed-width
+		 * @spec openspec/specs/dashboard-side-column-width/spec.md#requirement-a-dashboard-can-draw-its-side-column-at-a-fixed-width
 		 */
 		sideColumn: {
 			type: Object,
@@ -521,7 +559,7 @@ export default {
 		 * grid and not while editing; GridStack keeps the twelve columns
 		 * underneath.
 		 *
-		 * @spec openspec/changes/dashboard-column-weights/specs/dashboard-column-weights/spec.md#requirement-a-dashboard-can-weigh-its-column-groups
+		 * @spec openspec/specs/dashboard-column-weights/spec.md#requirement-a-dashboard-can-weigh-its-column-groups
 		 */
 		columnWeights: {
 			type: Array,
@@ -539,7 +577,7 @@ export default {
 		 * Edit mode, and a grid narrower than `fillMinWidth`, keep the
 		 * GridStack grid of `cellHeight` rows.
 		 *
-		 * @spec openspec/changes/lpvandaag-start-page/specs/lpvandaag-start-page/spec.md#requirement-a-dashboard-can-fill-the-height-below-the-top-bar
+		 * @spec openspec/specs/lpvandaag-start-page/spec.md#requirement-a-dashboard-can-fill-the-height-below-the-top-bar
 		 */
 		fillHeight: {
 			type: Boolean,
@@ -551,7 +589,7 @@ export default {
 		 * Narrower, the cards take their `cellHeight` rows (and GridStack's
 		 * `columnOpts` reflow) and the page scrolls.
 		 *
-		 * @spec openspec/changes/lpvandaag-start-page/specs/lpvandaag-start-page/spec.md#requirement-a-dashboard-can-fill-the-height-below-the-top-bar
+		 * @spec openspec/specs/lpvandaag-start-page/spec.md#requirement-a-dashboard-can-fill-the-height-below-the-top-bar
 		 */
 		fillMinWidth: {
 			type: Number,
@@ -593,6 +631,7 @@ export default {
 		return {
 			grid: null,
 			contentObserver: null,
+			contentSwapObserver: null,
 			scrollObserver: null,
 			/** True while the grid moves an item to where the layout put it. */
 			applyingLayout: false,
@@ -643,7 +682,7 @@ export default {
 		 * the last, as fractions of the grid's width, from `columnWeights`;
 		 * null when the grid keeps its twelve shares.
 		 *
-		 * @spec openspec/changes/dashboard-column-weights/specs/dashboard-column-weights/spec.md#requirement-a-dashboard-can-weigh-its-column-groups
+		 * @spec openspec/specs/dashboard-column-weights/spec.md#requirement-a-dashboard-can-weigh-its-column-groups
 		 * @return {number[]|null}
 		 */
 		columnBounds() {
@@ -691,7 +730,7 @@ export default {
 		 * Whether the grid fills its height now (`fillHeight`): in view mode,
 		 * on a grid at least `fillMinWidth` wide.
 		 *
-		 * @spec openspec/changes/lpvandaag-start-page/specs/lpvandaag-start-page/spec.md#requirement-a-dashboard-can-fill-the-height-below-the-top-bar
+		 * @spec openspec/specs/lpvandaag-start-page/spec.md#requirement-a-dashboard-can-fill-the-height-below-the-top-bar
 		 * @return {boolean}
 		 */
 		filling() {
@@ -701,7 +740,7 @@ export default {
 		/**
 		 * The inline style of the grid element while it fills its height.
 		 *
-		 * @spec openspec/changes/lpvandaag-start-page/specs/lpvandaag-start-page/spec.md#requirement-a-dashboard-can-fill-the-height-below-the-top-bar
+		 * @spec openspec/specs/lpvandaag-start-page/spec.md#requirement-a-dashboard-can-fill-the-height-below-the-top-bar
 		 * @return {object|null}
 		 */
 		fillGridStyle() {
@@ -730,7 +769,7 @@ export default {
 		 * follow. An item without a row or column sorts after the items
 		 * that have one, in the layout's order.
 		 *
-		 * @spec openspec/changes/dashboard-growth-keeps-order/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
 		 * @return {Array<object>} The items in row order.
 		 */
 		itemsInRowOrder() {
@@ -753,7 +792,7 @@ export default {
 		 * place and size until a cell shrinks; the layout itself, what edit
 		 * mode shows and what `layout-change` reports, stays in layout rows.
 		 *
-		 * @spec openspec/changes/dashboard-fit-cells-close-up/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-ends-at-its-content
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-ends-at-its-content
 		 * @return {boolean} True to split the rows.
 		 */
 		wantsRowSplit() {
@@ -874,6 +913,7 @@ export default {
 
 	mounted() {
 		this.observeContainerWidth()
+		this.watchNavTransition()
 		this.$nextTick(() => this.observeScrollableCells())
 		if (this.filling) {
 			return
@@ -885,6 +925,7 @@ export default {
 	beforeUnmount() {
 		clearTimeout(this.heldReleaseTimer)
 		clearTimeout(this.heightSaveTimer)
+		this.unwatchNavTransition()
 		if (this.sizeObserver) {
 			this.sizeObserver.disconnect()
 			this.sizeObserver = null
@@ -944,7 +985,7 @@ export default {
 		/**
 		 * A layout row coordinate or height in GridStack rows (`rowSplit`).
 		 *
-		 * @spec openspec/changes/dashboard-fit-cells-close-up/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-ends-at-its-content
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-ends-at-its-content
 		 * @param {number|undefined} value The value in layout rows.
 		 * @return {number|undefined} The value in grid rows, or undefined when none is set.
 		 */
@@ -954,14 +995,17 @@ export default {
 
 		/**
 		 * The smallest height an item may take, in layout rows: the item's own
-		 * `minHeight` (a divider may be one row), else the grid's.
+		 * `minHeight` (a divider may be one row), else the grid's; with `keepStoredHeight`, never more than its
+		 * stored `gridHeight`.
 		 *
 		 * @param {object} item The layout item.
 		 * @return {number} The minimum height in layout rows.
 		 */
 		itemMinHeight(item) {
 			const own = item && item.minHeight
-			return Number.isFinite(own) && own >= 1 ? Math.floor(own) : this.minHeight
+			const min = Number.isFinite(own) && own >= 1 ? Math.floor(own) : this.minHeight
+			const stored = item && item.gridHeight
+			return this.keepStoredHeight && Number.isFinite(stored) && stored >= 1 ? Math.min(min, Math.floor(stored)) : min
 		},
 
 		/**
@@ -981,7 +1025,7 @@ export default {
 		 * built, when the cards have been drawn at their places, so only later
 		 * moves (a drag, a card that grows) animate.
 		 *
-		 * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-the-cards-are-drawn-at-their-places-on-load
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-the-cards-are-drawn-at-their-places-on-load
 		 * @return {void}
 		 */
 		animateOnceDrawn() {
@@ -1001,7 +1045,7 @@ export default {
 		 * The height an item starts at, in grid rows: its remembered height
 		 * while that is held (`heightMemoryKey`), else its layout height.
 		 *
-		 * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
 		 * @param {object} item The layout item.
 		 * @param {object|null} [held] The held rows to read, `heldRows` by default.
 		 * @return {number} The rows.
@@ -1014,7 +1058,7 @@ export default {
 		 * `minRows`, raised to the remembered height while that is held, so
 		 * neither GridStack nor `contentFit` shrinks the cell to a loading state.
 		 *
-		 * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
 		 * @param {object} item The layout item.
 		 * @param {object|null} [held] The held rows to read, `heldRows` by default.
 		 * @return {number} The rows.
@@ -1043,7 +1087,7 @@ export default {
 		 * cell changed its content for HELD_QUIET_MS and none shows a loading
 		 * indicator, or HELD_MAX_MS after the grid was built at the latest.
 		 *
-		 * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-held-height-is-released-once-the-widgets-have-loaded
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-held-height-is-released-once-the-widgets-have-loaded
 		 * @return {void}
 		 */
 		scheduleHeldRelease() {
@@ -1086,7 +1130,7 @@ export default {
 		 * content, every measure before any write. A cell whose content is
 		 * shorter than it was last time shrinks here, once.
 		 *
-		 * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-held-height-is-released-once-the-widgets-have-loaded
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-held-height-is-released-once-the-widgets-have-loaded
 		 * @return {void}
 		 */
 		releaseHeldRows() {
@@ -1134,7 +1178,7 @@ export default {
 		 * Write the size-to-content cells' current heights under
 		 * `heightMemoryKey`, with the row split and column count they hold for.
 		 *
-		 * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
 		 * @return {void}
 		 */
 		saveHeights() {
@@ -1160,7 +1204,7 @@ export default {
 		 * may shrink to its content down to one grid row. The minimum is for
 		 * resizing by hand, and that only happens on whole rows in edit mode.
 		 *
-		 * @spec openspec/changes/dashboard-fit-cells-close-up/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-ends-at-its-content
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-ends-at-its-content
 		 * @param {object} item The layout item.
 		 * @return {number} The minimum height in grid rows.
 		 */
@@ -1176,7 +1220,7 @@ export default {
 		 * edit mode turns on or off: the items go back to their layout places in
 		 * the new rows, and the size-to-content cells are measured again.
 		 *
-		 * @spec openspec/changes/dashboard-fit-cells-close-up/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-ends-at-its-content
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-ends-at-its-content
 		 * @return {void}
 		 */
 		rebuildGrid() {
@@ -1232,7 +1276,7 @@ export default {
 		/**
 		 * Follow the grid's width, which decides whether `fillHeight` fills.
 		 *
-		 * @spec openspec/changes/lpvandaag-start-page/specs/lpvandaag-start-page/spec.md#requirement-a-dashboard-can-fill-the-height-below-the-top-bar
+		 * @spec openspec/specs/lpvandaag-start-page/spec.md#requirement-a-dashboard-can-fill-the-height-below-the-top-bar
 		 * @return {void}
 		 */
 		observeContainerWidth() {
@@ -1253,7 +1297,7 @@ export default {
 		/**
 		 * The inline style that places an item on the filled grid.
 		 *
-		 * @spec openspec/changes/lpvandaag-start-page/specs/lpvandaag-start-page/spec.md#requirement-a-dashboard-can-fill-the-height-below-the-top-bar
+		 * @spec openspec/specs/lpvandaag-start-page/spec.md#requirement-a-dashboard-can-fill-the-height-below-the-top-bar
 		 * @param {object} item The layout item.
 		 * @return {object}
 		 */
@@ -1273,7 +1317,7 @@ export default {
 		 * null when the grid keeps its twelve shares or the item is on a
 		 * side-column track.
 		 *
-		 * @spec openspec/changes/dashboard-column-weights/specs/dashboard-column-weights/spec.md#requirement-a-dashboard-can-weigh-its-column-groups
+		 * @spec openspec/specs/dashboard-column-weights/spec.md#requirement-a-dashboard-can-weigh-its-column-groups
 		 * @param {object} item The layout item.
 		 * @return {object|null}
 		 */
@@ -1351,7 +1395,7 @@ export default {
 		 * Build the GridStack grid on the rendered items, install the growth
 		 * wrapper (`keepOrderOnGrowth`) and listen for its changes.
 		 *
-		 * @spec openspec/changes/dashboard-growth-keeps-order/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
 		 * @return {void}
 		 */
 		initGrid() {
@@ -1395,6 +1439,7 @@ export default {
 			this.cssMinRows = undefined
 			this.syncMinRow()
 			this.keepOrderOnGrowth()
+			this.keepOrderOnResize()
 			this.sizeAddedFitCells(fitCells)
 			this.matchRowHeights()
 			this.scheduleHeldRelease()
@@ -1417,7 +1462,7 @@ export default {
 		 * (`resizeCellsMeasuredFirst`), top to bottom so a growing cell moves the
 		 * cards under it down in their order.
 		 *
-		 * @spec openspec/changes/dashboard-growth-keeps-order/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
 		 * @param {Array<[HTMLElement, string]>} fitCells Each cell with its `gs-size-to-content` value.
 		 * @return {void}
 		 */
@@ -1454,7 +1499,7 @@ export default {
 		 * growth. Moving a cell makes GridStack measure it again, so a cell the
 		 * wrapper is already growing goes straight to GridStack.
 		 *
-		 * @spec openspec/changes/dashboard-growth-keeps-order/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
 		 * @return {void}
 		 */
 		keepOrderOnGrowth() {
@@ -1480,7 +1525,40 @@ export default {
 				this.resizeKeepingOrder(grid, resize, growing, el)
 				if (growing.size === 0) {
 					this.placeClearRows()
+					this.placeInRowOrder()
 				}
+			}
+		},
+
+		/**
+		 * Put the cards back in their row order after GridStack's own resize
+		 * pass. `onResize` (the container got wider or narrower, e.g. when the
+		 * page's scrollbar appears) measures the size-to-content cells inside
+		 * its own batch, where `placeInRowOrder` cannot write, and the batch's
+		 * commit then packs a `float: false` grid: cards rose into the room of
+		 * hidden cards above them and only went back on the next growth, a
+		 * visible jump that also showed below-the-fold widgets as in view.
+		 *
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-the-cards-keep-their-row-order-after-a-change
+		 * @return {void}
+		 */
+		keepOrderOnResize() {
+			const grid = toRaw(this.grid)
+			if (!grid || typeof grid.onResize !== 'function') {
+				return
+			}
+			const onResize = grid.onResize.bind(grid)
+			grid.onResize = (...args) => {
+				// Every frame of the navigation's open/close transition changes the
+				// width: resize once, when it has ended (releaseNavTransition).
+				if (this.navTransitionRunning()) {
+					this.navResizePending = true
+					return grid
+				}
+				const result = onResize(...args)
+				this.placeClearRows()
+				this.placeInRowOrder()
+				return result
 			}
 		},
 
@@ -1571,7 +1649,7 @@ export default {
 		 * moves the cards under it down first (`planGrowth`). A single cell,
 		 * a sub-grid, or a cell outside the grid goes to `resizeToContent`.
 		 *
-		 * @spec openspec/changes/dashboard-growth-keeps-order/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
 		 * @param {Iterable<HTMLElement>} cells The cells.
 		 * @return {void}
 		 */
@@ -1645,6 +1723,7 @@ export default {
 				})
 			}
 			this.placeClearRows()
+			this.placeInRowOrder()
 			for (const el of rest) {
 				grid.resizeToContent(el)
 			}
@@ -1699,7 +1778,7 @@ export default {
 		 * (`sameHeight`). A size-to-content card stretches to the tallest; a card
 		 * of fixed height is not stretched but counts as the height to reach.
 		 *
-		 * @spec openspec/changes/dashboard-row-same-height/specs/dashboard-grid/spec.md
+		 * @spec openspec/specs/dashboard-grid/spec.md
 		 * @param {object} item The layout item.
 		 * @return {boolean} True when it does.
 		 */
@@ -1716,7 +1795,7 @@ export default {
 		 * shrinks with its content. Edit mode and a reflowed (stacked) grid keep
 		 * every card at its own height.
 		 *
-		 * @spec openspec/changes/dashboard-row-same-height/specs/dashboard-grid/spec.md
+		 * @spec openspec/specs/dashboard-grid/spec.md
 		 * @param {(() => void)|null} [alsoRead] Runs right after the natural heights are read, before any stretch is written, so its measures share that layout.
 		 * @return {Map<HTMLElement, number>|null} The min-height in px given to each stretched card, or null when nothing was matched.
 		 */
@@ -1767,12 +1846,98 @@ export default {
 		},
 
 		/**
+		 * Put every card back in its authored row order with the heights the
+		 * cards have now (`planRowOrder`), in one batch: after a layout change
+		 * and after each round of cells measured to their content. Moves only;
+		 * nothing is measured or reported as the user's arrangement. Edit mode,
+		 * a reflowed or filling grid and a layout with `clear` rows (which
+		 * `placeClearRows` places) are left as they are. A grid that does not
+		 * float packs: its cards close the gaps above them (`float: false`).
+		 *
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-the-cards-keep-their-row-order-after-a-change
+		 * @return {void}
+		 */
+		placeInRowOrder() {
+			const grid = this.grid ? toRaw(this.grid) : null
+			if (this.placingRowOrder || this.editable || this.filling || !grid || !grid.engine || !Array.isArray(grid.engine.nodes) || typeof grid.update !== 'function') {
+				return
+			}
+			if (this.isReflowed() || this.layout.some((item) => item && item.clear === true)) {
+				return
+			}
+			const byId = new Map(this.layout.map((item) => [String(item.id), item]))
+			const nodes = []
+			for (const n of grid.engine.nodes) {
+				const item = byId.get(String(n.id))
+				if (!item || !n.el) {
+					return
+				}
+				nodes.push(Object.assign(Object.create(null), { node: n, x: n.x, y: n.y, w: n.w, h: n.h, row: this.scaledRow(item.gridY ?? 0) }))
+			}
+			const { down, up } = planRowOrder(nodes, typeof grid.getColumn === 'function' ? grid.getColumn() : this.columns, { pack: this.float === false })
+			if (down.length === 0 && up.length === 0) {
+				return
+			}
+			// Inside another batch its commit would pack these moves again.
+			if (grid.engine.batchMode) {
+				return
+			}
+			const applying = this.applyingLayout
+			this.placingRowOrder = true
+			this.applyingLayout = true
+			try {
+				this.applyRowOrder(grid, [...down, ...up])
+			} finally {
+				this.applyingLayout = applying
+				this.placingRowOrder = false
+			}
+		},
+
+		/**
+		 * Give the cards the rows `planRowOrder` worked out. The plan is free
+		 * of overlaps as a whole, so the rows are written onto the engine's
+		 * nodes in one batch and GridStack only redraws them: moving the cards
+		 * one by one let each move push a card the plan had not reached yet,
+		 * and the order came out wrong again. Without an engine batch (a stub)
+		 * each card goes through `update()`.
+		 *
+		 * @param {object} grid The raw GridStack.
+		 * @param {Array<{node: {node: object}, y: number}>} steps The moves, down bottom-most first, then up top-most first.
+		 * @return {void}
+		 */
+		applyRowOrder(grid, steps) {
+			const engine = grid.engine
+			if (typeof engine.batchUpdate !== 'function') {
+				this.moveCardsOnly(() => {
+					for (const step of steps) {
+						grid.update(step.node.node.el, { y: step.y })
+					}
+				})
+				return
+			}
+			engine.batchUpdate(true)
+			try {
+				for (const step of steps) {
+					step.node.node.y = step.y
+					step.node.node._dirty = true
+				}
+			} finally {
+				// No pack: GridStack's float pack would pull the cards back
+				// towards where they stood before.
+				engine.batchUpdate(false, false)
+			}
+			if (typeof grid._updateContainerHeight === 'function') {
+				grid._updateContainerHeight()
+			}
+		},
+
+		/**
 		 * Put every `clear` layout item below the cards of the earlier rows
 		 * (`planClearRows`), in one batch. Runs after the grid is built and after
 		 * each cell is measured to its content; a move made here that measures a
 		 * cell again does not start another round.
 		 *
-		 * @spec openspec/changes/dashboard-clear-row/specs/dashboard-grid/spec.md
+		 * @spec openspec/specs/dashboard-grid/spec.md
 		 * @return {void}
 		 */
 		placeClearRows() {
@@ -1814,7 +1979,7 @@ export default {
 		 * child, plus the cell's own padding), within its size-to-content row
 		 * maximum and its minimum and maximum height.
 		 *
-		 * @spec openspec/changes/dashboard-growth-keeps-order/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
 		 * @param {HTMLElement} el The cell.
 		 * @param {object} node Its GridStack node.
 		 * @return {number|null} The rows, or null when it cannot be measured.
@@ -1979,6 +2144,15 @@ export default {
 			this.syncInteractivity()
 
 			if (this.applyingLayout) {
+				return
+			}
+
+			// Out of edit mode the grid is disabled: no one drags or resizes,
+			// so a `change` is GridStack packing or measuring a card to its
+			// content. Reported, the page wrote those pushed rows into the
+			// authored layout and the row order drifted with every size change
+			// (dossiq's supervision plan put its schedule above the forecast).
+			if (!this.editable) {
 				return
 			}
 
@@ -2338,17 +2512,56 @@ export default {
 					if (!this.contentObserver || !this.grid || typeof this.grid.resizeToContent !== 'function') {
 						return
 					}
+					if (this.navTransitionRunning()) {
+						for (const cell of cells) {
+							this.navPendingCells.add(cell)
+						}
+						return
+					}
 					this.resizeCellsMeasuredFirst(cells)
 					this.noteFitContentChange()
 				})
 			})
 
 			const cells = this.$refs.gridContainer.querySelectorAll('.grid-stack-item[gs-size-to-content]')
+			const contents = []
 			for (const cell of cells) {
-				const measured = cell.querySelector('.grid-stack-item-content')?.firstElementChild
+				const content = cell.querySelector('.grid-stack-item-content')
+				const measured = content?.firstElementChild
 				if (measured) {
 					this.contentObserver.observe(measured)
 				}
+				if (content) {
+					contents.push(content)
+				}
+			}
+
+			// A widget that swaps its root element (a loading wrapper replaced by
+			// the loaded one, as a banner does once its subject arrives) leaves the
+			// observer on the detached element, so the cell keeps the height of the
+			// first one. Observe the new child when it comes: the ResizeObserver
+			// reports a newly observed box once, which re-fits the cell.
+			if (typeof MutationObserver === 'undefined') {
+				return
+			}
+			this.contentSwapObserver = new MutationObserver((records) => {
+				if (!this.contentObserver) {
+					return
+				}
+				for (const record of records) {
+					for (const gone of record.removedNodes) {
+						if (gone.nodeType === 1) {
+							this.contentObserver.unobserve(gone)
+						}
+					}
+					const child = record.target.firstElementChild
+					if (child) {
+						this.contentObserver.observe(child)
+					}
+				}
+			})
+			for (const content of contents) {
+				this.contentSwapObserver.observe(content, { childList: true })
 			}
 		},
 
@@ -2356,7 +2569,7 @@ export default {
 		 * Watch each cell's content box and its widget, so a cell whose widget
 		 * outgrows it becomes reachable by keyboard (see markScrollableCell).
 		 *
-		 * @spec openspec/changes/detail-cells-code-and-pills-pass-axe/specs/detail-cells-code-and-pills-pass-axe/spec.md#requirement-code-scrolling-cells-and-lifecycle-pills-pass-axe
+		 * @spec openspec/specs/detail-cells-code-and-pills-pass-axe/spec.md#requirement-code-scrolling-cells-and-lifecycle-pills-pass-axe
 		 * @return {void}
 		 */
 		observeScrollableCells() {
@@ -2394,6 +2607,123 @@ export default {
 		},
 
 		/**
+		 * Hold the grid's re-measure while the app navigation opens or closes.
+		 * Its width transition changes the grid's width on every frame, and each
+		 * change made GridStack resize and the content observer re-measure every
+		 * size-to-content cell and re-match the row heights: one forced layout
+		 * per frame (dossiq Dashboard close: a 347 ms frame). Held, both run
+		 * once, at the final width, when the transition ends.
+		 *
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-the-grid-re-measures-once-after-the-app-navigation-opens-or-closes
+		 * @return {void}
+		 */
+		watchNavTransition() {
+			if (typeof document === 'undefined' || this.onNavTransitionRun) {
+				return
+			}
+			this.navTransitions = new Map()
+			this.navPendingCells = new Set()
+			this.onNavTransitionRun = (event) => {
+				if (!isNavWidthTransition(event)) {
+					return
+				}
+				const running = this.navTransitions.get(event.target) || new Set()
+				running.add(event.propertyName)
+				this.navTransitions.set(event.target, running)
+				clearTimeout(this.navTransitionTimer)
+				this.navTransitionTimer = setTimeout(() => this.releaseNavTransition(), NAV_TRANSITION_MAX_MS)
+			}
+			this.onNavTransitionEnd = (event) => {
+				if (!isNavWidthTransition(event)) {
+					return
+				}
+				const running = this.navTransitions.get(event.target)
+				if (!running) {
+					return
+				}
+				running.delete(event.propertyName)
+				if (running.size === 0) {
+					this.navTransitions.delete(event.target)
+				}
+				if (this.navTransitions.size === 0) {
+					this.releaseNavTransition()
+				}
+			}
+			document.addEventListener('transitionrun', this.onNavTransitionRun)
+			document.addEventListener('transitionend', this.onNavTransitionEnd)
+			document.addEventListener('transitioncancel', this.onNavTransitionEnd)
+		},
+
+		/**
+		 * Stop following the navigation's transitions, on unmount.
+		 *
+		 * @return {void}
+		 */
+		unwatchNavTransition() {
+			clearTimeout(this.navTransitionTimer)
+			if (typeof document === 'undefined' || !this.onNavTransitionRun) {
+				return
+			}
+			document.removeEventListener('transitionrun', this.onNavTransitionRun)
+			document.removeEventListener('transitionend', this.onNavTransitionEnd)
+			document.removeEventListener('transitioncancel', this.onNavTransitionEnd)
+			this.onNavTransitionRun = null
+			this.onNavTransitionEnd = null
+			this.navTransitions = null
+			this.navPendingCells = null
+			this.navResizePending = false
+		},
+
+		/**
+		 * Whether the app navigation's width transition is running.
+		 *
+		 * @return {boolean}
+		 */
+		navTransitionRunning() {
+			return !!this.navTransitions && this.navTransitions.size > 0
+		},
+
+		/**
+		 * The navigation transition ended (or its safety timer ran out): resize
+		 * the grid once at the final width, keeping the row order; when the
+		 * width did not change after all, size the cells whose content changed
+		 * meanwhile instead.
+		 *
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-the-grid-re-measures-once-after-the-app-navigation-opens-or-closes
+		 * @return {void}
+		 */
+		releaseNavTransition() {
+			clearTimeout(this.navTransitionTimer)
+			if (this.navTransitions) {
+				this.navTransitions.clear()
+			}
+			const resize = this.navResizePending
+			this.navResizePending = false
+			const cells = this.navPendingCells ? [...this.navPendingCells] : []
+			if (this.navPendingCells) {
+				this.navPendingCells.clear()
+			}
+			const grid = this.grid ? toRaw(this.grid) : null
+			if (!grid) {
+				return
+			}
+			if (resize && typeof grid.onResize === 'function') {
+				const widthBefore = grid.prevWidth
+				grid.onResize()
+				// GridStack's pass at a new width sized every size-to-content
+				// cell already; the reported ones need no second measure.
+				if (grid.prevWidth !== widthBefore) {
+					return
+				}
+			}
+			const connected = cells.filter((cell) => cell.isConnected)
+			if (connected.length > 0 && this.contentObserver && typeof grid.resizeToContent === 'function') {
+				this.resizeCellsMeasuredFirst(connected)
+				this.noteFitContentChange()
+			}
+		},
+
+		/**
 		 * Drop the content observer, on unmount or before rebuilding it.
 		 *
 		 * @return {void}
@@ -2402,6 +2732,10 @@ export default {
 			if (this.contentObserver) {
 				this.contentObserver.disconnect()
 				this.contentObserver = null
+			}
+			if (this.contentSwapObserver) {
+				this.contentSwapObserver.disconnect()
+				this.contentSwapObserver = null
 			}
 		},
 
@@ -2421,7 +2755,7 @@ export default {
 		 * grown pushes that cell below itself: the in-call tile row on
 		 * PqWerkplekKlant ended under every column card.
 		 *
-		 * @spec openspec/changes/dashboard-layout-swap-keeps-order/specs/dashboard-grid/spec.md#requirement-cards-a-layout-change-adds-keep-their-authored-order
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-cards-a-layout-change-adds-keep-their-authored-order
 		 * @param {Array<HTMLElement>} els The new cells, top to bottom.
 		 * @return {void}
 		 */
@@ -2453,6 +2787,38 @@ export default {
 			for (const el of queued) {
 				grid.resizeToContent(el)
 			}
+		},
+
+		/**
+		 * Put a card the layout brings in (a widget whose condition is met
+		 * again) under the cards above it as the grid holds them. The page
+		 * places it at its authored row, but a size-to-content cell above may
+		 * have grown past that; adding it there made GridStack push the grown
+		 * cell below it (the supervision plan's forecast landed above the
+		 * quarterly overview). Records the card in the skyline.
+		 *
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-card-the-layout-brings-back-stands-under-the-cards-above-it
+		 * @param {HTMLElement} el The card's element.
+		 * @param {object} item Its layout item.
+		 * @param {number[]} skyline The skyline of the cards placed so far.
+		 * @param {number[]} addedSkyline The skyline of the cards this pass adds.
+		 * @return {void}
+		 */
+		placeUnderCardsAbove(el, item, skyline, addedSkyline) {
+			if (this.isReflowed()) {
+				return
+			}
+			const x = Number.isFinite(item.gridX) ? item.gridX : 0
+			const w = Number.isFinite(item.gridWidth) ? item.gridWidth : 1
+			let y = Number.isFinite(item.gridY) ? item.gridY * this.rowSplit : 0
+			const under = this.skylineOver(skyline, x, w)
+			if (y < under) {
+				y = under
+				el.setAttribute('gs-y', String(y))
+			}
+			const bottom = y + (this.startRows(item) || this.rowSplit)
+			this.raiseSkyline(skyline, x, w, bottom)
+			this.raiseSkyline(addedSkyline, x, w, bottom)
 		},
 
 		/**
@@ -2514,6 +2880,8 @@ export default {
 				const grid = toRaw(this.grid)
 				const added = []
 				const skyline = this.newSkyline(grid)
+				// The rows the cards this pass brings in will take.
+				const addedSkyline = this.newSkyline(grid)
 				for (const item of this.itemsInRowOrder) {
 					const el = this.$refs.gridContainer.querySelector(`[gs-id="${item.id}"]`)
 					if (!el) {
@@ -2521,6 +2889,7 @@ export default {
 					}
 					const node = grid.engine.nodes.find((n) => String(n.id) === String(item.id))
 					if (!node) {
+						this.placeUnderCardsAbove(el, item, skyline, addedSkyline)
 						added.push(el)
 					} else if (node.el === el) {
 						// On a reflowed grid the cards stand where the narrow
@@ -2551,7 +2920,14 @@ export default {
 						// bottom). A card moving up stops under the cards above it.
 						if (y < node.y) {
 							y = Math.min(node.y, Math.max(y, this.skylineOver(skyline, x, w)))
+						} else if (y > node.y) {
+							// A card moved down (a hidden card came back above
+							// it) stops under them too, never on a grown cell.
+							y = Math.max(y, this.skylineOver(skyline, x, w))
 						}
+						// A card brought back above it is added after these
+						// moves; make room for it instead of letting it push.
+						y = Math.max(y, this.skylineOver(addedSkyline, x, w))
 						if (x !== node.x || y !== node.y || w !== node.w || h !== node.h) {
 							// The layout said where it goes; GridStack's `change`
 							// for it is not a user's arrangement and is not
@@ -2579,6 +2955,7 @@ export default {
 					}
 				}
 				this.addWidgetsInOrder(added)
+				this.placeInRowOrder()
 			})
 
 			// Remove items no longer in layout
@@ -2683,14 +3060,14 @@ export default {
 .grid-stack-item:focus-visible {
 	outline: 2px solid var(--color-primary-element, #0082c9);
 	outline-offset: 2px;
-	border-radius: var(--border-radius-container-large, 16px);
+	border-radius: var(--cn-surface-radius, var(--border-radius-container-large, 16px));
 }
 
 /* A stretched `sameHeight` card keeps its content at the top, as the boards
    draw a row of cards, not centred in the extra height. `.grid-stack-item`
    outranks the dashboard page's centring of a fitted card, which is as
    strong and loads later (DqProcesanalyse stat tiles).
-   @spec openspec/changes/same-height-fit-card-content-top/specs/dashboard-grid/spec.md#requirement-a-stretched-fitted-card-keeps-its-content-at-the-top */
+   @spec openspec/specs/dashboard-grid/spec.md#requirement-a-stretched-fitted-card-keeps-its-content-at-the-top */
 .cn-dashboard-grid__item--same-height.grid-stack-item > :deep(.grid-stack-item-content > * > .cn-widget-wrapper__content) {
 	justify-content: flex-start;
 }

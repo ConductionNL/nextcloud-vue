@@ -6,7 +6,7 @@
  * the records `visibilityContext` names (a case's case type), so a manifest
  * can keep the family plan off a Woo request.
  *
- * @spec openspec/changes/detail-widgets-visible-when/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-grid-widget-shows-only-while-its-visiblewhen-holds-for-the-record
+ * @spec openspec/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-grid-widget-shows-only-while-its-visiblewhen-holds-for-the-record
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 

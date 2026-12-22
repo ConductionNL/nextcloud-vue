@@ -5,7 +5,7 @@
  * CnAiChatPanel: the sessions menu leads with the sessions about the page's
  * file or record, and the titlebar lists and removes the open session's links.
  *
- * @spec openspec/changes/ai-chat-sessions-about-the-page/specs/ai-companion/spec.md
+ * @spec openspec/specs/ai-companion/spec.md
  */
 
 import { mount } from '@vue/test-utils'

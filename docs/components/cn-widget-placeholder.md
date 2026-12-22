@@ -2,7 +2,7 @@ import GeneratedRef from './_generated/CnWidgetPlaceholder.md'
 
 # CnWidgetPlaceholder
 
-The shape a dashboard widget waits in while its content loads: rows, lines, one block, tiles or a counter, drawn in grey with a calm shimmer. It replaces the spinner, so a dashboard keeps its layout while widgets load and nothing jumps when the content arrives.
+The shape a dashboard widget waits in while its content loads: rows (plain, or led by a date, a coloured mark or a time, as the list it loads into), lines, one block, tiles or a counter, drawn in grey with a calm shimmer. It replaces the spinner, so a dashboard keeps its layout while widgets load and nothing jumps when the content arrives.
 
 ## Usage
 
@@ -11,7 +11,7 @@ The shape a dashboard widget waits in while its content loads: rows, lines, one 
 <CnWidgetPlaceholder :shape="resolved.shape" :count="resolved.count" />
 ```
 
-Without a `count` the placeholder fills its container: rows at 44 px each (a 32 px icon square and two lines), lines at 24 px, as many whole tiles as fit. With a `count` it draws that many, clipped to the container, so it never overflows. `heading` renders nothing: the title is the content.
+Without a `count` the placeholder fills its container: rows at 44 px each (a 32 px icon square and two lines; `dated`, `marked` and `timed` use the same pitch), lines at 24 px, as many whole tiles as fit. With a `count` it draws that many, clipped to the container, so it never overflows. `heading` renders nothing: the title is the content.
 
 The placeholder is `aria-hidden`. Its host announces loading once for the page (CnDashboardPage's status line), so no widget speaks on its own.
 
@@ -24,7 +24,7 @@ A widget declares its shape; `resolveWidgetPlaceholder(widgetDef, registryEntry,
 3. `placeholder` on the descriptor of a Nextcloud dashboard API widget (a host fills it from the PHP widget's `getPlaceholder()`);
 4. `rows`.
 
-A declaration is a shape name (`rows`, `lines`, `block`, `tiles`, `counter`, `heading`) or `{ shape, count }` with `count` 1 to 24. `registerDashboardWidget` throws a `TypeError` for anything else. Every widget type this library registers declares one.
+A declaration is a shape name (`rows`, `dated`, `marked`, `timed`, `lines`, `block`, `tiles`, `counter`, `heading`) or `{ shape, count }` with `count` 1 to 24. `registerDashboardWidget` throws a `TypeError` for anything else. Every widget type this library registers declares one.
 
 ## On a server
 
@@ -39,6 +39,15 @@ A server template can draw the same placeholder before any script runs: print th
   </div>
 </div>
 ```
+
+Pick the shape the loaded content looks like, so nothing changes layout when it arrives:
+
+| Shape | Each row | For a list whose rows... |
+| --- | --- | --- |
+| `rows` | `__icon` + `__line` + `__line--short` | lead with an icon or avatar |
+| `dated` | `__date` (a 40 px bone at the top) + `__line` + `__line--short` | lead with a date column, then a title and a subline |
+| `marked` | `__mark` (a 4 px bar the row's height) + `__line` + `__line--short` | carry a coloured left bar (a status or deadline mark) |
+| `timed` | `__time` (a 40 px bone) + `__line` | lead with a time column, then a title |
 
 `lines` repeats `__line` (the last one `--short`), `block` is one `__block`, `tiles` repeats `__tile` (sized by `--cn-placeholder-tile-size`, default 64 px), `counter` repeats `__counter`, each a `__number` above a `__line--short`. These class names and their nesting are public: changing them is a breaking change.
 

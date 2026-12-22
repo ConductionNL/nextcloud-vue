@@ -7,7 +7,7 @@
  * cases there are ("7 zaken op uw naam"), so it sets `countSubtitle: null`
  * and `countText: ""` and no "0 van 0 lopende zaken" line follows.
  *
- * @spec openspec/changes/saved-view-overrides/specs/saved-views-ui/spec.md#requirement-a-view-can-override-the-page-config-while-it-is-active
+ * @spec openspec/specs/saved-views-ui/spec.md#requirement-a-view-can-override-the-page-config-while-it-is-active
  */
 import Ajv from 'ajv'
 import schema from '../../src/schemas/app-manifest-v2.schema.json'

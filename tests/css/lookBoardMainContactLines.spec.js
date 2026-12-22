@@ -6,7 +6,7 @@
  * draws Hoofdcontact: the e-mail and the "Alle 2 contactpersonen" link are
  * 14px lines under the 15px name. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-main-contact-lines/specs/parties/spec.md
+ * @spec openspec/specs/parties/spec.md
  */
 const fs = require('fs')
 const path = require('path')

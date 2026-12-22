@@ -9,7 +9,7 @@
  * DqFilterBeheren 12px low, DqFilterInMenu 46px high). Read as text: jsdom
  * draws no layout.
  *
- * @spec openspec/changes/board-actions-bar-row-gap/specs/index-page/spec.md
+ * @spec openspec/specs/index-page/spec.md
  */
 const fs = require('fs')
 const path = require('path')

@@ -8,7 +8,7 @@
  * "Hoofdcontact" (main contact lines), DqTaak "Afspraken" (appointment rows)
  * and "Zaak" (a title and its lines as one block).
  *
- * @spec openspec/changes/board-card-rhythm-r34/specs/board-card-rhythm-r34/spec.md
+ * @spec openspec/specs/board-card-rhythm-r34/spec.md
  */
 const fs = require('fs')
 const path = require('path')

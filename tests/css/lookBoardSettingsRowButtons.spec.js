@@ -5,7 +5,7 @@
  * In the board look a labelled button in a settings table row is 34px, 12px
  * in. Read as text: jsdom draws no layout.
  *
- * @spec openspec/changes/board-settings-row-buttons/specs/board-settings-row-buttons/spec.md
+ * @spec openspec/specs/board-settings-row-buttons/spec.md
  */
 const fs = require('fs')
 const path = require('path')

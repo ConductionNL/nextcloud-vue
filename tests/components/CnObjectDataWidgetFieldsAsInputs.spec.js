@@ -8,7 +8,7 @@
  * input box under its label, with a line under it ("Staat op de pdf",
  * "Wordt gezet bij verzenden"). A click still edits the field in place.
  *
- * @spec openspec/changes/data-fields-as-inputs/specs/data-widget/spec.md#requirement-a-data-card-can-draw-its-values-as-inputs-with-a-hint
+ * @spec openspec/specs/data-widget/spec.md#requirement-a-data-card-can-draw-its-values-as-inputs-with-a-hint
  */
 
 import { mount } from '@vue/test-utils'

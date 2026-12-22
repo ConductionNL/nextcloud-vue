@@ -57,7 +57,7 @@ describe('CnDataTable — declared state indicators', () => {
 		expect(wrapper.find('[data-testid="cn-row-indicator-extended"]').attributes('title')).toBe('Term extended')
 	})
 
-	// @spec openspec/changes/cell-config-growth/specs/cell-config-growth/spec.md#requirement-a-row-indicator-can-compare-a-date
+	// @spec openspec/specs/cell-config-growth/spec.md#requirement-a-row-indicator-can-compare-a-date
 	it('reads the text and tooltip through the app translate', () => {
 		const dutch = { Suspended: 'Opgeschort', 'This case is suspended': 'Deze zaak is opgeschort' }
 		const wrapper = mount(CnDataTable, {

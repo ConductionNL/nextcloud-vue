@@ -8,7 +8,7 @@
  * Inschrijvingen, Publicaties, Bestanden, Historie). A record that lists
  * nothing keeps the declared tabs.
  *
- * @spec openspec/changes/detail-tabs-from/specs/detail-page/spec.md#requirement-a-record-can-pick-its-tabs-and-their-order
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-record-can-pick-its-tabs-and-their-order
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 

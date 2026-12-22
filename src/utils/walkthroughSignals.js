@@ -46,7 +46,7 @@ function idOf(object) {
  * object's own `@self.register` / `@self.schema` are numeric ids on
  * OpenRegister, which a manifest's `advanceOn` never uses.
  *
- * @spec openspec/changes/walkthrough-advance-pause-resume/specs/cn-walkthrough/spec.md
+ * @spec openspec/specs/cn-walkthrough/spec.md
  * @param {object} payload What was created.
  * @param {string|number} [payload.register] The register slug (or id).
  * @param {string|number} [payload.schema] The schema slug (or id).

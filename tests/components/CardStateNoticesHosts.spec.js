@@ -7,8 +7,8 @@
  * index page draws `notices` above its list; the `cn:page:notice` channel
  * reaches either.
  *
- * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
- * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
+ * @spec openspec/specs/card-state-notices/spec.md#requirement-a-detail-widget-declares-its-notices
+ * @spec openspec/specs/card-state-notices/spec.md#requirement-an-index-page-draws-its-notices-above-the-list
  */
 import { emit } from '@nextcloud/event-bus'
 import { flushPromises, mount } from '@vue/test-utils'

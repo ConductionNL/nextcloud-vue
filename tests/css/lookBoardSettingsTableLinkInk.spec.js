@@ -7,7 +7,7 @@
  * a connection's name opens its settings card). jsdom draws no layout, so the
  * rule is read from the stylesheet text.
  *
- * @spec openspec/changes/settings-table-link-ink/specs/settings-board-look/spec.md#requirement-a-linked-cell-in-a-settings-table-reads-in-the-text-ink
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-a-linked-cell-in-a-settings-table-reads-in-the-text-ink
  */
 const fs = require('fs')
 const path = require('path')

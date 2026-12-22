@@ -1,3 +1,4 @@
+import { MISSING_VALUE } from './facets.js'
 import { dropOptionalUnresolved, resolveFilterTokens } from './resolveFilterTokens.js'
 
 /**
@@ -128,7 +129,19 @@ export function resolveQueryFilters(query, ctx) {
 		if (k.startsWith('_') || k === 'contentSearch' || k === 'savedView') {
 			continue
 		}
+		// `?action=create` asks the index page to open its create dialog; it is
+		// a command, not a filter. Another `action` value still filters.
+		if (k === 'action' && v === 'create') {
+			continue
+		}
 		if (v === undefined || v === null || v === '') {
+			continue
+		}
+		// The "no value" marker (facet sidebar, a header filter's `filterEmpty`)
+		// goes out as `key_isnull=true`, as `facetFilterParams` sends it; passed
+		// on raw it asked for the literal marker and emptied the list.
+		if ((Array.isArray(v) ? v : [v]).includes(MISSING_VALUE)) {
+			out[`${k}_isnull`] = 'true'
 			continue
 		}
 		out[k] = v
@@ -146,7 +159,7 @@ export function resolveQueryFilters(query, ctx) {
  * @param {Array<string>} namedKeys The filter keys the address names.
  *
  * @return {object} The held subset of `defaults`, tokens unresolved.
- * @spec openspec/changes/index-held-default-filters/specs/index-page/spec.md#requirement-a-held-default-filter-stays-under-a-links-own-filters
+ * @spec openspec/changes/archive/2026-12-05-index-held-default-filters/specs/index-page/spec.md#requirement-a-held-default-filter-stays-under-a-links-own-filters
  */
 export function heldDefaultFilters(defaults, held, namedKeys) {
 	if (!defaults || typeof defaults !== 'object' || !Array.isArray(held)) {

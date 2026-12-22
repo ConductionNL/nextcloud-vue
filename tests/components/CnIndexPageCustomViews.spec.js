@@ -6,7 +6,7 @@
  * after the built-in ones, opens with `?_view=<id>`, and draws the whole
  * filtered list with the component the app names.
  *
- * @spec openspec/changes/index-page-custom-views/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
+ * @spec openspec/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
  */
 import { mount } from '@vue/test-utils'
 import CnActionsBar from '../../src/components/CnActionsBar/CnActionsBar.vue'

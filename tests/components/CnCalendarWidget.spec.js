@@ -286,6 +286,35 @@ describe('CnCalendarWidget agenda times, failed sources and slow loads', () => {
 		}
 	})
 
+	it('content.joinAction: a filled pill while the meeting runs, outlined before, none after', async () => {
+		const at = (h, m = 0) => {
+			const d = new Date()
+			d.setHours(h, m, 0, 0)
+			return d
+		}
+		jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask', 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval'] })
+		jest.setSystemTime(at(10, 10))
+		try {
+			const events = [
+				{ uid: 'run', title: 'Stand-up', callUrl: 'https://cloud.example.nl/call/run', url: null, start: at(10).toISOString(), end: at(10, 30).toISOString() },
+				{ uid: 'later', title: 'Review', callUrl: 'https://cloud.example.nl/call/later', start: at(11).toISOString(), end: at(11, 30).toISOString() },
+				{ uid: 'past', title: 'Intake', callUrl: 'https://cloud.example.nl/call/past', start: at(8).toISOString(), end: at(9).toISOString() },
+			]
+			const wrapper = await mountWith({ events, failures: [] }, { agendaLayout: 'list', joinAction: { field: 'callUrl', label: 'Deelnemen' } })
+			const rowFor = (title) => wrapper.findAll('.cn-calendar-widget__list-row').filter((r) => r.text().includes(title)).at(0)
+			const running = rowFor('Stand-up').find('a.cn-calendar-widget__list-join')
+			expect(running.text()).toBe('Deelnemen')
+			expect(running.attributes('href')).toBe('https://cloud.example.nl/call/run')
+			expect(running.attributes('aria-label')).toBe('Deelnemen Stand-up')
+			expect(running.classes()).not.toContain('cn-calendar-widget__list-join--upcoming')
+			const upcoming = rowFor('Review').find('a.cn-calendar-widget__list-join')
+			expect(upcoming.classes()).toContain('cn-calendar-widget__list-join--upcoming')
+			expect(rowFor('Intake').find('.cn-calendar-widget__list-join').exists()).toBe(false)
+		} finally {
+			jest.useRealTimers()
+		}
+	})
+
 	it('draws no Join in the stacked layout, which has no column for it', async () => {
 		const start = new Date()
 		start.setHours(9, 0, 0, 0)

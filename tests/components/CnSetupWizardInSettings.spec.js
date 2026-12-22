@@ -23,6 +23,9 @@ const CnAdminSettingsShell = require('../../src/components/CnAdminSettingsShell/
 const CnSetupWizard = require('../../src/components/CnSetupWizard/CnSetupWizard.vue').default
 const CnWizardDialog = require('../../src/components/CnWizardDialog/CnWizardDialog.vue').default
 
+// The shell loads CnSetupWizard as an async component (only when the wizard
+// opens), so stub it with its prop list to read what the shell hands it.
+const WIZARD_STUB = { name: 'CnSetupWizard', props: ['appId', 'appName', 'steps'], template: '<div />' }
 const SECTION = { template: '<div class="settings-section"><slot name="name" /><slot /></div>' }
 const steps = [{ id: 'kind', type: 'choice', title: 'Kind', body: 'Pick one.', note: 'You can change this later.', options: [{ value: 'a', label: 'A' }] }]
 
@@ -30,10 +33,10 @@ describe('CnSetupWizard from CnAdminSettingsShell', () => {
 	it('names the app and hands the wizard the app\'s own catalog', async () => {
 		const wrapper = mount(CnAdminSettingsShell, {
 			props: { appId: 'dossiq', appName: 'Dossiq', environment: 'production', showSetup: true, setupSteps: steps },
-			global: { stubs: { NcSettingsSection: SECTION, CnBuildiqEditButton: true, CnEnvironmentBanner: true, CnCredentials: true, CnSetupWizard: true } },
+			global: { stubs: { NcSettingsSection: SECTION, CnBuildiqEditButton: true, CnEnvironmentBanner: true, CnCredentials: true, CnSetupWizard: WIZARD_STUB } },
 		})
 		await wrapper.find('[data-testid="cn-admin-run-setup"]').trigger('click')
-		const wizard = wrapper.findComponent(CnSetupWizard)
+		const wizard = wrapper.findComponent(WIZARD_STUB)
 		expect(wizard.props('appName')).toBe('Dossiq')
 		expect(wizard.vm.$.provides.cnTranslate('Pick one.')).toBe('dossiq:Pick one.')
 	})

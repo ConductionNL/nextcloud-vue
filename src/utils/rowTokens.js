@@ -41,7 +41,7 @@ function rowText(row, path) {
  * With `encode` each filled value is URL-encoded, for a value that lands in
  * a URL (an object URL holds `?` and `&`).
  *
- * @spec openspec/changes/object-list-row-tokens/specs/object-list/spec.md#requirement-a-row-action-can-read-its-row
+ * @spec openspec/specs/object-list/spec.md#requirement-a-row-action-can-read-its-row
  * @param {unknown} value The value.
  * @param {object} row The row.
  * @param {{encode?: boolean}} [options] `encode`: URL-encode each filled value.

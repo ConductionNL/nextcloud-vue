@@ -6,7 +6,7 @@
  * instead of below the rows (board PqTicketContactmomenten "Contact
  * vastleggen", an outlined button beside "Contactmomenten").
  *
- * @spec openspec/changes/list-add-in-panel-heading/specs/object-list/spec.md#requirement-a-list-can-put-its-add-in-the-title-row
+ * @spec openspec/specs/object-list/spec.md#requirement-a-list-can-put-its-add-in-the-title-row
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import CnObjectListWidget from '../../src/components/CnObjectListWidget/CnObjectListWidget.vue'

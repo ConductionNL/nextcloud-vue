@@ -6,7 +6,7 @@
  * DqZaaktype's Gegevens card reads "Lopende zaken 43", the running cases of
  * the case type, counted with the list endpoint's total.
  *
- * @spec openspec/changes/facts-entry-count/specs/facts-widget/spec.md#requirement-a-facts-entry-can-count-a-related-list
+ * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-entry-can-count-a-related-list
  */
 jest.mock('../../src/utils/fetchFilterCounts.js', () => ({
 	__esModule: true,

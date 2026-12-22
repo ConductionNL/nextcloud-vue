@@ -62,3 +62,6 @@ All user-visible strings have props so they can be pre-translated by the consume
 | `cancelLabel` | `'Cancel'` | Label for the dismiss button before the action is confirmed. |
 | `closeLabel` | `'Close'` | Label for the dismiss button after the result is shown. |
 | `confirmLabel` | `'Export'` | Label for the confirm/export button. |
+| `personalDataOption` | `false` | Show a switch that leaves out the fields the schema declares personal data (`x-openregister-personal: true`); the confirm payload then carries `excludePersonal`. |
+| `excludePersonalLabel` | `'Leave out personal data'` | Label of that switch. |
+| `excludePersonalDescription` | `'Fields marked as personal data are not written to the file.'` | Helper text under that switch. |

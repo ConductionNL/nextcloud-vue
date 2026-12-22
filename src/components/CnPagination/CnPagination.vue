@@ -243,7 +243,7 @@ export default {
 		 * First, Last or page-size select. The default (`''`) renders as before.
 		 *
 		 * @type {('' | 'board')}
-		 * @spec openspec/changes/screens-index-list-parity/specs/index-list-board-look/spec.md#requirement-the-footer-sits-inside-the-card
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-footer-sits-inside-the-card
 		 */
 		variant: {
 			type: String,
@@ -267,7 +267,7 @@ export default {
 		 * the "1" with an inert Next. Off, one page shows the footer note
 		 * alone (PqWachtrij); more than one page is unchanged.
 		 *
-		 * @spec openspec/changes/index-footer-note-on-one-page/specs/index-list-board-look/spec.md#requirement-a-board-list-on-one-page-can-end-in-its-note-alone
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-a-board-list-on-one-page-can-end-in-its-note-alone
 		 */
 		pagerOnOnePage: {
 			type: Boolean,
@@ -354,7 +354,7 @@ export default {
 		 * Whether the board footer shows its note alone: one page, with
 		 * `pagerOnOnePage` off.
 		 *
-		 * @spec openspec/changes/index-footer-note-on-one-page/specs/index-list-board-look/spec.md#requirement-a-board-list-on-one-page-can-end-in-its-note-alone
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-a-board-list-on-one-page-can-end-in-its-note-alone
 		 * @return {boolean}
 		 */
 		noteOnly() {
@@ -367,7 +367,7 @@ export default {
 		 * `minItemsToShow`) and has a note. Without a note the footer stays
 		 * hidden there, as before.
 		 *
-		 * @spec openspec/changes/footer-note-in-the-default-look/specs/index-list-board-look/spec.md#requirement-the-default-look-shows-its-footer-note
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-default-look-shows-its-footer-note
 		 * @return {boolean}
 		 */
 		defaultNoteOnly() {

@@ -8,7 +8,7 @@
  * the board's 18px inset). jsdom draws no layout, so the rule is read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-stat-tile-content-from-top/specs/kpi-card/spec.md#requirement-a-board-stat-tile-holds-its-content-at-the-top
+ * @spec openspec/specs/kpi-card/spec.md#requirement-a-board-stat-tile-holds-its-content-at-the-top
  */
 const fs = require('fs')
 const path = require('path')

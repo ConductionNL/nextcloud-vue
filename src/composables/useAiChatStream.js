@@ -570,7 +570,7 @@ export function useAiChatStream(contextInstance, options = {}) {
 	 *
 	 * @param {string} conversationUuid - UUID of the conversation to resume
 	 * @returns {Promise<void>}
-	 * @spec openspec/changes/ai-chat-opens-the-subject-session/specs/ai-companion/spec.md#requirement-a-loaded-conversation-keeps-its-pending-approvals
+	 * @spec openspec/specs/ai-companion/spec.md#requirement-a-loaded-conversation-keeps-its-pending-approvals
 	 */
 	async function loadConversation(conversationUuid) {
 		try {
@@ -615,7 +615,7 @@ export function useAiChatStream(contextInstance, options = {}) {
 	 *
 	 * @param {string} objectUuid The record the page is about.
 	 * @return {Promise<boolean>} Whether a session was opened.
-	 * @spec openspec/changes/ai-chat-opens-the-subject-session/specs/ai-companion/spec.md#requirement-an-embedded-chat-may-open-the-users-session-about-the-pages-record
+	 * @spec openspec/specs/ai-companion/spec.md#requirement-an-embedded-chat-may-open-the-users-session-about-the-pages-record
 	 */
 	async function loadSubjectSession(objectUuid) {
 		let sessions
@@ -653,7 +653,7 @@ export function useAiChatStream(contextInstance, options = {}) {
  *
  * @param {object} session A session from the session list.
  * @return {string} The record's uuid, or '' when the session names none.
- * @spec openspec/changes/ai-chat-opens-the-subject-session/specs/ai-companion/spec.md#requirement-an-embedded-chat-may-open-the-users-session-about-the-pages-record
+ * @spec openspec/specs/ai-companion/spec.md#requirement-an-embedded-chat-may-open-the-users-session-about-the-pages-record
  */
 function subjectOf(session) {
 	const subject = session?.subject || session?.metadata?.subject

@@ -7,7 +7,7 @@
  * `content.sortable` sorts by a column on its head, `content.filterable`
  * keeps the rows with the chosen values of a column.
  *
- * @spec openspec/changes/tasks-table-head-sort-filter/specs/record-task-table/spec.md
+ * @spec openspec/specs/record-task-table/spec.md
  */
 var mockState = { data: null, loading: false, error: '' }
 jest.mock('../../src/composables/useEndpointSource.js', () => {

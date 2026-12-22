@@ -7,7 +7,7 @@
  * first, then the generic ones, a generic one dropped when the type already
  * claims its key). A failed read says so instead of drawing an empty picker.
  *
- * @spec openspec/changes/dq-abstract-forms/specs/form-widgets/spec.md
+ * @spec openspec/specs/form-widgets/spec.md
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, shallowMount } from '@vue/test-utils'

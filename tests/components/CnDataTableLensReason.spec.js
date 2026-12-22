@@ -6,7 +6,7 @@
  * `source.filter._recent` drives) explains an unavailable personal lens in
  * its empty row, and keeps `emptyText` otherwise.
  *
- * @spec openspec/changes/lens-says-why-it-is-empty/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
+ * @spec openspec/specs/personal-lens-availability/spec.md#requirement-an-unavailable-lens-explains-its-empty-page
  */
 
 jest.mock('@nextcloud/router', () => ({

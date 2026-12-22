@@ -7,7 +7,7 @@
  * width of the field. jsdom draws no layout, so the rules are read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-ordered-list-field/specs/board-ordered-list-field/spec.md#requirement-an-ordered-list-field-draws-its-remove-button-and-add-select-as-the-board
+ * @spec openspec/specs/board-ordered-list-field/spec.md#requirement-an-ordered-list-field-draws-its-remove-button-and-add-select-as-the-board
  */
 const fs = require('fs')
 const path = require('path')

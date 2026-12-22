@@ -163,7 +163,7 @@
 			v-if="confirmEntry"
 			ref="confirmDialog"
 			:dialogTitle="tr(confirmEntry.confirmTitle || confirmEntry.label)"
-			:message="tr(confirmEntry.confirmMessage) || defaultConfirmMessage"
+			:message="confirmMessageText"
 			:variant="confirmEntry.variant === 'error' ? 'error' : 'primary'"
 			v-bind="confirmButtonProps"
 			@confirm="onConfirmProceed"
@@ -189,10 +189,14 @@
 			:excludeFields="formEntry.excludeFields || []"
 			:fieldOverrides="formEntry.fieldOverrides || {}"
 			:layoutFrom="formEntry.layoutFrom || null"
+			:draftFrom="formEntry.draftFrom || null"
+			:allowDraft="formEntry.allowDraft === true"
+			:draftField="formEntry.draftField || 'isDraft'"
 			:preloadedDefinitions="formEntry.preloadedDefinitions || {}"
 			:size="formEntry.size || 'normal'"
 			:columns="formEntry.columns || 1"
 			@confirm="onFormConfirm"
+			@draftSaved="onFormConfirm"
 			@close="closeForm" />
 		<CnAdvancedFormDialog
 			v-if="formEntry && formSchema && formEntry.advanced"
@@ -257,6 +261,7 @@ import { useObjectStore } from '../../store/useObjectStore.js'
 import { actionRequirement, checkActionPermission } from '../../utils/actionPermission.js'
 import { actionNeedsResolve, fillResolvedLabel, resolveActionRecord } from '../../utils/actionResolve.js'
 import { actionLink, buildOnSuccessRoute, dispatchAction, interpolateActionTarget, isExternalActionTarget, postRunNode, resolveCreateOverrideHandler, resolveObjectOpType } from '../../utils/actionsDispatcher.js'
+import { fetchConfirmCounts, fillConfirmMessage } from '../../utils/confirmCounts.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { answersByArrayKey, mergeValueArray, usesArrayValues, valueRecordsFor } from '../../utils/dynamicProperties.js'
 import { followLinkClick } from '../../utils/linkNavigation.js'
@@ -287,7 +292,9 @@ const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
  *    (so one schema can back several buttons, each fixing its own
  *    discriminator), and `createOverride` names a registry handler that owns
  *    the persist instead of `objectStore.saveObject` (for a schema requiring
- *    a server-minted field the form cannot supply). `includeFields` /
+ *    a server-minted field the form cannot supply; the handler returns
+ *    `{ cancelled: true }` when the user called it off, and the form stays
+ *    open without an error). `includeFields` /
  *    `excludeFields` / `fieldOverrides` narrow what the button asks for, which
  *    is how one schema serves both a full editor and a quick-create button.
  *    `advanced: true` swaps in the properties/JSON table for a power user.
@@ -347,16 +354,16 @@ function hasInputFields(inputs) {
 }
 
 /**
- * What a remote condition's answer depends on: the record and the action list,
- * without the record's lock (taken and dropped around an edit) and without the
- * page's visibility rows.
+ * What a remote condition's answer depends on: the record, without the
+ * record's lock (taken and dropped around an edit) and without the page's
+ * visibility rows. The action list is no part of it: a condition is asked by
+ * url, so two bars on one record share an answer.
  *
  * @param {object} objectCtx The merged object token context.
- * @param {Array} actions The actions.
  * @return {string} The key.
- * @spec openspec/changes/remote-conditions-read-once-per-record/specs/action-buttons/spec.md#requirement-a-header-actions-remote-conditions-are-read-once-per-record
+ * @spec openspec/specs/action-buttons/spec.md#requirement-a-header-actions-remote-conditions-are-read-once-per-record
  */
-function recordReadKey(objectCtx, actions) {
+function recordReadKey(objectCtx) {
 	const object = objectCtx && objectCtx.object && typeof objectCtx.object === 'object' ? { ...objectCtx.object } : null
 	if (object) {
 		delete object.locked
@@ -366,10 +373,59 @@ function recordReadKey(objectCtx, actions) {
 		}
 	}
 	try {
-		return JSON.stringify([objectCtx?.objectId ?? null, objectCtx?.register ?? '', objectCtx?.schema ?? '', object, actions || []])
+		return JSON.stringify([objectCtx?.objectId ?? null, objectCtx?.register ?? '', objectCtx?.schema ?? '', object])
 	} catch {
 		// A record that cannot be written out (a cycle) is never reused.
 		return String(Math.random())
+	}
+}
+
+/**
+ * The remote reads of each record's conditions, shared by every action bar on
+ * that record while one is mounted (a detail page mounts one in its header and one in a widget, and
+ * each used to ask `/api/rebind/permission` itself).
+ *
+ * @type {Map<string, {memo: Map<string, Promise<unknown>>, users: number}>}
+ */
+const SHARED_REMOTE_READS = new Map()
+
+/**
+ * The shared read memo of a record, created on first use.
+ *
+ * @param {string} key The record key.
+ * @return {Map<string, Promise<unknown>>} The memo.
+ */
+function sharedReadsFor(key) {
+	let entry = SHARED_REMOTE_READS.get(key)
+	if (!entry) {
+		entry = { memo: new Map(), users: 0 }
+		SHARED_REMOTE_READS.set(key, entry)
+	}
+	return entry
+}
+
+/**
+ * The reads of conditions whose url names no record (`/api/rebind/permission`),
+ * shared by every mounted action bar. Their answer does not depend on the
+ * record, so the pass a detail page runs before its record loads and the pass
+ * after it share one read (a dossiq case asked `/api/rebind/permission` twice
+ * per open). Cleared by any action and when the last bar unmounts.
+ *
+ * @type {{memo: Map<string, Promise<unknown>>, users: number}}
+ * @spec openspec/specs/action-buttons/spec.md#requirement-a-header-actions-remote-conditions-are-read-once-per-record
+ */
+const RECORD_FREE_READS = { memo: new Map(), users: 0 }
+
+/**
+ * Let go of a record's memo; the last bar on a record drops it, so a record
+ * visited again is read afresh.
+ *
+ * @param {string|null} key The record key.
+ */
+function releaseSharedReads(key) {
+	const entry = key === null ? null : SHARED_REMOTE_READS.get(key)
+	if (entry && --entry.users <= 0) {
+		SHARED_REMOTE_READS.delete(key)
 	}
 }
 
@@ -548,6 +604,8 @@ export default {
 			actionPending: {},
 			/** The action awaiting confirmation (null = no dialog). */
 			confirmEntry: null,
+			/** What the pending confirmation's `confirmCounts` counted, key to number. */
+			confirmCounts: {},
 			/** The open-form action currently showing its dialog (null = closed). */
 			formEntry: null,
 			/** The object action whose inputs dialog is open, or null. */
@@ -574,6 +632,22 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The pending confirmation's message: translated, then `{count.<key>}`
+		 * and `{object.<path>}` filled; a missing count shows
+		 * `confirmMessageWithoutCounts` instead.
+		 *
+		 * @return {string}
+		 */
+		confirmMessageText() {
+			const entry = this.confirmEntry || {}
+			const message = this.tr(entry.confirmMessage)
+			if (!message) {
+				return this.defaultConfirmMessage
+			}
+			return fillConfirmMessage(message, this.confirmCounts, this.tokenCtx, this.tr(entry.confirmMessageWithoutCounts) || '')
+		},
+
 		/**
 		 * The confirm button's words and icon from the action
 		 * (`confirmLabel`, `confirmIcon`); none set leaves the dialog's own.
@@ -829,6 +903,14 @@ export default {
 		},
 	},
 
+	beforeUnmount() {
+		releaseSharedReads(this._sharedReadsKey ?? null)
+		if (this._recordFreeHeld && --RECORD_FREE_READS.users <= 0) {
+			RECORD_FREE_READS.users = 0
+			RECORD_FREE_READS.memo.clear()
+		}
+	},
+
 	methods: {
 		/**
 		 * The inputs dialog of an object action was confirmed: run it with
@@ -836,7 +918,7 @@ export default {
 		 *
 		 * @param {object} inputs The form values.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
+		 * @spec openspec/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
 		 */
 		async onObjectActionConfirm(inputs) {
 			const entry = this.objectActionEntry
@@ -857,10 +939,10 @@ export default {
 		 *
 		 * @param {object} entry The action entry.
 		 * @return {string} The variant.
-		 * @spec openspec/changes/action-error-outline/specs/action-buttons/spec.md#requirement-an-action-can-be-an-outlined-red-button
+		 * @spec openspec/specs/action-buttons/spec.md#requirement-an-action-can-be-an-outlined-red-button
 		 */
 		buttonVariant(entry) {
-			if (!entry.variant || entry.variant === 'error-outline') {
+			if (!entry.variant || entry.variant === 'error-outline' || entry.variant === 'outline') {
 				return 'secondary'
 			}
 			if (entry.variant === 'tonal') {
@@ -871,16 +953,18 @@ export default {
 
 		/**
 		 * The extra class of an entry's button: the red outline for
-		 * `variant: "error-outline"`, the tonal pill for `variant: "tonal"`.
+		 * `variant: "error-outline"`, the tonal pill for `variant: "tonal"`,
+		 * the primary-coloured outline for `variant: "outline"`.
 		 *
 		 * @param {object} entry The action entry.
 		 * @return {object} The class map.
-		 * @spec openspec/changes/action-error-outline/specs/action-buttons/spec.md#requirement-an-action-can-be-an-outlined-red-button
+		 * @spec openspec/specs/action-buttons/spec.md#requirement-an-action-can-be-an-outlined-red-button
 		 */
 		buttonClass(entry) {
 			return {
 				'cn-action-buttons__button--error-outline': entry.variant === 'error-outline',
 				'cn-button--tonal': entry.variant === 'tonal',
+				'cn-button--outline': entry.variant === 'outline',
 			}
 		},
 
@@ -901,19 +985,36 @@ export default {
 		 * the record loads, when its visibility rows arrive and when a lock is
 		 * taken for an edit, and each used to ask every endpoint again (a dossiq
 		 * case read `/lifecycle` three times while its Edit dialog opened). A
-		 * change of the record itself, or of the action list, starts a new map;
-		 * the record's lock and the page's visibility rows do not.
+		 * change of the record itself starts a new map; the record's lock and the
+		 * page's visibility rows do not. Shared by every bar on the record.
 		 *
 		 * @return {Map<string, Promise<unknown>>}
-		 * @spec openspec/changes/remote-conditions-read-once-per-record/specs/action-buttons/spec.md#requirement-a-header-actions-remote-conditions-are-read-once-per-record
+		 * @spec openspec/specs/action-buttons/spec.md#requirement-a-header-actions-remote-conditions-are-read-once-per-record
 		 */
 		remoteReadsForRecord() {
-			const key = recordReadKey(this.objectCtx, this.actions)
-			if (!this._remoteReads || this._remoteReadsKey !== key) {
-				this._remoteReads = new Map()
-				this._remoteReadsKey = key
+			const key = recordReadKey(this.objectCtx)
+			if (this._sharedReadsKey !== key) {
+				releaseSharedReads(this._sharedReadsKey ?? null)
+				sharedReadsFor(key).users++
+				this._sharedReadsKey = key
 			}
-			return this._remoteReads
+			if (!this._recordFreeHeld) {
+				RECORD_FREE_READS.users++
+				this._recordFreeHeld = true
+			}
+			return sharedReadsFor(key).memo
+		},
+
+		/**
+		 * Forget this record's remote reads, for every bar on it: an action ran
+		 * and may have changed what the endpoints answer.
+		 */
+		dropRemoteReads() {
+			const entry = SHARED_REMOTE_READS.get(recordReadKey(this.objectCtx))
+			if (entry) {
+				entry.memo.clear()
+			}
+			RECORD_FREE_READS.memo.clear()
 		},
 
 		/**
@@ -936,7 +1037,7 @@ export default {
 					flat.push(...action.children.filter((c) => c && c.id))
 				}
 			}
-			const ctx = { ...this.tokenCtx, remoteReads: this.remoteReadsForRecord() }
+			const ctx = { ...this.tokenCtx, remoteReads: this.remoteReadsForRecord(), recordFreeReads: RECORD_FREE_READS.memo }
 			for (const action of flat) {
 				// An object action OpenRegister lists as not available now is
 				// drawn disabled with the server's reason.
@@ -961,7 +1062,7 @@ export default {
 		 *
 		 * @param {object} entry The action.
 		 * @return {boolean}
-		 * @spec openspec/changes/action-disabled-when/specs/action-disabled-when/spec.md#requirement-an-action-can-be-disabled-with-the-reason-why
+		 * @spec openspec/specs/action-disabled-when/spec.md#requirement-an-action-can-be-disabled-with-the-reason-why
 		 */
 		isDisabled(entry) {
 			return Boolean(this.actionPending[entry.id]) || this.disabledByCondition[entry.id] === true
@@ -975,7 +1076,7 @@ export default {
 		 *
 		 * @param {object} entry The action.
 		 * @return {string}
-		 * @spec openspec/changes/action-disabled-when/specs/action-disabled-when/spec.md#requirement-an-action-can-be-disabled-with-the-reason-why
+		 * @spec openspec/specs/action-disabled-when/spec.md#requirement-an-action-can-be-disabled-with-the-reason-why
 		 */
 		disabledReason(entry) {
 			if (this.denied[entry.id]) {
@@ -1000,7 +1101,7 @@ export default {
 		 * @param {object} action The transition action.
 		 * @param {Map<string, Promise<unknown>>} reads The record's remote reads.
 		 * @return {Promise<boolean>} Whether the action is offered.
-		 * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-header-action-can-move-the-record-through-its-lifecycle
+		 * @spec openspec/specs/transition-header-action/spec.md#requirement-a-header-action-can-move-the-record-through-its-lifecycle
 		 */
 		async offersTransition(action, reads) {
 			const objectId = this.objectCtx.objectId
@@ -1029,11 +1130,20 @@ export default {
 		 *
 		 * @param {object} entry The transition action.
 		 * @return {Promise<{ok: boolean}|undefined>} The outcome, or undefined while the dialog is open.
-		 * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-transition-action-can-ask-for-a-reason
+		 * @spec openspec/specs/transition-header-action/spec.md#requirement-a-transition-action-can-ask-for-a-reason
 		 */
 		async startTransition(entry) {
 			const move = this.transitionMoves[entry.id]
 			if (!move || isBlockedAction(move)) {
+				// Say why rather than do nothing: a press that silently returns
+				// reads as a broken button.
+				const reason = move
+					? (actionNote(move) || t('nextcloud-vue', 'This step cannot be taken right now.'))
+					: t('nextcloud-vue', 'This step is not available for this record right now.')
+				const { showError } = await import('@nextcloud/dialogs')
+				if (typeof showError === 'function') {
+					showError(reason)
+				}
 				return { ok: false }
 			}
 			const inputs = transitionActionInputs(move, entry.reason, t('nextcloud-vue', 'Reason'))
@@ -1056,7 +1166,7 @@ export default {
 		 * @param {object} move The move.
 		 * @param {object} [data] The collected inputs.
 		 * @return {Promise<{ok: boolean, error?: unknown}>} The outcome.
-		 * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-header-action-can-move-the-record-through-its-lifecycle
+		 * @spec openspec/specs/transition-header-action/spec.md#requirement-a-header-action-can-move-the-record-through-its-lifecycle
 		 */
 		async runTransition(entry, move, data) {
 			this.actionPending[entry.id] = true
@@ -1066,7 +1176,7 @@ export default {
 				if (typeof dialogs.showSuccess === 'function') {
 					dialogs.showSuccess(this.tr(entry.successMessage) || t('nextcloud-vue', 'Done.'))
 				}
-				this._remoteReads = null
+				this.dropRemoteReads()
 				emitBus(PAGE_REFRESH_CHANNEL, {})
 				this.evaluateVisibility()
 				return { ok: true }
@@ -1327,8 +1437,12 @@ export default {
 			// An action may change what the conditions read (a request for
 			// information makes the case wait) without changing the record, so
 			// the next evaluation asks again.
-			this._remoteReads = null
+			this.dropRemoteReads()
 			if (entry.confirm === true) {
+				// Counted afresh on every press, so the numbers are today's.
+				this.confirmCounts = entry.confirmCounts && typeof entry.confirmCounts === 'object'
+					? await fetchConfirmCounts(entry.confirmCounts, this.tokenCtx)
+					: {}
 				this.confirmEntry = entry
 				return
 			}
@@ -1392,7 +1506,86 @@ export default {
 			this.actionPending[entry.id] = true
 			const result = await this.dispatch(entry)
 			this.actionPending[entry.id] = false
+			if (entry.type === 'object-op' && this.isRecordObjectOp(entry)) {
+				return this.afterRecordObjectOp(entry, result)
+			}
 			return result
+		},
+
+		/**
+		 * Whether an `object-op` patch/delete has the page's own record to act
+		 * on: a detail page provides it as the object context.
+		 *
+		 * @param {object} entry The action.
+		 * @return {boolean} True when the record, its register and schema are known.
+		 */
+		isRecordObjectOp(entry) {
+			const ctx = this.objectCtx
+			return (entry.op === 'patch' || entry.op === 'delete')
+				&& !!(ctx.object || ctx.objectId)
+				&& !!(entry.register || ctx.register)
+				&& !!(entry.schema || ctx.schema)
+		},
+
+		/**
+		 * Dispatch context for an `object-op` on the page's record: the shared
+		 * store, the record's register/schema and the record as the row.
+		 *
+		 * @param {object} entry The action.
+		 * @return {object} Extra dispatch context, `{}` when not a record op.
+		 */
+		recordObjectOpContext(entry) {
+			if (!entry || entry.type !== 'object-op' || !this.isRecordObjectOp(entry)) {
+				return {}
+			}
+			const ctx = this.objectCtx
+			let objectStore
+			try {
+				objectStore = useObjectStore()
+			} catch {
+				objectStore = null
+			}
+			const object = ctx.object && typeof ctx.object === 'object' ? ctx.object : {}
+			return {
+				objectStore,
+				source: { register: entry.register || ctx.register, schema: entry.schema || ctx.schema },
+				row: { ...object, id: ctx.objectId ?? object.id ?? (object['@self'] || {}).id },
+			}
+		},
+
+		/**
+		 * Report an `object-op` on the page's record: a failed write toasts and
+		 * keeps the confirm dialog's error; a delete leaves for `onSuccessRoute`
+		 * (the record is gone), a patch refreshes the page.
+		 *
+		 * @param {object} entry The action.
+		 * @param {unknown} result What the store answered (false on failure).
+		 * @return {Promise<{ok: boolean}>} The outcome for the confirm dialog.
+		 */
+		async afterRecordObjectOp(entry, result) {
+			const dialogs = await import('@nextcloud/dialogs')
+			if (result === false || result === undefined) {
+				const text = this.tr(entry.errorMessage) || t('nextcloud-vue', 'Action failed.')
+				if (typeof dialogs.showError === 'function') {
+					dialogs.showError(text)
+				}
+				return { ok: false }
+			}
+			const text = this.tr(entry.successMessage)
+				|| (entry.op === 'delete' ? t('nextcloud-vue', 'Deleted') : t('nextcloud-vue', 'Action completed.'))
+			if (typeof dialogs.showSuccess === 'function') {
+				dialogs.showSuccess(text)
+			}
+			const leaveTo = entry.onSuccessRoute ? buildOnSuccessRoute(entry.onSuccessRoute, null) : null
+			const router = this.effectiveRouter
+			if (leaveTo && router && typeof router.push === 'function') {
+				router.push(leaveTo)
+			} else if (entry.op === 'delete' && router && typeof router.back === 'function') {
+				router.back()
+			} else {
+				this.$emit('created', result)
+			}
+			return { ok: true }
 		},
 
 		/**
@@ -1414,7 +1607,7 @@ export default {
 		 *
 		 * @param {object} action The action.
 		 * @return {Promise<boolean>} False when the action should be hidden.
-		 * @spec openspec/changes/screens-action-resolve/specs/manifest-actions/spec.md#requirement-an-action-can-name-a-looked-up-record
+		 * @spec openspec/specs/manifest-actions/spec.md#requirement-an-action-can-name-a-looked-up-record
 		 */
 		/**
 		 * Check an action's `requires` block. Refused, the action is hidden
@@ -1424,7 +1617,7 @@ export default {
 		 * @param {object} action The action.
 		 * @param {{force?: boolean, onPress?: boolean}} [options] `force` skips the cache; `onPress` reports a refusal.
 		 * @return {Promise<boolean>} False when the action should be hidden, or, on a press, must not run.
-		 * @spec openspec/changes/cross-app-quick-actions/specs/manifest-actions/spec.md#requirement-an-action-can-require-a-permission-before-it-writes
+		 * @spec openspec/specs/manifest-actions/spec.md#requirement-an-action-can-require-a-permission-before-it-writes
 		 */
 		async permitFor(action, { force = false, onPress = false } = {}) {
 			const declared = actionRequirement(action)
@@ -1466,7 +1659,7 @@ export default {
 		 *
 		 * @param {object} entry The action.
 		 * @return {string} The label.
-		 * @spec openspec/changes/cross-app-quick-actions/specs/manifest-actions/spec.md#requirement-an-action-label-can-name-the-looked-up-record
+		 * @spec openspec/specs/manifest-actions/spec.md#requirement-an-action-label-can-name-the-looked-up-record
 		 */
 		labelOf(entry) {
 			const label = this.tr(entry.label)
@@ -1504,7 +1697,7 @@ export default {
 		 * @return {Promise<unknown>} The dispatch result.
 		 */
 		dispatch(action) {
-			const extra = { tokenCtx: this.tokenCtx, translate: this.effectiveTranslate }
+			const extra = { tokenCtx: this.tokenCtx, translate: this.effectiveTranslate, ...this.recordObjectOpContext(action) }
 			if (typeof this.cnDispatchAction === 'function') {
 				return this.cnDispatchAction(action, extra)
 			}
@@ -1580,7 +1773,7 @@ export default {
 		 *
 		 * @param {object} entry The open-form action with `endpoint` and `formProperties`.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/open-form-endpoint/specs/open-form-endpoint/spec.md#requirement-an-open-form-action-can-edit-a-record-through-an-endpoint
+		 * @spec openspec/specs/open-form-endpoint/spec.md#requirement-an-open-form-action-can-edit-a-record-through-an-endpoint
 		 */
 		async openEndpointForm(entry) {
 			const properties = entry.formProperties && typeof entry.formProperties === 'object' && !Array.isArray(entry.formProperties) ? entry.formProperties : {}
@@ -1611,7 +1804,7 @@ export default {
 		 * @param {object} entry The open-form action.
 		 * @param {object} formData The form's values.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/open-form-endpoint/specs/open-form-endpoint/spec.md#requirement-an-open-form-action-can-edit-a-record-through-an-endpoint
+		 * @spec openspec/specs/open-form-endpoint/spec.md#requirement-an-open-form-action-can-edit-a-record-through-an-endpoint
 		 */
 		async saveEndpointForm(entry, formData) {
 			const dialog = this.$refs.formDialog
@@ -1656,7 +1849,7 @@ export default {
 		 * @param {object} entry The run-node action (`flowId`, `nodeId`, ...).
 		 * @return {Promise<void>}
 		 *
-		 * @spec openspec/changes/manifest-run-node-action/specs/manifest-run-node-action/spec.md#requirement-the-nodes-own-config-form-drives-the-dialog-not-a-new-token
+		 * @spec openspec/specs/manifest-run-node-action/spec.md#requirement-the-nodes-own-config-form-drives-the-dialog-not-a-new-token
 		 */
 		async openRunNode(entry) {
 			const flowId = entry.flowId
@@ -1710,7 +1903,7 @@ export default {
 		 * @param {object} config The dialog's collected field values.
 		 * @return {Promise<void>}
 		 *
-		 * @spec openspec/changes/manifest-run-node-action/specs/manifest-run-node-action/spec.md#requirement-a-run-node-action-invokes-one-flow-node-against-the-page-object
+		 * @spec openspec/specs/manifest-run-node-action/spec.md#requirement-a-run-node-action-invokes-one-flow-node-against-the-page-object
 		 */
 		async onRunNodeConfirm(config) {
 			const entry = this.runNodeEntry
@@ -1784,6 +1977,13 @@ export default {
 				const saved = override
 					? await override(payload, { register, schema, type })
 					: await store.saveObject(type, payload)
+				// The handler's own step was dismissed: keep the form open, say nothing.
+				if (override && saved && saved.cancelled === true) {
+					if (dialog && typeof dialog.setResult === 'function') {
+						dialog.setResult({ cancelled: true })
+					}
+					return
+				}
 				if (!saved) {
 					throw new Error('save rejected')
 				}

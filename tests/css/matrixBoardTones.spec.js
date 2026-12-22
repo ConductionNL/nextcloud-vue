@@ -8,7 +8,7 @@
  * 3.1:1. Read from the component text; `color-mix(in srgb, A P%, B)` is
  * evaluated on the token values below.
  *
- * @spec openspec/changes/board-matrix-tones/specs/board-matrix-tones/spec.md#requirement-a-matrix-draws-the-boards-four-tones
+ * @spec openspec/specs/board-matrix-tones/spec.md#requirement-a-matrix-draws-the-boards-four-tones
  */
 const fs = require('fs')
 const path = require('path')

@@ -5,7 +5,7 @@ import { mount } from '@vue/test-utils'
  *
  * The board stepper keeps all steps on one row (DqInstellen).
  *
- * @spec openspec/changes/board-stepper-one-line/specs/wizard-dialog/spec.md
+ * @spec openspec/specs/wizard-dialog/spec.md
  */
 import fs from 'fs'
 import path from 'path'
@@ -27,6 +27,12 @@ describe('CnStepper board look on one line', () => {
 		expect(rule('.cn-stepper--board')).toContain('flex-wrap: nowrap')
 		expect(rule('.cn-stepper--board .cn-stepper__item')).toContain('min-width: 0')
 		expect(rule('.cn-stepper--board .cn-stepper__label')).toContain('text-overflow: ellipsis')
+	})
+
+	it('shrinks the connectors before it cuts a label (DqSetup)', () => {
+		expect(rule('.cn-stepper--board .cn-stepper__connector')).toContain('flex: 1 1000 24px')
+		expect(rule('.cn-stepper--board .cn-stepper__connector')).toContain('min-width: 8px')
+		expect(rule('.cn-stepper--board .cn-stepper__step')).toContain('flex-shrink: 0.001')
 	})
 
 	it('still draws every step with its full label', () => {

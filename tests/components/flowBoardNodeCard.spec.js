@@ -7,7 +7,7 @@
  * short type ("dossiq · persoon vragen", "OpenRegister · beslistabel") in the
  * group's tone; the start step reads "Start".
  *
- * @spec openspec/changes/flow-board-node-card/specs/flow-board/spec.md#requirement-a-flow-step-on-the-board-canvas-is-a-card-with-its-app-pill
+ * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-step-on-the-board-canvas-is-a-card-with-its-app-pill
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

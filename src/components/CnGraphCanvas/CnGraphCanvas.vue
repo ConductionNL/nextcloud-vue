@@ -43,6 +43,7 @@
 			:nodesDraggable="interactive"
 			:nodesConnectable="interactive"
 			:elementsSelectable="interactive"
+			:nodesFocusable="false"
 			:connectionMode="connectionMode"
 			@nodesChange="onNodesChange"
 			@edgesChange="onEdgesChange"
@@ -124,6 +125,13 @@
 
 			<Background v-if="showBackground" :gap="snapGrid[0]" />
 			<MiniMap v-if="showMiniMap" />
+
+			<!-- @slot overlay Host controls placed in canvas space, inside the
+			     graph's context: render them through Vue Flow's
+			     `EdgeLabelRenderer` so they pan and zoom with the steps.
+			     Receives `{ boxOf }`, which gives a step's measured box
+			     `{ x, y, width, height }` by id, or null before it is measured. -->
+			<slot name="overlay" :boxOf="boxOf" />
 		</VueFlow>
 
 		<!-- OUR OWN CONTROLS, not `@vue-flow/controls`.
@@ -363,9 +371,9 @@ export default {
 		// symptom would have been a fit button that tries to call `true`.
 		// `zoomTo` and `viewport` so a HOST toolbar can drive the zoom and show
 		// the real figure — including one the wheel or a fit-view changed.
-		const { project, zoomIn, zoomOut, zoomTo, fitView: fitViewNow, viewport } = useVueFlow()
+		const { project, zoomIn, zoomOut, zoomTo, fitView: fitViewNow, viewport, findNode } = useVueFlow()
 
-		return { project, zoomIn, zoomOut, zoomTo, fitViewNow, viewport }
+		return { project, zoomIn, zoomOut, zoomTo, fitViewNow, viewport, findNode }
 	},
 
 	data() {
@@ -380,7 +388,7 @@ export default {
 		 * The findings as drawn, errors first.
 		 *
 		 * @return {Array<{level: string, levelLabel: string, text: string, nodeId: string}>} The findings.
-		 * @spec openspec/changes/graph-canvas-check-strip/specs/graph-canvas-check-strip/spec.md#requirement-a-graph-canvas-shows-what-a-check-found
+		 * @spec openspec/changes/archive/2026-12-05-graph-canvas-check-strip/specs/graph-canvas-check-strip/spec.md#requirement-a-graph-canvas-shows-what-a-check-found
 		 */
 		issueList() {
 			const list = Array.isArray(this.issues) ? this.issues : []
@@ -398,7 +406,7 @@ export default {
 		/**
 		 * @return {number} The number of errors.
 		 *
-		 * @spec openspec/changes/graph-canvas-check-strip/specs/graph-canvas-check-strip/spec.md#requirement-a-graph-canvas-shows-what-a-check-found
+		 * @spec openspec/changes/archive/2026-12-05-graph-canvas-check-strip/specs/graph-canvas-check-strip/spec.md#requirement-a-graph-canvas-shows-what-a-check-found
 		 */
 		issueErrors() {
 			return this.issueList.filter((issue) => issue.level === 'error').length
@@ -406,7 +414,7 @@ export default {
 
 		/**
 		 * @return {string} "Check: 1 error, 1 warning." or the host's title.
-		 * @spec openspec/changes/graph-canvas-check-strip/specs/graph-canvas-check-strip/spec.md#requirement-a-graph-canvas-shows-what-a-check-found
+		 * @spec openspec/changes/archive/2026-12-05-graph-canvas-check-strip/specs/graph-canvas-check-strip/spec.md#requirement-a-graph-canvas-shows-what-a-check-found
 		 */
 		issuesSummary() {
 			const errors = this.issueErrors
@@ -452,7 +460,7 @@ export default {
 		 * Bring the step of a finding into view and say which one.
 		 *
 		 * @param {{nodeId: string}} issue The finding.
-		 * @spec openspec/changes/graph-canvas-check-strip/specs/graph-canvas-check-strip/spec.md#requirement-a-graph-canvas-shows-what-a-check-found
+		 * @spec openspec/changes/archive/2026-12-05-graph-canvas-check-strip/specs/graph-canvas-check-strip/spec.md#requirement-a-graph-canvas-shows-what-a-check-found
 		 */
 		showIssue(issue) {
 			if (typeof this.fitViewNow === 'function') {
@@ -730,6 +738,23 @@ export default {
 		 * @param {DragEvent} event The drop event.
 		 * @return {void}
 		 */
+		/**
+		 * A step's measured box in canvas space.
+		 *
+		 * @param {string} id The node id.
+		 * @return {{x: number, y: number, width: number, height: number}|null} The box, or null before it is measured.
+		 */
+		boxOf(id) {
+			const node = typeof this.findNode === 'function' ? this.findNode(id) : null
+			const width = node?.dimensions?.width
+			if (!node || !width) {
+				return null
+			}
+			const place = node.computedPosition || node.position || { x: 0, y: 0 }
+
+			return { x: place.x, y: place.y, width, height: node.dimensions.height }
+		},
+
 		onDrop(event) {
 			if (this.readOnly === true) {
 				return
@@ -796,7 +821,7 @@ export default {
 .cn-graph-canvas__issues {
 	padding: 10px 14px;
 	border-radius: 10px;
-	background: var(--color-warning-light, #fff4de);
+	background: var(--cn-warning-ground, var(--color-warning-light, #fff4de));
 	color: var(--color-warning-text, #7a4f00);
 	font-size: 14px;
 	line-height: 1.5;

@@ -5,7 +5,7 @@
  * The feature list of the Features and roadmap board look: statuses, the
  * reader's language and groups by category.
  *
- * @spec openspec/changes/screens-roadmap-board-look/specs/features-roadmap-board-look/spec.md
+ * @spec openspec/specs/features-roadmap-board-look/spec.md
  */
 import { countByStatus, featureStatus, featureText, groupFeatures } from '../../src/utils/featureCatalog.js'
 import { issueStatus, sortByReactions } from '../../src/utils/roadmapIssues.js'

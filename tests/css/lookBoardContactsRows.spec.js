@@ -7,7 +7,7 @@
  * high-padded under a hairline, the details and the period 13px muted.
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-contacts-rows/specs/contacts/spec.md
+ * @spec openspec/specs/contacts/spec.md
  */
 const fs = require('fs')
 const path = require('path')

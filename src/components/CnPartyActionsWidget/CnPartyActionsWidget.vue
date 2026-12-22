@@ -148,7 +148,7 @@ const TONE_ICONS = Object.freeze({
  * CnActionButtons, so each has its own `id`, `icon`, `label`, `visibleWhen`
  * and action type, and `@object.<field>` tokens resolve on a detail page.
  *
- * @spec openspec/changes/party-actions-widget/specs/party-actions-widget/spec.md#requirement-a-party-page-draws-one-band-of-indicators-and-quick-actions
+ * @spec openspec/specs/party-actions-widget/spec.md#requirement-a-party-page-draws-one-band-of-indicators-and-quick-actions
  */
 export default {
 	name: 'CnPartyActionsWidget',
@@ -287,7 +287,7 @@ export default {
 		 * A filter whose token does not resolve sends no request; a failed
 		 * request leaves the configured indicators only.
 		 *
-		 * @spec openspec/changes/party-actions-widget/specs/party-actions-widget/spec.md#requirement-a-party-page-draws-one-band-of-indicators-and-quick-actions
+		 * @spec openspec/specs/party-actions-widget/spec.md#requirement-a-party-page-draws-one-band-of-indicators-and-quick-actions
 		 * @return {Promise<void>}
 		 */
 		async loadListed() {
@@ -330,7 +330,7 @@ export default {
 		 * of `meta` parts (each part the first of its templates that fills) and,
 		 * with `ack`, an acknowledgement button or the "seen" line.
 		 *
-		 * @spec openspec/changes/party-actions-endpoint-indicators/specs/party-actions-widget/spec.md#requirement-indicators-can-come-from-an-endpoint-and-be-acknowledged
+		 * @spec openspec/specs/party-actions-widget/spec.md#requirement-indicators-can-come-from-an-endpoint-and-be-acknowledged
 		 * @param {object} source The `indicatorSource`.
 		 * @return {Promise<Array<object>>} The indicators.
 		 */
@@ -377,7 +377,7 @@ export default {
 		/**
 		 * Acknowledge an indicator, then read them again.
 		 *
-		 * @spec openspec/changes/party-actions-endpoint-indicators/specs/party-actions-widget/spec.md#requirement-indicators-can-come-from-an-endpoint-and-be-acknowledged
+		 * @spec openspec/specs/party-actions-widget/spec.md#requirement-indicators-can-come-from-an-endpoint-and-be-acknowledged
 		 * @param {object} indicator The shown indicator.
 		 * @return {Promise<void>}
 		 */

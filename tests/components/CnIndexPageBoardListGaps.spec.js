@@ -7,7 +7,7 @@
  * its four segments without the manifest listing them, and rows read alike
  * unless the page offers the Unread lens. The Nextcloud look is unchanged.
  *
- * @spec openspec/changes/screens-index-board-gaps/specs/index-list-board-look/spec.md
+ * @spec openspec/specs/index-list-board-look/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnDataTable from '../../src/components/CnDataTable/CnDataTable.vue'

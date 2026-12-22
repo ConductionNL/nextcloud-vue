@@ -5,7 +5,7 @@
  * CnTemplateSelect: start a form from a named template (dossiq's
  * RecordTemplateSelect and TemplatePicker, now one component).
  *
- * @spec openspec/changes/dq-abstract-forms/specs/template-select/spec.md
+ * @spec openspec/specs/template-select/spec.md
  */
 import axios from '@nextcloud/axios'
 import { showError } from '@nextcloud/dialogs'

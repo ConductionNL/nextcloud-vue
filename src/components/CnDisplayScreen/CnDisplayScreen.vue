@@ -78,7 +78,7 @@ const TICK_MS = 1000
  * ```
  *
  * @event close The user pressed Escape on an overlay.
- * @spec openspec/changes/display-screen/specs/display-screen/spec.md
+ * @spec openspec/specs/display-screen/spec.md
  */
 export default {
 	name: 'CnDisplayScreen',

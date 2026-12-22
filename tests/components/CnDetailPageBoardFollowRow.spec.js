@@ -6,7 +6,7 @@
  * breadcrumb, not on the title row beside the actions (DqZaak "Volgen").
  * Without the look it stays beside the title.
  *
- * @spec openspec/changes/board-follow-row/specs/board-follow-row/spec.md#requirement-the-board-follow-control-sits-under-the-breadcrumb
+ * @spec openspec/specs/board-follow-row/spec.md#requirement-the-board-follow-control-sits-under-the-breadcrumb
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { reactive } from 'vue'

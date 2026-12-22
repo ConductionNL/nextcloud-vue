@@ -10,3 +10,4 @@
 
 ### Task 2: Live check
 - [ ] DqZaak on :8080 (not run: needs a release and dossiq to set `datesSource`)
+  - Still open (or-x3, 6 Dec): dossiq does not use `datesSource`; it puts `reachedAt` into its stages endpoint (`/case-types/{id}/blueprint?case=`), so the DqZaak bar shows the dates in one request without this option (screens-stage-bar-dates-parity, verified live). The option waits for a consumer whose stages endpoint cannot carry the dates.

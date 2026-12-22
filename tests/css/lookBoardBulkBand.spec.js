@@ -8,7 +8,7 @@
  * DqFilterInMenu). jsdom draws no layout, so the rules are read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-bulk-band-leading/specs/board-bulk-band-leading/spec.md#requirement-the-bulk-band-sets-its-lead-as-the-boards-do
+ * @spec openspec/specs/board-bulk-band-leading/spec.md#requirement-the-bulk-band-sets-its-lead-as-the-boards-do
  */
 const fs = require('fs')
 const path = require('path')
@@ -42,7 +42,7 @@ describe('look-board-index.css: the bulk band', () => {
 	})
 
 	/**
-	 * @spec openspec/changes/board-bulk-band-no-hint/specs/board-bulk-band-no-hint/spec.md#requirement-the-board-bulk-band-draws-no-hint-line
+	 * @spec openspec/specs/board-bulk-band-no-hint/spec.md#requirement-the-board-bulk-band-draws-no-hint-line
 	 */
 	it('draws no hint line', () => {
 		expect(bodyOf('.cn-look-board .cn-actions-bar__band .cn-actions-bar__band-hint:not(.cn-look-nextcloud *)')).toContain('display: none;')

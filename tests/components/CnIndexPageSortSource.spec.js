@@ -9,7 +9,7 @@
  * header in the table view leaving it; and the carried fields on the rows of
  * the other orders.
  *
- * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
+ * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
  */
 
 const mockGet = jest.fn()
@@ -286,7 +286,7 @@ describe('a lens that asks the source for more (sourceParams)', () => {
 })
 
 /**
- * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-row-field-the-source-supplies-reaches-every-order
+ * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-row-field-the-source-supplies-reaches-every-order
  */
 describe('an annotating source read only for its carried fields (annotateParams)', () => {
 	const SLIM = {

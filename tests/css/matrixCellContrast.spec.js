@@ -7,7 +7,7 @@
  * background) drew white text at about 2.9:1. Read from the component text;
  * `color-mix(in srgb, A P%, B)` is evaluated on the token values below.
  *
- * @spec openspec/changes/matrix-level3-contrast/specs/matrix-level3-contrast/spec.md#requirement-a-matrix-cell-keeps-a-readable-ink
+ * @spec openspec/specs/matrix-level3-contrast/spec.md#requirement-a-matrix-cell-keeps-a-readable-ink
  */
 const fs = require('fs')
 const path = require('path')

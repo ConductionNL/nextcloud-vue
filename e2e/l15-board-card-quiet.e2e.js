@@ -9,7 +9,7 @@
 // WHY PLAYWRIGHT: computed colour, text decoration, width and opacity, and a
 // real hover and Tab.
 //
-// @spec openspec/changes/board-card-quiet/specs/board-view/spec.md
+// @spec openspec/specs/board-view/spec.md
 
 import { expect, test } from '@playwright/test'
 

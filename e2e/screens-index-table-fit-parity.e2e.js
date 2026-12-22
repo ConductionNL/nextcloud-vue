@@ -8,7 +8,7 @@
 // (ScreensIndexHarness.vue, ?screensindex=table&wide=1), with a control
 // without the board look.
 //
-// @spec openspec/changes/screens-index-table-fit-parity/specs/index-table-fit/spec.md#requirement-the-board-index-table-fits-its-card
+// @spec openspec/specs/index-table-fit/spec.md#requirement-the-board-index-table-fits-its-card
 
 import { expect, test } from '@playwright/test'
 

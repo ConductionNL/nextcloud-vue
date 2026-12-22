@@ -11,7 +11,7 @@
  * outside this one screen. So the order lives beside the records, never on
  * them, and this module never touches a record at all.
  *
- * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+ * @spec openspec/specs/index-page/spec.md
  * @module components/CnIndexPage/manualOrder
  */
 

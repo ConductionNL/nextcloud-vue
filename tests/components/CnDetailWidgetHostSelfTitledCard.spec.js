@@ -8,7 +8,7 @@
  * tab stack it was drawn bare, without border or background (board
  * DqZaakArchivering). A body grid cell and bare chrome keep it bare.
  *
- * @spec openspec/changes/retention-card-in-tab-stack/specs/detail-page/spec.md
+ * @spec openspec/specs/detail-page/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnDetailWidgetHost from '../../src/components/CnDetailWidgetHost/CnDetailWidgetHost.vue'

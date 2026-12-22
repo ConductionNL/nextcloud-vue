@@ -8,7 +8,7 @@
  * every subtitled card started 3-7px high (Gerelateerde zaken, Deelzaken,
  * Objecten, Incidenten, Taken op deze zaak). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-card-subtitle-gaps/specs/board-card/spec.md
+ * @spec openspec/specs/board-card/spec.md
  */
 const fs = require('fs')
 const path = require('path')

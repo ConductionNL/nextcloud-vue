@@ -5,11 +5,11 @@
 // screens-chrome-parity (tasks 2 and 3): the claims that are LAYOUT, which jsdom
 // cannot judge. Each has a control without the board look (`&plain=1`).
 //
-// @spec openspec/changes/screens-index-list-parity/specs/index-list-board-look/spec.md#requirement-the-table-is-a-white-card-with-one-row-menu
-// @spec openspec/changes/screens-card-parity/specs/card-board-look/spec.md#requirement-the-cards-view-keeps-the-list-toolbar-and-footer
-// @spec openspec/changes/screens-chrome-parity/specs/app-look/spec.md#requirement-the-content-spans-the-content-area
-// @spec openspec/changes/screens-one-scroller-parity/specs/app-look/spec.md#requirement-the-content-spans-the-content-area
-// @spec openspec/changes/screens-chrome-parity/specs/app-look/spec.md#requirement-header-buttons-share-one-board-button
+// @spec openspec/specs/index-list-board-look/spec.md#requirement-the-table-is-a-white-card-with-one-row-menu
+// @spec openspec/specs/card-board-look/spec.md#requirement-the-cards-view-keeps-the-list-toolbar-and-footer
+// @spec openspec/specs/app-look/spec.md#requirement-the-content-spans-the-content-area
+// @spec openspec/specs/app-look/spec.md#requirement-the-content-spans-the-content-area
+// @spec openspec/specs/app-look/spec.md#requirement-header-buttons-share-one-board-button
 
 import { expect, test } from '@playwright/test'
 

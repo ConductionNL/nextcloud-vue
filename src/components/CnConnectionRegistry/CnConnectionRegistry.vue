@@ -179,7 +179,9 @@ import ClockOutline from 'vue-material-design-icons/ClockOutline.vue'
 import InformationOutline from 'vue-material-design-icons/InformationOutline.vue'
 import Magnify from 'vue-material-design-icons/Magnify.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../utils/headers.js'
+import { userLocale } from '../../utils/userLocale.js'
 import { CnIcon } from '../CnIcon/index.js'
 import { CnStatusBadge } from '../CnStatusBadge/index.js'
 
@@ -255,7 +257,7 @@ export default {
 		 * The app whose connections are listed. Empty reads `?app=` from the
 		 * route; with neither, every connection is listed.
 		 *
-		 * @spec openspec/changes/connection-registry-page/specs/connection-registry-page/spec.md#requirement-the-page-lists-one-apps-connections
+		 * @spec openspec/specs/connection-registry-page/spec.md#requirement-the-page-lists-one-apps-connections
 		 */
 		app: {
 			type: String,
@@ -350,7 +352,7 @@ export default {
 		 * The app the list is filtered to: the config, else the route's `?app=`.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/connection-registry-page/specs/connection-registry-page/spec.md#requirement-the-page-lists-one-apps-connections
+		 * @spec openspec/specs/connection-registry-page/spec.md#requirement-the-page-lists-one-apps-connections
 		 */
 		effectiveApp() {
 			if (this.config.app) {
@@ -394,7 +396,7 @@ export default {
 		 * The status chips with their counts.
 		 *
 		 * @return {Array<{key: string, label: string, count: number}>}
-		 * @spec openspec/changes/connection-registry-page/specs/connection-registry-page/spec.md#requirement-status-chips-count-and-filter-the-cards
+		 * @spec openspec/specs/connection-registry-page/spec.md#requirement-status-chips-count-and-filter-the-cards
 		 */
 		chips() {
 			const countOf = (statuses) => this.connections.filter((c) => statuses.includes(c.status)).length
@@ -500,7 +502,7 @@ export default {
 		 * @return {string}
 		 */
 		formatTime(date) {
-			return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(date)
+			return new Intl.DateTimeFormat(userLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(date)
 		},
 
 		/**
@@ -529,7 +531,7 @@ export default {
 		 *
 		 * @param {object} row The `app_connection` object.
 		 * @return {object}
-		 * @spec openspec/changes/connection-registry-page/specs/connection-registry-page/spec.md#requirement-a-connection-is-a-status-card
+		 * @spec openspec/specs/connection-registry-page/spec.md#requirement-a-connection-is-a-status-card
 		 */
 		toCard(row) {
 			const declaration = (row.declaration && typeof row.declaration === 'object') ? row.declaration : {}
@@ -567,7 +569,7 @@ export default {
 		 * Fetch the app's connections.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/connection-registry-page/specs/connection-registry-page/spec.md#requirement-the-page-lists-one-apps-connections
+		 * @spec openspec/specs/connection-registry-page/spec.md#requirement-the-page-lists-one-apps-connections
 		 */
 		async load() {
 			this.loading = true
@@ -580,6 +582,7 @@ export default {
 			try {
 				const response = await fetch(prefixUrl(path), { method: 'GET', headers: buildHeaders() })
 				if (!response.ok) {
+					discardResponseBody(response)
 					this.error = t('nextcloud-vue', 'The connections could not be loaded: {reason}', { reason: response.statusText || response.status })
 					this.connections = []
 					return

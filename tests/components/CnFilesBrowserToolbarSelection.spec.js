@@ -7,7 +7,7 @@
  * één PDF" is a toolbar button that runs on the ticked files and says why it
  * is off while none is ticked.
  *
- * @spec openspec/changes/files-columns-by-flag-and-toolbar-selection/specs/files-browser/spec.md
+ * @spec openspec/specs/files-browser/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnFilesBrowser from '../../src/components/CnFilesBrowser/CnFilesBrowser.vue'

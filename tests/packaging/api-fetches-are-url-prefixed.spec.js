@@ -41,6 +41,8 @@ const SRC = path.join(ROOT, 'src')
 /** URL helpers that make a path prefix-correct. */
 const URL_HELPERS = [
 	'prefixUrl',
+	// prefixUrl without the OpenRegister /api/v1 mapping; follows the public host too.
+	'prefixAppPath',
 	'generateUrl',
 	'generateOcsUrl',
 	'generateRemoteUrl',
@@ -74,6 +76,10 @@ const URL_HELPERS = [
 	'presenceUrl',
 	// useObjectStore's collection URL, built by `prefixUrl()`.
 	'_buildCollectionUrl',
+	// CnRelatedObjectsWidget's sub-resource address, built by `prefixAppPath()`.
+	'relatedUrl',
+	// indexExportHelpers' export leaf address, built by `prefixUrl()`.
+	'buildExportUrl',
 ]
 
 /**
@@ -88,6 +94,7 @@ const ALLOWED = new Map([
 	//    through a helper that already carries the webroot.
 	['src/components/CnFilesBrowser/CnFilesBrowser.vue:`${getRemoteURL()}${this.davPath(joinPath(this.currentPath, upload.name))}`', 'getRemoteURL() resolves the DAV entry point, a real file'],
 	["src/components/CnFilesBrowser/filesBrowser.js:{ method: 'SEARCH', url: `${stripTrailingSlashes(remoteUrl)}/`, headers: { 'Content-Type': 'application/xml' }, data: fileIdSearchBody(folderId, uid), responseType: 'text', }", 'remoteUrl is the DAV entry point passed in by the caller, a real file'],
+	["src/components/CnFilesBrowser/fileComments.js:{ method, url: `${base}${path}`, data: data ?? undefined, headers, responseType: 'text', transformResponse: [(body) => body], }", 'base is the DAV root, generateRemoteUrl(\'dav\') by default, a real file'],
 
 	// ── Caller- or config-supplied endpoints. The value arrives from the host
 	//    app, a widget config or a server payload and may be absolute, so the
@@ -95,12 +102,15 @@ const ALLOWED = new Map([
 	['src/components/CnObjectGeoWidget/CnObjectGeoWidget.vue:url', 'Nominatim is an absolute third-party URL'],
 	['src/components/CnAiCompanion/CnAiChatPanel.vue:approval.resolveUrl', 'approval URL comes from the server payload'],
 	['src/components/CnAdminSettingsShell/CnAdminSettingsShell.vue:this.resolvedReimportUrl', 'falls back to generateUrl(); an explicit reimportUrl prop wins'],
+	['src/components/CnFeatureToggles/CnFeatureToggles.vue:this.url', 'the url computed falls back to generateUrl(); an explicit settingsUrl prop wins'],
 	['src/offline/serviceWorker.js:request', "the worker re-issues the browser's own intercepted Request, whose URL the browser already resolved to an absolute one"],
 	['src/composables/useAppManifest.js:url', 'the fetcher receives a caller-resolved endpoint'],
 	['src/utils/diagnostics.js:url', 'trackedFetch wraps the caller\'s URL, which the caller already prefixed'],
+	['src/utils/batchedObjectReads.js:url', 'fetchOrBatch sends trackedFetch\'s URL unchanged when the batch does not answer it; the caller already prefixed it'],
 	['src/utils/cnFetch.js:`${target}${qs}`', 'public host mode: the URL is built from the configured base, there is no Nextcloud webroot to prefix'],
 	['src/composables/useRuntimeManifest.js:u', 'the fetcher receives a caller-resolved endpoint'],
 	['src/integrations/builtin/calendar/calendarEventLink.js:`${eventsUrl}/link`', 'every caller passes a prefixUrl()-built events address (CnEventsCard, CnCalendarCard, CnCalendarTab)'],
+	['src/integrations/builtin/analytics/analyticsChart.js:...a', 'the default fetchImpl forwards its arguments; its only caller passes analyticsDataUrl(), built by prefixAppPath()'],
 
 	// ── Built by a computed that wraps `prefixUrl()` itself.
 	['src/components/CnTimelineWidget/CnTimelineManage.vue:this.timelineUrl', 'the timelineUrl computed returns prefixUrl(...)'],

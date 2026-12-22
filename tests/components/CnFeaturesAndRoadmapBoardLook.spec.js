@@ -6,7 +6,7 @@
  * the page's board options and publishes no right-hand sidebar; in the default
  * look nothing changes.
  *
- * @spec openspec/changes/screens-roadmap-board-look/specs/features-roadmap-board-look/spec.md
+ * @spec openspec/specs/features-roadmap-board-look/spec.md
  */
 const { mount } = require('@vue/test-utils')
 const CnFeaturesAndRoadmapView = require('../../src/components/CnFeaturesAndRoadmapView/CnFeaturesAndRoadmapView.vue').default

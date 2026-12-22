@@ -7,7 +7,7 @@
  * werkplekken, Alles beside the tabs Open, Afgerond, Alles). A page without
  * it renders and fetches as before.
  *
- * @spec openspec/changes/index-page-segment-switch/specs/index-page/spec.md#requirement-an-index-page-can-narrow-its-list-with-a-segment-switch-beside-the-quick-filters
+ * @spec openspec/specs/index-page/spec.md#requirement-an-index-page-can-narrow-its-list-with-a-segment-switch-beside-the-quick-filters
  */
 
 const mockStore = {

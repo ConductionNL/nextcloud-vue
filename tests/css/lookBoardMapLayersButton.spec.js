@@ -7,7 +7,7 @@
  * around it bare (DqZakenKaart, r32: the masked toggle read as a dark
  * square). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-map-layers-button/specs/board-map-layers-button/spec.md#requirement-the-base-map-switch-is-a-named-board-button
+ * @spec openspec/specs/board-map-layers-button/spec.md#requirement-the-base-map-switch-is-a-named-board-button
  */
 const fs = require('fs')
 const path = require('path')

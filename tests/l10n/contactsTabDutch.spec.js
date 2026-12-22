@@ -8,7 +8,7 @@
  * "Link a contact from your address book." in English under the Dutch title.
  * Runs the real @nextcloud/l10n.
  *
- * @spec openspec/changes/board-contacts-in-card/specs/contacts/spec.md
+ * @spec openspec/specs/contacts/spec.md
  */
 
 import { translate as t } from '@nextcloud/l10n'

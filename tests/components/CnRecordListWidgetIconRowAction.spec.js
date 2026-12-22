@@ -6,7 +6,7 @@
  * revoke button on a live link). The label names it for assistive technology
  * and as its tooltip.
  *
- * @spec openspec/changes/record-list-icon-row-action/specs/record-list/spec.md#requirement-a-rows-one-action-can-be-an-icon-button
+ * @spec openspec/specs/record-list/spec.md#requirement-a-rows-one-action-can-be-an-icon-button
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

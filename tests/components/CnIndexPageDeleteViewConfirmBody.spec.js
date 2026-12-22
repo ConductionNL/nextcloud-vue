@@ -6,7 +6,7 @@
  * the view named in the sentence in both looks, and what stays in the page's
  * own words.
  *
- * @spec openspec/changes/board-delete-view-confirm-body/specs/board-delete-view-confirm-body/spec.md#requirement-the-delete-view-confirm-says-what-stays-in-the-apps-words
+ * @spec openspec/specs/board-delete-view-confirm-body/spec.md#requirement-the-delete-view-confirm-says-what-stays-in-the-apps-words
  */
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'
 

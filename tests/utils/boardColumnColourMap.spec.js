@@ -6,7 +6,7 @@
  * referenced rows is drawn in the CSS colour its stored colour maps to,
  * applied after the merge. A colour the map leaves out is kept as stored.
  *
- * @spec openspec/changes/board-column-colour-map/specs/board-view/spec.md
+ * @spec openspec/specs/board-view/spec.md
  */
 
 import { resolveStageColor } from '../../src/utils/boardColumns.js'

@@ -1,0 +1,5 @@
+- [x] CnObjectListWidget: `content.showUnreadRows` (default true) bound to CnDataTable `showUnread`
+- [x] docs/components/cn-object-list-widget.md
+- [x] jest: unset keeps the marking, false turns it off
+- [x] launchpad: kvk teamleider "Termijnen in gevaar" sets `showUnreadRows: false` after the release
+  - Shipped (5 Dec 2026, app lane launchpad, overflow): data/demo-seed/kvk-boards.json:1292 "Termijnen in gevaar" `showUnreadRows: false`; launchpad development 26e4569f, lock @conduction/nextcloud-vue 2.312.0-dev.21 (carries it).

@@ -6,7 +6,7 @@
  * "Recent gewonnen / verloren" draws each deal's amount as a pill, green for
  * a won deal and red for a lost one ("€ 12.500").
  *
- * @spec openspec/changes/record-list-pill-case-template/specs/record-list/spec.md#requirement-a-pill-case-label-can-carry-the-rows-values
+ * @spec openspec/specs/record-list/spec.md#requirement-a-pill-case-label-can-carry-the-rows-values
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

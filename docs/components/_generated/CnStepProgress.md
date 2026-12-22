@@ -2,14 +2,14 @@
 
 ### OpenRegister reliance
 
-**medium**: this component relies on OpenRegister for part of what it does. 0 direct references, 4 files reached through imports.
+**medium**: this component relies on OpenRegister for part of what it does. 0 direct references, 8 files reached through imports.
 
 See the [reliance overview](./index.md#openregister-reliance) for the filterable list.
 
 ### Props
 
-| Name     | Type      | Required | Default | Description                                                                                                                                                                                                                     |
-| -------- | --------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `record` | `union`   |          | `null`  | The record (a table row, or the detail page's object).                                                                                                                                                                          |
-| `config` | `object`  |          | `\{\}`  | The configuration: `stepsSource`, `currentField`, `missedWhenSkipped` (`true`, or a dot path into the steps response whose value is true), `label` (`position`, the default; `name`; `both`; `none`) and `dots` (default true). |
-| `inline` | `boolean` |          | `false` | Lay the label and the dots on one line (the header chip), not stacked (the cell).                                                                                                                                               |
+| Name     | Type      | Required | Default | Description                                                                                                                                                                                                                                                                                                                                                          |
+| -------- | --------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `record` | `union`   |          | `null`  | The record (a table row, or the detail page's object).                                                                                                                                                                                                                                                                                                               |
+| `config` | `object`  |          | `\{\}`  | The configuration: `stepsSource`, `currentField`, `missedWhenSkipped` (`true`, or a dot path into the steps response whose value is true), `label` (`position`, the default; `name`; `both`; `none`), `text` (a template with `{current}`, `{total}` and `{name}` that replaces the visible label, e.g. "stap \{current\} van \{total\}") and `dots` (default true). |
+| `inline` | `boolean` |          | `false` | Lay the label and the dots on one line (the header chip), not stacked (the cell).                                                                                                                                                                                                                                                                                    |

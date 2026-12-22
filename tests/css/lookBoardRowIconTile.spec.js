@@ -5,7 +5,7 @@
  * A board table's leading icon sits on a 32px tile, radius 8, toned by the
  * page. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-row-icon-tile/specs/data-table/spec.md#requirement-a-board-tables-leading-icon-sits-on-a-tile
+ * @spec openspec/changes/archive/2026-12-05-board-row-icon-tile/specs/data-table/spec.md#requirement-a-board-tables-leading-icon-sits-on-a-tile
  */
 const fs = require('fs')
 const path = require('path')

@@ -7,7 +7,7 @@
  * `countLabel` ({ one, other } or a string, with `{count}`) carries the count
  * into the label, and a `countFrom` filter may name the record with `@objectId`.
  *
- * @spec openspec/changes/menu-item-count-labels/specs/menu-widget/spec.md#requirement-a-menu-item-can-name-its-count-in-its-label
+ * @spec openspec/specs/menu-widget/spec.md#requirement-a-menu-item-can-name-its-count-in-its-label
  */
 import { flushPromises, mount } from '@vue/test-utils'
 

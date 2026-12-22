@@ -4,7 +4,7 @@
  *
  * The readiness rows of the closing setup step (board DqInstellenKlaar).
  *
- * @spec openspec/changes/setup-summary-readiness-rows/specs/setup-summary-readiness-rows/spec.md
+ * @spec openspec/specs/setup-summary-readiness-rows/spec.md
  */
 
 const CnSetupWizard = require('../../src/components/CnSetupWizard/CnSetupWizard.vue').default

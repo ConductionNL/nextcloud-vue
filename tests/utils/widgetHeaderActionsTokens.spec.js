@@ -6,7 +6,7 @@
  * `navigate` target fills `@object.<field>` inside the URL ("Compose in Mail"
  * opening Mail on the client's address).
  *
- * @spec openspec/changes/timeline-activity-card/specs/timeline-widget/spec.md
+ * @spec openspec/specs/timeline-widget/spec.md
  */
 import { resolveWidgetHeaderActions } from '../../src/utils/widgetHeaderActions.js'
 

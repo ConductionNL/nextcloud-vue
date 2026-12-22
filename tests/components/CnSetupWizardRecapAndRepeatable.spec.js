@@ -6,7 +6,7 @@
  * again (`summaryEditable`), and a config-fields step can hold a repeatable
  * group posted as one list (humaniq's Administraties step, board HuInrichten).
  *
- * @spec openspec/changes/setup-wizard-recap-and-repeatable/specs/setup-wizard/spec.md
+ * @spec openspec/specs/setup-wizard/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: jest.fn((path) => `/index.php${path}`) }))

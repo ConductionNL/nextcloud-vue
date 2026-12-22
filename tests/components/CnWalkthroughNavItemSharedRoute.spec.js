@@ -12,7 +12,7 @@
  * `[data-cn-route="Cases"]` matched Queue first, so the spotlight sat on the
  * wrong entry. Measured live on dossiq development 8af0af36, 30 Nov 2026.
  *
- * @spec openspec/changes/cn-walkthrough-engine/specs/manifest-walkthrough/spec.md#requirement-req-walk-man-002-step-targeting-is-declarative-and-stable
+ * @spec openspec/specs/manifest-walkthrough/spec.md#requirement-req-walk-man-002-step-targeting-is-declarative-and-stable
  */
 
 const CnWalkthrough = require('../../src/components/CnWalkthrough/CnWalkthrough.vue').default

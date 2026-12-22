@@ -69,7 +69,7 @@
 	--cn-kpi-padding: 16px;
 	--cn-kpi-gap: 8px;
 	--cn-kpi-gap-horizontal: 16px;
-	--cn-kpi-radius: var(--border-radius-large, 10px);
+	--cn-kpi-radius: var(--cn-surface-radius, var(--border-radius-large, 10px));
 	/* The gutter BETWEEN tiles — a CnKpiGrid's tracks, a CnStatsPanel stack,
 	   the entries a CnStatsBlockWidget stacks inside one widget. One value, so
 	   three surfaces that show the same tiles space them the same way. */
@@ -303,42 +303,24 @@
 	cursor: pointer;
 }
 
-.cn-kpi-card--clickable:hover {
-	border-color: var(--color-primary-element);
-	box-shadow: 0 2px 8px var(--color-box-shadow);
-}
-
 .cn-kpi-card--clickable:focus-visible {
 	outline: 2px solid var(--color-primary-element);
 	outline-offset: 2px;
 }
 
-/* ── Card-fit tiles: the WRAPPER is the card, so the hover goes on the wrapper ──
-   A stat / gauge / delta tile is rendered `flush` and then given its padding
-   back by the card-fit rule (`padding: 8px 14px`, CnDashboardPage), so that a
-   short KPI tile does not scroll. That leaves the KPI INSET inside the
-   wrapper, and the wrapper is what draws the border, the radius and the
-   background the user reads as "the card".
-
-   The `--clickable:hover` border above therefore paints a SECOND rounded box
-   8-14px inside the first, which reads as a card inside a card. Measured: a
-   card-fit stat widget sits 9px from the wrapper's top and 15px from its left,
-   while a non-card-fit stats block sits at 1px and so lands on the wrapper's
-   own edge. That is the whole difference, and it is why only the card-fit
-   variants show the effect.
-
-   So: suppress the inner border, and give the affordance to the wrapper, which
-   is the edge being hovered. `:has()` is Baseline since 2023 and is already
-   used across this stylesheet set (table.css, dashboard.css, detail-page.css).
-   Both card-fit hosts are covered: dashboard pages and detail pages. */
-.cn-dashboard-page__card-fit .cn-kpi-card--clickable:hover,
-.cn-detail-page__card-fit .cn-kpi-card--clickable:hover {
-	border-color: transparent;
-	box-shadow: none;
+/* A KPI card outside any widget wrapper is itself the card and keeps its own
+   hover edge. */
+.cn-kpi-card--clickable:hover:not(.cn-widget-wrapper *) {
+	border-color: var(--color-primary-element);
+	box-shadow: 0 2px 8px var(--color-box-shadow);
 }
 
-.cn-dashboard-page__card-fit:has(.cn-kpi-card--clickable:hover),
-.cn-detail-page__card-fit:has(.cn-kpi-card--clickable:hover) {
+/* The hover edge is the widget wrapper's, the same rule every widget uses
+   (widget-chrome, CnWidgetWrapper `.cn-widget-wrapper:has(.cn-kpi-card--clickable)`),
+   so a KPI card and a list widget hover alike. Card-fit hosts that are not a
+   CnWidgetWrapper keep the edge on themselves. */
+.cn-dashboard-page__card-fit:not(.cn-widget-wrapper):has(.cn-kpi-card--clickable:hover),
+.cn-detail-page__card-fit:not(.cn-widget-wrapper):has(.cn-kpi-card--clickable:hover) {
 	border-color: var(--color-primary-element);
 	box-shadow: 0 2px 8px var(--color-box-shadow);
 }
@@ -453,7 +435,7 @@ a.cn-kpi-card--stacked:focus-visible {
    a cell it fits (`min-height: 100%`), so every tile that fits keeps its
    size; one that does not takes the height of its content, and the card-fit
    cell's `safe center` keeps its top in view.
-   @spec openspec/changes/board-stat-tile-grows/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-shows-all-its-lines */
+   @spec openspec/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-shows-all-its-lines */
 .cn-kpi-card--board.cn-kpi-card--stacked {
 	flex: 0 0 auto;
 	height: auto;
@@ -469,7 +451,7 @@ a.cn-kpi-card--stacked:focus-visible {
 /* The board sets a tile's label and caption at the font's normal line height
    (DqTermijnen: the label 17px from the tile's top); Nextcloud's 1.5 added
    2px of half-leading above the label and grew the tile.
-   @spec openspec/changes/board-stat-tile-inset/specs/board-stat-tile-inset/spec.md#requirement-a-board-stat-tiles-label-and-caption-are-set-at-the-normal-line-height */
+   @spec openspec/specs/board-stat-tile-inset/spec.md#requirement-a-board-stat-tiles-label-and-caption-are-set-at-the-normal-line-height */
 .cn-kpi-card--board.cn-kpi-card--stacked .cn-kpi-card__title,
 .cn-kpi-card--board.cn-kpi-card--stacked .cn-kpi-card__title-text,
 .cn-kpi-card--board.cn-kpi-card--stacked .cn-kpi-card__caption-line {
@@ -482,7 +464,7 @@ a.cn-kpi-card--stacked:focus-visible {
    where a second line would push the tile taller; this line has the width of
    the tile to itself. The clamp is safe here because the element is a plain
    span, not a flex row (compare the title note above).
-   @spec openspec/changes/dashboard-tile-text-fits/specs/dashboard-tile-text-fits/spec.md#requirement-a-kpi-tiles-caption-and-board-label-wrap-to-two-lines */
+   @spec openspec/specs/dashboard-tile-text-fits/spec.md#requirement-a-kpi-tiles-caption-and-board-label-wrap-to-two-lines */
 .cn-kpi-card--stacked .cn-kpi-card__caption-line {
 	display: -webkit-box;
 	-webkit-box-orient: vertical;
@@ -563,7 +545,7 @@ a.cn-kpi-card--board * {
    figure at the font's normal line height, 153px with a two-line caption where
    it drew 140. A theme sets the figure at line height 1 through an id
    selector (`#app-content-vue .cn-stat-widget__value`), hence `!important`.
-   @spec openspec/changes/board-kpi-badge-tile-size/specs/stat-tile-board-look/spec.md */
+   @spec openspec/specs/stat-tile-board-look/spec.md */
 .cn-kpi-card--board.cn-kpi-card--stacked:has(.cn-kpi-card__title--badge-end) {
 	--cn-kpi-stacked-padding: 20px 22px;
 	--cn-kpi-stacked-gap: 8px;
@@ -612,7 +594,7 @@ a.cn-kpi-card--board * {
 
 /* `content.iconPlacement: "top"` (LqTlVandaag, LqHrVandaag): the icon in a
    42px circle above the label, a 22px glyph, 10px over the label.
-   @spec openspec/changes/board-stat-tile-icon-top/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-can-carry-its-icon-in-a-circle-above-the-label */
+   @spec openspec/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-can-carry-its-icon-in-a-circle-above-the-label */
 .cn-kpi-card__badge--top {
 	width: 42px;
 	height: 42px;
@@ -628,7 +610,7 @@ a.cn-kpi-card--board * {
 /* `content.iconPlacement: "start"` (the LpDemo boards' counters): the icon in
    a 40px square with 8px corners left of the label and the number, 14px from
    them.
-   @spec openspec/changes/showcase-widget-looks/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-can-carry-its-icon-in-a-square-at-the-start */
+   @spec openspec/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-can-carry-its-icon-in-a-square-at-the-start */
 .cn-kpi-card--board:has(> .cn-kpi-card__badge--start) {
 	flex-direction: row;
 	align-items: center;
@@ -775,4 +757,17 @@ a.cn-kpi-card--board * {
 	.cn-kpi-card {
 		transition: none;
 	}
+}
+
+/* A tile that shows its `emptyText` ("Matomo niet gekoppeld") carries a
+   message, not a figure: caption size and colour, wrapping, in every layout.
+   Without this the stacked board tile drew it at 28px and clipped it. */
+.cn-kpi-card .cn-kpi-card__value.cn-stat-widget__value--empty {
+	font-size: var(--default-font-size, 15px);
+	font-weight: normal;
+	line-height: 1.4;
+	letter-spacing: normal;
+	color: var(--color-text-maxcontrast);
+	white-space: normal;
+	overflow-wrap: normal;
 }

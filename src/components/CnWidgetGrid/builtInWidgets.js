@@ -18,6 +18,7 @@ import { lazyComponent } from '../../utils/lazyComponent.js'
 
 const CnAuditTrailWidget = lazyComponent(() => import('../CnAuditTrailWidget/CnAuditTrailWidget.vue'), 'CnAuditTrailWidget')
 const CnBannerWidget = lazyComponent(() => import('../CnBannerWidget/CnBannerWidget.vue'), 'CnBannerWidget')
+const CnCodeFrameWidget = lazyComponent(() => import('../CnCodeFrameWidget/CnCodeFrameWidget.vue'), 'CnCodeFrameWidget')
 const CnDecisionListWidget = lazyComponent(() => import('../CnDecisionListWidget/CnDecisionListWidget.vue'), 'CnDecisionListWidget')
 const CnDividerWidget = lazyComponent(() => import('../CnDividerWidget/CnDividerWidget.vue'), 'CnDividerWidget')
 const CnExportsWidget = lazyComponent(() => import('../CnExportsWidget/CnExportsWidget.vue'), 'CnExportsWidget')
@@ -81,6 +82,9 @@ const CnWidgetObjectTable = lazyComponent(() => import('../CnWidgetObjectTable/C
  * object's translatable properties per register language, with completeness
  * chips and one save (register / schema / objectId via the detail-context merge).
  *
+ * The `code-frame` key places maker code (CnCodeFrameWidget, sandboxed-code-frame):
+ * the entry's top-level `code` block and `id` reach it, and it mounts CnCodeFrame.
+ *
  * @type {Record<string, import('vue').Component>}
  */
 export const BUILT_IN_WIDGETS = {
@@ -105,4 +109,5 @@ export const BUILT_IN_WIDGETS = {
 	'saved-view-alert': CnSavedViewAlertWidget,
 	exports: CnExportsWidget,
 	'object-translations': CnObjectTranslationsWidget,
+	'code-frame': CnCodeFrameWidget,
 }

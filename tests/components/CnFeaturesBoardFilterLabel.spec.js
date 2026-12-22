@@ -6,7 +6,7 @@
  * DqFunctionaliteiten names the group "Toon"), through the host translate,
  * and passes through the features-and-roadmap page's board config.
  *
- * @spec openspec/changes/features-board-filter-label/specs/features-board-filter-label/spec.md#requirement-the-status-filter-can-be-named
+ * @spec openspec/specs/features-board-filter-label/spec.md#requirement-the-status-filter-can-be-named
  */
 jest.mock('../../src/utils/roadmapIssues.js', () => ({
 	...jest.requireActual('../../src/utils/roadmapIssues.js'),

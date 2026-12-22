@@ -97,6 +97,7 @@ the first filled value).
 | Event | Payload | Description |
 |-------|---------|-------------|
 | `close` | — | Fired on the cancel button, backdrop click, or Esc key. |
+| `cancel` | — | Fired by the footer's Cancel button alone, just before `close`; the close button, backdrop and Escape fire only `close`. A host uses it to go back where the window came from (launchpad#3500). |
 | `submit` | `{ type, content, chrome: { showTitle, customTitle, customIcon, backgroundColor } }` | Fired with the assembled payload (content + Appearance chrome) for the parent to persist. When the active sub-form exposes an async `commit()` (e.g. the image widget uploads its pending file), the modal awaits it first — a commit failure keeps the modal open and suppresses this event. |
 | `dismiss-notice` | `string \| number` | Fired with a dismissible notice's `id` (its index without one) when the reader chooses Dismiss. |
 

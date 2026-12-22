@@ -4,7 +4,7 @@
  *
  * DqOrganisaties Rechtsvorm: a display map shows "BV" for "Besloten Vennootschap".
  *
- * @spec openspec/changes/value-map-formatter/specs/index-page/spec.md#requirement-a-column-can-show-stored-values-through-a-display-map
+ * @spec openspec/changes/archive/2026-12-05-value-map-formatter/specs/index-page/spec.md#requirement-a-column-can-show-stored-values-through-a-display-map
  */
 const { BUILT_IN_FORMATTERS } = require('../../src/utils/builtInFormatters.js')
 

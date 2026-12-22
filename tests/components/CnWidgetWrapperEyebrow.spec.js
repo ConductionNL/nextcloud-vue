@@ -5,7 +5,7 @@
  * A widget card can carry a line above its title (widget-title-eyebrow):
  * board ShLiquiditeit's "Saldo per week" above "Prognose 13 weken".
  *
- * @spec openspec/changes/widget-title-eyebrow/specs/dashboard-page/spec.md#requirement-a-widget-card-can-carry-a-line-above-its-title
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-card-can-carry-a-line-above-its-title
  */
 import { mount } from '@vue/test-utils'
 import CnDashboardPage from '../../src/components/CnDashboardPage/CnDashboardPage.vue'

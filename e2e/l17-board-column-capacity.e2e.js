@@ -10,7 +10,7 @@
 // WHY PLAYWRIGHT: the limits come from a real list request, the move from a
 // real HTML5 drag, and the full tone is computed style.
 //
-// @spec openspec/changes/board-column-capacity/specs/board-view/spec.md
+// @spec openspec/specs/board-view/spec.md
 
 import { expect, test } from '@playwright/test'
 

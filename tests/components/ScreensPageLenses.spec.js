@@ -6,7 +6,7 @@
  * choice in the address, and dashboard widgets that a workspace value shows or
  * hides (the "Alle / Tickets / Leads / Opvolgingen" strip of Mijn werk).
  *
- * @spec openspec/changes/screens-page-lenses/specs/page-lenses/spec.md
+ * @spec openspec/specs/page-lenses/spec.md
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

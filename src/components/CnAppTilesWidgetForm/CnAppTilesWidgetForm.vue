@@ -39,7 +39,7 @@ import { NcCheckboxRadioSwitch, NcTextField } from '@nextcloud/vue'
  * and the "Most used" row show. Without a list of apps the widget shows the
  * apps of Nextcloud's navigation, so nothing here is required.
  *
- * @spec openspec/changes/lpvandaag-start-page/specs/lpvandaag-start-page/spec.md#requirement-the-apps-a-person-can-open-are-tiles
+ * @spec openspec/specs/lpvandaag-start-page/spec.md#requirement-the-apps-a-person-can-open-are-tiles
  */
 export default {
 	name: 'CnAppTilesWidgetForm',

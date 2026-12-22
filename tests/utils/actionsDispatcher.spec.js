@@ -317,6 +317,20 @@ describe('dispatchAction — object-op type', () => {
 		expect(Date.parse(values.checkedInAt)).toBeGreaterThanOrEqual(before - 1000)
 	})
 
+	it('the patch type saves its `set` fields as an object-op patch, `@user` as the signed-in user', async () => {
+		window.OC = { ...(window.OC || {}), currentUser: 'jan' }
+		const store = makeStore({ patchObject: jest.fn().mockResolvedValue({ id: '42' }) })
+		await dispatchAction(
+			{ type: 'patch', set: { status: 'open', assignee: '@user' } },
+			{ objectStore: store, source, row: { id: '42', status: 'new' } },
+		)
+		const [type, id, values] = store.patchObject.mock.calls[0]
+		expect(type).toBe('pipelinq/case')
+		expect(id).toBe('42')
+		expect(values.status).toBe('open')
+		expect(values.assignee).toBe('jan')
+	})
+
 	it('patch reuses an already-registered type whose config matches the source', async () => {
 		const store = makeStore()
 		store.objectTypeRegistry = {

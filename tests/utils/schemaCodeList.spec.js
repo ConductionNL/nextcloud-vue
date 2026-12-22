@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/form-options-from-concept-scheme/tasks.md#task-1
+ * @spec openspec/specs/dialog-system/spec.md
  */
 import { fieldsFromSchema } from '../../src/utils/schema.js'
 

@@ -21,6 +21,7 @@
 				:titleId="titleId"
 				:subtitle="subtitle"
 				:noClose="noClose || loading"
+				:hideClose="hideClose"
 				@close="onHeaderClose" />
 			<!-- @slot A tab strip under the header, part of the head that stays put while the body scrolls. -->
 			<slot name="tabs" />
@@ -59,7 +60,10 @@
 			<slot name="footer" />
 		</template>
 		<template v-else-if="builtinButtons.length" #actions>
-			<slot name="actions" />
+			<!-- With built-in buttons the `actions` slot holds tertiary actions, drawn at the start of the footer (REQ-DG-025). -->
+			<div v-if="$slots.actions" class="cn-dialog__tertiary" data-testid="cn-dialog-tertiary">
+				<slot name="actions" />
+			</div>
 			<NcButton v-if="showClose"
 				:disabled="loading"
 				data-cn-dialog-cancel
@@ -146,7 +150,7 @@ let titleIdCounter = 0
  * </CnDialog>
  * ```
  *
- * @spec openspec/changes/screens-dialog-parity/specs/dialog-system/spec.md
+ * @spec openspec/specs/dialog-system/spec.md
  *
  * @event closing Emitted when the dialog asks to close (close button, Escape, backdrop). Blocked while `noClose` or `loading` is set.
  * @event close Emitted when the built-in cancel/close footer button is clicked.
@@ -154,7 +158,7 @@ let titleIdCounter = 0
  * @slot default The dialog body, below the board header.
  * @slot header Replaces the board header, or adds content above the body in the Nextcloud look.
  * @slot tabs A tab strip under the header; it stays put with the header while the body scrolls.
- * @slot actions The dialog footer buttons, before the built-in ones.
+ * @slot actions The dialog footer buttons. With the built-in close or primary button they are tertiary actions at the start of the footer.
  * @slot footer Replaces the whole footer.
  */
 export default {
@@ -169,6 +173,11 @@ export default {
 		size: { type: String, default: 'small' },
 		/** Block closing while an operation runs. */
 		noClose: { type: Boolean, default: false },
+		/**
+		 * Draw no close button in the board header: the dialog cannot be
+		 * closed at all, rather than for a moment (#2636). Use with noClose.
+		 */
+		hideClose: { type: Boolean, default: false },
 		/** The look; unset follows the injected `cnLook`. */
 		look: { type: String, default: undefined },
 		/** Width role in the board look (`confirm`, `form`, `wizard`). */
@@ -324,7 +333,7 @@ export default {
 		 * unless the dialog is headless. A filled `header` slot is the header too.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-022-one-dialog-shell-for-every-conduction-dialog
+		 * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-022-one-dialog-shell-for-every-conduction-dialog
 		 */
 		hasShellHeader() {
 			return !this.headless || Boolean(this.$slots.header)
@@ -334,7 +343,7 @@ export default {
 		 * Whether the head is drawn: a header, or a tab strip.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md
+		 * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md
 		 */
 		hasHead() {
 			return this.hasShellHeader || Boolean(this.$slots.tabs)
@@ -344,7 +353,7 @@ export default {
 		 * Whether this is a destructive confirm (REQ-DG-026).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
+		 * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
 		 */
 		isDanger() {
 			return this.variant === 'danger' || this.variant === 'error'
@@ -354,7 +363,7 @@ export default {
 		 * The built-in primary's NcButton variant: `error` for a danger dialog.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
+		 * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
 		 */
 		resolvedPrimaryVariant() {
 			return this.isDanger ? 'error' : this.primaryVariant
@@ -379,6 +388,7 @@ export default {
 		// Not reactive: the one-shot focus-on-Cancel state of a danger dialog.
 		this.cancelFocusArmed = false
 		this.cancelFocusCleanup = null
+		this.focusReturnTarget = null
 	},
 
 	mounted() {
@@ -397,6 +407,10 @@ export default {
 		}
 	},
 
+	unmounted() {
+		this.returnFocusToTrigger()
+	},
+
 	methods: {
 		t,
 
@@ -412,7 +426,7 @@ export default {
 		 * NcDialog's heading as the name.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-015-accessibility-focus-trap-aria-and-dismissal-prevention-during-loading
+		 * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-015-accessibility-focus-trap-aria-and-dismissal-prevention-during-loading
 		 */
 		labelByTitle() {
 			this.$nextTick(() => {
@@ -439,7 +453,7 @@ export default {
 		 *
 		 * @param {string} place `top` or `bottom`.
 		 * @return {string[]} `[place]` or `[]`.
-		 * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
+		 * @spec openspec/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
 		 */
 		noticeBlocks(place) {
 			const at = this.noticesPlacement === 'bottom' ? 'bottom' : 'top'
@@ -468,7 +482,7 @@ export default {
 		 * dialog within a second is sent back to Cancel. Runs once per mount.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
+		 * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
 		 */
 		focusCancelOnOpen() {
 			if (!this.isDanger || this.cancelFocusArmed || typeof document === 'undefined') {
@@ -485,6 +499,8 @@ export default {
 					return
 				}
 				this.cancelFocusArmed = true
+				const before = document.activeElement
+				this.focusReturnTarget = before && before !== document.body && !modal.contains(before) ? before : null
 				const focusCancel = () => {
 					const button = cancel()
 					if (button && document.activeElement !== button) {
@@ -513,6 +529,30 @@ export default {
 		},
 
 		/**
+		 * Give the focus back to the element that opened a danger dialog
+		 * (dialog-system, focus returns to the trigger). NcModal's focus trap
+		 * returns it to what was focused when the trap started, which is
+		 * Cancel once `focusCancelOnOpen` moved it there, and Cancel is gone.
+		 * Leaves the focus alone when something else already took it.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-015-accessibility-focus-trap-aria-and-dismissal-prevention-during-loading
+		 */
+		returnFocusToTrigger() {
+			const target = this.focusReturnTarget
+			this.focusReturnTarget = null
+			if (!target || typeof document === 'undefined') {
+				return
+			}
+			setTimeout(() => {
+				const active = document.activeElement
+				if (target.isConnected && (!active || active === document.body)) {
+					target.focus()
+				}
+			}, 0)
+		},
+
+		/**
 		 * The header's close button: ask to close as NcModal's own close
 		 * button did, which the shell header replaces in both looks. It emits
 		 * `closing`, and tells a `v-model:open` / `@update:open` caller that
@@ -520,7 +560,7 @@ export default {
 		 * called here). Blocked while `noClose` or `loading` is set.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line
+		 * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line
 		 */
 		onHeaderClose() {
 			if (this.noClose || this.loading) {

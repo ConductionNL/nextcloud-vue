@@ -6,7 +6,7 @@
  * status pill or row menu, a facts list from `cardFields`, one footer action,
  * and the card it was without the look.
  *
- * @spec openspec/changes/screens-card-parity/specs/card-board-look/spec.md#requirement-a-record-card-has-a-head-facts-and-one-action
+ * @spec openspec/specs/card-board-look/spec.md#requirement-a-record-card-has-a-head-facts-and-one-action
  */
 import { mount } from '@vue/test-utils'
 import CnObjectCard from '../../src/components/CnObjectCard/CnObjectCard.vue'

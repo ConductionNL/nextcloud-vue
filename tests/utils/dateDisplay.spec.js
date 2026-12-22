@@ -9,7 +9,7 @@
  * because "3 dagen geleden" against a statutory term is the reading hazard
  * this option would otherwise introduce.
  *
- * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+ * @spec openspec/specs/index-page/spec.md
  */
 
 import { formatDateForDisplay } from '../../src/utils/dateDisplay.js'

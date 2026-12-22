@@ -10,7 +10,7 @@
  * fixed layout the buttons painted past the column and the card (pipelinq
  * walk-in queue at 1280px).
  *
- * @spec openspec/changes/index-row-inline-actions/specs/index-row-inline-actions/spec.md#requirement-the-actions-column-holds-its-inline-buttons
+ * @spec openspec/specs/index-row-inline-actions/spec.md#requirement-the-actions-column-holds-its-inline-buttons
  */
 
 jest.mock('@nextcloud/router', () => ({ generateUrl: (p) => `/index.php${p}` }))

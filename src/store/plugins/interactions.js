@@ -132,7 +132,7 @@ export function interactionsPlugin() {
 			 * @param {object} [options] Options
 			 * @param {boolean} [options.notify] The notifications switch; left out, a new follow notifies
 			 * @return {Promise<object>} The outcome
-			 * @spec openspec/changes/one-follow-control/specs/record-follow/spec.md#requirement-one-follow-control-with-a-notifications-switch
+			 * @spec openspec/specs/record-follow/spec.md#requirement-one-follow-control-with-a-notifications-switch
 			 */
 			async watch(type, objectId, options = {}) {
 				const { register, schema } = this._interactionTarget(type)

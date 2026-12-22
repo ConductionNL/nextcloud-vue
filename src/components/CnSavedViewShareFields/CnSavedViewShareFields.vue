@@ -195,7 +195,7 @@ export default {
 		 *
 		 * @param {{group?: string, user?: string}} entry The entry.
 		 * @return {string}
-		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-5
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-5
 		 */
 		keyOf(entry) {
 			return typeof entry.user === 'string' && entry.user !== '' ? `user:${entry.user}` : entry.group
@@ -240,7 +240,7 @@ export default {
 		 * The group ids `shareGroups` allows, or null when every group is allowed.
 		 *
 		 * @return {Promise<string[]|null>}
-		 * @spec openspec/changes/saved-view-share-groups/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-saved-view-share-groups/tasks.md#task-1
 		 */
 		async allowedGroups() {
 			if (Array.isArray(this.shareGroups)) {
@@ -276,7 +276,7 @@ export default {
 		 * Add one picked person or group to the audience, in read mode.
 		 *
 		 * @param {{id: string, label: string}|null} option The picked search result.
-		 * @spec openspec/changes/saved-view-share-rows/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-saved-view-share-rows/tasks.md#task-1
 		 */
 		onPick(option) {
 			if (!option || !option.id || this.modelValue.some((e) => this.keyOf(e) === option.id)) {

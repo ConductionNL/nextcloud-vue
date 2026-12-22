@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/map-image-from-record/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-map-image-from-record/tasks.md#task-1
  */
 import { fileHref, layerValue, resolveImageLayer } from '@/components/CnMapWidget/imageLayerSource.js'
 

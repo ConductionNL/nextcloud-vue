@@ -39,6 +39,7 @@ import uk from '../../l10n/uk.json'
 import { applyAxiosDefaults } from '../utils/axiosDefaults.js'
 import { applyOpenRegisterApiVersioning } from '../utils/axiosDefaults.js'
 import { applyOpenRegisterListReadBatching } from '../utils/axiosDefaults.js'
+import { applyUserLanguageHeader } from '../utils/axiosDefaults.js'
 
 // One entry per locale the Conduction fleet targets (the keepiq locale set).
 // Only en and nl are anywhere near complete; the others carry what has been
@@ -130,6 +131,8 @@ export function registerTranslations() {
 	// The one bootstrap call every app makes: also spare its HTTP client axios 1.21's cookie wait,
 	// and send its OpenRegister calls to the versioned paths when the instance serves them.
 	applyAxiosDefaults()
+	// ...ask for the user's Nextcloud language, so translatable values read as the page does.
+	applyUserLanguageHeader()
 	applyOpenRegisterApiVersioning()
 	// ...and its OpenRegister list reads of one task as one request, where the instance serves the batch.
 	applyOpenRegisterListReadBatching()

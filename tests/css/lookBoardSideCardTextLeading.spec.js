@@ -7,7 +7,7 @@
  * Nextcloud's 1.5 leading each card stood 2 to 48px taller and every card
  * under it moved down (DqZaak: Status +21.6). Read from the stylesheet text.
  *
- * @spec openspec/changes/side-card-text-normal-leading/specs/side-card-text-normal-leading/spec.md#requirement-a-side-cards-texts-read-at-normal-leading
+ * @spec openspec/specs/side-card-text-normal-leading/spec.md#requirement-a-side-cards-texts-read-at-normal-leading
  */
 const fs = require('fs')
 const path = require('path')

@@ -6,7 +6,7 @@
  * packing does not lift it, and places it below the earlier rows after a cell
  * is measured to its content.
  *
- * @spec openspec/changes/dashboard-clear-row/specs/dashboard-grid/spec.md
+ * @spec openspec/specs/dashboard-grid/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnDashboardGrid from '../../src/components/CnDashboardGrid/CnDashboardGrid.vue'

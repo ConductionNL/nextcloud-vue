@@ -15,7 +15,7 @@ import CnDuplicateWarning from '../components/CnDuplicateWarning/CnDuplicateWarn
  * Mount the warning on the page and resolve with the decision: `{ reason,
  * over }` when the user files anyway, null when they cancel.
  *
- * @spec openspec/changes/duplicate-warning/specs/duplicate-warning/spec.md#requirement-a-generic-duplicate-warning
+ * @spec openspec/specs/duplicate-warning/spec.md#requirement-a-generic-duplicate-warning
  * @param {object} props CnDuplicateWarning's props (`matches`, `records`, `policy`, `mayOverride`, ...),
  *   and `look` (`board` or `nextcloud`); without it the page's look is used.
  * @return {Promise<{reason: string, over: Array<string>}|null>} The decision.

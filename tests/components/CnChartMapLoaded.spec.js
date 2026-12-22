@@ -6,7 +6,7 @@
  * settled, failure included, so a host's placeholder never outlives a failed
  * read (widget-placeholder-shape task 6; launchpad first-paint-skeleton).
  *
- * @spec openspec/changes/widget-placeholder-shape/specs/widget-renderer/spec.md#requirement-the-renderer-reports-its-first-load
+ * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/specs/widget-renderer/spec.md#requirement-the-renderer-reports-its-first-load
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

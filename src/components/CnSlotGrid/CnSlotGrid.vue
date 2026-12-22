@@ -141,7 +141,7 @@ const PAGE_SIZE = 200
  * }
  * ```
  *
- * @spec openspec/changes/slot-grid/specs/slot-grid/spec.md#requirement-objects-are-laid-out-by-two-fields-and-added-per-cell
+ * @spec openspec/specs/slot-grid/spec.md#requirement-objects-are-laid-out-by-two-fields-and-added-per-cell
  */
 export default {
 	name: 'CnSlotGrid',
@@ -330,7 +330,7 @@ export default {
 		 * Read every object of the source, page by page.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/slot-grid/specs/slot-grid/spec.md#requirement-objects-are-laid-out-by-two-fields-and-added-per-cell
+		 * @spec openspec/specs/slot-grid/spec.md#requirement-objects-are-laid-out-by-two-fields-and-added-per-cell
 		 */
 		async load() {
 			if (!this.source.register || !this.source.schema) {

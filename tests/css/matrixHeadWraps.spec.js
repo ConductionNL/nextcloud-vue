@@ -7,7 +7,7 @@
  * "Zoeken documenten"). The columns are minmax(0, 1fr), so the head has to
  * wrap anywhere. Read from the component text.
  *
- * @spec openspec/changes/chart-matrix-head-wraps/specs/chart-matrix-head-wraps/spec.md#requirement-a-matrix-column-head-stays-in-its-column
+ * @spec openspec/specs/chart-matrix-head-wraps/spec.md#requirement-a-matrix-column-head-stays-in-its-column
  */
 const fs = require('fs')
 const path = require('path')

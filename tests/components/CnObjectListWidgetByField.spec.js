@@ -8,7 +8,7 @@
  * its label in the schema the row names (`fkResolve` `schemaFrom`), and a new
  * row can be created through an app endpoint (`createEndpoint`).
  *
- * @spec openspec/changes/object-list-by-field/specs/object-list-widget/spec.md
+ * @spec openspec/specs/object-list-widget/spec.md
  */
 const mockGet = jest.fn()
 const mockPost = jest.fn()

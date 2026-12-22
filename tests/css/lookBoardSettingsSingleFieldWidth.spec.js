@@ -5,7 +5,7 @@
  * A single-line field in a one-column board settings card is at most 560px
  * (r29 DqBeheerGeavanceerd). Read as text: jsdom draws no layout.
  *
- * @spec openspec/changes/board-settings-single-field-width/specs/settings-board-look/spec.md
+ * @spec openspec/specs/settings-board-look/spec.md
  */
 const fs = require('fs')
 const path = require('path')

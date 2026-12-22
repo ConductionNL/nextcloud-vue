@@ -26,7 +26,7 @@
   SPDX-FileCopyrightText: 2026 Conduction B.V.
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="dialogTitle"
 		size="normal"
 		data-testid="cn-email-picker"
@@ -49,7 +49,7 @@
 			</NcNoteCard>
 
 			<section v-if="step === 1" class="cn-email-picker__panel">
-				<NcLoadingIcon v-if="loading" />
+				<NcLoadingIcon v-if="loading" :name="t('nextcloud-vue', 'Loading …')" />
 				<NcEmptyContent
 					v-else-if="accounts.length === 0"
 					:name="t('nextcloud-vue', 'No mail accounts')"
@@ -72,7 +72,7 @@
 			</section>
 
 			<section v-else-if="step === 2" class="cn-email-picker__panel">
-				<NcLoadingIcon v-if="loading" />
+				<NcLoadingIcon v-if="loading" :name="t('nextcloud-vue', 'Loading …')" />
 				<NcEmptyContent
 					v-else-if="mailboxes.length === 0"
 					:name="t('nextcloud-vue', 'No mailboxes')"
@@ -100,7 +100,7 @@
 					:label="t('nextcloud-vue', 'Filter messages')"
 					class="cn-email-picker__filter" />
 
-				<NcLoadingIcon v-if="loading && messages.length === 0" />
+				<NcLoadingIcon v-if="loading && messages.length === 0" :name="t('nextcloud-vue', 'Loading …')" />
 				<NcEmptyContent
 					v-else-if="filteredMessages.length === 0"
 					:name="t('nextcloud-vue', 'No messages')"
@@ -131,7 +131,7 @@
 					class="cn-email-picker__load-more"
 					@click="loadMoreMessages">
 					<template v-if="loadingMore" #icon>
-						<NcLoadingIcon :size="20" />
+						<NcLoadingIcon :size="20" :name="t('nextcloud-vue', 'Loading …')" />
 					</template>
 					{{ t('nextcloud-vue', 'Load more') }}
 				</NcButton>
@@ -142,7 +142,7 @@
 			<NcButton v-if="step > 1" @click="goBack">
 				{{ t('nextcloud-vue', 'Back') }}
 			</NcButton>
-			<NcButton @click="onClose">
+			<NcButton data-cn-dialog-cancel @click="onClose">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton
@@ -153,7 +153,7 @@
 				{{ t('nextcloud-vue', 'Link message') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
@@ -167,16 +167,17 @@
  * @see ADR-019 (pluggable integrations) and ADR-022 (sidebar tabs)
  */
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
 import EmailOutline from 'vue-material-design-icons/EmailOutline.vue'
 import FolderOutline from 'vue-material-design-icons/FolderOutline.vue'
+import CnDialog from '../CnDialog/CnDialog.vue'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 import { userLocale } from '../../utils/userLocale.js'
 
 export default {
 	name: 'CnEmailPicker',
 
-	components: { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField, EmailOutline, FolderOutline },
+	components: { NcButton, CnDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField, EmailOutline, FolderOutline },
 
 	props: {
 		/** Base API URL for OR. */

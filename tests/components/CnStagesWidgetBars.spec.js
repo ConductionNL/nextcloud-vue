@@ -7,7 +7,7 @@
  * when the source names one, no description. The default is the dot strip,
  * unchanged.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-stages-widget-draws-bars
+ * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-stages-widget-draws-bars
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn(), put: jest.fn(), patch: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ __esModule: true, generateUrl: jest.fn((path) => path) }))

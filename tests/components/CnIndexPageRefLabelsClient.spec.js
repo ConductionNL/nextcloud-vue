@@ -8,7 +8,7 @@
  * labels of index-ref-column-labels already cover it: one request for every
  * client on the page, in the page's own register, no request per row.
  *
- * @spec openspec/changes/screens-cell-date-parity/specs/cell-date-age/spec.md#requirement-a-reference-column-shows-the-referenced-name-from-one-batched-request
+ * @spec openspec/specs/cell-date-age/spec.md#requirement-a-reference-column-shows-the-referenced-name-from-one-batched-request
  */
 import { flushPromises, mount } from '@vue/test-utils'
 
@@ -55,7 +55,7 @@ const stubs = { CnDataTable: true, CnCardGrid: true, CnPagination: true, CnActio
 
 function mountTickets() {
 	return mount(CnIndexPage, {
-		props: { title: 'Vragen en meldingen', schema: 'ticket', register: 'pipelinq', objects: rows, columns: [{ key: 'title' }, { key: 'client', label: 'Klant', labelField: 'name' }] },
+		props: { title: 'Vragen en meldingen', schema: 'ticket', register: 'pipelinq', columns: [{ key: 'title' }, { key: 'client', label: 'Klant', labelField: 'name' }] },
 		global: { stubs, mocks: { $router: { push: jest.fn() } }, provide: { cnManifest: null } },
 	})
 }

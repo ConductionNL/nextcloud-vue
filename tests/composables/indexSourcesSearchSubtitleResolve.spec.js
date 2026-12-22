@@ -7,7 +7,7 @@
  * reference (the case type) by its label for the subtitle template, and
  * `sourceConfig.titleWrap` wraps the Result column.
  *
- * @spec openspec/changes/search-subtitle-resolve-and-wrap/specs/search-subtitle-resolve-and-wrap/spec.md
+ * @spec openspec/specs/search-subtitle-resolve-and-wrap/spec.md
  */
 const mockGet = jest.fn()
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a) } }))

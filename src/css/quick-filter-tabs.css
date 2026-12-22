@@ -10,7 +10,7 @@
    rules (component scoped 0,2,0; board look up to 0,4,0) wherever the
    sheets land, and the button radius and weight
    tokens a theme sets with `!important` are handed the tab's own values.
-   @spec openspec/changes/quick-filter-tabs-style/specs/index-page/spec.md#requirement-quick-filters-can-draw-as-underlined-tabs */
+   @spec openspec/specs/index-page/spec.md */
 .cn-quick-filter-bar.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs.cn-quick-filter-bar--tabs {
 	flex-wrap: nowrap;
 	gap: 0;

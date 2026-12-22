@@ -6,7 +6,7 @@
  * notice when the answer carries `notice` or the action sets `noticeInline`;
  * otherwise the toast stays.
  *
- * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-an-action-answer-becomes-a-notice-in-its-card
+ * @spec openspec/specs/card-state-notices/spec.md#requirement-an-action-answer-becomes-a-notice-in-its-card
  */
 
 import axios from '@nextcloud/axios'

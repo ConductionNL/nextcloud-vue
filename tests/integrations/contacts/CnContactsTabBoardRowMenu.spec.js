@@ -6,7 +6,7 @@
  * (DqZaakBetrokkenen Partijen). NcActions draws a single action inline as
  * its own icon button, so the menu has to be forced or the row ends in an X.
  *
- * @spec openspec/changes/board-contacts-row-menu/specs/integrations/contacts/spec.md
+ * @spec openspec/changes/archive/2026-12-05-board-contacts-row-menu/specs/integrations/contacts/spec.md
  */
 
 import { mount } from '@vue/test-utils'

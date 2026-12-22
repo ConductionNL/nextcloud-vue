@@ -6,7 +6,7 @@
  * (DqZaakContact's channel chips, as DqZaakHistorie's). Index-page chip bars
  * stay 38px. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-thread-filter-chips-36/specs/board-thread-filter-chips-36/spec.md
+ * @spec openspec/specs/board-thread-filter-chips-36/spec.md
  */
 const fs = require('fs')
 const path = require('path')

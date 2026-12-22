@@ -124,7 +124,7 @@ let uid = 0
  * party, then closes the dialog or calls `fail(message)` to show the refusal
  * (a 403 when the reader may not update the record) and let them try again.
  *
- * @spec openspec/changes/object-parties-manage/specs/record-widgets/spec.md#requirement-the-parties-widget-can-add-and-remove-parties
+ * @spec openspec/specs/record-widgets/spec.md#requirement-the-parties-widget-can-add-and-remove-parties
  */
 export default {
 	name: 'CnPartyAddDialog',

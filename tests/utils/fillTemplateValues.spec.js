@@ -5,7 +5,7 @@
  * `{map|values}` in a template: the values of a key-value map in one line,
  * as PqProduct writes a variant's attributes ("Huishouden · grijze en blauwe containers").
  *
- * @spec openspec/changes/template-object-values/specs/record-list-table/spec.md#requirement-a-template-can-write-the-values-of-a-map
+ * @spec openspec/specs/record-list-table/spec.md#requirement-a-template-can-write-the-values-of-a-map
  */
 import { fillTemplate } from '../../src/utils/fillTemplate.js'
 

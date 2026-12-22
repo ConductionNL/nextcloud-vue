@@ -364,7 +364,7 @@ export default {
 		/**
 		 * Run the clock from the time it shows now.
 		 *
-		 * @spec openspec/changes/duration-field-timer/specs/duration-field-timer/spec.md#requirement-a-duration-field-can-run-as-a-clock
+		 * @spec openspec/specs/duration-field-timer/spec.md#requirement-a-duration-field-can-run-as-a-clock
 		 */
 		start() {
 			if (this.running) {
@@ -395,7 +395,7 @@ export default {
 		/**
 		 * Stop the clock and write the final time.
 		 *
-		 * @spec openspec/changes/duration-field-timer/specs/duration-field-timer/spec.md#requirement-a-duration-field-can-run-as-a-clock
+		 * @spec openspec/specs/duration-field-timer/spec.md#requirement-a-duration-field-can-run-as-a-clock
 		 */
 		stop() {
 			if (!this.running) {
@@ -411,7 +411,7 @@ export default {
 		/**
 		 * Stop the clock and clear the value.
 		 *
-		 * @spec openspec/changes/duration-field-timer/specs/duration-field-timer/spec.md#requirement-a-duration-field-can-run-as-a-clock
+		 * @spec openspec/specs/duration-field-timer/spec.md#requirement-a-duration-field-can-run-as-a-clock
 		 */
 		reset() {
 			this.halt()

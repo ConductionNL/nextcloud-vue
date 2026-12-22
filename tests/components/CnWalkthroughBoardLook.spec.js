@@ -1,7 +1,7 @@
 /**
  * The walkthrough coachmark under the board look (board DqRondleiding).
  *
- * @spec openspec/changes/walkthrough-board-coachmark/specs/walkthrough-board-coachmark/spec.md
+ * @spec openspec/specs/walkthrough-board-coachmark/spec.md
  */
 
 const { mount } = require('@vue/test-utils')

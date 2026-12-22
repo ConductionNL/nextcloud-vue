@@ -4,7 +4,7 @@
  *
  * Tests for useSpecRef() — context-aware capability slug resolver.
  *
- * @spec openspec/changes/add-features-roadmap-menu/specs/features-roadmap-component/spec.md
+ * @spec openspec/specs/features-roadmap-component/spec.md
  *       (requirement "useSpecRef composable")
  */
 

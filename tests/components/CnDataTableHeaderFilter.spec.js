@@ -36,10 +36,10 @@ const columns = [
 ]
 const rows = [{ id: 'a', title: 'Deal', status: 'open', value: 5, client: 'c1' }]
 
-function mountTable(props = {}) {
+function mountTable(props = {}, provide = {}) {
 	return mount(CnDataTable, {
 		props: { rows, columns, schema, filterable: true, filterRegister: 'pipelinq', ...props },
-		global: { stubs: { CnCellRenderer: { props: ['value'], template: '<span>{{ value }}</span>' } } },
+		global: { provide, stubs: { CnCellRenderer: { props: ['value'], template: '<span>{{ value }}</span>' } } },
 		attachTo: document.body,
 	})
 }
@@ -111,7 +111,20 @@ describe('CnDataTable header filters', () => {
 		wrapper.unmount()
 	})
 
-	// @spec openspec/changes/header-filter-contains/specs/cn-data-table/spec.md#requirement-a-text-header-filter-matches-on-contains
+	it('shows the enum options in the reader\'s language, and still filters on the raw value', async () => {
+		const nl = { Open: 'Open (nl)', Won: 'Gewonnen' }
+		const wrapper = mountTable({}, { cnTranslate: (key) => nl[key] || key })
+		await headerFor(wrapper, 'Status').find('[data-testid="cn-table-header-filter"]').trigger('click')
+		const options = document.querySelectorAll('[data-testid="cn-column-filter-option"]')
+		expect([...options].map((o) => o.parentElement.textContent.trim())).toEqual(['Open (nl)', 'Gewonnen'])
+		options[1].click()
+		document.querySelector('[data-testid="cn-column-filter-apply"]').click()
+		await flushPromises()
+		expect(wrapper.emitted('column-filter')[0][0]).toEqual({ key: 'status', params: { status: ['won'] } })
+		wrapper.unmount()
+	})
+
+	// @spec openspec/changes/archive/2026-12-05-header-filter-contains/specs/cn-data-table/spec.md#requirement-a-text-header-filter-matches-on-contains
 	it('a text filter says Contains and applies as title[like]', async () => {
 		const wrapper = mountTable()
 		await headerFor(wrapper, 'Title').find('[data-testid="cn-table-header-filter"]').trigger('click')
@@ -159,7 +172,7 @@ describe('CnDataTable header filters', () => {
 	})
 
 	/**
-	 * @spec openspec/changes/index-table-filter-chips-once/specs/cn-data-table/spec.md#requirement-a-host-that-lists-the-active-filters-itself-turns-the-table-chips-off
+	 * @spec openspec/specs/cn-data-table/spec.md#requirement-a-host-that-lists-the-active-filters-itself-turns-the-table-chips-off
 	 */
 	it('draws no chips of its own with filterChips false, and keeps the header mark', () => {
 		const wrapper = mountTable({ activeFilters: { status: ['open'] }, filterChips: false })

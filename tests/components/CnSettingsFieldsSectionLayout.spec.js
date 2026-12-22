@@ -7,7 +7,7 @@
  * "Dit account gebruiken"), and the fields marked `advanced` behind one
  * disclosure after the rest (Zaak-e-mail "Geavanceerd").
  *
- * @spec openspec/changes/settings-fields-inline-save-and-advanced/specs/settings-fields-inline-save-and-advanced/spec.md
+ * @spec openspec/specs/settings-fields-inline-save-and-advanced/spec.md
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

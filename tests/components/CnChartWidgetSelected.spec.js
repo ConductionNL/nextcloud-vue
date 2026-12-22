@@ -6,7 +6,7 @@
  * dashboard can echo the filter a pick made (launchpad
  * drill-down-cross-widget-filter).
  *
- * @spec openspec/changes/chart-widget-selected/specs/chart-widget-selected/spec.md
+ * @spec openspec/specs/chart-widget-selected/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ __esModule: true, generateUrl: jest.fn((p) => `/nc${p}`) }))

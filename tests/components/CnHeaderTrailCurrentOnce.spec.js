@@ -6,7 +6,7 @@
  * DqPostvak reads "Postvak · berichten van de hele organisatie ...", one
  * crumb (the current page) before the meta note, not "Postvak / Postvak".
  *
- * @spec openspec/changes/header-trail-current-once/specs/header-trail-current-once/spec.md
+ * @spec openspec/specs/header-trail-current-once/spec.md
  */
 import CnHeaderTrail from '../../src/components/CnPageHeader/CnHeaderTrail.vue'
 

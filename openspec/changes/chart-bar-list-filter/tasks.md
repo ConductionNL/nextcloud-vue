@@ -1,6 +1,0 @@
-- [x] barListFilter + barListTotal props, total over every group
-- [x] component CSS
-- [x] CnDashboardPage pass-through
-- [x] docs
-- [x] jest tests/components/CnChartWidgetBarListFilter.spec.js
-- [ ] checked live on LpDemoDrilldown (needs a launchpad build on the released version)

@@ -8,7 +8,7 @@
  * it, and `showActionsMenu: false` drops the page Actions menu. Without the
  * keys the header renders as before.
  *
- * @spec openspec/changes/screens-dashboard-greeting-header/specs/dashboard-page/spec.md
+ * @spec openspec/specs/dashboard-page/spec.md
  */
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })
 jest.mock('gridstack/dist/gridstack.min.css', () => ({}), { virtual: true })

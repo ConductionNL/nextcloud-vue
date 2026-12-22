@@ -6,7 +6,7 @@
  * (DqZaak Adviezen: "uiterlijk 8 mrt, 2 dagen over", "ontvangen 6 mrt,
  * negatief").
  *
- * @spec openspec/changes/due-text-done-and-date/specs/due-text/spec.md#requirement-a-due-text-names-the-date-and-a-done-row
+ * @spec openspec/specs/due-text/spec.md#requirement-a-due-text-names-the-date-and-a-done-row
  */
 import { resolveDue } from '../../src/utils/dueText.js'
 

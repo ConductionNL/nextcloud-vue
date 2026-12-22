@@ -6,7 +6,7 @@
  * "Morgen" and "Vrijdag 9 okt" in orange, "14 okt" plain, and a finished task's
  * deadline as "Klaar op 6 okt" in grey.
  *
- * @spec openspec/changes/due-text-today-near-done/specs/due-text/spec.md
+ * @spec openspec/specs/due-text/spec.md
  */
 const { mount } = require('@vue/test-utils')
 const { registerTranslations } = require('../../src/l10n/index.js')

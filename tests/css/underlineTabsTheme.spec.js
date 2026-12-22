@@ -7,7 +7,7 @@
  * underline to the nldesign button tokens, which the theme reads with
  * `!important`. Read from the component's style block.
  *
- * @spec openspec/changes/board-underline-tabs/specs/board-underline-tabs/spec.md#requirement-underline-tabs-keep-their-gap-weight-and-underline-under-a-theme
+ * @spec openspec/specs/board-underline-tabs/spec.md#requirement-underline-tabs-keep-their-gap-weight-and-underline-under-a-theme
  */
 const fs = require('fs')
 const path = require('path')

@@ -10,9 +10,27 @@
 		@dragover.prevent="dragging = canUpload"
 		@dragleave="dragging = false"
 		@drop.prevent="onDrop">
+		<!-- A template offered by `templateSource`; it fills an empty note only. -->
+		<CnTemplateSelect
+			v-if="templateUrl"
+			class="cn-note-composer__template"
+			:url="templateUrl"
+			:params="templateParams"
+			:mapOption="contentTemplateOption"
+			:inputLabel="templateSource.label || t('nextcloud-vue', 'Start from a template')"
+			:placeholder="templateSource.placeholder || ''"
+			data-testid="cn-note-composer-template"
+			@apply="applyTemplate" />
+		<!-- The Text app's editor, when Text is on the page (`textEditor`). -->
+		<div v-if="textMode"
+			ref="textHost"
+			class="cn-note-composer__input cn-note-composer__text"
+			data-testid="cn-note-composer-text"
+			@keydown.enter.ctrl.prevent="$emit('submit')"
+			@keydown.enter.meta.prevent="$emit('submit')" />
 		<component
 			:is="richEditor"
-			v-if="richEditor"
+			v-else-if="richEditor"
 			class="cn-note-composer__input"
 			:modelValue="modelValue"
 			:autoComplete="fetchMentionSuggestions"
@@ -44,9 +62,16 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { markRaw } from 'vue'
+import { contentTemplateOption, noteAfterTemplate, templateSourceParams } from '../../utils/contentTemplate.js'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
+import { lazyComponent } from '../../utils/lazyComponent.js'
 import { imageMarkdown, isRecordFileUrl } from '../../utils/noteBody.js'
+import { fromTextMentions, textEditorFactory, toTextMentions } from '../../utils/noteTextEditor.js'
 import { searchNextcloudGroups, searchNextcloudUsers } from '../../utils/userAutocomplete.js'
+
+// Loaded only when a template source is set, so a plain composer carries no select.
+const CnTemplateSelect = lazyComponent(() => import('../CnTemplateSelect/CnTemplateSelect.vue'), 'CnTemplateSelect')
 
 /**
  * CnNoteComposer — the shared input for writing a note: `@` suggestions for
@@ -59,6 +84,16 @@ import { searchNextcloudGroups, searchNextcloudUsers } from '../../utils/userAut
  * images are not taken and paste does nothing new. Used by `CnNotesTab` and
  * `CnNotesCard`.
  *
+ * When the Text app is on the page (`OCA.Text`), the note is written in Text's
+ * own editor (headings, lists, emphasis, as Markdown), and the plain box is the
+ * fallback without it. `@` suggestions stay users and groups and are still
+ * stored as `@"<id>"`. Set `textEditor` to false to keep the plain box.
+ *
+ * With `templateSource` (`{ url, params?, label?, placeholder? }`) a template
+ * select sits above the box: the app's templates for notes, read from `url`
+ * with `params` (`@objectId` is the record's id). A picked template fills the
+ * note only while it is empty; the select hides itself when there are none.
+ *
  * Example:
  * ```vue
  * <CnNoteComposer v-model="text" register="crm" schema="lead" objectId="L1" @submit="save" />
@@ -66,6 +101,8 @@ import { searchNextcloudGroups, searchNextcloudUsers } from '../../utils/userAut
  */
 export default {
 	name: 'CnNoteComposer',
+
+	components: { CnTemplateSelect },
 
 	props: {
 		/** The note text (v-model). */
@@ -109,6 +146,27 @@ export default {
 			type: String,
 			default: '/apps/openregister/api',
 		},
+
+		/**
+		 * Where note templates come from: `{ url, params?, label?, placeholder? }`.
+		 * `url` answers a list of `{ id, name, body }` (`results`, `items` or a bare
+		 * array); `@objectId` in `params` is the record's id. Null offers none.
+		 *
+		 * @type {{url: string, params?: object, label?: string, placeholder?: string}|null}
+		 */
+		templateSource: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * Write in the Text app's editor when Text is on the page; the plain
+		 * box is used without it, or when this is false.
+		 */
+		textEditor: {
+			type: Boolean,
+			default: true,
+		},
 	},
 
 	emits: [
@@ -121,7 +179,7 @@ export default {
 	],
 
 	data() {
-		return { uploading: false, error: '', dragging: false, richEditor: null }
+		return { uploading: false, error: '', dragging: false, richEditor: null, textMode: false, textEmitted: null }
 	},
 
 	computed: {
@@ -133,11 +191,29 @@ export default {
 		record() {
 			return { apiBase: this.apiBase, register: this.register, schema: this.schema, objectId: this.objectId }
 		},
+
+		/** @return {string} The template list's url, '' when none is offered. */
+		templateUrl() {
+			return this.templateSource && typeof this.templateSource.url === 'string' ? this.templateSource.url : ''
+		},
+
+		/** @return {object} The template list's query, `@objectId` resolved. */
+		templateParams() {
+			return templateSourceParams(this.templateSource, this.objectId)
+		},
 	},
 
 	watch: {
 		label() {
 			this.nameInput()
+		},
+
+		modelValue(value) {
+			// A change from outside (cleared after submit, a template, an image) goes into Text's editor.
+			if (this.textInstance && value !== this.textEmitted) {
+				this.textEmitted = value
+				this.textInstance.setContent(toTextMentions(value))
+			}
 		},
 	},
 
@@ -145,8 +221,29 @@ export default {
 		this.loadEditor()
 	},
 
+	beforeUnmount() {
+		if (this.textInstance) {
+			this.textInstance.destroy()
+			this.textInstance = null
+		}
+	},
+
 	methods: {
 		t,
+		contentTemplateOption,
+
+		/**
+		 * Fill an empty note with the picked template's text.
+		 *
+		 * @param {object|null} option The picked template.
+		 */
+		applyTemplate(option) {
+			const next = noteAfterTemplate(this.modelValue, option)
+			if (next !== this.modelValue) {
+				this.$emit('update:modelValue', next)
+			}
+		},
+
 		/**
 		 * Load the rich text box on demand. NcRichContenteditable brings
 		 * tributejs and the whole emoji-mart data set (~850 kB minified), and
@@ -159,10 +256,65 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async loadEditor() {
+			if (this.textEditor && await this.mountTextEditor()) {
+				return
+			}
 			const module = await import('@nextcloud/vue/components/NcRichContenteditable')
 			this.richEditor = markRaw(module.default)
 			await this.$nextTick()
 			this.nameInput()
+		},
+
+		/**
+		 * Mount the Text app's editor in the composer. Text's mentions are links
+		 * (`mention://user/<id>`); they are stored as `@"<id>"` like the plain box's.
+		 *
+		 * @return {Promise<boolean>} Whether Text's editor is mounted.
+		 */
+		async mountTextEditor() {
+			const create = textEditorFactory(typeof window !== 'undefined' ? window : null)
+			if (!create) {
+				return false
+			}
+			this.textMode = true
+			await this.$nextTick()
+			try {
+				this.textEmitted = this.modelValue
+				this.textInstance = await create({
+					el: this.$refs.textHost,
+					content: toTextMentions(this.modelValue),
+					autofocus: false,
+					onLoaded: () => this.nameInput(),
+					onUpdate: ({ markdown }) => {
+						const text = fromTextMentions(markdown)
+						if (text !== this.textEmitted) {
+							this.textEmitted = text
+							this.$emit('update:modelValue', text)
+						}
+					},
+					onMentionSearch: (query) => this.textMentionSuggestions(query),
+				})
+				return true
+			} catch {
+				// Text could not mount here; the plain box takes its place.
+				this.textMode = false
+				this.textInstance = null
+				return false
+			}
+		},
+
+		/**
+		 * `@` suggestions in Text's shape: a map of id to name, users then groups.
+		 *
+		 * @param {string} query The partial name typed after `@`.
+		 * @return {Promise<object>} Id to display name.
+		 */
+		textMentionSuggestions(query) {
+			return new Promise((resolve) => {
+				this.fetchMentionSuggestions(query, (suggestions) => {
+					resolve(Object.fromEntries(suggestions.map((s) => [s.id, s.label])))
+				})
+			})
 		},
 
 		/**
@@ -263,6 +415,7 @@ export default {
 			delete headers['Content-Type']
 			const response = await fetch(prefixUrl(`${base}Multipart`), { method: 'POST', headers, body })
 			if (!response.ok) {
+				discardResponseBody(response)
 				throw new Error(`upload failed (${response.status})`)
 			}
 			const data = await response.json()
@@ -284,6 +437,18 @@ export default {
 .cn-note-composer--dragging {
 	outline: 2px dashed var(--color-primary-element);
 	outline-offset: 2px;
+}
+
+.cn-note-composer__template {
+	margin-bottom: 8px;
+}
+
+/* The Text app's editor: framed like the plain box. */
+.cn-note-composer__text {
+	min-height: calc(var(--default-clickable-area, 34px) * 2);
+	border: 2px solid var(--color-border-maxcontrast);
+	border-radius: var(--border-radius-large);
+	overflow: hidden;
 }
 
 /* Holds the box's place while the rich text box loads, so nothing jumps. */

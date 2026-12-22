@@ -8,7 +8,7 @@
  * contact details on one line, the period at the right in the board's short
  * date ("Vanaf 3 okt"), and the remove action in a "…" menu.
  *
- * @spec openspec/changes/board-contacts-rows/specs/contacts/spec.md
+ * @spec openspec/specs/contacts/spec.md
  */
 
 const { flushPromises, mount } = require('@vue/test-utils')

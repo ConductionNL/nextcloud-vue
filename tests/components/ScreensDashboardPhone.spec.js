@@ -5,7 +5,7 @@
  * screens-dashboard-phone: under the board look a dashboard grid reflows to one
  * column below 640px; without the board look its columns stay fixed as before.
  *
- * @spec openspec/changes/screens-dashboard-phone/specs/dashboard-phone/spec.md
+ * @spec openspec/specs/dashboard-phone/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnDashboardPage from '@/components/CnDashboardPage/CnDashboardPage.vue'
@@ -40,8 +40,10 @@ describe('CnDashboardPage grid columns on a phone', () => {
 		expect(opts).toEqual({ columnMax: 12, breakpoints: [{ w: 640, c: 1 }], layout: 'list', breakpointForWindow: true })
 	})
 
-	it('without the board look the grid has no responsive columns', () => {
+	// layout-phone-width: the default look reflows the same way now.
+	it('without the board look the grid reflows the same way', () => {
 		const wrapper = mountPage()
-		expect(wrapper.findComponent({ name: 'CnDashboardGrid' }).props('columnOpts')).toBeNull()
+		const opts = wrapper.findComponent({ name: 'CnDashboardGrid' }).props('columnOpts')
+		expect(opts).toEqual({ columnMax: 12, breakpoints: [{ w: 640, c: 1 }], layout: 'list', breakpointForWindow: true })
 	})
 })

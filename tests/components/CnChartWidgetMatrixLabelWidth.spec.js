@@ -6,7 +6,7 @@
  * fase": a 240px case-type column), so a long label wraps instead of pushing
  * the cells right.
  *
- * @spec openspec/changes/chart-matrix-label-width/specs/chart-matrix-label-width/spec.md
+ * @spec openspec/specs/chart-matrix-label-width/spec.md
  */
 import { mount } from '@vue/test-utils'
 import fs from 'fs'

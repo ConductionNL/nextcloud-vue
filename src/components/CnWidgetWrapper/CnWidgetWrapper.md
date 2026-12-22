@@ -108,6 +108,7 @@ export default {
 |------|------|---------|-------------|
 | `flush` | Boolean | `false` | Remove content padding so content goes edge-to-edge |
 | `chromeless` | Boolean | `false` | Draw no card at all: no border, no background, no content padding, no title row, no header divider. For a surface that already drew the card and named it, a tab panel above all. Implies `borderless` and `flush`, and overrides `showTitle`. Controls in the `actions` slot keep their header, because a control is not chrome. The wrapper element still renders: `CnObjectDataWidget` measures its overflow against `.cn-widget-wrapper__content`, and the table and detail-page CSS size their content areas through it. |
+| `needsAction` | Boolean | `false` | The card holds something that needs the reader's action (a task past due, unread mail). Adds `cn-widget-wrapper--needs-action`, the class a theme draws its attention mark on (the Conduction look's orange hex). Purely visual: the card's content says what needs doing. |
 | `chrome` | String | `'default'` | Card chrome variant — `'default'` (library card) or `'nc-dashboard'` (native Nextcloud Dashboard panel look) |
 | `headerWrap` | Boolean | `false` | Let the header actions drop under a title block that fills the row, instead of squeezing the title |
 | `singleRow` | Boolean | `false` | Lay the card out as one row: the title group, then the body, then the header actions (header link, menu). For a strip such as a team bar (widget `singleRow`). |
@@ -172,6 +173,10 @@ The colour is published once as `--cn-widget-icon-color` on the header, so it ca
 | `docsAnchor` | String | `''` | This widget's own section in the app's documentation. Appended to the app-wide documentation base to build the menu's Documentation deep-link. Prefer this over `documentationUrl`. |
 | `showDocumentation` | Boolean | `true` | Whether the Documentation entry renders. |
 | `showReportBug` | Boolean | `true` | Whether the Report-a-bug entry renders. |
+| `showConfigure` | Boolean | `false` | Whether the ⋯ menu offers "Customize widget"; emits `@configure` with `{ widgetId, title }`. |
+| `menuActions` | Array | `[]` | The widget's own actions for the top of its ⋯ menu, resolved by the host from the manifest `menuActions` (`[{ key, label, icon, run }]`); drawn first, followed by one separator. `CnDashboardPage` resolves them per widget. |
+| `showHide` | Boolean | `false` | Whether the ⋯ menu offers "Hide widget"; emits `@hide` with `{ widgetId, title }`. |
+| `interactive` | Boolean | `false` | Draws the shared hover and focus edge on the card (widget-chrome). A card with a header link, a clickable stat card or linked table rows gets it without this prop. |
 | `reportBugUrl` | String | `''` | Explicit bug-report target. Empty builds a new-issue deep-link on the app's own forge. |
 
 Request a feature / Report a bug / Documentation render on every widget; the shared menu resolves their targets itself.

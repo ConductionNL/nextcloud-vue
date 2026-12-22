@@ -4,7 +4,7 @@
  *
  * A notice links to a record named by the page's record.
  *
- * @spec openspec/changes/notice-link/specs/notice-link/spec.md#requirement-a-notice-can-link-to-a-record
+ * @spec openspec/specs/notice-link/spec.md#requirement-a-notice-can-link-to-a-record
  */
 import { mount } from '@vue/test-utils'
 import CnNoticeWidget from '../../src/components/CnNoticeWidget/CnNoticeWidget.vue'

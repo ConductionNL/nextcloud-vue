@@ -6,8 +6,8 @@
  * organisatie"): one row per share with Copy link and Revoke; a refusal is
  * the card's notice through the page dispatcher.
  *
- * @spec openspec/changes/share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
- * @spec openspec/changes/share-list/specs/share-list/spec.md#requirement-revoking-a-share-says-a-refusal-in-the-card
+ * @spec openspec/changes/archive/2026-12-05-share-list/specs/share-list/spec.md#requirement-a-card-lists-the-shares-of-a-record
+ * @spec openspec/changes/archive/2026-12-05-share-list/specs/share-list/spec.md#requirement-revoking-a-share-says-a-refusal-in-the-card
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnShareList from '../../src/components/CnShareList/CnShareList.vue'

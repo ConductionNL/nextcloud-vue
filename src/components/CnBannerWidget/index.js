@@ -26,6 +26,8 @@ registerDashboardWidget('banner', {
 		route: null,
 		visibleWhen: null,
 	},
+	// What the picker's miniature draws with `preview` set (shared-widget-gallery REQ-SWG-014).
+	sampleContent: { text: 'The office is closed on Friday.', variant: 'info', route: null, visibleWhen: null },
 	displayName: 'Banner',
 	translatable: ['text', 'kicker', 'title', 'reason'],
 	icon: 'AlertCircleOutline',

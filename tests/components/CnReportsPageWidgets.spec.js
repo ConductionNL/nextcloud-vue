@@ -6,7 +6,7 @@
  * `layout`), as board DcRapportages draws "Vergaderingen en efficiëntie"
  * (screens-reports-page-widgets).
  *
- * @spec openspec/changes/screens-reports-page-widgets/specs/reports-page/spec.md
+ * @spec openspec/specs/reports-page/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnReportsPage from '../../src/components/CnReportsPage/CnReportsPage.vue'

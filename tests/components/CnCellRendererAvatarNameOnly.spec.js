@@ -4,7 +4,7 @@
  *
  * CnCellRenderer: an `avatar` cell with `widgetProps.picture: false` shows the name alone.
  *
- * @spec openspec/changes/avatar-cell-name-only/specs/avatar-cell-name-only/spec.md#requirement-an-avatar-cell-can-show-the-name-alone
+ * @spec openspec/specs/avatar-cell-name-only/spec.md#requirement-an-avatar-cell-can-show-the-name-alone
  */
 
 jest.mock('@nextcloud/l10n', () => ({

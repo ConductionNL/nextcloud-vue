@@ -7,8 +7,8 @@
  * registration note), and stands alone when there is no line before it. A
  * text joined with a line break keeps it (DqOrganisatie "KvK en adres").
  *
- * @spec openspec/changes/facts-line-joins-previous/specs/facts-widget/spec.md#requirement-a-line-can-join-the-line-before-it
- * @spec openspec/changes/facts-line-joins-previous/specs/facts-widget/spec.md#requirement-a-text-joined-with-a-line-break-keeps-the-break
+ * @spec openspec/changes/archive/2026-12-05-facts-line-joins-previous/specs/facts-widget/spec.md#requirement-a-line-can-join-the-line-before-it
+ * @spec openspec/changes/archive/2026-12-05-facts-line-joins-previous/specs/facts-widget/spec.md#requirement-a-text-joined-with-a-line-break-keeps-the-break
  */
 import { mount } from '@vue/test-utils'
 import CnFactsWidget from '../../src/components/CnFactsWidget/CnFactsWidget.vue'

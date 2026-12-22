@@ -13,7 +13,7 @@
  * it may write.
  *
  * @module utils/savedViewOverrides
- * @spec openspec/changes/saved-view-overrides/specs/saved-views-ui/spec.md#requirement-a-view-can-override-the-page-config-while-it-is-active
+ * @spec openspec/specs/saved-views-ui/spec.md#requirement-a-view-can-override-the-page-config-while-it-is-active
  */
 
 /**
@@ -63,6 +63,10 @@ export const SAVED_VIEW_CONFIG_KEYS = Object.freeze([
 	'defaultSort',
 	'rowClickToView',
 	'showViewAction',
+	'showEditAction',
+	'showCopyAction',
+	'showDeleteAction',
+	'headerFilters',
 	'actions',
 	'includeFields',
 	'fieldOverrides',

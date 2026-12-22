@@ -9,7 +9,7 @@
  * and counts. CnObjectListWidget already passes `align` through; the table
  * drew it at the start.
  *
- * @spec openspec/changes/data-table-column-align/specs/data-table-column-align/spec.md#requirement-a-column-can-align-to-the-end
+ * @spec openspec/specs/data-table-column-align/spec.md#requirement-a-column-can-align-to-the-end
  */
 
 jest.mock('@nextcloud/router', () => ({ generateUrl: (p) => `/index.php${p}` }))

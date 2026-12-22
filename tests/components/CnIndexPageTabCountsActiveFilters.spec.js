@@ -7,7 +7,7 @@
  * case, because the tab counts read only the page's own filter and not the
  * active ones (the team). A saved view's count stays its own query.
  *
- * @spec openspec/changes/quick-filter-counts-within-active-filters/specs/index-page/spec.md#requirement-a-quick-filter-counts-within-the-active-filters
+ * @spec openspec/specs/index-page/spec.md
  */
 jest.mock('../../src/utils/fetchFilterCounts.js', () => ({
 	__esModule: true,

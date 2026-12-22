@@ -10,6 +10,7 @@
  * - optional widget id accepted; duplicate ids rejected
  */
 
+import schema from '../../src/schemas/app-manifest-v2.schema.json'
 import { validateManifestV2 } from '../../src/utils/validateManifest.js'
 
 const SCHEMA = 'https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json'
@@ -76,6 +77,12 @@ describe('validateManifestV2 — flexible columns', () => {
 		const { valid, errors } = validateManifestV2(m)
 		expect(valid).toBe(false)
 		expect(errors.some((e) => e.includes('slotColumns'))).toBe(true)
+	})
+
+	it('declares slotColumns on the page config in the v2 schema', () => {
+		const declared = schema.$defs.page.properties.config.properties.slotColumns
+		expect(declared.type).toBe('object')
+		expect(declared.additionalProperties).toEqual({ type: 'integer', minimum: 1 })
 	})
 })
 

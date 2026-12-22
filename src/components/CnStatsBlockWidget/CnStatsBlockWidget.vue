@@ -24,7 +24,20 @@
 		     card). The card's title is the widget wrapper's, as on every other
 		     card (`showTitle: true` on the widget): a heading drawn here took
 		     the page's h2 size under a theme. -->
-		<template v-if="isGrid">
+		<!-- Gallery miniature: the sample title and number, no request. -->
+		<CnStatsBlock
+			v-if="preview"
+			:title="previewContent.title || ''"
+			:count="previewCount"
+			:countLabel="previewProps.countLabel || ''"
+			:variant="previewProps.variant || 'default'"
+			:showZeroCount="true"
+			:horizontal="horizontal"
+			:vertical="vertical"
+			:layout="layout"
+			:filled="filled"
+			data-testid="cn-stats-block-preview" />
+		<template v-else-if="isGrid">
 			<div
 				class="cn-stats-block-widget__grid"
 				:style="{ '--cn-stats-block-columns': gridColumns }"
@@ -125,10 +138,13 @@ import { useDataSource } from '../../composables/useDataSource.js'
 import { fetchSharedResponse, getByPath, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
 import widgetData from '../../mixins/widgetData.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
-import { aggFilterParam } from '../../utils/fetchAggregate.js'
+import { getAggregation } from '../../utils/batchedAggregation.js'
+import { batchedListCount } from '../../utils/batchedListCount.js'
+import { aggFilterParam, countBatchFilter } from '../../utils/fetchAggregate.js'
 import { formatMetricValue, normalizeMetricFormat, unwrapAppConfig } from '../../utils/formatMetric.js'
 import { followLinkClick, resolveHref } from '../../utils/linkNavigation.js'
 import { dropOptionalUnresolved, hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
+import { sampleNumber } from '../../utils/sampleNumber.js'
 
 // The canonical KPI scale (`--cn-kpi-*`) lives in one stylesheet. Imported
 // here as well as from css/index.css so the tokens resolve even when the
@@ -232,6 +248,26 @@ export default {
 
 	props: {
 		/**
+		 * The widget's stored content. Only read in `preview`: `title`,
+		 * `props.countLabel`, `props.variant` and `sampleValue`.
+		 *
+		 * @type {{title?: string, props?: object, sampleValue?: number}|null}
+		 */
+		content: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * The widget is a miniature in a widget picker: it draws
+		 * `content.sampleValue` under `content.title` and sends no request.
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
 		 * Manifest dataSource block. See `useDataSource`. Exactly one of
 		 * `dataSource` / `entries` must be provided — a stats-block widget
 		 * without any source has no count to render (flagged with a console
@@ -276,7 +312,7 @@ export default {
 		 * Used instead of `dataSource` / `entries`.
 		 *
 		 * @type {Array<object>}
-		 * @spec openspec/changes/screens-stats-block-grid/specs/stats-block-grid/spec.md#requirement-a-stats-block-can-hold-stat-tiles-in-a-grid
+		 * @spec openspec/specs/stats-block-grid/spec.md#requirement-a-stats-block-can-hold-stat-tiles-in-a-grid
 		 */
 		stats: {
 			type: Array,
@@ -286,7 +322,7 @@ export default {
 		/**
 		 * Columns of the grid layout (1 to 4, default 2).
 		 *
-		 * @spec openspec/changes/screens-stats-block-grid/specs/stats-block-grid/spec.md#requirement-a-stats-block-can-hold-stat-tiles-in-a-grid
+		 * @spec openspec/specs/stats-block-grid/spec.md#requirement-a-stats-block-can-hold-stat-tiles-in-a-grid
 		 */
 		columns: {
 			type: Number,
@@ -301,7 +337,7 @@ export default {
 		 * (board PqMijnWerk "Je week tot nu toe").
 		 *
 		 * @type {'box'|null}
-		 * @spec openspec/changes/screens-stats-block-tile-box/specs/stats-block-grid/spec.md#requirement-a-stats-block-grid-can-box-its-tiles
+		 * @spec openspec/specs/stats-block-grid/spec.md#requirement-a-stats-block-grid-can-box-its-tiles
 		 */
 		tiles: {
 			type: String,
@@ -371,7 +407,7 @@ export default {
 		 * label a link when the entry has a `route`. Empty (the default) keeps
 		 * the KPI card.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-stats-block-can-take-the-stacked-board-look
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-stats-block-can-take-the-stacked-board-look
 		 */
 		layout: {
 			type: String,
@@ -426,7 +462,7 @@ export default {
 		// (fetchRest) against OpenRegister's /value aggregation, which is more
 		// robust than the GraphQL count shorthand. Raw `graphql` still flows here.
 		const dsForGraphql = () => {
-			const ds = props.dataSource
+			const ds = props.preview ? null : props.dataSource
 			if (ds && ds.register && ds.schema && !ds.graphql) {
 				return null
 			}
@@ -449,6 +485,21 @@ export default {
 	},
 
 	computed: {
+		/** The content a preview reads; empty outside one. */
+		previewContent() {
+			return (this.preview && this.content) || {}
+		},
+
+		/** The card's look keys in a preview's content. */
+		previewProps() {
+			return this.previewContent.props || {}
+		},
+
+		/** The sample number a preview draws. */
+		previewCount() {
+			return sampleNumber(this.previewContent.sampleValue) ?? 0
+		},
+
 		/**
 		 * Whether the widget runs in multi-entry mode (`entries[]` supplied).
 		 *
@@ -472,7 +523,7 @@ export default {
 		 * (`layout: "grid"` with at least one stat).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/screens-stats-block-grid/specs/stats-block-grid/spec.md#requirement-a-stats-block-can-hold-stat-tiles-in-a-grid
+		 * @spec openspec/specs/stats-block-grid/spec.md#requirement-a-stats-block-can-hold-stat-tiles-in-a-grid
 		 */
 		isGrid() {
 			return this.layout === 'grid' && Array.isArray(this.stats) && this.stats.length > 0
@@ -482,7 +533,7 @@ export default {
 		 * The grid's column count, clamped to 1-4.
 		 *
 		 * @return {number}
-		 * @spec openspec/changes/screens-stats-block-grid/specs/stats-block-grid/spec.md#requirement-a-stats-block-can-hold-stat-tiles-in-a-grid
+		 * @spec openspec/specs/stats-block-grid/spec.md#requirement-a-stats-block-can-hold-stat-tiles-in-a-grid
 		 */
 		gridColumns() {
 			const n = Math.floor(Number(this.columns))
@@ -579,7 +630,7 @@ export default {
 		 * the plain count.
 		 *
 		 * @return {string|null}
-		 * @spec openspec/changes/stat-currency-from-object/specs/dashboard-page/spec.md#requirement-a-stats-block-entry-formats-its-value
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-stats-block-entry-formats-its-value
 		 */
 		formattedSingle() {
 			const fmt = normalizeMetricFormat({ format: this.format })
@@ -607,7 +658,7 @@ export default {
 		 * whose resolved count is 0 omitted.
 		 *
 		 * @return {Array<{entry: object, key: string, count: number, loading: boolean, formatted: (string|null)}>}
-		 * @spec openspec/changes/stat-currency-from-object/specs/dashboard-page/spec.md#requirement-a-stats-block-entry-formats-its-value
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-stats-block-entry-formats-its-value
 		 */
 		entryViews() {
 			return (this.entries || [])
@@ -682,7 +733,7 @@ export default {
 		 * source, or every entry's count; null until a count is known.
 		 *
 		 * @return {{count: number}|{counts: Array<number|null>}|null}
-		 * @spec openspec/changes/widget-data-event/specs/widget-data-event/spec.md#requirement-a-self-fetching-widget-tells-its-host-what-it-shows
+		 * @spec openspec/specs/widget-data-event/spec.md#requirement-a-self-fetching-widget-tells-its-host-what-it-shows
 		 */
 		widgetData() {
 			if (this.hasEntries) {
@@ -712,11 +763,15 @@ export default {
 
 	watch: {
 		restKey() {
-			this.fetchRest()
+			if (!this.preview) {
+				this.fetchRest()
+			}
 		},
 
 		entriesKey() {
-			this.fetchEntries()
+			if (!this.preview) {
+				this.fetchEntries()
+			}
 		},
 	},
 
@@ -726,6 +781,9 @@ export default {
 		// ambiguous card. Vue 2 prop validators cannot see sibling props, so
 		// the cross-prop rule lives here (and, for manifests, in
 		// validateManifestV2's post-schema check).
+		if (this.preview) {
+			return
+		}
 		const hasDataSource = !!this.dataSource
 		// A grid of stat tiles carries its sources in `stats`.
 		if (!this.isGrid && hasDataSource === this.hasEntries) {
@@ -735,6 +793,9 @@ export default {
 	},
 
 	mounted() {
+		if (this.preview) {
+			return
+		}
 		this.fetchRest()
 		this.fetchEntries()
 		// Page-level Refresh. This tile is now rendered inside CnWidgetWrapper
@@ -866,7 +927,7 @@ export default {
 		 *
 		 * @param {{endpointSource: object, valueField?: string}} entry The entry.
 		 * @return {Promise<number|null>} The value, or null.
-		 * @spec openspec/changes/stats-block-entry-endpoint/specs/stats-block/spec.md#requirement-a-stats-block-entry-can-read-its-value-from-an-endpoint
+		 * @spec openspec/specs/stats-block/spec.md#requirement-a-stats-block-entry-can-read-its-value-from-an-endpoint
 		 */
 		async fetchEntryEndpoint(entry) {
 			const request = resolveEndpointRequest(entry.endpointSource, this.tokenCtx)
@@ -887,6 +948,16 @@ export default {
 
 		async fetchValue(src, filter) {
 			try {
+				// Counts of entries and widgets that mount together share one
+				// POST objects/counts; a count alone or one the batch cannot
+				// answer reads the aggregation endpoint below.
+				const countFilter = countBatchFilter(src, filter)
+				if (countFilter) {
+					const batched = await batchedListCount(src.register, src.schema, countFilter)
+					if (typeof batched === 'number') {
+						return batched
+					}
+				}
 				const [{ default: axios }, { generateUrl }] = await Promise.all([
 					import('@nextcloud/axios'),
 					import('@nextcloud/router'),
@@ -909,7 +980,7 @@ export default {
 						params[aggFilterParam(k)] = v
 					}
 				}
-				const res = await axios.get(url, { params })
+				const res = await getAggregation(axios, url, { kind: 'value', register: src.register, schema: src.schema }, params)
 				return Number(res?.data?.value ?? 0) || 0
 			} catch {
 				return null

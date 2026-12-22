@@ -7,7 +7,7 @@
  * cell: each match clears and re-sets every card's min-height and forces a
  * full style recalculation. The next run matches again.
  *
- * @spec openspec/changes/dashboard-row-same-height/specs/dashboard-grid/spec.md
+ * @spec openspec/specs/dashboard-grid/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnDashboardGrid from '../../src/components/CnDashboardGrid/CnDashboardGrid.vue'

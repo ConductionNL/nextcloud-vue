@@ -117,7 +117,7 @@
 
 					<div class="cn-timeline-manage__head">
 						<span class="cn-timeline-manage__kind">{{ kindLabel(entry) }}</span>
-						<span class="cn-timeline-manage__author">{{ authorName(entry.author) }}</span>
+						<span class="cn-timeline-manage__author">{{ authorName(entry) }}</span>
 						<span class="cn-timeline-manage__moment">{{ moment(entry.created) }}</span>
 						<span v-if="entry.visibility === 'public'"
 							class="cn-timeline-manage__badge cn-timeline-manage__badge--public"
@@ -378,7 +378,7 @@ export default {
 		/**
 		 * The heading of a failed read, in the host's words.
 		 *
-		 * @spec openspec/changes/timeline-read-failure-retry/specs/timeline/spec.md#requirement-a-failed-timeline-read-can-be-tried-again
+		 * @spec openspec/specs/timeline/spec.md#requirement-a-failed-timeline-read-can-be-tried-again
 		 * @return {string} The words, or ''.
 		 */
 		errorTitle() {
@@ -388,7 +388,7 @@ export default {
 		/**
 		 * The sentence of a failed read, in the host's words.
 		 *
-		 * @spec openspec/changes/timeline-read-failure-retry/specs/timeline/spec.md#requirement-a-failed-timeline-read-can-be-tried-again
+		 * @spec openspec/specs/timeline/spec.md#requirement-a-failed-timeline-read-can-be-tried-again
 		 * @return {string} The words, or ''.
 		 */
 		errorText() {
@@ -420,7 +420,7 @@ export default {
 		/**
 		 * The audit trail link's words, or '' when it is not drawn.
 		 *
-		 * @spec openspec/changes/timeline-audit-trail-link/specs/timeline/spec.md#requirement-the-manage-timeline-can-point-at-the-audit-trail-in-the-sidebar
+		 * @spec openspec/specs/timeline/spec.md#requirement-the-manage-timeline-can-point-at-the-audit-trail-in-the-sidebar
 		 * @return {string}
 		 */
 		auditTrailLinkLabel() {
@@ -435,7 +435,7 @@ export default {
 		 * Whether this instance draws the note form: inline (`composer` true or
 		 * unset) or as the whole widget (`"only"`).
 		 *
-		 * @spec openspec/changes/timeline-composer-card/specs/timeline/spec.md#requirement-the-note-form-can-be-its-own-card
+		 * @spec openspec/specs/timeline/spec.md#requirement-the-note-form-can-be-its-own-card
 		 * @return {boolean}
 		 */
 		composerEnabled() {
@@ -446,7 +446,7 @@ export default {
 		 * The words of the "also who read it" switch, or '' when the widget
 		 * does not offer it (`readsToggle`: true or a label).
 		 *
-		 * @spec openspec/changes/timeline-reads-toggle/specs/timeline/spec.md#requirement-the-history-can-show-who-read-the-record
+		 * @spec openspec/specs/timeline/spec.md#requirement-the-history-can-show-who-read-the-record
 		 * @return {string}
 		 */
 		readsToggleLabel() {
@@ -465,8 +465,8 @@ export default {
 		countLine() {
 			const values = { shown: this.entries.length, total: this.allEntries.length }
 			return this.readsToggleLabel && this.readsAllowed && !this.includeReads
-				? t('nextcloud-vue', '{shown} of {total} events, changes only', values)
-				: t('nextcloud-vue', '{shown} of {total} events', values)
+				? n('nextcloud-vue', '{shown} of {total} event, changes only', '{shown} of {total} events, changes only', values.total, values)
+				: n('nextcloud-vue', '{shown} of {total} event', '{shown} of {total} events', values.total, values)
 		},
 
 		/**
@@ -474,7 +474,7 @@ export default {
 		 * `visibilityLabel: false` it keeps only its accessible name and the
 		 * select reads "Internal and public" on its own (board DqZaakHistorie).
 		 *
-		 * @spec openspec/changes/timeline-visibility-filter-unlabelled/specs/timeline/spec.md#requirement-the-visibility-filter-can-go-without-a-visible-label
+		 * @spec openspec/changes/archive/2026-12-05-timeline-visibility-filter-unlabelled/specs/timeline/spec.md#requirement-the-visibility-filter-can-go-without-a-visible-label
 		 * @return {boolean}
 		 */
 		visibilityLabelShown() {
@@ -513,7 +513,7 @@ export default {
 		/**
 		 * All, then every kind the object has entries of, each with its count.
 		 *
-		 * @spec openspec/changes/timeline-all-chip-host-label/specs/timeline/spec.md#requirement-the-timelines-all-chip-reads-the-hosts-word
+		 * @spec openspec/specs/timeline/spec.md#requirement-the-timelines-all-chip-reads-the-hosts-word
 		 * @return {Array<object>} The chips.
 		 */
 		kindChips() {
@@ -672,7 +672,7 @@ export default {
 		/**
 		 * Read the timeline with the visibility filter, if one is set.
 		 *
-		 * @spec openspec/changes/timeline-read-failure-retry/specs/timeline/spec.md#requirement-a-failed-timeline-read-can-be-tried-again
+		 * @spec openspec/specs/timeline/spec.md#requirement-a-failed-timeline-read-can-be-tried-again
 		 * @return {Promise<void>}
 		 */
 		async load() {
@@ -712,7 +712,7 @@ export default {
 		 * switch is offered at all; a read it refuses or that fails leaves the
 		 * reads out and offers no switch.
 		 *
-		 * @spec openspec/changes/timeline-reads-toggle/specs/timeline/spec.md#requirement-the-history-can-show-who-read-the-record
+		 * @spec openspec/specs/timeline/spec.md#requirement-the-history-can-show-who-read-the-record
 		 * @return {Promise<Array<object>>} The read rows.
 		 */
 		async readEntries() {
@@ -810,7 +810,7 @@ export default {
 		/**
 		 * Open the object sidebar on its audit trail tab.
 		 *
-		 * @spec openspec/changes/timeline-audit-trail-link/specs/timeline/spec.md#requirement-the-manage-timeline-can-point-at-the-audit-trail-in-the-sidebar
+		 * @spec openspec/specs/timeline/spec.md#requirement-the-manage-timeline-can-point-at-the-audit-trail-in-the-sidebar
 		 */
 		openAuditTrail() {
 			this.objectSidebarState.open = true
@@ -862,14 +862,18 @@ export default {
 		},
 
 		/**
-		 * An author's display name; the user id while it is looked up or
-		 * when it names no user.
+		 * An entry author's display name; the user id while it is looked up or
+		 * when it names no user. An author without an account (`authorExternal`)
+		 * is shown by the name the entry carries, with no user lookup.
 		 *
-		 * @param {string} author The author as stored.
+		 * @param {object} entry The entry.
 		 * @return {string} The name.
 		 */
-		authorName(author) {
-			return userDisplayName(author) || author || ''
+		authorName(entry) {
+			if (entry.authorExternal) {
+				return entry.authorDisplayName || ''
+			}
+			return userDisplayName(entry.author) || entry.author || ''
 		},
 
 		/**

@@ -94,7 +94,9 @@ The `CnChartWidget` component SHALL render pure CSS horizontal bar charts withou
 
 ### Requirement: Grid layout mixin provides shared 12-column CSS grid
 
-The `gridLayout` mixin SHALL provide a `sortedLayout` computed property, a `widgetGridStyle(item)` method, and the `.cn-grid-layout` CSS class. Both `CnDashboardPage` and `CnDetailPage` MUST use this mixin for grid rendering.
+The `gridLayout` mixin SHALL provide a `sortedLayout` computed property, a `widgetGridStyle(item)` method, and the `.cn-grid-layout` CSS class. Both `CnDashboardPage` and `CnDetailPage` MUST use this mixin for grid rendering. The column count SHALL default to 12 but SHALL be overridable: when a resolved column count is supplied, `widgetGridStyle` MUST compute spans against that count instead of a hard-coded 12.
+
+> @e2e exclude unit-tested via jest (utils/validator/loader specs — no browser surface)
 
 #### Scenario: Layout items are sorted and positioned
 - GIVEN a layout array with items at various gridX/gridY positions
@@ -107,16 +109,117 @@ The `gridLayout` mixin SHALL provide a `sortedLayout` computed property, a `widg
 - WHEN the grid renders
 - THEN all items span the full width (single column)
 
+#### Scenario: Non-default column count
+- GIVEN a resolved column count of 8 supplied to the grid
+- WHEN the grid renders
+- THEN spans are computed against 8 columns, not 12
+
 ### Requirement: Widget components are exported from the library barrel
 
-All new widget components (CnKpiWidget, CnInfoWidget, CnTableWidget, CnChartWidget) MUST be exported from `src/components/index.js` and `src/index.js`.
+All widget components MUST be exported from `src/components/index.js` and `src/index.js`: the original grid widgets (CnKpiWidget, CnInfoWidget, CnTableWidget, CnChartWidget) AND the dashboard widget catalog moved into the library (its renderer and form pairs, the three widget modals, the sub-editors, the `useWidgetForm` composable and the registry helpers, as listed in the cn-widget-library spec).
 
 #### Scenario: Import from library
 - GIVEN an app imports `{ CnKpiWidget, CnTableWidget } from '@conduction/nextcloud-vue'`
 - WHEN the app builds with webpack
 - THEN the imports resolve successfully
 
----
+#### Scenario: Import catalog widgets and registry from library
+- GIVEN an app imports `{ CnAddWidgetModal, CnLabelWidget, dashboardWidgetRegistry, registerDashboardWidget } from '@conduction/nextcloud-vue'`
+- WHEN the app builds
+- THEN every catalog widget, modal, sub-editor, composable, and registry helper resolves successfully through the barrel
+
+### Requirement: A notepad widget is typed into in place
+
+The widget registry SHALL carry a `notepad` type whose card is editable
+in view mode. Text SHALL be saved after the reader stops typing and on
+blur, a "Saved" message SHALL confirm a successful write, and a failed
+write SHALL keep the text and say it was not saved. When the card is not
+focused its markdown SHALL render.
+
+#### Scenario: A clerk notes a phone number
+
+- GIVEN a start page with a notepad card
+- WHEN the clerk clicks in the card, types "Terugbellen mevrouw Jansen 06 12345678" and clicks elsewhere
+- THEN the card says Saved
+- AND after a reload the line is still there
+
+#### Scenario: A failed save keeps the text
+
+- GIVEN the preferences endpoint answers 500
+- WHEN the clerk types a line
+- THEN the line stays in the card and the card says it was not saved
+
+### Requirement: A note belongs to the person who wrote it
+
+The notepad text SHALL be stored in the reader's user preferences under a
+key naming the dashboard and the widget, and SHALL NOT be stored in the
+dashboard layout. Two readers of the same dashboard SHALL each see only
+their own note in the same card.
+
+#### Scenario: Two colleagues, one team dashboard
+
+- GIVEN a team dashboard with one notepad card
+- WHEN Anna writes "Offerte nakijken" and Bram opens the dashboard
+- THEN Bram's card is empty
+- AND Anna's card shows her line
+
+### Requirement: A user may add a notepad to their own dashboard
+
+The `notepad` type SHALL declare `userAddable: true`, so a user can add
+it from the add-widget list without naming a register or a schema.
+
+#### Scenario: Adding a notepad
+
+- GIVEN a dashboard with `userLayout` enabled
+- WHEN the reader opens Add widget
+- THEN Notepad is offered and adding it needs no configuration
+
+### Requirement: Widget key resolution composes the built-in, catalog, and consumer registries
+
+`CnWidgetGrid` SHALL resolve a manifest `widgetKey` through one ordered lookup — first the consumer-supplied `cnRegistry` inject, then `BUILT_IN_WIDGETS` (v2 manifest widgets), then the shared `dashboardWidgetRegistry` (catalog widgets), taking the first hit — so a consumer override always wins, the v2 built-ins and the dashboard catalog stay independent registries, and a manifest can reference a catalog widget by its registry `type` key.
+
+#### Scenario: Built-in v2 key resolves first
+- WHEN a manifest places `widgetKey: 'object-table'`
+- THEN `CnWidgetGrid` resolves it from `BUILT_IN_WIDGETS` as before, unaffected by the catalog
+
+#### Scenario: Catalog key resolves from the dashboard registry
+- WHEN a manifest places `widgetKey: 'label'` and `label` exists only in `dashboardWidgetRegistry`
+- THEN `CnWidgetGrid` resolves it to `CnLabelWidget` from the dashboard registry
+
+#### Scenario: Consumer override wins
+- WHEN an app registers a component for an existing key in its `cnRegistry` inject
+- THEN `CnWidgetGrid` resolves that key to the consumer's component, overriding both `BUILT_IN_WIDGETS` and `dashboardWidgetRegistry`
+
+### Requirement: CnWidgetGrid supports an edit-aware draggable body mode
+
+`CnWidgetGrid` SHALL accept an `editable` boolean prop (default `false`). When `editable` is `false` it MUST render the existing CSS grid unchanged, preserving all current behaviour. When `editable` is `true` for the `body` slot, it SHALL mount a GridStack-backed draggable/resizable grid (the same engine used by `CnDashboardGrid`) configured with a column count equal to `resolveSlotColumns(slotName, cnSlotColumns, columns)`, and exactly one layout engine (CSS grid OR GridStack) SHALL be live at a time. The CSS-grid and GridStack render paths MUST be mutually exclusive (`v-if`/`v-else`) so the two layout systems never run simultaneously.
+
+> @e2e exclude grid edit mode — covered by jest mount tests; drag e2e lands in a consuming app's suite
+
+#### Scenario: Default render path is unchanged when not editable
+- **WHEN** `CnWidgetGrid` is rendered with `editable` defaulting to `false`
+- **THEN** it SHALL render the existing CSS grid
+- **AND** no GridStack instance SHALL be created
+
+#### Scenario: Editable body slot mounts GridStack with resolved columns
+- **WHEN** `CnWidgetGrid` renders the `body` slot with `editable` set to `true`
+- **THEN** it SHALL mount a GridStack instance with column count equal to `resolveSlotColumns(slotName, cnSlotColumns, columns)`
+- **AND** the CSS-grid render path SHALL NOT also be present
+
+### Requirement: Drag and resize write geometry back to the working widget entries
+
+When `editable` is `true`, dragging or resizing a widget SHALL write the new `gridX`, `gridY`, `gridWidth`, and `gridHeight` values back into the corresponding widget entry of the editor's working copy, matching the entry by `widget.id` when present and falling back to array index for id-less entries. The written geometry MUST respect the resolved column count so a widget cannot be positioned beyond `resolveSlotColumns(...)`.
+
+> @e2e exclude grid geometry write-back — unit-tested via jest with a GridStack change event
+
+#### Scenario: Resizing a widget updates the working entry by id
+- **WHEN** a widget with `id` `"revenue-kpi"` is resized in editable mode
+- **THEN** the matching `working` body widget entry's `gridWidth`/`gridHeight` SHALL be updated to the new size
+- **AND** the change SHALL be matched by `widget.id`, not by array position
+
+#### Scenario: Geometry stays within the resolved column bound
+- **WHEN** a widget is dragged in a `body` slot whose resolved column count is `8`
+- **THEN** the written `gridX + gridWidth` SHALL NOT exceed `8`
 
 ## Implementation Reality Notes (Added 2026-03-16)
 
@@ -142,3 +245,35 @@ The existing KPI system uses **CnKpiGrid** (a responsive CSS grid wrapper with 2
 - **Grid layout**: The CSS Grid mixin produces a presentational layout. It should NOT use `role="grid"` (which implies interactive grid navigation). Use no ARIA role or `role="presentation"` on the grid container.
 - **Chart widgets**: Pure CSS bar charts should include `role="img"` and `aria-label` with a text summary of the data for screen reader users. Percentage bars need visible or visually-hidden text labels.
 - **CnTableWidget**: Inherits CnDataTable accessibility (already uses `<table>` with proper semantics). The wrapper should ensure the title is associated via `aria-labelledby`.
+
+### Requirement: CnWidgetGrid resolves per-slot columns in three layers
+
+`CnWidgetGrid` SHALL resolve its column count in this order: (1) an explicit `columns` prop (Number) when not `null`; (2) `page.config.slotColumns[slotName]` when provided by the parent renderer; (3) the existing `SLOT_COLUMNS` / `getGridColumns(slotName)` default. The `columns` prop SHALL default to `null` and `slotColumns` SHALL be optional, so absent both, the current fixed behaviour (`body`=12, `sidebar`=1) is preserved exactly.
+
+> @e2e exclude unit-tested via jest (utils/validator/loader specs — no browser surface)
+
+#### Scenario: Default behaviour is unchanged
+- **WHEN** `CnWidgetGrid` renders a `body` slot with no `columns` prop and no `slotColumns`
+- **THEN** it SHALL use 12 columns
+
+#### Scenario: Manifest slotColumns override
+- **WHEN** a page declares `config.slotColumns: { "body": 8 }` and the renderer passes it down
+- **THEN** the `body` slot grid SHALL use 8 columns
+
+#### Scenario: Prop overrides manifest and default
+- **WHEN** `CnWidgetGrid` receives `columns="6"` and a `slotColumns` of 8 for the same slot
+- **THEN** it SHALL use 6 columns
+
+### Requirement: Manifest validation enforces the resolved column bound
+
+`validateManifest` SHALL enforce `gridX + gridWidth ≤ resolvedColumns` for each widget, where `resolvedColumns` is derived from the same `slotColumns`/default resolution the renderer uses, instead of a hard-coded 12. A widget that fits the page's resolved columns SHALL pass; one that exceeds them SHALL fail with a message naming the widget, its slot, and the resolved column count.
+
+> @e2e exclude unit-tested via jest (utils/validator/loader specs — no browser surface)
+
+#### Scenario: Widget fits a widened slot
+- **WHEN** a page sets `slotColumns: { "body": 16 }` and a body widget has `gridX: 0, gridWidth: 14`
+- **THEN** validation SHALL pass
+
+#### Scenario: Widget exceeds the resolved columns
+- **WHEN** a body slot resolves to 8 columns and a widget has `gridX: 4, gridWidth: 6`
+- **THEN** validation SHALL fail with an error naming the widget and the bound 8

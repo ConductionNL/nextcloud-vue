@@ -6,7 +6,7 @@
  * page (DqZaaktypeVelden: "Keuzelijst: Soort bouwwerk" shows the options of
  * the field selected in the Velden table, with "Optie toevoegen").
  *
- * @spec openspec/changes/side-card-follows-row/specs/side-card-follows-row/spec.md
+ * @spec openspec/specs/side-card-follows-row/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnFieldListWidget from '../../src/components/CnFieldListWidget/CnFieldListWidget.vue'

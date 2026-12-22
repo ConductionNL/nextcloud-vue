@@ -207,4 +207,40 @@ describe('CnFormsTab', () => {
 		expect(wrapper.find('.cn-forms-tab__unlink').exists()).toBe(true)
 		wrapper.unmount()
 	})
+
+	it('lists the responses linked under a form read-only, opening them in Forms', async () => {
+		global.fetch = jest.fn().mockResolvedValueOnce({
+			ok: true,
+			status: 200,
+			json: () => Promise.resolve({
+				results: [
+					{
+						id: 4,
+						formId: 9,
+						formHash: 'abc123',
+						title: 'Klanttevredenheid',
+						submissions: [
+							{ id: 5, formId: 9, submissionId: 31, linkedBy: 'petra', linkedAt: '2026-12-10T09:00:00+00:00' },
+							{ id: 6, formId: 9, submissionId: null },
+						],
+					},
+					{ id: null, formId: 12, formHash: null, title: null, synthetic: true, submissions: [{ id: 7, formId: 12, submissionId: 40, linkedBy: 'jan' }] },
+					{ id: 8, formId: 13, formHash: 'def', title: 'Leeg', submissions: [] },
+				],
+			}),
+		})
+		const wrapper = mount(CnFormsTab, { propsData: { ...DEFAULT_PROPS } })
+		await flushPromises()
+		const rows = wrapper.findAll('[data-testid="cn-forms-tab-response"]')
+		expect(rows).toHaveLength(2)
+		expect(rows.at(0).text()).toContain('Response 31')
+		expect(rows.at(0).text()).toContain('linked by petra')
+		expect(rows.at(0).find('a').attributes('href')).toBe('/index.php/apps/forms/abc123/results')
+		expect(wrapper.vm.forms[0].responses).toEqual([{ id: '31', linkedBy: 'petra', linkedAt: Date.parse('2026-12-10T09:00:00+00:00') }])
+		expect(wrapper.vm.forms[1].responses).toEqual([{ id: '40', linkedBy: 'jan', linkedAt: 0 }])
+		expect(wrapper.vm.forms[2].responses).toEqual([])
+		// Read-only: no input or button inside a response row.
+		expect(rows.at(0).find('input, textarea, button').exists()).toBe(false)
+		wrapper.unmount()
+	})
 })

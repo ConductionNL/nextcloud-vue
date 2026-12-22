@@ -14,6 +14,10 @@
   lists what the schema declares and runs what is pressed: it adds no rights and
   no list of its own. The last run comes from the record's audit trail
   (`action.macro`), and after a run the page is asked to refresh.
+
+  With `content.actionsFrom: "openregister"` the widget is a view over the same
+  list the page's Actions menu reads (`GET .../actions`, object-actions): the
+  record's `flow` actions, an unavailable one disabled with the server's reason.
 -->
 <template>
 	<div class="cn-macros-widget" data-testid="cn-macros-widget">
@@ -35,9 +39,13 @@
 				<div class="cn-macros-widget__text">
 					<span class="cn-macros-widget__name">{{ tr(macro.name) }}</span>
 					<span v-if="macro.description" class="cn-macros-widget__hint">{{ tr(macro.description) }}</span>
+					<span
+						v-if="macro.available === false && macro.reason"
+						class="cn-macros-widget__hint"
+						:data-testid="`cn-macros-widget-reason-${macro.key}`">{{ macro.reason }}</span>
 				</div>
 				<NcButton
-					:disabled="running !== ''"
+					:disabled="running !== '' || macro.available === false"
 					:data-testid="`cn-macros-widget-run-${macro.key}`"
 					@click="run(macro)">
 					{{ running === macro.key ? t('nextcloud-vue', 'Running …') : t('nextcloud-vue', 'Execute') }}
@@ -64,10 +72,11 @@
 <script>
 import axios from '@nextcloud/axios'
 import { emit } from '@nextcloud/event-bus'
-import { translatePlural as n, translate as t } from '@nextcloud/l10n'
+import { getLanguage, translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcNoteCard } from '@nextcloud/vue'
 import { fetchEndpointSource } from '../../composables/useEndpointSource.js'
+import { actionLabelText, fetchObjectActions, runObjectAction } from '../../composables/useObjectActions.js'
 import { declaredMacros, pickMacros } from '../../utils/declaredMacros.js'
 import { readVisibleWhenPath } from '../../utils/visibleWhen.js'
 
@@ -92,7 +101,9 @@ export default {
 		 * keys this record shows comes from, in that order. A path on the record
 		 * (`@context.caseType.macros`), or an endpoint (`{ url, params?,
 		 * responsePath? }`, tokens such as `@objectId` resolved) answering the
-		 * list. A record that lists none shows none.
+		 * list. A record that lists none shows none. `actionsFrom: "openregister"`
+		 * reads the macros from the record's own action list (its `flow`
+		 * actions, with availability and reason) instead of from the schema.
 		 */
 		content: {
 			type: Object,
@@ -130,7 +141,7 @@ export default {
 		 * `macrosFrom` names on the record.
 		 *
 		 * @return {Array<{key: string, name: string, description: string}>}
-		 * @spec openspec/changes/macros-per-record/specs/macros-widget/spec.md#requirement-a-record-can-choose-which-macros-it-shows
+		 * @spec openspec/specs/macros-widget/spec.md#requirement-a-record-can-choose-which-macros-it-shows
 		 */
 		macros() {
 			if (this.macrosEndpoint) {
@@ -146,11 +157,21 @@ export default {
 		},
 
 		/**
+		 * Whether the macros come from OpenRegister's action list of the record.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/specs/object-actions/spec.md#requirement-the-macros-widget-reads-the-same-list
+		 */
+		fromObjectActions() {
+			return this.content?.actionsFrom === 'openregister'
+		},
+
+		/**
 		 * `macrosFrom` as an endpoint (`{ url, method?, params?, responsePath? }`,
 		 * the endpointSource block), or null when it is a path or unset.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/macros-per-record/specs/macros-widget/spec.md#requirement-a-record-can-choose-which-macros-it-shows
+		 * @spec openspec/specs/macros-widget/spec.md#requirement-a-record-can-choose-which-macros-it-shows
 		 */
 		macrosEndpoint() {
 			const from = this.content?.macrosFrom
@@ -204,8 +225,9 @@ export default {
 			}
 			this.loading = true
 			try {
-				const res = await axios.get(generateUrl('/apps/openregister/api/schemas/{schema}', { schema }), register ? { params: { register } } : undefined)
-				this.declared = declaredMacros(res?.data || null)
+				this.declared = this.fromObjectActions
+					? await this.listedMacros()
+					: declaredMacros((await axios.get(generateUrl('/apps/openregister/api/schemas/{schema}', { schema }), register ? { params: { register } } : undefined))?.data || null)
 			} catch {
 				this.declared = []
 			} finally {
@@ -220,11 +242,34 @@ export default {
 		},
 
 		/**
+		 * The record's macros from OpenRegister's action list: its `flow`
+		 * actions (a macro binding), labels in the reader's language, an
+		 * unavailable one kept with the server's reason. An unreadable list
+		 * offers none.
+		 *
+		 * @return {Promise<Array<{key: string, name: string, description: string, available: boolean, reason: string}>>}
+		 * @spec openspec/specs/object-actions/spec.md#requirement-the-macros-widget-reads-the-same-list
+		 */
+		async listedMacros() {
+			const language = String(getLanguage() || '').replace('_', '-')
+			const actions = await fetchObjectActions(this.target)
+			return actions
+				.filter((action) => action.kind === 'flow')
+				.map((action) => ({
+					key: action.key,
+					name: actionLabelText(action.label, language) || action.key,
+					description: actionLabelText(action.description, language),
+					available: action.available !== false,
+					reason: actionLabelText(action.reason, language),
+				}))
+		},
+
+		/**
 		 * Ask the `macrosFrom` endpoint which macro keys this record offers.
 		 * A refused or unreadable answer offers none, never every macro.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/macros-per-record/specs/macros-widget/spec.md#requirement-a-record-can-choose-which-macros-it-shows
+		 * @spec openspec/specs/macros-widget/spec.md#requirement-a-record-can-choose-which-macros-it-shows
 		 */
 		async loadListed() {
 			try {
@@ -274,7 +319,14 @@ export default {
 			this.running = macro.key
 			this.error = ''
 			try {
-				await axios.post(generateUrl('/apps/openregister/api/objects/{register}/{schema}/{id}/actions/{action}', { register, schema, id, action: macro.key }))
+				if (this.fromObjectActions) {
+					const result = await runObjectAction(this.target, macro.key)
+					if (!result.ok) {
+						throw new Error(result.message)
+					}
+				} else {
+					await axios.post(generateUrl('/apps/openregister/api/objects/{register}/{schema}/{id}/actions/{action}', { register, schema, id, action: macro.key }))
+				}
 				this.lastRun = { name: this.tr(macro.name), date: new Date().toLocaleString(), changes: [] }
 				emit('cn:page:refresh', { source: 'cn-macros-widget' })
 				// The audit entry of this run says what it changed.

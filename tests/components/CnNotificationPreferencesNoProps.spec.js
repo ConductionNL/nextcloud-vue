@@ -20,7 +20,7 @@
  * The new screen now lives beside it as `CnNotificationMatrix`. These cases
  * hold the old contract still: mount with nothing, and get the populated pane.
  *
- * @spec openspec/changes/notification-preferences-ui/specs/notification-preferences/spec.md
+ * @spec openspec/specs/notification-preferences/spec.md
  */
 
 jest.mock('@nextcloud/l10n', () => ({

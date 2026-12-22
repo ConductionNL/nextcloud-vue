@@ -11,7 +11,7 @@
   (manifestModalDoneMixin). Isolated NcDialog per ADR-004.
 -->
 <template>
-	<NcDialog size="normal" :name="t('nextcloud-vue', 'Edit support &amp; donation')" @closing="$emit('close')">
+	<CnDialog size="normal" :name="t('nextcloud-vue', 'Edit support &amp; donation')" @closing="$emit('close')">
 		<p class="cn-edit-support__intro">
 			{{ t('nextcloud-vue', 'A one-time, dismissible note shown the first time a user opens the app. It introduces the team and offers to donate, suggest a feature, review, or get support. Leave a field blank to keep the default.') }}
 		</p>
@@ -115,20 +115,21 @@
 		<template #actions>
 			<NcButton variant="primary" :disabled="saving" @click="onDone">
 				<template #icon>
-					<NcLoadingIcon v-if="saving" :size="20" />
+					<NcLoadingIcon v-if="saving" :size="20" :name="t('nextcloud-vue', 'Loading …')" />
 					<ContentSaveOutline v-else :size="20" />
 				</template>
 				{{ saving ? t('nextcloud-vue', 'Saving…') : t('nextcloud-vue', 'Done') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcLoadingIcon, NcSelect, NcTextArea, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcSelect, NcTextArea, NcTextField } from '@nextcloud/vue'
 import ContentSaveOutline from 'vue-material-design-icons/ContentSaveOutline.vue'
 import Upload from 'vue-material-design-icons/Upload.vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 import manifestModalDoneMixin from '../mixins/manifestModalDoneMixin.js'
 
 /** The four built-in buttons, in display order, with their shell defaults. */
@@ -142,7 +143,7 @@ const BUTTON_DEFS = [
 export default {
 	name: 'CnEditSupportModal',
 
-	components: { NcDialog, NcButton, NcLoadingIcon, NcTextField, NcTextArea, NcCheckboxRadioSwitch, NcSelect, Upload, ContentSaveOutline },
+	components: { CnDialog, NcButton, NcLoadingIcon, NcTextField, NcTextArea, NcCheckboxRadioSwitch, NcSelect, Upload, ContentSaveOutline },
 
 	mixins: [manifestModalDoneMixin],
 

@@ -5,7 +5,7 @@
  * A board row icon tile can take the warning tone (PtMededelingenActies: a
  * warning notice). Read from the stylesheet text.
  *
- * @spec openspec/changes/notice-list-in-a-tab/specs/data-table/spec.md#requirement-a-row-icon-can-follow-a-field-of-the-row
+ * @spec openspec/specs/data-table/spec.md#requirement-a-row-icon-can-follow-a-field-of-the-row
  */
 const fs = require('fs')
 const path = require('path')

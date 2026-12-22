@@ -77,6 +77,7 @@ import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue
 import HistoryIcon from 'vue-material-design-icons/History.vue'
 import CnDialog from '../components/CnDialog/CnDialog.vue'
 import { dialogBoardMixin } from '../mixins/dialogBoard.js'
+import { discardResponseBody } from '../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../utils/index.js'
 import { userLocale } from '../utils/userLocale.js'
 
@@ -150,6 +151,7 @@ export default {
 					{ headers: buildHeaders() },
 				)
 				if (!response.ok) {
+					discardResponseBody(response)
 					// A failed read says so. Rendering an empty list here would
 					// claim the note was never edited, which is a different
 					// statement and the one the reader would believe.

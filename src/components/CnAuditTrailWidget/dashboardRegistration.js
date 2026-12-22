@@ -26,6 +26,15 @@ registerDashboardWidget('audit-trail', {
 	},
 	displayName: 'Audit trail',
 	icon: 'History',
+	sampleContent: {
+		title: 'History',
+		maxDisplay: 3,
+		sampleEntries: [
+			{ id: 'sample-1', action: 'update', actorDisplayName: 'Jan de Vries', created: '2026-10-02T09:15:00Z' },
+			{ id: 'sample-2', action: 'update', actorDisplayName: 'Fatima Bakker', created: '2026-09-28T14:40:00Z' },
+			{ id: 'sample-3', action: 'create', actorDisplayName: 'Jan de Vries', created: '2026-09-27T08:05:00Z' },
+		],
+	},
 	surfaces: ['detail-page'],
 	// The sub-form has its own Title field, so the Add-widget modal hides its
 	// generic "Custom title" chrome control (same as the `data` widget).

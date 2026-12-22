@@ -5,7 +5,7 @@
  * A dashboard card draws the total its widget reports (`count`, record-list
  * `headerCount`) as a chip after the title (screens-record-list-row-action).
  *
- * @spec openspec/changes/screens-record-list-row-action/specs/record-list/spec.md
+ * @spec openspec/specs/record-list/spec.md
  */
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })
 jest.mock('gridstack/dist/gridstack.min.css', () => ({}), { virtual: true })

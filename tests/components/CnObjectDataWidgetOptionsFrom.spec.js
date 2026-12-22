@@ -7,7 +7,7 @@
  * Woo categories) saw its order in the edit dialog and the schema's enum order
  * in the inline picker. The source's labels name the stored code on display.
  *
- * @spec openspec/changes/data-widget-options-from/specs/form-dialog/spec.md#requirement-the-data-widgets-inline-picker-reads-an-optionsfrom-source
+ * @spec openspec/specs/form-dialog/spec.md#requirement-the-data-widgets-inline-picker-reads-an-optionsfrom-source
  */
 
 import { mount } from '@vue/test-utils'

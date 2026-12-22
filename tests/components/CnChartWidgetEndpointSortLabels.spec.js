@@ -6,7 +6,7 @@
  * of an array endpoint answer; `barNorm.mark: false` keeps the norm colouring
  * without the mark on each track.
  *
- * @spec openspec/changes/chart-endpoint-sort-labels/specs/chart-endpoint-sort-labels/spec.md
+ * @spec openspec/specs/chart-endpoint-sort-labels/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

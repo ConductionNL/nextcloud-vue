@@ -20,7 +20,10 @@
     "**/dashboardRegistration.js",
     "**/Cn*Widget/index.js",
     "**/CnConflictResolveCard/index.js",
-    "**/CnShareList/index.js"
+    "**/CnShareList/index.js",
+    "**/CnRowMarkList/index.js",
+    "**/CnSlotGrid/index.js",
+    "**/CnHandoffAction/index.js"
   ],
   "exports": {
     ".": {
@@ -71,6 +74,7 @@
     "prebuild": "npm run build:validators",
     "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && rollup -c && node scripts/build-widget-placeholders.js",
     "build:validators": "node scripts/build-validators.js",
+    "build:code-frame": "rollup -i src/codeFrame/frameRuntime.js -o dist/code-frame/frame-runtime.js -f iife -n CnCodeFrameRuntime && rollup -i src/codeFrame/evaluatorRuntime.js -o dist/code-frame/evaluator-runtime.js -f iife -n CnCodeFrameRuntime",
     "build:vue3": "rollup -c rollup.config.vue3.mjs",
     "check:a11y": "jest --config jest.a11y.config.js",
     "check:build": "npm run build && npm run check:css-entry",
@@ -133,7 +137,10 @@
     },
     "postcss-selector-parser": "^6.1.3",
     "stylelint-config-html": "^1.1.0",
-    "svgo": "^2.8.4"
+    "svgo": "^2.8.4",
+    "webdav": {
+      "minimatch": "^11.0.8"
+    }
   },
   "dependencies": {
     "@ckpack/vue-color": "^1.6.0",
@@ -148,11 +155,9 @@
     "@codemirror/state": "^6.0.0",
     "@codemirror/view": "^6.0.0",
     "@microsoft/fetch-event-source": "^2.0.1",
-    "@nextcloud/dialogs": "^7.4.1",
     "@nextcloud/event-bus": "^3.3.3",
     "@nextcloud/files": "^4.0.0",
     "@nextcloud/notify_push": "^1.4.0",
-    "@nextcloud/password-confirmation": "^6.1.0",
     "@toast-ui/editor": "^3.2.2",
     "@uiw/codemirror-theme-github": "^4.25.8",
     "@vue-flow/background": "^1.3.2",
@@ -177,7 +182,9 @@
     "@babel/core": "^7.29.0",
     "@babel/preset-env": "^7.29.0",
     "@nextcloud/browserslist-config": "^3.1.2",
+    "@nextcloud/dialogs": "^8.0.0",
     "@nextcloud/eslint-config": "^9.0.1",
+    "@nextcloud/password-confirmation": "^6.1.0",
     "@nextcloud/stylelint-config": "^3.2.2",
     "@nextcloud/vue": "^9.5.0",
     "@playwright/test": "^1.48.0",
@@ -189,7 +196,7 @@
     "@semantic-release/github": "^12.0.11",
     "@semantic-release/npm": "^13.1.5",
     "@semantic-release/release-notes-generator": "^14.1.1",
-    "@vitejs/plugin-vue": "^6.0.1",
+    "@vitejs/plugin-vue": "6.1.0",
     "@vue/compat": "^3.5.13",
     "@vue/compiler-sfc": "^3.5.13",
     "@vue/test-utils": "^2.4.6",
@@ -231,8 +238,10 @@
     "@nextcloud/auth": "^2.0.0 || ^3.0.0",
     "@nextcloud/axios": "^2.0.0",
     "@nextcloud/capabilities": "^1.2.1",
+    "@nextcloud/dialogs": "^7.4.1 || ^8.0.0",
     "@nextcloud/initial-state": "^2.2.0 || ^3.0.0",
     "@nextcloud/l10n": "^2.0.0 || ^3.0.0",
+    "@nextcloud/password-confirmation": "^6.1.0",
     "@nextcloud/router": "^2.0.0 || ^3.0.0",
     "@nextcloud/stylelint-config": "^3.2.2",
     "@nextcloud/vue": "^9.0.0",

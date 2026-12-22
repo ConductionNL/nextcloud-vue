@@ -6,7 +6,7 @@
  * between letters (DqDoorlooptijd "Prestaties per zaaktype": heads 327px tall
  * with one letter a line). Read from the stylesheet.
  *
- * @spec openspec/changes/fit-table-wrap-by-word/specs/fit-table-wrap-by-word/spec.md#requirement-a-wrapping-column-in-a-fitted-table-breaks-between-words
+ * @spec openspec/specs/fit-table-wrap-by-word/spec.md#requirement-a-wrapping-column-in-a-fitted-table-breaks-between-words
  */
 const fs = require('fs')
 const path = require('path')

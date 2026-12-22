@@ -7,7 +7,7 @@
  * props, CnChartWidget declares `type` and not `chartKind`, so the kind was
  * dropped and the chart drew the default area chart or nothing.
  *
- * @spec openspec/changes/detail-chart-kind/specs/widget-hosts/spec.md#requirement-a-detail-chart-reads-chartkind-as-its-type
+ * @spec openspec/specs/widget-hosts/spec.md#requirement-a-detail-chart-reads-chartkind-as-its-type
  */
 import { mount } from '@vue/test-utils'
 import CnDetailWidgetHost from '../../src/components/CnDetailWidgetHost/CnDetailWidgetHost.vue'

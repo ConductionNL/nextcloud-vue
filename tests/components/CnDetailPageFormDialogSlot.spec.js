@@ -24,7 +24,7 @@
  * The slot is deliberately the SAME NAME and the SAME SCOPE as CnIndexPage's,
  * so one replacement component serves both pages.
  *
- * @spec openspec/changes/cn-detail-form-dialog-slot/specs/detail-page-form-dialog-slot/spec.md
+ * @spec openspec/specs/detail-page-form-dialog-slot/spec.md
  */
 
 import { mount, shallowMount } from '@vue/test-utils'

@@ -8,7 +8,7 @@
  * without an edge (DqHandhaving "Advies volgens de Landelijke
  * Handhavingsstrategie"). In a tab panel (bare) it stays as it is.
  *
- * @spec openspec/changes/detail-chart-titled-card/specs/widget-hosts/spec.md#requirement-a-detail-chart-sits-in-a-titled-card
+ * @spec openspec/specs/widget-hosts/spec.md#requirement-a-detail-chart-sits-in-a-titled-card
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnDetailWidgetHost from '../../src/components/CnDetailWidgetHost/CnDetailWidgetHost.vue'

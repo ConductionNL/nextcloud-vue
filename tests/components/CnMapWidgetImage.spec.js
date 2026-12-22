@@ -2,8 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/map-image-layer/tasks.md#task-2
- * @spec openspec/changes/map-image-layer/tasks.md#task-3
+ * @spec openspec/specs/manifest-map-widget/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnMapWidget from '@/components/CnMapWidget/CnMapWidget.vue'
@@ -150,7 +149,7 @@ describe('CnMapWidget image layer', () => {
 		expect(leaflet().__calls.circleMarkers).toEqual([{ lat: -610, lng: 820 }])
 		expect(wrapper.vm.unplottedCount).toBe(1)
 		await wrapper.vm.$nextTick()
-		expect(wrapper.find('[data-testid="cn-map-unplotted"]').text()).toBe('1 places have no position')
+		expect(wrapper.find('[data-testid="cn-map-unplotted"]').text()).toBe('1 place has no position')
 	})
 
 	it('reads x and y by default', async () => {

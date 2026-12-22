@@ -72,6 +72,21 @@
 			</template>
 		</NcEmptyContent>
 
+		<!--
+		  A page whose every menu entry is gated by a feature toggle that is
+		  off renders a notice INSTEAD of its body. CnAppNav already hides the
+		  entry; without this the route still served the page to a bookmark or
+		  a typed address while the feature was switched off.
+		-->
+		<NcEmptyContent v-else-if="disabledPageFeature"
+			:name="tr('This feature has been disabled by your administrator')"
+			:description="tr('Ask an administrator if you need it.')"
+			data-testid="cn-page-feature-disabled">
+			<template #icon>
+				<LockOutline :size="20" />
+			</template>
+		</NcEmptyContent>
+
 		<CnDependencyMissing
 			v-else-if="missingPageDependency"
 			:dependencies="[missingPageDependency]"
@@ -89,35 +104,13 @@
 		     (e.g. an `object-table` widget in `body`) still wins over
 		     the default. -->
 		<template v-else-if="isV2Manifest">
-			<!-- body slot — widgets first, default typed component otherwise.
-			     KNOWN GAP (ConductionNL/hrmq#112 follow-up): a body widget
-			     short-circuits the typed component, so a `type: "detail"` page
-			     that adopts ADR-036's page-level `widgets[]` never mounts
-			     CnDetailPage and loses its header, padding, sidebar and grid
-			     discipline. The same applies to `type: "dashboard"` pages and
-			     CnDashboardPage.
-
-			     NOTE the direction of the tension: the v2 schema DOCUMENTS
-			     page-level `widgets[]` as preferred and calls `config.widgets`
-			     legacy, yet only `config.widgets` reaches the typed component.
-			     An app following the documented advice gets the worse result.
-
-			     hrmq was the only app with `widgets[]` on detail pages and has
-			     since moved its 47 pages onto `config.widgets` (hrmq#115), so
-			     nothing in the fleet is currently mis-rendering — but the trap
-			     is still armed for the next app that follows the schema's own
-			     recommendation.
-
-			     Hosting the grid in the typed component's default slot was tried
-			     and REVERTED: the unit suite went green while the live page got
-			     worse — the body rendered empty (CnDetailPage gates its default
-			     slot against its own auto-body) and its sidebar fired ~20
-			     integration endpoints that 404 on an instance without them. The
-			     real fix is either to make the typed components accept a body
-			     grid as a first-class input, or to settle the schema on one
-			     spelling and translate the other here. -->
+			<!-- body slot. On a `detail` or `dashboard` page the typed component
+			     mounts and hosts the body widgets in its `body` slot, so the page
+			     keeps its header, actions, sidebar and states (#1265); the grid is
+			     still rendered here, so the live-context holder keeps feeding it.
+			     Every other page type: the widgets are the body. -->
 			<CnWidgetGrid
-				v-if="widgetsBySlot.has('body')"
+				v-if="widgetsBySlot.has('body') && !bodyHostedByTypedPage"
 				:widgets="widgetsBySlot.get('body')"
 				:editable="bodyEditable"
 				slotName="body"
@@ -148,6 +141,13 @@
 						:is="entry.component"
 						:key="entry.name"
 						v-bind="slotProps" />
+				</template>
+				<template v-if="bodyHostedByTypedPage" #body>
+					<CnWidgetGrid
+						:widgets="widgetsBySlot.get('body')"
+						:editable="bodyEditable"
+						slotName="body"
+						@selectObject="onRelatedObjectOpen" />
 				</template>
 				<!-- The open record, beside the list. The host never writes
 				     this slot: the renderer already knows which detail page
@@ -286,6 +286,13 @@
 			:description="exportAction.description || ''"
 			@confirm="onExportConfirm"
 			@close="exportAction = null" />
+		<!-- Form host for a card's `open-form` action (dossiq#5374): it draws
+		     no buttons, only the form dialog, and mounts on first use. -->
+		<CnActionButtons
+			v-if="formHostOn"
+			ref="formHost"
+			display="menu"
+			:actions="[]" />
 	</div>
 </template>
 
@@ -297,6 +304,8 @@ import { NcEmptyContent } from '@nextcloud/vue'
 import { computed, defineAsyncComponent, getCurrentInstance, h, markRaw, nextTick, ref } from 'vue'
 import LockOutline from 'vue-material-design-icons/LockOutline.vue'
 import ShapeOutline from 'vue-material-design-icons/ShapeOutline.vue'
+import CnActionButtons from '../CnActionButtons/CnActionButtons.vue'
+import CnCodeFrameWidget from '../CnCodeFrameWidget/CnCodeFrameWidget.vue'
 import CnDependencyMissing from '../CnDependencyMissing/CnDependencyMissing.vue'
 import { useListNavigation } from '../../composables/useListNavigation.js'
 import { useObjectSubscription } from '../../composables/useObjectSubscription.js'
@@ -305,11 +314,13 @@ import { dispatchAction, resolveCreateOverrideHandler } from '../../utils/action
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { pageHasSplitView, pageIdForRoute, splitIdForRoute, splitRouteName } from '../../utils/buildManifestRoutes.js'
 import { reportDiagnostic, reportDiagnosticOnce } from '../../utils/diagnostics.js'
+import { featureEnabled } from '../../utils/featureFlags.js'
 import { buildExportUrl } from '../../utils/indexExportHelpers.js'
 import { resolveLazyComponent } from '../../utils/lazyComponent.js'
 import { openRowTarget } from '../../utils/linkNavigation.js'
 import { listContextFromRoute, listContextToQuery } from '../../utils/listNavigation.js'
 import { hasOfflineBlock, offlineForms, takeAlongFor } from '../../utils/offlineManifest.js'
+import { preloadWidgetRenderers } from '../../utils/preloadWidgetRenderers.js'
 import { applyQueryPreset, matchQueryPreset } from '../../utils/queryPresets.js'
 import { resolveRouteSentinels } from '../../utils/resolveRouteSentinels.js'
 import { parseSortKeys } from '../../utils/routeFilters.js'
@@ -363,6 +374,7 @@ function describeOpenRegisterEntity(kind, idOrSlug) {
 	}
 	return entityDescriptorCache.get(key).catch(() => null)
 }
+import { createExpressionEvaluator, evaluatorDocumentUrl } from '../../composables/useExpressionEvaluator.js'
 import { enableBoardLookStyle } from '../../utils/boardLookStyle.js'
 import { rememberDetailRead } from '../../utils/detailWarmRead.js'
 import { applyDocumentTitle, withoutEnvironmentPrefix } from '../../utils/documentTitle.js'
@@ -450,6 +462,7 @@ export default {
 		CnPageConfigModal,
 		CnBuildiqEditButton,
 		CnMassExportDialog,
+		CnActionButtons,
 		NcEmptyContent,
 		ShapeOutline,
 		LockOutline,
@@ -480,6 +493,8 @@ export default {
 		cnEditingBody: { default: false },
 		/** The app's look, provided by CnAppRoot (`nextcloud` or `board`). */
 		cnLook: { default: 'nextcloud' },
+		/** The host's code document resolver, provided by CnAppRoot (sandboxed-code-frame D2). */
+		cnCodeFrameUrl: { default: null },
 	},
 
 	/**
@@ -509,7 +524,16 @@ export default {
 		// page, and a getter cannot be an arrow function.
 		// eslint-disable-next-line @typescript-eslint/no-this-alias
 		const self = this
+		// One expression evaluator per page (sandboxed-code-frame D9). It
+		// creates its frame on the first expression and not before.
+		this.expressionEvaluator = createExpressionEvaluator({
+			url: () => evaluatorDocumentUrl(self.cnCodeFrameUrl, {
+				appId: self.cnManifest?.appId ?? '',
+				pageId: self.currentPage?.id ?? null,
+			}),
+		})
 		return {
+			cnExpressionEvaluator: this.expressionEvaluator,
 			// The look for this page's descendants: the page's own
 			// `config.look` when it is a known look, else the app's. A computed
 			// ref so it follows the route, because provide() runs once.
@@ -582,6 +606,9 @@ export default {
 					openExport: (exportAction) => {
 						this.exportAction = exportAction
 					},
+					// `type:"open-form"` from a card opens the form through the
+					// renderer's form host; a caller's own openForm still wins.
+					openForm: (formAction) => this.openHostedForm(formAction),
 					// The host translate function, so an api-call/agent action's
 					// manifest-authored success/error toast localises exactly
 					// like the rest of the page chrome. Identity by default.
@@ -768,6 +795,8 @@ export default {
 			// CnMassExportDialog export launcher (null = dialog closed). Set
 			// by the `openExport` bound into the cnDispatchAction context.
 			exportAction: null,
+			// Whether the card form host (a button-less CnActionButtons) is mounted.
+			formHostOn: false,
 			// The page config overrides of the saved view the index page has
 			// applied (CnIndexPage `view-overrides`), or null.
 			viewOverrides: null,
@@ -912,6 +941,22 @@ export default {
 		},
 
 		/**
+		 * Whether the page's body widgets are hosted in the typed page's `body`
+		 * slot: a `detail` or `dashboard` page on the library's own component
+		 * (an app's replacement may not have the slot), #1265.
+		 *
+		 * @return {boolean}
+		 */
+		bodyHostedByTypedPage() {
+			const type = this.currentPage?.type
+			if (!this.widgetsBySlot.has('body') || (type !== 'detail' && type !== 'dashboard')) {
+				return false
+			}
+			const component = this.resolvedComponent
+			return Boolean(component) && component === defaultPageTypes[type]
+		},
+
+		/**
 		 * Dynamic slot keys from widgetsBySlot that are not fixed known
 		 * slot names (i.e. `tab:*` and `section:*` patterns).
 		 *
@@ -1016,6 +1061,50 @@ export default {
 			return held.includes(required) ? null : required
 		},
 
+		/**
+		 * The feature toggle that switches this page off, or null.
+		 *
+		 * Pages carry no `visibleIf`; their menu entries do. A page is off when
+		 * at least one menu entry routes to it and EVERY such entry (or one of
+		 * its parents) names a `visibleIf.feature` that is off, so the route
+		 * agrees with CnAppNav. A page reachable from any ungated entry renders.
+		 *
+		 * @return {string|null} The disabled feature key, or null.
+		 */
+		disabledPageFeature() {
+			const pageId = this.currentPage?.id
+			const menu = this.effectiveManifest?.menu
+			if (!pageId || !Array.isArray(menu)) {
+				return null
+			}
+
+			const offFeatures = []
+			let entries = 0
+			const walk = (items, inheritedOff) => {
+				for (const item of items) {
+					if (!item || typeof item !== 'object') {
+						continue
+					}
+					const feature = item.visibleIf?.feature
+					const ownOff = typeof feature === 'string' && feature !== '' && !featureEnabled(feature) ? feature : null
+					const off = inheritedOff ?? ownOff
+					if (item.route === pageId) {
+						entries++
+						offFeatures.push(off)
+					}
+					if (Array.isArray(item.children)) {
+						walk(item.children, off)
+					}
+				}
+			}
+			walk(menu, null)
+
+			if (entries === 0 || offFeatures.some((f) => f === null)) {
+				return null
+			}
+			return offFeatures[0]
+		},
+
 		missingPageDependency() {
 			const required = this.currentPage?.requiresApp
 			if (!required) {
@@ -1044,7 +1133,7 @@ export default {
 		 * @return {string} The heading.
 		 */
 		missingDependencyHeading() {
-			return this.tr('This feature needs another app')
+			return this.trOrLibrary('This feature needs another app')
 		},
 
 		/**
@@ -1055,10 +1144,10 @@ export default {
 		missingDependencyIntro() {
 			const title = (this.currentPage?.title || '')
 			if (title) {
-				return this.tr('"{page}" needs the following app to be installed and enabled.').replace('{page}', title)
+				return this.trOrLibrary('"{page}" needs the following app to be installed and enabled.').replace('{page}', this.tr(title))
 			}
 
-			return this.tr('This page needs the following app to be installed and enabled.')
+			return this.trOrLibrary('This page needs the following app to be installed and enabled.')
 		},
 
 		/**
@@ -1066,7 +1155,7 @@ export default {
 		 * page's translated title and the title Nextcloud rendered.
 		 *
 		 * @return {{record: string, page: string, base: string}} The parts.
-		 * @spec openspec/changes/page-titles-name-the-page/specs/page-titles/spec.md#requirement-the-tab-title-names-the-page-req-pgt-001
+		 * @spec openspec/specs/page-titles/spec.md#requirement-the-tab-title-names-the-page-req-pgt-001
 		 */
 		documentTitleParts() {
 			const page = this.currentPage
@@ -1083,7 +1172,7 @@ export default {
 		 * Page definition matching the current route name, or null.
 		 *
 		 * @return {object|null} The manifest page entry.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		currentPage() {
 			// `meta.cnPageId` first, the route name second. The split route
@@ -1104,7 +1193,7 @@ export default {
 		 * split route.
 		 *
 		 * @return {string|null} The record id.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		currentSplitId() {
 			return splitIdForRoute(this.$route)
@@ -1144,6 +1233,12 @@ export default {
 						continue
 					}
 					const cfg = page.config || {}
+					// A detail page bound to no register/schema is reached by name
+					// only: keyed as "undefined undefined" it matched every index
+					// without a source and opened an unrelated record (#2192).
+					if (!cfg.register || !cfg.schema) {
+						continue
+					}
 					const key = `${cfg.register} ${cfg.schema}`
 					if (!index.has(key)) {
 						index.set(key, page)
@@ -1228,7 +1323,7 @@ export default {
 		 * first thing to drift is always the thing only one of them has.
 		 *
 		 * @return {object|null} The manifest page entry, or null when the index has no detail page.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		splitDetailPage() {
 			const page = this.currentPage
@@ -1246,7 +1341,7 @@ export default {
 		 * The component the split pane renders.
 		 *
 		 * @return {object|null} The page component, or null.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		splitPaneComponent() {
 			const detail = this.splitDetailPage
@@ -1267,7 +1362,7 @@ export default {
 		 * names.
 		 *
 		 * @return {object} The prop bag.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		splitPaneProps() {
 			const detail = this.splitDetailPage
@@ -1302,6 +1397,10 @@ export default {
 			const page = this.currentPage
 			if (!page) {
 				return null
+			}
+			if (page.type === 'custom' && !page.component && page.config && typeof page.config === 'object' && page.config.code) {
+				// Maker code (sandboxed-code-frame): the page body is the frame.
+				return CnCodeFrameWidget
 			}
 			if (page.type === 'custom') {
 				// Two authoring styles for a custom page body:
@@ -1351,10 +1450,15 @@ export default {
 		 *
 		 * Per-type prop validation lives on the target components.
 		 *
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		resolvedProps() {
 			const page = this.currentPage
+			if (page?.type === 'custom' && !page.component && page.config && typeof page.config === 'object' && page.config.code) {
+				// A code page gets its code block and id only: nothing else of the
+				// config falls through onto the frame.
+				return { code: page.config.code, pageId: String(page.id || ''), title: typeof page.title === 'string' ? this.tr(page.title) : '' }
+			}
 			// Normalise to a plain object: an empty `config: {}` round-trips
 			// through PHP/JSON as `[]`, and spreading an array would silently
 			// contribute no config keys (register/schema/columns) to the page.
@@ -1422,9 +1526,12 @@ export default {
 			// object.
 			//
 			// So the widgets keep being rendered by CnWidgetGrid, with the
-			// holder intact. The typed component supplies only what was
-			// actually missing — its chrome — by hosting the grid in its
-			// default slot (see the template).
+			// holder intact. The typed component supplies only its chrome, by
+			// hosting the grid in its `body` slot (see the template), and gets
+			// no slot-shaped entries as its own `widgets` prop.
+			if (this.bodyHostedByTypedPage) {
+				delete topLevel.widgets
+			}
 			// `config.actionToggles` is a typed object sugaring the nine
 			// show*/selectable toggles on type='index' pages. Flatten
 			// each key into the top-level config namespace UNDER any
@@ -1757,7 +1864,7 @@ export default {
 		 * names none and does not hide its sidebar.
 		 *
 		 * @return {object|null} The resolved Vue component, or null.
-		 * @spec openspec/changes/pl4-roadmap-flow/specs/pl4-roadmap-flow/spec.md#requirement-a-flow-page-mounts-the-flow-sidebar-by-default
+		 * @spec openspec/specs/pl4-roadmap-flow/spec.md#requirement-a-flow-page-mounts-the-flow-sidebar-by-default
 		 */
 		currentPageSidebarComponent() {
 			const page = this.currentPage
@@ -1804,9 +1911,21 @@ export default {
 
 	watch: {
 		/**
+		 * Another page gets its own evaluator document: drop the frame of the last one.
+		 *
+		 * @param {string|undefined} id The new page id.
+		 * @param {string|undefined} before The last page id.
+		 */
+		'currentPage.id': function(id, before) {
+			if (id !== before) {
+				this.expressionEvaluator?.destroy()
+			}
+		},
+
+		/**
 		 * Name the page in the tab title on every route (WCAG 2.4.2).
 		 *
-		 * @spec openspec/changes/page-titles-name-the-page/specs/page-titles/spec.md#requirement-the-tab-title-names-the-page-req-pgt-001
+		 * @spec openspec/specs/page-titles/spec.md#requirement-the-tab-title-names-the-page-req-pgt-001
 		 */
 		documentTitleParts: {
 			immediate: true,
@@ -1839,7 +1958,7 @@ export default {
 		/**
 		 * Switch the board-look rules on before the first render of a page drawn in the board look.
 		 *
-		 * @spec openspec/changes/board-look-sheet-on-demand/specs/library-stylesheet/spec.md#requirement-the-board-look-rules-are-active-only-where-the-board-look-is-used
+		 * @spec openspec/specs/library-stylesheet/spec.md#requirement-the-board-look-rules-are-active-only-where-the-board-look-is-used
 		 */
 		resolvedLook: {
 			immediate: true,
@@ -1880,8 +1999,10 @@ export default {
 		 */
 		currentPage: {
 			immediate: true,
-			handler() {
+			handler(page) {
 				this.autoRegisterCustomTypes()
+				// The widgets' renderer chunks load now, not when the grid first renders.
+				preloadWidgetRenderers(page && page.config)
 			},
 		},
 
@@ -1961,13 +2082,30 @@ export default {
 	/**
 	 * Put back the tab title the renderer found (REQ-PGT-001).
 	 *
-	 * @spec openspec/changes/page-titles-name-the-page/specs/page-titles/spec.md#requirement-the-tab-title-names-the-page-req-pgt-001
+	 * @spec openspec/specs/page-titles/spec.md#requirement-the-tab-title-names-the-page-req-pgt-001
 	 */
 	beforeUnmount() {
 		applyDocumentTitle({ base: this.documentTitleBase })
+		this.expressionEvaluator?.destroy()
 	},
 
 	methods: {
+		/**
+		 * Open an `open-form` action from a card in the renderer's form host,
+		 * mounting the host on first use (dossiq#5374).
+		 *
+		 * @param {object} formAction The open-form action.
+		 * @return {Promise<void>}
+		 */
+		async openHostedForm(formAction) {
+			this.formHostOn = true
+			await nextTick()
+			const host = this.$refs.formHost
+			if (host && typeof host.openForm === 'function') {
+				await host.openForm(formAction)
+			}
+		},
+
 		/**
 		 * One slot filled by several registry components, drawn in order with
 		 * the slot's props (a saved view's `slots: { 'below-header': [a, b] }`).
@@ -2004,7 +2142,7 @@ export default {
 		 *
 		 * @param {object|null} overrides The view's overrides.
 		 * @return {void}
-		 * @spec openspec/changes/saved-view-overrides/specs/saved-views-ui/spec.md#requirement-a-view-can-override-the-page-config-while-it-is-active
+		 * @spec openspec/specs/saved-views-ui/spec.md#requirement-a-view-can-override-the-page-config-while-it-is-active
 		 */
 		onViewOverrides(overrides) {
 			this.viewOverrides = overrides && typeof overrides === 'object' ? overrides : null
@@ -2024,6 +2162,20 @@ export default {
 		},
 
 		/**
+		 * A sentence the library writes itself: the app's translation when
+		 * the app has one, otherwise the library's own catalogue. An app
+		 * that never translated the page gate's copy still shows it in the
+		 * user's language instead of English.
+		 *
+		 * @param {string} key The English sentence.
+		 * @return {string} The translated sentence.
+		 */
+		trOrLibrary(key) {
+			const fromApp = this.tr(key)
+			return fromApp !== key ? fromApp : t('nextcloud-vue', key)
+		},
+
+		/**
 		 * Fetch the list a detail page was opened from, for next and previous:
 		 * the index page the address names (`_from`), read from OpenRegister
 		 * with the address's search, sort and filters. Only on a detail page
@@ -2033,7 +2185,7 @@ export default {
 		 *
 		 * @param {object} params The API params `useListNavigation` built.
 		 * @return {Promise<Array<object>>} The list's rows.
-		 * @spec openspec/changes/detail-list-navigation-wired/specs/detail-list-navigation-wired/spec.md#requirement-a-manifest-detail-page-offers-next-and-previous-within-its-list
+		 * @spec openspec/specs/detail-list-navigation-wired/spec.md#requirement-a-manifest-detail-page-offers-next-and-previous-within-its-list
 		 */
 		fetchListForNavigation(params) {
 			const page = this.currentPage
@@ -2053,7 +2205,7 @@ export default {
 		 * the list it was opened from.
 		 *
 		 * @return {object} `{ listNavigation, previousTo, nextTo }`, or `{}`.
-		 * @spec openspec/changes/detail-list-navigation-wired/specs/detail-list-navigation-wired/spec.md#requirement-a-manifest-detail-page-offers-next-and-previous-within-its-list
+		 * @spec openspec/specs/detail-list-navigation-wired/spec.md#requirement-a-manifest-detail-page-offers-next-and-previous-within-its-list
 		 */
 		listNavigationProps() {
 			const nav = this.listNav
@@ -2105,7 +2257,7 @@ export default {
 		 * @param {object} action The export action.
 		 * @param {{entity?: string}} payload The dialog's confirm payload.
 		 * @return {{register: string, schema: string, filter: object}|null}
-		 * @spec openspec/changes/pl4-export-action/specs/pl4-export-action/spec.md#requirement-an-export-action-can-export-openregister-objects
+		 * @spec openspec/specs/pl4-export-action/spec.md#requirement-an-export-action-can-export-openregister-objects
 		 */
 		exportObjectSource(action, payload) {
 			if (!action) {
@@ -2133,7 +2285,7 @@ export default {
 		 *
 		 * @param {{format: string, entity?: string}} payload The dialog's confirm payload.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/pl4-export-action/specs/pl4-export-action/spec.md#requirement-an-export-action-can-export-openregister-objects
+		 * @spec openspec/specs/pl4-export-action/spec.md#requirement-an-export-action-can-export-openregister-objects
 		 */
 		async onExportConfirm(payload) {
 			const action = this.exportAction
@@ -2179,7 +2331,7 @@ export default {
 		 * @param {object} row The clicked / viewed row object.
 		 * @param {MouseEvent} [event] The originating click/auxclick event, when there is one.
 		 * @return {void}
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		onRowOpen(row, event) {
 			// Only a native event can ask for a new tab.
@@ -2238,9 +2390,12 @@ export default {
 			// only way to reach a detail surface that is not a `type:"detail"`
 			// page (an authoring canvas, a form page), and an author who named
 			// a route meant that route.
+			// A `collectionUrl` list mixes pairs: a row of another pair opens that pair's
+			// detail page, which beats `rowRoute` because a route bound to the page's pair would load the wrong schema (#1420).
+			const foreignDetail = this.foreignRowDetailPage(cfg, row)
 			const rowRoute = (typeof cfg.rowRoute === 'string' && cfg.rowRoute !== '') ? cfg.rowRoute : null
 			const detail = this.detailPageByRegisterSchema.get(`${cfg.register} ${cfg.schema}`)
-			const target = rowRoute ?? detail?.id ?? null
+			const target = foreignDetail?.id ?? rowRoute ?? detail?.id ?? null
 			if (!target) {
 				return null
 			}
@@ -2277,6 +2432,42 @@ export default {
 		},
 
 		/**
+		 * The detail page of a `collectionUrl` row's own register/schema pair, when
+		 * that pair is not the index page's and the manifest has a detail page for it.
+		 * `@self.register`/`@self.schema` may be ids, slugs or `{ id, slug }` objects.
+		 *
+		 * @param {object} cfg The index page's config.
+		 * @param {object} row The row.
+		 * @return {object|null} The detail page, or null for the page's own rows.
+		 */
+		foreignRowDetailPage(cfg, row) {
+			if (!cfg.collectionUrl) {
+				return null
+			}
+			const self = row['@self'] || {}
+			const parts = (value) => {
+				if (value && typeof value === 'object') {
+					return [value.slug, value.id, value.uuid].filter((v) => v !== undefined && v !== null && v !== '').map(String)
+				}
+				return value === undefined || value === null || value === '' ? [] : [String(value)]
+			}
+			const registers = parts(self.register)
+			const schemas = parts(self.schema)
+			if (registers.includes(String(cfg.register)) && schemas.includes(String(cfg.schema))) {
+				return null
+			}
+			for (const reg of registers) {
+				for (const sch of schemas) {
+					const page = this.detailPageByRegisterSchema.get(`${reg} ${sch}`)
+					if (page && !(String(page.config.register) === String(cfg.register) && String(page.config.schema) === String(cfg.schema))) {
+						return page
+					}
+				}
+			}
+			return null
+		},
+
+		/**
 		 * The query a record's address carries so it can step through the list
 		 * it was opened from.
 		 *
@@ -2284,7 +2475,7 @@ export default {
 		 * already holds its search, its sort and its filters.
 		 *
 		 * @return {object} The query for the record's route.
-		 * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+		 * @spec openspec/specs/index-page/spec.md
 		 */
 		rowOpenQuery() {
 			const page = this.currentPage
@@ -2507,7 +2698,7 @@ export default {
 		 * waiting for the object body; the getters go non-null the moment
 		 * the fetches populate the cache — no re-publish needed.
 		 *
-		 * @spec openspec/changes/detail-page-record-rights/specs/detail-page-record-rights/spec.md#requirement-a-detail-page-can-read-the-records-rights
+		 * @spec openspec/specs/detail-page-record-rights/spec.md#requirement-a-detail-page-can-read-the-records-rights
 		 */
 		async loadDetailObject() {
 			const ctx = this.detailLoadContext

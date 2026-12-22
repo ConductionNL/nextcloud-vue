@@ -4,7 +4,7 @@
  *
  * A money amount in a record-list template, a formatter and a table cell.
  *
- * @spec openspec/changes/screens-currency-format/specs/currency-format/spec.md
+ * @spec openspec/specs/currency-format/spec.md
  */
 const { mount } = require('@vue/test-utils')
 const { registerTranslations } = require('../../src/l10n/index.js')
@@ -33,6 +33,16 @@ describe('formatMoney', () => {
 	it('reads the currency from a row field, and falls back to EUR for a bad code', () => {
 		expect(plain(formatMoney(10, { currencyField: 'price.code' }, { price: { code: 'GBP' } }))).toMatch(/£\s?10,00/)
 		expect(plain(formatMoney(10, { currencyField: 'code' }, { code: 'nope' }))).toBe('€ 10,00')
+	})
+
+	it('leads a negative amount with a true minus before the currency, as the boards write it', () => {
+		expect(plain(formatMoney(-1.2, { currency: 'EUR' }))).toBe('\u2212€ 1,20')
+		expect(plain(formatMoney(-1234.5, { currency: 'EUR' }))).toBe('\u2212€ 1.234,50')
+		expect(plain(formatMoney(-0.001, { currency: 'EUR' }))).toBe('€ 0,00')
+		expect(plain(formatMoney(-0, { currency: 'EUR' }))).toBe('€ 0,00')
+		expect(plain(BUILT_IN_FORMATTERS.currency(-1.2))).toBe('\u2212€ 1,20')
+		setLanguage('en')
+		expect(plain(formatMoney(-1.2, { currency: 'EUR' }))).toBe('\u2212€1.20')
 	})
 
 	it('answers empty for an empty or non-numeric value', () => {

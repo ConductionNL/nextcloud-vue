@@ -7,7 +7,7 @@
  * `appConfig` is empty (pipelinq's knowledge-base widget scoped to the admin's
  * default space).
  *
- * @spec openspec/changes/pl4-dashboard-config/specs/pl4-dashboard-config/spec.md#requirement-a-dashboard-widget-can-name-an-app-setting
+ * @spec openspec/specs/pl4-dashboard-config/spec.md#requirement-a-dashboard-widget-can-name-an-app-setting
  */
 
 import { mount } from '@vue/test-utils'

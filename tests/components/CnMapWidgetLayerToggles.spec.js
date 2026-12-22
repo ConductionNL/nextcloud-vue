@@ -5,7 +5,7 @@
  * map-layer-toggles (DqZaakLocatie "Kaartlagen": "Luchtfoto (PDOK)",
  * "Omgevingsplan (WMS)"): switches under the map add and remove a layer.
  *
- * @spec openspec/changes/map-layer-toggles/specs/map-layer-toggles/spec.md#requirement-a-map-can-offer-layers-to-switch-on-and-off
+ * @spec openspec/specs/map-layer-toggles/spec.md
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import CnMapWidget from '../../src/components/CnMapWidget/CnMapWidget.vue'

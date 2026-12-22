@@ -6,7 +6,7 @@
  * DqZaaktypeVelden's "In de lijst" asks whether the case type shows a field
  * as a column of its case list, which the field row alone cannot say.
  *
- * @spec openspec/changes/cell-formatter-page-record/specs/cell-renderer/spec.md#requirement-a-cell-formatter-can-read-the-page-record
+ * @spec openspec/specs/cell-renderer/spec.md#requirement-a-cell-formatter-can-read-the-page-record
  */
 import { mount } from '@vue/test-utils'
 import CnCellRenderer from '@/components/CnCellRenderer/CnCellRenderer.vue'

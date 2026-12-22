@@ -7,7 +7,7 @@
  * inwoner" reads "langste: 9 dagen" over the days since each case entered
  * its status.
  *
- * @spec openspec/changes/stat-caption-days-since-earliest/specs/stat-caption-days-since-earliest/spec.md#requirement-a-stat-caption-can-count-the-days-since-the-earliest-date
+ * @spec openspec/specs/stat-caption-days-since-earliest/spec.md#requirement-a-stat-caption-can-count-the-days-since-the-earliest-date
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

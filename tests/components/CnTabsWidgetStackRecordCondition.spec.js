@@ -6,7 +6,7 @@
  * `visibleWhen` against the record and `@context`, as a grid widget does
  * (board PqContactmoment: the interaction card only on interaction tickets).
  *
- * @spec openspec/changes/tab-stack-child-visible-when/specs/tab-stack-child-visible-when/spec.md
+ * @spec openspec/specs/tab-stack-child-visible-when/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick, reactive } from 'vue'

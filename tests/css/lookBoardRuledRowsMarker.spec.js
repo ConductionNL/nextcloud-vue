@@ -8,7 +8,7 @@
  * PqOperationeel: the title 25px above the first row, the board 17).
  * Read from the stylesheet.
  *
- * @spec openspec/changes/board-ruled-rows-marker/specs/board-card-title-above-ruled-list/spec.md#requirement-an-apps-own-ruled-list-starts-6px-under-the-card-title
+ * @spec openspec/specs/board-card-title-above-ruled-list/spec.md#requirement-an-apps-own-ruled-list-starts-6px-under-the-card-title
  */
 const fs = require('fs')
 const path = require('path')

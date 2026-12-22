@@ -165,7 +165,7 @@ function withPublicPath(config, options = {}) {
  *
  * @throws {TypeError} When `appId` is empty.
  *
- * @spec openspec/changes/notification-rule-labels-and-runtime-version/specs/notification-preferences/spec.md
+ * @spec openspec/specs/notification-preferences/spec.md
  */
 function appVersionDefine(appId, fallback = '', options = {}) {
 	const id = String(appId || '').trim()
@@ -251,6 +251,13 @@ const NEXTCLOUD_VUE_BODY_STYLE_RULE = Object.freeze({
 	use: Object.freeze([path.join(__dirname, 'body-style-once-loader.js')]),
 })
 
+// @nextcloud/dialogs' toast chunk inlines all 37 languages of its strings:
+// load the reader's language as its own chunk instead.
+const DIALOGS_L10N_RULE = Object.freeze({
+	test: /[\\/]@nextcloud[\\/]dialogs[\\/]dist[\\/]chunks[\\/]toast-[\w-]+\.m?js$/,
+	use: Object.freeze([path.join(__dirname, 'dialogs-l10n-loader.js')]),
+})
+
 // The library's lean `@nextcloud/l10n` (dist/esm/utils/leanL10n.js): same
 // answers, DOMPurify only for translations that hold markup.
 const LEAN_L10N = path.join(__dirname, '..', 'dist', 'esm', 'utils', 'leanL10n.js')
@@ -286,6 +293,198 @@ class LeanL10nPlugin {
 			})
 		})
 	}
+}
+
+// The copy of @nextcloud/dialogs the library's dist bundles (rollup.config.js
+// bundles it for apps that alias an older release).
+const BUNDLED_DIALOGS = path.join(__dirname, '..', 'dist', 'esm', 'node_modules', '@nextcloud', 'dialogs')
+
+/**
+ * A path with its symlinks resolved, or the path itself when it does not exist.
+ *
+ * @param {string} file The path.
+ * @return {string} The real path.
+ */
+function realPath(file) {
+	try {
+		return require('fs').realpathSync(file)
+	} catch {
+		return file
+	}
+}
+
+/**
+ * The app's own copy of a package, as Node resolves it from the app.
+ *
+ * @param {string} name The package name.
+ * @param {string} context The app's directory.
+ * @param {boolean} [keepLinks] Keep symlinked directories in the path, as webpack does with `resolve.symlinks: false`.
+ * @return {string|null} The package directory, or null when the app has none.
+ */
+function appPackageDir(name, context, keepLinks = false) {
+	// Walked by hand: a package with an `exports` map need not export package.json.
+	const fs = require('fs')
+	for (let dir = path.resolve(context); ; dir = path.dirname(dir)) {
+		const candidate = path.join(dir, 'node_modules', name)
+		if (fs.existsSync(path.join(candidate, 'package.json'))) {
+			return keepLinks ? candidate : fs.realpathSync(candidate)
+		}
+		if (path.dirname(dir) === dir) {
+			return null
+		}
+	}
+}
+
+/**
+ * A webpack plugin that resolves the library's imports of its bundled
+ * `@nextcloud/dialogs` to the app's own copy when that copy is the same
+ * release: every chunk file the library bundled exists in the app's
+ * `dist/chunks` under the same (content-hashed) name.
+ *
+ * The library bundles dialogs so an app that aliases an older release keeps
+ * building. An app on the same release then shipped the package twice in the
+ * chunks every page loads: the toast chunk alone is ~280 KB minified, nearly
+ * all of it the translations of every language (opencatalogi: once in its
+ * main chunk, once in the shared nextcloud-vue chunk, 7 Dec 2026). A
+ * different release is left alone.
+ */
+class SharedDialogsPlugin {
+	/**
+	 * @param {string} [bundled] The library's bundled copy (default: its dist).
+	 * @param {string|null} [app] The app's copy (default: resolved from the compiler's context).
+	 */
+	constructor(bundled = BUNDLED_DIALOGS, app = null) {
+		this.bundled = bundled
+		this.app = app
+	}
+
+	/**
+	 * The app's file for one file of the bundled copy, when the app holds the same release.
+	 *
+	 * @param {string} file An absolute path inside the bundled copy.
+	 * @param {string} app The app's copy.
+	 * @param {string} [bundled] The bundled copy's directory (default: the plugin's).
+	 * @return {string|null} The app's file, or null to keep the bundled one.
+	 */
+	target(file, app, bundled = this.bundled) {
+		const rel = path.relative(bundled, file).split(path.sep).join('/')
+		if (rel === 'dist/index.js') {
+			return path.join(app, 'dist', 'index.mjs')
+		}
+		if (/^dist\/chunks\/[^/]+\.js$/.test(rel)) {
+			return path.join(app, rel)
+		}
+		return null
+	}
+
+	/**
+	 * Whether the app's copy is the release the library bundled.
+	 *
+	 * @param {string} app The app's copy.
+	 * @return {boolean}
+	 */
+	sameRelease(app) {
+		const fs = require('fs')
+		try {
+			const chunks = fs.readdirSync(path.join(this.bundled, 'dist', 'chunks')).filter((name) => name.endsWith('.js'))
+			return chunks.length > 0
+				&& fs.existsSync(path.join(app, 'dist', 'index.mjs'))
+				&& chunks.every((name) => fs.existsSync(path.join(app, 'dist', 'chunks', name)))
+		} catch {
+			return false
+		}
+	}
+
+	/**
+	 * @param {object} compiler The webpack compiler.
+	 */
+	apply(compiler) {
+		// The app's own imports resolve through the same path form, so both share one module.
+		const keepLinks = Boolean(compiler.options && compiler.options.resolve && compiler.options.resolve.symlinks === false)
+		const app = this.app || appPackageDir('@nextcloud/dialogs', compiler.context || process.cwd(), keepLinks)
+		if (!app || path.resolve(app) === path.resolve(this.bundled) || !this.sameRelease(app)) {
+			return
+		}
+		const bundled = realPath(this.bundled)
+		compiler.hooks.normalModuleFactory.tap('SharedDialogsPlugin', (factory) => {
+			factory.hooks.beforeResolve.tap('SharedDialogsPlugin', (data) => {
+				if (!data || typeof data.request !== 'string' || !data.request.startsWith('.') || !data.context
+					|| !data.request.includes('node_modules/@nextcloud/dialogs/')) {
+					return
+				}
+				// Real paths: an app may build with `resolve.symlinks: false` or link the library.
+				const file = realPath(path.resolve(data.context, data.request))
+				const target = file.startsWith(bundled + path.sep) ? this.target(file, app, bundled) : null
+				if (target) {
+					data.request = target
+				}
+			})
+		})
+	}
+}
+
+/**
+ * Vue's compile-time feature flags and their production values, as
+ * `@nextcloud/webpack-vue-config` defines them (each overridable through the
+ * environment variable of the same name).
+ */
+const VUE_FEATURE_FLAGS = Object.freeze({
+	__VUE_OPTIONS_API__: 'true',
+	__VUE_PROD_DEVTOOLS__: 'false',
+	__VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
+})
+
+/**
+ * A webpack plugin that defines the Vue feature flags it was given.
+ *
+ * An app that replaces `config.plugins` wholesale (to avoid a second
+ * VueLoaderPlugin) drops the base config's DefinePlugin with these flags.
+ * Vue, pinia and vue-router then keep their devtools code in production,
+ * because a guard on an undefined global cannot be tree-shaken: dossiq's main
+ * bundle carried 21 such guards and `@vue/devtools-kit` (1,748,068 ->
+ * 1,670,911 B once defined, 2 Dec 2026).
+ */
+class VueFeatureFlagsPlugin {
+	/**
+	 * @param {object} flags Flag name -> value.
+	 */
+	constructor(flags) {
+		this.flags = flags
+	}
+
+	/**
+	 * @param {object} compiler The webpack compiler.
+	 */
+	apply(compiler) {
+		const { DefinePlugin } = compiler.webpack || require('webpack')
+		new DefinePlugin(this.flags).apply(compiler)
+	}
+}
+
+/**
+ * The Vue feature flags no DefinePlugin in `plugins` defines yet, with their
+ * values.
+ *
+ * @param {object[]} plugins The config's plugins.
+ * @param {object} [env] Environment to read overrides from.
+ * @return {object} Flag name -> value; empty when all are defined.
+ */
+function missingVueFeatureFlags(plugins, env = process.env) {
+	const defined = new Set()
+	for (const plugin of plugins) {
+		if (plugin instanceof VueFeatureFlagsPlugin) {
+			Object.keys(plugin.flags).forEach((name) => defined.add(name))
+		} else if (plugin && plugin.definitions && typeof plugin.definitions === 'object') {
+			Object.keys(plugin.definitions).forEach((name) => defined.add(name))
+		}
+	}
+	const missing = {}
+	for (const [name, fallback] of Object.entries(VUE_FEATURE_FLAGS)) {
+		if (!defined.has(name)) {
+			missing[name] = JSON.parse(env[name] ?? fallback)
+		}
+	}
+	return missing
 }
 
 /**
@@ -345,6 +544,15 @@ function initialOnly(select) {
  *   page (`body-style-once-loader.js`). NcSelect read both in every setup():
  *   each read forces a full style recalculation during the first render,
  *   ~73 ms on a page with five selects.
+ * - `@nextcloud/dialogs`' toast chunk, which every app that shows a toast
+ *   bundles eagerly, carries the package's strings in all 37 languages
+ *   (~290 KB minified): each language becomes its own chunk and the page
+ *   loads only the reader's (`dialogs-l10n-loader.js`).
+ * - Vue's compile-time feature flags (`__VUE_OPTIONS_API__`,
+ *   `__VUE_PROD_DEVTOOLS__`, `__VUE_PROD_HYDRATION_MISMATCH_DETAILS__`) are
+ *   defined when no DefinePlugin of the config defines them
+ *   (`VueFeatureFlagsPlugin`): an app that replaces `config.plugins` wholesale
+ *   loses the base config's definitions and ships Vue's devtools code.
  *
  * USAGE
  * -----
@@ -372,10 +580,19 @@ function withLeanBundles(config) {
 
 	const out = { ...config }
 	const rules = config.module && Array.isArray(config.module.rules) ? config.module.rules.map(withoutCssMaps) : []
-	out.module = { ...(config.module || {}), rules: [...rules, { ...NEXTCLOUD_VUE_INDEX_RULE }, { ...NEXTCLOUD_VUE_BODY_STYLE_RULE, use: [...NEXTCLOUD_VUE_BODY_STYLE_RULE.use] }] }
+	out.module = { ...(config.module || {}), rules: [...rules, { ...NEXTCLOUD_VUE_INDEX_RULE }, { ...NEXTCLOUD_VUE_BODY_STYLE_RULE, use: [...NEXTCLOUD_VUE_BODY_STYLE_RULE.use] }, { ...DIALOGS_L10N_RULE, use: [...DIALOGS_L10N_RULE.use] }] }
 
 	if (require('fs').existsSync(LEAN_L10N) && !(config.plugins || []).some((plugin) => plugin instanceof LeanL10nPlugin)) {
 		out.plugins = [...(config.plugins || []), new LeanL10nPlugin()]
+	}
+
+	if (require('fs').existsSync(BUNDLED_DIALOGS) && !(out.plugins || []).some((plugin) => plugin instanceof SharedDialogsPlugin)) {
+		out.plugins = [...(out.plugins || []), new SharedDialogsPlugin()]
+	}
+
+	const flags = missingVueFeatureFlags(out.plugins || [])
+	if (Object.keys(flags).length > 0) {
+		out.plugins = [...(out.plugins || []), new VueFeatureFlagsPlugin(flags)]
 	}
 
 	const splitChunks = config.optimization && config.optimization.splitChunks
@@ -475,12 +692,17 @@ class LibraryStylesheetCopy {
 
 module.exports = {
 	AUTO_PUBLIC_PATH,
+	DIALOGS_L10N_RULE,
 	LeanL10nPlugin,
 	LibraryStylesheetCopy,
 	NEXTCLOUD_VUE_BODY_STYLE_RULE,
 	NEXTCLOUD_VUE_INDEX_RULE,
+	SharedDialogsPlugin,
+	VUE_FEATURE_FLAGS,
+	VueFeatureFlagsPlugin,
 	appVersionDefine,
 	libraryStylesheetSource,
+	missingVueFeatureFlags,
 	withLeanBundles,
 	withPublicPath,
 }

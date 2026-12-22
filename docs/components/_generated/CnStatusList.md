@@ -8,14 +8,16 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name         | Type      | Required | Default | Description                                                        |
-| ------------ | --------- | -------- | ------- | ------------------------------------------------------------------ |
-| `items`      | `array`   |          | `[]`    | The items, in the order they show.                                 |
-| `counts`     | `array`   |          | `[]`    | The counts per status, drawn above the items; empty draws none.    |
-| `loading`    | `boolean` |          | `false` | Whether the items are being read.                                  |
-| `error`      | `string`  |          | `''`    | A message that replaces the items when the read failed.            |
-| `emptyLabel` | `string`  |          | `''`    | What an empty list says.                                           |
-| `today`      | `string`  |          | `''`    | The day overdue is measured against, `YYYY-MM-DD`; empty is today. |
+| Name            | Type      | Required | Default   | Description                                                                                                                                    |
+| --------------- | --------- | -------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items`         | `array`   |          | `[]`      | The items, in the order they show.                                                                                                             |
+| `counts`        | `array`   |          | `[]`      | The counts per status, drawn above the items; empty draws none.                                                                                |
+| `loading`       | `boolean` |          | `false`   | Whether the items are being read.                                                                                                              |
+| `error`         | `string`  |          | `''`      | A message that replaces the items when the read failed.                                                                                        |
+| `emptyLabel`    | `string`  |          | `''`      | What an empty list says.                                                                                                                       |
+| `today`         | `string`  |          | `''`      | The day overdue is measured against, `YYYY-MM-DD`; empty is today.                                                                             |
+| `badgePosition` | `string`  |          | `'end'`   | Where a row's status pill sits: `end` (default) at the end of the row, `below` under the title, before the detail.                             |
+| `dueFormat`     | `string`  |          | `'label'` | How a due date reads: `label` (default) "Due \{date\}", `relative` "today", "tomorrow", a weekday and date within the week, a date after that. |
 
 ### Slots
 

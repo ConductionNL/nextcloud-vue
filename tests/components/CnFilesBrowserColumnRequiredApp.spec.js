@@ -8,7 +8,7 @@
  * needs a virus scanner such as files_antivirus; without one every row read
  * "Niet gescand".
  *
- * @spec openspec/changes/files-column-required-app/specs/files-column-required-app/spec.md#requirement-a-file-column-can-require-another-app
+ * @spec openspec/specs/files-column-required-app/spec.md#requirement-a-file-column-can-require-another-app
  */
 import { normaliseFileColumns } from '../../src/components/CnFilesBrowser/filesBrowserColumns.js'
 import { __resetAppInstalledCacheForTests } from '../../src/utils/appInstalled.js'

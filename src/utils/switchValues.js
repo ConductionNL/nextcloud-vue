@@ -8,7 +8,7 @@
  * (an app config flag) and writes those values back.
  *
  * @module utils/switchValues
- * @spec openspec/changes/screens-switch-value-map/specs/switch-rows/spec.md#requirement-a-switch-can-read-and-write-a-value-map
+ * @spec openspec/specs/switch-rows/spec.md#requirement-a-switch-can-read-and-write-a-value-map
  */
 
 /**

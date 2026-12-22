@@ -29,7 +29,7 @@ function asNames(names) {
  *
  * @param {object} record The record as OpenRegister answered it.
  * @return {{state: string, hidden: Array<string>, readOnly: Array<string>, required: Array<string>}} The answer.
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-can-explain-its-status
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-can-explain-its-status
  */
 export function fieldRulesOf(record) {
 	const published = record?.['@self']?.fieldRules
@@ -46,7 +46,7 @@ export function fieldRulesOf(record) {
  *
  * @param {object} rules The answer, as `fieldRulesOf` shapes it.
  * @return {boolean} True when at least one list has a name in it.
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-can-explain-its-status
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-can-explain-its-status
  */
 export function hasFieldRules(rules) {
 	return (rules?.required?.length ?? 0) > 0

@@ -1,3 +1,0 @@
-- [x] CnLinksWidget: clamp 1–8
-- [x] jest: 8 kept, 12 clamped to 8, 0 to 1, none is 3
-- [ ] launchpad kvk seed: one 48-wide "Snel naar" links widget with eight tiles (after a release and lock bump)

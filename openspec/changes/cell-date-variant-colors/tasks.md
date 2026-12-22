@@ -1,3 +1,0 @@
-- [x] CnCellRenderer date variants read --cn-cell-date-<variant>-color
-- [x] docs/components/cn-cell-renderer.md mentions the variables
-- [ ] a consumer sets one (launchpad kvk teamleider Termijnen in gevaar, warning in KVK orange)

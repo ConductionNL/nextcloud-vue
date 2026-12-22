@@ -97,7 +97,7 @@ const LIBRARY_PRESET_LABELS = Object.freeze({
  * catalogue has the key, else the library's own translation of a default
  * label ("Last 30 days"), else the label as written.
  *
- * @spec openspec/changes/screens-dashboard-i18n/specs/dashboard-page/spec.md#requirement-date-range-preset-labels-are-translated
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-date-range-preset-labels-are-translated
  * @param {string} label The preset label (an i18n key).
  * @param {function(string): string} [translate] The host translate function.
  * @return {string} The translated label.
