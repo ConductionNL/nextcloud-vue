@@ -84,6 +84,12 @@ describe('CnFlowDetail — floating canvas', () => {
 		expect(wrapper.classes()).toContain('cn-flow-detail--floating')
 	})
 
+	it('leaves the zoom controls to the cluster, so the canvas draws none of its own', async () => {
+		const wrapper = await mountFloating()
+
+		expect(wrapper.findComponent({ name: 'CnGraphCanvas' }).props('showControls')).toBe(false)
+	})
+
 	it('offers a "+" after every step nothing follows, never after an end', async () => {
 		const wrapper = await mountFloating()
 

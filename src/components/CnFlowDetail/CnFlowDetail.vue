@@ -304,6 +304,7 @@
 			:maxZoom="maxZoom"
 			:fitMaxZoom="fitMaxZoom"
 			:fitInset="fitInset"
+			:showControls="!floating"
 			@zoomChange="zoom = $event"
 			@nodeSelect="onNodeSelect"
 			@nodeActivate="onNodeActivate"
