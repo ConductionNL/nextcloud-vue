@@ -31,6 +31,7 @@ Pair it with [`CnFlowSidebar`](./cn-flow-sidebar.md), which holds the palette, s
 | `edgeConditions` | `Boolean` | `false` | Write a line's condition on the line when the line has no name of its own ("amount is more than 1000"). Manifest key `config.edgeConditions`. |
 | `stepPanel` | `Boolean` | `false` | The host shows the selected step in a panel of its own, so Edit in the list view selects the step instead of opening the step dialog. |
 | `readonlySteps` | `Array` | `[]` | The ids of the steps the viewer can only read, in the list view. |
+| `floating` | `Boolean` | `false` | The full-canvas look (boards OrFlow, OrFlowAddStep, OrFlowDragStep): one cluster at the bottom right (undo, redo, arrange, zoom, fit, and what the host puts in the toolbar slots), calm nodes (chip, title, one line, status), a "+" on every line and after every step nothing follows yet that opens the docked step picker aimed there, a dragged card dropped on a line, a "+" or an empty spot lands there, ports only on the selected, hovered or focused step, the canvas messages as toasts at the bottom left, and an empty flow shows a "Begin with a trigger" card. CnFlowBoard passes it for `layout: "full"`. |
 
 ## Slots
 

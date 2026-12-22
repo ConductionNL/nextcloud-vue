@@ -820,7 +820,12 @@ export default {
 		 * under the title, the canvas without a frame, the validity and a side
 		 * panel toggle in the canvas toolbar, the inspector as a closable
 		 * floating panel and, in a run, its pills in the header and its card
-		 * over the canvas. `cards` (default) keeps the DqFlow grid.
+		 * over the canvas. `full` builds on it: the canvas fills the page and
+		 * floats (a "+" on every line, the bottom-right cluster), the heading
+		 * floats top left with the Active switch, the view switch, Save and a
+		 * More menu (Check, Test, Export as JSON, Share, runs) top right, and
+		 * the inspector floats right only while something is open. `cards`
+		 * (default) keeps the DqFlow grid.
 		 */
 		layout: { type: String, default: 'cards' },
 

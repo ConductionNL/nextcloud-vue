@@ -5115,7 +5115,7 @@
 								},
 								{
 									"type": "string",
-									"enum": ["cards", "canvas"],
+									"enum": ["cards", "canvas", "full"],
 									"description": "type='flow' / 'flow-detail' in the board look: `canvas` draws the page as boards PqFlow and PqFlowRun do (actions under the title, floating toolbar and inspector); `cards` (default) keeps the DqFlow grid."
 								}
 							]
