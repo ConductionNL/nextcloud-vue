@@ -756,6 +756,10 @@ export default {
 		},
 
 		canDelete(note) {
+			// An author copied from another system has no account here, whatever its id says.
+			if (note.isExternal === true) {
+				return false
+			}
 			return note.actorId === OC?.currentUser || note.author === OC?.currentUser
 		},
 
