@@ -1331,6 +1331,25 @@ export const useFlowStore = defineStore('cnFlow', {
 		},
 
 		/**
+		 * The saved flow as the portable document `GET /api/flows/export`
+		 * writes, for a download. A failure is reported on the canvas.
+		 *
+		 * @return {Promise<object|null>} The document, or null.
+		 */
+		async exportFlow() {
+			if (!this.flow?.id) {
+				return null
+			}
+			try {
+				const response = await axios.get(generateUrl('/apps/openregister/api/flows/export'), { params: { ids: this.flow.id } })
+				return response.data
+			} catch (error) {
+				this.error = error
+				return null
+			}
+		},
+
+		/**
 		 * Place a step where the picker was aimed, as one undoable change:
 		 * between two steps (the line is split and keeps its exit and label
 		 * on the first half), after a step nothing follows, or loose at a
