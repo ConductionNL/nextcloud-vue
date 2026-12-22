@@ -142,6 +142,28 @@
 					rows="4"
 					@update:modelValue="setJsonKey(key, $event)" />
 
+				<!-- A `list` field is a list of names: type one, press Enter,
+				     and it becomes a chip. Removing the last one removes the
+				     key, because an empty list and a missing one mean
+				     different things to the engine. -->
+				<template v-else-if="widgetFor(key) === 'list'">
+					<NcSelect :modelValue="listValue(key)"
+						class="cn-flow-node-edit__select"
+						:options="[]"
+						:inputLabel="labelFor(key)"
+						:multiple="true"
+						:taggable="true"
+						:noDrop="true"
+						:placeholder="t('nextcloud-vue', 'Type a name and press Enter…')"
+						:data-testid="`flow-node-list-${key}`"
+						@update:modelValue="setListKey(key, $event)" />
+					<p v-if="hintFor(key)"
+						class="cn-flow-node-edit__field-help"
+						:data-testid="`flow-node-help-${key}`">
+						{{ hintFor(key) }}
+					</p>
+				</template>
+
 				<CnCronField v-else-if="widgetFor(key) === 'cron'"
 					:modelValue="String(draft.config[key] ?? '')"
 					:label="labelFor(key)"
@@ -820,7 +842,7 @@ export default {
 		 * second, the key's name last.
 		 *
 		 * @param {string} key The config key.
-		 * @return {string} 'select' | 'switch' | 'number' | 'textarea' | 'json' | 'method' | 'text'
+		 * @return {string} 'select' | 'switch' | 'number' | 'textarea' | 'list' | 'json' | 'method' | 'text'
 		 */
 		widgetFor(key) {
 			const spec = this.fieldSpecs[key]
@@ -835,6 +857,15 @@ export default {
 			}
 			if (spec?.type === 'textarea') {
 				return 'textarea'
+			}
+			// A list of names and a keyed structure: declared by the owner so
+			// an UNSET key gets the right widget, not a text box whose string
+			// the engine then refuses.
+			if (spec?.type === 'list') {
+				return 'list'
+			}
+			if (spec?.type === 'object') {
+				return 'json'
 			}
 
 			// Keyed on the engine's own declaration where it makes one, and on
@@ -989,6 +1020,54 @@ export default {
 		},
 
 		/**
+		 * Remove a key from the step's config, for a field emptied on purpose.
+		 *
+		 * @param {string} key The config key.
+		 * @return {void}
+		 */
+		unsetKey(key) {
+			const rest = { ...this.draft.config }
+			delete rest[key]
+			this.draft.config = rest
+			this.advancedDraft = null
+			this.advancedError = null
+		},
+
+		/**
+		 * A list field's stored names, whatever shape the value has today.
+		 *
+		 * @param {string} key The config key.
+		 * @return {string[]} The names.
+		 */
+		listValue(key) {
+			const value = this.draft.config[key]
+			if (Array.isArray(value)) {
+				return value.map((name) => String(name))
+			}
+
+			return value === undefined || value === null || value === '' ? [] : [String(value)]
+		},
+
+		/**
+		 * Store a list field's names; an empty list removes the key.
+		 *
+		 * @param {string} key    The config key.
+		 * @param {Array} picked The chips, as strings or `{ label }` options.
+		 * @return {void}
+		 */
+		setListKey(key, picked) {
+			const names = (picked || [])
+				.map((entry) => String(entry && typeof entry === 'object' ? (entry.label ?? entry.id ?? '') : entry).trim())
+				.filter((name, index, all) => name !== '' && all.indexOf(name) === index)
+			if (names.length === 0) {
+				this.unsetKey(key)
+				return
+			}
+
+			this.setKey(key, names)
+		},
+
+		/**
 		 * @param {string} key  The config key.
 		 * @param {string} text The number field's text.
 		 * @return {void}
@@ -1019,6 +1098,13 @@ export default {
 		 */
 		setJsonKey(key, text) {
 			this.jsonDrafts = { ...this.jsonDrafts, [key]: text }
+			if (this.fieldSpecs[key]?.type === 'object' && String(text ?? '').trim() === '') {
+				const rest = { ...this.jsonErrors }
+				delete rest[key]
+				this.jsonErrors = rest
+				this.unsetKey(key)
+				return
+			}
 			try {
 				const parsed = JSON.parse(text)
 				const rest = { ...this.jsonErrors }

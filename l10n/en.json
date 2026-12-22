@@ -2707,6 +2707,7 @@
         "Not valid JSON, so this option keeps its previous value.": "Not valid JSON, so this option keeps its previous value.",
         "Pick a user…": "Pick a user…",
         "Pick one…": "Pick one…",
+        "Type a name and press Enter…": "Type a name and press Enter…",
         "Remove step": "Remove step",
         "Required.": "Required.",
         "Shown on the card. Leave empty to show the step type.": "Shown on the card. Leave empty to show the step type.",
