@@ -3309,6 +3309,209 @@ export default {
 	pointer-events: none;
 }
 
+/* ---- Floating canvas (`floating`) ------------------------------------- */
+
+/* The cluster: one card at the bottom right with undo, redo, arrange, zoom
+   and fit, the way the board draws it. */
+.cn-flow-detail__cluster {
+	position: absolute;
+	inset-block-end: 12px;
+	inset-inline-end: 12px;
+	z-index: 10;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 2px;
+	align-items: center;
+	max-inline-size: calc(100% - 24px);
+	box-sizing: border-box;
+	padding: 4px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large);
+	background: var(--color-main-background);
+	box-shadow: 0 1px 4px var(--color-box-shadow);
+}
+
+.cn-flow-detail__cluster-rule {
+	align-self: stretch;
+	inline-size: 1px;
+	margin-inline: 4px;
+	background: var(--color-border);
+}
+
+/* The round "+" on a line and after a loose step. */
+.cn-flow-detail__plus {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 24px;
+	block-size: 24px;
+	min-block-size: 0;
+	margin: 0;
+	padding: 0;
+	border: 1px solid var(--color-border-dark);
+	border-radius: 50%;
+	background: var(--color-main-background);
+	color: var(--color-text-maxcontrast);
+	cursor: pointer;
+	pointer-events: all;
+	transition: transform var(--animation-quick), background-color var(--animation-quick);
+}
+
+.cn-flow-detail__plus:hover,
+.cn-flow-detail__plus:focus-visible {
+	border-color: var(--color-primary-element);
+	color: var(--color-primary-element);
+}
+
+.cn-flow-detail__plus:focus-visible {
+	outline: 2px solid var(--color-primary-element);
+	outline-offset: 2px;
+}
+
+/* Larger and blue while it is the target: aimed by the picker, hovered by a
+   dragged card, or any "+" while a card is being dragged. */
+.cn-flow-detail__plus--target,
+.cn-flow-detail--dragging .cn-flow-detail__plus {
+	border-color: var(--color-primary-element);
+	background: var(--color-primary-element);
+	color: var(--color-primary-element-text);
+	transform: scale(1.3);
+}
+
+.cn-flow-detail--dragging .cn-flow-detail__plus:not(.cn-flow-detail__plus--target) {
+	transform: scale(1.15);
+}
+
+/* Calm nodes: chip, title, one line, status. The text is clamped so a long
+   name never grows the node. */
+.cn-flow-detail--floating .cn-flow-detail__node {
+	flex-direction: row;
+	gap: 8px;
+	align-items: center;
+}
+
+.cn-flow-detail__node-text {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-inline-size: 0;
+}
+
+.cn-flow-detail__node-title,
+.cn-flow-detail__node-line {
+	overflow: hidden;
+	max-inline-size: 22ch;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.cn-flow-detail__node-title {
+	font-weight: bold;
+}
+
+.cn-flow-detail__node-line {
+	color: var(--color-text-maxcontrast);
+	font-size: var(--font-size-small, 13px);
+}
+
+.cn-flow-detail__node-status {
+	flex: 0 0 auto;
+	padding: 0 6px;
+	border-radius: var(--border-radius-pill);
+	background: var(--color-background-dark);
+	font-size: var(--font-size-small, 13px);
+}
+
+.cn-flow-detail__node-status--done {
+	color: var(--color-success-text);
+}
+
+.cn-flow-detail__node-status--failed {
+	color: var(--color-error-text);
+}
+
+.cn-flow-detail__node-status--warning,
+.cn-flow-detail__node-status--hold {
+	color: var(--color-warning-text);
+}
+
+/* Ports only on the selected step, the hovered one, or one with focus inside:
+   a calm canvas shows steps and lines, not connectors. */
+.cn-flow-detail--floating :deep(.cn-flow-node:not(:hover, :focus-within, .cn-flow-node--selected) .cn-flow-node__handle:not(.cn-flow-node__handle--orphan)) {
+	opacity: 0;
+}
+
+/* The empty state: a dashed card in the middle of the canvas, which is also
+   a drop target for a card dragged out of the picker. */
+.cn-flow-detail__start {
+	position: absolute;
+	inset-block-start: 50%;
+	inset-inline-start: 50%;
+	z-index: 5;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	align-items: center;
+	max-inline-size: min(360px, calc(100% - 24px));
+	box-sizing: border-box;
+	padding: 24px;
+	border: 2px dashed var(--color-border-dark);
+	border-radius: var(--border-radius-large);
+	background: var(--color-main-background);
+	text-align: center;
+	transform: translate(-50%, -50%);
+}
+
+[dir='rtl'] .cn-flow-detail__start {
+	transform: translate(50%, -50%);
+}
+
+.cn-flow-detail--dragging .cn-flow-detail__start {
+	border-color: var(--color-primary-element);
+}
+
+.cn-flow-detail__start-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 44px;
+	block-size: 44px;
+	border-radius: 50%;
+	background: var(--color-primary-element-light);
+	color: var(--color-primary-element-light-text, var(--color-primary-element));
+}
+
+.cn-flow-detail__start-title {
+	margin: 0;
+	font-size: var(--font-size-large, 18px);
+}
+
+.cn-flow-detail__start-text,
+.cn-flow-detail__start-hint {
+	margin: 0;
+	color: var(--color-text-maxcontrast);
+}
+
+.cn-flow-detail__start-hint {
+	font-size: var(--font-size-small, 13px);
+}
+
+/* The canvas messages as toasts at the bottom left, clear of the cluster on
+   the right and the floating header on the top left. */
+.cn-flow-detail--floating :deep(.cn-flow-canvas-messages) {
+	inset-block: auto 12px;
+	inset-inline: 12px auto;
+	flex-direction: column-reverse;
+	max-inline-size: min(380px, calc(100% - 24px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cn-flow-detail__plus {
+		transition: none;
+	}
+}
+
 /* ---- Run state on the nodes ------------------------------------------- */
 
 /* The FlowMock visual grammar in Nextcloud tokens: `--color-success` for the
