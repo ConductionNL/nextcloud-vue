@@ -121,7 +121,7 @@ export function median(values: number[]): number
 export function isTracked(request: { url(): string, resourceType(): string }): boolean
 export function measureLoad(page: unknown, url: string, options?: { ready?: string, timeoutMs?: number, quietMs?: number, clock?: () => number }): Promise<PerfLoad>
 export function measurePage(page: unknown, target: PerfBudgetPage, options?: { runs?: number, timeoutMs?: number, quietMs?: number, clock?: () => number }): Promise<PerfPageResult>
-export function measureFloor(page: unknown, options?: { env?: Record<string, string | undefined>, runs?: number, timeoutMs?: number, clock?: () => number, cacheDir?: string, floorPath?: string, withoutApp?: string }): Promise<PerfFloor>
+export function measureFloor(page: unknown, options?: { env?: Record<string, string | undefined>, runs?: number, timeoutMs?: number, clock?: () => number, cacheDir?: string, floorPath?: string, withoutApp?: string, fresh?: boolean }): Promise<PerfFloor>
 export function withinLimits(result: PerfPageResult, limit: Partial<PerfLimit> & Pick<PerfLimit, 'limitMs'>): boolean
 export function formatSummary(result: PerfPageResult, limit: Partial<PerfLimit> & Pick<PerfLimit, 'limitMs'>): string
 export function formatFailure(result: PerfPageResult, limit: Partial<PerfLimit> & Pick<PerfLimit, 'limitMs' | 'expired'>): string
@@ -129,4 +129,11 @@ export function formatFailure(result: PerfPageResult, limit: Partial<PerfLimit> 
 /**
  * Declare one test per page in the app's budget file. Pass Playwright's `test`.
  */
+export interface PerfReading {
+	result: PerfPageResult
+	limit: PerfLimit
+	floor?: PerfFloor
+}
+export function judgeWithRecheck(measureOnce: (options: { fresh: boolean }) => Promise<PerfReading>, options?: { recheck?: boolean }): Promise<{ first: PerfReading, second: PerfReading | null, passed: boolean }>
+export function formatRecheckFailure(first: PerfReading, second: PerfReading | null): string
 export function definePerformanceSpec(test: any, options?: PerfOptions): PerfBudget
