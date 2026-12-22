@@ -4251,7 +4251,23 @@
         "Actions for {title}": "Acties voor {title}",
         "Complete {title}": "{title} afronden",
         "Reopen {title}": "{title} heropenen",
-        "Could not save {title}": "{title} kon niet worden opgeslagen"
+        "Could not save {title}": "{title} kon niet worden opgeslagen",
+        "Redo the last change": "De laatste wijziging opnieuw doen",
+        "Add a step between {from} and {to}": "Een stap toevoegen tussen {from} en {to}",
+        "Add a step here": "Hier een stap toevoegen",
+        "Add a step after {name}": "Een stap toevoegen na {name}",
+        "Begin with a trigger": "Begin met een trigger",
+        "Choose what starts the flow: a record that changes, a moment, or a call from outside.": "Kies wat de flow start: een record dat verandert, een moment, of een aanroep van buiten.",
+        "Or drag a step from the picker here.": "Of sleep hier een stap uit de kiezer.",
+        "Between {from} and {to}": "Tussen {from} en {to}",
+        "After the step {name}": "Na de stap {name}",
+        "Drag to a line, a plus or an empty spot": "Sleep naar een lijn, een plus of een lege plek",
+        "Export as JSON": "Exporteren als JSON",
+        "Search a step": "Een stap zoeken",
+        "Kinds of steps": "Soorten stappen",
+        "An app only offers steps it can run itself; its group appears once the app is installed.": "Een app biedt alleen stappen aan die hij zelf kan uitvoeren; zijn groep verschijnt zodra de app is geïnstalleerd.",
+        "Drop it on a line or a plus to place the step there. Rather not drag? Click the step: it goes to the chosen place.": "Laat los op een lijn of een plus om de stap daar te plaatsen. Liever niet slepen? Klik op de stap: die komt op de gekozen plek.",
+        "Click a step to place it at the chosen spot, or drag it onto the canvas. With the keyboard: Tab to a step, Enter to choose it.": "Klik op een stap om hem op de gekozen plek te zetten, of sleep hem naar het canvas. Met het toetsenbord: Tab naar een stap, Enter om hem te kiezen."
     },
     "plurals": {
         "{count} page found": [
