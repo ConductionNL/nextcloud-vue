@@ -117,7 +117,7 @@
 
 					<div class="cn-timeline-manage__head">
 						<span class="cn-timeline-manage__kind">{{ kindLabel(entry) }}</span>
-						<span class="cn-timeline-manage__author">{{ authorName(entry.author) }}</span>
+						<span class="cn-timeline-manage__author">{{ authorName(entry) }}</span>
 						<span class="cn-timeline-manage__moment">{{ moment(entry.created) }}</span>
 						<span v-if="entry.visibility === 'public'"
 							class="cn-timeline-manage__badge cn-timeline-manage__badge--public"
@@ -862,14 +862,18 @@ export default {
 		},
 
 		/**
-		 * An author's display name; the user id while it is looked up or
-		 * when it names no user.
+		 * An entry author's display name; the user id while it is looked up or
+		 * when it names no user. An author without an account (`authorExternal`)
+		 * is shown by the name the entry carries, with no user lookup.
 		 *
-		 * @param {string} author The author as stored.
+		 * @param {object} entry The entry.
 		 * @return {string} The name.
 		 */
-		authorName(author) {
-			return userDisplayName(author) || author || ''
+		authorName(entry) {
+			if (entry.authorExternal) {
+				return entry.authorDisplayName || ''
+			}
+			return userDisplayName(entry.author) || entry.author || ''
 		},
 
 		/**
