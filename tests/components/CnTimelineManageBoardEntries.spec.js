@@ -34,6 +34,8 @@ const ENTRIES = [
 	{ id: 'e2', message: 'Zaak opgepakt', kind: 'toewijzing', author: 'someone', created: '2026-10-14T09:10:00Z', visibility: 'internal' },
 ]
 
+const EXTERNAL = { id: 'e3', message: 'Comment from the tracker', kind: '', author: 'external:Jane Jira', authorExternal: true, authorDisplayName: 'Jane Jira', created: '2026-10-13T09:10:00Z', visibility: 'internal' }
+
 const stubs = {
 	NcButton: { template: '<button v-bind="$attrs"><slot /></button>' },
 	NcSelect: true,
@@ -48,9 +50,10 @@ const stubs = {
  * Mount the manage timeline over the two entries.
  *
  * @param {object} content Extra content.
+ * @param {Array<object>} entries The entries the timeline answers with.
  * @return {Promise<object>} The wrapper.
  */
-async function mountManage(content = {}) {
+async function mountManage(content = {}, entries = ENTRIES) {
 	axios.get.mockImplementation((url) => {
 		if (url.endsWith('/timeline/kinds')) {
 			return Promise.resolve({ data: { results: [{ slug: 'document', title: 'Documenten', icon: 'FileDocumentOutline' }, { slug: 'toewijzing', title: 'Toewijzing' }] } })
@@ -59,7 +62,7 @@ async function mountManage(content = {}) {
 			return Promise.resolve({ data: { results: [] } })
 		}
 		if (url === TIMELINE) {
-			return Promise.resolve({ data: { canManage: true, results: ENTRIES } })
+			return Promise.resolve({ data: { canManage: true, results: entries } })
 		}
 		return Promise.reject(new Error(`unexpected ${url}`))
 	})
@@ -90,6 +93,15 @@ describe('CnTimelineManage board entries', () => {
 		const wrapper = await mountManage()
 		const authors = wrapper.findAll('.cn-timeline-manage__author').map((node) => node.text())
 		expect(authors).toEqual(['Pieter Jansen', 'someone'])
+	})
+
+	it('names an author without an account by the entry\'s name, without a user lookup', async () => {
+		const { resolveNextcloudUser } = require('../../src/utils/userAutocomplete.js')
+		resolveNextcloudUser.mockClear()
+		const wrapper = await mountManage({}, [EXTERNAL])
+		const authors = wrapper.findAll('.cn-timeline-manage__author').map((node) => node.text())
+		expect(authors).toEqual(['Jane Jira'])
+		expect(resolveNextcloudUser).not.toHaveBeenCalledWith('external:Jane Jira')
 	})
 
 	it('writes a short moment with momentFormat short', async () => {
