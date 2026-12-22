@@ -141,8 +141,9 @@ export function mountCnApp(target, { appId, manifest, registry = {}, pageTypes =
 	if (icons) {
 		registerIcons(icons)
 	}
+	let translationsReady = null
 	try {
-		registerTranslations({ appId })
+		translationsReady = registerTranslations({ appId })
 	} catch (e) {
 		// The library's strings then read in English.
 		// eslint-disable-next-line no-console
@@ -156,6 +157,12 @@ export function mountCnApp(target, { appId, manifest, registry = {}, pageTypes =
 		app.use(plugin)
 	}
 	app.use(appRouter)
-	app.mount(target)
+	// An app whose build did not merge the library's strings waits for its reader's
+	// catalogue chunk: t() is not reactive, so a page drawn before it would stay English.
+	if (translationsReady) {
+		translationsReady.finally(() => app.mount(target))
+	} else {
+		app.mount(target)
+	}
 	return { app, router: appRouter }
 }
