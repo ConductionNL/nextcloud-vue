@@ -33,11 +33,11 @@
 
 ### Events
 
-| Name      | Payload | Description |
-| --------- | ------- | ----------- |
-| `save`    | —       |             |
-| `run`     | —       |             |
-| `retried` | —       |             |
+| Name      | Payload | Description                                                                 |
+| --------- | ------- | --------------------------------------------------------------------------- |
+| `save`    | —       | Emitted when the Save button is pressed, or a new webhook key is asked for. |
+| `run`     | —       |                                                                             |
+| `retried` | —       |                                                                             |
 
 ### Slots
 

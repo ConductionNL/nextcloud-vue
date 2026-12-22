@@ -15,6 +15,7 @@ Board canon: design-system PR #1587. Run `npm test` on the flow folders and `npm
 - [x] 2.3 `CnFlowEditorPage` passes `layout` through; schema 2.255.0 accepts `full`
 - [x] 2.4 More menu: Versions (CnFlowLifecycleControls in the inspector), Copy (`store.duplicate`, opens the copy), Delete (confirmation, `store.remove`, back to the list)
 - [x] 2.5 Inspector: help behind an info toggle, log lines in `<details>` with the last-run link
+- [x] 2.6 Webhook trigger panel (OrFlowTriggerWebhook): address and copy, key once, "Make a new key" (`rotateSecret` + save), the check per authentication method, run input, run as
 
 ## 3. Docs and l10n
 - [x] 3.1 docs/components/cn-flow-detail.md (`floating`), docs/components/cn-flow-editor-page.md ("The full canvas")

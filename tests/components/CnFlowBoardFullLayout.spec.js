@@ -128,6 +128,35 @@ describe('CnFlowBoard — layout full', () => {
 		expect(w.findAll('[data-testid="flow-board-webhook-secrets"]')).toHaveLength(1)
 	})
 
+	it('shows the webhook panel only for a webhook trigger', async () => {
+		const w = await mountFull()
+
+		w.vm.store.selectedNodeId = 'hook'
+		await w.vm.$nextTick()
+		expect(inspector(w).find('[data-testid="flow-webhook-panel"]').exists()).toBe(true)
+
+		w.vm.store.selectedNodeId = 'n2'
+		await w.vm.$nextTick()
+		expect(inspector(w).find('[data-testid="flow-webhook-panel"]').exists()).toBe(false)
+	})
+
+	it('marks the trigger for a new key and saves', async () => {
+		const w = await mountFull()
+
+		w.vm.onNewWebhookKey('hook')
+
+		expect(w.vm.store.flow.nodes.find((n) => n.id === 'hook').config.rotateSecret).toBe(true)
+		expect(w.emitted('save')).toHaveLength(1)
+	})
+
+	it('asks no new key for an unknown step', async () => {
+		const w = await mountFull()
+
+		w.vm.onNewWebhookKey('gone')
+
+		expect(w.emitted('save')).toBeUndefined()
+	})
+
 	it('downloads the export API\'s document', async () => {
 		const w = await mountFull()
 

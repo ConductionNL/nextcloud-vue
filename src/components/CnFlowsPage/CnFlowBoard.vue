@@ -522,23 +522,12 @@
 							</template>
 						</NcButton>
 					</div>
-					<NcNoteCard v-if="fullLayout && selectedWebhooks.length > 0"
-						type="warning"
-						data-testid="flow-board-webhook-secrets">
-						<p>{{ t('nextcloud-vue', 'Save the key now. After you close this, it is not shown again; it is stored encrypted.') }}</p>
-						<dl v-for="hook in selectedWebhooks"
-							:key="hook.node"
-							class="cn-flow-board__webhook"
-							:data-testid="`flow-board-webhook-${hook.node}`">
-							<dt>{{ t('nextcloud-vue', 'Address') }}</dt>
-							<dd><code>{{ hook.address }}</code></dd>
-							<dt>{{ t('nextcloud-vue', 'Key') }}</dt>
-							<dd><code data-testid="flow-board-webhook-secret">{{ hook.secret }}</code></dd>
-						</dl>
-						<NcButton variant="secondary" data-testid="flow-board-webhook-secrets-close" @click="store.dismissWebhookSecrets()">
-							{{ t('nextcloud-vue', 'Close') }}
-						</NcButton>
-					</NcNoteCard>
+					<CnFlowWebhookPanel v-if="fullLayout && selectedIsWebhook"
+						:node="store.selectedNode"
+						:issued="selectedWebhooks[0] || null"
+						:locked="stepLocked"
+						@rotate="onNewWebhookKey"
+						@dismiss="store.dismissWebhookSecrets()" />
 					<!-- @slot step-notice A notice on the selected step, `{ node }`. Replaces the admin only note. -->
 					<slot name="step-notice" :node="store.selectedNode">
 						<NcNoteCard v-if="selectedAdminStep" type="warning" data-testid="flow-board-admin-step">
@@ -776,6 +765,7 @@ import CnFlowSharePanel from '../CnFlowDetail/CnFlowSharePanel.vue'
 import CnFlowSidebar from '../CnFlowDetail/CnFlowSidebar.vue'
 import CnFlowStepLog from '../CnFlowDetail/CnFlowStepLog.vue'
 import CnFlowViewSwitch from '../CnFlowDetail/CnFlowViewSwitch.vue'
+import CnFlowWebhookPanel from '../CnFlowDetail/CnFlowWebhookPanel.vue'
 import CnResourceSelect from '../CnResourceSelect/CnResourceSelect.vue'
 import { FLOW_RUN_ACTIVE_STATUSES, useFlowStore } from '../../composables/useFlowStore.js'
 import { formatRelativeDate } from '../../utils/boardDate.js'
@@ -787,6 +777,9 @@ import { overlayInset } from '../../utils/overlayInset.js'
 import { normaliseSelectOptions } from '../../utils/selectOptions.js'
 import { CnStatusBadge } from '../CnStatusBadge/index.js'
 
+/** The node type of an incoming-webhook trigger. */
+const WEBHOOK_TRIGGER_TYPE = 'openregister.trigger-webhook'
+
 /**
  * The board-look flow editor and run view. CnFlowEditorPage renders it when
  * the app or page is in the board look; the Nextcloud look keeps the canvas
@@ -795,7 +788,7 @@ import { CnStatusBadge } from '../CnStatusBadge/index.js'
 export default {
 	name: 'CnFlowBoard',
 
-	components: { ArrowLeft, Autorenew, Check, CheckCircleOutline, ChevronDown, Close, DockRight, Download, History, InformationOutline, Play, Replay, ShareVariant, ContentCopy, TrashCanOutline, CnFlowSharePanel, CnFlowLifecycleControls, NcActionButton, NcActions, CnBuildiqEditButton, CnDialog, CnFlowDetail, CnFlowDryRunResult, CnResourceSelect, CnFlowRunSummary, CnFlowSidebar, CnFlowStepLog, CnFlowStepPickerModal, CnFlowViewSwitch, CnStatusBadge, NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcSelect, NcTextArea, NcTextField },
+	components: { ArrowLeft, Autorenew, Check, CheckCircleOutline, ChevronDown, Close, DockRight, Download, History, InformationOutline, Play, Replay, ShareVariant, ContentCopy, TrashCanOutline, CnFlowSharePanel, CnFlowLifecycleControls, NcActionButton, NcActions, CnBuildiqEditButton, CnDialog, CnFlowDetail, CnFlowDryRunResult, CnResourceSelect, CnFlowRunSummary, CnFlowSidebar, CnFlowStepLog, CnFlowStepPickerModal, CnFlowViewSwitch, CnFlowWebhookPanel, CnStatusBadge, NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcSelect, NcTextArea, NcTextField },
 
 	props: {
 		/** The flow uuid, or `new`. */
@@ -954,6 +947,11 @@ export default {
 		/** @return {boolean} Whether the settings' help lines show: always, except on a full canvas until the info toggle opens them. */
 		helpVisible() {
 			return !this.fullLayout || this.helpShown
+		},
+
+		/** @return {boolean} Whether the selected step is an incoming-webhook trigger. */
+		selectedIsWebhook() {
+			return this.store.selectedNode?.type === WEBHOOK_TRIGGER_TYPE
 		},
 
 		/** @return {Array<object>} The issued webhook keys of the selected step. */
@@ -2018,6 +2016,28 @@ export default {
 			} else {
 				this.pinError = this.store.pinError || t('nextcloud-vue', 'The pin could not be removed.')
 			}
+		},
+
+		/**
+		 * Ask the server for a new webhook key: mark the trigger with
+		 * `rotateSecret` and save. The save answers the new key once, and the
+		 * server takes the mark off the stored flow.
+		 *
+		 * @spec openspec/changes/flow-full-canvas/specs/flow-board/spec.md
+		 * @param {string} id The trigger node's id.
+		 * @return {void}
+		 */
+		onNewWebhookKey(id) {
+			const node = this.store.nodes.find((n) => n.id === id)
+			if (!node || this.store.graphLocked) {
+				return
+			}
+
+			this.store.setNodeConfigById(id, { ...(node.config || {}), rotateSecret: true })
+			/**
+			 * @event save Emitted when the Save button is pressed, or a new webhook key is asked for.
+			 */
+			this.$emit('save')
 		},
 
 		/**
