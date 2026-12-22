@@ -99,8 +99,12 @@
 						:class="{ 'cn-notes-card__note--reply': row.isReply }">
 						<span class="cn-notes-card__initials" aria-hidden="true">{{ initialsOf(getNoteAuthorName(row.note)) }}</span>
 						<div class="cn-notes-card__note-header">
+							<!-- An author copied from another system has no account here: a name, no profile menu. -->
+							<strong v-if="row.note.isExternal === true" class="cn-notes-card__author cn-notes-card__author--external">
+								{{ getNoteAuthorName(row.note) }}
+							</strong>
 							<CnUserActionMenu
-								v-if="!isCurrentUser(row.note)"
+								v-else-if="!isCurrentUser(row.note)"
 								:userId="getNoteAuthorId(row.note)"
 								:displayName="getNoteAuthorName(row.note)">
 								<strong class="cn-notes-card__author">{{ getNoteAuthorName(row.note) }}</strong>
@@ -686,6 +690,9 @@ export default {
 		},
 
 		isCurrentUser(note) {
+			if (note.isExternal === true) {
+				return false
+			}
 			if (note.isCurrentUser === true) {
 				return true
 			}
