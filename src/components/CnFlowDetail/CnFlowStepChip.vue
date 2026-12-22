@@ -94,11 +94,17 @@ export default {
 }
 
 .cn-flow-step-chip--trigger { background: var(--color-success-text, var(--color-success)); }
+
 .cn-flow-step-chip--logic { background: var(--cn-flow-kind-logic, #4a3f8f); }
+
 .cn-flow-step-chip--human { background: var(--color-warning-text, #7a4f00); }
+
 .cn-flow-step-chip--messaging,
 .cn-flow-step-chip--objects { background: var(--color-primary-element); }
+
 .cn-flow-step-chip--ai { background: var(--cn-flow-kind-ai, #6b2a8f); }
+
 .cn-flow-step-chip--integrations { background: var(--cn-flow-kind-integrations, #1d5e66); }
+
 .cn-flow-step-chip--end { background: var(--color-error-text, var(--color-error)); }
 </style>
