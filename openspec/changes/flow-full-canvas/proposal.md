@@ -12,7 +12,7 @@ Today a flow page is either the DqFlow card grid or the PqFlow canvas page. Both
 2. `CnFlowStepPickerModal` `docked` and `targetText`: a panel beside the canvas with a context line, search, kinds with counts and a grid of draggable cards. A click places the step at the aimed spot, Enter places the first open match, Esc closes.
 3. `useFlowStore`: `redo`/`canRedo`, `stepTarget`/`aimStep()`, `insertStep(type, target)` as one undoable change, and `exportFlow()` over `GET /api/flows/export`.
 4. `splitStepEdge` in `utils/flowStepList`: a step placed on a line keeps the first half's exit, label and condition; on a join it takes the source's place.
-5. `CnFlowBoard` `layout: 'full'`: the canvas fills the content area; heading top left with the Active switch next to the title; view switch, Save and a More menu (Check, Test, Export as JSON, Share, runs) top right; no palette column; the inspector floats right only while something is open; an issued webhook key is shown in its trigger's panel.
+5. `CnFlowBoard` `layout: 'full'`: the canvas fills the content area; heading top left with the Active switch next to the title; view switch, Save and a More menu (Check, Test, Versions, Copy, Export as JSON, Share, Delete, runs) top right; no palette column; the inspector floats right only while something is open, with help behind an info toggle and log lines folded; an issued webhook key is shown in its trigger's panel.
 6. Manifest schema 2.255.0: a flow page's `config.layout` may be `full`.
 
 ## Impact

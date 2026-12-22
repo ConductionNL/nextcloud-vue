@@ -13,8 +13,8 @@ Board canon: design-system PR #1587. Run `npm test` on the flow folders and `npm
 - [x] 2.1 `CnFlowBoard` `layout: 'full'`: floating heading, switch next to the title, view switch, Save, More menu (Check, Test, Export as JSON, Share, runs), no palette, inspector only when open, webhook key in the trigger's panel (tests/components/CnFlowBoardFullLayout.spec.js)
 - [x] 2.2 `useFlowStore.exportFlow()` and `utils/downloadJson` (tests/utils/downloadJson.spec.js)
 - [x] 2.3 `CnFlowEditorPage` passes `layout` through; schema 2.255.0 accepts `full`
-- [ ] 2.4 More menu: Versions, Copy, Delete (needs host handlers)
-- [ ] 2.5 Inspector: help behind an info toggle, log lines in `<details>`
+- [x] 2.4 More menu: Versions (CnFlowLifecycleControls in the inspector), Copy (`store.duplicate`, opens the copy), Delete (confirmation, `store.remove`, back to the list)
+- [x] 2.5 Inspector: help behind an info toggle, log lines in `<details>` with the last-run link
 
 ## 3. Docs and l10n
 - [x] 3.1 docs/components/cn-flow-detail.md (`floating`), docs/components/cn-flow-editor-page.md ("The full canvas")

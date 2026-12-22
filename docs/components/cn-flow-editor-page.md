@@ -70,10 +70,10 @@ A newly created flow gets its id from the server. Without the swap the URL stays
 Boards OrFlow, OrFlowAddStep, OrFlowDragStep, OrFlowRun and OrFlowTriggerWebhook. The canvas fills the content area and everything else floats over it:
 
 - **Top left:** the breadcrumb, the title, the state badge, the Active switch next to the title, and one meta line.
-- **Top right:** the Canvas / List switch (with `listMode`), Save, and a More menu with Check, Test, Export as JSON (`GET /api/flows/export`), Share (the share panel in the inspector) and the runs.
+- **Top right:** the Canvas / List switch (with `listMode`), Save, and a More menu with Check, Test, Versions (version and lifecycle in the inspector), Copy (opens the copy), Export as JSON (`GET /api/flows/export`), Share (the share panel in the inspector), Delete (after a confirmation, back to the list) and the runs.
 - **Bottom right:** one cluster with undo, redo, arrange, zoom and fit; in a run, the outcome legend.
 - **Bottom left:** the canvas messages as toasts. The page notice is a toast at the foot of the canvas.
-- **Right:** the inspector, only while a step, a test result, the runs or the share panel are open. An issued webhook key is shown in its trigger's panel, and that trigger is selected when the key is issued.
+- **Right:** the inspector, only while a step, a test result, the runs or the share panel are open. An issued webhook key is shown in its trigger's panel, and that trigger is selected when the key is issued. A step's settings keep their help lines behind an info toggle, and its recent log lines fold into a `<details>`.
 
 There is no palette column. A step is added where it goes: the "+" on a line or after a step nothing follows yet, the empty-canvas card ("Begin with a trigger"), or by dragging a card out of the docked step picker onto a line, a "+" or an empty spot. The picker opens beside the canvas, says where the step will go, and places the clicked card there; Enter in its search places the first open match and Esc closes it. Every placement is one undoable change, and redo takes back an undo until the next edit.
 

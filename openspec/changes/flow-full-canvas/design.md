@@ -11,4 +11,4 @@
 
 ## Not in this change
 
-Versions, Copy and Delete in the More menu need host handlers and follow with the OpenRegister page change. The OrFlowTriggerWebhook panel (address, key once, signature block, "Uitvoeren als") lives in OpenRegister.
+The OrFlowTriggerWebhook panel (address, key once, signature block, "Uitvoeren als") lives in OpenRegister.

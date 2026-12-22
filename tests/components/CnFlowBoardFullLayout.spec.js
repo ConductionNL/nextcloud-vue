@@ -25,7 +25,7 @@ const DetailStub = {
 	props: { id: String, floating: Boolean, addStep: Boolean },
 	template: '<div class="detail"><slot name="toolbar-end" /></div>',
 }
-const stubs = { CnFlowDetail: DetailStub, CnFlowSidebar: true, CnFlowSharePanel: { name: 'CnFlowSharePanel', template: '<div class="share" />' }, CnBuildiqEditButton: true, CnFlowRunSummary: true, NcNoteCard: { template: '<div class="note"><slot /></div>' } }
+const stubs = { CnFlowDetail: DetailStub, CnFlowSidebar: true, CnFlowSharePanel: { name: 'CnFlowSharePanel', template: '<div class="share" />' }, CnFlowLifecycleControls: { name: 'CnFlowLifecycleControls', template: '<div class="versions" />' }, CnDialog: { name: 'CnDialog', template: '<div class="dialog"><slot /><slot name="actions" /></div>' }, CnBuildiqEditButton: true, CnFlowRunSummary: true, NcNoteCard: { template: '<div class="note"><slot /></div>' } }
 
 const FLOW = { id: 'f1', name: 'Confirm receipt', enabled: true, nodes: [{ id: 'hook', type: 'openregister.trigger-webhook', name: 'Webhook', config: {} }, { id: 'n2', type: 'openregister.write', name: 'Post', config: {} }], edges: [] }
 
@@ -34,7 +34,8 @@ const FLOW = { id: 'f1', name: 'Confirm receipt', enabled: true, nodes: [{ id: '
  * @return {Promise<object>} The wrapper.
  */
 async function mountFull(props = {}) {
-	const w = mount(CnFlowBoard, { props: { id: 'f1', layout: 'full', palette: 'column', ...props }, global: { stubs } })
+	const $router = { push: jest.fn(() => Promise.resolve()) }
+	const w = mount(CnFlowBoard, { props: { id: 'f1', layout: 'full', palette: 'column', detailRoute: '/flows', ...props }, global: { stubs, mocks: { $router } } })
 	Object.assign(w.vm.store, { nodeCatalog: [], flow: JSON.parse(JSON.stringify(FLOW)) })
 	await w.vm.$nextTick()
 	return w
@@ -115,5 +116,63 @@ describe('CnFlowBoard — layout full', () => {
 
 		expect(downloadJson).toHaveBeenCalledWith({ flows: [{ name: 'Confirm receipt' }] }, expect.any(String))
 		expect(w.vm.exporting).toBe(false)
+	})
+
+	it('opens the versions panel in the inspector, and a selected step takes it back', async () => {
+		const w = await mountFull()
+
+		w.vm.openVersions()
+		await w.vm.$nextTick()
+		expect(inspector(w).find('.versions').exists()).toBe(true)
+
+		w.vm.store.selectedNodeId = 'n2'
+		await w.vm.$nextTick()
+		expect(w.vm.versionsOpen).toBe(false)
+	})
+
+	it('copies the flow and opens the copy', async () => {
+		const w = await mountFull()
+		const duplicate = jest.spyOn(w.vm.store, 'duplicate').mockResolvedValue({ uuid: 'copy-1' })
+
+		await w.vm.onCopy()
+
+		expect(duplicate).toHaveBeenCalledWith('f1', 'Copy of Confirm receipt', expect.any(Object))
+		expect(w.vm.$router.push).toHaveBeenCalledWith({ path: '/flows/copy-1' })
+	})
+
+	it('deletes only after the confirmation, then returns to the list', async () => {
+		const w = await mountFull()
+		const remove = jest.spyOn(w.vm.store, 'remove').mockResolvedValue()
+
+		w.vm.deleteOpen = true
+		await w.vm.$nextTick()
+		expect(remove).not.toHaveBeenCalled()
+
+		await w.find('[data-testid="flow-board-delete-confirm"]').trigger('click')
+		await w.vm.$nextTick()
+
+		expect(remove).toHaveBeenCalledWith('f1', expect.any(Object))
+		expect(w.vm.$router.push).toHaveBeenCalledWith({ path: '/flows' })
+		expect(w.vm.deleteOpen).toBe(false)
+	})
+
+	it('folds the step\'s log lines and keeps its help behind the info toggle', async () => {
+		const w = await mountFull()
+		w.vm.store.selectedNodeId = 'n2'
+		await w.vm.$nextTick()
+
+		expect(inspector(w).find('[data-testid="flow-board-step-log"]').element.tagName).toBe('DETAILS')
+		expect(w.vm.helpVisible).toBe(false)
+
+		await inspector(w).find('[data-testid="flow-board-help-toggle"]').trigger('click')
+
+		expect(w.vm.helpVisible).toBe(true)
+		expect(inspector(w).find('[data-testid="flow-board-help-toggle"]').attributes('aria-pressed')).toBe('true')
+	})
+
+	it('shows the help lines on the other layouts', async () => {
+		const w = await mountFull({ layout: 'canvas' })
+
+		expect(w.vm.helpVisible).toBe(true)
 	})
 })

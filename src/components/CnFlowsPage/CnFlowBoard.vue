@@ -128,6 +128,24 @@
 								</template>
 								{{ t('nextcloud-vue', 'Share') }}
 							</NcActionButton>
+							<NcActionButton :disabled="!store.flow.id" data-testid="flow-board-more-versions" @click="openVersions">
+								<template #icon>
+									<History :size="20" />
+								</template>
+								{{ t('nextcloud-vue', 'Versions') }}
+							</NcActionButton>
+							<NcActionButton :disabled="!store.flow.id || copying" data-testid="flow-board-more-copy" @click="onCopy">
+								<template #icon>
+									<ContentCopy :size="20" />
+								</template>
+								{{ t('nextcloud-vue', 'Copy') }}
+							</NcActionButton>
+							<NcActionButton :disabled="!store.flow.id" data-testid="flow-board-more-delete" @click="deleteOpen = true">
+								<template #icon>
+									<TrashCanOutline :size="20" />
+								</template>
+								{{ t('nextcloud-vue', 'Delete') }}
+							</NcActionButton>
 						</template>
 						<NcActionButton data-testid="flow-board-more-runs" @click="showRuns = true">
 							<template #icon>
@@ -188,6 +206,24 @@
 					data-testid="flow-board-test-run"
 					@click="runTest">
 					{{ t('nextcloud-vue', 'Run test') }}
+				</NcButton>
+			</template>
+		</CnDialog>
+
+		<CnDialog v-if="deleteOpen"
+			:name="t('nextcloud-vue', 'Delete this flow?')"
+			data-testid="flow-board-delete-dialog"
+			@closing="deleteOpen = false">
+			<p>{{ t('nextcloud-vue', 'Delete {name}? This cannot be undone here.', { name: flowName }) }}</p>
+			<template #actions>
+				<NcButton data-testid="flow-board-delete-cancel" @click="deleteOpen = false">
+					{{ t('nextcloud-vue', 'Cancel') }}
+				</NcButton>
+				<NcButton variant="error"
+					:disabled="deleting"
+					data-testid="flow-board-delete-confirm"
+					@click="confirmDelete">
+					{{ t('nextcloud-vue', 'Delete') }}
 				</NcButton>
 			</template>
 		</CnDialog>
@@ -465,6 +501,17 @@
 								{{ stepName }}
 							</h3>
 						</div>
+						<NcButton v-if="fullLayout"
+							variant="tertiary"
+							:aria-label="t('nextcloud-vue', 'Show help')"
+							:aria-pressed="helpShown ? 'true' : 'false'"
+							:title="t('nextcloud-vue', 'Show help')"
+							data-testid="flow-board-help-toggle"
+							@click="helpShown = !helpShown">
+							<template #icon>
+								<InformationOutline :size="20" />
+							</template>
+						</NcButton>
 						<NcButton variant="tertiary"
 							:aria-label="t('nextcloud-vue', 'Close the side panel')"
 							:title="t('nextcloud-vue', 'Close the side panel')"
@@ -522,7 +569,7 @@
 							data-testid="flow-board-step-setting">
 							<div v-if="canvasLayout && field.widget === 'switch' && field.description" class="cn-flow-board__setting-text">
 								<span :id="`${toggleLabelId}-${field.key}`" class="cn-flow-board__setting-label">{{ field.label }}</span>
-								<span class="cn-flow-board__setting-help">{{ field.description }}</span>
+								<span v-if="helpVisible" class="cn-flow-board__setting-help" data-testid="flow-board-setting-help">{{ field.description }}</span>
 							</div>
 							<NcCheckboxRadioSwitch v-if="canvasLayout && field.widget === 'switch' && field.description"
 								type="switch"
@@ -559,7 +606,7 @@
 								@update:modelValue="drafts[field.key] = $event"
 								@blur="commitStepField(field)"
 								@keydown.enter="commitStepField(field)" />
-							<span v-if="canvasLayout && field.description && field.widget !== 'switch'" class="cn-flow-board__setting-help">{{ field.description }}</span>
+							<span v-if="canvasLayout && helpVisible && field.description && field.widget !== 'switch'" class="cn-flow-board__setting-help" data-testid="flow-board-setting-help">{{ field.description }}</span>
 						</div>
 					</div>
 					<dl v-if="stepOutcomes.length > 0" class="cn-flow-board__outcomes" data-testid="flow-board-step-outcomes">
@@ -610,7 +657,7 @@
 							</NcButton>
 						</div>
 					</section>
-					<section v-if="canvasLayout" class="cn-flow-board__step-log cn-flow-board__step-log--open" data-testid="flow-board-step-log">
+					<section v-if="canvasLayout && !fullLayout" class="cn-flow-board__step-log cn-flow-board__step-log--open" data-testid="flow-board-step-log">
 						<h4 class="cn-flow-board__subtitle">
 							{{ t('nextcloud-vue', 'Recent log lines of this step') }}
 						</h4>
@@ -632,6 +679,13 @@
 						<CnFlowStepLog :lines="recentStepLines"
 							withDay
 							:emptyText="t('nextcloud-vue', 'This step has not run yet.')" />
+						<a v-if="fullLayout && lastRunUuid"
+							:href="hrefOf(flowPath) + '?run=' + encodeURIComponent(lastRunUuid)"
+							class="cn-flow-board__step-log-link"
+							data-testid="flow-board-open-last-run"
+							@click.prevent="openRun(lastRunUuid)">
+							{{ t('nextcloud-vue', 'Open the last run on the canvas') }}
+						</a>
 					</details>
 					<div class="cn-flow-board__step-footer">
 						<NcButton variant="tertiary"
@@ -645,6 +699,18 @@
 							{{ t('nextcloud-vue', 'Done') }}
 						</NcButton>
 					</div>
+				</template>
+				<template v-else-if="fullLayout && versionsOpen">
+					<NcButton variant="tertiary"
+						:aria-label="t('nextcloud-vue', 'Close the side panel')"
+						:title="t('nextcloud-vue', 'Close the side panel')"
+						data-testid="flow-board-versions-close"
+						@click="versionsOpen = false">
+						<template #icon>
+							<Close :size="20" />
+						</template>
+					</NcButton>
+					<CnFlowLifecycleControls :showName="false" data-testid="flow-board-versions" />
 				</template>
 				<template v-else-if="fullLayout && shareOpen">
 					<NcButton variant="tertiary"
@@ -690,6 +756,7 @@ import Check from 'vue-material-design-icons/Check.vue'
 import CheckCircleOutline from 'vue-material-design-icons/CheckCircleOutline.vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
 import Close from 'vue-material-design-icons/Close.vue'
+import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
 import DockRight from 'vue-material-design-icons/DockRight.vue'
 import Download from 'vue-material-design-icons/Download.vue'
 import History from 'vue-material-design-icons/History.vue'
@@ -697,11 +764,13 @@ import InformationOutline from 'vue-material-design-icons/InformationOutline.vue
 import Play from 'vue-material-design-icons/Play.vue'
 import Replay from 'vue-material-design-icons/Replay.vue'
 import ShareVariant from 'vue-material-design-icons/ShareVariant.vue'
+import TrashCanOutline from 'vue-material-design-icons/TrashCanOutline.vue'
 import CnFlowStepPickerModal from '../../dialogs/CnFlowStepPickerModal.vue'
 import CnBuildiqEditButton from '../CnBuildiqEditButton/CnBuildiqEditButton.vue'
 import CnDialog from '../CnDialog/CnDialog.vue'
 import CnFlowDetail from '../CnFlowDetail/CnFlowDetail.vue'
 import CnFlowDryRunResult from '../CnFlowDetail/CnFlowDryRunResult.vue'
+import CnFlowLifecycleControls from '../CnFlowDetail/CnFlowLifecycleControls.vue'
 import CnFlowRunSummary from '../CnFlowDetail/CnFlowRunSummary.vue'
 import CnFlowSharePanel from '../CnFlowDetail/CnFlowSharePanel.vue'
 import CnFlowSidebar from '../CnFlowDetail/CnFlowSidebar.vue'
@@ -726,7 +795,7 @@ import { CnStatusBadge } from '../CnStatusBadge/index.js'
 export default {
 	name: 'CnFlowBoard',
 
-	components: { ArrowLeft, Autorenew, Check, CheckCircleOutline, ChevronDown, Close, DockRight, Download, History, InformationOutline, Play, Replay, ShareVariant, CnFlowSharePanel, NcActionButton, NcActions, CnBuildiqEditButton, CnDialog, CnFlowDetail, CnFlowDryRunResult, CnResourceSelect, CnFlowRunSummary, CnFlowSidebar, CnFlowStepLog, CnFlowStepPickerModal, CnFlowViewSwitch, CnStatusBadge, NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcSelect, NcTextArea, NcTextField },
+	components: { ArrowLeft, Autorenew, Check, CheckCircleOutline, ChevronDown, Close, DockRight, Download, History, InformationOutline, Play, Replay, ShareVariant, ContentCopy, TrashCanOutline, CnFlowSharePanel, CnFlowLifecycleControls, NcActionButton, NcActions, CnBuildiqEditButton, CnDialog, CnFlowDetail, CnFlowDryRunResult, CnResourceSelect, CnFlowRunSummary, CnFlowSidebar, CnFlowStepLog, CnFlowStepPickerModal, CnFlowViewSwitch, CnStatusBadge, NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcSelect, NcTextArea, NcTextField },
 
 	props: {
 		/** The flow uuid, or `new`. */
@@ -844,7 +913,7 @@ export default {
 	},
 
 	data() {
-		return { payloadText: typeof this.testPayload === 'string' ? this.testPayload : '', activeView: this.listMode && this.view === 'list' ? 'list' : 'canvas', nameDraft: null, pinDraft: null, pinError: '', legendTitleId: `cn-flow-board-legend-${Math.random().toString(36).slice(2)}`, panelOpen: false, runPanelClosed: false, runTab: 'step', testOpen: false, testRecord: null, appNames: {}, showRuns: false, shareOpen: false, exporting: false, stepPickerOpen: false, drafts: {}, loadedOptions: {}, toggleLabelId: `cn-flow-board-toggle-${Math.random().toString(36).slice(2)}` }
+		return { payloadText: typeof this.testPayload === 'string' ? this.testPayload : '', activeView: this.listMode && this.view === 'list' ? 'list' : 'canvas', nameDraft: null, pinDraft: null, pinError: '', legendTitleId: `cn-flow-board-legend-${Math.random().toString(36).slice(2)}`, panelOpen: false, runPanelClosed: false, runTab: 'step', testOpen: false, testRecord: null, appNames: {}, showRuns: false, shareOpen: false, versionsOpen: false, helpShown: false, exporting: false, copying: false, deleteOpen: false, deleting: false, stepPickerOpen: false, drafts: {}, loadedOptions: {}, toggleLabelId: `cn-flow-board-toggle-${Math.random().toString(36).slice(2)}` }
 	},
 
 	computed: {
@@ -882,6 +951,11 @@ export default {
 			return this.layout === 'full'
 		},
 
+		/** @return {boolean} Whether the settings' help lines show: always, except on a full canvas until the info toggle opens them. */
+		helpVisible() {
+			return !this.fullLayout || this.helpShown
+		},
+
 		/** @return {Array<object>} The issued webhook keys of the selected step. */
 		selectedWebhooks() {
 			return this.issuedWebhooks.filter((hook) => hook.node === this.store.selectedNodeId)
@@ -903,7 +977,7 @@ export default {
 				return !this.runPanelClosed
 			}
 			if (this.fullLayout) {
-				return Boolean(this.store.selectedNode) || Boolean(this.store.dryRunResult) || this.showRuns || this.shareOpen
+				return Boolean(this.store.selectedNode) || Boolean(this.store.dryRunResult) || this.showRuns || this.shareOpen || this.versionsOpen
 			}
 			return this.panelOpen || Boolean(this.store.selectedNode) || Boolean(this.store.dryRunResult) || this.showRuns
 		},
@@ -1509,6 +1583,8 @@ export default {
 				this.loadStepOptions()
 				if (id) {
 					this.showRuns = false
+					this.shareOpen = false
+					this.versionsOpen = false
 				}
 			},
 		},
@@ -1672,7 +1748,60 @@ export default {
 		openShare() {
 			this.store.selectedNodeId = null
 			this.showRuns = false
+			this.versionsOpen = false
 			this.shareOpen = true
+		},
+
+		/**
+		 * Open the versions panel in the floating inspector.
+		 *
+		 * @return {void}
+		 */
+		openVersions() {
+			this.store.selectedNodeId = null
+			this.showRuns = false
+			this.shareOpen = false
+			this.versionsOpen = true
+		},
+
+		/**
+		 * Copy the saved flow under a new name and open the copy.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async onCopy() {
+			this.copying = true
+			try {
+				const created = await this.store.duplicate(this.store.flow.id, t('nextcloud-vue', 'Copy of {name}', { name: this.flowName }), { app: this.app || null })
+				const id = created?.uuid || created?.id
+				if (id && this.$router) {
+					this.$router.push({ path: `${this.detailRoute}/${id}` }).catch(() => {})
+				}
+			} catch (error) {
+				this.store.error = error
+			} finally {
+				this.copying = false
+			}
+		},
+
+		/**
+		 * Delete the flow after the confirmation and return to the list.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async confirmDelete() {
+			this.deleting = true
+			try {
+				await this.store.remove(this.store.flow.id, { app: this.app || null })
+				this.deleteOpen = false
+				if (this.$router) {
+					this.$router.push({ path: this.detailRoute }).catch(() => {})
+				}
+			} catch (error) {
+				this.store.error = error
+			} finally {
+				this.deleting = false
+			}
 		},
 
 		/**
@@ -1707,6 +1836,7 @@ export default {
 			this.panelOpen = false
 			this.showRuns = false
 			this.shareOpen = false
+			this.versionsOpen = false
 			this.store.selectedNodeId = null
 			if (this.store.dryRunResult) {
 				this.store.clearDryRun()
