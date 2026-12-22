@@ -121,12 +121,50 @@ export function pluralEntries(bundle) {
 }
 
 /**
- * Register the current language's translations, plurals included.
+ * The key the build-time merge writes into an app's browser catalogue
+ * (`l10n/<lang>.js`) when that catalogue also carries the library's strings.
  */
-export function registerTranslations() {
-	const lang = (getLanguage() || 'en').split(/[-_]/)[0]
-	const bundle = BUNDLES[lang] ?? BUNDLES.en
-	register(APP_NAME, { ...bundle.translations, ...pluralEntries(bundle) })
+export const LIBRARY_MARKER = '__nextcloud-vue-l10n__'
+
+/**
+ * The app's own catalogue as Nextcloud already loaded it for the reader's
+ * language, when the build merged the library's strings into it.
+ *
+ * @param {string|undefined} appId The app whose page this is.
+ * @return {object|null} The catalogue, or null when the app was not migrated.
+ */
+export function mergedAppCatalogue(appId) {
+	if (typeof appId !== 'string' || appId === '') {
+		return null
+	}
+	const entries = globalThis._oc_l10n_registry_translations?.[appId]
+	if (!entries || !Object.hasOwn(entries, LIBRARY_MARKER)) {
+		return null
+	}
+	return entries
+}
+
+/**
+ * Register the current language's translations, plurals included.
+ *
+ * With `appId`, an app whose build merged the library's strings into its own
+ * `l10n/<lang>.js` (marked with LIBRARY_MARKER) has them registered for the
+ * library straight from what Nextcloud already loaded, so nothing bundled is
+ * read. Without it, or for an app not migrated yet, the bundled catalogue is
+ * used as before.
+ *
+ * @param {object} [options] Options.
+ * @param {string} [options.appId] The app whose page this is.
+ */
+export function registerTranslations(options = {}) {
+	const merged = mergedAppCatalogue(options?.appId)
+	if (merged) {
+		register(APP_NAME, merged)
+	} else {
+		const lang = (getLanguage() || 'en').split(/[-_]/)[0]
+		const bundle = BUNDLES[lang] ?? BUNDLES.en
+		register(APP_NAME, { ...bundle.translations, ...pluralEntries(bundle) })
+	}
 	registered = true
 	// The one bootstrap call every app makes: also spare its HTTP client axios 1.21's cookie wait,
 	// and send its OpenRegister calls to the versioned paths when the instance serves them.

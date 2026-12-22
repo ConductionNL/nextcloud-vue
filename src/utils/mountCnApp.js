@@ -142,7 +142,7 @@ export function mountCnApp(target, { appId, manifest, registry = {}, pageTypes =
 		registerIcons(icons)
 	}
 	try {
-		registerTranslations()
+		registerTranslations({ appId })
 	} catch (e) {
 		// The library's strings then read in English.
 		// eslint-disable-next-line no-console
