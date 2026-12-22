@@ -2,7 +2,8 @@ name: Code Quality
 
 on:
   push:
-    branches: [main, beta, development, 'feat/vue-3', feature/**, bugfix/**, hotfix/**]
+    # Feature branches build through their pull request, not on every push (fleet CI rules, 16 Dec 2026).
+    branches: [main, beta, development]
   pull_request:
     # `synchronize` is load-bearing, not tidiness. Without it a PR is checked
     # ONLY at the moment it is opened, so every commit pushed afterwards — the
@@ -19,7 +20,7 @@ on:
     # Adding branch prefixes to `push` would be the wrong fix — the list can
     # never be complete, and each missing prefix fails silently in the one
     # direction nobody checks. `synchronize` covers every branch name there is.
-    types: [opened, reopened, synchronize]
+    types: [opened, reopened, synchronize, ready_for_review]
     # `feat/vue-3` is the long-lived Vue-3 integration branch and MUST be
     # listed here. While it was missing, every PR into it merged with zero
     # checks (e.g. #541, "no checks reported") — which is how the branch ended
@@ -74,7 +75,8 @@ permissions:
 
 jobs:
   quality:
-    if: github.event_name != 'push' || github.event.created != true
+    # A draft pull request runs no CI; leaving draft (ready_for_review) starts it.
+    if: (github.event_name != 'push' || github.event.created != true) && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     uses: ConductionNL/.github/.github/workflows/quality.yml@main
     with:
       app-name: nextcloud-vue
@@ -171,8 +173,10 @@ jobs:
       e2e-server: none
       playwright-test-path: e2e
       # `src/utils/validateManifestV2.compiled.js` is generated and gitignored,
-      # and the harness mounts SFCs that reach the manifest validator.
-      e2e-setup-command: npm run build:validators
+      # and the harness mounts SFCs that reach the manifest validator. The
+      # code-frame specs inline dist/code-frame/frame-runtime.js, so the two
+      # frame runtimes are built too (a few hundred ms, not the full build).
+      e2e-setup-command: npm run build:validators && npm run build:code-frame
       # The maximum the shared job takes, so a growing suite needs no change
       # here. Each leg is its own runner with its own Vite harness.
       e2e-shards: 8
@@ -217,6 +221,7 @@ jobs:
   # worth two minutes of CI. It is NOT evidence that the allowlist is correct,
   # and a green cell here must not be read as such.
   dist-sideeffects:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     name: "Dist sideEffects (tree-shaking)"
     runs-on: ubuntu-latest
     steps:
@@ -247,6 +252,7 @@ jobs:
   #
   # Both dists are built because the two configs publish independently.
   bundled-peers:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     name: "Vendored peer dependencies"
     runs-on: ubuntu-latest
     steps:

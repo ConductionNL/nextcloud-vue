@@ -6,7 +6,7 @@
  * (detail-pill-resolve): a case's case type reads "Woo-verzoek", not its uuid.
  * The lookup is the reference-label resolver the index tables use.
  *
- * @spec openspec/changes/detail-pill-resolve/specs/detail-page/spec.md#requirement-a-header-pill-can-show-a-referenced-record-s-label
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-header-pill-can-show-a-referenced-record-s-label
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 

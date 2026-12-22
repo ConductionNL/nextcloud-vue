@@ -12,7 +12,7 @@
   closing. Opened from CnTasksWidget's row menu when `content.delegate` is set.
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="tr('Hand to a colleague')"
 		size="normal"
 		data-testid="cn-task-delegate-dialog"
@@ -44,7 +44,7 @@
 			{{ error }}
 		</p>
 		<template #actions>
-			<NcButton data-testid="cn-task-delegate-cancel" @click="$emit('close')">
+			<NcButton data-cn-dialog-cancel data-testid="cn-task-delegate-cancel" @click="$emit('close')">
 				{{ tr('Cancel') }}
 			</NcButton>
 			<NcButton
@@ -55,14 +55,15 @@
 				{{ tr('Hand over') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcDialog, NcSelect, NcTextArea } from '@nextcloud/vue'
+import { NcButton, NcSelect, NcTextArea } from '@nextcloud/vue'
+import CnDialog from '../CnDialog/CnDialog.vue'
 import { searchNextcloudUsers } from '../../utils/userAutocomplete.js'
 
 /** OpenRegister's task store (the same endpoint CnTasksWidget reads). */
@@ -71,7 +72,7 @@ const FLOW_TASKS_URL = '/apps/openregister/api/flow-tasks'
 export default {
 	name: 'CnTaskDelegateDialog',
 
-	components: { NcButton, NcDialog, NcSelect, NcTextArea },
+	components: { NcButton, CnDialog, NcSelect, NcTextArea },
 
 	props: {
 		/** The task row to hand over (needs its `uuid`). */

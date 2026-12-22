@@ -162,6 +162,25 @@ describe('CnAiChatPanel', () => {
 		expect(identity.attributes('title')).toBe(wrapper.find('.cn-ai-chat-window').attributes('aria-label'))
 	})
 
+	// chat-window-from-hex: an empty titlebar reads as a broken window, so
+	// every branch (loaded, loading, failed) names something.
+	it.each([
+		['loaded', { agents: [{ uuid: 'a-1', name: 'Zaakassistent' }], selectedAgentUuid: 'a-1', agentsLoading: false, agentsFetchError: false }],
+		['loading', { agents: [], selectedAgentUuid: null, agentsLoading: true, agentsFetchError: false }],
+		['failed', { agents: [], selectedAgentUuid: null, agentsLoading: false, agentsFetchError: true }],
+	])('names the window when the agent list is %s', async (_branch, state) => {
+		const wrapper = mountPanel()
+		await flushPromises()
+		await wrapper.setData(state)
+
+		const name = wrapper.find('.cn-ai-chat-window__identity-name').text()
+		expect(name.trim().length).toBeGreaterThan(0)
+		expect(wrapper.find('.cn-ai-chat-window').attributes('aria-label')).toBe(name)
+		if (_branch === 'loaded') {
+			expect(name).toBe('Zaakassistent')
+		}
+	})
+
 	it('emits "close" when the titlebar close button is pressed', async () => {
 		const wrapper = mountPanel()
 		// Addressed by its test id, not by label text: the label goes through

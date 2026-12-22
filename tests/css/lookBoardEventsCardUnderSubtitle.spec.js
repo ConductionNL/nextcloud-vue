@@ -6,7 +6,7 @@
  * starts a subtitled card's content 12px under its header is more specific
  * than the appointments rule. The appointments start must win there too.
  *
- * @spec openspec/changes/board-events-card-under-subtitle/specs/board-events-card-under-subtitle/spec.md
+ * @spec openspec/specs/board-events-card-under-subtitle/spec.md
  */
 const fs = require('fs')
 const path = require('path')

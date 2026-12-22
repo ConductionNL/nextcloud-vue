@@ -6,7 +6,7 @@
  * strip. Its condition reads the page's record, the record is its subject, and
  * a sentence whose subject token has no value falls back to the shorter one.
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-banner-can-read-the-pages-record
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-banner-can-read-the-pages-record
  */
 import { mount } from '@vue/test-utils'
 import CnBannerWidget from '../../src/components/CnBannerWidget/CnBannerWidget.vue'

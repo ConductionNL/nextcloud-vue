@@ -5,7 +5,7 @@
  * Board DqFlow: the flow's name is the page's heading, and a page can name
  * the Active switch once so the switch alone says whether the flow runs.
  *
- * @spec openspec/changes/flow-board-cards-header/specs/flow-board/spec.md
+ * @spec openspec/specs/flow-board/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

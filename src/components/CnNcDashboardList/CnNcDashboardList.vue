@@ -40,6 +40,7 @@
 		<CnDataTable v-else
 			:rows="rows"
 			:columns="columns"
+			:cellClass="cellClass"
 			:loading="loading"
 			hideHeader
 			borderless
@@ -123,6 +124,8 @@ function appUrl(url) {
  * - `due`: `{ field, withSubtitle?, ...dueText config }`: the trailing line says
  *   how a date stands ("3 days overdue", "Due today", the date or the days
  *   left), in place of `subtitle`, or after it with `withSubtitle` (see `resolveDue`).
+ *   A passed date reads in the error colour; with `soonWithin` (days) today
+ *   and a date that close read in the warning colour.
  * - `valueLabels`: `{ field: { value: label } }`: a stored value shown by its
  *   label (through the translate) wherever a template names the field.
  * - `href`: a template for a row's page (`/apps/dossiq/cases/{id}`).
@@ -167,7 +170,6 @@ export default {
 			items: [],
 			loading: true,
 			error: false,
-			columns: COLUMNS,
 			query: '',
 			searchTimer: null,
 			loadTicket: 0,
@@ -187,20 +189,40 @@ export default {
 		/**
 		 * The rows as the table draws them.
 		 *
-		 * @spec openspec/changes/nc-dashboard-widgets/specs/nc-dashboard-widgets/spec.md#requirement-dashboard-widgets-are-configuration
+		 * @spec openspec/specs/nc-dashboard-widgets/spec.md#requirement-dashboard-widgets-are-configuration
 		 * @return {Array<{id: string, mainText: string, subText: string, href: string}>}
 		 */
 		rows() {
 			return this.items.slice(0, this.limit).map((item, index) => {
 				const id = item.id ?? (item['@self'] && item['@self'].id) ?? index
 				const href = item._href || this.config.href
-				return {
+				const row = {
 					id: String(id),
 					mainText: this.fill(this.config.title || '{title}', item) || String(id),
 					subText: this.subtitleOf(item),
 					href: href ? appUrl(fillTemplate(href, { ...item, id })) : '',
 				}
+				if (this.config.meta) {
+					row.metaText = this.joined(this.config.meta, item)
+				}
+				const tone = this.dueTone(item)
+				if (tone) {
+					row.subTone = tone
+				}
+				return row
 			})
+		},
+
+		/**
+		 * The name column carries the muted `meta` line under the name when
+		 * the config asks for one.
+		 *
+		 * @return {Array<object>} The two columns.
+		 */
+		columns() {
+			return this.config.meta
+				? [{ ...COLUMNS[0], secondary: 'metaText' }, COLUMNS[1]]
+				: COLUMNS
 		},
 
 		/** @return {Map<string, object>} The record behind each drawn row, by row id. */
@@ -253,21 +275,81 @@ export default {
 		/**
 		 * A row's trailing line: how its due date stands, or the subtitle template.
 		 *
-		 * @spec openspec/changes/nc-dashboard-due/specs/nc-dashboard-widgets/spec.md#requirement-a-dashboard-row-says-how-its-date-stands
+		 * @spec openspec/specs/nc-dashboard-widgets/spec.md#requirement-a-dashboard-row-says-how-its-date-stands
 		 * @param {object} item The row.
 		 * @return {string}
 		 */
 		subtitleOf(item) {
 			const due = this.config.due
-			const parts = Array.isArray(this.config.subtitle)
-				? this.config.subtitle.map((part) => this.fill(part, item))
-				: [this.fill(this.config.subtitle, item)]
+			const parts = this.parts(this.config.subtitle, item)
 			if (due && typeof due === 'object' && due.field) {
 				const resolved = resolveDue(readPath(item, due.field), due, (text) => this.cnTranslate(text))
 				const dueText = resolved ? resolved.text : ''
 				return due.withSubtitle ? [...parts, dueText].filter(Boolean).join(' · ') : dueText
 			}
 			return parts.filter(Boolean).join(' · ')
+		},
+
+		/**
+		 * A template, or a list of them, filled from a row; an empty part drops out.
+		 *
+		 * @param {string|string[]} templates The template(s).
+		 * @param {object} item The row.
+		 * @return {string[]} The filled parts.
+		 */
+		parts(templates, item) {
+			return Array.isArray(templates)
+				? templates.map((part) => this.fill(part, item))
+				: [this.fill(templates, item)]
+		},
+
+		/**
+		 * The filled parts joined with a middle dot.
+		 *
+		 * @param {string|string[]} templates The template(s).
+		 * @param {object} item The row.
+		 * @return {string} The line, or ''.
+		 */
+		joined(templates, item) {
+			return this.parts(templates, item).filter(Boolean).join(' · ')
+		},
+
+		/**
+		 * The tone of a row's due text: `danger` once the date has passed (or
+		 * today, with `due.todayTone: 'danger'`), `warning` for today or a date
+		 * within `due.soonWithin` days, else ''.
+		 *
+		 * @param {object} item The row.
+		 * @return {string} The tone, or ''.
+		 */
+		dueTone(item) {
+			const due = this.config.due
+			if (!due || typeof due !== 'object' || !due.field) {
+				return ''
+			}
+			const resolved = resolveDue(readPath(item, due.field), due, (text) => this.cnTranslate(text))
+			if (!resolved) {
+				return ''
+			}
+			if (resolved.tone === 'danger') {
+				return 'danger'
+			}
+			return resolved.soon ? 'warning' : ''
+		},
+
+		/**
+		 * The trailing cell of a row whose date has passed reads in the error
+		 * colour, one due soon in the warning colour.
+		 *
+		 * @param {object} row The table row.
+		 * @param {object} col The column.
+		 * @return {string} The class, or ''.
+		 */
+		cellClass(row, col) {
+			if (!col || col.key !== 'subText' || !row || !row.subTone) {
+				return ''
+			}
+			return `cn-nc-dashboard-list__due--${row.subTone}`
 		},
 
 		/**
@@ -305,7 +387,7 @@ export default {
 		/**
 		 * Read the rows: OpenRegister objects or an endpoint.
 		 *
-		 * @spec openspec/changes/nc-dashboard-widgets/specs/nc-dashboard-widgets/spec.md#requirement-dashboard-widgets-are-configuration
+		 * @spec openspec/specs/nc-dashboard-widgets/spec.md#requirement-dashboard-widgets-are-configuration
 		 * @return {Promise<void>}
 		 */
 		async load() {
@@ -340,7 +422,7 @@ export default {
 		/**
 		 * Read one source's rows, each marked with the source's `href` and `kind`.
 		 *
-		 * @spec openspec/changes/pl4-nc-dashboard/specs/pl4-nc-dashboard/spec.md#requirement-a-dashboard-list-can-search-act-on-rows-and-merge-sources
+		 * @spec openspec/specs/pl4-nc-dashboard/spec.md#requirement-a-dashboard-list-can-search-act-on-rows-and-merge-sources
 		 * @param {object} source The source.
 		 * @return {Promise<Array<object>>}
 		 */
@@ -396,7 +478,7 @@ export default {
 		/**
 		 * Run a copy or create row action.
 		 *
-		 * @spec openspec/changes/pl4-nc-dashboard/specs/pl4-nc-dashboard/spec.md#requirement-a-dashboard-list-can-search-act-on-rows-and-merge-sources
+		 * @spec openspec/specs/pl4-nc-dashboard/spec.md#requirement-a-dashboard-list-can-search-act-on-rows-and-merge-sources
 		 * @param {object} action The action.
 		 * @param {object} row The drawn row.
 		 * @return {Promise<void>}
@@ -473,6 +555,23 @@ export default {
 .cn-nc-dashboard-list__copied {
 	margin: 0;
 	color: var(--color-text-maxcontrast);
+}
+
+/* A date that has passed reads in the error colour (board DqNextcloudDashboard
+   "N dagen te laat"); the muted trailing cell would otherwise grey it out. */
+.cn-nc-dashboard-list :deep(td.cn-nc-dashboard-list__due--danger) {
+	color: var(--color-text-error, var(--color-error-text));
+}
+
+.cn-nc-dashboard-list :deep(td.cn-nc-dashboard-list__due--warning) {
+	color: var(--color-text-warning, var(--color-warning-text));
+}
+
+/* The meta line sits under the name, also where a narrow widget stacks the
+   table and each cell becomes a flex row. */
+.cn-nc-dashboard-list :deep(td.cn-table-col--title) {
+	flex-direction: column;
+	align-items: flex-start;
 }
 
 .cn-nc-dashboard-list__error {

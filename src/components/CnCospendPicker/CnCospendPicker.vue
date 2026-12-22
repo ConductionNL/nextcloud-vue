@@ -32,7 +32,7 @@
   SPDX-FileCopyrightText: 2026 Conduction B.V.
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="dialogTitle"
 		size="normal"
 		data-testid="cn-cospend-picker"
@@ -49,7 +49,7 @@
 				class="cn-cospend-picker__search"
 				@update:modelValue="onSearch" />
 
-			<NcLoadingIcon v-if="loading" />
+			<NcLoadingIcon v-if="loading" :name="t('nextcloud-vue', 'Loading …')" />
 			<NcEmptyContent
 				v-else-if="visibleProjects.length === 0"
 				:name="t('nextcloud-vue', 'No projects available')"
@@ -76,7 +76,7 @@
 		</div>
 
 		<template #actions>
-			<NcButton @click="onClose">
+			<NcButton data-cn-dialog-cancel @click="onClose">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton
@@ -86,7 +86,7 @@
 				{{ t('nextcloud-vue', 'Link project') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
@@ -100,14 +100,15 @@
  * @see ADR-019 (pluggable integrations) and ADR-022 (sidebar tabs)
  */
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
 import CurrencyEur from 'vue-material-design-icons/CurrencyEur.vue'
+import CnDialog from '../CnDialog/CnDialog.vue'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 
 export default {
 	name: 'CnCospendPicker',
 
-	components: { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField, CurrencyEur },
+	components: { NcButton, CnDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField, CurrencyEur },
 
 	props: {
 		/** Base API URL for OR. */

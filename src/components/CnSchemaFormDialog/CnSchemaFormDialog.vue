@@ -119,6 +119,14 @@
 				:inheritedProperties="inheritedProperties" />
 		</template>
 
+		<!-- Catalogue Tab (only with a vocabulary) -->
+		<template v-if="catalogueVocabulary" #tab-catalogue="{ loading: dialogLoading }">
+			<CnSchemaCatalogueTab
+				:schemaItem="schemaItem"
+				:loading="dialogLoading"
+				:vocabulary="catalogueVocabulary" />
+		</template>
+
 		<!-- Optional Action Buttons (edit mode only) -->
 		<template #actions-right="{ loading: dialogLoading, isCreateMode, result: dialogResult }">
 			<template v-if="!isCreateMode && dialogResult === null">
@@ -200,11 +208,13 @@ import DeleteSweep from 'vue-material-design-icons/DeleteSweep.vue'
 import TrashCanOutline from 'vue-material-design-icons/TrashCanOutline.vue'
 import Upload from 'vue-material-design-icons/Upload.vue'
 import CnTabbedFormDialog from '../CnTabbedFormDialog/CnTabbedFormDialog.vue'
+import CnSchemaCatalogueTab from './CnSchemaCatalogueTab.vue'
 import CnSchemaConfigurationTab from './CnSchemaConfigurationTab.vue'
 import CnSchemaPropertiesTab from './CnSchemaPropertiesTab.vue'
 import CnSchemaSecurityTab from './CnSchemaSecurityTab.vue'
 import { dialogBoardMixin } from '../../mixins/dialogBoard.js'
 import { userLocale } from '../../utils/userLocale.js'
+import { compactCatalogue } from './schemaCatalogue.js'
 
 /**
  * CnSchemaFormDialog — Generic JSON Schema editor dialog.
@@ -227,6 +237,7 @@ import { userLocale } from '../../utils/userLocale.js'
 export default {
 	name: 'CnSchemaFormDialog',
 	components: {
+		CnSchemaCatalogueTab,
 		NcTextField,
 		NcButton,
 		CnTabbedFormDialog,
@@ -265,6 +276,14 @@ export default {
 		loadingGroups: { type: Boolean, default: false },
 		/** Properties inherited from parent schemas (allOf) — shown as locked rows in the properties tab */
 		inheritedProperties: { type: Object, default: () => ({}) },
+		/**
+		 * The closed vocabularies of the Catalogue tab. When given, the dialog
+		 * shows a Catalogue tab that writes the schema's `classification` and
+		 * `catalogue` block; without it there is no such tab.
+		 *
+		 * @type {{classifications: Array<{id: string, label: string}>, updateFrequencies: Array<{id: string, label: string}>}|null}
+		 */
+		catalogueVocabulary: { type: Object, default: null },
 		/** Number of objects attached to this schema (used for action button disable logic) */
 		objectCount: { type: Number, default: 0 },
 		// Optional action button visibility
@@ -371,6 +390,7 @@ export default {
 				{ id: 'properties', title: t('nextcloud-vue', 'Properties') },
 				{ id: 'configuration', title: t('nextcloud-vue', 'Configuration') },
 				{ id: 'security', title: t('nextcloud-vue', 'Security') },
+				...(this.catalogueVocabulary ? [{ id: 'catalogue', title: t('nextcloud-vue', 'Catalogue') }] : []),
 			]
 		},
 
@@ -794,6 +814,10 @@ export default {
 		 */
 		handleConfirm() {
 			const cleanedSchemaItem = JSON.parse(JSON.stringify(this.schemaItem))
+			// An emptied catalogue block saves as none, as before anyone described it.
+			if ('catalogue' in cleanedSchemaItem) {
+				cleanedSchemaItem.catalogue = compactCatalogue(cleanedSchemaItem.catalogue)
+			}
 			Object.keys(cleanedSchemaItem.properties || {}).forEach((key) => {
 				this.ensureRefIsString(cleanedSchemaItem.properties, key)
 

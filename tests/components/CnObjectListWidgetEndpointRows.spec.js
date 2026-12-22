@@ -7,10 +7,11 @@
  * DqZaakAssistent "Wat de assistent op deze zaak deed" reads hermiq's
  * records about the case and downloads them for the AI oversight role.
  *
- * @spec openspec/changes/object-list-endpoint-rows/specs/object-list-widget/spec.md#requirement-a-list-can-read-its-rows-from-an-app-endpoint
+ * @spec openspec/specs/object-list-widget/spec.md
  */
 
 import { flushPromises, shallowMount } from '@vue/test-utils'
+import { reactive } from 'vue'
 
 jest.mock('@nextcloud/router', () => ({ generateUrl: (u) => `/index.php${u}` }))
 jest.mock('../../src/composables/useEndpointSource.js', () => ({
@@ -53,6 +54,24 @@ describe('CnObjectListWidget endpointSource', () => {
 		expect(fetchEndpointSource).toHaveBeenCalledWith(expect.objectContaining({ url: SOURCE.url, params: SOURCE.params }), expect.objectContaining({ objectId: 'case-1' }))
 		expect(w.vm.rows.map((row) => row.id)).toEqual(['a1', 'a2'])
 		expect(w.vm.total).toBe(7)
+	})
+
+	it('reads again when a page filter its url names changes', async () => {
+		const workspace = reactive({ portal: 'demo' })
+		const w = shallowMount(CnObjectListWidget, {
+			propsData: { content: { endpointSource: { url: '/apps/portaliq/api/availability/@page.portal', params: { months: '12' }, responsePath: 'months' }, columns: [{ key: 'month', label: 'Month' }] } },
+			stubs: { CnDataTable: true, CnFormDialog: true, CnPagination: true, CnWidgetEmptyState: true },
+			provide: { cnTranslate: (key) => key, cnWorkspaceContext: workspace },
+			mocks: { t: (_a, s) => s },
+		})
+		await flushPromises()
+		expect(fetchEndpointSource).toHaveBeenCalledTimes(1)
+		fetchEndpointSource.mockResolvedValue({ months: [{ month: '2026-11' }, { month: '2026-10' }] })
+		workspace.portal = 'open-tilburg'
+		await flushPromises()
+		expect(fetchEndpointSource).toHaveBeenCalledTimes(2)
+		expect(fetchEndpointSource.mock.calls[1][1]).toEqual(expect.objectContaining({ workspace: expect.objectContaining({ portal: 'open-tilburg' }) }))
+		expect(w.vm.rows.map((row) => row.month)).toEqual(['2026-11', '2026-10'])
 	})
 
 	it('reads the rows at responsePath', async () => {

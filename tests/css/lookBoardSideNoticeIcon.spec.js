@@ -7,7 +7,7 @@
  * `align-self: center` (vue-material-design-icons) is overruled. Read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-side-notice-icon-first-line/specs/board-side-notice-icon-first-line/spec.md
+ * @spec openspec/specs/board-side-notice-icon-first-line/spec.md
  */
 const fs = require('fs')
 const path = require('path')

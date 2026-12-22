@@ -7,7 +7,7 @@
  * empty list as one label with the empty text, and `mirror` writing a plain
  * field from the preferred entry in the same PATCH.
  *
- * @spec openspec/changes/contact-side-cards-generic/specs/contact-side-cards-generic/spec.md#requirement-a-field-list-draws-its-entries-as-label-and-value-pairs
+ * @spec openspec/specs/contact-side-cards-generic/spec.md#requirement-a-field-list-draws-its-entries-as-label-and-value-pairs
  */
 var mockGet = jest.fn()
 var mockPatch = jest.fn()

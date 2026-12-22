@@ -7,7 +7,7 @@
  * The computed and the loader are called on a plain context: the page's other
  * thousands of lines have no part in this.
  *
- * @spec openspec/changes/pill-color-field/specs/pill-color-field/spec.md#requirement-a-badge-cell-takes-its-tone-and-icon-from-the-referenced-record
+ * @spec openspec/specs/pill-color-field/spec.md#requirement-a-badge-cell-takes-its-tone-and-icon-from-the-referenced-record
  */
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'
 

@@ -6,7 +6,7 @@
  * tablist in every look (board frankendesk/DqCases); the chips stay the
  * default.
  *
- * @spec openspec/changes/quick-filter-tabs-style/specs/index-page/spec.md#requirement-quick-filters-can-draw-as-underlined-tabs
+ * @spec openspec/specs/index-page/spec.md
  */
 
 const mockStore = {

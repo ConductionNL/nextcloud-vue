@@ -80,6 +80,16 @@ loaded object **without the manifest authoring any per-widget `props`**.
 Explicit `widget.props` still win on key collision, and the context is
 ignored outside a detail page (the holder's `value` is `null`).
 
+## Entry visibility (`visibleWhen`)
+
+A widget entry may carry a top-level `visibleWhen`, the same condition shape the detail-page widget host reads. The read-only grid drops an entry whose condition does not hold against the detail record (with `@context.<name>` page rows). On a detail page a conditional entry stays hidden until the record has loaded.
+
+Only locally decidable conditions (`field`, `appInstalled`, `readerGroups`, and `all`/`any` of those) gate here. A condition with an `endpoint` or `source` is not evaluated by the grid; the entry renders as before. The editable body (`editable: true`) shows every entry, so the layout editor can still place hidden ones.
+
+```json
+{ "id": "src-workspace-devices", "widgetKey": "record-list", "visibleWhen": { "field": "configuration.workspaceAdapter", "op": "in", "value": ["intune", "jamf-pro"] } }
+```
+
 ## Spec
 
 - REQ-MVR-004 (manifest-v2-renderer) — per-slot grid renderer

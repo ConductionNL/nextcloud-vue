@@ -44,6 +44,12 @@ describe('CnStatWidget: the source in a board label', () => {
 		expect(w.find('.cn-kpi-card__title-text').text()).toBe('dossiq · Cases')
 	})
 
+	it('wraps the separator and the name in spans of their own, so a host can stack the name under the source', async () => {
+		const w = await tile('dossiq · Cases')
+		expect(w.find('.cn-kpi-card__title-sep').text()).toBe('·')
+		expect(w.find('.cn-kpi-card__title-rest').text()).toBe('Cases')
+	})
+
 	it('keeps a label without a source as one piece of text', async () => {
 		const w = await tile('Open cases')
 		expect(w.find('.cn-kpi-card__title-source').exists()).toBe(false)

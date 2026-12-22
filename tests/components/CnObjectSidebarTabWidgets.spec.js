@@ -7,7 +7,7 @@
  * `content` (`{ type: 'kb-search', content }`), beside the built-ins and
  * the app's own components.
  *
- * @spec openspec/changes/sidebar-tab-library-widgets/specs/object-sidebar/spec.md#requirement-a-sidebar-tab-holds-integrations-and-library-widgets
+ * @spec openspec/specs/object-sidebar/spec.md#requirement-a-sidebar-tab-holds-integrations-and-library-widgets
  */
 
 import { mount } from '@vue/test-utils'

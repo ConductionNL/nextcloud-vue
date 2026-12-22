@@ -7,7 +7,7 @@
  * The live refetch repeats a list's own query after the component that first
  * created the store is gone.
  *
- * @spec openspec/changes/live-refetch-keeps-list-params/specs/live-refetch-keeps-list-params/spec.md#requirement-a-live-refetch-repeats-the-lists-last-query
+ * @spec openspec/specs/live-refetch-keeps-list-params/spec.md#requirement-a-live-refetch-repeats-the-lists-last-query
  */
 
 import { createPinia, setActivePinia } from 'pinia'

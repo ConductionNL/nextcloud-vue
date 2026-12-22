@@ -10,7 +10,7 @@
  * carries the height instead. jsdom draws no layout, so the rule is read from
  * the component's style block.
  *
- * @spec openspec/changes/settings-form-control-height/specs/settings-form/spec.md#requirement-a-settings-forms-field-is-40px-tall-under-nextclouds-core-input-rule
+ * @spec openspec/specs/settings-form/spec.md#requirement-a-settings-forms-field-is-40px-tall-under-nextclouds-core-input-rule
  */
 const fs = require('fs')
 const path = require('path')

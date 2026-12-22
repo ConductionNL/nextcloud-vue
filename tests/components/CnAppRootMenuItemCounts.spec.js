@@ -3,11 +3,12 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * A menu entry whose `count` is `{ register, schema, filter }` gets the
- * total of that filtered list: one request per entry, straight through
- * axios with `_limit: 1` and the filter's tokens resolved, written under
- * the entry's id so the index page's whole-schema total is untouched.
+ * total of that filtered list, with the filter's tokens resolved, written
+ * under the entry's id so the index page's whole-schema total is untouched.
+ * The badges asked together share one `POST objects/counts`; a lone badge,
+ * or one the batch cannot answer, reads through axios with `_limit: 1`.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-menu-entry-counts-a-filtered-list
+ * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-menu-entry-counts-a-filtered-list
  */
 import { mount } from '@vue/test-utils'
 
@@ -19,9 +20,19 @@ jest.mock('@nextcloud/auth', () => ({ getCurrentUser: jest.fn(() => ({ uid: 'pie
 
 const axios = require('@nextcloud/axios').default
 const CnAppRoot = require('../../src/components/CnAppRoot/CnAppRoot.vue').default
+const { countAnswers, countKey, trackCounts } = require('../../src/utils/countsInFlight.js')
 const { dispatchObjectsChanged } = require('../../src/utils/objectSignals.js')
 
-const flush = () => new Promise((resolve) => setTimeout(resolve))
+function tick() {
+	return new Promise((resolve) => setTimeout(resolve))
+}
+
+// A badge waits a task, joins the counts batch (a task), then reads alone.
+async function flush() {
+	for (let i = 0; i < 4; i++) {
+		await tick()
+	}
+}
 
 function mountRoot(menu) {
 	return mount(CnAppRoot, {
@@ -111,5 +122,42 @@ describe('CnAppRoot — filtered menu-entry counts', () => {
 		const wrapper = mountRoot([{ id: 'mine', label: 'My work', route: 'Cases', count: { register: 'dossiq', schema: 'case' } }])
 		await flush()
 		expect(wrapper.vm.cnMenuItemCounts).toEqual({})
+	})
+
+	it('takes the answer of a counts batch already out for the same list and filter, without a request', async () => {
+		// dossiq Cases: the Queue badge counted what the index page's tabs had out in their batch.
+		const wrapper = mountRoot([{ id: 'queue', label: 'Queue', route: 'Cases', count: { register: 'dossiq', schema: 'case', filter: { isDraft: false, assignee: 'IS NULL' } } }])
+		// The page's batch goes out in the same turn, after the badge started (both woke on one team read).
+		const { answers, settle } = countAnswers()
+		trackCounts([countKey('dossiq', 'case', { assignee: 'IS NULL', isDraft: 'false' })], answers)
+		await flush()
+		settle([5])
+		await flush()
+		expect(axios.get.mock.calls.filter(([url]) => String(url).includes('/api/objects/'))).toHaveLength(0)
+		expect(wrapper.vm.cnMenuItemCounts).toEqual({ queue: 5 })
+	})
+
+	it('sends the badges asked together as one counts batch, without a list read each', async () => {
+		// pipelinq: the Mine and Unassigned ticket badges were two GET ?_limit=1 in every page's boot burst.
+		const fetchMock = jest.fn(async (url, init) => ({
+			ok: true,
+			json: async () => ({ results: JSON.parse(init.body).counts.map(({ filter }) => ({ count: filter.assignee === 'pieter' ? 4 : 7 })) }),
+		}))
+		const saved = global.fetch
+		global.fetch = fetchMock
+		try {
+			const wrapper = mountRoot([
+				{ id: 'mine', label: 'Mine', route: 'Cases', count: { register: 'dossiq', schema: 'case', filter: { assignee: '@me', status: { notIn: ['resolved'] } } } },
+				{ id: 'open', label: 'Unassigned', route: 'Cases', count: { register: 'dossiq', schema: 'case', filter: { assignee: 'IS NULL' } } },
+			])
+			await flush()
+			expect(fetchMock).toHaveBeenCalledTimes(1)
+			expect(fetchMock.mock.calls[0][0]).toContain('/apps/openregister/api/objects/counts')
+			expect(JSON.parse(fetchMock.mock.calls[0][1].body).counts).toHaveLength(2)
+			expect(axios.get.mock.calls.filter(([url]) => String(url).includes('/api/objects/'))).toHaveLength(0)
+			expect(wrapper.vm.cnMenuItemCounts).toEqual({ mine: 4, open: 7 })
+		} finally {
+			global.fetch = saved
+		}
 	})
 })

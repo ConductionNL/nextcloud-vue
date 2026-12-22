@@ -6,7 +6,7 @@
  * "<kind> · <publisher>", a state pill, the description and a footer with the
  * version and one named action.
  *
- * @spec openspec/changes/screens-card-parity/specs/card-board-look/spec.md#requirement-a-catalogue-card-has-an-icon-a-state-and-one-action
+ * @spec openspec/specs/card-board-look/spec.md#requirement-a-catalogue-card-has-an-icon-a-state-and-one-action
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnStorePage from '../../src/components/CnStorePage/CnStorePage.vue'

@@ -6,7 +6,7 @@
  * fields: PtMededelingenActies draws a published notice whose window runs as
  * "Nu zichtbaar" and one whose window has passed as "Verlopen".
  *
- * @spec openspec/changes/notice-list-in-a-tab/specs/data-table/spec.md#requirement-a-column-can-name-its-value-by-the-rows-fields
+ * @spec openspec/specs/data-table/spec.md#requirement-a-column-can-name-its-value-by-the-rows-fields
  */
 const { mount } = require('@vue/test-utils')
 const CnDataTable = require('../../src/components/CnDataTable/CnDataTable.vue').default

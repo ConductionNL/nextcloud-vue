@@ -6,7 +6,7 @@
  * DqSociaalDomein Historie lists what people did, not the System jobs that
  * rewrite a case's derived fields.
  *
- * @spec openspec/changes/audit-card-exclude-actors/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-entries-by-actor
+ * @spec openspec/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-entries-by-actor
  */
 
 const { flushPromises, mount } = require('@vue/test-utils')
@@ -53,7 +53,7 @@ describe('audit trail label from a nested recorded value', () => {
 		delete global.fetch
 	})
 
-	/** @spec openspec/changes/audit-card-exclude-actors/specs/audit-trail/spec.md#requirement-a-label-can-quote-a-nested-recorded-value */
+	/** @spec openspec/specs/audit-trail/spec.md#requirement-a-label-can-quote-a-nested-recorded-value */
 	it('fills {changed.data.fileName} from a file action', async () => {
 		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ results: [
 			{ id: '1', action: 'file.downloaded', user: 'fatma', userName: 'Fatma Kaya', changed: { fileId: 7, data: { fileId: 7, fileName: 'Medisch verslag.pdf' } }, creationDateTime: '2026-10-06T10:00:00Z' },

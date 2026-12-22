@@ -8,7 +8,7 @@
  * own size and ink through those tokens. jsdom draws no cascade, so the rules
  * are read as text.
  *
- * @spec openspec/changes/board-record-card-text-past-theme-paragraph/specs/board-record-card-text-past-theme-paragraph/spec.md#requirement-the-record-cards-paragraphs-keep-their-size-and-ink-under-the-theme
+ * @spec openspec/specs/board-record-card-text-past-theme-paragraph/spec.md#requirement-the-record-cards-paragraphs-keep-their-size-and-ink-under-the-theme
  */
 const fs = require('fs')
 const path = require('path')

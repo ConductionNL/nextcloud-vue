@@ -6,7 +6,7 @@
  * DqAfdelingen): the groups as the folder tree with member counts, the members
  * as rows with function, roles, e-mail and whether they are in today.
  *
- * @spec openspec/changes/index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
+ * @spec openspec/changes/archive/2026-12-05-index-groups-users-source/specs/index-page/spec.md#requirement-an-index-page-can-list-nextcloud-groups-and-their-members
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 
@@ -75,7 +75,7 @@ describe('users index source', () => {
 	})
 
 	/**
-	 * @spec openspec/changes/users-presence-message-tone/specs/index-page/spec.md
+	 * @spec openspec/changes/archive/2026-12-05-users-presence-message-tone/specs/index-page/spec.md
 	 */
 	it('tones a status message as information and an absence as a warning, as the board does', async () => {
 		const source = resolveIndexSource('users')
@@ -89,7 +89,7 @@ describe('users index source', () => {
 	})
 
 	/**
-	 * @spec openspec/changes/people-presence-per-user-fallback/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
+	 * @spec openspec/specs/people-presence/spec.md#requirement-the-people-widget-can-show-presence
 	 */
 	it('reads each member\'s status one by one when the status list answers nothing (enumeration limited)', async () => {
 		const base = mockGet.getMockImplementation()
@@ -160,7 +160,7 @@ describe('CnIndexPage folderSidebar source groups', () => {
 
 describe('users index source pages, searches and sorts', () => {
 	/**
-	 * @spec openspec/changes/users-source-pages/specs/index-page/spec.md#requirement-the-users-source-pages-searches-and-sorts-its-members
+	 * @spec openspec/changes/archive/2026-12-05-users-source-pages/specs/index-page/spec.md#requirement-the-users-source-pages-searches-and-sorts-its-members
 	 */
 	it('declares a pager, a search argument and a sort argument', () => {
 		const source = resolveIndexSource('users')
@@ -202,7 +202,7 @@ describe('users index source pages, searches and sorts', () => {
 })
 
 /**
- * @spec openspec/changes/users-source-header-filters/specs/index-page/spec.md#requirement-the-users-source-filters-from-its-table-heads
+ * @spec openspec/changes/archive/2026-12-05-users-source-header-filters/specs/index-page/spec.md#requirement-the-users-source-filters-from-its-table-heads
  */
 describe('users index source header filters', () => {
 	it('asks for a filter button on every head and declares the arguments they send', () => {
@@ -231,7 +231,7 @@ describe('users index source header filters', () => {
 })
 
 /**
- * @spec openspec/changes/users-source-row-actions/specs/index-page/spec.md#requirement-a-members-row-menu-opens-their-profile-and-mails-them
+ * @spec openspec/changes/archive/2026-12-05-users-source-row-actions/specs/index-page/spec.md#requirement-a-members-row-menu-opens-their-profile-and-mails-them
  */
 describe('users index source row menu', () => {
 	it('links a member to their profile, and to an e-mail when they have an address', () => {
@@ -246,7 +246,7 @@ describe('users index source row menu', () => {
 })
 
 /**
- * @spec openspec/changes/users-source-sortable-columns/specs/index-page/spec.md#requirement-a-members-list-sorts-on-every-column
+ * @spec openspec/changes/archive/2026-12-05-users-source-sortable-columns/specs/index-page/spec.md#requirement-a-members-list-sorts-on-every-column
  */
 describe('users index source columns', () => {
 	it('sorts on every column, as the board draws a chevron on each head', () => {
@@ -254,5 +254,13 @@ describe('users index source columns', () => {
 		expect(source.columns.map((column) => column.sortable)).toEqual([true, true, true, true])
 		expect(source.columns[0].cellClass).toBe('cn-cell--lead')
 		expect(source.sortParam('email', 'desc')).toEqual({ sortKey: 'email', sortOrder: 'desc' })
+	})
+})
+
+describe('the users source columns (board DqDepartments)', () => {
+	it('gives the name and the address the board\'s widths and lets Roles and Today share the rest', () => {
+		const source = resolveIndexSource('users')
+		const width = Object.fromEntries(source.columns.map((column) => [column.key, column.width]))
+		expect(width).toEqual({ displayname: '172px', roles: undefined, email: '233px', today: undefined })
 	})
 })

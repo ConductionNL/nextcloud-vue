@@ -49,8 +49,9 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Slots
 
-| Name             | Bindings | Description                                   |
-| ---------------- | -------- | --------------------------------------------- |
-| `node`           | —        | node The body of a step, rendered inside the  |
-| `edge-label`     | —        | edge-label The chrome of a connection's       |
-| `edge-adornment` | —        | edge-adornment A host's own controls beside a |
+| Name             | Bindings | Description                                              |
+| ---------------- | -------- | -------------------------------------------------------- |
+| `node`           | —        | node The body of a step, rendered inside the             |
+| `edge-label`     | —        | edge-label The chrome of a connection's                  |
+| `edge-adornment` | —        | edge-adornment A host's own controls beside a            |
+| `overlay`        | `boxOf`  | overlay Host controls placed in canvas space, inside the |

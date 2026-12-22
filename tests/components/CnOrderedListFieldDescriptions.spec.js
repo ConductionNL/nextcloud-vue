@@ -8,7 +8,7 @@
  * · 19 open zaken"). The row's buttons name the description as theirs. A
  * choice without them renders as before.
  *
- * @spec openspec/changes/ordered-list-descriptions/specs/ordered-list-field/spec.md#requirement-a-choice-can-carry-a-description-and-an-icon
+ * @spec openspec/specs/ordered-list-field/spec.md#requirement-a-choice-can-carry-a-description-and-an-icon
  */
 import { mount } from '@vue/test-utils'
 import CnOrderedListField from '../../src/components/CnOrderedListField/CnOrderedListField.vue'

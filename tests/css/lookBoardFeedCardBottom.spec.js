@@ -6,7 +6,7 @@
  * DqOrganisatie, PqKlant and PqOrganisatie draw "Laatste contactmomenten".
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-feed-card-bottom-8/specs/board-feed-card-bottom-8/spec.md
+ * @spec openspec/specs/board-feed-card-bottom-8/spec.md
  */
 const fs = require('fs')
 const path = require('path')

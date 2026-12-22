@@ -11,7 +11,8 @@
 			{{ error }}
 		</p>
 		<div v-else-if="loading" class="cn-checklist-run__loading">
-			<NcLoadingIcon :size="20" :name="loadingLabel" />
+			<CnWidgetPlaceholder shape="rows" :count="3" />
+			<span class="hidden-visually">{{ loadingLabel }}</span>
 		</div>
 		<p v-else-if="questions.length === 0" class="cn-checklist-run__empty" data-testid="cn-checklist-run-empty">
 			{{ emptyLabel }}
@@ -183,7 +184,32 @@
 				</p>
 			</div>
 
-			<div class="cn-checklist-run__nav">
+			<div v-if="confirmingFinish"
+				class="cn-checklist-run__confirm"
+				data-testid="cn-checklist-run-confirm">
+				<p ref="confirm"
+					class="cn-checklist-run__confirm-text"
+					tabindex="-1"
+					data-testid="cn-checklist-run-confirm-text">
+					{{ confirmFinishText }}
+				</p>
+				<div class="cn-checklist-run__nav">
+					<NcButton
+						variant="secondary"
+						data-testid="cn-checklist-run-confirm-cancel"
+						@click="cancelFinish">
+						{{ cancelFinishLabel }}
+					</NcButton>
+					<NcButton
+						variant="primary"
+						:disabled="saving || closed"
+						data-testid="cn-checklist-run-confirm-finish"
+						@click="confirmFinish">
+						{{ confirmFinishLabel }}
+					</NcButton>
+				</div>
+			</div>
+			<div v-else class="cn-checklist-run__nav">
 				<NcButton
 					variant="secondary"
 					:disabled="page === 0 || saving || closed"
@@ -220,8 +246,9 @@
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcLoadingIcon } from '@nextcloud/vue'
+import { NcButton } from '@nextcloud/vue'
 import CameraOutline from 'vue-material-design-icons/CameraOutline.vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import { uploadHeldFiles } from '../../composables/useHeldFileUpload.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { dispatchAction } from '../../utils/actionsDispatcher.js'
@@ -415,6 +442,12 @@ function clockOf(seconds) {
  * follows that moment rather than the page's start, so a reload keeps it. At
  * zero the page is saved and the run finishes. `submitLabel` adds a button
  * that finishes from any page, and `savedText` says so while nothing is unsaved.
+ * `confirmFinishText` asks the user to confirm a finish they asked for (the
+ * submit button, or Finish on the last page) before it happens, so a test
+ * is not handed in by one click (WCAG 2.1 SC 3.3.4); `{answered}` and
+ * `{total}` in it read the counts. `confirmFinishLabel` and
+ * `cancelFinishLabel` name its buttons. A finish because the time ran out is
+ * never asked.
  * `saveEachAnswer: true` (or a wait in ms) saves each answer a moment after
  * it is given instead of when the user moves on.
  *
@@ -424,6 +457,20 @@ function clockOf(seconds) {
  * IndexedDB), says so, and lets the inspector move on. When the
  * connection returns every kept answer is saved, and a finish asked for in
  * the meantime follows. A reload restores the kept answers over the record's.
+ *
+ * `answersOnFinish: true` holds every answer in the run until it finishes and
+ * sends them all at once with `finishAction`, for a run the server keeps only
+ * as a finished whole (an inspection that becomes one completed task). Nothing
+ * is written while the run is open and photos are not offered. An `api-call`
+ * finish carries the answers in its payload under `answersField` (default
+ * `answers`) and, with `recordIdField`, the picked record's id under that key;
+ * any other action gets the answers as its last argument. The finish's tokens
+ * (`@objectId`, `@object.<field>`) read the page's object, not the picked
+ * record; each answer is
+ * `{ questionId, value, note }` (and the place, with `captureLocation`). A
+ * finish the server refuses keeps the run open with the answers; with
+ * `keepOffline` the held answers stay on the device across a reload, and a
+ * finish without a connection is sent when it returns.
  *
  * `noteWhen: { answers: [...] }` shows a question's note field only once its
  * answer is one of those stored values (the board shows a note under "Nee"),
@@ -452,7 +499,7 @@ function clockOf(seconds) {
 export default {
 	name: 'CnChecklistRunWidget',
 
-	components: { CameraOutline, CnGeoCaptureField, NcButton, NcLoadingIcon },
+	components: { CnWidgetPlaceholder, CameraOutline, CnGeoCaptureField, NcButton },
 
 	mixins: [widgetLoaded],
 
@@ -472,9 +519,10 @@ export default {
 		 * The widget config: `{ questions | questionsPath, itemsKey?,
 		 * groupLabelField?, orderField?, fields?, typeMap?, choiceValues?,
 		 * answers | answersPath, answerKey?, answerFields?, recordPhotosField?,
-		 * record?, saveAction?, finishAction?, pageSize?, allowNote?, noteWhen?,
+		 * record?, saveAction?, finishAction?, answersOnFinish?, answersField?, recordIdField?, pageSize?, allowNote?, noteWhen?,
 		 * allowPhotos?, caption?, emptyText?, deadlineField?, serverNowField?,
 		 * timeLeftText?, timeWarningSeconds?, savedText?, submitLabel?,
+		 * confirmFinishText?, confirmFinishLabel?, cancelFinishLabel?,
 		 * saveEachAnswer?, keepOffline?, keptOfflineText? }`, as in the component
 		 * description and docs/components/cn-checklist-run-widget.md.
 		 *
@@ -548,6 +596,8 @@ export default {
 			answerSaveTimer: null,
 			pageSave: null,
 			finishedRun: false,
+			// `confirmFinishText`: the user asked to finish and is asked to confirm.
+			confirmingFinish: false,
 			// `keepOffline`: answers kept on the device, and a finish waiting for the connection.
 			keptOffline: false,
 			finishWhenOnline: null,
@@ -560,7 +610,7 @@ export default {
 		 * waits 800 ms, a number that many ms), or null to save on moving on.
 		 *
 		 * @return {number|null}
-		 * @spec openspec/changes/checklist-run-save-each-answer/specs/checklist-run-widget/spec.md#requirement-a-run-can-save-each-answer-as-it-is-given
+		 * @spec openspec/specs/checklist-run-widget/spec.md#requirement-a-run-can-save-each-answer-as-it-is-given
 		 */
 		answerSaveDelay() {
 			const option = this.content?.saveEachAnswer
@@ -578,6 +628,24 @@ export default {
 				...injected,
 				objectId: (this.pickedRecord && idOf(this.pickedRecord)) || this.objectId || injected.objectId || this.objectData?.id || null,
 				object: this.pickedRecord || this.objectData || injected.object || null,
+				workspace: unwrap(this.cnWorkspaceContext) || {},
+			}
+		},
+
+		/**
+		 * The page's own object for tokens, whatever record the run picked:
+		 * an `answersOnFinish` finish is about the page (the case), not the
+		 * picked template.
+		 *
+		 * @return {object}
+		 */
+		pageTokenCtx() {
+			const unwrap = (c) => (c && typeof c === 'object' && 'value' in c ? c.value : c)
+			const injected = unwrap(this.cnObjectContext) || {}
+			return {
+				...injected,
+				objectId: this.objectId || injected.objectId || this.objectData?.id || null,
+				object: this.objectData || injected.object || null,
 				workspace: unwrap(this.cnWorkspaceContext) || {},
 			}
 		},
@@ -659,6 +727,16 @@ export default {
 			return this.content?.allowNote !== false
 		},
 
+		/**
+		 * Whether the answers are held until the run finishes and sent with `finishAction`.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/checklist-run-sends-answers-on-finish/specs/checklist-run-widget/spec.md
+		 */
+		answersOnFinish() {
+			return this.content?.answersOnFinish === true
+		},
+
 		/** @return {boolean} Whether the answers are written into an array on the open record. */
 		inRecord() {
 			return typeof this.content?.answersPath === 'string' && this.content.answersPath !== ''
@@ -679,10 +757,10 @@ export default {
 		 * Whether photos can be added: allowed, and somewhere to put them.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/checklist-run-widget/specs/checklist-run-widget/spec.md#requirement-questions-and-answers-can-live-inside-the-open-record
+		 * @spec openspec/specs/checklist-run-widget/spec.md#requirement-questions-and-answers-can-live-inside-the-open-record
 		 */
 		photosEnabled() {
-			if (this.content?.allowPhotos === false || this.content?.saveAction) {
+			if (this.content?.allowPhotos === false || this.content?.saveAction || this.answersOnFinish) {
 				return false
 			}
 			if (this.inRecord) {
@@ -703,7 +781,7 @@ export default {
 		 * holds no photo; without one, the first question of the page.
 		 *
 		 * @return {object[]} The questions.
-		 * @spec openspec/changes/checklist-run-photo-rule/specs/checklist-run-photo-rule/spec.md#requirement-a-question-can-require-a-photo
+		 * @spec openspec/specs/checklist-run-photo-rule/spec.md#requirement-a-question-can-require-a-photo
 		 */
 		photoQuestions() {
 			if (!this.photosEnabled) {
@@ -723,7 +801,7 @@ export default {
 		 * unresolved, or null without a filter.
 		 *
 		 * @return {object|string|null}
-		 * @spec openspec/changes/checklist-run-photo-rule/specs/checklist-run-photo-rule/spec.md#requirement-a-checklist-run-can-pick-its-record-by-filter
+		 * @spec openspec/specs/checklist-run-photo-rule/spec.md#requirement-a-checklist-run-can-pick-its-record-by-filter
 		 */
 		recordPicker() {
 			const own = this.content?.record
@@ -731,7 +809,9 @@ export default {
 				return null
 			}
 			const unwrap = (c) => (c && typeof c === 'object' && 'value' in c ? c.value : c)
-			const filter = resolveFilterTokens(own.filter, { objectId: this.objectId || null, object: this.objectData, workspace: unwrap(this.cnWorkspaceContext) || {} })
+			const injected = unwrap(this.cnObjectContext) || {}
+			// `@context.<name>` reads a record the detail page reads beside its object (the case's type).
+			const filter = resolveFilterTokens(own.filter, { objectId: this.objectId || null, object: this.objectData, context: injected.context || null, workspace: unwrap(this.cnWorkspaceContext) || {} })
 			if (hasUnresolvedTokens(filter)) {
 				return 'blocked'
 			}
@@ -836,6 +916,26 @@ export default {
 			return this.content?.submitLabel ? this.translate(this.content.submitLabel) : ''
 		},
 
+		/** @return {string} The question before a finish the user asked for, with its counts; empty when none is asked. */
+		confirmFinishText() {
+			if (!this.content?.confirmFinishText) {
+				return ''
+			}
+			return this.translate(this.content.confirmFinishText)
+				.replace('{answered}', String(this.answeredCount))
+				.replace('{total}', String(this.questions.length))
+		},
+
+		/** @return {string} The button that confirms the finish. */
+		confirmFinishLabel() {
+			return this.content?.confirmFinishLabel ? this.translate(this.content.confirmFinishLabel) : this.finishLabel
+		},
+
+		/** @return {string} The button that goes back to the questions. */
+		cancelFinishLabel() {
+			return this.content?.cancelFinishLabel ? this.translate(this.content.cancelFinishLabel) : t('nextcloud-vue', 'Back to the questions')
+		},
+
 		/** @return {string} The note field's label. */
 		noteLabel() {
 			return this.content?.noteLabel ? this.translate(this.content.noteLabel) : t('nextcloud-vue', 'Note')
@@ -856,7 +956,12 @@ export default {
 		/** @return {string} Where this run keeps its unsaved answers on the device, or '' when it cannot. */
 		deviceKey() {
 			const id = idOf(this.openRecord) || String(this.openRecordId || '')
-			return this.content?.keepOffline === true && this.sourceKey !== '' ? `cn-checklist-run|${this.sourceKey}|${id}` : ''
+			if (this.content?.keepOffline !== true || this.sourceKey === '') {
+				return ''
+			}
+			// A held run is one per page object: the picked record (a template) is shared by many.
+			const page = this.answersOnFinish ? `|${String(this.objectId || '')}` : ''
+			return `cn-checklist-run|${this.sourceKey}|${id}${page}`
 		},
 	},
 
@@ -1041,7 +1146,7 @@ export default {
 		 *
 		 * @param {object} record The question record.
 		 * @return {('never'|'always'|{whenAnswer: string})} The rule.
-		 * @spec openspec/changes/checklist-run-photo-rule/specs/checklist-run-photo-rule/spec.md#requirement-a-question-can-require-a-photo
+		 * @spec openspec/specs/checklist-run-photo-rule/spec.md#requirement-a-question-can-require-a-photo
 		 */
 		photoRuleOf(record) {
 			const path = this.fields.photoRequired
@@ -1121,7 +1226,7 @@ export default {
 		 * sorted by `orderField`.
 		 *
 		 * @return {object[]} The questions.
-		 * @spec openspec/changes/checklist-run-widget/specs/checklist-run-widget/spec.md#requirement-questions-and-answers-can-live-inside-the-open-record
+		 * @spec openspec/specs/checklist-run-widget/spec.md#requirement-questions-and-answers-can-live-inside-the-open-record
 		 */
 		questionsFromRecord() {
 			const c = this.content
@@ -1158,7 +1263,7 @@ export default {
 		 * Read the questions and the answers given so far.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/checklist-run-widget/specs/checklist-run-widget/spec.md#requirement-a-checklist-run-shows-a-page-of-questions-at-a-time
+		 * @spec openspec/specs/checklist-run-widget/spec.md#requirement-a-checklist-run-shows-a-page-of-questions-at-a-time
 		 */
 		async load() {
 			const key = this.sourceKey
@@ -1232,7 +1337,9 @@ export default {
 				this.draft = draft
 				this.answerIds = answerIds
 				this.storedPhotos = storedPhotos
-				this.dirty = this.restoreKept(draft)
+				const restored = this.restoreKept(draft)
+				// Held answers are restored as answers, not as saves still owed.
+				this.dirty = this.answersOnFinish ? {} : restored
 				this.keptOffline = Object.keys(this.dirty).length > 0
 				if (this.keptOffline) {
 					const keptPhotos = await readPhotos(this.deviceKey)
@@ -1276,7 +1383,7 @@ export default {
 		 * so typing saves once and a quick run of answers saves together.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/checklist-run-save-each-answer/specs/checklist-run-widget/spec.md#requirement-a-run-can-save-each-answer-as-it-is-given
+		 * @spec openspec/specs/checklist-run-widget/spec.md#requirement-a-run-can-save-each-answer-as-it-is-given
 		 */
 		scheduleAnswerSave() {
 			const delay = this.answerSaveDelay
@@ -1296,7 +1403,7 @@ export default {
 		 *
 		 * @param {string} id The question id.
 		 * @return {void}
-		 * @spec openspec/changes/checklist-run-location/specs/checklist-run-location/spec.md#requirement-an-answer-carries-where-it-was-given
+		 * @spec openspec/specs/checklist-run-location/spec.md#requirement-an-answer-carries-where-it-was-given
 		 */
 		startLocating(id) {
 			if (!this.locationField || this.draft[id]?.location || this.locating[id]) {
@@ -1365,7 +1472,7 @@ export default {
 		 * then its held photos.
 		 *
 		 * @return {Promise<boolean>} True when everything saved.
-		 * @spec openspec/changes/checklist-run-widget/specs/checklist-run-widget/spec.md#requirement-answers-are-saved-under-the-readers-own-rights
+		 * @spec openspec/specs/checklist-run-widget/spec.md#requirement-answers-are-saved-under-the-readers-own-rights
 		 */
 		async savePage() {
 			// One save at a time, so an answer is never created twice.
@@ -1389,6 +1496,11 @@ export default {
 		async savePageNow(questions = this.pageQuestions) {
 			const changed = questions.filter((q) => this.dirty[q.id])
 			if (changed.length === 0) {
+				return true
+			}
+			if (this.answersOnFinish) {
+				await Promise.all(Object.values(this.locationPending))
+				this.holdAnswers(changed)
 				return true
 			}
 			this.saving = true
@@ -1419,10 +1531,94 @@ export default {
 		},
 
 		/**
+		 * `answersOnFinish`: the changed answers count as given; with
+		 * `keepOffline` every held answer is kept on the device, so a reload
+		 * finds them.
+		 *
+		 * @param {object[]} changed The changed questions.
+		 * @return {void}
+		 * @spec openspec/changes/checklist-run-sends-answers-on-finish/specs/checklist-run-widget/spec.md
+		 */
+		holdAnswers(changed) {
+			this.dirty = Object.fromEntries(Object.entries(this.dirty).filter(([id]) => !changed.some((q) => q.id === id)))
+			if (this.deviceKey) {
+				const held = {}
+				for (const question of this.questions) {
+					if (this.isAnswered(question) || (this.draft[question.id]?.note ?? '') !== '') {
+						held[question.id] = this.draft[question.id]
+					}
+				}
+				writeKept(this.deviceKey, held)
+			}
+		},
+
+		/**
+		 * The answers given so far, as `finishAction` receives them.
+		 *
+		 * @return {object[]} One `{ questionId, value, note, location? }` per answered question, in order.
+		 */
+		heldAnswers() {
+			return this.questions
+				.filter((question) => this.isAnswered(question) || (this.draft[question.id]?.note ?? '') !== '')
+				.map((question) => {
+					const entry = this.draft[question.id] || {}
+					const answer = { questionId: question.id, value: entry.value ?? '', note: entry.note ?? '' }
+					if (this.locationField) {
+						answer.location = entry.location ?? null
+					}
+					return answer
+				})
+		},
+
+		/**
+		 * `answersOnFinish`: dispatch `finishAction` with every held answer.
+		 * An `api-call` carries them in its payload, any other action as its
+		 * last argument.
+		 *
+		 * @param {object} action The finish action, tokens resolved.
+		 * @return {Promise<boolean>} True when the answers were taken.
+		 * @spec openspec/changes/checklist-run-sends-answers-on-finish/specs/checklist-run-widget/spec.md
+		 */
+		async sendHeldAnswers(action) {
+			const answers = this.heldAnswers()
+			const extra = { [this.content?.answersField || 'answers']: answers }
+			const recordId = idOf(this.openRecord)
+			if (this.content?.recordIdField && recordId) {
+				extra[this.content.recordIdField] = recordId
+			}
+			const wrapped = action.type === 'api-call'
+				? { ...action, payload: { ...(action.payload && typeof action.payload === 'object' ? action.payload : {}), ...extra } }
+				: { ...action, args: [...(Array.isArray(action.args) ? action.args : []), answers] }
+			this.saving = true
+			this.saveError = ''
+			let outcome
+			try {
+				outcome = await (typeof this.cnDispatchAction === 'function' ? this.cnDispatchAction(wrapped) : dispatchAction(wrapped, { router: this.$router || null, tokenCtx: this.pageTokenCtx }))
+			} catch (error) {
+				outcome = { ok: false, error }
+			} finally {
+				this.saving = false
+			}
+			if (!outcome || outcome.ok !== false) {
+				if (this.deviceKey) {
+					writeKept(this.deviceKey, {})
+				}
+				return true
+			}
+			if (this.content?.keepOffline === true && isOfflineFailure(outcome.error)) {
+				this.keptOffline = true
+				this.liveText = this.keptOfflineLine
+				return false
+			}
+			this.saveError = t('nextcloud-vue', 'The checklist could not be sent. Try again.')
+			return false
+		},
+
+		/**
 		 * Keep every unsaved answer on the device until the connection returns.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/checklist-run-keeps-answers-offline/specs/checklist-run-widget/spec.md
+		 * @spec openspec/specs/checklist-run-widget/spec.md
 		 */
 		keepOnDevice() {
 			this.keptOffline = true
@@ -1465,6 +1661,15 @@ export default {
 			if (!this.keptOffline) {
 				return
 			}
+			if (this.answersOnFinish) {
+				this.keptOffline = false
+				const reason = this.finishWhenOnline
+				this.finishWhenOnline = null
+				if (reason) {
+					await this.finish(reason)
+				}
+				return
+			}
 			while (this.pageSave) {
 				await this.pageSave
 			}
@@ -1495,7 +1700,7 @@ export default {
 		 *
 		 * @param {object[]} changed The changed questions.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/checklist-run-widget/specs/checklist-run-widget/spec.md#requirement-questions-and-answers-can-live-inside-the-open-record
+		 * @spec openspec/specs/checklist-run-widget/spec.md#requirement-questions-and-answers-can-live-inside-the-open-record
 		 */
 		async saveIntoRecord(changed) {
 			const { register, schema } = this.recordRef
@@ -1627,7 +1832,7 @@ export default {
 		 * Save this page and go to the next one; on the last page, finish.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/checklist-run-widget/specs/checklist-run-widget/spec.md#requirement-a-checklist-run-shows-a-page-of-questions-at-a-time
+		 * @spec openspec/specs/checklist-run-widget/spec.md#requirement-a-checklist-run-shows-a-page-of-questions-at-a-time
 		 */
 		async next() {
 			this.missing = this.unansweredRequired()
@@ -1644,7 +1849,7 @@ export default {
 			}
 			if (this.isLastPage) {
 				if (!this.submitLabel) {
-					await this.finish()
+					await this.askFinish()
 				}
 				return
 			}
@@ -1669,8 +1874,44 @@ export default {
 			}
 			this.missing = []
 			if (await this.savePage()) {
-				await this.finish()
+				await this.askFinish()
 			}
+		},
+
+		/**
+		 * A finish the user asked for: with `confirmFinishText`, ask first;
+		 * otherwise finish.
+		 *
+		 * @return {Promise<void>|undefined}
+		 */
+		askFinish() {
+			if (!this.confirmFinishText) {
+				return this.finish()
+			}
+			this.confirmingFinish = true
+			this.liveText = this.confirmFinishText
+			this.$nextTick(() => this.$refs.confirm?.focus?.())
+			return undefined
+		},
+
+		/**
+		 * The user confirmed: finish.
+		 *
+		 * @return {Promise<void>}
+		 */
+		confirmFinish() {
+			this.confirmingFinish = false
+			return this.finish()
+		},
+
+		/**
+		 * The user went back: show the page again, nothing finished.
+		 *
+		 * @return {void}
+		 */
+		cancelFinish() {
+			this.confirmingFinish = false
+			this.goTo(this.page)
 		},
 
 		/**
@@ -1716,10 +1957,27 @@ export default {
 				this.liveText = t('nextcloud-vue', 'The checklist finishes when the connection returns.')
 				return
 			}
+			const action = this.content?.finishAction
+			if (this.answersOnFinish && action && typeof action === 'object') {
+				this.confirmingFinish = false
+				if (!(await this.sendHeldAnswers(resolveDeepTokens(action, this.pageTokenCtx)))) {
+					if (this.keptOffline) {
+						this.finishWhenOnline = reason
+						this.liveText = t('nextcloud-vue', 'The checklist finishes when the connection returns.')
+					}
+					return
+				}
+				this.finishedRun = true
+				clearInterval(this.deadlineTimer)
+				this.deadlineTimer = null
+				this.liveText = t('nextcloud-vue', 'Checklist finished.')
+				this.$emit('finished', { answered: this.answeredCount, total: this.questions.length, reason })
+				return
+			}
 			this.finishedRun = true
+			this.confirmingFinish = false
 			clearInterval(this.deadlineTimer)
 			this.deadlineTimer = null
-			const action = this.content?.finishAction
 			if (action && typeof action === 'object') {
 				const resolved = resolveDeepTokens(action, this.tokenCtx)
 				const run = typeof this.cnDispatchAction === 'function' ? this.cnDispatchAction(resolved) : dispatchAction(resolved, { router: this.$router || null, tokenCtx: this.tokenCtx })
@@ -1906,6 +2164,11 @@ export default {
 .cn-checklist-run__nav {
 	display: flex;
 	justify-content: space-between;
+}
+
+.cn-checklist-run__confirm-text {
+	margin: 0 0 12px;
+	font-weight: bold;
 }
 
 /* Previous and Next are as wide as the board draws them: the board pads the

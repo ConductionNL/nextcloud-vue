@@ -5,7 +5,7 @@
  * A chart value can be written short, without a currency: 38000 reads "38K"
  * (PqVerkoopoverzicht "Open pijplijn per fase", "Omzet per bron").
  *
- * @spec openspec/changes/chart-compact-number/specs/chart-compact-number/spec.md#requirement-a-chart-value-can-be-written-short
+ * @spec openspec/specs/chart-compact-number/spec.md#requirement-a-chart-value-can-be-written-short
  */
 import { mount } from '@vue/test-utils'
 import CnChartWidget from '../../src/components/CnChartWidget/CnChartWidget.vue'

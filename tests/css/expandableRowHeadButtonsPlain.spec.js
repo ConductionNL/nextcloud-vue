@@ -9,7 +9,7 @@
  * each one as a 22.5px grey button with a 3px margin. The rules carry their
  * wrapper class to win.
  *
- * @spec openspec/changes/expandable-row-head-buttons-plain/specs/expandable-row-head-buttons-plain/spec.md#requirement-the-sub-table-head-buttons-stay-plain
+ * @spec openspec/specs/expandable-row-head-buttons-plain/spec.md#requirement-the-sub-table-head-buttons-stay-plain
  */
 const fs = require('fs')
 const path = require('path')

@@ -2,9 +2,9 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 8 direct references, 7 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 16 direct references, 20 files reached through imports.
 
-Through: `CnGraphCanvas`.
+Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnGraphCanvas`, `CnIndexPage`.
 
 See the [reliance overview](./index.md#openregister-reliance) for the filterable list.
 
@@ -26,6 +26,7 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | `view`            | `string`           |          | `'canvas'` | What edits the flow: `canvas` draws the graph, `list` the trigger and the steps in order. Both edit the one flow in the store.                                                                                                                                                                                                                                                                                                |
 | `stepPanel`       | `boolean`          |          | `false`    | The host shows the selected step in a panel of its own, so Edit in the list view selects the step instead of opening the step dialog.                                                                                                                                                                                                                                                                                         |
 | `readonlySteps`   | `array`            |          | `[]`       | The ids of the steps the viewer can only read, for the list view.                                                                                                                                                                                                                                                                                                                                                             |
+| `floating`        | `boolean`          |          | `false`    | Draw the canvas as the whole page (board OrFlow): the controls are one cluster at the bottom right (undo, redo, arrange, zoom, fit), a step is an icon chip, a title and one line, ports show on the selected step only, every line and every loose step carries a "+" that opens the step picker docked on the left aimed at that spot, and an empty flow invites a trigger.                                                 |
 
 ### Events
 

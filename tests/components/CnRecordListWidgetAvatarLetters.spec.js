@@ -7,7 +7,7 @@ import { flushPromises, mount } from '@vue/test-utils'
  * `avatar.letters: 2` draws two letters for a one-word name (DqZaakGerelateerd
  * "AD" for Adviesaanvraag), and `avatar.text` may list candidates.
  *
- * @spec openspec/changes/record-list-avatar-letters/specs/record-list-avatar/spec.md#requirement-a-record-list-avatar-can-draw-two-letters-for-one-word
+ * @spec openspec/specs/record-list-avatar/spec.md#requirement-a-record-list-avatar-can-draw-two-letters-for-one-word
  */
 import CnRecordListWidget from '../../src/components/CnRecordListWidget/CnRecordListWidget.vue'
 

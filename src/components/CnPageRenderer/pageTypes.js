@@ -97,7 +97,7 @@ const flowSidebar = defineAsyncComponent(() => import('../CnFlowDetail/CnFlowSid
  * steps) live in CnFlowSidebar, so every flow page gets it.
  *
  * @type {Record<string, object>}
- * @spec openspec/changes/pl4-roadmap-flow/specs/pl4-roadmap-flow/spec.md#requirement-a-flow-page-mounts-the-flow-sidebar-by-default
+ * @spec openspec/specs/pl4-roadmap-flow/spec.md#requirement-a-flow-page-mounts-the-flow-sidebar-by-default
  */
 export const defaultPageSidebars = {
 	flow: flowSidebar,

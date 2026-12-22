@@ -5,7 +5,7 @@
  * record-notes actions: buttons that send the typed text to an endpoint
  * (board PqTaak "Deze taak afronden": Poging vastleggen, Afronden).
  *
- * @spec openspec/changes/record-notes-actions/specs/record-notes-widget/spec.md#requirement-a-notes-field-can-send-its-text-with-an-action
+ * @spec openspec/specs/record-notes-widget/spec.md#requirement-a-notes-field-can-send-its-text-with-an-action
  */
 var mockPatch = jest.fn()
 var mockPost = jest.fn()

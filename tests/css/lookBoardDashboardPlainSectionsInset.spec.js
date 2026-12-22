@@ -9,7 +9,7 @@
  * dwangsomaudit": first line 1px in, the board 23). Read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-dashboard-plain-sections-inset/specs/board-dashboard-plain-sections-inset/spec.md#requirement-a-board-dashboard-card-insets-a-plain-sections-body
+ * @spec openspec/specs/board-dashboard-plain-sections-inset/spec.md#requirement-a-board-dashboard-card-insets-a-plain-sections-body
  */
 const fs = require('fs')
 const path = require('path')

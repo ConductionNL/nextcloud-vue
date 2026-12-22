@@ -6,7 +6,7 @@
  * theme that paints every link, and a settings card's actions are neutral.
  * jsdom draws no layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-link-buttons-keep-button-ink/specs/board-link-buttons-keep-button-ink/spec.md#requirement-a-board-button-that-is-a-link-keeps-the-button-ink
+ * @spec openspec/specs/board-link-buttons-keep-button-ink/spec.md#requirement-a-board-button-that-is-a-link-keeps-the-button-ink
  */
 const fs = require('fs')
 const path = require('path')
@@ -49,7 +49,7 @@ describe('look-board.css: a board button that is a link keeps the button ink', (
 })
 
 /**
- * @spec openspec/changes/board-link-buttons-keep-button-ink/specs/board-link-buttons-keep-button-ink/spec.md#requirement-a-settings-cards-actions-are-neutral-buttons
+ * @spec openspec/specs/board-link-buttons-keep-button-ink/spec.md#requirement-a-settings-cards-actions-are-neutral-buttons
  */
 describe('look-board.css: a settings card\'s actions are neutral buttons', () => {
 	it('draws the main ink at 14px/600 on the main background with the control border', () => {

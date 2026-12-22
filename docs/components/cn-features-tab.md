@@ -12,6 +12,6 @@ the same prop shape.
 
 ## Reference
 
-- Spec: `openspec/changes/add-features-roadmap-menu/specs/features-roadmap-component/spec.md`
+- Spec: `openspec/specs/features-roadmap-component/spec.md`
   → Requirement "CnFeaturesTab"
 - Implementation: [src/components/CnFeaturesTab/CnFeaturesTab.vue](../../src/components/CnFeaturesTab/CnFeaturesTab.vue)

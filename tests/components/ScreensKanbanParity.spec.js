@@ -7,7 +7,7 @@
  * select, the M key and the column cut. Without the look the board renders as
  * before, and the move contract of `board-card-role-and-keyboard` is intact.
  *
- * @spec openspec/changes/screens-kanban-parity/specs/board-view/spec.md
+ * @spec openspec/specs/board-view/spec.md
  */
 
 jest.mock('@nextcloud/l10n', () => ({

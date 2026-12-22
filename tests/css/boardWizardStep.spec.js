@@ -5,7 +5,7 @@
  * The board setup wizard (DqInstellen): a step's parts 16px apart, a white
  * check on a done step, done labels in the main text. Read as text.
  *
- * @spec openspec/changes/board-wizard-step/specs/setup-wizard/spec.md
+ * @spec openspec/specs/setup-wizard/spec.md
  */
 const fs = require('fs')
 const path = require('path')

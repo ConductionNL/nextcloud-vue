@@ -8,7 +8,7 @@
  * 8px, the label 14px bold, the kinds as outlined 13px chips.
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-parties-accepted-strip/specs/parties/spec.md
+ * @spec openspec/specs/parties/spec.md
  */
 const fs = require('fs')
 const path = require('path')

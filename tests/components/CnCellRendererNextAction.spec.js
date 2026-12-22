@@ -5,7 +5,7 @@
  * A team lead's "Termijnen in gevaar": each row carries the action it asks
  * for next ("Rappel sturen", "Herverdelen"), picked by rules over the row.
  *
- * @spec openspec/changes/cell-next-action/specs/cell-next-action/spec.md
+ * @spec openspec/specs/cell-next-action/spec.md
  */
 import { mount } from '@vue/test-utils'
 

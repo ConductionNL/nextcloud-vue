@@ -7,8 +7,8 @@
  * ("Filters (N)") and clear them in one go (`clear`), as board PqMijnWerk
  * draws My work's priority and pipeline filters.
  *
- * @spec openspec/changes/workspace-filter-multi-and-clear/tasks.md#task-1
- * @spec openspec/changes/workspace-filter-multi-and-clear/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-12-05-workspace-filter-multi-and-clear/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-workspace-filter-multi-and-clear/tasks.md#task-2
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

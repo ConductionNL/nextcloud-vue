@@ -9,7 +9,7 @@ The v2 app-manifest schema SHALL define an optional top-level `setup` object
 `{ enabled: boolean, version: integer, completionConfigKey: string, steps: array }`,
 where each step is `{ id, type, title, required }` plus type-specific fields, with
 `additionalProperties:false` on the block and on each step, a closed `type` enum
-(`info` | `config-fields` | `choice` | `run-action` | `summary` | `component`), and
+(`info` | `config-fields` | `choice` | `run-action` | `summary` | `component` | `example-sets`), and
 unique step `id`s. The identical definition SHALL exist in both
 `nextcloud-vue/src/schemas/app-manifest-v2.schema.json` and the canonical
 `hydra/scripts/schemas/app-manifest-v2.schema.json`.

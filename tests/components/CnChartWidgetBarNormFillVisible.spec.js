@@ -6,7 +6,7 @@
  * --color-warning / --color-error are pale backgrounds that vanish on the
  * grey track.
  *
- * @spec openspec/changes/chart-bar-norm-fill-visible/specs/chart-bar-list-norm/spec.md
+ * @spec openspec/specs/chart-bar-list-norm/spec.md
  */
 import fs from 'fs'
 import path from 'path'

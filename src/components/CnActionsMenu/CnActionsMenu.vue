@@ -24,18 +24,28 @@
 		<NcActions
 			:forceMenu="true"
 			:forceName="true"
-			:menuName="actionsMenuLabel"
+			:menuName="iconOnly ? undefined : actionsMenuLabel"
+			:aria-label="iconOnly ? actionsMenuLabel : undefined"
 			:variant="variant || undefined"
 			:placement="placement"
 			:open="menuOpen"
 			:data-testid="`${testidBase}-actions`"
 			@update:open="menuOpen = $event">
 			<template #icon>
-				<ChevronDown v-if="trailingChevron" :size="14" />
+				<ChevronDown v-if="trailingChevron && !iconOnly" :size="14" />
 				<DotsHorizontal v-else :size="20" />
 			</template>
 			<!-- @slot lead-items Items rendered at the very top of the menu, above Refresh: the tabs a board strip lists here instead of drawing them (CnTabsWidget). The caller owns any separator after them. -->
 			<slot name="lead-items" />
+			<!-- @slot primary-items The surface's OWN actions — a page's
+			     manifest `headerActions`, say — rendered first, above
+			     Refresh (REQ-WCH-002: a widget's own actions lead the menu). They sit here rather than in `#action-items` because a
+			     case's Add party belongs above Report a bug, not under it.
+			     The caller owns the trailing NcActionSeparator: only the
+			     caller knows whether its v-for produced any items, and a
+			     separator rendered here would strand itself when it did
+			     not. -->
+			<slot name="primary-items" />
 			<!-- Stays open while refreshing; onRefreshClick closes the menu once the refresh settles. -->
 			<NcActionButton
 				v-if="showRefresh"
@@ -49,17 +59,31 @@
 				</template>
 				{{ refreshLabel }}
 			</NcActionButton>
-			<!-- @slot primary-items The surface's OWN actions — a page's
-			     manifest `headerActions`, say — rendered above the canonical
-			     trio. They sit here rather than in `#action-items` because a
-			     case's Add party belongs above Report a bug, not under it.
-			     The caller owns the trailing NcActionSeparator: only the
-			     caller knows whether its v-for produced any items, and a
-			     separator rendered here would strand itself when it did
-			     not. -->
-			<slot name="primary-items" />
-			<!-- The canonical trio — Request a feature / Report a bug /
-			     Documentation — renders on EVERY surface. None of the three
+			<NcActionButton
+				v-if="showConfigure"
+				:data-testid="`${testidBase}-action-configure`"
+				:closeAfterClick="true"
+				@click="onConfigureClick">
+				<template #icon>
+					<TuneVariant :size="20" />
+				</template>
+				{{ configureLabel }}
+			</NcActionButton>
+			<NcActionButton
+				v-if="showHide"
+				:data-testid="`${testidBase}-action-hide`"
+				:closeAfterClick="true"
+				@click="onHideClick">
+				<template #icon>
+					<EyeOffOutline :size="20" />
+				</template>
+				{{ hideLabel }}
+			</NcActionButton>
+			<!-- One separator between the surface group and the help items, only
+			     when both sides have an item, so no separator strands itself. -->
+			<NcActionSeparator v-if="hasSurfaceGroup && hasHelpItems" />
+			<!-- The canonical trio — Documentation / Request a feature /
+			     Report a bug — renders on EVERY surface. None of the three
 			     is conditional on a URL being configured any more: each
 			     resolves its own target (see resolvedDocumentationUrl /
 			     resolvedReportBugUrl), so a host that forgets to pass one
@@ -67,6 +91,17 @@
 			     `showRequestFeature` / `showReportBug` / `showDocumentation`
 			     exist only for the rare surface that must suppress one
 			     deliberately; they all default to true. -->
+			<NcActionLink
+				v-if="showDocumentation && resolvedDocumentationUrl"
+				:href="resolvedDocumentationUrl"
+				target="_blank"
+				:data-testid="`${testidBase}-action-documentation`"
+				:closeAfterClick="true">
+				<template #icon>
+					<BookOpenVariant :size="20" />
+				</template>
+				{{ documentationLabel }}
+			</NcActionLink>
 			<!-- A real link whenever the form's URL is known, so it can be
 			     middle-clicked or copied; a button only for a host with no
 			     URL that handles @request-feature itself. -->
@@ -103,17 +138,6 @@
 				</template>
 				{{ reportBugLabel }}
 			</NcActionLink>
-			<NcActionLink
-				v-if="showDocumentation && resolvedDocumentationUrl"
-				:href="resolvedDocumentationUrl"
-				target="_blank"
-				:data-testid="`${testidBase}-action-documentation`"
-				:closeAfterClick="true">
-				<template #icon>
-					<BookOpenVariant :size="20" />
-				</template>
-				{{ documentationLabel }}
-			</NcActionLink>
 			<!-- @slot action-items Additional NcActionButton-family items
 			     rendered inside the overflow menu, after the built-in
 			     Refresh + Request-a-feature / Report-a-bug / Documentation
@@ -126,13 +150,15 @@
 <script>
 import { emit as emitOnBus } from '@nextcloud/event-bus'
 import { translate as t } from '@nextcloud/l10n'
-import { NcActionButton, NcActionLink, NcActions, NcLoadingIcon } from '@nextcloud/vue'
+import { NcActionButton, NcActionLink, NcActions, NcActionSeparator, NcLoadingIcon } from '@nextcloud/vue'
 import BookOpenVariant from 'vue-material-design-icons/BookOpenVariant.vue'
 import BugOutline from 'vue-material-design-icons/BugOutline.vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
 import DotsHorizontal from 'vue-material-design-icons/DotsHorizontal.vue'
+import EyeOffOutline from 'vue-material-design-icons/EyeOffOutline.vue'
 import LightbulbOutline from 'vue-material-design-icons/LightbulbOutline.vue'
 import Refresh from 'vue-material-design-icons/Refresh.vue'
+import TuneVariant from 'vue-material-design-icons/TuneVariant.vue'
 import { buildBugReportUrl, buildFeatureRequestUrl, DEFAULT_FORGE } from '../../utils/forge.js'
 import { stripTrailingSlashes } from '../../utils/trailingSlashes.js'
 
@@ -251,10 +277,13 @@ export default {
 		NcActions,
 		NcActionButton,
 		NcActionLink,
+		NcActionSeparator,
 		NcLoadingIcon,
 		ChevronDown,
 		DotsHorizontal,
 		Refresh,
+		TuneVariant,
+		EyeOffOutline,
 		LightbulbOutline,
 		BookOpenVariant,
 		BugOutline,
@@ -480,6 +509,42 @@ export default {
 			default: 'cn:widget:refresh',
 		},
 
+		/**
+		 * Whether the "Customize widget" item renders, under Refresh. Off by
+		 * default; CnDashboardPage turns it on for its widgets and answers the
+		 * `configure` event by opening the widget form.
+		 *
+		 * @type {boolean}
+		 */
+		showConfigure: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * Whether the "Hide widget" item renders, under "Customize widget". Off
+		 * by default; CnDashboardPage turns it on and answers `hide` by hiding
+		 * the layout entry.
+		 *
+		 * @type {boolean}
+		 */
+		showHide: {
+			type: Boolean,
+			default: false,
+		},
+
+		/** Pre-translated label for the Customize widget action. */
+		configureLabel: {
+			type: String,
+			default: () => t('nextcloud-vue', 'Customize widget'),
+		},
+
+		/** Pre-translated label for the Hide widget action. */
+		hideLabel: {
+			type: String,
+			default: () => t('nextcloud-vue', 'Hide widget'),
+		},
+
 		/** Pre-translated label for the Refresh action. */
 		refreshLabel: {
 			type: String,
@@ -498,6 +563,18 @@ export default {
 		 * puts the icon after the label; the Nextcloud look keeps it first.
 		 */
 		trailingChevron: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
+		 * Draw the trigger as its icon alone, with the label as its
+		 * accessible name and tooltip: a tab strip that is short of room
+		 * gives the label's width back to its tabs (CnTabsWidget).
+		 *
+		 * @spec openspec/specs/board-tabs-fit-the-width/spec.md#requirement-the-actions-menu-beside-a-full-strip-gives-up-its-label
+		 */
+		iconOnly: {
 			type: Boolean,
 			default: false,
 		},
@@ -524,7 +601,7 @@ export default {
 		 * button, as the board look's "More".
 		 *
 		 * @type {''|'primary'|'secondary'|'tertiary'|'tertiary-no-background'}
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-the-detail-header-buttons-follow-one-order
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-detail-header-buttons-follow-one-order
 		 */
 		variant: {
 			type: String,
@@ -557,7 +634,7 @@ export default {
 		},
 	},
 
-	emits: ['refresh', 'request-feature'],
+	emits: ['refresh', 'request-feature', 'configure', 'hide'],
 
 	data() {
 		return {
@@ -577,6 +654,27 @@ export default {
 		},
 
 		/**
+		 * Whether the group above the help items (Refresh, Customize widget,
+		 * Hide widget) shows anything.
+		 *
+		 * @return {boolean}
+		 */
+		hasSurfaceGroup() {
+			return this.showRefresh || this.showConfigure || this.showHide
+		},
+
+		/**
+		 * Whether any of Documentation / Request a feature / Report a bug shows.
+		 *
+		 * @return {boolean}
+		 */
+		hasHelpItems() {
+			return Boolean((this.showDocumentation && this.resolvedDocumentationUrl)
+				|| this.showRequestFeature
+				|| (this.showReportBug && this.resolvedReportBugUrl))
+		},
+
+		/**
 		 * Whether the overflow `…` menu renders at all. True when at least
 		 * one built-in item is visible OR the caller provided an
 		 * `action-items` slot.
@@ -584,7 +682,7 @@ export default {
 		 * @return {boolean}
 		 */
 		hasOverflowMenu() {
-			if (this.showRefresh) {
+			if (this.hasSurfaceGroup) {
 				return true
 			}
 			if (this.showDocumentation && this.resolvedDocumentationUrl) {
@@ -777,6 +875,34 @@ export default {
 			} else {
 				this.menuOpen = false
 			}
+		},
+
+		/**
+		 * Customize-widget click.
+		 *
+		 * @return {void}
+		 */
+		onConfigureClick() {
+			/**
+			 * @event configure User chose Customize widget. The host opens the
+			 * widget's settings form. Payload: `{ widgetId, title }`.
+			 * @type {{ widgetId: string, title: string }}
+			 */
+			this.$emit('configure', { widgetId: this.widgetId, title: this.title })
+		},
+
+		/**
+		 * Hide-widget click.
+		 *
+		 * @return {void}
+		 */
+		onHideClick() {
+			/**
+			 * @event hide User chose Hide widget. The host hides the widget
+			 * and saves its layout. Payload: `{ widgetId, title }`.
+			 * @type {{ widgetId: string, title: string }}
+			 */
+			this.$emit('hide', { widgetId: this.widgetId, title: this.title })
 		},
 
 		/**

@@ -8,8 +8,8 @@
  * are read from the stylesheet; e2e/comp2-termijnen-board.e2e.js measures
  * them in a browser.
  *
- * @spec openspec/changes/dashboard-board-termijnen/specs/dashboard-page/spec.md#requirement-the-board-dashboard-header-keeps-its-actions-on-the-title-row
- * @spec openspec/changes/dashboard-board-termijnen/specs/dashboard-page/spec.md#requirement-a-board-kpi-row-tile-has-the-boards-inset
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-the-board-dashboard-header-keeps-its-actions-on-the-title-row
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-board-kpi-row-tile-has-the-boards-inset
  */
 const fs = require('fs')
 const path = require('path')

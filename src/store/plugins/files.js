@@ -118,7 +118,9 @@ export function filesPlugin(options = {}) {
 				this.filesError = null
 
 				try {
-					const url = this._buildUrl(type, objectId) + '/filesMultipart'
+					// OpenRegister serves the multipart upload under /api/v1/ only by its new name, files-multipart.
+					const base = this._buildUrl(type, objectId)
+					const url = base + (/\/api\/v[0-9]{1,3}\//.test(base) ? '/files-multipart' : '/filesMultipart')
 
 					const response = await trackedFetch(url, {
 						method: 'POST',

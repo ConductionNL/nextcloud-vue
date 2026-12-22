@@ -9,7 +9,7 @@
  * its button said "Open AI chat" where the Dq settings boards draw
  * "AI-chat openen". Runs the real @nextcloud/l10n.
  *
- * @spec openspec/changes/ai-companion-library-labels/specs/ai-chat-companion/spec.md#requirement-the-companion-reads-in-the-users-language-on-any-page
+ * @spec openspec/specs/ai-chat-companion/spec.md#requirement-the-companion-reads-in-the-users-language-on-any-page
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

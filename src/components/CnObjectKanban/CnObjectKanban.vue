@@ -346,7 +346,7 @@ export default {
 		 *
 		 * @param {object} card The card's row.
 		 * @return {'overdue'|'soon'|'ok'|null} The state, or null when no rule applies.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-late-marking-on-board-cards
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-late-marking-on-board-cards
 		 */
 		dueState(card) {
 			return dueStateForRow(card, this.dueRule, this.today)
@@ -358,7 +358,7 @@ export default {
 		 *
 		 * @param {object} card The card's row.
 		 * @return {string} "Overdue", "Due soon", or '' for a card that is fine.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-late-marking-on-board-cards
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-late-marking-on-board-cards
 		 */
 		dueLabel(card) {
 			const state = this.dueState(card)
@@ -780,8 +780,8 @@ export default {
 /* A late card. The label carries the meaning; the edge helps a sighted
    reader find it. An inset shadow, so the card keeps its size. */
 .cn-object-kanban__card--overdue {
-	border-color: var(--color-error);
-	box-shadow: inset 3px 0 0 var(--color-error);
+	border-color: var(--color-element-error, var(--color-error));
+	box-shadow: inset 3px 0 0 var(--color-element-error, var(--color-error));
 }
 
 .cn-object-kanban__due {

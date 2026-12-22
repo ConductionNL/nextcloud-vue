@@ -29,14 +29,50 @@
 		     each a workspace filter of its own (chips, a switch, a select). -->
 		<template v-if="isBar">
 			<CnWorkspaceFilterWidget
-				v-for="(control, index) in barControls"
+				v-for="(control, index) in barRowControls"
 				:key="index"
 				:content="control"
 				@change="$emit('change', $event)" />
+			<!-- `filtersMenu`: the filter controls sit behind one "Filters (N)"
+			     button and open in a popover with a clear button (board
+			     PqMyWork's Filters menu), so the bar keeps one row. -->
+			<NcPopover
+				v-if="filtersMenu && barMenuControls.length"
+				v-model:shown="filtersMenuOpen"
+				placement="bottom-end"
+				class="cn-workspace-filter-widget__menu"
+				data-testid="cn-workspace-filter-menu">
+				<template #trigger>
+					<NcButton
+						type="button"
+						variant="secondary"
+						data-testid="cn-workspace-filter-menu-button">
+						{{ filtersMenuLabel }}
+					</NcButton>
+				</template>
+				<div class="cn-workspace-filter-widget__menu-panel" data-testid="cn-workspace-filter-menu-panel">
+					<h3 class="cn-workspace-filter-widget__menu-title">
+						{{ filtersTitle }}
+					</h3>
+					<CnWorkspaceFilterWidget
+						v-for="(control, index) in barMenuControls"
+						:key="`menu-${index}`"
+						:content="control"
+						@change="$emit('change', $event)" />
+					<NcButton
+						type="button"
+						variant="secondary"
+						:disabled="activeFilterCount === 0"
+						data-testid="cn-workspace-filter-menu-clear"
+						@click="clearFilters">
+						{{ clearFiltersLabel }}
+					</NcButton>
+				</div>
+			</NcPopover>
 			<!-- `clear`: how many filter controls are set, and one button that
 			     sets them all back to their default. -->
 			<div
-				v-if="barClear && activeFilterCount > 0"
+				v-if="barClear && activeFilterCount > 0 && !filtersMenu"
 				class="cn-workspace-filter-widget__clear"
 				data-testid="cn-workspace-filter-clear">
 				<span class="cn-workspace-filter-widget__active-count" data-testid="cn-workspace-filter-active-count">
@@ -119,6 +155,7 @@
 			:preload="objectSource.preload !== false"
 			:clearable="Boolean(content.allLabel)"
 			:allowCreate="false"
+			:appendToBody="content.inFiltersMenu !== true"
 			data-testid="cn-workspace-filter-object"
 			@update:modelValue="applySelection($event || '')" />
 
@@ -160,9 +197,10 @@
 			:options="selectOptions"
 			:multiple="isMultiple"
 			:clearable="isMultiple"
-			:inputLabel="content.inline ? '' : (tr(label) || writeKey)"
-			:labelOutside="content.inline === true"
+			:inputLabel="content.inline || content.inFiltersMenu ? '' : (tr(label) || writeKey)"
+			:labelOutside="content.inline === true || content.inFiltersMenu === true"
 			:ariaLabelCombobox="tr(label) || writeKey"
+			:appendToBody="content.inFiltersMenu !== true"
 			label="label"
 			data-testid="cn-workspace-filter-select"
 			@update:modelValue="onSelect" />
@@ -214,11 +252,12 @@
 <script>
 import { emit, subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcSelect } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcPopover, NcSelect } from '@nextcloud/vue'
 import AccountSearch from 'vue-material-design-icons/AccountSearch.vue'
 import CnResourceSelect from '../CnResourceSelect/CnResourceSelect.vue'
 import CnSegmentedControl from '../CnSegmentedControl/CnSegmentedControl.vue'
 import { fetchEndpointSource } from '../../composables/useEndpointSource.js'
+import { getAggregation } from '../../utils/batchedAggregation.js'
 import { sharedListTotal } from '../../utils/batchedListCount.js'
 import { quarterKey } from '../../utils/periodOptions.js'
 import { resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
@@ -281,10 +320,22 @@ function splitValues(value) {
 	return String(value).split(',').map((part) => part.trim()).filter((part) => part !== '')
 }
 
+/**
+ * Whether a bar control goes into the bar's Filters popover (`filtersMenu`):
+ * a filter (`filter: true` with a `writes` key) that is a select or a picker.
+ * Lens chips and switches stay in the row, as board PqMyWork draws them.
+ *
+ * @param {object} control A bar control.
+ * @return {boolean}
+ */
+function inFiltersMenu(control) {
+	return control.filter === true && Boolean(control.writes) && control.style !== 'chips' && control.style !== 'toggle'
+}
+
 export default {
 	name: 'CnWorkspaceFilterWidget',
 
-	components: { AccountSearch, CnResourceSelect, CnSegmentedControl, NcButton, NcSelect, NcCheckboxRadioSwitch },
+	components: { AccountSearch, CnResourceSelect, CnSegmentedControl, NcButton, NcPopover, NcSelect, NcCheckboxRadioSwitch },
 
 	inject: {
 		/**
@@ -347,6 +398,8 @@ export default {
 
 	data() {
 		return {
+			/** Whether the bar's Filters popover is open (`filtersMenu`). */
+			filtersMenuOpen: false,
 			/** The input's text before it is loaded (`style: "input"`). */
 			draft: '',
 			/** Why the input's text was refused, or ''. */
@@ -424,7 +477,7 @@ export default {
 		 * Whether a toggle draws as a checkbox (`control: "checkbox"`) instead of a switch.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/workspace-toggle-as-checkbox/specs/workspace-filter/spec.md#requirement-a-toggle-can-draw-as-a-checkbox
+		 * @spec openspec/specs/workspace-filter/spec.md#requirement-a-toggle-can-draw-as-a-checkbox
 		 */
 		toggleAsCheckbox() {
 			return this.content.control === 'checkbox'
@@ -440,7 +493,7 @@ export default {
 		 * the static one or the counted one.
 		 *
 		 * @return {Array<{value: string, label: string, count?: number}>}
-		 * @spec openspec/changes/screens-page-lenses/specs/page-lenses/spec.md#requirement-a-workspace-filter-can-draw-chips-with-counts
+		 * @spec openspec/specs/page-lenses/spec.md#requirement-a-workspace-filter-can-draw-chips-with-counts
 		 */
 		chipOptions() {
 			return this.displayOptions.map((option, index) => {
@@ -458,7 +511,7 @@ export default {
 		 * Whether the widget is a bar of controls (`layout: "bar"`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/screens-page-controls/specs/page-controls/spec.md#requirement-a-bar-holds-the-pages-controls-in-one-row
+		 * @spec openspec/specs/page-controls/spec.md#requirement-a-bar-holds-the-pages-controls-in-one-row
 		 */
 		isBar() {
 			return this.content.layout === 'bar' && Array.isArray(this.content.controls)
@@ -476,10 +529,60 @@ export default {
 		},
 
 		/**
+		 * Whether the bar puts its filter controls (`filter: true`) behind one
+		 * "Filters (N)" button with a popover (`filtersMenu: true`).
+		 *
+		 * @return {boolean}
+		 */
+		filtersMenu() {
+			return this.isBar && this.content.filtersMenu === true
+		},
+
+		/**
+		 * The controls drawn in the bar's row: all of them, or, with
+		 * `filtersMenu`, those that do not go into the Filters popover.
+		 *
+		 * @return {Array<object>}
+		 */
+		barRowControls() {
+			if (!this.filtersMenu) {
+				return this.barControls
+			}
+			return this.barControls.filter((control) => !inFiltersMenu(control))
+		},
+
+		/**
+		 * The filter controls drawn in the Filters popover, label above the
+		 * control: selects and pickers; lens chips and switches stay in the row.
+		 * Their option lists open inside the popover (`inFiltersMenu`), so
+		 * picking an option is not a click outside it and leaves it open.
+		 *
+		 * @return {Array<object>}
+		 */
+		barMenuControls() {
+			if (!this.filtersMenu) {
+				return []
+			}
+			return this.barControls
+				.filter(inFiltersMenu)
+				.map((control) => ({ ...control, inline: false, align: undefined, inFiltersMenu: true }))
+		},
+
+		/** @return {string} "Filters", or "Filters (N)" while N filters are set. */
+		filtersMenuLabel() {
+			return this.activeFilterCount > 0 ? this.activeFilterText : this.filtersTitle
+		},
+
+		/** @return {string} The Filters popover's title (the bar's `filtersLabel`). */
+		filtersTitle() {
+			return this.tr(this.content.filtersLabel || '') || t('nextcloud-vue', 'Filters')
+		},
+
+		/**
 		 * The bar's `clear` declaration (`{ label?, countLabel? }`), or null.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/workspace-filter-multi-and-clear/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-12-05-workspace-filter-multi-and-clear/tasks.md#task-2
 		 */
 		barClear() {
 			const clear = this.content.clear
@@ -492,7 +595,7 @@ export default {
 		 * on its default (or empty) counts none.
 		 *
 		 * @return {number}
-		 * @spec openspec/changes/workspace-filter-multi-and-clear/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-12-05-workspace-filter-multi-and-clear/tasks.md#task-2
 		 */
 		activeFilterCount() {
 			const bag = this.readWorkspaceBag()
@@ -527,7 +630,7 @@ export default {
 		 * to the workspace comma-joined.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/workspace-filter-multi-and-clear/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-workspace-filter-multi-and-clear/tasks.md#task-1
 		 */
 		isMultiple() {
 			return this.content.multiple === true && this.style === 'select'
@@ -572,7 +675,7 @@ export default {
 		 * What an input reads: `quarter`, `year` or `text`.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/workspace-filter-input/specs/workspace-filter-input/spec.md#requirement-a-workspace-filter-can-be-an-input-loaded-by-a-button
+		 * @spec openspec/specs/workspace-filter-input/spec.md#requirement-a-workspace-filter-can-be-an-input-loaded-by-a-button
 		 */
 		inputType() {
 			return ['quarter', 'year'].includes(this.content.inputType) ? this.content.inputType : 'text'
@@ -652,7 +755,7 @@ export default {
 		 * showed its English keys beside a translated switch).
 		 *
 		 * @return {Array<{value: unknown, label: string, count?: number}>}
-		 * @spec openspec/changes/screens-workspace-filter-translate/specs/workspace-filter/spec.md#requirement-every-workspace-filter-style-translates-its-texts
+		 * @spec openspec/specs/workspace-filter/spec.md#requirement-every-workspace-filter-style-translates-its-texts
 		 */
 		selectOptions() {
 			return this.displayOptions.map((option) => ({ ...option, label: this.tr(option.label) }))
@@ -750,7 +853,7 @@ export default {
 		 * the options; undefined otherwise.
 		 *
 		 * @return {string|undefined}
-		 * @spec openspec/changes/screens-page-lenses/specs/page-lenses/spec.md#requirement-the-choice-is-in-the-address
+		 * @spec openspec/specs/page-lenses/spec.md#requirement-the-choice-is-in-the-address
 		 */
 		readAddress() {
 			if (!this.urlKey || !this.$route || !this.$route.query) {
@@ -777,7 +880,7 @@ export default {
 		 *
 		 * @param {unknown} value The chosen value.
 		 * @return {void}
-		 * @spec openspec/changes/screens-page-lenses/specs/page-lenses/spec.md#requirement-the-choice-is-in-the-address
+		 * @spec openspec/specs/page-lenses/spec.md#requirement-the-choice-is-in-the-address
 		 */
 		writeAddress(value) {
 			if (!this.urlKey || !this.$router || !this.$route) {
@@ -802,8 +905,8 @@ export default {
 		 * request; an option whose count failed shows none.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/screens-page-lenses/specs/page-lenses/spec.md#requirement-a-workspace-filter-can-draw-chips-with-counts
-		 * @spec openspec/changes/list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+		 * @spec openspec/specs/page-lenses/spec.md#requirement-a-workspace-filter-can-draw-chips-with-counts
+		 * @spec openspec/changes/archive/2026-12-05-list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
 		 */
 		async loadCounts() {
 			const options = this.displayOptions
@@ -977,7 +1080,7 @@ export default {
 						params[`filter[${k}]`] = v
 					}
 				}
-				const res = await axios.get(url, { params })
+				const res = await getAggregation(axios, url, { kind: 'grouped', register: src.register, schema: src.schema }, params)
 				const groups = (res && res.data && res.data.groups) || []
 				this.fetchedOptions = groups
 					.filter((g) => g.key !== null && g.key !== undefined && g.key !== '')
@@ -1014,7 +1117,7 @@ export default {
 		 *
 		 * @param {boolean} on Whether the switch is on.
 		 * @return {void}
-		 * @spec openspec/changes/screens-page-controls/specs/page-controls/spec.md#requirement-a-toggle-and-a-select-are-page-controls
+		 * @spec openspec/specs/page-controls/spec.md#requirement-a-toggle-and-a-select-are-page-controls
 		 */
 		onToggle(on) {
 			this.applySelection(on ? this.onValue : this.offValue)
@@ -1038,7 +1141,7 @@ export default {
 		 * The bar's filter controls (`filter: true` with a `writes` key).
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/workspace-filter-multi-and-clear/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-12-05-workspace-filter-multi-and-clear/tasks.md#task-2
 		 */
 		filterControls() {
 			if (!this.isBar) {
@@ -1052,7 +1155,7 @@ export default {
 		 * in the workspace and in the address.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/workspace-filter-multi-and-clear/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-12-05-workspace-filter-multi-and-clear/tasks.md#task-2
 		 */
 		clearFilters() {
 			const controls = this.filterControls()
@@ -1115,7 +1218,7 @@ export default {
 		 * Ask the table named by `exportTable.exportId` for its rows as CSV.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/workspace-filter-export-table/specs/workspace-filter-export-table/spec.md#requirement-a-workspace-filter-input-can-export-the-table-it-loads
+		 * @spec openspec/specs/workspace-filter-export-table/spec.md#requirement-a-workspace-filter-input-can-export-the-table-it-loads
 		 */
 		exportTable() {
 			emit('cn:widget:export', { exportId: this.exportTableId })
@@ -1125,7 +1228,7 @@ export default {
 		 * Load the input's text into the workspace, or say why it is refused.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/workspace-filter-input/specs/workspace-filter-input/spec.md#requirement-a-workspace-filter-can-be-an-input-loaded-by-a-button
+		 * @spec openspec/specs/workspace-filter-input/spec.md#requirement-a-workspace-filter-can-be-an-input-loaded-by-a-button
 		 */
 		submitInput() {
 			const value = String(this.draft || '').trim()
@@ -1247,7 +1350,7 @@ export default {
 }
 
 .cn-workspace-filter-widget__input[aria-invalid='true'] {
-	border-color: var(--color-error);
+	border-color: var(--color-element-error, var(--color-error));
 }
 
 .cn-workspace-filter-widget__input-error {
@@ -1319,6 +1422,26 @@ export default {
 	margin-inline-start: 0;
 }
 
+/* The Filters popover: the filter controls stacked, label above each. */
+.cn-workspace-filter-widget__menu-panel {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 12px;
+	min-width: 260px;
+	padding: 16px;
+}
+
+.cn-workspace-filter-widget__menu-panel > .cn-workspace-filter-widget {
+	align-self: stretch;
+}
+
+.cn-workspace-filter-widget__menu-title {
+	margin: 0;
+	font-size: 1em;
+	font-weight: 600;
+}
+
 .cn-workspace-filter-widget__clear {
 	display: flex;
 	align-items: center;
@@ -1375,16 +1498,27 @@ export default {
    room for it, and the chevron goes. */
 .cn-workspace-filter-widget__search-icon {
 	position: relative;
-	z-index: 1;
+	/* Above the select's search field, which stacks at 1; clicks go through to it. */
+	z-index: 2;
+	pointer-events: none;
 	flex: none;
 	width: 0;
 	overflow: visible;
+	/* The glyph starts where the span stands, not centred over its 0px. */
+	justify-content: flex-start;
 	color: var(--color-text-maxcontrast);
 	/* The row gap (20px) plus the 12px inset inside the field. */
 	transform: translateX(32px);
 }
 
-.cn-workspace-filter-widget__control--search :deep(.vs__dropdown-toggle) {
+/* The glyph keeps its 20px in the 0px wide span. */
+.cn-workspace-filter-widget__search-icon :deep(svg) {
+	flex: none;
+}
+
+/* The select's search is a text field of its own: its text starts after the glyph. */
+.cn-workspace-filter-widget__control--search :deep(.vs__dropdown-toggle),
+.cn-workspace-filter-widget__control--search :deep(.input-field__input) {
 	padding-inline-start: 36px;
 }
 
@@ -1436,9 +1570,23 @@ export default {
 		min-height: 44px;
 	}
 
-	.cn-workspace-filter-widget--inline :deep(.v-select) {
+	/* The doubled class outranks NcSelect's own `.nc-select.v-select.select`
+	   260px minimum, which tied with this rule and, loaded later, won: at
+	   320px a select ran 56px past the page edge (WCAG 1.4.10, pipelinq
+	   issue 4426).
+	   @spec openspec/specs/filter-widget-reflows/spec.md#requirement-the-workspace-filter-widget-fits-a-320px-viewport-req-fwr-001 */
+	.cn-workspace-filter-widget--inline :deep(.v-select.v-select) {
 		flex: 1 1 auto;
 		min-width: 0;
+	}
+
+	/* The chips row may be narrower than its pills: the phone pill group
+	   scrolls inside it instead of widening the card past the page edge
+	   (390px in a 264px card on pipelinq's My work).
+	   @spec openspec/specs/filter-widget-reflows/spec.md#requirement-the-workspace-filter-widget-fits-a-320px-viewport-req-fwr-001 */
+	.cn-workspace-filter-widget--chips {
+		min-width: 0;
+		max-width: 100%;
 	}
 
 	.cn-workspace-filter-widget--inline :deep(.vs__dropdown-toggle) {

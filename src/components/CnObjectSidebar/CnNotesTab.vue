@@ -37,11 +37,12 @@
 				<CnNoteComposer
 					class="cn-sidebar-tab__composer"
 					:modelValue="newNoteText"
-					:placeholder="addNotePlaceholder"
+					:placeholder="translateLabel(addNotePlaceholder)"
 					:register="register"
 					:schema="schema"
 					:objectId="objectId"
 					:apiBase="apiBase"
+					:templateSource="templateSource"
 					@update:modelValue="newNoteText = $event"
 					@submit="submitComposer" />
 				<div class="cn-sidebar-tab__action--row">
@@ -96,12 +97,19 @@
 						<!-- `noteRows: 'authored'`: the text is the row's first line, "author · time" the second. -->
 						<template v-if="authoredRows" #name>
 							<span class="cn-notes-tab__text">
-								<CnNoteBody :message="row.note.message || row.note.content || ''" :record="record" :names="mentionNames" />
+								<CnNoteBody markdown
+									:message="row.note.message || row.note.content || ''"
+									:record="record"
+									:names="mentionNames" />
 							</span>
 						</template>
 						<template v-if="authoredRows" #subname>
 							<span v-if="row.quote" class="cn-notes-tab__quote" data-testid="cn-note-quote">{{ row.quote }}</span>
 							<span class="cn-notes-tab__meta">{{ authorOf(row.note) }} · {{ authoredTime(row.note) }}</span>
+							<span
+								v-if="row.note.locked === true"
+								class="cn-notes-tab__locked"
+								data-testid="cn-note-locked">{{ lockedLine(row.note) }}</span>
 							<span
 								v-if="wasEdited(row.note)"
 								class="cn-notes-tab__edited"
@@ -110,11 +118,18 @@
 						<template v-else #subname>
 							<span class="cn-sidebar-tab__message">
 								<span v-if="row.quote" class="cn-notes-tab__quote" data-testid="cn-note-quote">{{ row.quote }}</span>
-								<CnNoteBody :message="row.note.message || row.note.content || ''" :record="record" :names="mentionNames" />
+								<CnNoteBody markdown
+									:message="row.note.message || row.note.content || ''"
+									:record="record"
+									:names="mentionNames" />
 							</span>
 						</template>
 						<template v-if="!authoredRows" #details>
 							{{ formatDate(noteCreatedAt(row.note)) }}
+							<span
+								v-if="row.note.locked === true"
+								class="cn-notes-tab__locked"
+								data-testid="cn-note-locked">{{ lockedLine(row.note) }}</span>
 							<!-- An edited note says so where its time is, because that
 							     is where a reader already looks to date what they are
 							     reading. The line names the editor, so nobody has to
@@ -135,7 +150,7 @@
 								</template>
 								{{ replyLabel }}
 							</NcActionButton>
-							<NcActionButton v-if="canDelete(row.note)" @click="startEdit(row.note)">
+							<NcActionButton v-if="canDelete(row.note) && row.note.locked !== true" data-testid="cn-note-edit-action" @click="startEdit(row.note)">
 								<template #icon>
 									<Pencil :size="20" />
 								</template>
@@ -150,7 +165,16 @@
 								</template>
 								{{ historyLabel }}
 							</NcActionButton>
-							<NcActionButton v-if="canDelete(row.note)" @click="deleteNote(row.note)">
+							<NcActionButton
+								v-if="canDelete(row.note) && row.note.locked !== true"
+								data-testid="cn-note-lock-action"
+								@click="lockNote(row.note)">
+								<template #icon>
+									<LockOutline :size="20" />
+								</template>
+								{{ lockLabel }}
+							</NcActionButton>
+							<NcActionButton v-if="canDelete(row.note) && row.note.locked !== true" data-testid="cn-note-delete-action" @click="deleteNote(row.note)">
 								<template #icon>
 									<Delete :size="20" />
 								</template>
@@ -195,6 +219,7 @@ import { NcActionButton, NcButton, NcListItem, NcLoadingIcon } from '@nextcloud/
 import CommentTextOutline from 'vue-material-design-icons/CommentTextOutline.vue'
 import Delete from 'vue-material-design-icons/Delete.vue'
 import HistoryIcon from 'vue-material-design-icons/History.vue'
+import LockOutline from 'vue-material-design-icons/LockOutline.vue'
 import NotePlusOutline from 'vue-material-design-icons/NotePlusOutline.vue'
 import Pencil from 'vue-material-design-icons/Pencil.vue'
 import Reply from 'vue-material-design-icons/Reply.vue'
@@ -205,6 +230,7 @@ import CnNoteBody from '../CnNoteBody/CnNoteBody.vue'
 import CnNoteComposer from '../CnNoteComposer/CnNoteComposer.vue'
 import { interpolateUrlTokens } from '../../composables/useEndpointSource.js'
 import { formatBoardDate, formatTimeOfDay } from '../../utils/boardDate.js'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 import { initialsOf } from '../../utils/initials.js'
 import { extractMentionedGroupIds, extractMentionedIds } from '../../utils/mentions.js'
@@ -215,7 +241,7 @@ import { userLocale } from '../../utils/userLocale.js'
 export default {
 	name: 'CnNotesTab',
 
-	components: { NcButton, NcListItem, NcActionButton, NcLoadingIcon, CnIcon, CnNoteBody, CnNoteComposer, CnNoteHistoryDialog, CommentTextOutline, NotePlusOutline, Send, Pencil, Delete, HistoryIcon, Reply },
+	components: { NcButton, NcListItem, NcActionButton, NcLoadingIcon, CnIcon, CnNoteBody, CnNoteComposer, CnNoteHistoryDialog, CommentTextOutline, NotePlusOutline, Send, Pencil, Delete, HistoryIcon, LockOutline, Reply },
 
 	inject: {
 		/** The host app's translate, for labels a manifest wrote (`noteActions`). */
@@ -243,6 +269,8 @@ export default {
 		cancelLabel: { type: String, default: () => t('nextcloud-vue', 'Cancel') },
 		/** Label for the delete action */
 		deleteLabel: { type: String, default: () => t('nextcloud-vue', 'Delete') },
+		/** Label of the per-note lock action (author only; a locked note cannot be edited or deleted, and there is no unlock). */
+		lockLabel: { type: String, default: () => t('nextcloud-vue', 'Lock note') },
 		/** Text shown when there are no notes */
 		noNotesLabel: { type: String, default: () => t('nextcloud-vue', 'No notes yet') },
 		/** Text shown while the notes are being fetched */
@@ -297,7 +325,7 @@ export default {
 		 * "Notities") and closes it again once the note is saved. A reply or
 		 * an edit opens it either way.
 		 *
-		 * @spec openspec/changes/notes-tab-composer-button/specs/notes-tab-composer-button/spec.md#requirement-the-notes-tab-can-keep-its-composer-behind-a-button
+		 * @spec openspec/specs/notes-tab-composer-button/spec.md#requirement-the-notes-tab-can-keep-its-composer-behind-a-button
 		 */
 		composer: {
 			type: String,
@@ -311,12 +339,24 @@ export default {
 		 * author's initials, the text bold as the first line and
 		 * "author · time" under it (DqZaakEmail "Notities"). The actions stay.
 		 *
-		 * @spec openspec/changes/notes-tab-authored-rows/specs/notes-tab-authored-rows/spec.md#requirement-the-notes-tab-can-draw-a-note-as-an-authored-row
+		 * @spec openspec/specs/notes-tab-authored-rows/spec.md#requirement-the-notes-tab-can-draw-a-note-as-an-authored-row
 		 */
 		noteRows: {
 			type: String,
 			default: 'list',
 			validator: (v) => ['list', 'authored'].includes(v),
+		},
+
+		/**
+		 * Where note templates come from, handed to the composer:
+		 * `{ url, params?, label?, placeholder? }` (`@objectId` in `params` is
+		 * the record's id). A picked template fills an empty note. Null offers none.
+		 *
+		 * @type {{url: string, params?: object, label?: string, placeholder?: string}|null}
+		 */
+		templateSource: {
+			type: Object,
+			default: null,
 		},
 	},
 
@@ -509,7 +549,7 @@ export default {
 		 * @param {string} url The app URL (`/apps/...`), tokens filled.
 		 * @param {object} body The body.
 		 * @return {Promise<object>} The response body; rejects on a non-2xx status.
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-notes-can-notify-and-act-without-a-wrapper
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-notes-can-notify-and-act-without-a-wrapper
 		 */
 		async postJson(url, body) {
 			const target = interpolateUrlTokens(url, { objectId: this.objectId }).replaceAll('{objectId}', encodeURIComponent(String(this.objectId)))
@@ -530,7 +570,7 @@ export default {
 		 * @param {object} action The action entry.
 		 * @param {object} note The note.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-notes-can-notify-and-act-without-a-wrapper
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-notes-can-notify-and-act-without-a-wrapper
 		 */
 		async onNoteAction(action, note) {
 			this.$emit('note-action', { action: action.id, note })
@@ -716,6 +756,10 @@ export default {
 		},
 
 		canDelete(note) {
+			// An author copied from another system has no account here, whatever its id says.
+			if (note.isExternal === true) {
+				return false
+			}
 			return note.actorId === OC?.currentUser || note.author === OC?.currentUser
 		},
 
@@ -756,6 +800,46 @@ export default {
 			this.historyNoteId = note.id
 		},
 
+		/**
+		 * The lock line on a locked note: who locked it, when the backend names them.
+		 *
+		 * @param {object} note The note from the backend.
+		 * @return {string} The rendered line.
+		 */
+		lockedLine(note) {
+			const by = note.lockedByDisplayName || note.lockedBy
+			if (!by) {
+				return t('nextcloud-vue', 'Locked')
+			}
+			return t('nextcloud-vue', 'Locked by {name}', { name: by })
+		},
+
+		/**
+		 * Lock a note: from then on nobody can edit or delete it. There is no unlock.
+		 *
+		 * @param {object} note The note to lock.
+		 * @return {Promise<void>}
+		 */
+		async lockNote(note) {
+			try {
+				const response = await fetch(
+					prefixUrl(`${this.apiBase}/objects/${this.register}/${this.schema}/${this.objectId}/notes/${note.id}/lock`),
+					{ method: 'POST', headers: buildHeaders() },
+				)
+				if (!response.ok) {
+					discardResponseBody(response)
+					showError(t('nextcloud-vue', 'The note could not be locked'))
+					return
+				}
+				const locked = await response.json()
+				this.notes = this.notes.map((n) => (n.id === note.id ? { ...n, ...locked } : n))
+			} catch (err) {
+				// eslint-disable-next-line no-console
+				console.error('CnNotesTab: Failed to lock note', err)
+				showError(t('nextcloud-vue', 'The note could not be locked'))
+			}
+		},
+
 		async deleteNote(note) {
 			try {
 				await fetch(
@@ -777,7 +861,7 @@ export default {
 		 *
 		 * @param {object} note The note.
 		 * @return {string} The time, or '' when the note has none.
-		 * @spec openspec/changes/notes-tab-authored-rows/specs/notes-tab-authored-rows/spec.md#requirement-the-notes-tab-can-draw-a-note-as-an-authored-row
+		 * @spec openspec/specs/notes-tab-authored-rows/spec.md#requirement-the-notes-tab-can-draw-a-note-as-an-authored-row
 		 */
 		authoredTime(note) {
 			const value = noteCreatedAt(note)
@@ -829,6 +913,20 @@ export default {
 }
 
 .cn-sidebar-tab__list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+
+/* NcListItem keeps its details on one line, so in a narrow sidebar the full date
+   squeezed the note text to one letter per line. The date may wrap instead. */
+.cn-sidebar-tab__list :deep(.list-item-content__details) {
+	max-width: 40%;
+	overflow: visible;
+}
+
+.cn-sidebar-tab__list :deep(.list-item-details__details) {
+	height: auto;
+	overflow: visible;
+	text-align: end;
+	white-space: normal;
+}
 
 .cn-notes-tab__thread { list-style: none; }
 
@@ -888,6 +986,16 @@ export default {
 .cn-notes-tab__meta {
 	color: var(--color-text-maxcontrast);
 	font-size: 13px;
+}
+
+.cn-notes-tab__locked {
+	display: inline-block;
+	margin-inline-start: 6px;
+	padding: 0 6px;
+	border-radius: var(--border-radius-pill);
+	background: var(--color-background-dark);
+	color: var(--color-text-maxcontrast);
+	font-size: 12px;
 }
 
 .cn-notes-tab__edited {

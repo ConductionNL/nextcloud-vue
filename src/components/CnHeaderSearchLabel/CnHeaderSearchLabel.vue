@@ -22,7 +22,7 @@ const LABEL_SELECTOR = '.unified-search-input__label'
 /**
  * Put the app's own line on the search field in Nextcloud's header.
  *
- * @spec openspec/changes/screens-board-top-bar-search/specs/layout-components/spec.md#requirement-the-board-look-names-what-the-header-search-finds
+ * @spec openspec/changes/archive/2026-12-05-screens-board-top-bar-search/specs/layout-components/spec.md#requirement-the-board-look-names-what-the-header-search-finds
  */
 export default {
 	name: 'CnHeaderSearchLabel',

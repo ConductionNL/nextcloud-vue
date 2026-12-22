@@ -97,8 +97,8 @@ describe('CnDataTable — columns[].aggregate', () => {
 		// the where filter was interpolated per row
 		expect(axios.get).toHaveBeenCalledTimes(2)
 		expect(axios.get.mock.calls[0][0]).toBe('/index.php/apps/openregister/api/objects/pipelinq/automationLog')
-		expect(axios.get.mock.calls[0][1]).toEqual({ params: { automation: 'a', _limit: 0 } })
-		expect(axios.get.mock.calls[1][1]).toEqual({ params: { automation: 'b', _limit: 0 } })
+		expect(axios.get.mock.calls[0][1]).toEqual({ params: { automation: 'a', _limit: 1 } })
+		expect(axios.get.mock.calls[1][1]).toEqual({ params: { automation: 'b', _limit: 1 } })
 		resolveA({ data: { total: 3 } })
 		resolveB({ data: { results: [{}, {}] } }) // falls back to results.length
 		await flush(wrapper)
@@ -106,14 +106,14 @@ describe('CnDataTable — columns[].aggregate', () => {
 			.toEqual(expect.arrayContaining(['Welcome flow', '3', 'Lost-deal flow', '2']))
 	})
 
-	it('degrades a single failed aggregate cell to "—"', async () => {
+	it('degrades a single failed aggregate cell to an empty cell', async () => {
 		const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
 		axios.get
 			.mockResolvedValueOnce({ data: { total: 5 } })
 			.mockRejectedValueOnce(new Error('boom'))
 		const wrapper = mountTable({ rows, columns: [aggregateCol] })
 		await flush(wrapper)
-		expect(wrapper.findAll('.cell').map((w) => w.text())).toEqual(expect.arrayContaining(['5', '—']))
+		expect(wrapper.findAll('.cell').map((w) => w.text())).toEqual(expect.arrayContaining(['5', '']))
 		expect(warn).toHaveBeenCalled()
 		warn.mockRestore()
 	})
@@ -134,11 +134,11 @@ describe('CnDataTable — columns[].aggregate', () => {
 		await wrapper.setProps({ rows: [{ id: 'c', name: 'New flow' }] })
 		await flush(wrapper)
 		expect(axios.get.mock.calls.length).toBe(firstCalls + 1)
-		expect(axios.get.mock.calls[firstCalls][1]).toEqual({ params: { automation: 'c', _limit: 0 } })
+		expect(axios.get.mock.calls[firstCalls][1]).toEqual({ params: { automation: 'c', _limit: 1 } })
 		expect(wrapper.findAll('.cell').map((w) => w.text())).toEqual(['1'])
 	})
 
-	// @spec openspec/changes/aggregate-zero-label/specs/aggregate-zero-label/spec.md#requirement-a-count-column-can-name-zero
+	// @spec openspec/specs/aggregate-zero-label/spec.md#requirement-a-count-column-can-name-zero
 	it('names a zero count with aggregate.zeroLabel, translated through cnTranslate', async () => {
 		axios.get
 			.mockResolvedValueOnce({ data: { total: 0 } })
@@ -153,7 +153,7 @@ describe('CnDataTable — columns[].aggregate', () => {
 		expect(wrapper.findAll('.cell').map((w) => w.text())).toEqual(['Geen', '4'])
 	})
 
-	// @spec openspec/changes/aggregate-zero-label/specs/aggregate-zero-label/spec.md#requirement-a-count-column-can-name-zero
+	// @spec openspec/specs/aggregate-zero-label/spec.md#requirement-a-count-column-can-name-zero
 	it('keeps showing 0 for a zero count when the column sets no zeroLabel', async () => {
 		axios.get.mockResolvedValue({ data: { total: 0 } })
 		const wrapper = mountTable({ rows, columns: [aggregateCol] })

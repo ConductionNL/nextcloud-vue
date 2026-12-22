@@ -42,7 +42,7 @@
 				     group ends the description line, after its page filters
 				     ("Week 41 · alle teams · [Deze week | Dit kwartaal | Dit jaar]"). -->
 				<div
-					v-if="datePeriodInDescription || descriptionFilters.length > 0"
+					v-if="datePeriodInDescription || descriptionFilters.length > 0 || descriptionHeaderActions.length > 0"
 					class="cn-dashboard-page__description cn-dashboard-page__description--with-period"
 					data-testid="cn-dashboard-page-subtitle">
 					<CnStatusBadge
@@ -95,6 +95,15 @@
 						:ariaLabel="datePeriodLabel"
 						data-testid="cn-dashboard-page-date-segmented"
 						@update:modelValue="onSegmentPick" />
+					<!-- Header actions with `placement: "description"` end the
+					     line as links ("· Categorieën en capaciteit instellen"). -->
+					<template v-if="descriptionHeaderActions.length > 0">
+						<span v-if="subtitleText || descriptionFilters.length > 0 || datePeriodInDescription" aria-hidden="true">&middot;</span>
+						<CnActionButtons
+							class="cn-dashboard-page__description-actions"
+							:actions="descriptionHeaderActions"
+							data-testid="cn-dashboard-page-description-actions" />
+					</template>
 				</div>
 				<!-- `headerPills` open the line under the title (PqWerkplekKlant: "Telefoon, inkomend", "Geïdentificeerd"). -->
 				<p
@@ -189,7 +198,7 @@
 				<!-- `layoutPanel`: opens the side panel where the user shows,
 				     hides and reorders the page's sections. -->
 				<NcButton
-					v-if="layoutPanel && !phoneMenuItemsShown"
+					v-if="layoutPanel && !layoutPanelInMenu"
 					ref="layoutPanelButton"
 					variant="secondary"
 					:aria-pressed="layoutPanelOpen ? 'true' : 'false'"
@@ -291,7 +300,7 @@
 								</NcActionButton>
 							</template>
 							<NcActionButton
-								v-if="layoutPanel"
+								v-if="layoutPanel && layoutPanelInMenu"
 								key="cn-dashboard-page-layout-panel-item"
 								data-testid="cn-dashboard-page-layout-panel-item"
 								:closeAfterClick="true"
@@ -552,8 +561,25 @@
 			placement="before-grid"
 			data-testid="cn-dashboard-body-sections-before-grid" />
 
+		<!-- The page's one loading announcement (widget-placeholder-shape D8):
+		     no widget announces its own loading. -->
+		<div
+			class="hidden-visually"
+			role="status"
+			data-testid="cn-dashboard-page-load-status">
+			{{ loadAnnouncement }}
+		</div>
+
 		<!-- Loading state -->
 		<NcLoadingIcon v-if="loading" />
+
+		<!-- A body supplied whole by the host (CnPageRenderer hosts a page's
+		     ADR-036 `widgets[]` here, #1265): it replaces the empty state and
+		     the grid, the header and actions stay. -->
+		<div v-else-if="hasBodySlot" class="cn-dashboard-page__body-slot" data-testid="cn-dashboard-page-body-slot">
+			<!-- @slot body Replaces the empty state, the content items and the widget grid with the host's own body while the header and actions stay. CnPageRenderer puts a page's page-level body widgets here. -->
+			<slot name="body" />
+		</div>
 
 		<!-- Widget predicates still settling no longer hold the grid: every
 		     card renders at once and a conditional widget whose verdict is
@@ -658,7 +684,12 @@
 					v-bind="kpiWrapperProps(item)"
 					@refresh="onWidgetRefresh(item)"
 					@requestFeature="onWidgetRequestFeature(item)">
-					<template v-if="widgetHeaderNote(item) || widgetHeaderAction(item)" #actions>
+					<template v-if="widgetHeaderPill(item) || widgetHeaderNote(item) || widgetHeaderAction(item)" #actions>
+						<CnStatusBadge
+							v-if="widgetHeaderPill(item)"
+							:label="widgetHeaderPill(item).label"
+							:variant="widgetHeaderPill(item).variant"
+							data-testid="cn-dashboard-widget-header-pill" />
 						<span
 							v-if="widgetHeaderNote(item)"
 							class="cn-dashboard-page__widget-note"
@@ -677,7 +708,7 @@
 						:widgetId="item.widgetId"
 						:content="registryWidgetBindings(item)"
 						v-bind="{ ...registryWidgetProps(item), ...containerBindings(item) }"
-						@header="onWidgetHeader(item, $event)" />
+						v-on="widgetListeners(item)" />
 				</CnWidgetWrapper>
 				<CnWidgetWrapper
 					v-else-if="hasWidgetSlot(item.widgetId)"
@@ -758,22 +789,24 @@
 				     verdict arrives, without holding up the other widgets. -->
 				<CnWidgetWrapper
 					v-if="isPendingWidget(item)"
+					v-bind="widgetMenuProps(item)"
 					:title="getWidgetTitle(item)"
 					:eyebrow="getWidgetEyebrow(item)"
 					:titleTone="getWidgetTitleTone(item)"
 					:subtitle="getWidgetSubtitle(item)"
 					:showTitle="widgetShowTitle(item)"
-					:showRefresh="false">
+					:showRefresh="false"
+					:loading="true"
+					:placeholder="widgetPlaceholder(item)">
+					<!-- The wrapper draws the widget's shape; the page's one
+					     status line speaks for it (widget-placeholder-shape D8). -->
 					<div
 						class="cn-dashboard-page__pending"
-						role="status"
-						aria-busy="true"
-						data-testid="cn-dashboard-widget-pending">
-						<NcLoadingIcon :size="24" :name="t('nextcloud-vue', 'Loading…')" />
-					</div>
+						data-testid="cn-dashboard-widget-pending" />
 				</CnWidgetWrapper>
 				<CnWidgetWrapper
 					v-else-if="missingRequiredApp(item)"
+					v-bind="widgetMenuProps(item)"
 					:title="getWidgetTitle(item)"
 					:eyebrow="getWidgetEyebrow(item)"
 					:titleTone="getWidgetTitleTone(item)"
@@ -814,6 +847,7 @@
 				     does nothing. -->
 				<template v-else-if="hasWidgetSlot(item.widgetId)">
 					<CnWidgetWrapper
+						v-bind="widgetMenuProps(item)"
 						:widgetId="item.widgetId"
 						:collapsible="isWidgetCollapsible(item)"
 						:collapsed="isWidgetCollapsed(item)"
@@ -861,6 +895,7 @@
 								:forceMenu="true"
 								container="body"
 								:data-testid="`cn-dashboard-page-date-chip-${item.widgetId}`"
+								:ariaLabel="dateChipName(dashboardRangeChipLabel)"
 								class="cn-dashboard-page__date-chip-trigger">
 								<template #icon>
 									<span class="cn-dashboard-page__date-chip" :title="dateChipTitle">
@@ -901,6 +936,7 @@
 				<!-- Chart widget — manifest-driven apexcharts mount -->
 				<template v-else-if="isChart(item)">
 					<CnWidgetWrapper
+						v-bind="widgetMenuProps(item)"
 						:widgetId="item.widgetId"
 						:collapsible="isWidgetCollapsible(item)"
 						:collapsed="isWidgetCollapsed(item)"
@@ -934,6 +970,7 @@
 								:forceMenu="true"
 								container="body"
 								:data-testid="`cn-dashboard-page-date-chip-${item.widgetId}`"
+								:ariaLabel="dateChipName(formatChartDateRange(item) || dashboardRangeChipLabel)"
 								class="cn-dashboard-page__date-chip-trigger">
 								<template #icon>
 									<span class="cn-dashboard-page__date-chip" :title="dateChipTitle">
@@ -987,6 +1024,7 @@
 				     headerless, so only CnStatsBlock's own title renders. -->
 				<template v-else-if="isStatsBlock(item)">
 					<CnWidgetWrapper
+						v-bind="widgetMenuProps(item)"
 						:widgetId="item.widgetId"
 						:collapsible="isWidgetCollapsible(item)"
 						:collapsed="isWidgetCollapsed(item)"
@@ -1021,6 +1059,7 @@
 				     integration registry (AD-19 surface fallback). -->
 				<template v-else-if="isIntegration(item)">
 					<CnWidgetWrapper
+						v-bind="widgetMenuProps(item)"
 						:widgetId="item.widgetId"
 						:collapsible="isWidgetCollapsible(item)"
 						:collapsed="isWidgetCollapsed(item)"
@@ -1067,6 +1106,7 @@
 				<!-- NC Dashboard API widget -->
 				<template v-else-if="isNcWidget(item)">
 					<CnWidgetWrapper
+						v-bind="widgetMenuProps(item)"
 						:widgetId="item.widgetId"
 						:collapsible="isWidgetCollapsible(item)"
 						:collapsed="isWidgetCollapsed(item)"
@@ -1085,12 +1125,15 @@
 						:showRefresh="getWidgetShowRefresh(item)"
 						:documentationUrl="getWidgetDocumentationUrl(item)"
 						:docsAnchor="getWidgetDocsAnchor(item)"
+						:loading="isWidgetLoading(item, true)"
+						:placeholder="widgetPlaceholder(item)"
 						@toggleCollapse="onWidgetToggleCollapse(item, $event)"
 						@refresh="onWidgetRefresh(item)"
 						@requestFeature="onWidgetRequestFeature(item)">
 						<CnWidgetRenderer
 							:widget="getWidgetDef(item.widgetId)"
-							:unavailableText="unavailableLabel" />
+							:unavailableText="unavailableLabel"
+							@loaded="onWidgetLoaded(item)" />
 					</CnWidgetWrapper>
 				</template>
 
@@ -1099,6 +1142,7 @@
 				     this is how catalog widgets added via "Add widget…" appear. -->
 				<template v-else-if="registryRenderer(item)">
 					<CnWidgetWrapper
+						v-bind="widgetMenuProps(item)"
 						:widgetId="item.widgetId"
 						:collapsible="isWidgetCollapsible(item)"
 						:collapsed="isWidgetCollapsed(item)"
@@ -1121,6 +1165,8 @@
 						:styleConfig="item.styleConfig || {}"
 						:documentationUrl="getWidgetDocumentationUrl(item)"
 						:docsAnchor="getWidgetDocsAnchor(item)"
+						:loading="isWidgetLoading(item, rendererReportsLoaded(registryRenderer(item)))"
+						:placeholder="widgetPlaceholder(item)"
 						@toggleCollapse="onWidgetToggleCollapse(item, $event)"
 						@refresh="onWidgetRefresh(item)"
 						@requestFeature="onWidgetRequestFeature(item)">
@@ -1142,6 +1188,7 @@
 								:forceMenu="true"
 								container="body"
 								:data-testid="`cn-dashboard-page-date-chip-${item.widgetId}`"
+								:ariaLabel="dateChipName(dashboardRangeChipLabel)"
 								class="cn-dashboard-page__date-chip-trigger">
 								<template #icon>
 									<span class="cn-dashboard-page__date-chip" :title="dateChipTitle">
@@ -1181,7 +1228,12 @@
 						<!-- A renderer that reports its own header (`header` event:
 						     `{ link, note, action }`, e.g. record-list's "3 in total"),
 						     as on a detail page. -->
-						<template v-if="widgetHeaderNote(item) || widgetHeaderAction(item)" #actions>
+						<template v-if="widgetHeaderPill(item) || widgetHeaderNote(item) || widgetHeaderAction(item)" #actions>
+							<CnStatusBadge
+								v-if="widgetHeaderPill(item)"
+								:label="widgetHeaderPill(item).label"
+								:variant="widgetHeaderPill(item).variant"
+								data-testid="cn-dashboard-widget-header-pill" />
 							<span
 								v-if="widgetHeaderNote(item)"
 								class="cn-dashboard-page__widget-note"
@@ -1200,13 +1252,14 @@
 							:widgetId="item.widgetId"
 							:content="registryWidgetBindings(item)"
 							v-bind="{ ...registryWidgetProps(item), ...containerBindings(item), ...cellChromeBindings(item) }"
-							@header="onWidgetHeader(item, $event)" />
+							v-on="widgetListeners(item, rendererReportsLoaded(registryRenderer(item)))" />
 					</CnWidgetWrapper>
 				</template>
 
 				<!-- Unknown widget fallback -->
 				<CnWidgetWrapper
 					v-else
+					v-bind="widgetMenuProps(item)"
 					:title="getWidgetTitle(item)"
 					:eyebrow="getWidgetEyebrow(item)"
 					:titleTone="getWidgetTitleTone(item)"
@@ -1230,6 +1283,22 @@
 			class="cn-page-view-region cn-page-view-region--empty"
 			data-testid="cn-dashboard-page-view-empty">
 			<CnEmptyContent :description="viewEmptyText">
+				<template #icon>
+					<ViewDashboardOutline :size="48" />
+				</template>
+			</CnEmptyContent>
+		</div>
+
+		<!-- Every widget the page declares is hidden for this reader (each
+		     visibleWhen answered false, such as a role audience): say so,
+		     never leave the page blank under its header. -->
+		<div
+			v-if="gridSectionsShown && pageIsHiddenForReader"
+			class="cn-dashboard-page__empty"
+			data-testid="cn-dashboard-page-hidden-for-reader">
+			<CnEmptyContent
+				:name="t('nextcloud-vue', 'Nothing to show')"
+				:description="t('nextcloud-vue', 'You only see the items for your groups')">
 				<template #icon>
 					<ViewDashboardOutline :size="48" />
 				</template>
@@ -1285,7 +1354,6 @@ import Refresh from 'vue-material-design-icons/Refresh.vue'
 import Restore from 'vue-material-design-icons/Restore.vue'
 import ViewDashboardEditOutline from 'vue-material-design-icons/ViewDashboardEditOutline.vue'
 import ViewDashboardOutline from 'vue-material-design-icons/ViewDashboardOutline.vue'
-import CnWidgetStyleEditorModal from '../../dialogs/CnWidgetStyleEditorModal.vue'
 import CnBodySections from '../CnBodySections/CnBodySections.vue'
 import CnBuildiqEditButton from '../CnBuildiqEditButton/CnBuildiqEditButton.vue'
 import CnChartWidget from '../CnChartWidget/CnChartWidget.vue'
@@ -1314,13 +1382,15 @@ import { isAppInstalled } from '../../utils/appInstalled.js'
 import { normalizeAutoRefresh } from '../../utils/autoRefresh.js'
 import { widgetHeaderLink } from '../../utils/contentHeaderLink.js'
 import { downloadFileName, downloadPlanEntry, readDownloadRows, saveTextFile, toCsv } from '../../utils/dashboardDownload.js'
+import { getDashboardColumnOpts } from '../../utils/dashboardPlacement.js'
 import { pickDeclaredProps } from '../../utils/declaredProps.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { HEADING_LEVEL } from '../../utils/headingLevel.js'
 import { generatedPageFilterOptions, periodText, rangePeriodText } from '../../utils/periodOptions.js'
 import { isOptionalUnresolved, resolveFilterValue } from '../../utils/resolveFilterTokens.js'
+import { resolveWidgetPlaceholder } from '../../utils/resolveWidgetPlaceholder.js'
 import { userLocale } from '../../utils/userLocale.js'
-import { compareVisibleWhen, evaluateVisibleWhen, evaluateWorkspaceCondition, isComposition, isWorkspaceCondition, readVisibleWhenValue } from '../../utils/visibleWhen.js'
+import { compareVisibleWhen, evaluateVisibleWhen, evaluateWorkspaceCondition, isComposition, isWorkspaceCondition, namesConditionSubject, readVisibleWhenValue } from '../../utils/visibleWhen.js'
 import { resolveWidgetHeaderActions } from '../../utils/widgetHeaderActions.js'
 import { getTranslatableContentPaths, readWidgetReaderLanguage, resolveWidgetContent, resolveWidgetText, WIDGET_READER_LANGUAGE } from '../../utils/widgetText.js'
 import { canonicalWidgetType } from '../../utils/widgetTypeAliases.js'
@@ -1341,6 +1411,8 @@ import '../CnWidgetGrid/registerDashboardWidgets.js'
 const CnDashboardLayoutPanel = defineAsyncComponent(() => import('../CnDashboardLayoutPanel/CnDashboardLayoutPanel.vue').then((m) => m.default))
 // The notifications badge loads on a page that asks for it (`notificationsBadge`).
 const CnNotificationsBadge = defineAsyncComponent(() => import('../CnNotificationsBadge/CnNotificationsBadge.vue').then((m) => m.default))
+// The style editor renders only while a widget is being configured, so it loads then.
+const CnWidgetStyleEditorModal = defineAsyncComponent(() => import('../../dialogs/CnWidgetStyleEditorModal.vue').then((m) => m.default))
 
 const INTEGRATION_SURFACES = ['user-dashboard', 'app-dashboard', 'detail-page', 'single-entity']
 
@@ -1394,7 +1466,9 @@ const CHART_PROP_KEYS = [
 	'barListFilter',
 	'barListTotal',
 	'barNorm',
+	'barListWeighted',
 	'matrixLabelWidth',
+	'matrixColumnMinWidth',
 	'footnote',
 	'highlight',
 	'cellSource',
@@ -1480,7 +1554,7 @@ const CHART_PROP_KEYS = [
  * @param {unknown} value The content, or a part of it.
  * @param {object} config The app config.
  * @return {unknown} The content with the config values in.
- * @spec openspec/changes/pl4-dashboard-config/specs/pl4-dashboard-config/spec.md#requirement-a-dashboard-widget-can-name-an-app-setting
+ * @spec openspec/specs/pl4-dashboard-config/spec.md#requirement-a-dashboard-widget-can-name-an-app-setting
  */
 function fillConfigTokens(value, config) {
 	if (typeof value === 'string') {
@@ -1499,6 +1573,34 @@ function fillConfigTokens(value, config) {
 		return entries.some(([key, entry]) => entry !== value[key]) ? Object.fromEntries(entries) : value
 	}
 	return value
+}
+
+const listenersByPage = new WeakMap()
+
+const withoutCreateByContent = new WeakMap()
+
+/**
+ * The content with `allowCreate: false`, one copy per content object: a new
+ * copy on every render gave every widget a new `content` prop, so each page
+ * render re-rendered every widget (dossiq My work: 18 renders per widget per
+ * load). The copy is made again when a value of the content changed in place.
+ *
+ * @param {object} content The widget content.
+ * @return {object} The content without the Add footer.
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-keeps-its-content-object-between-renders
+ */
+function withoutCreate(content) {
+	if (!content || typeof content !== 'object') {
+		return { ...content, allowCreate: false }
+	}
+	const kept = withoutCreateByContent.get(content)
+	const keys = Object.keys(content)
+	if (kept && Object.keys(kept).length === keys.length + 1 && keys.every((key) => kept[key] === content[key])) {
+		return kept
+	}
+	const copy = { ...content, allowCreate: false }
+	withoutCreateByContent.set(content, copy)
+	return copy
 }
 
 const filledByContent = new WeakMap()
@@ -1559,7 +1661,7 @@ function kpiViewportBucket() {
 /**
  * The remembered KPI row height for a page, when saved at the same viewport width.
  *
- * @spec openspec/changes/kpi-row-keeps-its-height/specs/dashboard-page/spec.md#requirement-the-kpi-row-starts-at-its-remembered-height
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-the-kpi-row-starts-at-its-remembered-height
  * @param {string} key The page key (empty: none).
  * @return {number|null} The height in px, or null.
  */
@@ -1667,8 +1769,8 @@ export default {
 		 * header action runs through it, so `open-modal` reaches the app's
 		 * registry dialogs, as on a detail page. Null outside the renderer.
 		 *
-		 * @spec openspec/changes/dashboard-card-action-dialog/specs/dashboard-page/spec.md#requirement-a-dashboard-card-header-action-dispatches-through-the-page
-		 * @spec openspec/changes/widget-header-action-tonal/specs/widget-header-action-tonal/spec.md#requirement-a-dashboard-card-header-action-reads-the-page-filters
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-card-header-action-dispatches-through-the-page
+		 * @spec openspec/specs/widget-header-action-tonal/spec.md#requirement-a-dashboard-card-header-action-reads-the-page-filters
 		 */
 		cnDispatchAction: { default: null },
 		/**
@@ -1684,7 +1786,7 @@ export default {
 		 * CnAppRoot. The board look draws the screens' dashboard header, period
 		 * group and KPI row.
 		 *
-		 * @spec openspec/changes/screens-dashboard-parity/specs/dashboard-page/spec.md#requirement-the-board-dashboard-header
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-board-dashboard-header
 		 */
 		cnLook: { default: 'nextcloud' },
 	},
@@ -1729,7 +1831,7 @@ export default {
 		 * header's breadcrumb row. Null (the default) draws none.
 		 *
 		 * @type {object|Array<object>|null}
-		 * @spec openspec/changes/page-header-breadcrumb/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
 		 */
 		breadcrumb: {
 			type: [Object, Array],
@@ -1739,7 +1841,7 @@ export default {
 		/**
 		 * A note after the breadcrumb and a middle dot (manifest `config.headerMeta`).
 		 *
-		 * @spec openspec/changes/page-header-breadcrumb/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
 		 */
 		headerMeta: {
 			type: String,
@@ -1751,7 +1853,7 @@ export default {
 		 * `config.headerPills`): `[{ label, variant?, when? }]`, `when` a
 		 * workspace condition; a pill without one always shows.
 		 *
-		 * @spec openspec/changes/dashboard-header-pills/specs/dashboard-header-pills/spec.md#requirement-a-dashboard-can-open-its-description-line-with-pills
+		 * @spec openspec/specs/dashboard-header-pills/spec.md#requirement-a-dashboard-can-open-its-description-line-with-pills
 		 * @type {Array<{label: string, variant?: string, when?: object}>}
 		 */
 		headerPills: {
@@ -1767,7 +1869,7 @@ export default {
 		 * {workspace.selectedClientName}" while a call is on, PqWerkplekKlant).
 		 * The first entry whose condition holds and whose tokens all fill wins.
 		 *
-		 * @spec openspec/changes/dashboard-title-from-workspace/specs/dashboard-title-from-workspace/spec.md#requirement-a-dashboard-title-can-follow-the-pages-workspace
+		 * @spec openspec/specs/dashboard-title-from-workspace/spec.md#requirement-a-dashboard-title-can-follow-the-pages-workspace
 		 * @type {Array<{when: object, title: string}>}
 		 */
 		titleWhen: {
@@ -1783,7 +1885,7 @@ export default {
 		 * the page's widgets (PqWerkplekKlant: three columns while a call is
 		 * on). Editing the page shows the page's own layout.
 		 *
-		 * @spec openspec/changes/dashboard-layout-when/specs/dashboard-layout-when/spec.md#requirement-a-dashboard-can-arrange-its-cards-by-the-pages-workspace
+		 * @spec openspec/specs/dashboard-layout-when/spec.md#requirement-a-dashboard-can-arrange-its-cards-by-the-pages-workspace
 		 * An entry can carry `gridColumnWeights` for its own layout.
 		 *
 		 * @type {Array<{when: object, layout: Array<object>, gridColumnWeights?: Array<object>}>}
@@ -1806,7 +1908,7 @@ export default {
 		 * arrives (PqMijnWerk "negen items liggen bij jou: ..."). An unreadable
 		 * answer keeps `description`.
 		 *
-		 * @spec openspec/changes/dashboard-description-source/specs/dashboard-description-source/spec.md#requirement-a-dashboards-description-can-come-from-an-endpoint
+		 * @spec openspec/specs/dashboard-description-source/spec.md#requirement-a-dashboards-description-can-come-from-an-endpoint
 		 * @type {{url: string, path?: string}|null}
 		 */
 		descriptionSource: {
@@ -1820,7 +1922,7 @@ export default {
 		 * drops it for a page whose first widget is its heading; the title
 		 * then renders visually hidden so the page keeps an accessible name.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-dashboard-page-can-hide-its-header
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-dashboard-page-can-hide-its-header
 		 */
 		showHeader: {
 			type: Boolean,
@@ -1833,7 +1935,7 @@ export default {
 		 * are left out of the GridStack grid and of the emitted layout. An id
 		 * that names no widget is skipped with a development warning.
 		 *
-		 * @spec openspec/changes/screens-dashboard-parity/specs/dashboard-page/spec.md#requirement-a-kpi-row-above-the-grid
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-kpi-row-above-the-grid
 		 * @type {Array<string>}
 		 */
 		kpiRow: {
@@ -1846,7 +1948,7 @@ export default {
 		 * at full width (PqLoyaliteit draws eight tiles in two rows of four),
 		 * or `"auto"` for as many 200px columns as fit.
 		 *
-		 * @spec openspec/changes/widget-header-action-tonal/specs/dashboard-page/spec.md#requirement-a-kpi-row-can-have-a-fixed-number-of-columns
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-kpi-row-can-have-a-fixed-number-of-columns
 		 * @type {number|string}
 		 */
 		kpiColumns: {
@@ -1865,8 +1967,8 @@ export default {
 		 * translated label where the greeting would be ("Customer contact ·
 		 * Wednesday 7 October 2026 · ...").
 		 *
-		 * @spec openspec/changes/screens-dashboard-greeting-header/specs/dashboard-page/spec.md#requirement-the-header-subtitle-can-greet-the-reader
-		 * @spec openspec/changes/dashboard-greeting-label/specs/dashboard-page/spec.md#requirement-the-header-subtitle-can-lead-with-a-label-or-the-date
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-header-subtitle-can-greet-the-reader
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-header-subtitle-can-lead-with-a-label-or-the-date
 		 * @type {boolean|string|object}
 		 */
 		greeting: {
@@ -1882,7 +1984,7 @@ export default {
 		 * location, `href` a plain URL; `label` goes through the host
 		 * translate function. An entry without a label or a target is skipped.
 		 *
-		 * @spec openspec/changes/screens-dashboard-greeting-header/specs/dashboard-page/spec.md#requirement-a-switch-row-carries-the-view-switch-and-link-pills
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-switch-row-carries-the-view-switch-and-link-pills
 		 * @type {Array<object>}
 		 */
 		viewLinks: {
@@ -1895,7 +1997,7 @@ export default {
 		 * `config.showActionsMenu`). `false` removes it, for a board page
 		 * whose header carries only the buildiq square and the primary.
 		 *
-		 * @spec openspec/changes/screens-dashboard-greeting-header/specs/dashboard-page/spec.md#requirement-the-header-can-drop-the-page-actions-menu
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-header-can-drop-the-page-actions-menu
 		 * @type {boolean}
 		 */
 		showActionsMenu: {
@@ -1911,7 +2013,7 @@ export default {
 		 * nothing else. A widget that sets `showActions: true` keeps its menu.
 		 * Card widgets have no menu either way.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-dashboard-can-drop-the-widget-actions-menu
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-dashboard-can-drop-the-widget-actions-menu
 		 */
 		showWidgetActions: {
 			type: Boolean,
@@ -1924,7 +2026,7 @@ export default {
 		 * row. False packs widgets upward, so a size-to-content widget that
 		 * shrinks closes the gap under it instead of leaving an empty band.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-dashboard-closes-the-gap-a-shrinking-or-hidden-widget-leaves
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-dashboard-closes-the-gap-a-shrinking-or-hidden-widget-leaves
 		 */
 		gridFloat: {
 			type: Boolean,
@@ -1938,7 +2040,7 @@ export default {
 		 * views of one page can split differently (DqMijnWerk 320px beside
 		 * the main column, DqMijnTeam two halves).
 		 *
-		 * @spec openspec/changes/dashboard-side-column-width/specs/dashboard-side-column-width/spec.md#requirement-a-dashboard-can-draw-its-side-column-at-a-fixed-width
+		 * @spec openspec/specs/dashboard-side-column-width/spec.md#requirement-a-dashboard-can-draw-its-side-column-at-a-fixed-width
 		 */
 		gridSideColumn: {
 			type: Object,
@@ -1952,7 +2054,7 @@ export default {
 		 * its own `gridColumnWeights` for the layout it draws
 		 * (PqWerkplekKlant in a call: 332 / 415 / 332).
 		 *
-		 * @spec openspec/changes/dashboard-column-weights/specs/dashboard-column-weights/spec.md#requirement-a-dashboard-can-weigh-its-column-groups
+		 * @spec openspec/specs/dashboard-column-weights/spec.md#requirement-a-dashboard-can-weigh-its-column-groups
 		 */
 		gridColumnWeights: {
 			type: Array,
@@ -2074,7 +2176,7 @@ export default {
 		 * page's stat tiles, grouped charts and object tables as CSV
 		 * (`widget,label,value`). Disabled until the figures are read.
 		 *
-		 * @spec openspec/changes/dashboard-download-csv/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
+		 * @spec openspec/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
 		 */
 		download: {
 			type: Boolean,
@@ -2097,6 +2199,27 @@ export default {
 		columns: {
 			type: Number,
 			default: 12,
+		},
+
+		/**
+		 * GridStack `columnOpts` for the grid's responsive columns. Leave unset
+		 * for the default: one column in reading order below 640px of window
+		 * width. Pass `null` for fixed columns at every size.
+		 *
+		 * @type {object|null|undefined}
+		 */
+		columnOpts: {
+			type: Object,
+			default: undefined,
+		},
+
+		/**
+		 * Whether the grid reflows to one column at phone width. `false` keeps
+		 * the fixed columns at every size (ignored when `columnOpts` is passed).
+		 */
+		responsive: {
+			type: Boolean,
+			default: true,
 		},
 
 		/** Grid cell height in pixels */
@@ -2254,7 +2377,7 @@ export default {
 		 * buildiq square), as PqDashboard draws its availability toggle.
 		 *
 		 * @type {'end'|'start'}
-		 * @spec openspec/changes/screens-dashboard-parity/specs/dashboard-page/spec.md
+		 * @spec openspec/specs/dashboard-page/spec.md
 		 */
 		actionsPlacement: {
 			type: String,
@@ -2269,7 +2392,9 @@ export default {
 		 * with an optional `visibleWhen` predicate. An entry with `href` is a
 		 * link button, never dispatched: an absolute `http(s)`, `mailto:`,
 		 * `tel:` or `//host/...` URL as written, an instance path (leading `/`) through
-		 * `generateUrl()`, in a new tab with `target: '_blank'`. Empty (the
+		 * `generateUrl()`, in a new tab with `target: '_blank'`. An entry with
+		 * `placement: "description"` ends the description line as a link
+		 * instead of drawing as a header button. Empty (the
 		 * default) renders nothing; the `#header-actions` slot still works
 		 * alongside it for bespoke buttons.
 		 *
@@ -2287,7 +2412,7 @@ export default {
 		 * page are items of the Actions menu (PqMobiel's My work header holds
 		 * the title and one Actions button).
 		 *
-		 * @spec openspec/changes/dashboard-header-actions-viewport/specs/dashboard-header-actions-viewport/spec.md
+		 * @spec openspec/specs/dashboard-header-actions-viewport/spec.md
 		 */
 		headerActionsViewport: {
 			type: String,
@@ -2320,13 +2445,15 @@ export default {
 		 * writes null and seeds nothing. `type: 'quarter'` generates its
 		 * options: the current quarter first, then `count - 1` (default 7)
 		 * before it, valued `YYYY-Qn` and seeded with the current one;
-		 * `type: 'year'` does the same for years (default 5, valued `YYYY`). Empty
+		 * `type: 'year'` does the same for years (default 5, valued `YYYY`;
+		 * `ahead: n` offers the n coming years above them and still starts on
+		 * the current one). Empty
 		 * (the default) renders no controls and leaves the context untouched.
 		 * `control: 'none'` seeds its value like any page filter but draws no
 		 * control: a fixed period the widgets read and the description names
 		 * (`{filter.<key>}`).
 		 *
-		 * @type {Array<{key: string, label?: string, type?: string, control?: ('select'|'segmented'), placement?: ('row'|'description'), options?: Array<{value: (string|number), label: string}>, optionsFrom?: object, clearable?: boolean, placeholder?: string, default?: (string|number)}>}
+		 * @type {Array<{key: string, label?: string, type?: string, count?: number, ahead?: number, control?: ('select'|'segmented'), placement?: ('row'|'description'), options?: Array<{value: (string|number), label: string}>, optionsFrom?: object, clearable?: boolean, placeholder?: string, default?: (string|number)}>}
 		 */
 		pageFilters: {
 			type: Array,
@@ -2466,7 +2593,7 @@ export default {
 		 * `config.layoutPanel: true`, board PqMijnWerkIndelen). The result
 		 * is stored per user as with `userLayout`, which this turns on.
 		 *
-		 * @spec openspec/changes/dashboard-layout-panel/specs/dashboard-page/spec.md#requirement-a-user-arranges-the-page-in-a-side-panel
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-user-arranges-the-page-in-a-side-panel
 		 * @type {boolean}
 		 */
 		layoutPanel: {
@@ -2475,12 +2602,26 @@ export default {
 		},
 
 		/**
+		 * Where Arrange page sits (manifest `config.layoutPanelPlacement`):
+		 * `"header"` (the default) as a header button, `"menu"` as an item of
+		 * the page's Actions menu at every width (board PqMyWork draws only
+		 * Meldingen, Downloaden and Acties in its header).
+		 *
+		 * @spec openspec/specs/dashboard-header-actions-viewport/spec.md
+		 */
+		layoutPanelPlacement: {
+			type: String,
+			default: 'header',
+			validator: (value) => ['header', 'menu'].includes(value),
+		},
+
+		/**
 		 * Widget ids the layout panel lists but does not let the user hide
 		 * (manifest `config.layoutPanelLocked`): the page's main list, say.
 		 * They can still be moved, and a stored layout that hid one before
 		 * it was locked draws it all the same.
 		 *
-		 * @spec openspec/changes/dashboard-layout-panel-locked/specs/dashboard-page/spec.md#requirement-a-section-the-page-locks-stays-shown
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-section-the-page-locks-stays-shown
 		 * @type {Array<string>}
 		 */
 		layoutPanelLocked: {
@@ -2499,7 +2640,7 @@ export default {
 		 * than `staleAfterSeconds`, a warning names its time and offers Retry.
 		 * `null` (the default) adds nothing.
 		 *
-		 * @spec openspec/changes/dashboard-auto-refresh/specs/dashboard-page/spec.md#requirement-a-dashboard-reads-its-widgets-again-on-a-timer
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-reads-its-widgets-again-on-a-timer
 		 * @type {boolean|{intervalSeconds?: number, staleAfterSeconds?: number, button?: boolean}|null}
 		 */
 		autoRefresh: {
@@ -2513,7 +2654,7 @@ export default {
 		 * `true` for this page's app (`appId`), or another app id. It opens
 		 * their list; opening one marks it read. Nothing shows at 0.
 		 *
-		 * @spec openspec/changes/dashboard-notifications-badge/specs/dashboard-page/spec.md#requirement-a-dashboard-header-counts-the-users-unread-notifications-of-the-app
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-header-counts-the-users-unread-notifications-of-the-app
 		 * @type {boolean|string}
 		 */
 		notificationsBadge: {
@@ -2664,6 +2805,16 @@ export default {
 	data() {
 		return {
 			isEditing: false,
+			/** Layout item keys whose renderer reported its first load (`loaded`). */
+			widgetLoadedKeys: {},
+			/** The text of the page's one loading status line. */
+			loadAnnouncement: '',
+			/** Where the page's loading announcement is: idle, loading or done. */
+			loadAnnouncePhase: 'idle',
+			/** Announcement texts waiting for their turn (one change per 2 s). */
+			loadAnnounceQueue: [],
+			/** When the status line last changed, in ms. */
+			loadAnnouncedAt: 0,
 			/** The KPI row's remembered height in px, held while its widgets load; null once released. */
 			kpiRowHeldPx: null,
 			/** The CSV rows of `download`, or null until they are read. */
@@ -2677,6 +2828,10 @@ export default {
 			fetchedDescription: '',
 			/** The `descriptionSource` read in flight or answered (a Promise of the body); null until asked. */
 			descriptionRead: null,
+			/** The filled url `descriptionRead` was asked with; '' until asked. */
+			descriptionReadUrl: '',
+			/** The filled url the shown `fetchedDescription` came from; '' until one arrived. */
+			descriptionShownUrl: '',
 			/**
 			 * This user's arranged layout, when `userLayout` is on.
 			 *
@@ -2793,6 +2948,17 @@ export default {
 			 * conditional endpoint on every keystroke.
 			 */
 			widgetEvalSignature: null,
+			/**
+			 * Per conditional widget, the token-filled signature of the
+			 * `visibleWhen` its current outcome was read with. A run that
+			 * finds the set changed re-reads only the widgets whose own
+			 * signature differs (or that have no outcome yet); an unrelated
+			 * widget keeps its outcome without a fetch, so one workspace
+			 * condition changing does not refetch every conditional endpoint.
+			 *
+			 * @type {Record<string, string>}
+			 */
+			widgetEvalByDef: {},
 		}
 	},
 
@@ -2800,7 +2966,7 @@ export default {
 		/**
 		 * The `autoRefresh` prop with its defaults, or null when off.
 		 *
-		 * @spec openspec/changes/dashboard-auto-refresh/specs/dashboard-page/spec.md#requirement-a-dashboard-reads-its-widgets-again-on-a-timer
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-reads-its-widgets-again-on-a-timer
 		 * @return {{intervalSeconds: number, staleAfterSeconds: number, button: boolean}|null}
 		 */
 		autoRefreshConfig() {
@@ -2810,7 +2976,7 @@ export default {
 		/**
 		 * The app whose notifications the header badge counts, or '' for no badge.
 		 *
-		 * @spec openspec/changes/dashboard-notifications-badge/specs/dashboard-page/spec.md#requirement-a-dashboard-header-counts-the-users-unread-notifications-of-the-app
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-header-counts-the-users-unread-notifications-of-the-app
 		 * @return {string}
 		 */
 		notificationsBadgeAppId() {
@@ -2824,7 +2990,7 @@ export default {
 		 * Whether the page says its data may be outdated: the last refresh
 		 * failed and the last good read is older than `staleAfterSeconds`.
 		 *
-		 * @spec openspec/changes/dashboard-auto-refresh/specs/dashboard-page/spec.md#requirement-a-dashboard-says-when-its-data-may-be-outdated
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-says-when-its-data-may-be-outdated
 		 * @return {boolean}
 		 */
 		autoRefreshStale() {
@@ -2850,7 +3016,7 @@ export default {
 		 * order the page shows them: the KPI row, then the grid.
 		 *
 		 * @return {Array<object>} Plan entries (`utils/dashboardDownload.js`).
-		 * @spec openspec/changes/dashboard-download-csv/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
+		 * @spec openspec/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
 		 */
 		downloadPlan() {
 			if (!this.download) {
@@ -2897,7 +3063,7 @@ export default {
 		 * Whether the `#actions` slot leads the board header row.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/screens-dashboard-parity/specs/dashboard-page/spec.md
+		 * @spec openspec/specs/dashboard-page/spec.md
 		 */
 		actionsFirst() {
 			return this.actionsPlacement === 'start'
@@ -2920,21 +3086,37 @@ export default {
 		 * (URL-encoded) from the page filters, so a download link asks for
 		 * what the page shows.
 		 *
-		 * @spec openspec/changes/header-action-href/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
+		 * @spec openspec/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
 		 * @return {Array<object>}
 		 */
 		linkedHeaderActions() {
 			if (this.headerActionsOffViewport) {
 				return []
 			}
-			return this.resolvedHeaderActions
+			return this.resolvedHeaderActions.filter((entry) => entry?.placement !== 'description' && entry?.placement !== 'menu')
+		},
+
+		/**
+		 * The header actions with `placement: "description"`: drawn as links
+		 * at the end of the description line (DqSupervisionPlan "Categorieën
+		 * en capaciteit instellen"), not as header buttons. Off their
+		 * viewport they are Actions menu items like the others.
+		 *
+		 * @spec openspec/specs/supervision-plan-board-gaps/spec.md#requirement-a-header-action-can-end-the-description-line-as-a-link
+		 * @return {Array<object>}
+		 */
+		descriptionHeaderActions() {
+			if (this.headerActionsOffViewport) {
+				return []
+			}
+			return this.resolvedHeaderActions.filter((entry) => entry?.placement === 'description')
 		},
 
 		/**
 		 * The header actions with their `href` tokens filled in, wherever
 		 * they draw.
 		 *
-		 * @spec openspec/changes/header-action-href/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
+		 * @spec openspec/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
 		 * @return {Array<object>}
 		 */
 		resolvedHeaderActions() {
@@ -2951,33 +3133,48 @@ export default {
 		 * The header actions that `headerActionsViewport` keeps off the
 		 * header on this window: they become items of the Actions menu.
 		 *
-		 * @spec openspec/changes/dashboard-phone-header-folds-into-actions/specs/dashboard-header-actions-viewport/spec.md#requirement-off-viewport-header-actions-fold-into-the-actions-menu
+		 * @spec openspec/specs/dashboard-header-actions-viewport/spec.md#requirement-off-viewport-header-actions-fold-into-the-actions-menu
 		 * @return {Array<object>}
 		 */
 		foldedHeaderActions() {
-			if (!this.headerActionsOffViewport || !this.showActionsMenu) {
+			if (!this.showActionsMenu) {
 				return []
 			}
-			return this.resolvedHeaderActions
+			if (this.headerActionsOffViewport) {
+				return this.resolvedHeaderActions
+			}
+			// `placement: "menu"`: an item of the Actions menu at every width.
+			return this.resolvedHeaderActions.filter((entry) => entry?.placement === 'menu')
 		},
 
 		/**
 		 * Whether the Actions menu carries the folded header actions and
 		 * Arrange page.
 		 *
-		 * @spec openspec/changes/dashboard-phone-header-folds-into-actions/specs/dashboard-header-actions-viewport/spec.md#requirement-off-viewport-header-actions-fold-into-the-actions-menu
+		 * @spec openspec/specs/dashboard-header-actions-viewport/spec.md#requirement-off-viewport-header-actions-fold-into-the-actions-menu
 		 * @return {boolean}
 		 */
 		phoneMenuItemsShown() {
-			return this.headerActionsOffViewport && Boolean(this.showActionsMenu)
-				&& (this.phoneHeaderEntries.length > 0 || Boolean(this.layoutPanel))
+			return Boolean(this.showActionsMenu)
+				&& (this.phoneHeaderEntries.length > 0 || (Boolean(this.layoutPanel) && this.layoutPanelInMenu))
+		},
+
+		/**
+		 * Whether Arrange page is an item of the Actions menu: off the header
+		 * actions' viewport, or with `layoutPanelPlacement: "menu"`.
+		 *
+		 * @return {boolean}
+		 */
+		layoutPanelInMenu() {
+			return Boolean(this.showActionsMenu)
+				&& (this.headerActionsOffViewport || this.layoutPanelPlacement === 'menu')
 		},
 
 		/**
 		 * Whether `headerActionsViewport` keeps the header actions and the
 		 * buildiq square off the current window.
 		 *
-		 * @spec openspec/changes/dashboard-header-actions-viewport/specs/dashboard-header-actions-viewport/spec.md
+		 * @spec openspec/specs/dashboard-header-actions-viewport/spec.md
 		 * @return {boolean}
 		 */
 		headerActionsOffViewport() {
@@ -3006,7 +3203,7 @@ export default {
 		 * The greeting for the time of day, with the reader's first (or
 		 * full) name when known, or '' when `greeting` is off.
 		 *
-		 * @spec openspec/changes/screens-dashboard-greeting-header/specs/dashboard-page/spec.md#requirement-the-header-subtitle-can-greet-the-reader
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-header-subtitle-can-greet-the-reader
 		 * @return {string}
 		 */
 		greetingLine() {
@@ -3041,15 +3238,15 @@ export default {
 		 * middle dot; with `greeting: "date"` the date leads, capitalised;
 		 * else the description alone, as before.
 		 *
-		 * @spec openspec/changes/screens-dashboard-greeting-header/specs/dashboard-page/spec.md#requirement-the-header-subtitle-can-greet-the-reader
-		 * @spec openspec/changes/dashboard-greeting-label/specs/dashboard-page/spec.md#requirement-the-header-subtitle-can-lead-with-a-label-or-the-date
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-header-subtitle-can-greet-the-reader
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-header-subtitle-can-lead-with-a-label-or-the-date
 		 * @return {string}
 		 */
 		/**
 		 * `headerMeta` through the host translate, with `{today}` written out as
 		 * today's date (DqDagAfsluiten "Dag afsluiten, woensdag 7 oktober").
 		 *
-		 * @spec openspec/changes/record-list-notes/specs/record-list-notes/spec.md#requirement-a-dashboard-header-meta-can-name-today
+		 * @spec openspec/specs/record-list-notes/spec.md#requirement-a-dashboard-header-meta-can-name-today
 		 * @return {string}
 		 */
 		resolvedHeaderMeta() {
@@ -3065,7 +3262,7 @@ export default {
 			try {
 				today = new Intl.DateTimeFormat(getCanonicalLocale() || undefined, options).format(new Date())
 			} catch {
-				today = new Intl.DateTimeFormat(undefined, options).format(new Date())
+				today = new Intl.DateTimeFormat(userLocale(), options).format(new Date())
 			}
 			return meta.split('{today}').join(today)
 		},
@@ -3073,7 +3270,7 @@ export default {
 		/**
 		 * The header pills whose condition holds, labels translated.
 		 *
-		 * @spec openspec/changes/dashboard-header-pills/specs/dashboard-header-pills/spec.md#requirement-a-dashboard-can-open-its-description-line-with-pills
+		 * @spec openspec/specs/dashboard-header-pills/spec.md#requirement-a-dashboard-can-open-its-description-line-with-pills
 		 * @return {Array<{label: string, variant: string}>}
 		 */
 		shownHeaderPills() {
@@ -3099,7 +3296,7 @@ export default {
 			try {
 				date = new Intl.DateTimeFormat(getCanonicalLocale() || undefined, options).format(new Date())
 			} catch {
-				date = new Intl.DateTimeFormat(undefined, options).format(new Date())
+				date = new Intl.DateTimeFormat(userLocale(), options).format(new Date())
 			}
 			if (dateOnly) {
 				date = date.charAt(0).toLocaleUpperCase() + date.slice(1)
@@ -3111,7 +3308,7 @@ export default {
 		 * Whether the page's view switch sits on the switch row under the
 		 * header (board look) rather than among the header actions.
 		 *
-		 * @spec openspec/changes/screens-dashboard-greeting-header/specs/dashboard-page/spec.md#requirement-a-switch-row-carries-the-view-switch-and-link-pills
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-switch-row-carries-the-view-switch-and-link-pills
 		 * @return {boolean}
 		 */
 		switchInRow() {
@@ -3123,7 +3320,7 @@ export default {
 		 * anchor for an href, the label translated. Entries without a label
 		 * or a target are dropped.
 		 *
-		 * @spec openspec/changes/screens-dashboard-greeting-header/specs/dashboard-page/spec.md#requirement-a-switch-row-carries-the-view-switch-and-link-pills
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-switch-row-carries-the-view-switch-and-link-pills
 		 * @return {Array<{key: string, tag: string, attrs: object, label: string, icon: string}>}
 		 */
 		resolvedViewLinks() {
@@ -3150,7 +3347,7 @@ export default {
 		 * manifest-authored source string localises. The open view's
 		 * `title`, when it has one, takes its place ("My team").
 		 *
-		 * @spec openspec/changes/view-title/specs/view-switch-containers/spec.md#requirement-the-page-title-follows-the-open-view
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-the-page-title-follows-the-open-view
 		 * @return {string}
 		 */
 		resolvedTitle() {
@@ -3248,19 +3445,23 @@ export default {
 		},
 
 		/**
-		 * The responsive columns of the grid. Under the board look a phone gets
-		 * one column: below 640px the widgets stack in reading order (top to
-		 * bottom, then left to right) instead of squeezing six columns into
-		 * 150px. Without the board look the grid keeps its fixed columns.
+		 * The responsive columns of the grid. Below 640px the widgets stack in
+		 * one column in reading order (top to bottom, then left to right)
+		 * instead of squeezing the columns into a phone. One threshold only:
+		 * intermediate counts would rescale every desktop layout. A page's own
+		 * `columnOpts` wins; `responsive: false` keeps fixed columns.
 		 *
 		 * @return {object|null} GridStack `columnOpts`, or null.
-		 * @spec openspec/changes/screens-dashboard-phone/specs/dashboard-phone/spec.md#requirement-a-board-dashboard-stacks-on-a-phone
+		 * @spec openspec/specs/phone-width-layout/spec.md#requirement-a-dashboard-reflows-to-one-column-at-phone-width
 		 */
 		gridColumnOpts() {
-			if (!this.isBoardLook) {
+			if (this.columnOpts !== undefined) {
+				return this.columnOpts
+			}
+			if (!this.responsive) {
 				return null
 			}
-			return { columnMax: this.columns, breakpoints: [{ w: 640, c: 1 }], layout: 'list', breakpointForWindow: true }
+			return { columnMax: this.columns, ...getDashboardColumnOpts([{ w: 640, c: 1 }], 'list') }
 		},
 
 		/**
@@ -3305,7 +3506,7 @@ export default {
 		 * order (top to bottom, then left to right), hidden ones included,
 		 * the KPI row left out.
 		 *
-		 * @spec openspec/changes/dashboard-layout-panel/specs/dashboard-page/spec.md#requirement-a-user-arranges-the-page-in-a-side-panel
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-user-arranges-the-page-in-a-side-panel
 		 * @return {Array<{id: string, label: string, hidden: boolean}>}
 		 */
 		layoutPanelItems() {
@@ -3395,7 +3596,7 @@ export default {
 		 * custom range, whose from/to popover keeps the row of its own.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/page-header-breadcrumb/specs/page-header/spec.md#requirement-a-dashboard-can-show-its-period-on-the-description-line
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-dashboard-can-show-its-period-on-the-description-line
 		 */
 		datePeriodInDescription() {
 			return this.showHeaderDateRange && this.dateRangeControl === 'segmented'
@@ -3407,7 +3608,7 @@ export default {
 		 * line (`control: "segmented"`, `placement: "description"`).
 		 * Without a header row they fall back to the filter row.
 		 *
-		 * @spec openspec/changes/dashboard-board-termijnen/specs/dashboard-page/spec.md#requirement-a-page-filter-as-a-segmented-group-on-the-description-line
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-page-filter-as-a-segmented-group-on-the-description-line
 		 * @return {Array<object>}
 		 */
 		descriptionPageFilters() {
@@ -3421,7 +3622,7 @@ export default {
 		 * The page filters drawn in the filter row under the header: every
 		 * filter the description line does not draw.
 		 *
-		 * @spec openspec/changes/dashboard-board-termijnen/specs/dashboard-page/spec.md#requirement-a-page-filter-as-a-segmented-group-on-the-description-line
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-page-filter-as-a-segmented-group-on-the-description-line
 		 * @return {Array<object>}
 		 */
 		rowPageFilters() {
@@ -3437,7 +3638,7 @@ export default {
 		 * the period group: DqDoorlooptijd's "alle zaaktypen". Without a
 		 * header row they fall back to the filter row.
 		 *
-		 * @spec openspec/changes/dashboard-select-filter-in-description/specs/dashboard-select-filter-in-description/spec.md#requirement-a-select-page-filter-can-sit-on-the-description-line
+		 * @spec openspec/specs/dashboard-select-filter-in-description/spec.md#requirement-a-select-page-filter-can-sit-on-the-description-line
 		 * @return {Array<object>}
 		 */
 		descriptionSelectFilters() {
@@ -3451,7 +3652,7 @@ export default {
 		 * Every page filter the description line draws, in the order the
 		 * page declares them, selects and segmented groups alike.
 		 *
-		 * @spec openspec/changes/dashboard-description-filters-in-order/specs/dashboard-description-filters-in-order/spec.md#requirement-the-description-line-draws-its-page-filters-in-declared-order
+		 * @spec openspec/specs/dashboard-description-filters-in-order/spec.md#requirement-the-description-line-draws-its-page-filters-in-declared-order
 		 * @return {Array<object>}
 		 */
 		descriptionFilters() {
@@ -3507,7 +3708,7 @@ export default {
 		/**
 		 * Whether the app takes the board look (`cnLook` is `board`).
 		 *
-		 * @spec openspec/changes/screens-dashboard-parity/specs/dashboard-page/spec.md#requirement-the-board-dashboard-header
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-board-dashboard-header
 		 * @return {boolean}
 		 */
 		isBoardLook() {
@@ -3518,7 +3719,7 @@ export default {
 		 * The options of the segmented period group: the presets, and the
 		 * custom range, when offered, as the last segment.
 		 *
-		 * @spec openspec/changes/screens-dashboard-parity/specs/dashboard-page/spec.md#requirement-the-period-as-a-segmented-group
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-period-as-a-segmented-group
 		 * @return {Array<{value: string, label: string}>}
 		 */
 		segmentedOptions() {
@@ -3551,7 +3752,7 @@ export default {
 		 * The KPI row's widgets as layout-like items (`{ widgetId }`), in the
 		 * order `kpiRow` lists them.
 		 *
-		 * @spec openspec/changes/screens-dashboard-parity/specs/dashboard-page/spec.md#requirement-a-kpi-row-above-the-grid
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-kpi-row-above-the-grid
 		 * @return {Array<{widgetId: string}>}
 		 */
 		kpiRowItems() {
@@ -3561,6 +3762,12 @@ export default {
 				if (this.getWidgetDef(id) || this.hasWidgetSlot(id)) {
 					// A tile a page control hides surrenders its cell.
 					if (!this.gridEditable && this.isHiddenByWorkspace(id)) {
+						continue
+					}
+					// So does a tile whose audience check was read and
+					// refused the reader: an empty "—" tile reads as a
+					// figure of nothing, not as "not for you".
+					if (!this.gridEditable && this.isRefusedKpi(id)) {
 						continue
 					}
 					items.push({ widgetId: id })
@@ -3635,6 +3842,15 @@ export default {
 		},
 
 		/**
+		 * True when the host fills the `body` slot, which then owns the body.
+		 *
+		 * @return {boolean}
+		 */
+		hasBodySlot() {
+			return typeof this.$slots.body === 'function'
+		},
+
+		/**
 		 * True when the dashboard has either classic grid widgets (via
 		 * `layout`) or declarative `content[]` widget-ref items to render.
 		 */
@@ -3657,7 +3873,7 @@ export default {
 		 * widget shows its own loading state (isPendingWidget).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/view-switch-containers/specs/view-switch-containers/spec.md#requirement-a-page-declares-views-that-each-hold-a-widget-grid
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-page-declares-views-that-each-hold-a-widget-grid
 		 */
 		gridSectionsShown() {
 			if (this.loading) {
@@ -3675,7 +3891,7 @@ export default {
 		 * for the page's own layout.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/view-switch-containers/specs/view-switch-containers/spec.md#requirement-a-view-with-nothing-to-draw-says-so
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-view-with-nothing-to-draw-says-so
 		 */
 		viewDisplayLayout() {
 			const items = this.activeViewLayout
@@ -3687,10 +3903,25 @@ export default {
 		},
 
 		/**
+		 * Whether the page declares widgets but every one of them is hidden
+		 * for this reader: its own layout has items, none is left to draw,
+		 * and there is no view, body section or widget-ref content to show
+		 * instead. Never while editing, where hidden widgets stay placeable.
+		 *
+		 * @return {boolean}
+		 */
+		pageIsHiddenForReader() {
+			if (this.gridEditable || this.hasViews || this.hasBodyWidgets || this.widgetRefItems.length > 0) {
+				return false
+			}
+			return (this.renderedLayout || []).length > 0 && this.displayLayout.length === 0
+		},
+
+		/**
 		 * Whether the chosen view has nothing to draw.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/view-switch-containers/specs/view-switch-containers/spec.md#requirement-a-view-with-nothing-to-draw-says-so
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-view-with-nothing-to-draw-says-so
 		 */
 		viewIsEmpty() {
 			return this.hasViews && this.viewDisplayLayout.length === 0
@@ -3704,8 +3935,19 @@ export default {
 		 * the region then).
 		 *
 		 * @return {Array<{key: string, view: boolean, layout: Array<object>, editable: boolean, attrs: object}>}
-		 * @spec openspec/changes/view-switch-containers/specs/view-switch-containers/spec.md#requirement-a-page-declares-views-that-each-hold-a-widget-grid
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-page-declares-views-that-each-hold-a-widget-grid
 		 */
+		/**
+		 * Whether any widget on the grid still waits for its first content:
+		 * a pending condition, or a renderer that has not reported `loaded`.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/specs/dashboard-page/spec.md#requirement-one-status-line-announces-the-pages-loading
+		 */
+		widgetsBusy() {
+			return this.gridSections.some((section) => (section.layout || []).some((item) => this.isItemBusy(item)))
+		},
+
 		gridSections() {
 			if (!this.gridSectionsShown) {
 				return []
@@ -3851,9 +4093,52 @@ export default {
 				config: this.appConfigRef,
 			}
 		},
+
+		/**
+		 * The `descriptionSource` url with the page's tokens filled
+		 * (`@workspace.<key>` from a page control, `@config.<key>`,
+		 * `@objectId`); '' when the page has no source, or while a workspace
+		 * value the url names is still empty (a page control that sets its
+		 * value after the page is created), so no half-built url is read.
+		 *
+		 * @spec openspec/specs/dashboard-description-source/spec.md#requirement-a-description-source-follows-the-pages-workspace
+		 * @return {string} The url to read.
+		 */
+		descriptionSourceUrl() {
+			const source = this.descriptionSource
+			if (!source || typeof source.url !== 'string' || source.url === '') {
+				return ''
+			}
+			const workspace = this.workspaceContext || {}
+			const waiting = [...source.url.matchAll(/@(?:workspace|page)\.([A-Za-z0-9_]+)(\?)?/g)]
+				.some(([, key, optional]) => optional !== '?' && (workspace[key] === undefined || workspace[key] === null || workspace[key] === ''))
+			if (waiting) {
+				return ''
+			}
+			return interpolateUrlTokens(source.url, this.sectionContext)
+		},
 	},
 
 	watch: {
+		/**
+		 * The folded actions' menu entries come from the CnActionButtons that
+		 * draws them; when none are folded it is gone, so its last entries go too.
+		 *
+		 * @param {Array<object>} folded The header actions folded into the menu.
+		 */
+		foldedHeaderActions(folded) {
+			if (!folded || folded.length === 0) {
+				this.phoneHeaderEntries = []
+			}
+		},
+
+		widgetsBusy: {
+			immediate: true,
+			handler(busy) {
+				this.onWidgetsBusyChange(busy)
+			},
+		},
+
 		downloadPlanKey: {
 			immediate: true,
 			handler() {
@@ -3881,9 +4166,36 @@ export default {
 				this.evaluateWidgetConditions()
 			},
 		},
+
+		/**
+		 * A widget's `visibleWhen` endpoint may name the page's workspace
+		 * (`@workspace.<key>`), so a page control's choice re-asks it.
+		 */
+		workspaceContext: {
+			deep: true,
+			handler() {
+				this.evaluateWidgetConditions()
+			},
+		},
+
+		/**
+		 * A page control changed what the description's url names: read it
+		 * again for the new value.
+		 *
+		 * @spec openspec/specs/dashboard-description-source/spec.md#requirement-a-description-source-follows-the-pages-workspace
+		 * @param {string} url The newly filled url.
+		 * @param {string} previous The url before.
+		 */
+		descriptionSourceUrl(url, previous) {
+			if (url !== previous && url !== '') {
+				this.refreshDescription()
+			}
+		},
 	},
 
 	created() {
+		// The last placeholder handed to each cell (widgetPlaceholder); not reactive.
+		this.placeholderCache = new Map()
 		this.pushAiContext()
 		this.initDateRange()
 		this.initPageFilters()
@@ -3903,6 +4215,7 @@ export default {
 
 	beforeUnmount() {
 		clearTimeout(this.kpiRowTimer)
+		clearTimeout(this.loadAnnounceTimer)
 		this.stopAutoRefresh()
 		unsubscribe(DESCRIPTION_REFRESH_EVENT, this.refreshDescription)
 		if (this.viewportQuery && typeof this.viewportQuery.removeEventListener === 'function') {
@@ -3932,7 +4245,7 @@ export default {
 		 * pipelinq My work the row was 2px, then 128px, and moved the grid under
 		 * it), at most KPI_ROW_HOLD_MS, then remember the height it settles at.
 		 *
-		 * @spec openspec/changes/kpi-row-keeps-its-height/specs/dashboard-page/spec.md#requirement-the-kpi-row-starts-at-its-remembered-height
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-kpi-row-starts-at-its-remembered-height
 		 * @return {void}
 		 */
 		holdKpiRowUntilDrawn() {
@@ -3967,7 +4280,7 @@ export default {
 		 * last time instead of growing in steps as the data arrives. The page
 		 * is named by its `pageId`, else the address. Empty while editing.
 		 *
-		 * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
+		 * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
 		 * @param {{key: string, editable: boolean}} section The grid section.
 		 * @return {string} The key.
 		 */
@@ -3992,7 +4305,7 @@ export default {
 		/**
 		 * Start the `autoRefresh` timer, once.
 		 *
-		 * @spec openspec/changes/dashboard-auto-refresh/specs/dashboard-page/spec.md#requirement-a-dashboard-reads-its-widgets-again-on-a-timer
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-reads-its-widgets-again-on-a-timer
 		 * @return {void}
 		 */
 		startAutoRefresh() {
@@ -4008,7 +4321,7 @@ export default {
 		/**
 		 * Clear the `autoRefresh` timer.
 		 *
-		 * @spec openspec/changes/dashboard-auto-refresh/specs/dashboard-page/spec.md#requirement-a-dashboard-reads-its-widgets-again-on-a-timer
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-reads-its-widgets-again-on-a-timer
 		 * @return {void}
 		 */
 		stopAutoRefresh() {
@@ -4024,7 +4337,7 @@ export default {
 		 * answers `false` failed; any failure marks the page as failing,
 		 * otherwise the time becomes the last good read.
 		 *
-		 * @spec openspec/changes/dashboard-auto-refresh/specs/dashboard-page/spec.md#requirement-a-dashboard-says-when-its-data-may-be-outdated
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-says-when-its-data-may-be-outdated
 		 * @return {Promise<void>}
 		 */
 		async runPageRefresh() {
@@ -4061,7 +4374,7 @@ export default {
 		 * Read the figures of the download. A newer read wins over an older one.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dashboard-download-csv/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
+		 * @spec openspec/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
 		 */
 		async readDownload() {
 			if (!this.download) {
@@ -4083,7 +4396,7 @@ export default {
 		 * Save the figures as `<downloadName>-<yyyy-mm-dd>.csv`.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/dashboard-download-csv/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
+		 * @spec openspec/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
 		 */
 		saveDownload() {
 			if (!this.downloadReady) {
@@ -4097,7 +4410,7 @@ export default {
 		 * one column), so a widget declared for one `viewport` shows only
 		 * there.
 		 *
-		 * @spec openspec/changes/dashboard-widget-viewport/specs/dashboard-widget-viewport/spec.md#requirement-a-widget-can-be-drawn-on-a-phone-only-or-a-wide-screen-only
+		 * @spec openspec/specs/dashboard-widget-viewport/spec.md#requirement-a-widget-can-be-drawn-on-a-phone-only-or-a-wide-screen-only
 		 * @return {void}
 		 */
 		watchViewport() {
@@ -4116,17 +4429,18 @@ export default {
 		 * the description and any header component asking the same url get
 		 * the same request.
 		 *
-		 * @spec openspec/changes/dashboard-description-read-shared/specs/dashboard-description-source/spec.md#requirement-a-component-on-the-page-reuses-the-descriptions-read
+		 * @spec openspec/specs/dashboard-description-source/spec.md#requirement-a-component-on-the-page-reuses-the-descriptions-read
 		 * @return {Promise<object>} The endpoint's answer body.
 		 */
 		readDescriptionSource() {
-			if (this.descriptionRead === null) {
+			const sourceUrl = this.descriptionSourceUrl
+			if (this.descriptionRead === null || this.descriptionReadUrl !== sourceUrl) {
+				this.descriptionReadUrl = sourceUrl
 				this.descriptionRead = (async () => {
 					const [{ default: axios }, { generateUrl }] = await Promise.all([
 						import('@nextcloud/axios'),
 						import('@nextcloud/router'),
 					])
-					const sourceUrl = this.descriptionSource.url
 					const url = /^https?:/.test(sourceUrl) ? sourceUrl : generateUrl(sourceUrl.replace(/^\/index\.php/, ''))
 					const { data } = await axios.get(url)
 					return data
@@ -4140,7 +4454,7 @@ export default {
 		 * same url (an app path, with or without `/index.php`); null when the
 		 * page has no source or another one, so the caller reads on its own.
 		 *
-		 * @spec openspec/changes/dashboard-description-read-shared/specs/dashboard-description-source/spec.md#requirement-a-component-on-the-page-reuses-the-descriptions-read
+		 * @spec openspec/specs/dashboard-description-source/spec.md#requirement-a-component-on-the-page-reuses-the-descriptions-read
 		 * @param {string} url The url the component would read.
 		 * @return {Promise<object>|null} The shared read, or null.
 		 */
@@ -4150,7 +4464,7 @@ export default {
 				return null
 			}
 			const bare = (path) => path.replace(/^\/index\.php/, '')
-			if (bare(source.url) !== bare(url)) {
+			if (bare(source.url) !== bare(url) && bare(this.descriptionSourceUrl) !== bare(url)) {
 				return null
 			}
 			return this.readDescriptionSource()
@@ -4160,7 +4474,7 @@ export default {
 		 * Something on the page changed what the description says (the
 		 * availability toggle saved): read the source again.
 		 *
-		 * @spec openspec/changes/dashboard-description-read-shared/specs/dashboard-description-source/spec.md#requirement-a-component-on-the-page-reuses-the-descriptions-read
+		 * @spec openspec/specs/dashboard-description-source/spec.md#requirement-a-component-on-the-page-reuses-the-descriptions-read
 		 * @return {Promise<void>}
 		 */
 		refreshDescription() {
@@ -4171,7 +4485,7 @@ export default {
 		/**
 		 * Read the description from `descriptionSource`, once.
 		 *
-		 * @spec openspec/changes/dashboard-description-source/specs/dashboard-description-source/spec.md#requirement-a-dashboards-description-can-come-from-an-endpoint
+		 * @spec openspec/specs/dashboard-description-source/spec.md#requirement-a-dashboards-description-can-come-from-an-endpoint
 		 * @return {Promise<void>}
 		 */
 		async loadDescription() {
@@ -4179,14 +4493,23 @@ export default {
 			if (!source || typeof source.url !== 'string' || source.url === '') {
 				return
 			}
+			const url = this.descriptionSourceUrl
+			if (url === '') {
+				return
+			}
 			try {
 				const data = await this.readDescriptionSource()
 				const text = String(source.path || 'text').split('.').reduce((value, key) => (value && typeof value === 'object' ? value[key] : undefined), data)
-				if (typeof text === 'string') {
+				if (typeof text === 'string' && url === this.descriptionSourceUrl) {
 					this.fetchedDescription = text
+					this.descriptionShownUrl = url
 				}
 			} catch {
-				// An unreadable answer keeps the manifest description.
+				// An unreadable answer keeps the manifest description, also
+				// in place of a description read for another workspace value.
+				if (this.descriptionShownUrl !== this.descriptionSourceUrl) {
+					this.fetchedDescription = ''
+				}
 			}
 		},
 
@@ -4206,7 +4529,7 @@ export default {
 		 *
 		 * @param {object|null} def The widget definition.
 		 * @return {boolean} True when the widget must not draw here.
-		 * @spec openspec/changes/dashboard-widget-viewport/specs/dashboard-widget-viewport/spec.md#requirement-a-widget-can-be-drawn-on-a-phone-only-or-a-wide-screen-only
+		 * @spec openspec/specs/dashboard-widget-viewport/spec.md#requirement-a-widget-can-be-drawn-on-a-phone-only-or-a-wide-screen-only
 		 */
 		isOffViewport(def) {
 			const viewport = def && def.viewport
@@ -4224,7 +4547,7 @@ export default {
 		 * the workspace, or null when none applies.
 		 *
 		 * @return {Array<object>|null}
-		 * @spec openspec/changes/dashboard-layout-when/specs/dashboard-layout-when/spec.md#requirement-a-dashboard-can-arrange-its-cards-by-the-pages-workspace
+		 * @spec openspec/specs/dashboard-layout-when/spec.md#requirement-a-dashboard-can-arrange-its-cards-by-the-pages-workspace
 		 */
 		layoutFromWorkspace() {
 			const entry = this.layoutEntryFromWorkspace()
@@ -4236,7 +4559,7 @@ export default {
 		 * or null when none applies.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/dashboard-layout-when/specs/dashboard-layout-when/spec.md#requirement-a-dashboard-can-arrange-its-cards-by-the-pages-workspace
+		 * @spec openspec/specs/dashboard-layout-when/spec.md#requirement-a-dashboard-can-arrange-its-cards-by-the-pages-workspace
 		 */
 		layoutEntryFromWorkspace() {
 			const workspace = this.workspaceContext || {}
@@ -4253,7 +4576,7 @@ export default {
 		 * entry's own, else the page's.
 		 *
 		 * @return {Array<object>|null}
-		 * @spec openspec/changes/dashboard-column-weights/specs/dashboard-column-weights/spec.md#requirement-a-dashboard-can-weigh-its-column-groups
+		 * @spec openspec/specs/dashboard-column-weights/spec.md#requirement-a-dashboard-can-weigh-its-column-groups
 		 */
 		pageColumnWeights() {
 			const entry = this.layoutEntryFromWorkspace()
@@ -4267,7 +4590,7 @@ export default {
 		 * The first `titleWhen` title whose condition holds on the workspace,
 		 * its `{workspace.<key>}` tokens filled; '' when none applies.
 		 *
-		 * @spec openspec/changes/dashboard-title-from-workspace/specs/dashboard-title-from-workspace/spec.md#requirement-a-dashboard-title-can-follow-the-pages-workspace
+		 * @spec openspec/specs/dashboard-title-from-workspace/spec.md#requirement-a-dashboard-title-can-follow-the-pages-workspace
 		 * @return {string}
 		 */
 		titleFromWorkspace() {
@@ -4369,6 +4692,17 @@ export default {
 		},
 
 		/**
+		 * The date chip's accessible name: what it does plus the range it
+		 * shows, so a speech user can say the visible text (WCAG 2.5.3).
+		 *
+		 * @param {string} shown The range text the chip shows.
+		 * @return {string} For example `"Change date range: All"`.
+		 */
+		dateChipName(shown) {
+			return shown ? `${this.dateChipTitle}: ${shown}` : this.dateChipTitle
+		},
+
+		/**
 		 * Format a chart widget's bucket date range as a short readable
 		 * chip, rendered inside CnWidgetWrapper's `#title-meta` slot.
 		 * Returns null when the bucket has neither a `staticRange` nor
@@ -4436,7 +4770,7 @@ export default {
 		 *
 		 * @param {string} key The page filter's key.
 		 * @return {string} The period, '' when the filter or its choice is missing.
-		 * @spec openspec/changes/description-period-from-filter/specs/description-period-from-filter/spec.md#requirement-a-dashboard-description-reads-the-active-period-of-a-page-filter
+		 * @spec openspec/specs/description-period-from-filter/spec.md#requirement-a-dashboard-description-reads-the-active-period-of-a-page-filter
 		 */
 		pageFilterPeriodText(key) {
 			const pf = (this.pageFilters || []).find((filter) => filter && filter.key === key)
@@ -4458,7 +4792,7 @@ export default {
 		 * range as its dates.
 		 *
 		 * @return {string} The period, '' without an active range.
-		 * @spec openspec/changes/description-period-from-date-range/specs/description-period-from-date-range/spec.md#requirement-a-dashboard-description-reads-the-active-date-range-as-a-period
+		 * @spec openspec/specs/description-period-from-date-range/spec.md#requirement-a-dashboard-description-reads-the-active-date-range-as-a-period
 		 */
 		dateRangePeriodText() {
 			const rng = this.currentRange || this.dashboardDateRange
@@ -4545,7 +4879,7 @@ export default {
 		 * The custom segment keeps the current window and opens the from/to
 		 * popover.
 		 *
-		 * @spec openspec/changes/screens-dashboard-parity/specs/dashboard-page/spec.md#requirement-the-period-as-a-segmented-group
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-the-period-as-a-segmented-group
 		 * @param {string} value The preset id of the pressed segment.
 		 * @return {void}
 		 */
@@ -4944,7 +5278,7 @@ export default {
 		 * to the manifest layout. Other views keep this user's arrangement.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/page-view-user-layouts/specs/view-switch-containers/spec.md#requirement-resetting-a-view-restores-its-manifest-layout
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-resetting-a-view-restores-its-manifest-layout
 		 */
 		async resetLayout() {
 			await Promise.all([this.resetUserLayout(), this.resetViewUserLayout()])
@@ -4954,7 +5288,7 @@ export default {
 		 * Whether a widget can fold to its header: `collapsible: true` on its
 		 * layout entry or its widget definition.
 		 *
-		 * @spec openspec/changes/widget-collapsible-section/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
 		 * @param {object} item Layout item.
 		 * @return {boolean}
 		 */
@@ -4971,7 +5305,7 @@ export default {
 		 * Whether a collapsible widget is folded: what the user chose in this
 		 * session, else what their stored layout says. A widget starts open.
 		 *
-		 * @spec openspec/changes/widget-collapsible-section/specs/dashboard-page/spec.md#requirement-a-folded-widget-stays-folded-for-that-user
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-folded-widget-stays-folded-for-that-user
 		 * @param {object} item Layout item.
 		 * @return {boolean}
 		 */
@@ -4995,7 +5329,7 @@ export default {
 		 * it is still folded after a reload. Without a user layout the state
 		 * lasts for this visit.
 		 *
-		 * @spec openspec/changes/widget-collapsible-section/specs/dashboard-page/spec.md#requirement-a-folded-widget-stays-folded-for-that-user
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-folded-widget-stays-folded-for-that-user
 		 * @param {object} item Layout item.
 		 * @param {boolean} collapsed The state asked for.
 		 * @return {Promise<void>}
@@ -5028,7 +5362,7 @@ export default {
 		 * Whether a widget is one the layout panel may not hide
 		 * (`layoutPanelLocked`).
 		 *
-		 * @spec openspec/changes/dashboard-layout-panel-locked/specs/dashboard-page/spec.md#requirement-a-section-the-page-locks-stays-shown
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-section-the-page-locks-stays-shown
 		 * @param {string} widgetId The widget id.
 		 * @return {boolean}
 		 */
@@ -5071,7 +5405,7 @@ export default {
 		 * (column, row, width) of the n-th section in the old one, keeping
 		 * its own height, so the page keeps its shape.
 		 *
-		 * @spec openspec/changes/dashboard-layout-panel/specs/dashboard-page/spec.md#requirement-a-user-arranges-the-page-in-a-side-panel
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-user-arranges-the-page-in-a-side-panel
 		 * @param {Array<{id: string, hidden: boolean}>} entries The sections in their new order.
 		 * @return {Promise<void>}
 		 */
@@ -5243,8 +5577,8 @@ export default {
 		 * `layout` is returned so the page can tell an attention card from a
 		 * plain banner: only the former keeps its cell when its check fails.
 		 *
-		 * @spec openspec/changes/link-cards-page/specs/link-cards-page/spec.md#requirement-an-attention-card-with-a-title-keeps-its-cell
-		 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-an-attention-card-says-when-it-could-not-check
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-an-attention-card-with-a-title-keeps-its-cell
+		 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-an-attention-card-says-when-it-could-not-check
 		 * @return {{ text: string, visibleWhen: (object|null), layout: string }}
 		 */
 		widgetDisplayConfig(def) {
@@ -5278,7 +5612,7 @@ export default {
 		 *
 		 * @param {object} item Layout item.
 		 * @return {boolean} true when the cell must collapse.
-		 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-an-attention-card-says-when-it-could-not-check
+		 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-an-attention-card-says-when-it-could-not-check
 		 */
 		isCollapsedWidget(item) {
 			const def = this.getWidgetDef(item.widgetId)
@@ -5311,6 +5645,167 @@ export default {
 		},
 
 		/**
+		 * The placeholder shape a layout item waits in: manifest, registry,
+		 * Nextcloud descriptor, else rows.
+		 *
+		 * @param {object} item Layout item.
+		 * @return {{shape: string, count?: number}}
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/specs/dashboard-page/spec.md#requirement-each-widget-waits-in-its-declared-shape
+		 */
+		widgetPlaceholder(item) {
+			const def = this.getWidgetDef(item.widgetId) || null
+			const entry = def && def.type ? getWidgetTypeEntry(def.type) : null
+			const nc = def && Array.isArray(def.itemApiVersions) && def.itemApiVersions.length > 0 ? def : null
+			const resolved = resolveWidgetPlaceholder(def, entry, nc)
+			// Hand the wrapper the same object while the shape is unchanged: a
+			// new object per render re-renders the cell, and a widget that
+			// reports from `updated` would then loop.
+			const key = this.widgetLoadKey(item)
+			const cached = this.placeholderCache.get(key)
+			if (cached && cached.shape === resolved.shape && cached.count === resolved.count) {
+				return cached
+			}
+			this.placeholderCache.set(key, resolved)
+			return resolved
+		},
+
+		/**
+		 * The key a layout item's first load is remembered under.
+		 *
+		 * @param {object} item Layout item.
+		 * @return {string}
+		 */
+		widgetLoadKey(item) {
+			return String(item.id ?? item.widgetId)
+		},
+
+		/**
+		 * Whether a renderer component reports its first load with `loaded`
+		 * (declared in its own `emits` or a mixin's). One that does not counts
+		 * as loaded with its first render.
+		 *
+		 * @param {object|null} component The renderer component.
+		 * @return {boolean}
+		 */
+		rendererReportsLoaded(component) {
+			if (!component || typeof component !== 'object') {
+				return false
+			}
+			const { emits } = component
+			if (Array.isArray(emits) ? emits.includes('loaded') : Boolean(emits && Object.hasOwn(emits, 'loaded'))) {
+				return true
+			}
+			const parents = [...(component.mixins || []), ...(component.extends ? [component.extends] : [])]
+			return parents.some((parent) => this.rendererReportsLoaded(parent))
+		},
+
+		/**
+		 * Whether a layout item's wrapper waits in its placeholder: its
+		 * renderer reports `loaded` and has not yet. Edit mode waits for none.
+		 *
+		 * @param {object} item Layout item.
+		 * @param {boolean} reportsLoaded Whether the item's renderer emits `loaded`.
+		 * @return {boolean}
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/specs/dashboard-page/spec.md#requirement-each-widget-waits-in-its-declared-shape
+		 */
+		isWidgetLoading(item, reportsLoaded) {
+			if (!reportsLoaded || this.gridEditable) {
+				return false
+			}
+			return this.widgetLoadedKeys[this.widgetLoadKey(item)] !== true
+		},
+
+		/**
+		 * Whether a layout item still waits for its first content, for the
+		 * page's status line: a pending condition, or a Nextcloud or registry
+		 * renderer that has not reported `loaded`.
+		 *
+		 * @param {object} item Layout item.
+		 * @return {boolean}
+		 */
+		isItemBusy(item) {
+			if (this.isPendingWidget(item)) {
+				return true
+			}
+			if (this.hasWidgetSlot(item.widgetId) || this.missingRequiredApp(item)) {
+				return false
+			}
+			if (this.isNcWidget(item)) {
+				return this.isWidgetLoading(item, true)
+			}
+			const renderer = this.isTile(item) || this.isChart(item) || this.isStatsBlock(item) || this.isIntegration(item)
+				? null
+				: this.registryRenderer(item)
+			return this.isWidgetLoading(item, this.rendererReportsLoaded(renderer))
+		},
+
+		/**
+		 * A renderer's first load settled (items, empty or error): its wrapper
+		 * swaps the placeholder for the content.
+		 *
+		 * @param {object} item Layout item.
+		 * @return {void}
+		 */
+		onWidgetLoaded(item) {
+			this.widgetLoadedKeys = { ...this.widgetLoadedKeys, [this.widgetLoadKey(item)]: true }
+		},
+
+		/**
+		 * Drive the page's status line: "Widgets are loading" once when the
+		 * first widget waits, "All widgets loaded" once when the last is in,
+		 * then empty.
+		 *
+		 * @param {boolean} busy Whether any widget waits.
+		 * @return {void}
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/specs/dashboard-page/spec.md#requirement-one-status-line-announces-the-pages-loading
+		 */
+		onWidgetsBusyChange(busy) {
+			if (busy && this.loadAnnouncePhase === 'idle') {
+				this.loadAnnouncePhase = 'loading'
+				this.queueLoadAnnouncement(t('nextcloud-vue', 'Widgets are loading'))
+			} else if (!busy && this.loadAnnouncePhase === 'loading') {
+				this.loadAnnouncePhase = 'done'
+				this.queueLoadAnnouncement(t('nextcloud-vue', 'All widgets loaded'))
+				this.queueLoadAnnouncement('')
+			}
+		},
+
+		/**
+		 * Queue a status text; the line changes at most once every 2 seconds.
+		 *
+		 * @param {string} text The text to show next.
+		 * @return {void}
+		 */
+		queueLoadAnnouncement(text) {
+			this.loadAnnounceQueue.push(text)
+			if (!this.loadAnnounceTimer) {
+				this.pumpLoadAnnouncement()
+			}
+		},
+
+		/**
+		 * Show the next queued status text when its 2 seconds have passed.
+		 *
+		 * @return {void}
+		 */
+		pumpLoadAnnouncement() {
+			this.loadAnnounceTimer = null
+			if (this.loadAnnounceQueue.length === 0) {
+				return
+			}
+			const wait = this.loadAnnouncedAt + 2000 - Date.now()
+			if (this.loadAnnouncedAt > 0 && wait > 0) {
+				this.loadAnnounceTimer = setTimeout(() => this.pumpLoadAnnouncement(), wait)
+				return
+			}
+			this.loadAnnouncement = this.loadAnnounceQueue.shift()
+			this.loadAnnouncedAt = Date.now()
+			if (this.loadAnnounceQueue.length > 0) {
+				this.loadAnnounceTimer = setTimeout(() => this.pumpLoadAnnouncement(), 2000)
+			}
+		},
+
+		/**
 		 * Whether a layout item is a conditional widget whose first verdict
 		 * is not in yet. It keeps its cell with a loading state instead of
 		 * holding up the whole grid; once its verdict arrives it shows, or
@@ -5338,12 +5833,35 @@ export default {
 		},
 
 		/**
+		 * Whether a KPI row tile's endpoint `visibleWhen` was read and did
+		 * not hold, such as a role audience that refuses the reader. A tile
+		 * still waiting for its answer, or whose read FAILED, keeps its cell:
+		 * only a read refusal takes it out of the row.
+		 *
+		 * @param {string} id Widget id.
+		 * @return {boolean} true when the tile must leave the KPI row.
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-kpi-row-above-the-grid
+		 */
+		isRefusedKpi(id) {
+			const def = this.getWidgetDef(id)
+			if (!def) {
+				return false
+			}
+			const { visibleWhen } = this.widgetDisplayConfig(def)
+			if (!visibleWhen || isWorkspaceCondition(visibleWhen)) {
+				return false
+			}
+			const outcome = this.widgetConditionOutcome[id]
+			return Boolean(outcome) && outcome.failed !== true && outcome.met !== true
+		},
+
+		/**
 		 * Whether a page control (a workspace condition on `visibleWhen`)
 		 * hides this widget right now. Other conditions are not looked at.
 		 *
 		 * @param {string} widgetId The widget id.
 		 * @return {boolean} True when the widget must not draw.
-		 * @spec openspec/changes/screens-page-lenses/specs/page-lenses/spec.md#requirement-a-widget-can-be-shown-by-a-workspace-value
+		 * @spec openspec/specs/page-lenses/spec.md#requirement-a-widget-can-be-shown-by-a-workspace-value
 		 */
 		isHiddenByWorkspace(widgetId) {
 			const def = this.getWidgetDef(widgetId)
@@ -5374,7 +5892,7 @@ export default {
 		 * without conditional widgets never waits.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-an-attention-card-says-when-it-could-not-check
+		 * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-an-attention-card-says-when-it-could-not-check
 		 */
 		async evaluateWidgetConditions() {
 			const defs = [...(this.widgets || []), ...this.normalizedViews.flatMap((view) => view.widgets)]
@@ -5383,9 +5901,13 @@ export default {
 				&& !isWorkspaceCondition(this.widgetDisplayConfig(def).visibleWhen))
 			// Skip when the CONDITIONAL SET is unchanged: the deep `widgets`
 			// watch fires on any def edit, but only an added/removed/edited
-			// predicate warrants refetching every conditional endpoint.
-			const signature = JSON.stringify(conditional
-				.map((def) => [def.id, this.widgetDisplayConfig(def).visibleWhen])
+			// predicate warrants refetching every conditional endpoint. The
+			// predicate is signed with its page tokens filled, so a workspace
+			// change re-asks only the conditions whose url it changes.
+			const ctx = this.sectionContext
+			const defSignatures = new Map(conditional
+				.map((def) => [def.id, interpolateUrlTokens(JSON.stringify(this.widgetDisplayConfig(def).visibleWhen), ctx)]))
+			const signature = JSON.stringify([...defSignatures]
 				.sort((a, b) => String(a[0]).localeCompare(String(b[0]))))
 			if (signature === this.widgetEvalSignature && this.widgetConditionsSettled) {
 				return
@@ -5396,7 +5918,11 @@ export default {
 				this.widgetConditionsSettled = true
 				return
 			}
-			await Promise.all(conditional.map(async (def) => {
+			// Only the widgets whose own predicate changed (or that have no
+			// outcome yet) are read again; the others keep their outcome.
+			const changed = conditional.filter((def) => this.widgetEvalByDef[def.id] !== defSignatures.get(def.id)
+				|| !(def.id in this.widgetConditionOutcome))
+			await Promise.all(changed.map(async (def) => {
 				const cond = this.widgetDisplayConfig(def).visibleWhen
 				let outcome
 				try {
@@ -5407,14 +5933,18 @@ export default {
 					// like a composition; next to a query it gates that query.
 					const needsApp = typeof cond.appInstalled === 'string' && cond.appInstalled !== ''
 					if (isComposition(cond) || (needsApp && !cond.endpoint && !cond.source && !cond.field)) {
-						outcome = { met: await evaluateVisibleWhen(cond), value: null }
+						outcome = { met: await evaluateVisibleWhen(cond, ctx), value: null }
 					} else if (needsApp && !isAppInstalled(cond.appInstalled)) {
 						outcome = { met: false, value: null }
 					} else {
-						const sink = {}
-						const value = await readVisibleWhenValue(cond, undefined, sink)
-						outcome = { met: compareVisibleWhen(value, cond.op || 'eq', cond.value), value }
-						if (sink.row) {
+						// Only a banner naming its subject needs the row; a condition that only
+						// counts then shares the page's counts batch.
+						const sink = this.isBannerDef(def) && namesConditionSubject(def) ? {} : null
+						// The page context fills `@workspace.<key>` / `@config.<key>` in the url,
+						// as the widget's own endpointSource does.
+						const value = await readVisibleWhenValue(cond, ctx, sink)
+						outcome = { met: compareVisibleWhen(value, cond.op || 'eq', cond.value, ctx), value }
+						if (sink && sink.row) {
 							outcome.row = sink.row
 						}
 					}
@@ -5430,6 +5960,7 @@ export default {
 				// a def that no longer exists) must not overwrite its writes.
 				if (seq === this.widgetEvalSeq) {
 					this.widgetConditionOutcome[def.id] = outcome
+					this.widgetEvalByDef[def.id] = defSignatures.get(def.id)
 				}
 			}))
 			if (seq !== this.widgetEvalSeq) {
@@ -5442,6 +5973,11 @@ export default {
 			for (const id of Object.keys(this.widgetConditionOutcome)) {
 				if (!live.has(id)) {
 					delete this.widgetConditionOutcome[id]
+				}
+			}
+			for (const id of Object.keys(this.widgetEvalByDef)) {
+				if (!live.has(id)) {
+					delete this.widgetEvalByDef[id]
 				}
 			}
 			this.widgetConditionsSettled = true
@@ -5510,7 +6046,7 @@ export default {
 		 *
 		 * @param {object} item Layout item.
 		 * @return {object} The bindings the renderer declares.
-		 * @spec openspec/changes/dashboard-declared-widget-props/specs/dashboard-page/spec.md#requirement-a-dashboard-widget-receives-only-the-content-keys-it-declares
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-widget-receives-only-the-content-keys-it-declares
 		 */
 		registryWidgetProps(item) {
 			const def = this.getWidgetDef(item.widgetId)
@@ -5526,7 +6062,7 @@ export default {
 		 *
 		 * @param {object} item Layout item.
 		 * @return {object} The extra bindings.
-		 * @spec openspec/changes/dashboard-tabs-children/specs/dashboard-page/spec.md#requirement-a-tabs-widget-on-a-dashboard-renders-the-widgets-its-tabs-name
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-tabs-widget-on-a-dashboard-renders-the-widgets-its-tabs-name
 		 */
 		containerBindings(item) {
 			const def = this.getWidgetDef(item.widgetId)
@@ -5554,7 +6090,7 @@ export default {
 		 *
 		 * @param {object} item Layout item.
 		 * @return {object} The extra bindings.
-		 * @spec openspec/changes/card-grid-dashboard-frame/specs/card-grid-dashboard-frame/spec.md#requirement-a-card-grid-on-a-dashboard-draws-no-frame-of-its-own
+		 * @spec openspec/specs/card-grid-dashboard-frame/spec.md#requirement-a-card-grid-on-a-dashboard-draws-no-frame-of-its-own
 		 */
 		cellChromeBindings(item) {
 			return this.registryRenderer(item) === BUILT_IN_WIDGETS['card-grid'] ? { chromeless: true } : {}
@@ -5566,9 +6102,11 @@ export default {
 		 * (`showWidgetActions: false`) also drops the Add footer of its list
 		 * widgets, whose Add is the menu's create entry at the bottom of the
 		 * card. A widget that says `content.allowCreate` keeps its own value.
-		 * Otherwise the content is returned as is.
+		 * Otherwise the content is returned as is. The copy is kept per content
+		 * object, so a widget keeps one content prop between renders.
 		 *
-		 * @spec openspec/changes/screens-dashboard-legacy-widgets/specs/dashboard-page/spec.md#requirement-a-board-dashboard-without-widget-actions-drops-the-add-footer
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-board-dashboard-without-widget-actions-drops-the-add-footer
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-keeps-its-content-object-between-renders
 		 * @param {object} content The widget's stored content.
 		 * @return {object}
 		 */
@@ -5579,7 +6117,7 @@ export default {
 			if (content && Object.hasOwn(content, 'allowCreate')) {
 				return content
 			}
-			return { ...content, allowCreate: false }
+			return withoutCreate(content)
 		},
 
 		/**
@@ -5847,7 +6385,7 @@ export default {
 		 * and nothing listens (`@widget-remove` has no consumer in the library or in
 		 * Buildiq), so Delete was a no-op.
 		 *
-		 * @spec openspec/changes/dashboard-widget-system/specs/dashboard-page/spec.md
+		 * @spec openspec/specs/dashboard-page/spec.md
 		 * @param {object} item Layout item to remove.
 		 */
 		removeWidget(item) {
@@ -5877,6 +6415,41 @@ export default {
 			 * @type {{ id: string, widgets: Array }}
 			 */
 			this.$emit('widget-remove', id, this.widgets)
+		},
+
+		/**
+		 * The ⋯ menu's Customize and Hide widget items for one grid widget:
+		 * Customize opens the same editor as the edit-mode cog (when the page
+		 * allows editing), Hide hides the section through the layout panel's
+		 * save path (when the page has a layout panel and the section is not
+		 * locked).
+		 *
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-configure-and-hide-a-widget-from-its-menu
+		 * @param {object} item The layout entry.
+		 * @return {object} Props and listeners for CnWidgetWrapper.
+		 */
+		widgetMenuProps(item) {
+			return {
+				menuActions: this.getWidgetMenuActions(item),
+				showConfigure: this.allowEdit === true,
+				showHide: Boolean(this.layoutPanel) && !this.isLayoutLocked(item.widgetId),
+				onConfigure: () => this.configureWidget(item),
+				onHide: () => this.hideWidget(item),
+			}
+		},
+
+		/**
+		 * Hide one section from its ⋯ menu and save the layout the way the
+		 * layout panel does, so the Widgets button lists it as hidden.
+		 *
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-configure-and-hide-a-widget-from-its-menu
+		 * @param {object} item The layout entry.
+		 * @return {Promise<void>}
+		 */
+		hideWidget(item) {
+			const id = String(item.widgetId)
+			const entries = this.layoutPanelItems.map((entry) => ({ id: entry.id, hidden: entry.id === id ? true : entry.hidden }))
+			return this.saveLayoutPanel(entries)
 		},
 
 		/**
@@ -5951,7 +6524,7 @@ export default {
 		 *
 		 * @param {object} item Layout item.
 		 * @return {string}
-		 * @spec openspec/changes/page-header-breadcrumb/specs/page-header/spec.md#requirement-a-dashboard-widget-card-can-carry-a-line-under-its-title
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-dashboard-widget-card-can-carry-a-line-under-its-title
 		 */
 		getWidgetSubtitle(item) {
 			const def = this.getWidgetDef(item.widgetId)
@@ -5965,7 +6538,7 @@ export default {
 		 *
 		 * @param {object} item The layout item.
 		 * @return {string} `side`, or ''.
-		 * @spec openspec/changes/widget-side-title-tone/specs/widget-side-title-tone/spec.md#requirement-a-widget-can-be-titled-as-a-side-card
+		 * @spec openspec/specs/widget-side-title-tone/spec.md#requirement-a-widget-can-be-titled-as-a-side-card
 		 */
 		getWidgetTitleTone(item) {
 			const def = this.getWidgetDef(item.widgetId)
@@ -5979,7 +6552,7 @@ export default {
 		 *
 		 * @param {object} item Layout item.
 		 * @return {string}
-		 * @spec openspec/changes/widget-title-eyebrow/specs/dashboard-page/spec.md#requirement-a-widget-card-can-carry-a-line-above-its-title
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-card-can-carry-a-line-above-its-title
 		 */
 		getWidgetEyebrow(item) {
 			const def = this.getWidgetDef(item.widgetId)
@@ -6023,7 +6596,7 @@ export default {
 		 *
 		 * @param {object} item Layout placement entry.
 		 * @return {string}
-		 * @spec openspec/changes/dashboard-placement-title/specs/dashboard-placement-title/spec.md#requirement-a-layout-placement-can-title-its-card
+		 * @spec openspec/specs/dashboard-placement-title/spec.md#requirement-a-layout-placement-can-title-its-card
 		 */
 		getWidgetTitle(item) {
 			const def = this.getWidgetDef(item.widgetId)
@@ -6060,8 +6633,8 @@ export default {
 		 *
 		 * @param {object} item Layout placement entry.
 		 * @return {boolean}
-		 * @spec openspec/changes/widget-title-count/specs/widget-title-count/spec.md#requirement-a-widget-title-can-carry-the-total-its-widget-reports
-		 * @spec openspec/changes/dashboard-placement-title/specs/dashboard-placement-title/spec.md#requirement-a-layout-placement-can-title-its-card
+		 * @spec openspec/specs/widget-title-count/spec.md#requirement-a-widget-title-can-carry-the-total-its-widget-reports
+		 * @spec openspec/specs/dashboard-placement-title/spec.md#requirement-a-layout-placement-can-title-its-card
 		 */
 		titleHoldsCount(item) {
 			const def = this.getWidgetDef(item.widgetId)
@@ -6076,7 +6649,7 @@ export default {
 		 * @param {object} item Layout placement entry.
 		 * @param {string} title The title, translated.
 		 * @return {string}
-		 * @spec openspec/changes/widget-title-count/specs/widget-title-count/spec.md#requirement-a-widget-title-can-carry-the-total-its-widget-reports
+		 * @spec openspec/specs/widget-title-count/spec.md#requirement-a-widget-title-can-carry-the-total-its-widget-reports
 		 */
 		fillTitleCount(item, title) {
 			const reported = this.widgetHeaders[item.widgetId]
@@ -6146,7 +6719,7 @@ export default {
 		 * page ground, so it asks for no card either: one key on the widget
 		 * instead of a second one on its placement.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-greeting-can-sit-on-the-page-ground
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-greeting-can-sit-on-the-page-ground
 		 * @param {object} item the layout placement.
 		 * @return {boolean}
 		 */
@@ -6221,8 +6794,8 @@ export default {
 		 * provides one (so `open-modal` opens a registry dialog), else through
 		 * the action dispatcher with the page's router.
 		 *
-		 * @spec openspec/changes/dashboard-widget-header-actions/specs/dashboard-widget-header-actions/spec.md#requirement-a-dashboard-card-draws-its-widgets-header-actions
-		 * @spec openspec/changes/dashboard-card-action-dialog/specs/dashboard-page/spec.md#requirement-a-dashboard-card-header-action-dispatches-through-the-page
+		 * @spec openspec/specs/dashboard-widget-header-actions/spec.md#requirement-a-dashboard-card-draws-its-widgets-header-actions
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-card-header-action-dispatches-through-the-page
 		 * @param {object} item Layout placement entry.
 		 * @return {Array<object>} The buttons, or none.
 		 */
@@ -6237,10 +6810,28 @@ export default {
 		},
 
 		/**
+		 * The widget's manifest `menuActions`, resolved for the top of its ⋯
+		 * menu through the same dispatcher as its header actions.
+		 *
+		 * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md
+		 * @param {object} item Layout placement entry.
+		 * @return {Array<object>} The menu items, or none.
+		 */
+		getWidgetMenuActions(item) {
+			return resolveWidgetHeaderActions(this.getWidgetDef(item.widgetId), {
+				workspace: this.workspaceContext,
+				translate: (key) => this.effectiveTranslate(key),
+				dispatch: (action, extra = {}) => (typeof this.cnDispatchAction === 'function'
+					? this.cnDispatchAction(action, extra)
+					: dispatchAction(action, { router: this.$router || null, ...extra })),
+			}, 'menuActions')
+		},
+
+		/**
 		 * The widget's header text link (`headerLink` on the layout entry,
 		 * else on the widget definition), forwarded to CnWidgetWrapper.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
 		 * @param {object} item Layout placement entry.
 		 * @return {object|null}
 		 */
@@ -6267,13 +6858,45 @@ export default {
 		},
 
 		/**
+		 * The listeners a registry widget gets, one object per widget id for the
+		 * page's life: an inline handler is a new function on every page render,
+		 * and a new listener re-renders a widget that does not declare the event.
+		 *
+		 * A renderer that reports `loaded` also gets a `loaded` listener (one
+		 * kept object too); one that does not gets none, where an undeclared
+		 * listener would fall through as an attribute.
+		 *
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-keeps-its-content-object-between-renders
+		 * @param {object} item Layout placement entry.
+		 * @param {boolean} [reportsLoaded] Whether the renderer emits `loaded`.
+		 * @return {{header: function(object): void, loaded?: function(): void}} The listeners.
+		 */
+		widgetListeners(item, reportsLoaded = false) {
+			let byWidget = listenersByPage.get(this.$)
+			if (!byWidget) {
+				byWidget = new Map()
+				listenersByPage.set(this.$, byWidget)
+			}
+			const key = item && item.widgetId
+			let entry = byWidget.get(key)
+			if (!entry) {
+				entry = { item, listeners: null, withLoaded: null }
+				entry.listeners = { header: (header) => this.onWidgetHeader(entry.item, header) }
+				entry.withLoaded = { ...entry.listeners, loaded: () => this.onWidgetLoaded(entry.item) }
+				byWidget.set(key, entry)
+			}
+			entry.item = item
+			return reportsLoaded ? entry.withLoaded : entry.listeners
+		},
+
+		/**
 		 * Keep what a registry widget reports for its card header: the link, the
 		 * note ("3 in total") and one action, as CnDetailWidgetHost does on a
 		 * detail page.
 		 *
-		 * @spec openspec/changes/screens-dashboard-widget-header/specs/dashboard-page/spec.md#requirement-a-dashboard-card-shows-the-header-its-widget-reports
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-card-shows-the-header-its-widget-reports
 		 * @param {object} item Layout placement entry.
-		 * @param {{link?: object|null, note?: string, action?: object|null}} header What the widget reported.
+		 * @param {{link?: object|null, note?: string, action?: object|null, count?: number, pill?: {label: string, variant?: string}|null}} header What the widget reported.
 		 */
 		onWidgetHeader(item, header) {
 			if (!item || !item.widgetId || !header || typeof header !== 'object' || header instanceof Event) {
@@ -6283,16 +6906,21 @@ export default {
 			const note = typeof header.note === 'string' ? header.note : ''
 			const count = Number.isFinite(header.count) ? header.count : null
 			const action = header.action && typeof header.action.run === 'function' && header.action.label ? header.action : null
+			// The pill a record list reads from its answer (`headerPillFrom`), as on a detail page.
+			const pill = header.pill && typeof header.pill.label === 'string' && header.pill.label !== ''
+				? { label: header.pill.label, variant: header.pill.variant }
+				: null
 			// Only a changed header is kept: a new object here re-renders the card,
 			// and a widget that reads again on render would report again, for ever.
 			const before = this.widgetHeaders[item.widgetId]
 			const same = before && JSON.stringify(before.link) === JSON.stringify(link) && before.note === note && (before.count ?? null) === count
 				&& (before.action ? before.action.label : '') === (action ? action.label : '')
+				&& JSON.stringify(before.pill ?? null) === JSON.stringify(pill)
 			if (same) {
 				before.action = action
 				return
 			}
-			this.widgetHeaders = { ...this.widgetHeaders, [item.widgetId]: { link, note, action, count } }
+			this.widgetHeaders = { ...this.widgetHeaders, [item.widgetId]: { link, note, action, count, pill } }
 		},
 
 		/**
@@ -6307,12 +6935,25 @@ export default {
 		},
 
 		/**
+		 * The pill a registry widget reported for its card header (record-list
+		 * `headerPillFrom`: "2 nieuw"), or null.
+		 *
+		 * @spec openspec/specs/record-list/spec.md#requirement-a-record-lists-header-can-carry-a-pill-from-the-answer
+		 * @param {object} item Layout placement entry.
+		 * @return {{label: string, variant?: string}|null}
+		 */
+		widgetHeaderPill(item) {
+			const reported = this.widgetHeaders[item.widgetId]
+			return reported && reported.pill ? reported.pill : null
+		},
+
+		/**
 		 * The total a registry widget reported for its card header
 		 * (record-list `headerCount`), or null.
 		 *
 		 * @param {object} item Layout placement entry.
 		 * @return {number|null}
-		 * @spec openspec/changes/screens-record-list-row-action/specs/record-list/spec.md
+		 * @spec openspec/specs/record-list/spec.md
 		 */
 		widgetHeaderCount(item) {
 			if (this.titleHoldsCount(item)) {
@@ -6926,6 +7567,37 @@ export default {
 
 /* A select on the description line takes the width of its choice, not a
    form field's, and no margin of its own. */
+.cn-dashboard-page__description-actions {
+	display: inline-flex;
+	gap: 8px;
+}
+
+/* NcButton's variant rules outrank a parent selector, so the link look is forced. */
+.cn-dashboard-page__description-actions :deep(.button-vue) {
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	color: var(--color-primary-element) !important;
+	font-size: 14px;
+	font-weight: 600;
+	min-height: 0 !important;
+	padding: 0 !important;
+}
+
+.cn-dashboard-page__description-actions :deep(.button-vue__wrapper),
+.cn-dashboard-page__description-actions :deep(.button-vue__text) {
+	margin: 0;
+	padding: 0;
+}
+
+.cn-dashboard-page__description-actions :deep(.button-vue:hover) {
+	text-decoration: underline;
+}
+
+.cn-dashboard-page__description-actions :deep(.button-vue__icon) {
+	display: none;
+}
+
 .cn-dashboard-page__description-select {
 	min-width: 180px;
 	max-width: 280px;
@@ -6961,7 +7633,7 @@ export default {
 
 /* The same under the KPI row: the cards stand the row's 20px under the tiles,
    not that plus the grid margin (DqDashboard: 32, the board 20).
-   @spec openspec/changes/board-kpi-row-to-grid-gap/specs/board-kpi-row-to-grid-gap/spec.md#requirement-the-board-grid-stands-the-section-gap-under-the-kpi-row */
+   @spec openspec/specs/board-kpi-row-to-grid-gap/spec.md#requirement-the-board-grid-stands-the-section-gap-under-the-kpi-row */
 /* And under the view switch: the cards stand the switch row's 20px under it
    (DqMijnWerk, DqMijnTeam: 32, the board 20). */
 .cn-dashboard-page--board .cn-dashboard-page__kpi-row + :deep(.cn-dashboard-grid),

@@ -78,7 +78,7 @@ export const LAYOUT_GEOMETRY_FIELDS = ['gridX', 'gridY', 'gridWidth', 'gridHeigh
  *
  * @param {object} item The layout item.
  * @return {object} The stored entry.
- * @spec openspec/changes/widget-collapsible-section/specs/dashboard-page/spec.md#requirement-a-folded-widget-stays-folded-for-that-user
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-folded-widget-stays-folded-for-that-user
  */
 function geometryOf(item) {
 	const entry = { widgetId: String(item?.widgetId ?? '') }
@@ -119,7 +119,7 @@ function geometryOf(item) {
  * @param {Array<object>} manifestLayout The layout the manifest ships.
  * @param {object|Array<object>|null} record The user's stored record, or its items.
  * @return {Array<object>} The merged layout.
- * @spec openspec/changes/widget-collapsible-section/specs/dashboard-page/spec.md#requirement-a-folded-widget-stays-folded-for-that-user
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-folded-widget-stays-folded-for-that-user
  */
 export function mergeUserLayout(manifestLayout, record) {
 	const base = Array.isArray(manifestLayout) ? manifestLayout : []
@@ -186,7 +186,7 @@ export function mergeUserLayout(manifestLayout, record) {
  *
  * @param {object|null} [store] A store with `loadDashboardLayout`, `saveDashboardLayout` and `resetDashboardLayout`, or null.
  * @return {{ load: (appId: string, pageId: string) => Promise<object|null>, save: (appId: string, pageId: string, layout: Array<object>) => Promise<boolean>, reset: (appId: string, pageId: string) => Promise<boolean> }} The api.
- * @spec openspec/changes/page-view-user-layouts/specs/view-switch-containers/spec.md#requirement-a-user-arranges-each-view-for-themselves
+ * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-user-arranges-each-view-for-themselves
  */
 export function resolveUserLayoutApi(store = null) {
 	if (store && typeof store.loadDashboardLayout === 'function') {

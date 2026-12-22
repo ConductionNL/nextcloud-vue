@@ -6,7 +6,7 @@
  * note (board PqInstellen, step 4 Organisatie: "(optioneel)" after every
  * label, "Deze stap overslaan", and "Per veld opgeslagen als je verdergaat").
  *
- * @spec openspec/changes/setup-wizard-optional-skip/specs/setup-wizard/spec.md
+ * @spec openspec/specs/setup-wizard/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

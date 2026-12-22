@@ -6,7 +6,7 @@
  * name: DqWerkbord's card owners read "PJ" (Pieter Jansen), :8080 drew "P"
  * from the id "pieter" (r29). While the name is looked up the id stands.
  *
- * @spec openspec/changes/user-name-formatter/specs/user-name-formatter/spec.md#requirement-a-user-id-can-read-as-its-display-name
+ * @spec openspec/specs/user-name-formatter/spec.md#requirement-a-user-id-can-read-as-its-display-name
  */
 jest.mock('../../src/utils/userAutocomplete.js', () => ({
 	resolveNextcloudUser: jest.fn(async (id) => (id === 'pieter' ? { id, label: 'Pieter Jansen' } : null)),

@@ -65,6 +65,7 @@ import '../CnPartyActionsWidget/index.js'
 import '../CnFieldListWidget/index.js'
 import '../CnFieldGroupsWidget/index.js'
 import '../CnObjectLinksWidget/index.js'
+import '../CnContactCasesWidget/index.js'
 import '../CnSettingsFormWidget/index.js'
 import '../CnSwitchRowsWidget/index.js'
 import '../CnRadioCardsWidget/index.js'
@@ -75,10 +76,12 @@ import '../CnSlotGrid/index.js'
 import '../CnChoicePickerWidget/index.js'
 import '../CnConflictResolveCard/index.js'
 import '../CnShareList/index.js'
+import '../CnSharedWithMeWidget/index.js'
 import '../CnTaskFormWidget/index.js'
 import '../CnRecordListWidget/index.js'
 import '../CnIndexListWidget/index.js'
 import '../CnStatGridWidget/index.js'
+import '../CnMarkGridWidget/index.js'
 import '../CnSavedViewsWidget/index.js'
 import '../CnNotepadWidget/index.js'
 import '../CnCodeWidget/index.js'
@@ -146,9 +149,16 @@ registerDashboardWidget('chart', {
 	displayName: 'Chart',
 	translatable: ['props.categories[]', 'props.labels[]', 'props.series[].name'],
 	icon: 'ChartLine',
+	sampleContent: {
+		chartKind: 'area',
+		sampleSeries: [{ name: 'Cases', data: [12, 19, 15, 24, 21, 30] }],
+		sampleCategories: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+	},
 })
 
 registerDashboardWidget('stats-block', {
+	// Its form has an icon of its own (the number's), so Appearance names its icon the card's (#3226).
+	formHasIcon: true,
 	placeholder: 'counter',
 	renderer: LazyCnStatsBlockWidget,
 	form: LazyCnStatsBlockWidgetForm,
@@ -159,6 +169,7 @@ registerDashboardWidget('stats-block', {
 	},
 	displayName: 'Statistic card',
 	icon: 'ChartBar',
+	sampleContent: { title: 'Open cases', props: { countLabel: 'cases', variant: 'default', iconClass: '' }, sampleValue: 42 },
 	// Card family (docs/architecture/cards-and-widgets.md), like `stat` and
 	// `delta`: the tile headlines itself with its own title, so the wrapper
 	// renders no header of its own and would otherwise show the title twice.
@@ -224,7 +235,7 @@ registerDashboardWidget('object-list', {
 // widget a user may add themselves, because the view carries the register and
 // schema a user would otherwise have to name. Registered inline for the same
 // tree-shaking reason as `object-list` above.
-// @spec openspec/changes/a-saved-view-drives-a-widget/tasks.md#task-1.1
+// @spec openspec/specs/saved-views-ui/spec.md#requirement-a-saved-view-drives-a-dashboard-widget
 registerDashboardWidget('saved-view', {
 	placeholder: 'rows',
 	renderer: LazyCnSavedViewWidget2,
@@ -252,12 +263,14 @@ registerDashboardWidget('saved-view', {
 // `markdown`: prose inside a grid page, through the one shared renderer. The
 // only catalog widget a PUBLIC host may mount so far: every other entry is
 // `public: false` until its author opts in deliberately.
-// @spec openspec/changes/widget-registry-public-flag/tasks.md#task-4
+// @spec openspec/changes/archive/2026-12-05-widget-registry-public-flag/tasks.md#task-4
 registerDashboardWidget('markdown', {
 	placeholder: 'lines',
 	renderer: LazyCnMarkdownWidget2,
 	form: LazyCnMarkdownWidgetForm2,
 	defaultContent: { markdown: '' },
+	// What the picker's miniature draws with `preview` set (shared-widget-gallery REQ-SWG-014).
+	sampleContent: { markdown: '## Notes\n\n- Agenda for Monday\n- Ask about the budget' },
 	displayName: 'Markdown',
 	translatable: ['markdown'],
 	icon: 'FormatTitle',
@@ -271,6 +284,13 @@ registerDashboardWidget('related', {
 	defaultContent: { title: '', groups: [], hideSingleTabTitle: true, showTotalCount: true },
 	displayName: 'Object relations',
 	icon: 'FileTreeOutline',
+	sampleContent: {
+		title: 'Related',
+		sampleSections: [
+			{ key: 'cases', label: 'Cases', icon: 'BriefcaseOutline', items: [{ id: 'sample-1', title: 'Building permit, 4 Main Street' }, { id: 'sample-2', title: 'Report about a street light' }] },
+			{ key: 'contacts', label: 'Contacts', icon: 'AccountOutline', items: [{ id: 'sample-3', title: 'Jan de Vries' }] },
+		],
+	},
 	surfaces: ['detail-page'],
 	ownsTitle: true,
 })
@@ -315,6 +335,7 @@ registerDashboardWidget('map', {
 	},
 	displayName: 'Map',
 	icon: 'Map',
+	sampleContent: { samplePins: [{ x: 0.3, y: 0.4 }, { x: 0.55, y: 0.3 }, { x: 0.62, y: 0.65 }, { x: 0.8, y: 0.5 }] },
 })
 
 registerDashboardWidget('countdown', {
@@ -327,6 +348,15 @@ registerDashboardWidget('countdown', {
 		icon: 'ClockOutline',
 		thresholds: {},
 		showDate: true,
+	},
+	// The miniature counts down to a date twelve days from when the page loaded.
+	sampleContent: {
+		label: 'Decision due',
+		field: 'deadline',
+		icon: 'ClockOutline',
+		thresholds: { warn: 7, danger: 2 },
+		showDate: true,
+		sampleRecord: { deadline: new Date(Date.now() + 12 * 86400000).toISOString().slice(0, 10) },
 	},
 	displayName: 'Countdown',
 	translatable: ['label'],
@@ -470,6 +500,13 @@ registerDashboardWidget('stages', {
 	},
 	displayName: 'Stages',
 	icon: 'Timeline',
+	sampleContent: {
+		currentField: 'status',
+		orientation: 'horizontal',
+		size: 'medium',
+		stages: [{ id: 'received', label: 'Received' }, { id: 'assessment', label: 'Assessment' }, { id: 'decision', label: 'Decision' }, { id: 'closed', label: 'Closed', final: true }],
+		sampleRecord: { status: 'assessment' },
+	},
 	// Card family on the detail grid: a titled wrapper around a self-contained
 	// strip, like the KPI tiles it usually sits beside.
 	card: true,
@@ -486,6 +523,11 @@ registerDashboardWidget('tabs', {
 		ariaLabel: '',
 	},
 	displayName: 'Tabs',
+	// The strip alone: the children are the page's own widgets, which a picker does not have.
+	sampleContent: {
+		tabs: [{ widgetId: 'sample-overview', label: 'Overview' }, { widgetId: 'sample-documents', label: 'Documents', count: 3 }, { widgetId: 'sample-notes', label: 'Notes' }],
+		ariaLabel: 'Sections',
+	},
 	translatable: ['tabs[].label', 'ariaLabel'],
 	icon: 'TabPlus',
 	// Renders OTHER widgets, so CnDetailWidgetHost hands it the surface's
@@ -496,6 +538,26 @@ registerDashboardWidget('tabs', {
 	ownsTitle: true,
 	surfaces: ['detail-page'],
 })
+
+/**
+ * Sample items for the week strip's gallery miniature, on this week's days
+ * (Monday, Tuesday, Thursday), so the strip never draws an empty week.
+ *
+ * @param {Date} [now] Today.
+ * @return {Array<{title: string, meta: string, date: string}>} The items.
+ */
+export function weekStripSampleItems(now = new Date()) {
+	const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7))
+	const on = (offset) => {
+		const day = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + offset)
+		return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
+	}
+	return [
+		{ title: 'Team meeting', meta: '09:30', date: on(0) },
+		{ title: 'Site visit', meta: 'Harbour street', date: on(1) },
+		{ title: 'Report due', meta: 'Finance', date: on(3) },
+	]
+}
 
 // The current week as day columns, with the dated items under each day.
 // Registered inline for the same tree-shaking reason as `map` above.
@@ -512,6 +574,8 @@ registerDashboardWidget('week-strip', {
 		itemRoute: '',
 		emptyText: '',
 	},
+	// The gallery miniature (shared-widget-gallery REQ-SWG-014): static items, so no request.
+	sampleContent: { days: 5, items: weekStripSampleItems(), emptyText: '' },
 	displayName: 'Week strip',
 	icon: 'Calendar',
 })
@@ -527,6 +591,8 @@ registerDashboardWidget('stacked-bar', {
 		labels: {},
 		emptyText: '',
 	},
+	// What the picker's miniature draws with `preview` set: static segments, nothing read (shared-widget-gallery REQ-SWG-014).
+	sampleContent: { segments: [{ key: 'new', label: 'New', value: 4 }, { key: 'open', label: 'In progress', value: 7 }, { key: 'done', label: 'Done', value: 12 }], order: [], labels: {}, emptyText: '' },
 	displayName: 'Stacked bar',
 	icon: 'ChartBar',
 })

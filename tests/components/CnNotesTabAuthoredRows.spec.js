@@ -5,7 +5,7 @@
  * `noteRows: 'authored'` on the notes tab: a note led by its author's initials,
  * its text in bold and "author · time" under it (DqZaakEmail "Notities").
  *
- * @spec openspec/changes/notes-tab-authored-rows/specs/notes-tab-authored-rows/spec.md#requirement-the-notes-tab-can-draw-a-note-as-an-authored-row
+ * @spec openspec/specs/notes-tab-authored-rows/spec.md#requirement-the-notes-tab-can-draw-a-note-as-an-authored-row
  */
 
 import { flushPromises, mount } from '@vue/test-utils'

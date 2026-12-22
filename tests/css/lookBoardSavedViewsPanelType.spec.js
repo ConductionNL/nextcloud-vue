@@ -8,7 +8,7 @@
  * Read from the stylesheet text; the Dutch heading reads "Gedeeld met mij" as
  * the share dialog says it.
  *
- * @spec openspec/changes/board-saved-views-panel-type/specs/board-saved-views-panel-type/spec.md
+ * @spec openspec/specs/board-saved-views-panel-type/spec.md
  */
 const fs = require('fs')
 const path = require('path')

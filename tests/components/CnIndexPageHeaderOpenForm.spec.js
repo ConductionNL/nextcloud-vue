@@ -8,7 +8,7 @@
  * reports when the header button, the header Actions menu or the bar's menu
  * names it.
  *
- * @spec openspec/changes/index-header-open-form/specs/index-header/spec.md#requirement-an-index-header-action-can-open-the-create-form
+ * @spec openspec/specs/index-header/spec.md#requirement-an-index-header-action-can-open-the-create-form
  */
 import { mount } from '@vue/test-utils'
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'

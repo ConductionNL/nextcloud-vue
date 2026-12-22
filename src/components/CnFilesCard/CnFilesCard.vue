@@ -88,6 +88,7 @@ import CnDetailCard from '../CnDetailCard/CnDetailCard.vue'
 import CnFilePreview from '../CnFilePreview/CnFilePreview.vue'
 import { useFileOpener } from '../../composables/useFileOpener.js'
 import { cnFetchJson } from '../../utils/cnFetch.js'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { fileViewUrl } from '../../utils/fileViewUrl.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 
@@ -153,7 +154,7 @@ export default {
 		 * `ids` usually a token such as `@object.receiptIds`. Add still
 		 * attaches to the object itself.
 		 *
-		 * @spec openspec/changes/files-card-lists-related-records-files/specs/files-browser/spec.md#requirement-the-files-card-can-list-the-files-of-related-records
+		 * @spec openspec/specs/files-browser/spec.md#requirement-the-files-card-can-list-the-files-of-related-records
 		 */
 		related: { type: Object, default: null },
 	},
@@ -185,7 +186,7 @@ export default {
 		 * The related records to read: schema plus the non-empty ids.
 		 *
 		 * @return {{schema: string, ids: string[]}|null} The records, or null when there are none.
-		 * @spec openspec/changes/files-card-lists-related-records-files/specs/files-browser/spec.md#requirement-the-files-card-can-list-the-files-of-related-records
+		 * @spec openspec/specs/files-browser/spec.md#requirement-the-files-card-can-list-the-files-of-related-records
 		 */
 		relatedRecords() {
 			const schema = String(this.related?.schema || '')
@@ -233,7 +234,7 @@ export default {
 		 * or through the host's view path when it names one.
 		 *
 		 * @param {object} file The file row.
-		 * @spec openspec/changes/files-open-through-the-hosts-view-path/specs/files-browser/spec.md#requirement-a-host-can-name-the-only-path-a-file-opens-through
+		 * @spec openspec/specs/files-browser/spec.md#requirement-a-host-can-name-the-only-path-a-file-opens-through
 		 */
 		openFile(file) {
 			const source = file.cnSource || { schema: this.schema, objectId: this.objectId }
@@ -263,7 +264,7 @@ export default {
 		/**
 		 * Read the object's files and, with `related`, the related records' files.
 		 *
-		 * @spec openspec/changes/files-card-lists-related-records-files/specs/files-browser/spec.md#requirement-the-files-card-can-list-the-files-of-related-records
+		 * @spec openspec/specs/files-browser/spec.md#requirement-the-files-card-can-list-the-files-of-related-records
 		 */
 		async fetchFiles() {
 			if (!this.register || !this.schema || !this.objectId) {
@@ -305,7 +306,7 @@ export default {
 		 * @param {string} schema The record's schema.
 		 * @param {string} id The record's id.
 		 * @return {Promise<object[]|null>} The rows, or null when the read failed.
-		 * @spec openspec/changes/files-card-lists-related-records-files/specs/files-browser/spec.md#requirement-the-files-card-can-list-the-files-of-related-records
+		 * @spec openspec/specs/files-browser/spec.md#requirement-the-files-card-can-list-the-files-of-related-records
 		 */
 		async readFiles(schema, id) {
 			try {
@@ -315,6 +316,7 @@ export default {
 					{ headers: buildHeaders() },
 				)
 				if (!response.ok) {
+					discardResponseBody(response)
 					return null
 				}
 				const data = await response.json()

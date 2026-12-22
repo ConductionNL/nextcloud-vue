@@ -5,7 +5,7 @@
  * A person can switch web push on for this device (OpenRegister's web-push
  * channel), never prompted on load (humaniq self-service-mobile 2.3).
  *
- * @spec openspec/changes/web-push-toggle/specs/web-push-toggle/spec.md
+ * @spec openspec/specs/web-push-toggle/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn(), delete: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ __esModule: true, generateUrl: (p) => `/index.php${p}` }))

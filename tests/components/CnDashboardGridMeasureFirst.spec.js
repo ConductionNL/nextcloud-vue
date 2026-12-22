@@ -7,7 +7,7 @@
  * and applies GridStack's own arithmetic: a growing cell moves the cards under
  * it down first, a capped cell is marked to scroll.
  *
- * @spec openspec/changes/dashboard-growth-keeps-order/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
+ * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
  */
 import { mount } from '@vue/test-utils'
 import { toRaw } from 'vue'

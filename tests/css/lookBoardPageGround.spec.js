@@ -7,7 +7,7 @@
  * `[class*="panel"]` with an id-weighted rule. jsdom draws no layout, so the
  * rule is read from the stylesheet text.
  *
- * @spec openspec/changes/board-page-ground/specs/board-page-ground/spec.md#requirement-a-board-page-draws-no-ground-of-its-own
+ * @spec openspec/specs/board-page-ground/spec.md#requirement-a-board-page-draws-no-ground-of-its-own
  */
 const fs = require('fs')
 const path = require('path')

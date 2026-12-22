@@ -6,7 +6,7 @@
  * under the facts and 15px over the next title at 14px/21 (714.4/62, board
  * 709/59), and a section's rows 4px under its title where the board leaves 10.
  *
- * @spec openspec/changes/board-retention-pending-note/specs/board-retention-card/spec.md
+ * @spec openspec/specs/board-retention-card/spec.md
  */
 import fs from 'fs'
 import path from 'path'

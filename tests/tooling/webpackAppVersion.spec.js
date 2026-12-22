@@ -14,7 +14,7 @@
  * it into a module, against a real jsdom document.
  *
  * @jest-environment jsdom
- * @spec openspec/changes/notification-rule-labels-and-runtime-version/specs/notification-preferences/spec.md
+ * @spec openspec/specs/notification-preferences/spec.md
  */
 
 const { appVersionDefine } = require('../../webpack/index.js')

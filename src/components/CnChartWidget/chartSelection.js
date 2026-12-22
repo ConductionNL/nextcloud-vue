@@ -18,7 +18,7 @@ import { SELECTABLE_MARKS } from './chartShadow.js'
  * @param {Array<string|number>} selected The raw keys to show as selected.
  * @param {string} otherKey The raw key of the folded "Other" bucket.
  * @return {number[]} The selected indices.
- * @spec openspec/changes/chart-widget-selected/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
+ * @spec openspec/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
  */
 export function selectedIndicesOf(keys, selected, otherKey) {
 	const wanted = new Set((Array.isArray(selected) ? selected : []).map((key) => String(key)))
@@ -37,7 +37,7 @@ export function selectedIndicesOf(keys, selected, otherKey) {
  * @param {Element|null} root The chart container.
  * @param {number[]} indices The selected indices.
  * @return {void}
- * @spec openspec/changes/chart-widget-selected/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
+ * @spec openspec/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
  */
 export function markSelectedMarks(root, indices) {
 	if (!root || typeof root.querySelectorAll !== 'function') {
@@ -60,7 +60,7 @@ export function markSelectedMarks(root, indices) {
  *
  * @param {boolean} isPie Whether the chart is a pie, donut or radial bar.
  * @return {object} The options to merge into the defaults.
- * @spec openspec/changes/chart-widget-selected/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
+ * @spec openspec/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
  */
 export function hostSelectionOptions(isPie) {
 	const options = { states: { active: { filter: { type: 'none' } } } }
@@ -76,7 +76,7 @@ export function hostSelectionOptions(isPie) {
  *
  * @param {() => void} mark Marks the selection.
  * @return {{mounted: () => void, updated: () => void}} The events.
- * @spec openspec/changes/chart-widget-selected/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
+ * @spec openspec/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
  */
 export function redrawHooks(mark) {
 	return { mounted: mark, updated: mark }

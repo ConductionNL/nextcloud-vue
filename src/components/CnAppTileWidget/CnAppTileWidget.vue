@@ -27,9 +27,9 @@
 <script>
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
-import { generateOcsUrl } from '@nextcloud/router'
 import CnAppTile from '../CnAppTile/CnAppTile.vue'
 import { fetchListTotal } from '../../utils/fetchFilterCounts.js'
+import { loadNcWidgetItems } from '../../utils/ncWidgetSource.js'
 import { navigationApps, notificationCountsByApp } from '../../utils/nextcloudApps.js'
 
 /**
@@ -55,7 +55,7 @@ import { navigationApps, notificationCountsByApp } from '../../utils/nextcloudAp
  * - `status`: `"down"` draws the outage dot in place of the count; the host
  *   sets it from its availability check.
  *
- * @spec openspec/changes/app-tile/specs/app-tile/spec.md
+ * @spec openspec/specs/app-tile/spec.md
  */
 export default {
 	name: 'CnAppTileWidget',
@@ -67,6 +67,16 @@ export default {
 		content: {
 			type: Object,
 			default: () => ({}),
+		},
+
+		/**
+		 * The widget is a miniature in a widget picker: it draws
+		 * `content.sampleApp` (`{ id, label, href, icon }`) with
+		 * `content.sampleCount` and reads neither the navigation nor a count.
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
 		},
 
 		/* eslint-disable vue/no-unused-properties -- part of the widget contract: the dashboard pages bind :placement on every widget, so declaring it keeps it out of $attrs */
@@ -99,6 +109,9 @@ export default {
 			if (!this.app || this.content?.showCount === false) {
 				return null
 			}
+			if (this.preview) {
+				return Number.isFinite(this.content?.sampleCount) ? this.content.sampleCount : null
+			}
 			if (this.ownCount !== null) {
 				return this.ownCount
 			}
@@ -107,6 +120,12 @@ export default {
 	},
 
 	async mounted() {
+		if (this.preview) {
+			const sample = this.content?.sampleApp
+			this.navigation = sample && typeof sample === 'object' ? [sample] : []
+			this.loading = false
+			return
+		}
 		try {
 			this.navigation = await navigationApps(axios)
 		} finally {
@@ -139,9 +158,8 @@ export default {
 			try {
 				if (source.dashboardWidget) {
 					// The dashboard API refuses a limit above 30.
-					const url = generateOcsUrl('/apps/dashboard/api/v2/widget-items')
-					const { data } = await axios.get(url, { params: { 'widgets[]': source.dashboardWidget, limit: 30 } })
-					const items = data?.ocs?.data?.[source.dashboardWidget]?.items
+					const data = await loadNcWidgetItems({ ids: [source.dashboardWidget], limit: 30, version: 2, idsParam: 'widgets[]' })
+					const items = data?.[source.dashboardWidget]?.items
 					return Array.isArray(items) ? items.length : null
 				}
 				if (source.register && source.schema) {

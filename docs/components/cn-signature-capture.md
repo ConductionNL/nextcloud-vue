@@ -61,6 +61,9 @@ export default {
 | `typedModeLabel` | String | `'Type'` | Mode-picker label for typed mode. |
 | `drawnModeLabel` | String | `'Draw'` | Mode-picker label for drawn mode. |
 | `clearLabel` | String | `'Clear'` | Clear-button label. |
+| `value` | String | `''` | A signature the record already holds (an image URL, such as a stored PNG `data:` URL). Shown as that image with a Sign again button instead of an empty pad. Only a value present when the field opens counts as stored. |
+| `signAgainLabel` | String | `'Sign again'` | Label of the button that replaces a stored signature. |
+| `storedAlt` | String | `'Signature'` | Alternative text of the stored signature image. |
 
 ## Events
 

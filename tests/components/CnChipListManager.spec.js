@@ -6,7 +6,7 @@
  * OpenRegister schema as chips (pipelinq PqBeheerMarketing Labels): list,
  * add, rename on double-click, delete after a confirm.
  *
- * @spec openspec/changes/chip-list-manager/specs/chip-list-manager/spec.md#requirement-an-administrator-keeps-a-word-list-as-chips
+ * @spec openspec/specs/chip-list-manager/spec.md#requirement-an-administrator-keeps-a-word-list-as-chips
  */
 const { flushPromises, mount } = require('@vue/test-utils')
 

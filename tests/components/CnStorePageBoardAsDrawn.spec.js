@@ -9,7 +9,7 @@
  * magnifier ("Zoek in de store"). The stylesheet half is read as text, since
  * jsdom draws no layout.
  *
- * @spec openspec/changes/store-page-board-as-drawn/specs/store-page/spec.md
+ * @spec openspec/specs/store-page/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnStorePage from '../../src/components/CnStorePage/CnStorePage.vue'

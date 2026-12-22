@@ -68,6 +68,20 @@ describe('CnDataTable — accessibility', () => {
 		await expectAccessible(wrapper)
 	})
 
+	// A sortable column without a label (an icon or status column) rendered a
+	// nameless sort button: axe button-name on .cn-table-header__sort in the
+	// pipelinq index tables (sweep 16 Dec 2026).
+	it('has no WCAG 2.1 AA violations with a sortable column that has no label', async () => {
+		wrapper = mountAttached(CnDataTable, {
+			propsData: {
+				columns: [...columns, { key: 'priority', label: '', sortable: true }],
+				rows,
+			},
+		})
+
+		await expectAccessible(wrapper)
+	})
+
 	// The `limit` + `viewAllRoute` footer was the one surface this lane never
 	// mounted, which is how an href-less `<a class="cn-data-table__view-all">`
 	// shipped to the dossiq dashboard (seen 2026-09-08): no link role, not in

@@ -156,6 +156,16 @@ describe('CnTasksWidget', () => {
 			expect(w.vm.completeLabel(row.outcomes[0])).toBe('Complete: Approve')
 		})
 
+		it('offers the outcomes a flow step stored in the task metadata', () => {
+			// openregister flow-step tasks carry their offered outcomes in
+			// metadata, the list the server checks a completion against.
+			const row = task({ metadata: { outcomes: ['approved', 'rejected'] } })
+			const w = mountWidget({ payload: { results: [row], total: 1 } })
+			expect(w.vm.outcomesOf(row)).toEqual(['approved', 'rejected'])
+			expect(w.vm.outcomesOf(task({ outcomes: ['done'], metadata: { outcomes: ['approved'] } }))).toEqual(['done'])
+			expect(w.vm.outcomesOf(task({ metadata: { outcomes: [] } }))).toEqual(['done'])
+		})
+
 		it('offers a single default complete when the row declares no outcomes', () => {
 			const w = mountWidget({ payload: { results: [task()], total: 1 } })
 			expect(w.vm.outcomesOf(task())).toEqual(['done'])

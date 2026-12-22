@@ -7,7 +7,7 @@
  * move down and remove buttons, a search-as-you-type picker that adds a row,
  * and every change announced, so it works without dragging.
  *
- * @spec openspec/changes/ordered-list-field/specs/ordered-list-field/spec.md#requirement-a-user-keeps-an-ordered-list-with-the-keyboard
+ * @spec openspec/specs/ordered-list-field/spec.md#requirement-a-user-keeps-an-ordered-list-with-the-keyboard
  */
 import { mount } from '@vue/test-utils'
 import CnOrderedListField from '../../src/components/CnOrderedListField/CnOrderedListField.vue'
@@ -95,7 +95,7 @@ describe('CnOrderedListField', () => {
 })
 
 /**
- * @spec openspec/changes/user-settings-dialog-board-sections/specs/user-settings-dialog-board-sections/spec.md#requirement-the-dialogs-sections-read-as-the-board-draws-them
+ * @spec openspec/specs/user-settings-dialog-board-sections/spec.md#requirement-the-dialogs-sections-read-as-the-board-draws-them
  */
 describe('CnOrderedListField hideLabel', () => {
 	it('keeps the label for assistive technology and out of sight', () => {

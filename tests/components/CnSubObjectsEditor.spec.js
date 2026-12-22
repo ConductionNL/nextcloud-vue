@@ -7,8 +7,8 @@
  * rows tidied before they are saved, an optional sub-object behind a switch,
  * and a choice list that falls back to text when its source gives nothing.
  *
- * @spec openspec/changes/sub-objects-editor/specs/form-dialog/spec.md#requirement-rows-are-tidied-before-they-are-saved
- * @spec openspec/changes/sub-objects-editor/specs/form-dialog/spec.md#requirement-an-optional-object-has-a-switch
+ * @spec openspec/specs/form-dialog/spec.md#requirement-rows-are-tidied-before-they-are-saved
+ * @spec openspec/specs/form-dialog/spec.md#requirement-an-optional-object-has-a-switch
  */
 import axios from '@nextcloud/axios'
 import { mount, shallowMount } from '@vue/test-utils'

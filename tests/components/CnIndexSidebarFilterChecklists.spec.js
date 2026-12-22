@@ -8,7 +8,7 @@
  * picker per field. A field with more values than fit a short list keeps its
  * picker; the Nextcloud look keeps its pickers.
  *
- * @spec openspec/changes/board-sidebar-filters-as-checkbox-lists/specs/index-sidebar/spec.md#requirement-the-board-look-draws-a-short-filter-as-a-checkbox-list-with-counts
+ * @spec openspec/specs/index-sidebar/spec.md#requirement-the-board-look-draws-a-short-filter-as-a-checkbox-list-with-counts
  */
 import { mount } from '@vue/test-utils'
 import CnIndexSidebar from '../../src/components/CnIndexSidebar/CnIndexSidebar.vue'

@@ -5,7 +5,7 @@
  * The admin shell keeps the open tab in the address fragment with
  * `tabInFragment`: read on mount, written on pick, followed on hashchange.
  *
- * @spec openspec/changes/admin-settings-tab-in-fragment/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-keep-the-open-tab-in-the-fragment
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-keep-the-open-tab-in-the-fragment
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
 jest.mock('@nextcloud/dialogs', () => ({ showSuccess: jest.fn(), showError: jest.fn() }))
@@ -147,5 +147,26 @@ describe('CnAdminSettingsShell tabInFragment', () => {
 		expect(wrapper.vm.activeTabId).toBe('algemeen')
 		await pick(wrapper, 'Delen')
 		expect(window.location.search).toBe('?tab=delen')
+	})
+	it('opens the query\'s tab when the fragment is an anchor on it, not a tab', async () => {
+		window.history.replaceState(null, '', '/settings/admin/myapp?tab=delen#section-kadaster')
+		const wrapper = await mountShell()
+		expect(wrapper.vm.activeTabId).toBe('delen')
+		expect(wrapper.find('[data-testid="delen"]').exists()).toBe(true)
+		expect(window.location.hash).toBe('#section-kadaster')
+	})
+
+	it('opens the remembered tab when the fragment is an anchor and the query names no tab', async () => {
+		window.localStorage.setItem('myapp.admin.tab', 'sjablonen')
+		window.history.replaceState(null, '', '/settings/admin/myapp#section-kadaster')
+		const wrapper = await mountShell({ tabStorageKey: 'myapp.admin.tab' })
+		expect(wrapper.vm.activeTabId).toBe('sjablonen')
+		window.localStorage.removeItem('myapp.admin.tab')
+	})
+
+	it('still prefers a fragment that names a tab over the query', async () => {
+		window.history.replaceState(null, '', '/settings/admin/myapp?tab=delen#sjablonen')
+		const wrapper = await mountShell()
+		expect(wrapper.vm.activeTabId).toBe('sjablonen')
 	})
 })

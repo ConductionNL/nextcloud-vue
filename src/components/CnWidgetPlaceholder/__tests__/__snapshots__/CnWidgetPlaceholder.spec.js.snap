@@ -9,7 +9,23 @@ exports[`CnWidgetPlaceholder pins the markup contract of counter 1`] = `
 </div>"
 `;
 
+exports[`CnWidgetPlaceholder pins the markup contract of dated 1`] = `
+"<div class="cn-widget-placeholder cn-widget-placeholder--dated" aria-hidden="true" data-shape="dated">
+  <!-- The row variants mirror a list's lead column: a date, a coloured mark or a time. -->
+  <div class="cn-widget-placeholder__row"><span class="cn-widget-placeholder__date"></span><span class="cn-widget-placeholder__line"></span><span class="cn-widget-placeholder__line cn-widget-placeholder__line--short"></span></div>
+  <div class="cn-widget-placeholder__row"><span class="cn-widget-placeholder__date"></span><span class="cn-widget-placeholder__line"></span><span class="cn-widget-placeholder__line cn-widget-placeholder__line--short"></span></div>
+</div>"
+`;
+
 exports[`CnWidgetPlaceholder pins the markup contract of lines 1`] = `"<div class="cn-widget-placeholder cn-widget-placeholder--lines" aria-hidden="true" data-shape="lines"><span class="cn-widget-placeholder__line"></span><span class="cn-widget-placeholder__line"></span><span class="cn-widget-placeholder__line"></span><span class="cn-widget-placeholder__line cn-widget-placeholder__line--short"></span></div>"`;
+
+exports[`CnWidgetPlaceholder pins the markup contract of marked 1`] = `
+"<div class="cn-widget-placeholder cn-widget-placeholder--marked" aria-hidden="true" data-shape="marked">
+  <!-- The row variants mirror a list's lead column: a date, a coloured mark or a time. -->
+  <div class="cn-widget-placeholder__row"><span class="cn-widget-placeholder__mark"></span><span class="cn-widget-placeholder__line"></span><span class="cn-widget-placeholder__line cn-widget-placeholder__line--short"></span></div>
+  <div class="cn-widget-placeholder__row"><span class="cn-widget-placeholder__mark"></span><span class="cn-widget-placeholder__line"></span><span class="cn-widget-placeholder__line cn-widget-placeholder__line--short"></span></div>
+</div>"
+`;
 
 exports[`CnWidgetPlaceholder pins the markup contract of rows 1`] = `
 "<div class="cn-widget-placeholder cn-widget-placeholder--rows" aria-hidden="true" data-shape="rows">
@@ -19,3 +35,10 @@ exports[`CnWidgetPlaceholder pins the markup contract of rows 1`] = `
 `;
 
 exports[`CnWidgetPlaceholder pins the markup contract of tiles 1`] = `"<div class="cn-widget-placeholder cn-widget-placeholder--tiles" aria-hidden="true" data-shape="tiles"><span class="cn-widget-placeholder__tile"></span><span class="cn-widget-placeholder__tile"></span><span class="cn-widget-placeholder__tile"></span></div>"`;
+
+exports[`CnWidgetPlaceholder pins the markup contract of timed 1`] = `
+"<div class="cn-widget-placeholder cn-widget-placeholder--timed" aria-hidden="true" data-shape="timed">
+  <div class="cn-widget-placeholder__row"><span class="cn-widget-placeholder__time"></span><span class="cn-widget-placeholder__line"></span></div>
+  <div class="cn-widget-placeholder__row"><span class="cn-widget-placeholder__time"></span><span class="cn-widget-placeholder__line"></span></div>
+</div>"
+`;

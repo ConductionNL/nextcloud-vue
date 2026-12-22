@@ -6,7 +6,7 @@
  * counts: board DqTender's "Eigen verklaringen (UEA)" card reads "Ontvangen
  * 5 van 5 inschrijvers, ondertekend".
  *
- * @spec openspec/changes/facts-part-count/specs/facts-widget/spec.md#requirement-a-facts-part-can-count-a-related-list
+ * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-part-can-count-a-related-list
  */
 jest.mock('../../src/utils/fetchFilterCounts.js', () => ({
 	__esModule: true,

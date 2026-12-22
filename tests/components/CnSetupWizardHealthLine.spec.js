@@ -5,7 +5,7 @@
  * A summary step with `healthCheck: true` draws the installation checks the
  * app's setup status reports (humaniq board HuInrichten).
  *
- * @spec openspec/changes/setup-summary-health-line/specs/setup-summary-health-line/spec.md
+ * @spec openspec/specs/setup-summary-health-line/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: jest.fn((path) => `/index.php${path}`) }))

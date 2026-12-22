@@ -29,12 +29,12 @@
   SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcDialog :name="t('nextcloud-vue', 'Publish this version')"
+	<CnDialog :name="t('nextcloud-vue', 'Publish this version')"
 		size="normal"
 		data-testid="flow-publish-dialog"
 		@closing="$emit('close')">
 		<div class="cn-flow-publish">
-			<NcLoadingIcon v-if="store.previewingPublish" :size="32" />
+			<NcLoadingIcon v-if="store.previewingPublish" :size="32" :name="t('nextcloud-vue', 'Loading …')" />
 
 			<template v-else-if="preview">
 				<p class="cn-flow-publish__headline" data-testid="flow-publish-next">
@@ -89,7 +89,7 @@
 		</div>
 
 		<template #actions>
-			<NcButton data-testid="flow-publish-cancel" @click="$emit('close')">
+			<NcButton data-cn-dialog-cancel data-testid="flow-publish-cancel" @click="$emit('close')">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton variant="primary"
@@ -99,18 +99,19 @@
 				{{ t('nextcloud-vue', 'Publish') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcLoadingIcon } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon } from '@nextcloud/vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 import { useFlowStore } from '../composables/useFlowStore.js'
 
 export default {
 	name: 'CnFlowPublishDialog',
 
-	components: { NcButton, NcCheckboxRadioSwitch, NcDialog, NcLoadingIcon },
+	components: { NcButton, NcCheckboxRadioSwitch, CnDialog, NcLoadingIcon },
 
 	emits: ['close', 'published'],
 

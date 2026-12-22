@@ -233,3 +233,7 @@ When Leaflet cannot be loaded (test envs, CSP-blocked CDNs), the `#fallback` slo
 ```
 
 `layer` takes the `layers` shape; `on` is the starting state (default true). The labels and title go through the host translate.
+
+## Gallery preview
+
+With `preview` (a widget picker's miniature) the map draws a still frame with `content.samplePins` (`[{ x, y }]`, fractions of the frame from the top left) and loads no Leaflet, tile or marker. `CnObjectGeoWidget` draws the same frame in its preview.

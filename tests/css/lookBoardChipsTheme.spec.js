@@ -7,7 +7,7 @@
  * `!important`. jsdom draws no layout, so the rule is read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-chips-theme/specs/board-chips-theme/spec.md#requirement-board-chips-stay-pills-under-a-theme
+ * @spec openspec/specs/board-chips-theme/spec.md#requirement-board-chips-stay-pills-under-a-theme
  */
 const fs = require('fs')
 const path = require('path')

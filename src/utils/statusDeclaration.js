@@ -29,7 +29,7 @@ export const WAITING_ON_VALUES = ['us', 'applicant', 'thirdParty']
  * @return {string} The sentence, or the empty string when the record is ours to
  *   move — a record nobody is waiting on needs no line saying so.
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-can-explain-its-status
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-can-explain-its-status
  */
 export function waitingOnLabel(waitingOn) {
 	if (waitingOn === 'applicant') {
@@ -51,7 +51,7 @@ export function waitingOnLabel(waitingOn) {
  * @param {object} dwell The engine's dwell block.
  * @return {string} The sentence, or the empty string when there is nothing to say.
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-can-explain-its-status
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-can-explain-its-status
  */
 export function dwellLabel(dwell) {
 	const days = Number(dwell?.days ?? 0)
@@ -78,7 +78,7 @@ export function dwellLabel(dwell) {
  * @param {object} dwell The engine's dwell block.
  * @return {boolean} True when the status maximum is past.
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-can-explain-its-status
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-can-explain-its-status
  */
 export function isDwellBreached(dwell) {
 	return dwell?.breached === true
@@ -95,7 +95,7 @@ export function isDwellBreached(dwell) {
  * @return {{name: string, unmet: Array<string>}|null} The status and what it
  *   is still waiting for, or null when nothing is pending.
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-can-explain-its-status
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-can-explain-its-status
  */
 export function derivationReasons(derivation) {
 	if (!derivation || typeof derivation !== 'object') {
@@ -126,7 +126,7 @@ export function derivationReasons(derivation) {
  * @param {Array<object>} withheld The `/available-transitions` answer's `withheld`.
  * @return {Array<{id: string, label: string, reasons: Array<string>}>} The entries worth rendering.
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-can-explain-its-status
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-can-explain-its-status
  */
 export function withheldTransitions(withheld) {
 	if (Array.isArray(withheld) === false) {
@@ -160,7 +160,7 @@ export function withheldTransitions(withheld) {
  * @param {object} entry One withheld entry.
  * @return {string} The sentence.
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-can-explain-its-status
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-can-explain-its-status
  */
 export function withheldSentence(entry) {
 	const label = String(entry?.label ?? '').trim()
@@ -185,7 +185,7 @@ export function withheldSentence(entry) {
  * @param {string} name The derived status's name.
  * @return {string} The sentence.
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-can-explain-its-status
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-can-explain-its-status
  */
 export function derivationHeading(name) {
 	return t('nextcloud-vue', 'This moves to {status} once these are on file', {

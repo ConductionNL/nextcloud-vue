@@ -5,7 +5,7 @@
  * Row actions as buttons on the row (board DqZaakBesluiten "Route van het
  * besluit": "Goedkeuren" and "Afwijzen" on the step that waits).
  *
- * @spec openspec/changes/record-list-inline-row-actions/specs/record-list-inline-row-actions/spec.md
+ * @spec openspec/specs/record-list-inline-row-actions/spec.md
  */
 var mockRequest = jest.fn()
 

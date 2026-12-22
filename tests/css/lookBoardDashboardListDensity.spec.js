@@ -7,7 +7,7 @@
  * DqMijnWerk: `padding: 12px 0`, title 600). Dq wins where it and the
  * pipelinq board (14px) differ. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-dashboard-list-density/specs/board-dashboard-list-density/spec.md#requirement-a-board-dashboard-list-row-is-padded-12px
+ * @spec openspec/specs/board-dashboard-list-density/spec.md#requirement-a-board-dashboard-list-row-is-padded-12px
  */
 const fs = require('fs')
 const path = require('path')

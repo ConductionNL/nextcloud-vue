@@ -122,7 +122,7 @@ import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
  *   :extra-links="[{ path: 'webcalUrl', label: 'Open in your calendar app' }]" />
  * ```
  *
- * @spec openspec/changes/secret-address-card/specs/secret-address-card/spec.md#requirement-a-secret-address-is-made-shown-once-reset-and-revoked
+ * @spec openspec/specs/secret-address-card/spec.md#requirement-a-secret-address-is-made-shown-once-reset-and-revoked
  */
 export default {
 	name: 'CnSecretAddressCard',
@@ -281,7 +281,7 @@ export default {
 		 * Make a new address and show it once.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/secret-address-card/specs/secret-address-card/spec.md#requirement-a-secret-address-is-made-shown-once-reset-and-revoked
+		 * @spec openspec/specs/secret-address-card/spec.md#requirement-a-secret-address-is-made-shown-once-reset-and-revoked
 		 */
 		async create() {
 			this.busy = true
@@ -307,7 +307,7 @@ export default {
 		 * Remove the address after the confirm.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/secret-address-card/specs/secret-address-card/spec.md#requirement-a-secret-address-is-made-shown-once-reset-and-revoked
+		 * @spec openspec/specs/secret-address-card/spec.md#requirement-a-secret-address-is-made-shown-once-reset-and-revoked
 		 */
 		async revoke() {
 			this.busy = true

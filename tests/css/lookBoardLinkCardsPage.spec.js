@@ -5,7 +5,7 @@
  * The links page in the board look, as PqGeavanceerdHub draws it. Read from
  * the stylesheet text.
  *
- * @spec openspec/changes/board-link-cards-page/specs/board-link-cards-page/spec.md
+ * @spec openspec/specs/board-link-cards-page/spec.md
  */
 const fs = require('fs')
 const path = require('path')

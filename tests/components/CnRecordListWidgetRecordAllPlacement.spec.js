@@ -9,7 +9,7 @@
  * foot. Without that card on the page the pair stays under the rows. Every
  * dashboard grid item names its widget (`data-cn-widget-id`) so it can be found.
  *
- * @spec openspec/changes/record-all-in-its-own-card/specs/record-list-notes/spec.md
+ * @spec openspec/specs/record-list-notes/spec.md
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

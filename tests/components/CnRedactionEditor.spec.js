@@ -5,7 +5,7 @@
  * CnRedactionEditor: redact a record's documents (board DqLakken; dossiq's
  * DocumentRedactionDialog and CaseRedactionView, filinq's anonymisation).
  *
- * @spec openspec/changes/redaction-editor/specs/redaction-editor/spec.md#requirement-a-reviewer-redacts-a-records-documents
+ * @spec openspec/specs/redaction-editor/spec.md#requirement-a-reviewer-redacts-a-records-documents
  */
 import axios from '@nextcloud/axios'
 import { emit } from '@nextcloud/event-bus'

@@ -26,7 +26,7 @@
  * touches `state.content` / `state.type` re-renders on change, the same way a
  * `data()` field would.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 
 import { reactive } from 'vue'

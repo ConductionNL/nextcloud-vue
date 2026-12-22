@@ -6,7 +6,7 @@
  * are the board's header buttons and its palette steps are plain labels
  * (DqFlow). jsdom draws no layout, so the rules are read from the sources.
  *
- * @spec openspec/changes/board-flow-editor-header/specs/board-flow-editor-header/spec.md#requirement-the-board-flow-editor-has-the-board-page-header-and-plain-palette-steps
+ * @spec openspec/specs/board-flow-editor-header/spec.md#requirement-the-board-flow-editor-has-the-board-page-header-and-plain-palette-steps
  */
 const fs = require('fs')
 const path = require('path')

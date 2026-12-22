@@ -9,7 +9,7 @@
  * record) becomes `@resolved.<field>` in the action's url, target and payload.
  *
  * @module utils/actionResolve
- * @spec openspec/changes/screens-action-resolve/specs/manifest-actions/spec.md#requirement-an-action-can-name-a-looked-up-record
+ * @spec openspec/specs/manifest-actions/spec.md#requirement-an-action-can-name-a-looked-up-record
  */
 
 import { fetchReferenceObjects } from './boardReferenceColumns.js'
@@ -22,7 +22,7 @@ import { dropOptionalUnresolved, hasUnresolvedTokens, resolveFilterTokens } from
  * @param {{register: string, schema: string, filter?: object}} resolve The action's `resolve` block.
  * @param {object} tokenCtx The token context the filter values resolve against.
  * @return {Promise<object|null>} The first matching record, or null when none matches, a required token is unresolved, or the lookup fails.
- * @spec openspec/changes/screens-action-resolve/specs/manifest-actions/spec.md#requirement-an-action-can-name-a-looked-up-record
+ * @spec openspec/specs/manifest-actions/spec.md#requirement-an-action-can-name-a-looked-up-record
  */
 export async function resolveActionRecord(resolve, tokenCtx = {}) {
 	if (!resolve || typeof resolve !== 'object' || !resolve.register || !resolve.schema) {
@@ -50,8 +50,8 @@ export async function resolveActionRecord(resolve, tokenCtx = {}) {
  *
  * @param {object} action The manifest action.
  * @return {boolean} True for an api-call, navigate or open-form action with a `resolve` block.
- * @spec openspec/changes/screens-action-resolve/specs/manifest-actions/spec.md#requirement-an-action-can-name-a-looked-up-record
- * @spec openspec/changes/cross-app-quick-actions/specs/manifest-actions/spec.md#requirement-a-create-form-can-be-seeded-from-a-looked-up-record
+ * @spec openspec/specs/manifest-actions/spec.md#requirement-an-action-can-name-a-looked-up-record
+ * @spec openspec/specs/manifest-actions/spec.md#requirement-a-create-form-can-be-seeded-from-a-looked-up-record
  */
 export function actionNeedsResolve(action) {
 	return Boolean(action && action.resolve && typeof action.resolve === 'object'
@@ -66,7 +66,7 @@ export function actionNeedsResolve(action) {
  * @param {string} label The translated label.
  * @param {object|null} record The looked-up record.
  * @return {string} The label.
- * @spec openspec/changes/cross-app-quick-actions/specs/manifest-actions/spec.md#requirement-an-action-label-can-name-the-looked-up-record
+ * @spec openspec/specs/manifest-actions/spec.md#requirement-an-action-label-can-name-the-looked-up-record
  */
 export function fillResolvedLabel(label, record) {
 	if (typeof label !== 'string' || !label.includes('{resolved.')) {

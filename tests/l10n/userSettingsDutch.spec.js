@@ -11,7 +11,7 @@
  * the dialog's components translate from their source, so a string added
  * later without Dutch fails here too.
  *
- * @spec openspec/changes/dutch-user-settings-dialog/specs/dutch-user-settings-dialog/spec.md#requirement-the-user-settings-dialog-reads-dutch-for-a-dutch-reader
+ * @spec openspec/specs/dutch-user-settings-dialog/spec.md#requirement-the-user-settings-dialog-reads-dutch-for-a-dutch-reader
  */
 
 import { translate as t } from '@nextcloud/l10n'

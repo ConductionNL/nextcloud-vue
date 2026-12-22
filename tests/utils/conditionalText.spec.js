@@ -8,7 +8,7 @@
  * openbaar kan" under the Files card (DqZaakDocumenten); other case types say
  * nothing.
  *
- * @spec openspec/changes/widget-subtitle-by-condition/specs/widget-subtitle-by-condition/spec.md#requirement-a-card-subtitle-can-depend-on-the-record
+ * @spec openspec/specs/widget-subtitle-by-condition/spec.md#requirement-a-card-subtitle-can-depend-on-the-record
  */
 import { pickConditionalText } from '../../src/utils/conditionalText.js'
 

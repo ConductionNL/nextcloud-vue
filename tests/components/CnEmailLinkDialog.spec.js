@@ -5,7 +5,7 @@
  * The "Link an email" dialog on its own: the Mail picker, and the pick linked
  * to the record, so an app can open it from any button (a card header action).
  *
- * @spec openspec/changes/timeline-activity-card/specs/timeline-widget/spec.md
+ * @spec openspec/specs/timeline-widget/spec.md
  */
 jest.mock('@nextcloud/event-bus', () => ({ emit: jest.fn(), subscribe: jest.fn(), unsubscribe: jest.fn() }))
 jest.mock('@nextcloud/dialogs', () => ({ showError: jest.fn() }))

@@ -151,12 +151,18 @@ export interface BaseActions<T> {
  *   - Actions declared in `extend.actions` replace base actions of the same name.
  *   - `viewMode` feature action is appended when the flag is set.
  *   - Plugin-contributed actions are reachable via the loose index signature
- *     on `PluginActionContribution` below (typed as `any`-returning callables).
+ *     on `PluginActionContribution` below (typed as `any`-returning callables),
+ *     only while `P` may hold plugins. `P = readonly []` (overload 1a, a store
+ *     without `plugins`) drops the signature (#1112). `P` defaults to "may hold
+ *     plugins", which keeps the loose signature for three-argument callers.
  */
 export type PluginActionContribution = { [key: string]: (...args: any[]) => any }
 
-export type MergedActions<T, ExtActions, F> =
-	Omit<BaseActions<T>, keyof ExtActions> & ExtActions & ViewModeActions<F> & PluginActionContribution
+/** The index signature, only when the store declares at least one plugin. */
+export type PluginActionsOf<P extends readonly CrudPlugin[]> = P extends readonly [] ? {} : PluginActionContribution
+
+export type MergedActions<T, ExtActions, F, P extends readonly CrudPlugin[] = readonly CrudPlugin[]> =
+	Omit<BaseActions<T>, keyof ExtActions> & ExtActions & ViewModeActions<F> & PluginActionsOf<P>
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Full store shape (state + getters + actions) used inside ThisType<...>
@@ -274,6 +280,7 @@ export interface CrudConfig<
 	ExtActions extends Record<string, (...args: any[]) => any>,
 	F extends Features,
 	Entity = EntityClass<T> | null | undefined,
+	P extends readonly CrudPlugin[] = readonly CrudPlugin[],
 > {
 	/** API resource path segment appended to `baseUrl` (e.g. `'sources'`). Required. */
 	endpoint: string
@@ -297,7 +304,7 @@ export interface CrudConfig<
 	 * plugins (`{ name, state?, getters?, actions?, setup? }`). Merge order
 	 * is base → plugins → extend.
 	 */
-	plugins?: readonly CrudPlugin[]
+	plugins?: P
 	/** Extra state/getters/actions merged on top of base and plugin contributions. */
 	extend?: ExtendConfig<T, ExtState, ExtGetters, ExtActions, F>
 }
@@ -307,7 +314,7 @@ export interface CrudConfig<
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Overload 1 — entity inference.
+ * Overload 1a — entity inference, no plugins.
  *
  * Provide `config.entity` as a class constructor; `T` is inferred as the
  * instance type:
@@ -319,6 +326,33 @@ export interface CrudConfig<
  *     features: { loading: true },
  * })
  * ```
+ *
+ * Without `plugins` the store has no loose index signature, so a member only a
+ * feature flag adds (`viewMode`, `loading`) is a type error on a store that never
+ * set the flag (#1112). A store with plugins resolves through overload 1b.
+ */
+export function createCrudStore<
+	Entity extends EntityClass<any>,
+	const Id extends string = string,
+	const F extends Features = {},
+	ExtState extends Record<string, unknown> = {},
+	ExtGetters extends _GettersTree<BaseState<InferEntity<Entity>> & ExtState> = {},
+	ExtActions extends Record<string, (...args: any[]) => any> = {},
+>(
+	name: Id,
+	config: CrudConfig<InferEntity<Entity>, ExtState, ExtGetters, ExtActions, F, Entity, readonly []>,
+): StoreDefinition<
+	Id,
+	Prettify<FullState<InferEntity<Entity>, ExtState, F>>,
+	Prettify<FullGetters<ExtGetters, F>>,
+	Prettify<MergedActions<InferEntity<Entity>, ExtActions, F, readonly []>>
+>
+
+/**
+ * Overload 1b — entity inference, with plugins.
+ *
+ * Plugin-contributed actions are reachable through the loose index signature
+ * (typed as `any`-returning callables).
  */
 export function createCrudStore<
 	Entity extends EntityClass<any>,

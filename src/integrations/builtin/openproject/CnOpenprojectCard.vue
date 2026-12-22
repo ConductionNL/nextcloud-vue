@@ -562,17 +562,17 @@ export default {
 }
 
 .cn-openproject-card__auth-badge--ok {
-	background: var(--color-success, #46ba61);
+	background: var(--color-element-success, var(--color-success, #46ba61));
 	color: var(--color-main-background);
 }
 
 .cn-openproject-card__auth-badge--warn {
-	background: var(--color-warning, #e9a40f);
+	background: var(--color-element-warning, var(--color-warning, #e9a40f));
 	color: var(--color-main-background);
 }
 
 .cn-openproject-card__auth-badge--error {
-	background: var(--color-error, #e9322d);
+	background: var(--color-element-error, var(--color-error, #e9322d));
 	color: var(--color-main-background);
 }
 
@@ -614,17 +614,17 @@ export default {
 }
 
 .cn-openproject-card__chip-pill--progress {
-	background: var(--color-warning, #e9a40f);
+	background: var(--color-element-warning, var(--color-warning, #e9a40f));
 	color: var(--color-main-background);
 }
 
 .cn-openproject-card__chip-pill--done {
-	background: var(--color-success, #46ba61);
+	background: var(--color-element-success, var(--color-success, #46ba61));
 	color: var(--color-main-background);
 }
 
 .cn-openproject-card__chip-pill--blocked {
-	background: var(--color-error, #e9322d);
+	background: var(--color-element-error, var(--color-error, #e9322d));
 	color: var(--color-main-background);
 }
 

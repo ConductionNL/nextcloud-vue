@@ -8,7 +8,7 @@
  * the app answers, and a reader in no team gets no team filter at all, never
  * all of their groups.
  *
- * @spec openspec/changes/saved-view-tokens-my-team/specs/saved-views-ui/spec.md#requirement-a-saved-views-filter-tokens-are-resolved-when-it-is-applied
+ * @spec openspec/changes/archive/2026-12-05-saved-view-tokens-my-team/specs/saved-views-ui/spec.md#requirement-a-saved-views-filter-tokens-are-resolved-when-it-is-applied
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

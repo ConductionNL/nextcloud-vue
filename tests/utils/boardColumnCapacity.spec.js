@@ -6,7 +6,7 @@
  * its row declares; a column merged from several rows shows none; a drop is
  * full when the concrete row it writes already holds its limit.
  *
- * @spec openspec/changes/board-column-capacity/specs/board-view/spec.md
+ * @spec openspec/specs/board-view/spec.md
  */
 
 import { buildBoardColumns, capacityValue } from '../../src/utils/boardColumns.js'

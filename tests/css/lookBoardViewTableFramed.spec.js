@@ -8,7 +8,7 @@
  * row and none under the last, where the frame closes it. COMPDIFF pl8 read
  * 12px insets and 11px rows. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-view-table-framed/specs/board-view-table-head/spec.md#requirement-a-framed-board-view-table-is-the-boards-framed-card-table
+ * @spec openspec/specs/board-view-table-head/spec.md#requirement-a-framed-board-view-table-is-the-boards-framed-card-table
  */
 const fs = require('fs')
 const path = require('path')

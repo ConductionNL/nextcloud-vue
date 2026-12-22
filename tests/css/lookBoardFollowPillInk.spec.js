@@ -8,7 +8,7 @@
  * so the wrapper hands the theme's button ink the main text. jsdom draws no
  * layout, so the rule is read from the stylesheet text.
  *
- * @spec openspec/changes/board-follow-pill-ink/specs/board-follow-pill-ink/spec.md#requirement-the-follow-pill-label-is-the-main-text-under-a-theme
+ * @spec openspec/specs/board-follow-pill-ink/spec.md#requirement-the-follow-pill-label-is-the-main-text-under-a-theme
  */
 const fs = require('fs')
 const path = require('path')

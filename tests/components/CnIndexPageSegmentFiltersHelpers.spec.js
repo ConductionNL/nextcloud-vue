@@ -4,7 +4,7 @@
  *
  * Which segment is pressed: the route's, else the default, else the first.
  *
- * @spec openspec/changes/index-page-segment-switch/specs/index-page/spec.md#requirement-an-index-page-can-narrow-its-list-with-a-segment-switch-beside-the-quick-filters
+ * @spec openspec/specs/index-page/spec.md#requirement-an-index-page-can-narrow-its-list-with-a-segment-switch-beside-the-quick-filters
  */
 import { resolveSegmentIndex, segmentEntriesOf } from '../../src/components/CnIndexPage/segmentFilters.js'
 

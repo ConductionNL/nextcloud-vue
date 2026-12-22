@@ -6,7 +6,7 @@
  * register object (an OpenRegister organisation): it reads the record, shows
  * the declared fields filled in, and sends them back with PATCH or PUT.
  *
- * @spec openspec/changes/open-form-endpoint/specs/open-form-endpoint/spec.md#requirement-an-open-form-action-can-edit-a-record-through-an-endpoint
+ * @spec openspec/specs/open-form-endpoint/spec.md#requirement-an-open-form-action-can-edit-a-record-through-an-endpoint
  */
 
 import axios from '@nextcloud/axios'

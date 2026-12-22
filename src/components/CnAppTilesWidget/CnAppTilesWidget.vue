@@ -123,7 +123,7 @@ const USAGE_KEY_PREFIX = 'cn-app-tiles-usage:'
  * (`localStorage`), so "Most used" needs no server and is empty on a new
  * browser.
  *
- * @spec openspec/changes/lpvandaag-start-page/specs/lpvandaag-start-page/spec.md#requirement-the-apps-a-person-can-open-are-tiles
+ * @spec openspec/specs/lpvandaag-start-page/spec.md#requirement-the-apps-a-person-can-open-are-tiles
  */
 export default {
 	name: 'CnAppTilesWidget',

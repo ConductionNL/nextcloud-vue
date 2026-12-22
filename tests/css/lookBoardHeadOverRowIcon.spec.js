@@ -5,7 +5,7 @@
  * DqOrganisaties: the title heading after the icon column starts over the
  * icon. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-head-over-row-icon/specs/data-table/spec.md#requirement-a-board-title-heading-starts-over-the-row-icon
+ * @spec openspec/specs/data-table/spec.md#requirement-a-board-title-heading-starts-over-the-row-icon
  */
 const fs = require('fs')
 const path = require('path')

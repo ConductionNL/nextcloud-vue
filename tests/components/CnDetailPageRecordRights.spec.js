@@ -7,8 +7,8 @@
  * false. A page that does not ask, or a record without `can`, keeps today's
  * behaviour.
  *
- * @spec openspec/changes/detail-page-record-rights/specs/detail-page-record-rights/spec.md#requirement-a-detail-page-can-read-the-records-rights
- * @spec openspec/changes/detail-page-record-rights/specs/detail-page-record-rights/spec.md#requirement-edit-controls-follow-the-records-update-right
+ * @spec openspec/specs/detail-page-record-rights/spec.md#requirement-a-detail-page-can-read-the-records-rights
+ * @spec openspec/specs/detail-page-record-rights/spec.md#requirement-edit-controls-follow-the-records-update-right
  */
 
 const { mount, shallowMount } = require('@vue/test-utils')

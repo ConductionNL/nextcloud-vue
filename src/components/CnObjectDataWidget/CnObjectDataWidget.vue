@@ -9,7 +9,12 @@
   Supports per-property overrides for order, grid span, visibility, editability, and widget type.
 -->
 <template>
+	<CnObjectDataWidget
+		v-if="preview"
+		v-bind="previewWidget"
+		data-testid="cn-object-data-widget-preview" />
 	<CnWidgetWrapper
+		v-else
 		:title="title"
 		:showTitle="showTitle"
 		:showActions="showActions"
@@ -296,10 +301,18 @@
 							:value="displayValues[field.key]"
 							:raw="(objectData || {})[field.key]" />
 						<template v-else>
+							<!-- referenceType (AD-18): a property pointing at a registered
+							     integration (calendar, flow, contacts, ...) renders that
+							     integration's single-entity widget, not the raw value. -->
+							<component
+								:is="referenceWidgetOf(field)"
+								v-if="referenceWidgetOf(field) && !isValueEmpty(field.key)"
+								v-bind="referenceWidgetProps(field)"
+								:data-testid="`cn-object-data-reference-${field.key}`" />
 							<!-- `tagPills`: a tags field as pills, each with a remove
 							     button, and "+ Label" to add one (DqZaak Zaakgegevens). -->
 							<span
-								v-if="hasTagPills(field)"
+								v-else-if="hasTagPills(field)"
 								class="cn-object-data-widget__tags"
 								:data-testid="`cn-object-data-tags-${field.key}`">
 								<span
@@ -337,6 +350,16 @@
 								:variant="pillOf(field)"
 								size="small"
 								:data-testid="`cn-object-data-pill-${field.key}`" />
+							<!-- `widget: 'link'`: a web address as a link that opens in a
+							     new tab. It has no inline editor; the form dialog edits it. -->
+							<a
+								v-else-if="linkHrefOf(field)"
+								:href="linkHrefOf(field)"
+								target="_blank"
+								rel="noopener noreferrer"
+								class="cn-object-data-widget__link"
+								:data-testid="`cn-object-data-link-${field.key}`"
+								@click.stop>{{ displayValues[field.key] }}</a>
 							<!-- A Nextcloud group (or list): its display name, cached
 							     per id; the id while the name loads or when unknown. -->
 							<span
@@ -364,6 +387,7 @@
 							<span
 								v-else-if="isRelationPending(field)"
 								class="cn-object-data-widget__skeleton"
+								role="img"
 								:aria-label="t('nextcloud-vue', 'Loading')" />
 							<!-- Array of OBJECTS → compact inline table (union of the
 						     first rows' keys, capped at 5 columns / 5 rows) so a
@@ -448,6 +472,12 @@
 						class="hidden-visually"
 						data-testid="cn-object-data-widget-edit-hint">{{ t('nextcloud-vue', 'Edit {title}', { title: field.label }) }}</span>
 					<span v-if="hintFor(field)" class="cn-object-data-widget__hint">{{ hintFor(field) }}</span>
+					<!-- A refused save names the field it refused under that field. -->
+					<span
+						v-if="saveFieldErrors[field.key]"
+						class="cn-object-data-widget__field-error"
+						role="alert"
+						:data-testid="`cn-object-data-field-error-${field.key}`">{{ saveFieldErrors[field.key] }}</span>
 				</div>
 			</div>
 			<NcButton
@@ -460,6 +490,14 @@
 				{{ expanded ? collapseFieldsLabel : showAllFieldsLabel }}
 			</NcButton>
 		</div>
+
+		<p
+			v-if="saveErrorMessage"
+			class="cn-object-data-widget__save-error"
+			role="alert"
+			data-testid="cn-object-data-widget-save-error">
+			{{ saveErrorMessage }}
+		</p>
 
 		<p v-if="footnote" class="cn-object-data-widget__footnote" data-testid="cn-object-data-widget-footnote">
 			{{ cnTranslate(footnote) }}
@@ -501,6 +539,7 @@ import InformationOutline from 'vue-material-design-icons/InformationOutline.vue
 import Pencil from 'vue-material-design-icons/Pencil.vue'
 import CnGroupNameCell from '../CnCellRenderer/CnGroupNameCell.vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
+import { useIntegrationRegistry } from '../../composables/useIntegrationRegistry.js'
 import { normalizeLook } from '../../composables/useLook.js'
 import { useObjectStore } from '../../store/index.js'
 import { isBadgeVariant } from '../../utils/badgeVariants.js'
@@ -626,6 +665,27 @@ export default {
 	},
 
 	props: {
+		/**
+		 * The widget's stored content. Only read in `preview`: `title`,
+		 * `columns`, `sampleSchema` and `sampleObject`.
+		 *
+		 * @type {{title?: string, columns?: number, sampleSchema?: object, sampleObject?: object}|null}
+		 */
+		content: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * The widget is a miniature in a widget picker: it shows
+		 * `content.sampleObject` through `content.sampleSchema`, read-only and
+		 * without actions, and reads nothing.
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
+		},
+
 		/** Widget title shown in the widget header. */
 		title: {
 			type: String,
@@ -809,7 +869,8 @@ export default {
 		 * - `widget` (string) — Override the widget type for editing
 		 * - `formatter` (string) — Display the value through the formatter
 		 *   registered under this id on CnAppRoot (`cnFormatters`), called as
-		 *   `(value, object, property)` like a table cell's formatter. An id
+		 *   `(value, object, property)` like a table cell's formatter, with the
+		 *   override's `formatterOptions` as a fourth argument when set. An id
 		 *   nobody registered, or a formatter that throws, keeps the default
 		 *   rendering. Editing still writes the stored value.
 		 *
@@ -937,7 +998,7 @@ export default {
 		 * its label (board PqOfferte's quote form); a click still edits it in
 		 * place. Empty (the default) draws plain values.
 		 *
-		 * @spec openspec/changes/data-fields-as-inputs/specs/data-widget/spec.md#requirement-a-data-card-can-draw-its-values-as-inputs-with-a-hint
+		 * @spec openspec/specs/data-widget/spec.md#requirement-a-data-card-can-draw-its-values-as-inputs-with-a-hint
 		 */
 		fieldLook: {
 			type: String,
@@ -954,7 +1015,7 @@ export default {
 		 * A muted line under the fields, through the host translate
 		 * (DqZaakContact "Ontvangstbevestiging").
 		 *
-		 * @spec openspec/changes/data-widget-footnote/specs/data-widget-footnote/spec.md#requirement-a-data-card-can-end-with-a-footnote
+		 * @spec openspec/specs/data-widget-footnote/spec.md#requirement-a-data-card-can-end-with-a-footnote
 		 */
 		footnote: {
 			type: String,
@@ -976,8 +1037,21 @@ export default {
 
 	emits: ['discard', 'save', 'save-error', 'saved'],
 
+	setup() {
+		// Integration registry: properties with `referenceType: '<integration-id>'` (AD-18).
+		const { resolveWidget, getById } = useIntegrationRegistry()
+		return {
+			resolveRegistryWidget: resolveWidget,
+			getRegistryIntegration: getById,
+		}
+	},
+
 	data() {
 		return {
+			/** Per field, why the last save refused it (the server's validation message). */
+			saveFieldErrors: {},
+			/** Why the last save was refused, when the refusal names none of the shown fields. */
+			saveErrorMessage: '',
 			/** Whether the read-only metadata modal is open. */
 			metadataModalOpen: false,
 			/** Whether the full-form edit dialog is open. */
@@ -1012,6 +1086,29 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The props of the widget a preview (gallery miniature) draws in its
+		 * place: the sample object through the sample schema, read-only.
+		 *
+		 * @return {object}
+		 */
+		previewWidget() {
+			const content = this.content || {}
+			const props = {
+				schema: content.sampleSchema && typeof content.sampleSchema === 'object' ? content.sampleSchema : null,
+				objectData: content.sampleObject && typeof content.sampleObject === 'object' ? content.sampleObject : {},
+				editable: false,
+				showActions: false,
+			}
+			if (typeof content.title === 'string' && content.title !== '') {
+				props.title = content.title
+			}
+			if (Number(content.columns) > 0) {
+				props.columns = Number(content.columns)
+			}
+			return props
+		},
+
 		/**
 		 * The items this widget offers to a host surface's overflow menu.
 		 *
@@ -1077,7 +1174,7 @@ export default {
 		 * (`handling.teams`), as fields for the dotted-field helpers.
 		 *
 		 * @return {Array<{key: string}>}
-		 * @spec openspec/changes/forms-dotted-path-fields/specs/form-dialog/spec.md#requirement-a-field-can-edit-one-key-inside-an-object-property
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-a-field-can-edit-one-key-inside-an-object-property
 		 */
 		dottedFieldKeys() {
 			const keys = [...Object.keys(this.resolvedOverrides || {}), ...(Array.isArray(this.include) ? this.include : [])]
@@ -1136,7 +1233,7 @@ export default {
 		 * The keys of the fields whose options come from a source (`optionsFrom`).
 		 *
 		 * @return {string} The keys, joined, so the watcher fires only when the set changes.
-		 * @spec openspec/changes/data-widget-options-from/specs/form-dialog/spec.md#requirement-the-data-widgets-inline-picker-reads-an-optionsfrom-source
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-the-data-widgets-inline-picker-reads-an-optionsfrom-source
 		 */
 		sourcedFieldKeys() {
 			return this.resolvedFields.filter((field) => isOptionsFrom(field.optionsFrom)).map((field) => field.key).join('|')
@@ -1191,9 +1288,19 @@ export default {
 					? this.dirtyFields[field.key]
 					: this.fieldValues[field.key]
 				const prop = (this.schema.properties && this.schema.properties[field.key]) || {}
+				// `formatterOptions` go along as the fourth argument, as a table
+				// cell passes them: `relativeDate` with `{ time: true }` reads
+				// "today, 13:00", not "today".
+				const options = (this.resolvedOverrides[field.key] || {}).formatterOptions
 				try {
-					const formatted = fn(raw, this.objectData || {}, prop)
-					values[field.key] = (formatted === null || formatted === undefined || formatted === '') ? '—' : String(formatted)
+					const formatted = options && typeof options === 'object'
+						? fn(raw, this.objectData || {}, prop, options)
+						: fn(raw, this.objectData || {}, prop)
+					// An empty value keeps the override's own words (`emptyValue`,
+					// PqAppointment "Herinnering verstuurd: Nog niet") before the dash.
+					values[field.key] = (formatted === null || formatted === undefined || formatted === '')
+						? (this.emptyValueFor(field, raw) ?? '—')
+						: String(formatted)
 				} catch (e) {
 					// eslint-disable-next-line no-console
 					console.warn(`[CnObjectDataWidget] formatter "${field.formatter}" threw; falling back`, e)
@@ -1266,7 +1373,7 @@ export default {
 		/**
 		 * CSS grid template for the container.
 		 *
-		 * @spec openspec/changes/data-widget-fixed-columns/specs/object-data-widget/spec.md#requirement-a-data-card-can-keep-its-declared-columns-in-the-board-look
+		 * @spec openspec/specs/object-data-widget/spec.md#requirement-a-data-card-can-keep-its-declared-columns-in-the-board-look
 		 */
 		gridStyle() {
 			// The board look: as many 200px columns as the card has room for,
@@ -1376,6 +1483,10 @@ export default {
 	},
 
 	mounted() {
+		// A preview's own widget draws the sample; this one reads nothing.
+		if (this.preview) {
+			return
+		}
 		this.resolveRelations()
 		this.resolveUserNames()
 		this.publishPanelActions()
@@ -1398,13 +1509,30 @@ export default {
 
 	methods: {
 		/**
+		 * The address a `widget: 'link'` field opens: its value when that is an
+		 * http(s) address, '' otherwise (other schemes are not followed).
+		 *
+		 * @param {object} field The resolved field.
+		 * @return {string} The address, or ''.
+		 * @spec openspec/specs/object-data-widget/spec.md#requirement-a-field-can-show-its-value-as-a-link
+		 */
+		linkHrefOf(field) {
+			if (!field || field.widget !== 'link') {
+				return ''
+			}
+			const raw = this.rawOf(field)
+			const href = typeof raw === 'string' ? raw.trim() : ''
+			return /^https?:\/\/\S+$/i.test(href) ? href : ''
+		},
+
+		/**
 		 * The pill tone of a field whose override asks for a pill
 		 * (`pill: { variantMap }`): the raw value's variant, else `default`;
 		 * '' when the field is not a pill.
 		 *
 		 * @param {object} field The resolved field.
 		 * @return {string} The badge variant, or ''.
-		 * @spec openspec/changes/data-widget-value-pill/specs/object-data-widget/spec.md#requirement-a-field-can-show-its-value-as-a-pill
+		 * @spec openspec/specs/object-data-widget/spec.md#requirement-a-field-can-show-its-value-as-a-pill
 		 */
 		pillOf(field) {
 			const pill = this.resolvedOverrides[field.key]?.pill
@@ -1547,7 +1675,7 @@ export default {
 		 * @param {object} field The field descriptor (from `fieldsFromSchema`).
 		 * @return {string} The URL, or '' when the value has none.
 		 *
-		 * @spec openspec/changes/data-widget-file-image/specs/data-widget/spec.md#requirement-an-image-field-holding-a-file-shows-the-file
+		 * @spec openspec/specs/data-widget/spec.md#requirement-an-image-field-holding-a-file-shows-the-file
 		 */
 		imageSrcOf(field) {
 			return fileHref(this.rawOf(field))
@@ -1668,7 +1796,7 @@ export default {
 		 * @param {object} field Resolved field definition.
 		 * @param {string[]} path Keys from the field's value down to this entry.
 		 * @return {string} The label.
-		 * @spec openspec/changes/data-widget-nested-objects/specs/data-widget-nested-objects/spec.md#requirement-a-nested-object-reads-as-a-list-per-key
+		 * @spec openspec/specs/data-widget-nested-objects/spec.md#requirement-a-nested-object-reads-as-a-list-per-key
 		 */
 		nestedLabel(field, path) {
 			let prop = ((this.schema && this.schema.properties) || {})[field.key]
@@ -1693,7 +1821,7 @@ export default {
 		 *
 		 * @param {unknown} v The value.
 		 * @return {string} The display string.
-		 * @spec openspec/changes/data-widget-nested-objects/specs/data-widget-nested-objects/spec.md#requirement-a-nested-object-reads-as-a-list-per-key
+		 * @spec openspec/specs/data-widget-nested-objects/spec.md#requirement-a-nested-object-reads-as-a-list-per-key
 		 */
 		stringifyNested(v) {
 			if (Array.isArray(v) && v.length && v.every((item) => item === null || typeof item !== 'object')) {
@@ -1865,7 +1993,7 @@ export default {
 		 *
 		 * @param {string|number|object} v A relation value: an id or an inlined object.
 		 * @return {string|number|null} The id, or null when an inlined object carries none.
-		 * @spec openspec/changes/data-widget-extended-relation/specs/data-widget/spec.md#requirement-an-extended-relation-shows-its-name
+		 * @spec openspec/specs/data-widget/spec.md#requirement-an-extended-relation-shows-its-name
 		 */
 		relationIdOf(v) {
 			if (v !== null && typeof v === 'object' && !Array.isArray(v)) {
@@ -1882,7 +2010,7 @@ export default {
 		 *
 		 * @param {string|number|object} v A relation value.
 		 * @return {string|null} The name, or null.
-		 * @spec openspec/changes/data-widget-extended-relation/specs/data-widget/spec.md#requirement-an-extended-relation-shows-its-name
+		 * @spec openspec/specs/data-widget/spec.md#requirement-an-extended-relation-shows-its-name
 		 */
 		inlineRelationLabel(v) {
 			if (v === null || typeof v !== 'object' || Array.isArray(v)) {
@@ -2036,7 +2164,7 @@ export default {
 		 * each related record is shared with the other widgets on the page.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/related-record-read-once/specs/data-widget/spec.md#requirement-a-related-record-is-read-once-per-page-open
+		 * @spec openspec/specs/data-widget/spec.md#requirement-a-related-record-is-read-once-per-page-open
 		 */
 		async resolveRelations() {
 			// Collect every unresolved (target, id) pair first, then fetch them
@@ -2091,10 +2219,14 @@ export default {
 		 *
 		 * @param {object} field Resolved field definition.
 		 * @return {boolean} True when only the form dialog can edit it.
-		 * @spec openspec/changes/data-widget-nested-objects/specs/data-widget-nested-objects/spec.md#requirement-a-structured-value-is-never-edited-inline
+		 * @spec openspec/specs/data-widget-nested-objects/spec.md#requirement-a-structured-value-is-never-edited-inline
 		 */
 		hasNoInlineEditor(field) {
 			if (STRUCTURED_WIDGETS.includes(field.widget)) {
+				return true
+			}
+			// A link is followed on click, so the cell cannot also open an editor.
+			if (field.widget === 'link') {
 				return true
 			}
 			const prop = ((this.schema && this.schema.properties) || {})[field.key]
@@ -2119,7 +2251,7 @@ export default {
 		 *
 		 * @param {object} field - Resolved field definition from resolvedFields
 		 * @return {string}
-		 * @spec openspec/changes/data-fields-as-inputs/specs/data-widget/spec.md#requirement-a-data-card-can-draw-its-values-as-inputs-with-a-hint
+		 * @spec openspec/specs/data-widget/spec.md#requirement-a-data-card-can-draw-its-values-as-inputs-with-a-hint
 		 */
 		hintFor(field) {
 			const override = this.resolvedOverrides[field.key]
@@ -2134,7 +2266,7 @@ export default {
 		 * @param {object} field - Resolved field definition from resolvedFields
 		 * @param {*} raw - The field's value
 		 * @return {string|null}
-		 * @spec openspec/changes/data-widget-empty-value-one-column/specs/data-widget/spec.md
+		 * @spec openspec/specs/data-widget/spec.md
 		 */
 		emptyValueFor(field, raw) {
 			const override = this.resolvedOverrides[field.key]
@@ -2169,7 +2301,7 @@ export default {
 		 * Check if a field is editable.
 		 *
 		 * @param {object} field - Resolved field definition from resolvedFields
-		 * @spec openspec/changes/data-widget-nested-objects/specs/data-widget-nested-objects/spec.md#requirement-a-structured-value-is-never-edited-inline
+		 * @spec openspec/specs/data-widget-nested-objects/spec.md#requirement-a-structured-value-is-never-edited-inline
 		 */
 		isEditable(field) {
 			if (!this.editable) {
@@ -2239,6 +2371,44 @@ export default {
 				return current === rule.equals
 			}
 			return false
+		},
+
+		/**
+		 * The single-entity widget of the integration a field's schema property
+		 * names in `referenceType` (AD-18, AD-19 fallback to its main widget);
+		 * null when the property has none or the integration is not registered.
+		 *
+		 * @spec openspec/specs/data-display/spec.md
+		 * @param {object} field Field descriptor.
+		 * @return {object|null} Vue component, or null.
+		 */
+		referenceWidgetOf(field) {
+			const prop = ((this.schema && this.schema.properties) || {})[field.key]
+			const type = prop && prop.referenceType
+			if (typeof type !== 'string' || type === '' || !this.getRegistryIntegration(type)) {
+				return null
+			}
+			return this.resolveRegistryWidget(type, 'single-entity') || null
+		},
+
+		/**
+		 * Props for a field's integration widget: the value, the surface, the
+		 * field as an item, and the detail-page object context.
+		 *
+		 * @spec openspec/specs/data-display/spec.md
+		 * @param {object} field Field descriptor.
+		 * @return {object} Props for the widget component.
+		 */
+		referenceWidgetProps(field) {
+			const c = this.cnObjectContext
+			const context = (c && typeof c === 'object' && 'value' in c) ? c.value : c
+			const prop = ((this.schema && this.schema.properties) || {})[field.key]
+			return {
+				surface: 'single-entity',
+				value: (this.objectData || {})[field.key],
+				item: { key: field.key, label: field.label, value: (this.objectData || {})[field.key], referenceType: prop.referenceType },
+				...(context && typeof context === 'object' ? context : {}),
+			}
 		},
 
 		/**
@@ -2343,7 +2513,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {boolean}
-		 * @spec openspec/changes/data-widget-tag-pills/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
+		 * @spec openspec/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
 		 */
 		hasTagPills(field) {
 			const override = this.resolvedOverrides[field.key]
@@ -2355,7 +2525,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {Array<string>}
-		 * @spec openspec/changes/data-widget-tag-pills/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
+		 * @spec openspec/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
 		 */
 		tagsOf(field) {
 			const value = field.key in this.dirtyFields ? this.dirtyFields[field.key] : this.fieldValues[field.key]
@@ -2367,7 +2537,7 @@ export default {
 		 *
 		 * @param {object} field The field.
 		 * @return {string}
-		 * @spec openspec/changes/data-widget-tag-pills/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
+		 * @spec openspec/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
 		 */
 		tagAddLabel(field) {
 			const override = this.resolvedOverrides[field.key]
@@ -2382,7 +2552,7 @@ export default {
 		 * @param {object} field The field.
 		 * @param {string} tag The tag to remove.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/data-widget-tag-pills/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
+		 * @spec openspec/specs/data-widget/spec.md#requirement-a-tags-field-can-read-as-pills-to-remove-and-add
 		 */
 		async removeTag(field, tag) {
 			const next = this.tagsOf(field).filter((entry) => entry !== tag)
@@ -2404,7 +2574,35 @@ export default {
 			this.dirtyFields = {}
 			this.editData = {}
 			this.editingField = null
+			this.showSaveError(null)
 			this.$emit('discard')
+		},
+
+		/**
+		 * Show why a save was refused: under each field the refusal names, else
+		 * as one line under the grid. Null clears it.
+		 *
+		 * @param {object|null} error The store's error (parseResponseError shape: `message`, `fields`).
+		 */
+		showSaveError(error) {
+			if (!error) {
+				this.saveFieldErrors = {}
+				this.saveErrorMessage = ''
+				return
+			}
+			const shown = new Set(this.resolvedFields.map((field) => field.key))
+			const fields = {}
+			const named = error.fields && typeof error.fields === 'object' && !Array.isArray(error.fields) ? error.fields : {}
+			for (const [key, message] of Object.entries(named)) {
+				const text = Array.isArray(message) ? message.filter((m) => typeof m === 'string').join(' ') : message
+				if (shown.has(key) && typeof text === 'string' && text !== '') {
+					fields[key] = text
+				}
+			}
+			this.saveFieldErrors = fields
+			this.saveErrorMessage = Object.keys(fields).length > 0
+				? ''
+				: String(error.message || t('nextcloud-vue', 'The changes could not be saved.'))
 		},
 
 		/**
@@ -2432,9 +2630,11 @@ export default {
 						if (result) {
 							this.dirtyFields = {}
 							this.editData = {}
+							this.showSaveError(null)
 							this.$emit('saved', result)
 						} else {
 							const error = store.getError(this.objectType)
+							this.showSaveError(error)
 							this.$emit('save-error', error)
 						}
 						return
@@ -2532,12 +2732,15 @@ export default {
 		 * Accepts plain strings or objects with id/label properties.
 		 *
 		 * @param {string|object} val - Raw option value to normalize.
+		 * @param {object|null} labels - The field's enum labels (raw value -> English label), translated here.
 		 */
-		_normalizeOption(val) {
+		_normalizeOption(val, labels = null) {
 			if (val && typeof val === 'object' && val.id !== undefined) {
 				return { id: val.id, label: val.label || val.id }
 			}
-			return { id: val, label: String(val) }
+			// The picker reads the same label as the value beside it, not the stored code.
+			const label = labels && typeof labels[val] === 'string' && labels[val] !== '' ? this.cnTranslate(labels[val]) : String(val)
+			return { id: val, label }
 		},
 
 		/**
@@ -2545,7 +2748,7 @@ export default {
 		 * gives none, and the picker falls back to the schema's enum.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/data-widget-options-from/specs/form-dialog/spec.md#requirement-the-data-widgets-inline-picker-reads-an-optionsfrom-source
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-the-data-widgets-inline-picker-reads-an-optionsfrom-source
 		 */
 		async loadSourcedOptions() {
 			const fields = this.resolvedFields.filter((field) => isOptionsFrom(field.optionsFrom) && !(field.key in this.sourcedOptions))
@@ -2568,7 +2771,7 @@ export default {
 		 * @param {object} field The resolved field.
 		 * @param {unknown} raw The stored value.
 		 * @return {{id: (string|number), label: string}|null}
-		 * @spec openspec/changes/data-widget-options-from/specs/form-dialog/spec.md#requirement-the-data-widgets-inline-picker-reads-an-optionsfrom-source
+		 * @spec openspec/specs/form-dialog/spec.md#requirement-the-data-widgets-inline-picker-reads-an-optionsfrom-source
 		 */
 		sourcedOptionFor(field, raw) {
 			const options = this.sourcedOptions[field.key]
@@ -2585,7 +2788,7 @@ export default {
 				return sourced.map((option) => ({ id: option.id, label: option.label }))
 			}
 			if (field.enum) {
-				return field.enum.map((val) => this._normalizeOption(val))
+				return field.enum.map((val) => this._normalizeOption(val, field.enumLabels))
 			}
 			return []
 		},
@@ -2604,7 +2807,7 @@ export default {
 		 * Whether a field picks a Nextcloud group (widget `group` or
 		 * `group-multiselect`, from `referenceType: nextcloud-group`).
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @return {boolean}
 		 */
@@ -2616,7 +2819,7 @@ export default {
 		 * Whether a field picks a Nextcloud user (widget `user` or
 		 * `user-multiselect`, from `referenceType: nextcloud-user`).
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @return {boolean}
 		 */
@@ -2627,7 +2830,7 @@ export default {
 		/**
 		 * Whether a field picks a group or a user.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @return {boolean}
 		 */
@@ -2638,7 +2841,7 @@ export default {
 		/**
 		 * Whether a group or user field holds a list.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @return {boolean}
 		 */
@@ -2649,7 +2852,7 @@ export default {
 		/**
 		 * The group ids a group field holds, for the display mode.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @return {string[]}
 		 */
@@ -2663,7 +2866,7 @@ export default {
 		 * The uids a user field holds, for the display mode. The same list
 		 * shape a group field holds.
 		 *
-		 * @spec openspec/changes/a-user-field-reads-its-display-name/specs/data-display/spec.md#requirement-a-user-field-shows-the-users-display-name
+		 * @spec openspec/specs/data-display/spec.md#requirement-a-user-field-shows-the-users-display-name
 		 * @param {object} field Field descriptor.
 		 * @return {string[]}
 		 */
@@ -2676,7 +2879,7 @@ export default {
 		 * mode shows "Thomas Kuiper" rather than `thomas.kuiper`. Each uid is
 		 * asked once per widget.
 		 *
-		 * @spec openspec/changes/a-user-field-reads-its-display-name/specs/data-display/spec.md#requirement-a-user-field-shows-the-users-display-name
+		 * @spec openspec/specs/data-display/spec.md#requirement-a-user-field-shows-the-users-display-name
 		 * @return {Promise<void>}
 		 */
 		async resolveUserNames() {
@@ -2687,7 +2890,7 @@ export default {
 		/**
 		 * The display name of a group id or uid, falling back to the id.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @param {string} id The group id or uid.
 		 * @return {string}
@@ -2703,7 +2906,7 @@ export default {
 		 * Search Nextcloud groups or users for a picker. Fails soft (the
 		 * helpers return `[]`), so the picker stays usable with what it has.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @param {string} query The search term.
 		 * @return {Promise<void>}
@@ -2734,7 +2937,7 @@ export default {
 		 * Look up the display names of the value a group or user field holds,
 		 * so the open editor shows names rather than ids.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @param {unknown} value The held value (an id or a list of ids).
 		 * @return {Promise<void>}
@@ -2762,7 +2965,7 @@ export default {
 		/**
 		 * The selected option(s) of a group or user picker.
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @return {object|object[]|null}
 		 */
@@ -2783,7 +2986,7 @@ export default {
 		/**
 		 * Store a group or user choice as the id (or list of ids).
 		 *
-		 * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-the-inline-editor-picks-a-nextcloud-group-or-user
+		 * @spec openspec/specs/data-display/spec.md
 		 * @param {object} field Field descriptor.
 		 * @param {object|object[]|null} selected The chosen option(s).
 		 */
@@ -2808,11 +3011,11 @@ export default {
 		getMultiselectOptions(field) {
 			// Check override enum first, then schema items.enum
 			if (field.enum) {
-				return field.enum.map((val) => this._normalizeOption(val))
+				return field.enum.map((val) => this._normalizeOption(val, field.enumLabels))
 			}
 			const itemsEnum = field.items && field.items.enum
 			if (itemsEnum) {
-				return itemsEnum.map((val) => this._normalizeOption(val))
+				return itemsEnum.map((val) => this._normalizeOption(val, field.enumLabels))
 			}
 			return []
 		},
@@ -2863,6 +3066,16 @@ export default {
 
 @media (prefers-reduced-motion: reduce) {
 	.cn-object-data-widget__skeleton { animation: none; }
+}
+
+.cn-object-data-widget__field-error,
+.cn-object-data-widget__save-error {
+	color: var(--color-error-text, var(--color-error));
+	font-size: var(--font-size-small, 13px);
+}
+
+.cn-object-data-widget__save-error {
+	margin: 8px 0 0;
 }
 
 .cn-object-data-widget__grid {
@@ -2970,6 +3183,12 @@ export default {
    which drew a horizontal scrollbar under every data widget in a tab (dossiq's
    case page, Data tab). The end padding drops by the same 4px so the text and
    the edit icon sit where they sat. */
+.cn-object-data-widget__link {
+	color: var(--color-primary-element);
+	text-decoration: underline;
+	overflow-wrap: anywhere;
+}
+
 .cn-object-data-widget__value--editable {
 	cursor: pointer;
 	border-radius: var(--border-radius);

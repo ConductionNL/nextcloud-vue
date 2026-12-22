@@ -34,7 +34,7 @@ function positionOf(error) {
  * A search refusal, or null when this failure is not one: not a 400, no term
  * typed, or no position to point at (then it is a plain failed fetch).
  *
- * @spec openspec/changes/index-search-refusal/specs/index-search-refusal/spec.md#requirement-a-refused-search-is-said-where-it-was-typed
+ * @spec openspec/specs/index-search-refusal/spec.md#requirement-a-refused-search-is-said-where-it-was-typed
  * @param {object|null} error The ApiError the store recorded.
  * @param {string} term The term the user typed.
  * @return {{message: string, position: number, term: string, before: string, at: string, after: string}|null}
@@ -65,7 +65,7 @@ export function readSearchRefusal(error, term) {
  * (with `{position}`) and `after` replace the library's words, through the
  * app's translate.
  *
- * @spec openspec/changes/search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
+ * @spec openspec/changes/archive/2026-12-05-search-refusal-notice/specs/index-search-refusal/spec.md#requirement-a-refused-search-can-keep-the-rows-and-say-so-under-the-search-field
  * @param {{message: string, position: number}} refusal What `readSearchRefusal` read.
  * @param {{title?: string, after?: string}|null} [words] The page's own words.
  * @param {(text: string) => string} [translate] The app's translate.

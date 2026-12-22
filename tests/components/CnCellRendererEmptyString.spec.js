@@ -5,7 +5,7 @@
  * An empty string value is not a boolean `true` (DqAfdelingen: a member
  * without a role showed a check mark in "Rollen").
  *
- * @spec openspec/changes/cell-renderer-empty-string-is-not-true/specs/cell-renderer-empty-string-is-not-true/spec.md#requirement-an-empty-string-value-is-not-a-boolean-true
+ * @spec openspec/specs/cell-renderer-empty-string-is-not-true/spec.md#requirement-an-empty-string-value-is-not-a-boolean-true
  */
 const { mount } = require('@vue/test-utils')
 const CnCellRenderer = require('../../src/components/CnCellRenderer/CnCellRenderer.vue').default

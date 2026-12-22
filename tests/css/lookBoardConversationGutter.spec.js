@@ -7,7 +7,7 @@
  * bubble 707.7 vs 643.7 wide, meta ink 27,28,29 / 35,74,120 vs 61,64,71).
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-conversation-gutter-and-meta-ink/specs/board-conversation/spec.md#requirement-a-board-message-keeps-a-gutter-opposite-its-avatar
+ * @spec openspec/specs/board-conversation/spec.md#requirement-a-board-message-keeps-a-gutter-opposite-its-avatar
  */
 const fs = require('fs')
 const path = require('path')

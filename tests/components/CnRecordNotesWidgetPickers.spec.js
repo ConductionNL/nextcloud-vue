@@ -5,7 +5,7 @@
  * record-notes pickers: selects above the text that each write their own
  * field as soon as a value is chosen (PqContactMoment: Onderwerp, Tweede onderwerp).
  *
- * @spec openspec/changes/record-notes-pickers/specs/record-notes-widget/spec.md#requirement-pickers-above-the-text-save-on-choice
+ * @spec openspec/specs/record-notes-widget/spec.md#requirement-pickers-above-the-text-save-on-choice
  */
 var mockPatch = jest.fn()
 

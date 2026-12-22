@@ -7,7 +7,7 @@
  * a `labelTemplate`, and "Show all" opens the full tabbed view, so the files
  * and every other relation stay one click away.
  *
- * @spec openspec/changes/related-links-layout/specs/related-objects/spec.md#requirement-related-records-can-be-a-plain-list-of-links
+ * @spec openspec/specs/related-objects/spec.md#requirement-related-records-can-be-a-plain-list-of-links
  */
 var mockGet = jest.fn()
 

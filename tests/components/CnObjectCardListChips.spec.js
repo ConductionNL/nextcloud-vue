@@ -7,7 +7,7 @@
  * PqPipelines draws each pipeline as a card with its stages as chips and
  * "6 fases" in the meta line.
  *
- * @spec openspec/changes/card-list-chips/specs/object-card/spec.md
+ * @spec openspec/specs/object-card/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnObjectCard from '../../src/components/CnObjectCard/CnObjectCard.vue'

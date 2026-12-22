@@ -7,7 +7,7 @@
  * the buttons drop a row only when less than 16rem of title fits (DqZaak).
  * jsdom draws no layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-detail-header-row/specs/board-detail-header-row/spec.md#requirement-the-board-detail-header-keeps-its-actions-on-the-title-row
+ * @spec openspec/specs/board-detail-header-row/spec.md#requirement-the-board-detail-header-keeps-its-actions-on-the-title-row
  */
 const fs = require('fs')
 const path = require('path')

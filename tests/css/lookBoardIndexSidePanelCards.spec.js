@@ -6,7 +6,7 @@
  * side cards, and a record list table is the board's compact grid. jsdom
  * draws no layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-index-side-panel-cards/specs/board-index-side-panel-cards/spec.md#requirement-a-board-index-side-panel-card-is-the-boards-side-card
+ * @spec openspec/specs/board-index-side-panel-cards/spec.md#requirement-a-board-index-side-panel-card-is-the-boards-side-card
  */
 const fs = require('fs')
 const path = require('path')
@@ -71,7 +71,7 @@ describe('look-board-index.css: a side-panel card is the board\'s side card', ()
 })
 
 /**
- * @spec openspec/changes/board-index-side-panel-cards/specs/board-index-side-panel-cards/spec.md#requirement-a-board-record-list-table-is-the-boards-compact-grid
+ * @spec openspec/specs/board-index-side-panel-cards/spec.md#requirement-a-board-record-list-table-is-the-boards-compact-grid
  */
 describe('look-board-index.css: a record list table is the board\'s compact grid', () => {
 	const TABLE = '.cn-look-board .cn-record-list--table .cn-record-list__table'

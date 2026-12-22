@@ -6,7 +6,7 @@
  * the listed values (DqSociaalDomein: the special-category notice shows when
  * the case's data categories hold health, ethnicity or another special one).
  *
- * @spec openspec/changes/record-list-footer-action/specs/record-list/spec.md#requirement-a-visiblewhen-condition-can-match-any-of-a-list
+ * @spec openspec/specs/record-list/spec.md#requirement-a-visiblewhen-condition-can-match-any-of-a-list
  */
 import { compareVisibleWhen, evaluateVisibleWhen, evaluateVisibleWhenLocal } from '../../src/utils/visibleWhen.js'
 

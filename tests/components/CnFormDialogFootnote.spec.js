@@ -6,7 +6,7 @@
  * ticket edit form with "De status wijzig je hier niet: ...". A detail page
  * gives its record edit form that note through `editFootnote`.
  *
- * @spec openspec/changes/form-dialog-footnote/specs/form-dialog/spec.md#requirement-a-form-can-close-on-a-note
+ * @spec openspec/specs/form-dialog/spec.md#requirement-a-form-can-close-on-a-note
  */
 import { mount } from '@vue/test-utils'
 import CnDetailPage from '@/components/CnDetailPage/CnDetailPage.vue'

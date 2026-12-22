@@ -13,6 +13,7 @@ Part of the dashboard widget library (v2). Registered with the dashboard widget 
 | Name        | Type      | Required | Default | Description                                                                                                                                                                         |
 | ----------- | --------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `content`   | `object`  |          | `\{\}`  | Persisted content blob configuring the folder + toolbar — see \`CnFilesWidgetForm` for the full shape (`folderPath`, `fileId`, `viewMode`, `allowUpload`, `allowDelete`, …). |
+| `preview` | `boolean` | | `false` | The widget is a miniature in a widget picker: it lists `content.sampleItems` (`[\{ fileId, name, mimeType?, size?, isFolder? \}]`, no thumbnail) and reads nothing. |
 | `placement` | `object`  |          | `\{\}`  | Placement entity; its `id` scopes the host Files endpoint.                                                                                                                          |
 | `isAdmin`   | `boolean` |          | `false` | Whether the dashboard shell is in admin mode.                                                                                                                                       |
 | `canEdit`   | `boolean` |          | `false` | Whether the dashboard shell is in edit mode.                                                                                                                                        |
@@ -37,3 +38,12 @@ Setting `objectId` + `register` + `schema` together switches the widget from the
 ## Opening a file
 
 A file row opens a file through [`useFileOpener`](../utilities/composables/use-file-opener.md): the Nextcloud Viewer when it handles the type, otherwise an in-page [`CnFilePreview`](./cn-file-preview.md) for CSV, TSV, JSON, XML and text, otherwise the browser for PDF and images, otherwise the Files app. The preview carries Download and Open in Files.
+
+## Compact layout
+
+`content.layout: 'compact'` draws the list the boards draw: the folder named on one line, then each file with its glyph, name and when it changed; no toolbar, thumbnail or size.
+
+| Key or variable | Default | Effect |
+|---|---|---|
+| `content.folderLine` | `true` | `false` leaves the folder line out, for a card whose header note already names the folder. |
+| `--cn-files-row-padding-block` | `7px` | Space above and below each compact row; a host style sets the row height with it. |

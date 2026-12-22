@@ -4,9 +4,8 @@
  *
  * Replies and group mentions in the sidebar tab and on the detail-page card.
  *
- * @spec openspec/changes/notes-replies-group-mentions-and-images/tasks.md#task-1
- * @spec openspec/changes/notes-replies-group-mentions-and-images/tasks.md#task-2
- * @spec openspec/changes/notes-replies-group-mentions-and-images/tasks.md#task-3
+ * @spec openspec/specs/notes-mentions-autocomplete/spec.md#requirement-a-note-can-be-answered-and-the-answer-stays-with-it
+ * @spec openspec/specs/notes-mentions-autocomplete/spec.md#requirement-the-composer-mentions-groups
  */
 import { mount } from '@vue/test-utils'
 import CnNotesCard from '../../src/components/CnNotesCard/CnNotesCard.vue'

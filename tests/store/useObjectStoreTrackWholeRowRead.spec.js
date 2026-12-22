@@ -6,7 +6,7 @@
  * is announced while it runs and its row remembered, so a label lookup of the
  * same object waits for it instead of asking the server again.
  *
- * @spec openspec/changes/detail-ref-label-from-row/specs/object-store/spec.md#requirement-a-label-lookup-reuses-a-whole-row-read-in-flight
+ * @spec openspec/specs/object-store/spec.md#requirement-a-label-lookup-reuses-a-whole-row-read-in-flight
  */
 import { createPinia, setActivePinia } from 'pinia'
 import { createRefLabelResolver } from '../../src/composables/useRefLabels.js'

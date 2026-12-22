@@ -4,7 +4,7 @@
  *
  * fetchGroupedCounts: one request to OpenRegister's grouped aggregation.
  *
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
  */
 
 import axios from '@nextcloud/axios'

@@ -3,7 +3,7 @@
  * editing a header (for example a host app's welcome banner with `banner`,
  * `showWeek` and `greetingLine`) never turns it back into a plain header.
  *
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
  */
 
 import { mount } from '@vue/test-utils'

@@ -141,7 +141,7 @@ function isPlainObject(value) {
  *
  * @param {string} appId The Nextcloud app id.
  * @return {{seen: ({value: (string|null)}|null), progress: ({value: (string|null)}|null)}} The carried preferences.
- * @spec openspec/changes/setup-and-walkthrough-from-initial-state/specs/cn-walkthrough/spec.md#requirement-a-page-may-carry-the-walkthrough-preferences
+ * @spec openspec/specs/cn-walkthrough/spec.md#requirement-a-page-may-carry-the-walkthrough-preferences
  */
 export function readPreloadedWalkthroughPreferences(appId) {
 	let carried
@@ -171,7 +171,7 @@ export function readPreloadedWalkthroughPreferences(appId) {
  *   `preloaded`: the endpoint's `{ value }` answer the page already carries
  *   (see {@link readPreloadedWalkthroughPreferences}); when given, no request is made.
  * @return {Promise<string>} The last-seen version, or `''` for a fresh user.
- * @spec openspec/changes/setup-and-walkthrough-from-initial-state/specs/cn-walkthrough/spec.md#requirement-a-page-may-carry-the-walkthrough-preferences
+ * @spec openspec/specs/cn-walkthrough/spec.md#requirement-a-page-may-carry-the-walkthrough-preferences
  */
 export async function loadWalkthroughSeenVersion(appId, configKey, options = {}) {
 	const local = readLocalWalkthroughSeenVersion(appId, options.storage)
@@ -251,8 +251,8 @@ export function walkthroughProgressKey(configKey) {
  * holds) into `{ tourId, stepId, index, version }`, plus `paused: true`
  * when the user paused the tour, or null.
  *
- * @spec openspec/changes/walkthrough-advance-pause-resume/specs/cn-walkthrough/spec.md
- * @spec openspec/changes/audit-round-lib-fixes/specs/cn-walkthrough/spec.md
+ * @spec openspec/specs/cn-walkthrough/spec.md
+ * @spec openspec/specs/cn-walkthrough/spec.md
  * @param {unknown} value The stored value.
  * @return {{tourId: string, stepId: string, index: number, version: string, paused: (boolean|undefined)}|null} The progress.
  */
@@ -288,7 +288,7 @@ export function normaliseWalkthroughProgress(value) {
 /**
  * Read the per-browser mirror of the tour progress. Synchronous.
  *
- * @spec openspec/changes/walkthrough-advance-pause-resume/specs/cn-walkthrough/spec.md
+ * @spec openspec/specs/cn-walkthrough/spec.md
  * @param {string} appId The Nextcloud app id.
  * @param {Storage} [storage] Injectable storage backend.
  * @return {object|null} The progress, or null.
@@ -309,14 +309,14 @@ export function readLocalWalkthroughProgress(appId, storage) {
  * Load the user's tour progress: the per-user preference
  * `<completionConfigKey>-progress` when declared, else the local mirror.
  *
- * @spec openspec/changes/walkthrough-advance-pause-resume/specs/cn-walkthrough/spec.md
+ * @spec openspec/specs/cn-walkthrough/spec.md
  * @param {string} appId The Nextcloud app id.
  * @param {string} configKey `manifest.walkthrough.completionConfigKey` (may be empty).
  * @param {object} [options] `{ http, storage }` injection points for tests, and
  *   `preloaded`: the endpoint's `{ value }` answer the page already carries
  *   (see {@link readPreloadedWalkthroughPreferences}); when given, no request is made.
  * @return {Promise<object|null>} The progress, or null.
- * @spec openspec/changes/setup-and-walkthrough-from-initial-state/specs/cn-walkthrough/spec.md#requirement-a-page-may-carry-the-walkthrough-preferences
+ * @spec openspec/specs/cn-walkthrough/spec.md#requirement-a-page-may-carry-the-walkthrough-preferences
  */
 export async function loadWalkthroughProgress(appId, configKey, options = {}) {
 	const local = readLocalWalkthroughProgress(appId, options.storage)
@@ -343,7 +343,7 @@ export async function loadWalkthroughProgress(appId, configKey, options = {}) {
  * local mirror and, with a completion key, the per-user preference. Never
  * throws.
  *
- * @spec openspec/changes/walkthrough-advance-pause-resume/specs/cn-walkthrough/spec.md
+ * @spec openspec/specs/cn-walkthrough/spec.md
  * @param {string} appId The Nextcloud app id.
  * @param {string} configKey `manifest.walkthrough.completionConfigKey` (may be empty).
  * @param {object|null} progress `{ tourId, stepId, index, version }`, or null to clear.
@@ -716,7 +716,7 @@ export function useWalkthrough(appId, manifest, options = {}) {
 		 * Hide the active tour without ending it (ESC, a click on the dim).
 		 * The tour and step are kept, so `resumePaused()` continues there.
 		 *
-		 * @spec openspec/changes/walkthrough-advance-pause-resume/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
 		 * @return {void}
 		 */
 		function pause() {
@@ -729,7 +729,7 @@ export function useWalkthrough(appId, manifest, options = {}) {
 		/**
 		 * Show a paused tour again at the step it was on.
 		 *
-		 * @spec openspec/changes/walkthrough-advance-pause-resume/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
 		 * @return {boolean} True when there was a paused tour to show.
 		 */
 		function resumePaused() {
@@ -745,7 +745,7 @@ export function useWalkthrough(appId, manifest, options = {}) {
 		 * Runs in replay mode so a returning user sees the full tour, and
 		 * falls back to the first step when the step no longer exists.
 		 *
-		 * @spec openspec/changes/walkthrough-advance-pause-resume/specs/cn-walkthrough/spec.md
+		 * @spec openspec/specs/cn-walkthrough/spec.md
 		 * @param {string} tourId The tour id.
 		 * @param {string} [stepId] The step to continue at.
 		 * @return {boolean} True when the tour exists and started.

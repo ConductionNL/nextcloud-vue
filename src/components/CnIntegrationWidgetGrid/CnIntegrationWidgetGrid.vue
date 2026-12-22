@@ -35,9 +35,15 @@
 				:key="integration.id"
 				class="cn-integration-widget-grid__cell"
 				:style="cellStyles(integration)">
+				<!-- A mount-mode leaf (ADR-066) ships no component: its own app
+				     mounts it on an element the host owns. -->
+				<CnLeafMountHost
+					v-if="isMountLeaf(integration)"
+					:provider="integration"
+					:mountProps="widgetProps(integration)" />
 				<component
 					:is="resolveWidget(integration.id, surface)"
-					v-if="resolveWidget(integration.id, surface)"
+					v-else-if="resolveWidget(integration.id, surface)"
 					v-bind="widgetProps(integration)" />
 			</div>
 		</div>
@@ -46,6 +52,7 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
+import CnLeafMountHost from '../CnLeafMountHost/CnLeafMountHost.vue'
 import { useIntegrationRegistry } from '../../composables/useIntegrationRegistry.js'
 import { normalizeLook } from '../../composables/useLook.js'
 
@@ -62,6 +69,8 @@ const VALID_SURFACES = ['user-dashboard', 'app-dashboard']
  */
 export default {
 	name: 'CnIntegrationWidgetGrid',
+
+	components: { CnLeafMountHost },
 
 	inject: {
 		/** The look CnAppRoot provides; `board` lays the cards out on the board track. */
@@ -140,7 +149,7 @@ export default {
 						return false
 					}
 				}
-				return this.resolveWidget(integration.id, this.surface) !== null
+				return this.isMountLeaf(integration) || this.resolveWidget(integration.id, this.surface) !== null
 			})
 		},
 
@@ -164,7 +173,7 @@ export default {
 		/**
 		 * Whether the cards lie on the board look's track.
 		 *
-		 * @spec openspec/changes/screens-card-parity/specs/card-board-look/spec.md#requirement-the-card-grid-takes-the-board-track
+		 * @spec openspec/specs/card-board-look/spec.md#requirement-the-card-grid-takes-the-board-track
 		 * @return {boolean}
 		 */
 		isBoardLook() {
@@ -204,6 +213,21 @@ export default {
 		 * @param {object} integration Registry descriptor.
 		 * @return {object} Props object.
 		 */
+		/**
+		 * Whether a descriptor is a mount-mode leaf (ADR-066): no widget
+		 * component, a `mount(el, props)` / `unmount(el)` pair instead. Such a
+		 * leaf resolves no widget, so without this the grid dropped it.
+		 *
+		 * @param {object} integration Registry descriptor.
+		 * @return {boolean} true for a mount-mode leaf.
+		 */
+		isMountLeaf(integration) {
+			return Boolean(integration)
+				&& integration.renderMode === 'mount'
+				&& typeof integration.mount === 'function'
+				&& typeof integration.unmount === 'function'
+		},
+
 		widgetProps(integration) {
 			const ref = this.referenceContext || {}
 			return {

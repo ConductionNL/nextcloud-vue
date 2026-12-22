@@ -6,7 +6,7 @@
  * development and Available, with counts, closed-as-completed issues read
  * through the proxy's `state: all` (larpinq admin-roadmap-page).
  *
- * @spec openspec/changes/roadmap-tab-columns/specs/roadmap-tab-columns/spec.md
+ * @spec openspec/specs/roadmap-tab-columns/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (p) => p }))

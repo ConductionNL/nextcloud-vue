@@ -99,6 +99,15 @@ const SUPPORT_DIALOG_STORAGE_PREFIX = 'cn-support-dialog-shown:'
 const WALKTHROUGH_STORAGE_PREFIX = 'cn-walkthrough-seen:'
 
 /**
+ * localStorage key prefix `CnAppRoot` writes the non-gating setup wizard's
+ * dismissal under: `cn-setup-wizard-dismissed:{appId}:{manifest.setup.version}`.
+ * Mirrors `CnAppRoot.setupWizardDismissKey()`.
+ *
+ * @type {string}
+ */
+const SETUP_WIZARD_STORAGE_PREFIX = 'cn-setup-wizard-dismissed:'
+
+/**
  * The version written by {@link seedWalkthroughSeen} when the caller does not
  * name one.
  *
@@ -344,7 +353,7 @@ function applySeed(args) {
 					}
 					const id = key.slice(seed.prefix.length)
 					const covered = seed.matchAll
-						|| seed.ids.some((known) => id === known || id.indexOf(known + '-') === 0)
+						|| seed.ids.some((known) => id === known || id.indexOf(known + '-') === 0 || id.indexOf(known + ':') === 0)
 					if (covered) {
 						return seed.value
 					}
@@ -359,7 +368,7 @@ function applySeed(args) {
 	// is durable while `'*'` is not: there is no such thing as a concrete key
 	// for "every app".
 	let written = 0
-	if (!args.matchAll) {
+	if (!args.matchAll && args.write !== false) {
 		for (const id of args.ids) {
 			try {
 				globalThis.localStorage.setItem(args.prefix + id, args.value)
@@ -426,15 +435,16 @@ function poisonStorageState(page, scope) {
  *
  * @param {object} target Playwright `Page` or `BrowserContext` (duck-typed).
  * @param {string} prefix Storage key prefix.
- * @param {string[]} ids Exact app ids to cover (also covers `id + '-*'`).
+ * @param {string[]} ids Exact app ids to cover (also covers `id + '-*'` and `id + ':*'`).
  * @param {boolean} matchAll Cover every app id under the prefix.
  * @param {string} value Value the seeded key reads back as.
  * @param {string} scope Human name of the calling helper, for error messages.
+ * @param {boolean} [write] Write the concrete keys through (false: the read shim only).
  * @return {Promise<void>}
  * @throws {Error} When a BrowserContext is seeded with `'*'`.
  */
-async function installSeenShim(target, prefix, ids, matchAll, value, scope) {
-	const payload = { prefix, ids, matchAll, value }
+async function installSeenShim(target, prefix, ids, matchAll, value, scope, write = true) {
+	const payload = { prefix, ids, matchAll, value, write }
 
 	if (isBrowserContext(target)) {
 		if (matchAll) {
@@ -601,6 +611,34 @@ async function seedWalkthroughSeen(target, appId, version = FUTURE_VERSION) {
 async function seedFirstVisitOverlaysSeen(target, appId) {
 	await seedSupportDialogSeen(target, appId)
 	await seedWalkthroughSeen(target, appId)
+}
+
+/**
+ * Mark the non-gating setup wizard (`CnAppRoot`'s optional-setup dialog) as
+ * dismissed, so a page opens as it does for a user who closed the wizard once.
+ *
+ * Its dismissal key carries the manifest's `setup.version`
+ * (`cn-setup-wizard-dismissed:{appId}:{version}`), which the caller does not
+ * know, so this seed answers every version of the app through the read shim
+ * and writes no key. It therefore takes a `Page` only: a `BrowserContext`
+ * seed exists to be saved into `storageState`, and this one cannot be. Not
+ * part of {@link seedFirstVisitOverlaysSeen}, so specs that open the wizard
+ * keep getting it. The performance spec uses it: a user closes the wizard
+ * once, and every later load is the one the speed rule judges.
+ *
+ * @param {object} page Playwright `Page`.
+ * @param {string|string[]} appId App id(s); also covers `{appId}-{slug}`.
+ * @return {Promise<void>}
+ * @throws {Error} When `page` is a BrowserContext or no app id is given.
+ * @spec openspec/specs/performance-budget/spec.md#requirement-the-perf-spec-measures-the-page-a-returning-user-opens
+ */
+async function seedSetupWizardDismissed(page, appId) {
+	const { ids, matchAll } = normaliseAppIds(appId)
+	if (matchAll || isBrowserContext(page)) {
+		throw new Error('seedSetupWizardDismissed: pass a Page and explicit app id(s). The dismissal key carries the '
+			+ "manifest's setup.version, so the seed works through a read shim that writes no key and cannot ride in storageState.")
+	}
+	await installSeenShim(page, SETUP_WIZARD_STORAGE_PREFIX, ids, false, '1', 'seedSetupWizardDismissed', false)
 }
 
 /**
@@ -1325,6 +1363,7 @@ module.exports = {
 	// only way to prove a seed actually persisted rather than merely read back.
 	SUPPORT_DIALOG_STORAGE_PREFIX,
 	WALKTHROUGH_STORAGE_PREFIX,
+	SETUP_WIZARD_STORAGE_PREFIX,
 	CHROME_DIALOG_SELECTORS,
 	FIRST_RUN_WIZARD_ROUTE,
 	// The two `reason` strings. Exported so a spec can compare against the
@@ -1335,6 +1374,7 @@ module.exports = {
 	seedSupportDialogSeen,
 	seedWalkthroughSeen,
 	seedFirstVisitOverlaysSeen,
+	seedSetupWizardDismissed,
 	dismissWalkthrough,
 	dismissSupportDialog,
 	dismissFirstVisitOverlays,

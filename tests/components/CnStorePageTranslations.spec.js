@@ -7,7 +7,7 @@
  * every text of the page has a Dutch catalogue entry. Launchpad's store page
  * showed "app-template", "Search the store" and an English description.
  *
- * @spec openspec/changes/screens-store-page-translations/specs/store-page/spec.md#requirement-the-store-page-reads-in-the-users-language
+ * @spec openspec/specs/store-page/spec.md#requirement-the-store-page-reads-in-the-users-language
  */
 import { flushPromises, mount } from '@vue/test-utils'
 
@@ -61,7 +61,7 @@ describe('CnStorePage translations', () => {
 		expect(w.find('.cn-store-page__intro').text()).toBe('Sjablonen en koppelingen voor je startpagina.')
 	})
 
-	// @spec openspec/changes/cell-config-growth/specs/cell-config-growth/spec.md#requirement-the-stores-own-items-read-in-the-users-language
+	// @spec openspec/specs/cell-config-growth/spec.md#requirement-the-stores-own-items-read-in-the-users-language
 	it('runs the built-in items through the app translate', async () => {
 		global.fetch = jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ outcome: 'not_configured', cards: [] }) }))
 		const words = { 'Objection procedure': 'Bezwaarprocedure', 'Intake, hearing and decision.': 'Intake, hoorzitting en besluit.' }

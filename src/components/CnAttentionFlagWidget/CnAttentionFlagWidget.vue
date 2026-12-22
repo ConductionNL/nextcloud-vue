@@ -173,7 +173,7 @@ const LEVELS = {
  * field opens when that button is pressed. After a raise or a clear the widget emits `object-changed`, says
  * so to every list (`dispatchObjectsChanged`) and asks the page to refresh.
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-can-carry-an-attention-flag
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-can-carry-an-attention-flag
  */
 export default {
 	name: 'CnAttentionFlagWidget',
@@ -291,7 +291,11 @@ export default {
 					return {
 						marker: String(marker.marker),
 						tab,
-						reason: String(marker.reason ?? ''),
+						// A system marker's reason is the app's own source string: the
+						// host translates it as it does the panel label, so a reason
+						// stored in English at seed or by a job reads in the reader's
+						// language. A person's flag reason is their own words, untouched.
+						reason: this.cnTranslate(String(marker.reason ?? '')),
 						panelLabel: this.cnTranslate(panelLabels[tab] || tab),
 					}
 				})

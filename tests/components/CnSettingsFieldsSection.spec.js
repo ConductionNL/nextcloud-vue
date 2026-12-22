@@ -8,10 +8,10 @@
  * the section says whether it saved. CnSettingsField is the shared field
  * CnSettingsPage renders too.
  *
- * @spec openspec/changes/settings-fields-section/specs/settings-fields-section/spec.md#requirement-a-section-declared-as-fields-reads-and-saves-the-apps-settings
- * @spec openspec/changes/settings-fields-section/specs/settings-fields-section/spec.md#requirement-one-save-per-section-with-a-dirty-state
- * @spec openspec/changes/settings-fields-section/specs/settings-fields-section/spec.md#requirement-a-failing-field-says-why
- * @spec openspec/changes/settings-fields-section/specs/settings-fields-section/spec.md#requirement-a-secret-is-replace-only
+ * @spec openspec/specs/settings-fields-section/spec.md#requirement-a-section-declared-as-fields-reads-and-saves-the-apps-settings
+ * @spec openspec/specs/settings-fields-section/spec.md#requirement-one-save-per-section-with-a-dirty-state
+ * @spec openspec/specs/settings-fields-section/spec.md#requirement-a-failing-field-says-why
+ * @spec openspec/specs/settings-fields-section/spec.md#requirement-a-secret-is-replace-only
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -105,7 +105,7 @@ describe('CnSettingsFieldsSection', () => {
 	})
 
 	/**
-	 * @spec openspec/changes/board-settings-save-ready/specs/settings-board-look/spec.md
+	 * @spec openspec/specs/settings-board-look/spec.md
 	 */
 	it('keeps Save ready in the board look, as the boards draw it, and sends nothing unchanged', async () => {
 		const wrapper = mount(CnSettingsFieldsSection, {

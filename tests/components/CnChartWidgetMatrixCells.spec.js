@@ -6,7 +6,7 @@
  * one record per cell, the filter token-resolved against the record on a
  * detail page, and `highlight` outlining the record's cell.
  *
- * @spec openspec/changes/matrix-cell-records/specs/matrix-cell-records/spec.md
+ * @spec openspec/specs/matrix-cell-records/spec.md
  */
 jest.mock('../../src/utils/boardReferenceColumns.js', () => ({
 	__esModule: true,

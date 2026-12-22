@@ -7,7 +7,7 @@
  * count's 16px (a 14px line on a 1px pad) is board-pill-tones'. Read from
  * the stylesheet text.
  *
- * @spec openspec/changes/board-quick-filter-chip-box/specs/board-quick-filter-chip-box/spec.md#requirement-board-quick-filter-chips-take-the-boards-box
+ * @spec openspec/specs/board-quick-filter-chip-box/spec.md#requirement-board-quick-filter-chips-take-the-boards-box
  */
 const fs = require('fs')
 const path = require('path')

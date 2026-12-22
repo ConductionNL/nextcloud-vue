@@ -6,7 +6,7 @@
  * it again: at the same width its content keeps its height, and each measure
  * forced a style recalculation of the page. A width change is still measured.
  *
- * @spec openspec/changes/dashboard-growth-keeps-order/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
+ * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
  */
 import { shallowMount } from '@vue/test-utils'
 import CnDashboardGrid from '../../src/components/CnDashboardGrid/CnDashboardGrid.vue'

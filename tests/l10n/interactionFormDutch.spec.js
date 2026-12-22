@@ -10,7 +10,7 @@
  * the submit label the manifest supplies were shown as written or only handed
  * to the app's translate. Runs the real @nextcloud/l10n.
  *
- * @spec openspec/changes/interaction-form-fits-and-reads-dutch/specs/interaction-form-widget/spec.md#requirement-the-interaction-form-fits-its-card-and-reads-in-the-readers-language
+ * @spec openspec/specs/interaction-form-widget/spec.md#requirement-the-interaction-form-fits-its-card-and-reads-in-the-readers-language
  */
 
 import fs from 'fs'

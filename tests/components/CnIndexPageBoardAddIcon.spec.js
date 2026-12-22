@@ -6,7 +6,7 @@
  * verzoek" on PqTickets) unless the manifest names an icon; the Nextcloud look
  * keeps the declared icon only.
  *
- * @spec openspec/changes/screens-index-header-buttons-parity/specs/index-list-board-look/spec.md#requirement-the-add-header-button-carries-a-plus
+ * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-add-header-button-carries-a-plus
  */
 import { mount } from '@vue/test-utils'
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'

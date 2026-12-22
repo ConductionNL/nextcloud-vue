@@ -6,7 +6,7 @@
  * showed "Search the knowledge base" to a Dutch reader, because none of the
  * widget's strings had Dutch.
  *
- * @spec openspec/changes/nl-flow-wizard-strings/specs/l10n/spec.md#requirement-a-new-library-string-has-dutch
+ * @spec openspec/specs/l10n/spec.md#requirement-a-new-library-string-has-dutch
  */
 
 import { translate as t } from '@nextcloud/l10n'

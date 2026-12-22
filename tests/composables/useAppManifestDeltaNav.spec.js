@@ -13,8 +13,8 @@
  * dropped, so validation threw, a silent catch kept the bundled manifest, and
  * the nav showed the static caption only.
  *
- * @spec openspec/changes/manifest-validator-self-contained/specs/manifest-validator-self-contained/spec.md#requirement-a-backend-manifest-delta-reaches-the-navigation
- * @spec openspec/changes/manifest-validator-self-contained/specs/manifest-validator-self-contained/spec.md#requirement-the-compiled-validator-needs-no-runtime-module
+ * @spec openspec/specs/manifest-validator-self-contained/spec.md#requirement-a-backend-manifest-delta-reaches-the-navigation
+ * @spec openspec/specs/manifest-validator-self-contained/spec.md#requirement-the-compiled-validator-needs-no-runtime-module
  */
 
 import { mount } from '@vue/test-utils'
@@ -34,6 +34,7 @@ jest.mock('@nextcloud/axios', () => ({
 }))
 jest.mock('@nextcloud/router', () => ({
 	generateUrl: jest.fn((p) => `/index.php${p}`),
+	getRootUrl: jest.fn(() => ''),
 	generateOcsUrl: jest.fn((p) => `/ocs/v2.php${p}`),
 	linkTo: jest.fn((app, file) => `/${app}/${file}`),
 	imagePath: jest.fn((app, file) => `/${app}/img/${file}`),

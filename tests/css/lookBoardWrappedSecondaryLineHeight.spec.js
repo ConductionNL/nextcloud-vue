@@ -11,7 +11,7 @@
  * column's secondary line runs so; one line at normal plus 2px is the 18.9 of
  * the table's 1.35. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-wrapped-secondary-line-height/specs/board-wrapped-secondary-line-height/spec.md
+ * @spec openspec/specs/board-wrapped-secondary-line-height/spec.md
  */
 const fs = require('fs')
 const path = require('path')

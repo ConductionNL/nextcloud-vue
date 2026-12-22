@@ -1,11 +1,11 @@
 /**
- * Tests for the 18 leaf integration registrations.
+ * Tests for the 20 leaf integration registrations.
  *
  * Covers:
- *  - `leafIntegrations` shape: the 18 ids, group/order clustering,
+ *  - `leafIntegrations` shape: the 20 ids, group/order clustering,
  *    and that each descriptor is a valid `register()` payload
  *    (carries `tab` + `widget`).
- *  - `registerLeafIntegrations()` registers all 18 onto a fresh
+ *  - `registerLeafIntegrations()` registers all 20 onto a fresh
  *    registry, returns the new ids, and skips ids already present
  *    (collision policy: first wins, AD-13) without throwing.
  *  - Metadata matches the PHP-side IntegrationProviders in
@@ -47,10 +47,12 @@ const EXPECTED = [
 	{ id: 'time-tracker', group: 'workflow', requiredApp: 'timemanager' },
 	{ id: 'shares', group: 'core', requiredApp: null },
 	{ id: 'openproject', group: 'external', requiredApp: 'openconnector' },
+	{ id: 'kvk', group: 'external', requiredApp: 'openconnector' },
+	{ id: 'opencorporates', group: 'external', requiredApp: 'openconnector' },
 ]
 
 describe('leafIntegrations', () => {
-	it('exposes exactly 18 leaf descriptors', () => {
+	it('exposes exactly 20 leaf descriptors', () => {
 		expect(leafIntegrations).toHaveLength(EXPECTED.length)
 	})
 
@@ -113,7 +115,7 @@ describe('leafIntegrations', () => {
 	})
 
 	it('every leaf uses the same generic Tab + Card components', () => {
-		// The leaves.js implementation wires all 18 through CnIntegrationTab + CnIntegrationCard.
+		// The leaves.js implementation wires all 20 through CnIntegrationTab + CnIntegrationCard.
 		// Bespoke per-leaf overrides land in follow-ups; until then they must point at the same pair.
 		const tabs = new Set(leafIntegrations.map((d) => d.tab))
 		const widgets = new Set(leafIntegrations.map((d) => d.widget))
@@ -123,11 +125,11 @@ describe('leafIntegrations', () => {
 })
 
 describe('registerLeafIntegrations', () => {
-	it('registers all 18 leaves onto a fresh registry and returns the new ids', () => {
+	it('registers all 20 leaves onto a fresh registry and returns the new ids', () => {
 		const reg = createIntegrationRegistry()
 		const registered = registerLeafIntegrations(reg)
-		expect(registered).toHaveLength(18)
-		expect(reg.list()).toHaveLength(18)
+		expect(registered).toHaveLength(20)
+		expect(reg.list()).toHaveLength(20)
 	})
 
 	it('skips ids already present without throwing (collision policy: first wins)', () => {
@@ -139,7 +141,7 @@ describe('registerLeafIntegrations', () => {
 
 		const registered = registerLeafIntegrations(reg)
 		expect(registered).not.toContain('calendar')
-		expect(reg.list()).toHaveLength(18) // 1 pre-existing + 17 newly registered
+		expect(reg.list()).toHaveLength(20) // 1 pre-existing + 19 newly registered
 		expect(reg.get('calendar').label).toBe('App-supplied calendar')
 		expect(reg.get('calendar').tab).toBe(stubTab)
 	})
@@ -148,9 +150,9 @@ describe('registerLeafIntegrations', () => {
 		const reg = createIntegrationRegistry()
 		const first = registerLeafIntegrations(reg)
 		const second = registerLeafIntegrations(reg)
-		expect(first).toHaveLength(18)
+		expect(first).toHaveLength(20)
 		expect(second).toHaveLength(0) // all already present
-		expect(reg.list()).toHaveLength(18)
+		expect(reg.list()).toHaveLength(20)
 	})
 
 	it('uses the default singleton when no registry argument is given', () => {

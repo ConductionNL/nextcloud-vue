@@ -8,7 +8,7 @@
  * widget, a warning that does not block, a cross-field required rule,
  * create defaults from the page, and the server's refusal in the dialog.
  *
- * @spec openspec/changes/form-small-features/specs/form-dialog/spec.md#requirement-a-field-can-warn-without-blocking-the-save
+ * @spec openspec/specs/form-dialog/spec.md#requirement-a-field-can-warn-without-blocking-the-save
  */
 import axios from '@nextcloud/axios'
 import { shallowMount } from '@vue/test-utils'
@@ -156,7 +156,17 @@ describe('CnObjectListWidget create', () => {
 		const w = mountList({})
 		const setResult = jest.fn()
 		const refs = { createDialog: { setResult } }
-		await CnObjectListWidget.methods.onCreateConfirm.call(new Proxy(w.vm, { get: (t, k) => (k === '$refs' ? refs : t[k]) }), { name: 'x' })
+		// Methods run on the proxy too, so the refusal helper (showSaveRefusal) sees the stubbed $refs.
+		const ctx = new Proxy(w.vm, {
+			get: (t, k) => {
+				if (k === '$refs') {
+					return refs
+				}
+				const method = CnObjectListWidget.methods[k]
+				return typeof method === 'function' ? method.bind(ctx) : t[k]
+			},
+		})
+		await CnObjectListWidget.methods.onCreateConfirm.call(ctx, { name: 'x' })
 		await tick()
 		expect(setResult).toHaveBeenCalledWith({ error: 'A case type keeps one final status.' })
 	})

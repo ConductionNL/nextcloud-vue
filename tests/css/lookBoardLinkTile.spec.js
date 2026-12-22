@@ -5,7 +5,7 @@
  * A board link tile is a rounded card with its icon beside the title
  * (PtThemas). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-link-tile/specs/board-link-tile/spec.md#requirement-a-board-link-tile-is-a-rounded-card-with-its-icon-beside-the-title
+ * @spec openspec/specs/board-link-tile/spec.md#requirement-a-board-link-tile-is-a-rounded-card-with-its-icon-beside-the-title
  */
 const fs = require('fs')
 const path = require('path')

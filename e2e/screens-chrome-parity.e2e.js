@@ -9,8 +9,8 @@
 // ?screenschrome=index|detail|overview|settings (`overview` is the dashboard), with a control without the
 // board look (`&plain=1`).
 //
-// @spec openspec/changes/screens-chrome-parity/specs/app-look/spec.md#requirement-page-content-takes-the-board-frame
-// @spec openspec/changes/screens-chrome-parity/specs/app-look/spec.md#requirement-header-buttons-share-one-board-button
+// @spec openspec/specs/app-look/spec.md#requirement-page-content-takes-the-board-frame
+// @spec openspec/specs/app-look/spec.md#requirement-header-buttons-share-one-board-button
 
 import { expect, test } from '@playwright/test'
 

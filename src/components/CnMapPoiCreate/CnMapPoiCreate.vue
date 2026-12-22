@@ -28,7 +28,7 @@
   SPDX-FileCopyrightText: 2026 Conduction B.V.
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="dialogTitle"
 		size="normal"
 		data-testid="cn-map-poi-create"
@@ -73,7 +73,7 @@
 		</form>
 
 		<template #actions>
-			<NcButton @click="onClose">
+			<NcButton data-cn-dialog-cancel @click="onClose">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton
@@ -83,7 +83,7 @@
 				{{ t('nextcloud-vue', 'Create location') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
@@ -98,12 +98,13 @@
  * @see ADR-019 (pluggable integrations) and ADR-022 (sidebar tabs)
  */
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcNoteCard, NcTextArea, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcNoteCard, NcTextArea, NcTextField } from '@nextcloud/vue'
+import CnDialog from '../CnDialog/CnDialog.vue'
 
 export default {
 	name: 'CnMapPoiCreate',
 
-	components: { NcButton, NcDialog, NcNoteCard, NcTextArea, NcTextField },
+	components: { NcButton, CnDialog, NcNoteCard, NcTextArea, NcTextField },
 
 	props: {
 		/** Pre-translated dialog title. */

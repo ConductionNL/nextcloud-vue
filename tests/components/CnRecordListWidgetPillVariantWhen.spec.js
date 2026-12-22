@@ -6,7 +6,7 @@
  * finished case is green whatever its case type calls the final status
  * (DqContact and DqOrganisatie "Zaken": "Afgehandeld").
  *
- * @spec openspec/changes/record-list-pill-variant-when/specs/record-list/spec.md#requirement-a-pill-can-take-its-colour-from-the-row
+ * @spec openspec/specs/record-list/spec.md#requirement-a-pill-can-take-its-colour-from-the-row
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

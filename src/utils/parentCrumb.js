@@ -50,7 +50,7 @@ function text(value) {
  * @param {object} rows The context records read so far, by name.
  * @param {(key: string) => string} translate The host translate function.
  * @return {{label: string, to?: object, href?: string, icon?: string}|null} The crumb, or null.
- * @spec openspec/changes/detail-parent-crumb/specs/detail-page/spec.md#requirement-a-sub-record-trail-can-show-its-parent-record
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-sub-record-trail-can-show-its-parent-record
  */
 export function parentCrumb(crumb, refs, rows, translate) {
 	const ref = (refs || []).find((r) => r.key === crumb.parent)

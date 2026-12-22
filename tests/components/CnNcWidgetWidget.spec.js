@@ -8,6 +8,7 @@
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
 import CnNcWidgetWidget from '@/components/CnNcWidgetWidget/CnNcWidgetWidget.vue'
+import { resetNcDashboardWidgetList } from '@/utils/ncDashboardWidgetList.js'
 
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,
@@ -15,6 +16,10 @@ jest.mock('@nextcloud/axios', () => ({
 }))
 
 describe('CnNcWidgetWidget renderer', () => {
+	beforeEach(() => {
+		resetNcDashboardWidgetList()
+	})
+
 	afterEach(() => {
 		if (global.window) {
 			delete global.window.OCA
@@ -133,7 +138,71 @@ describe('CnNcWidgetWidget renderer', () => {
 		expect(wrapper.find('[data-testid="nc-widget-unsupported"]').exists()).toBe(true)
 	})
 
-	it('keeps "No items available" for a widget that answers with an empty list', async () => {
+	it('asks only v1 for a widget that declares only the v1 items API (nc-widget-declared-item-api)', async () => {
+		axios.get.mockClear()
+		global.window.OCA = { Dashboard: { widgets: { recommendations: { title: 'Recommended files', itemApiVersions: [1] } } } }
+		axios.get.mockResolvedValueOnce({
+			status: 200,
+			data: { ocs: { data: { recommendations: [{ title: 'Yellow idea.odp', subtitle: '', link: '/f/66', sinceId: '1' }] } } },
+		})
+		const wrapper = mount(CnNcWidgetWidget, { propsData: { content: { widgetId: 'recommendations' } } })
+		await flushPromises()
+
+		expect(axios.get).toHaveBeenCalledTimes(1)
+		expect(axios.get.mock.calls[0][0]).toContain('/apps/dashboard/api/v1/widget-items')
+		expect(wrapper.find('[data-testid="nc-widget-unsupported"]').exists()).toBe(false)
+		expect(wrapper.text()).toContain('Yellow idea.odp')
+	})
+
+	it('asks only v2 for a widget that declares v2 (nc-widget-declared-item-api)', async () => {
+		axios.get.mockClear()
+		global.window.OCA = { Dashboard: { widgets: { mail: { title: 'Mail', itemApiVersions: [1, 2] } } } }
+		axios.get.mockResolvedValueOnce({
+			status: 200,
+			data: { ocs: { data: { mail: { items: [{ id: 'm1', title: 'Hello' }] } } } },
+		})
+		const wrapper = mount(CnNcWidgetWidget, { propsData: { content: { widgetId: 'mail' } } })
+		await flushPromises()
+
+		expect(axios.get).toHaveBeenCalledTimes(1)
+		expect(axios.get.mock.calls[0][0]).toContain('/apps/dashboard/api/v2/widget-items')
+		expect(wrapper.text()).toContain('Hello')
+	})
+
+	it('asks nothing for a widget that declares no items API, and says it cannot be shown here (nc-widget-declared-item-api)', async () => {
+		axios.get.mockClear()
+		global.window.OCA = { Dashboard: { widgets: { tasks: { title: 'Tasks', itemApiVersions: [] } } } }
+		const wrapper = mount(CnNcWidgetWidget, { propsData: { content: { widgetId: 'tasks' } } })
+		await flushPromises()
+
+		expect(axios.get).not.toHaveBeenCalled()
+		expect(wrapper.find('[data-testid="nc-widget-unsupported"]').exists()).toBe(true)
+	})
+
+	it('mounts a widget that declares no items API natively when its callback is there (nc-widget-declared-item-api)', async () => {
+		axios.get.mockClear()
+		const callback = jest.fn()
+		global.window.OCA = { Dashboard: { widgets: { tasks: { title: 'Tasks', itemApiVersions: [], callback } } } }
+		const wrapper = mount(CnNcWidgetWidget, { propsData: { content: { widgetId: 'tasks', displayMode: 'horizontal' } } })
+		await flushPromises()
+
+		expect(axios.get).not.toHaveBeenCalled()
+		expect(wrapper.vm.mode).toBe('native')
+		expect(callback).toHaveBeenCalled()
+	})
+
+	it('keeps saying the widget cannot be shown here when its declared v1 has no entry (nc-widget-declared-item-api)', async () => {
+		axios.get.mockClear()
+		global.window.OCA = { Dashboard: { widgets: { recommendations: { itemApiVersions: [1] } } } }
+		axios.get.mockResolvedValueOnce({ status: 200, data: { ocs: { data: [] } } })
+		const wrapper = mount(CnNcWidgetWidget, { propsData: { content: { widgetId: 'recommendations' } } })
+		await flushPromises()
+
+		expect(axios.get).toHaveBeenCalledTimes(1)
+		expect(wrapper.find('[data-testid="nc-widget-unsupported"]').exists()).toBe(true)
+	})
+
+	it('shows the widget\'s own empty text for a widget that answers with an empty list (nextcloud-vue#3260)', async () => {
 		// The shape measured for the Mail app's widget with an empty inbox:
 		// the widget IS in the response, and it has nothing right now.
 		axios.get.mockResolvedValueOnce({
@@ -143,7 +212,8 @@ describe('CnNcWidgetWidget renderer', () => {
 		const wrapper = mount(CnNcWidgetWidget, { propsData: { content: { widgetId: 'mail' } } })
 		await flushPromises()
 
-		expect(wrapper.find('.cn-nc-widget-widget__state').text()).toContain('No items available')
+		expect(wrapper.find('.cn-nc-widget-widget__state').text()).toContain('No message found yet')
+		expect(wrapper.find('.cn-nc-widget-widget__state').text()).not.toContain('No items available')
 		expect(wrapper.find('[data-testid="nc-widget-unsupported"]').exists()).toBe(false)
 	})
 

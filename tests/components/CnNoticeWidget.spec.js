@@ -8,7 +8,7 @@
  * translate, which a detail page's side column renders by type and gates by
  * its `visibleWhen`.
  *
- * @spec openspec/changes/side-notice-card/specs/notice-widget/spec.md#requirement-a-notice-card-for-the-side-column
+ * @spec openspec/specs/notice-widget/spec.md#requirement-a-notice-card-for-the-side-column
  */
 import { flushPromises, mount, shallowMount } from '@vue/test-utils'
 import CnDetailPage from '../../src/components/CnDetailPage/CnDetailPage.vue'

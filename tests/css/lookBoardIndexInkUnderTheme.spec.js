@@ -9,7 +9,7 @@
  * (DqZaken "Weergave opslaan", DqWooVerzoeken "Zaaktype: Woo-verzoek").
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-index-ink-under-theme/specs/board-index-ink-under-theme/spec.md#requirement-board-index-controls-keep-their-ink-under-a-theme
+ * @spec openspec/specs/board-index-ink-under-theme/spec.md#requirement-board-index-controls-keep-their-ink-under-a-theme
  */
 const fs = require('fs')
 const path = require('path')

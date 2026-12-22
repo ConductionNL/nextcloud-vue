@@ -5,7 +5,7 @@
  * A page header on its own (a custom view, PqForecast) takes the boards'
  * title in the board look. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-standalone-page-header/specs/board-standalone-page-header/spec.md
+ * @spec openspec/specs/board-standalone-page-header/spec.md
  */
 const fs = require('fs')
 const path = require('path')

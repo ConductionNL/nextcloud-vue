@@ -8,7 +8,7 @@
  * its labelled buttons at the 40px control height (not 34). Read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-standalone-header-rhythm/specs/board-standalone-page-header/spec.md
+ * @spec openspec/specs/board-standalone-page-header/spec.md
  */
 const fs = require('fs')
 const path = require('path')

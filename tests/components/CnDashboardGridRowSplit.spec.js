@@ -10,7 +10,7 @@
  * and the layout and its change events stay in layout rows. Every other grid
  * is built exactly as before.
  *
- * @spec openspec/changes/dashboard-fit-cells-close-up/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-ends-at-its-content
+ * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-ends-at-its-content
  */
 import { mount } from '@vue/test-utils'
 import { GridStack } from 'gridstack'

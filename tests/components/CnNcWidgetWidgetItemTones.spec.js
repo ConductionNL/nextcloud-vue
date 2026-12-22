@@ -5,7 +5,7 @@
  * `content.itemTones` on a Nextcloud dashboard widget: an item takes the tone
  * of its app or type (DqMijnWerk "Recente activiteit": dots blue, green, grey).
  *
- * @spec openspec/changes/nc-widget-item-tones/specs/nc-widget-item-tones/spec.md#requirement-a-nextcloud-widget-item-can-take-a-tone-from-its-app-or-type
+ * @spec openspec/specs/nc-widget-item-tones/spec.md#requirement-a-nextcloud-widget-item-can-take-a-tone-from-its-app-or-type
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

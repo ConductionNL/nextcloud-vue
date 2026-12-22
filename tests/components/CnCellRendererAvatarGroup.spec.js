@@ -5,7 +5,7 @@
  * CnCellRenderer: an `avatar` cell with nobody in it can name the group the row
  * waits on (DqTaken "TW  Team Woo, niet geclaimd" for a pooled task).
  *
- * @spec openspec/changes/avatar-cell-group-fallback/specs/data-table/spec.md#requirement-an-empty-avatar-cell-can-name-the-rows-group
+ * @spec openspec/specs/data-table/spec.md#requirement-an-empty-avatar-cell-can-name-the-rows-group
  */
 
 jest.mock('@nextcloud/l10n', () => ({

@@ -7,7 +7,7 @@
  * Nextcloud's border-dark is a hairline (#dbdbdb), so no control edge reads
  * it. jsdom draws no layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-control-border/specs/board-control-border/spec.md#requirement-a-board-control-border-is-3-1-on-every-ground
+ * @spec openspec/specs/board-control-border/spec.md#requirement-a-board-control-border-is-3-1-on-every-ground
  */
 const fs = require('fs')
 const path = require('path')

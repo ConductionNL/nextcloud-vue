@@ -6,7 +6,7 @@
  * row per seeded object with its state in words and the newer version offered
  * per object (dossiq's ShippedConfiguration, now shared by every seeding app).
  *
- * @spec openspec/changes/shipped-configuration-section/specs/shipped-configuration-section/spec.md
+ * @spec openspec/specs/shipped-configuration-section/spec.md
  */
 var mockGet = jest.fn()
 var mockPost = jest.fn()

@@ -11,7 +11,7 @@
  * untranslated one. The last test reads every key both components translate
  * from their source, so a string added later without Dutch fails here too.
  *
- * @spec openspec/changes/stages-and-lifecycle-dutch/specs/stages-and-lifecycle-dutch/spec.md#requirement-a-dutch-reader-meets-the-stages-and-lifecycle-strings-in-dutch
+ * @spec openspec/specs/stages-and-lifecycle-dutch/spec.md#requirement-a-dutch-reader-meets-the-stages-and-lifecycle-strings-in-dutch
  */
 
 import { translate as t } from '@nextcloud/l10n'

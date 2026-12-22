@@ -7,7 +7,7 @@
  * every labelled select (19 of 19 on the Dq boards) and as board dialogs
  * already do (DqZaakEmail "E-mailsjabloon", r30). Read from the stylesheet.
  *
- * @spec openspec/changes/board-page-select-label-above/specs/board-page-select-label-above/spec.md
+ * @spec openspec/specs/board-page-select-label-above/spec.md
  */
 const fs = require('fs')
 const path = require('path')

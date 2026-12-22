@@ -88,6 +88,7 @@ import { auditExclusionParams, keepAuditEntries } from '../../utils/auditEntries
 import { actionLabelFor, changedValue, changeLabelFor, changeNote, changeRuleFor, fillAuditLabel } from '../../utils/auditLabels.js'
 import { auditValueName } from '../../utils/auditValueName.js'
 import { formatBoardDate, formatTimeOfDay } from '../../utils/boardDate.js'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 import { leafSourceUrl } from '../../utils/leafSourceUrl.js'
 import { userDisplayName } from '../../utils/userDisplayName.js'
@@ -124,7 +125,7 @@ export default {
 		/**
 		 * A muted line under the trail, inside the card ("Kenmerk ZT-OMV-REG").
 		 *
-		 * @spec openspec/changes/audit-trail-footnote/specs/audit-trail/spec.md#requirement-a-history-card-can-end-in-a-line-about-the-record
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-history-card-can-end-in-a-line-about-the-record
 		 */
 		footnote: { type: String, default: '' },
 		/** OpenRegister register id (slug or uuid). Optional for `scope: "app"`. */
@@ -140,7 +141,7 @@ export default {
 		 * (OpenRegister's `/audit-trails/readable`), narrowed to `register`
 		 * and `schema` when those are set.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-audit-trail-widget-reads-the-app-wide-feed
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-audit-trail-widget-reads-the-app-wide-feed
 		 */
 		scope: {
 			type: String,
@@ -193,7 +194,7 @@ export default {
 		 * stacked row 10px above and below (DqZaaktype "Historie") instead of
 		 * 12px (DqTaak). Default: the layout's own spacing.
 		 *
-		 * @spec openspec/changes/audit-card-compact-stacked-rows/specs/audit-trail/spec.md#requirement-a-stacked-audit-card-can-draw-compact-rows
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-stacked-audit-card-can-draw-compact-rows
 		 */
 		density: { type: String, default: '' },
 		/**
@@ -201,7 +202,7 @@ export default {
 		 * for a history of what changed. It then reads more entries than it
 		 * shows, so the rows it leaves out do not crowd the rest away.
 		 *
-		 * @spec openspec/changes/audit-trail-exclude-actions/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-events-by-action
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-events-by-action
 		 */
 		excludeActions: { type: Array, default: () => [] },
 		/**
@@ -209,7 +210,7 @@ export default {
 		 * `['System']` for a history of what people did: the bookkeeping a
 		 * background job writes is not shown.
 		 *
-		 * @spec openspec/changes/audit-card-exclude-actors/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-entries-by-actor
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-history-card-can-leave-out-entries-by-actor
 		 */
 		excludeActors: { type: Array, default: () => [] },
 		/** Whether the card collapses. */
@@ -264,11 +265,19 @@ export default {
 		 * `actionLabels["<as>.<action>"]` first. Object scope only.
 		 *
 		 * @type {Array<{as: string, register: string, schema: string, filter?: object, limit?: number}>}
-		 * @spec openspec/changes/audit-trail-related-sources/specs/audit-trail/spec.md#requirement-an-objects-history-can-include-the-events-of-records-beside-it
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-an-objects-history-can-include-the-events-of-records-beside-it
 		 */
 		relatedSources: { type: Array, default: () => [] },
 		/** Shown when a `source` or `endpoint` read failed. */
 		failedLabel: { type: String, default: () => t('nextcloud-vue', 'The history could not be loaded') },
+		/**
+		 * Entries shown in place of a read, as a gallery miniature draws them:
+		 * with these the card reads nothing. Give each an `actorDisplayName`,
+		 * so no user lookup runs either.
+		 *
+		 * @type {Array<object>|null}
+		 */
+		sampleEntries: { type: Array, default: null },
 	},
 
 	emits: ['show-all'],
@@ -276,7 +285,7 @@ export default {
 	data() {
 		return {
 			History: markRaw(History),
-			entries: [],
+			entries: Array.isArray(this.sampleEntries) ? [...this.sampleEntries] : [],
 			loading: false,
 			/** A `source` or `endpoint` read failed: said, rather than shown as an empty trail. */
 			failed: false,
@@ -316,7 +325,12 @@ export default {
 		},
 
 		displayedEntries() {
-			const entries = this.oldestFirst ? [...this.shownEntries].sort((a, b) => entryTime(a) - entryTime(b)) : this.shownEntries
+			// `newest` named outright sorts newest first: a `source` trail (a flow
+			// task's) arrives oldest first, and DqTask draws it the other way. Left
+			// empty, an object's trail keeps the server's own newest-first order.
+			const entries = this.oldestFirst
+				? [...this.shownEntries].sort((a, b) => entryTime(a) - entryTime(b))
+				: (this.order === 'newest' ? [...this.shownEntries].sort((a, b) => entryTime(b) - entryTime(a)) : this.shownEntries)
 			return entries.slice(0, this.maxDisplay)
 		},
 
@@ -325,7 +339,7 @@ export default {
 		 * is unknown, or null when the card reads an object.
 		 *
 		 * @return {string|null}
-		 * @spec openspec/changes/leaf-cards-read-a-source/specs/leaf-cards-read-a-source/spec.md#requirement-a-leaf-card-reads-a-source-or-an-endpoint
+		 * @spec openspec/specs/leaf-cards-read-a-source/spec.md#requirement-a-leaf-card-reads-a-source-or-an-endpoint
 		 */
 		sourceUrl() {
 			return leafSourceUrl({ source: this.source, endpoint: this.endpoint, apiBase: this.apiBase, objectId: this.objectId }, 'audit')
@@ -341,7 +355,7 @@ export default {
 		 * object's own trail, or the app-wide readable feed narrowed to the
 		 * register and schema when set.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-audit-trail-widget-reads-the-app-wide-feed
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-audit-trail-widget-reads-the-app-wide-feed
 		 * @return {string}
 		 */
 		fetchUrl() {
@@ -371,7 +385,7 @@ export default {
 		fetchUrl: {
 			immediate: true,
 			handler(url) {
-				if (url) {
+				if (url && !Array.isArray(this.sampleEntries)) {
 					this.fetchEntries()
 				}
 			},
@@ -398,7 +412,7 @@ export default {
 		 * Read the entries from `fetchUrl`. The readable feed answers
 		 * `{ rows, nextCursor }`, the object trail `{ results }`.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-audit-trail-widget-reads-the-app-wide-feed
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-the-audit-trail-widget-reads-the-app-wide-feed
 		 * @return {Promise<void>}
 		 */
 		async fetchEntries() {
@@ -459,6 +473,7 @@ export default {
 				next.searchParams.set('offset', String(entries.length))
 				const response = await fetch(prefixUrl(next.pathname + next.search), { headers: buildHeaders() })
 				if (!response.ok) {
+					discardResponseBody(response)
 					break
 				}
 				const data = await response.json()
@@ -475,7 +490,7 @@ export default {
 		 * source out.
 		 *
 		 * @return {Promise<Array<object>>} The entries.
-		 * @spec openspec/changes/audit-trail-related-sources/specs/audit-trail/spec.md#requirement-an-objects-history-can-include-the-events-of-records-beside-it
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-an-objects-history-can-include-the-events-of-records-beside-it
 		 */
 		async fetchRelatedEntries() {
 			if (this.scope !== 'object' || this.sourceUrl !== null || !this.objectId || !Array.isArray(this.relatedSources)) {
@@ -485,6 +500,7 @@ export default {
 			const read = async (url) => {
 				const response = await fetch(prefixUrl(url), { headers: buildHeaders() })
 				if (!response.ok) {
+					discardResponseBody(response)
 					throw new Error(String(response.status))
 				}
 				const data = await response.json()
@@ -536,7 +552,7 @@ export default {
 		 * @param {object} entry The entry.
 		 * @param {string} key The recorded key.
 		 * @return {string} The value in words.
-		 * @spec openspec/changes/audit-label-changed-values/specs/audit-trail/spec.md#requirement-a-trail-label-can-quote-what-the-entry-recorded
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-trail-label-can-quote-what-the-entry-recorded
 		 */
 		changedValue(entry, key) {
 			return changedValue(entry, key, this.valueLabels)
@@ -558,7 +574,7 @@ export default {
 		 *
 		 * @param {object} entry The entry.
 		 * @return {string} The note, '' for none.
-		 * @spec openspec/changes/audit-change-from-to/specs/audit-trail/spec.md#requirement-a-change-rule-can-show-a-note-under-its-entry
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-change-rule-can-show-a-note-under-its-entry
 		 */
 		noteFor(entry) {
 			return changeNote(entry, changeRuleFor(entry, this.changeLabels))
@@ -570,7 +586,7 @@ export default {
 		 *
 		 * @param {object} entry The entry.
 		 * @return {string|null} The label, or null when none is declared.
-		 * @spec openspec/changes/audit-trail-action-labels/specs/audit-trail/spec.md#requirement-a-trail-can-say-what-happened-in-words
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-a-trail-can-say-what-happened-in-words
 		 */
 		labelFor(entry) {
 			return actionLabelFor(entry, this.actionLabels, this.object)
@@ -594,7 +610,7 @@ export default {
 		 *
 		 * @param {object} entry The entry.
 		 * @return {string} The date, or '' without one.
-		 * @spec openspec/changes/audit-card-dated-layout/specs/audit-trail/spec.md#requirement-an-audit-list-can-put-the-date-beside-what-happened
+		 * @spec openspec/specs/audit-trail/spec.md#requirement-an-audit-list-can-put-the-date-beside-what-happened
 		 */
 		shortDate(entry) {
 			return formatBoardDate(entry.creationDateTime || entry.created || entry.timestamp)
@@ -606,7 +622,7 @@ export default {
 		 *
 		 * @param {object} entry The entry.
 		 * @return {string} The line.
-		 * @spec openspec/changes/audit-card-stacked-rows/specs/audit-trail/spec.md#requirement-an-audit-row-can-put-its-moment-under-the-action
+		 * @spec openspec/changes/archive/2026-12-05-audit-card-stacked-rows/specs/audit-trail/spec.md#requirement-an-audit-row-can-put-its-moment-under-the-action
 		 */
 		stackedLine(entry) {
 			const raw = entry.creationDateTime || entry.created || entry.timestamp

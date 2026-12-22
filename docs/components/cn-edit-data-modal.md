@@ -1,6 +1,6 @@
 # CnEditDataModal
 
-Isolated `NcDialog` (ADR-004 modal isolation) that surfaces the **data an app
+Isolated `CnDialog` (ADR-004 modal isolation, on the dialog shell) that surfaces the **data an app
 reads and writes**: the registers and schemas its pages and widgets are bound
 to.
 

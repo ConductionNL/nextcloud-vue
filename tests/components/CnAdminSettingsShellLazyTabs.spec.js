@@ -6,7 +6,7 @@
  * open (`lazyTabs`), so an app no longer wraps each `tab-<id>` slot in its
  * own `v-if`. Without it every panel stays mounted, as before.
  *
- * @spec openspec/changes/admin-settings-lazy-tabs/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-mount-only-the-open-tab
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-mount-only-the-open-tab
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
 jest.mock('@nextcloud/dialogs', () => ({ showSuccess: jest.fn(), showError: jest.fn() }))

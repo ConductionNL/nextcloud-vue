@@ -8,7 +8,7 @@
  * and tagged with their origin. The inherited rows carry no row actions and
  * open no edit form.
  *
- * @spec openspec/changes/object-list-read-only-rows/specs/object-list-widget/spec.md#requirement-a-list-can-add-read-only-rows-from-an-endpoint
+ * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-add-read-only-rows-from-an-endpoint
  */
 
 import { flushPromises, shallowMount } from '@vue/test-utils'

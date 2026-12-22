@@ -149,4 +149,39 @@ describe('CnDialog shell', () => {
 		})
 		expect(board.findComponent({ name: 'CnDialogHeader' }).props('noClose')).toBe(true)
 	})
+
+	// dialog-shell REQ-DG-025: tertiary actions at the start, then Cancel, then the primary.
+	it('puts the actions slot in a tertiary block before Cancel and the primary', () => {
+		const w = mountShell({ showClose: true, primaryLabel: 'Save' }, {
+			actions: () => h('button', { class: 'draft' }, 'Save draft'),
+		})
+		const tertiary = w.find('[data-testid="cn-dialog-tertiary"]')
+		expect(tertiary.exists()).toBe(true)
+		expect(tertiary.classes()).toContain('cn-dialog__tertiary')
+		expect(tertiary.find('.draft').exists()).toBe(true)
+		const html = w.html()
+		const at = (needle) => html.indexOf(needle)
+		expect(at('cn-dialog-tertiary')).toBeLessThan(html.lastIndexOf('cn-dialog-close'))
+		expect(html.lastIndexOf('cn-dialog-close')).toBeLessThan(at('cn-dialog-primary'))
+	})
+
+	it('draws no tertiary block without actions', () => {
+		const w = mountShell({ showClose: true, primaryLabel: 'Save' })
+		expect(w.find('[data-testid="cn-dialog-tertiary"]').exists()).toBe(false)
+	})
+
+	// dialog-shell REQ-DG-026
+	it('a danger dialog fills the primary with the error variant and marks Cancel for the first focus', () => {
+		const w = mountShell({ showClose: true, primaryLabel: 'Delete dashboard', variant: 'danger' })
+		expect(primary(w).attributes('variant')).toBe('error')
+		expect(close(w).attributes('data-cn-dialog-cancel')).toBeDefined()
+		expect(dialog(w).classes()).toContain('cn-dialog--danger')
+	})
+
+	it('reads variant error as danger and keeps the default fill for a restore', () => {
+		expect(mountShell({ showClose: true, primaryLabel: 'Delete', variant: 'error' }).find('[data-testid="cn-dialog-primary"]').attributes('variant')).toBe('error')
+		const restore = mountShell({ showClose: true, primaryLabel: 'Restore version' })
+		expect(primary(restore).attributes('variant')).toBe('primary')
+		expect(dialog(restore).classes()).not.toContain('cn-dialog--danger')
+	})
 })

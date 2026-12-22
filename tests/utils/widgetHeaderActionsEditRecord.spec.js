@@ -9,7 +9,7 @@
  * opens another tab of the page (DqZaaktypeOverzicht "Regels" Regel toevoegen
  * opens the Rules tab).
  *
- * @spec openspec/changes/widget-header-page-actions/specs/widget-header-page-actions/spec.md#requirement-a-widget-header-button-can-open-the-pages-edit-form-or-another-tab
+ * @spec openspec/specs/widget-header-page-actions/spec.md#requirement-a-widget-header-button-can-open-the-pages-edit-form-or-another-tab
  */
 import { resolveWidgetHeaderActions } from '../../src/utils/widgetHeaderActions.js'
 

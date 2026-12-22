@@ -10,7 +10,7 @@
  * tests/l10n/nl-missing-baseline.json. A new string must be translated, and a
  * listed string that gets its Dutch must leave the list, so the debt only shrinks.
  *
- * @spec openspec/changes/nl-flow-wizard-strings/specs/l10n/spec.md#requirement-a-new-library-string-has-dutch
+ * @spec openspec/specs/l10n/spec.md#requirement-a-new-library-string-has-dutch
  */
 
 const fs = require('fs')

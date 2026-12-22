@@ -8,8 +8,8 @@
  * of choices (`variant: "list"`) with "you are here" beside the current one
  * and a stage's hint ("after 30 days") beside the others.
  *
- * @spec openspec/changes/stages-declared-list/specs/stages-widget/spec.md#requirement-stages-can-be-declared-in-the-manifest
- * @spec openspec/changes/stages-declared-list/specs/stages-widget/spec.md#requirement-stages-can-be-drawn-as-a-list
+ * @spec openspec/specs/stages-widget/spec.md#requirement-stages-can-be-declared-in-the-manifest
+ * @spec openspec/specs/stages-widget/spec.md#requirement-stages-can-be-drawn-as-a-list
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn(), put: jest.fn(), patch: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ __esModule: true, generateUrl: jest.fn((path) => path) }))

@@ -7,7 +7,7 @@
  * route is a router link, an href a plain anchor; the label is translated.
  * Without it the header is byte for byte what it was.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
+ * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-widget-header-carries-a-text-link
  */
 import { mount } from '@vue/test-utils'
 

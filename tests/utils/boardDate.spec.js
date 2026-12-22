@@ -6,7 +6,7 @@
  * Runs through the real @nextcloud/l10n and the library's own catalogue, so
  * a missing Dutch plural or a language/locale mix-up shows here.
  *
- * @spec openspec/changes/screens-cell-date-parity/specs/cell-date-age/spec.md
+ * @spec openspec/specs/cell-date-age/spec.md
  */
 const { registerTranslations } = require('../../src/l10n/index.js')
 const { ageInDays, boardDateLocale, formatAge, formatBoardDate, resolveAgeVariant, shownAgeDays } = require('../../src/utils/boardDate.js')
@@ -112,5 +112,34 @@ describe('age days and the threshold', () => {
 		expect(resolveAgeVariant('2026-10-01', [{ op: 'gte', value: 3, variant: 'magenta' }], NOW)).toBe('')
 		expect(resolveAgeVariant('2026-10-01', undefined, NOW)).toBe('')
 		expect(resolveAgeVariant(null, [{ op: 'gte', value: 0, variant: 'error' }], NOW)).toBe('')
+	})
+})
+
+describe('formatWeekRelativeDate (widget rows, REQ-WCH-008)', () => {
+	const { formatWeekRelativeDate } = require('../../src/utils/boardDate.js')
+	// Friday 9 Oct 2026; its ISO week runs Monday 5 to Sunday 11 Oct.
+	const day = (d) => new Date(2026, 9, d, 12, 0, 0)
+
+	it('reads today, tomorrow and yesterday in Dutch and marks today', () => {
+		setL10n('nl', 'nl')
+		expect(formatWeekRelativeDate(day(9), NOW)).toMatchObject({ text: 'Vandaag', today: true, overdue: false })
+		expect(formatWeekRelativeDate(day(10), NOW)).toMatchObject({ text: 'Morgen', today: false, overdue: false })
+		expect(formatWeekRelativeDate(day(8), NOW)).toMatchObject({ text: 'Gisteren', overdue: true })
+	})
+
+	it('reads a weekday with the date inside the week and the short date outside it', () => {
+		setL10n('nl', 'nl')
+		const monday = formatWeekRelativeDate(day(5), NOW)
+		expect(monday.text).toMatch(/^ma\.? 5 okt/)
+		expect(monday.overdue).toBe(true)
+		expect(formatWeekRelativeDate(day(11), NOW).text).toMatch(/^zo\.? 11 okt/)
+		expect(formatWeekRelativeDate(day(12), NOW).text).toBe(formatBoardDate(day(12), NOW))
+		expect(formatWeekRelativeDate(day(4), NOW).text).toBe(formatBoardDate(day(4), NOW))
+	})
+
+	it('gives the ISO moment for a time element and null for no date', () => {
+		expect(formatWeekRelativeDate(day(9), NOW).iso).toBe(day(9).toISOString())
+		expect(formatWeekRelativeDate(undefined, NOW)).toBeNull()
+		expect(formatWeekRelativeDate('not a date', NOW)).toBeNull()
 	})
 })

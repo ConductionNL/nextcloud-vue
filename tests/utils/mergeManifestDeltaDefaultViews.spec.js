@@ -8,7 +8,7 @@
  * `woo-requests`) instead of replacing them. A menu entry `default:<slug>`
  * then resolves against the merged list.
  *
- * @spec openspec/changes/my-views-menu-section/specs/app-nav/spec.md#requirement-default-views-from-the-user-delta-join-the-page-defaults
+ * @spec openspec/specs/app-nav/spec.md#requirement-default-views-from-the-user-delta-join-the-page-defaults
  */
 const { KEYED_ARRAYS, mergeManifestDelta } = require('../../src/utils/mergeManifestDelta.js')
 const { defaultFilterViews } = require('../../src/utils/savedViewHelpers.js')

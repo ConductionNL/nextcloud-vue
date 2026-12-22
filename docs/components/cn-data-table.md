@@ -76,6 +76,8 @@ Sortable data table with row selection, loading states, and schema-driven column
 | `rows` | Array | `[]` | Array of row data objects to display |
 | `loading` | Boolean | `false` | Shows a loading spinner overlay while `true` |
 | `loadingText` | String | `'Loading...'` | Accessible label for the loading spinner |
+| `loadingPlaceholder` | String | `''` | Draw the loading state as `CnWidgetPlaceholder` rows of this shape (`rows`, `dated`, `marked`, `timed`, ...) instead of the spinner, so a list in a dashboard widget waits in the layout it loads into; `loadingText` stays for assistive technology. `CnObjectListWidget` passes `marked` when it has a `rowMark`, else `rows`. |
+| `loadingRows` | Number | `null` | How many placeholder rows `loadingPlaceholder` draws; `null` fills the space. |
 | `sortKey` | String | `null` | Currently sorted column key; controls the direction chevron. `null` means no column is actively sorted. |
 | `sortOrder` | String | `'asc'` | Current sort direction — `'asc'`, `'desc'`, or `null` (no sort) |
 | `sortKeys` | Array | `[]` | Ordered multi-column ("shift+click") sort key list, `[{ key, order }, …]` (0–3 entries). When non-empty it takes precedence over `sortKey`/`sortOrder`; a single-key list is single-sort's behavior unchanged. Shift+click a sortable header to append/cycle a secondary or tertiary key. A numbered priority badge marks each sorted column only when two or more rendered, sortable columns are sorted; a key whose column is not rendered or not sortable (such as a `_uuid` tie-break) still sorts, but is not counted or numbered, and `aria-sort` goes to the first sort key whose column is rendered and sortable. |
@@ -90,9 +92,10 @@ Sortable data table with row selection, loading states, and schema-driven column
 | `scrollable` | Boolean | `false` | Enables horizontal scrolling for wide tables |
 | `selectAllLabel` | String | `'Select all rows'` | Accessible name (`aria-label`) for the select-all checkbox in the header row, so screen readers announce a named control (WCAG 4.1.2) |
 | `selectRowLabel` | String \| Function | `'Select row'` | Accessible name (`aria-label`) for each per-row select checkbox, so screen readers announce a named control (WCAG 4.1.2). A function `(row) => string` names each row by its content, such as `(row) => t('myapp', 'Select {name}', { name: row.name })` |
+| `rowCheck` | Object | `null` | A leading check column that completes a row from the table, apart from the selection column: `{ field, doneValue, titleKey? }`. A row is checked while `row[field] === doneValue`; each box is a 44 px button around a 22 px box with `role="checkbox"`, named `"Complete {title}"` / `"Reopen {title}"` (nl `"{title} afronden"` / `"{title} heropenen"`), operated by click, Space and Enter. It emits `row-check`; the table saves nothing, the host saves the row (board conduction/WidgetChrome, widget-chrome REQ-WCH-005). |
 | `showUnread` | Boolean | `true` | Draw an unread record (`@self.unread`) in bold with the unread dot. Off, every row reads alike. CnIndexPage turns it off under the board look unless the page offers the Unread lens. |
 | `rowTitle` | String | `'link'` | Board look only. `link` underlines the title column's title; `plain` draws it as 15px bold text without an underline over a 13px muted secondary line (the PqTickets board); `text` draws it as an ordinary 14px cell, weight 400, no underline (a log table such as DqZaakContact's contact moments). The row stays clickable. |
-| `rowMark` | Function | `null` | `(row) => 'overdue'\|'soon'\|'ok'\|null`. A named row draws a 4px bar at the start of its first cell in that state's colour (`--cn-row-mark-overdue` error, `--cn-row-mark-soon` warning, `--cn-row-mark-ok` primary; `--cn-row-mark-width`, `--cn-row-mark-gap`, `--cn-row-mark-inset` size it). Decorative: write the state in the row's cells too. |
+| `rowMark` | Function | `null` | `(row) => 'overdue'\|'soon'\|'ok'\|'muted'\|null`. A named row draws a 4px bar at the start of its first cell in that state's colour (`--cn-row-mark-overdue` error, `--cn-row-mark-soon` warning, `--cn-row-mark-ok` primary, `--cn-row-mark-muted` max-contrast text grey; `--cn-row-mark-width`, `--cn-row-mark-gap`, `--cn-row-mark-inset` size it). Decorative: write the state in the row's cells too. |
 | `reorderable` | Boolean | `false` | Lets the reader drag rows into another order. A drop emits `row-move`; the host stores the order. |
 | `rowGroups` | Object | `null` | Rows in sections by one field (manifest `config.rowGroups` on an index page): `{ field, source?: { url, path? }, groups?, keyField?, titleField?, descriptionField?, metaTemplate?, ungroupedTitle? }`. Each section opens with a head row that names the group from the record that describes it: from `groups`, or one GET of `source.url` (a Nextcloud path, read at `source.path`, default `results`), matched on `keyField` (default `id`). The head shows `titleField` (default `title`), `descriptionField` (default `description`) and a `metaTemplate` line filled from the record plus `{count}`, e.g. `"{count} zaaktypen · versie {version}"`. Sections follow the records' order, then groups no record describes (titled by their raw value), and rows without a value come last under `ungroupedTitle`. One `<tbody>`, so column widths stay aligned across sections. Off while `reorderable` is on. |
 | `hideHeader` | Boolean | `false` | Hide the column-header row (`<thead>`). Useful for compact dashboard list widgets that want a plain bordered-row list without column labels. |
@@ -100,6 +103,7 @@ Sortable data table with row selection, loading states, and schema-driven column
 | `fixedLayout` | Boolean | `false` | Switch to `table-layout: fixed`, making each column's `width` authoritative instead of a hint the browser may override from cell content. Opt in when content would otherwise dictate the layout: a long unbreakable value (a PHP FQCN, a UUID) widens its own column under the default auto layout and can paint past the cell box into its neighbour, while a column left unsized soaks up all remaining width. Cells break long words rather than overflowing. Columns with no `width` share what is left, so size every column when you want exact control — percentages summing to 100 are the easiest to reason about. |
 | `fitWidth` | Boolean | `false` | Fit the table to its container instead of growing past it. One column takes the room that is left and cuts its text with an ellipsis (the full value stays in the tooltip); every other column keeps its content on one line at its own width, so trailing columns stay visible in a narrow tile. The column that grows is the first with `grow: true`, else the one keyed `title` or `name`, else the first. `CnWidgetObjectTable` turns it on. |
 | `stackOnPhone` | Boolean | `false` | On a phone-width screen (up to 600px) draw every row as a stacked block: one line per cell with its column name before the value, the header row hidden, buttons 44px tall. Wider screens keep the table. |
+| `stackOnNarrow` | Boolean | `true` | When the table's own box is narrower than 600px, draw every row as a card: the column that names the row as its heading, the other cells as label and value lines, the selection box and row actions inside the card. It follows the container, not the screen, so a 480px split pane shows cards on a wide screen too. Measured with a ResizeObserver (class `cn-data-table--narrow`). `false` keeps the table; a `fitWidth` table keeps its fitted layout. |
 | `rowIndicators` | Array | `[]` | State indicators the page declares for its rows. Each entry is `{ id, field, equals?, in?, after?, before?, icon, text, tooltip? }`: `field` is a dotted path on the row, the condition is `equals`, `in`, a date `after` or `before` a moment (`"now"` or an ISO date; a field without a readable date does not apply), or plain truthiness when none is given, `icon` is a CnIcon name, and `text` is the text alternative. An entry without `text` does not render, because an icon with no text is colour and shape alone (WCAG 2.2 SC 1.4.1). The page decides which indicators exist: a record cannot add one the page has not declared, and a page declaring none renders its rows exactly as before. |
 | `framed` | Boolean | `false` | Frame a table that sits straight in a card, as the Pipelinq POS boards draw it: a 1px frame with an 8px radius, 18px outer cell insets and a rule under the head and every row but the last. Board look only; the Nextcloud look ignores it. |
 | `rowIndicatorCap` | Number | `3` | How many declared indicators render on the row itself. The rest stay available from `indicatorsFor(row).overflow`, for the row menu. |
@@ -111,6 +115,7 @@ Sortable data table with row selection, loading states, and schema-driven column
 |-------|---------|-------------|
 | `sort` | `{ key, order }` | Emitted when a sortable column header is clicked. Cycles through `asc → desc → null`. When the user clears the sort, both `key` and `order` are `null`. |
 | `select` | `ids[]` | Emitted when row selection changes; payload is the full updated selection array |
+| `row-check` | `{ row, checked }` | Emitted when a row's `rowCheck` box is operated; `checked` is the state the user asks for. Never emits `row-click`. |
 | `select-all` | `isSelectAll` | Emitted when the select-all checkbox is toggled |
 | `row-move` | `({ row, from, to })` | Emitted when a row of a `reorderable` table is dropped on another place: the row and its old and new index. |
 | `row-aux-click` | `(row, event)` | Emitted on a row-body middle click (`auxclick`), under the same conditions as `row-click`, so a host can open the row in a new tab with [`openRowTarget`](../utilities/open-row-target.md). A middle click never reaches `row-click`, so a `row-click` listener that navigates keeps the current tab. |
@@ -147,6 +152,14 @@ header. `CnIndexPage` does this by default; turn it off for a page with
 | number, date, date-time | from and to | `key[gte]`, `key[lte]` (date-time up to `T23:59:59`) |
 | `$ref` or `fkResolve` | searchable list of the referenced objects | `key[]=<uuid>` |
 | text | contains | `key[like]=term` |
+
+A text, list or reference column can also offer "no value": set
+`filterEmpty` to the label the checkbox shows, such as
+`{ key: 'assignee', filterEmpty: t('myapp', 'Unassigned') }`. Checked, the
+filter clears the column's own term or values and puts the facet sidebar's
+missing-value marker on `key`, which the list sends as `key_isnull=true`; a
+text column with the choice owns `key` as well as `key[like]`. The label is
+shown as given, so pass it translated.
 
 A dotted key such as `address.place` filters the field inside an object
 property when the schema describes it, under the same dotted name
@@ -248,6 +261,14 @@ The first column names the row: it carries the row link, the title look and the 
 "columns": [{ "key": "waiting", "label": "Wacht" }, { "key": "title", "label": "Zaak", "link": true }]
 ```
 
+## A passage with the term marked (`columns[].passage`)
+
+`passage` names a row field holding a passage; it is drawn under the value in the secondary look, wrapping, with every occurrence of the row's `passageTerm` field marked (case insensitive). The search source uses it for a hit in a file's text (DqZoekresultaten). A row without a passage draws nothing.
+
+```json
+{ "key": "title", "secondary": "subtitle", "passage": "passage", "passageTerm": "passageTerm" }
+```
+
 ## A second line in a cell (`columns[].secondary`)
 
 `secondary` on a column draws a muted second line under the cell's value: a field key (`"number"`), a template with `{field}` placeholders (`"{number} · {requester.name}"`, dotted paths allowed), or a function of the row. A line that resolves to nothing is not drawn.
@@ -287,6 +308,25 @@ A column sorts and filters on its `key`. With `valueField` its cell shows anothe
 ```json
 { "key": "priorityOrder", "valueField": "priority", "label": "Priority", "widget": "badge" }
 ```
+
+## A link under the empty state (`emptyAction`)
+
+`emptyAction: { label, route }` puts a link under the empty text, so an empty table says what to do next ("Add a lead"). `route` is a URL or a vue-router location (followed in the app's router; a ctrl/cmd click opens a new tab), and `label` goes through the host's translate. Without it, or without a label or route, the empty state is as before.
+
+```json
+{ "emptyText": "No open leads", "emptyAction": { "label": "Add a lead", "route": { "name": "lead-new" } } }
+```
+
+## Days since a date (`columns[].daysSince`)
+
+A column with `daysSince` names a date field of the row and shows the whole days from that date to now: a lead's days open, a ticket's days waiting. The count never goes below zero, and a row without a valid date shows an empty cell. The field may be a dotted path, so it reads through a linked object that the source extended inline (`source.extend`):
+
+```json
+{ "key": "daysOpen", "label": "Dagen open", "daysSince": "createdAt" }
+{ "key": "inStage", "label": "Dagen in fase", "daysSince": "stage.enteredAt" }
+```
+
+A column without `daysSince` renders as before. A dotted `key` such as `client.name` already reads a field of a linked object the same way.
 
 ## A system date as a column (`@self.created`)
 

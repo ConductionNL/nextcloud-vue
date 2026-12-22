@@ -141,6 +141,41 @@ import DragVertical from 'vue-material-design-icons/DragVertical.vue'
 import Draggable from './lazyDraggable.js'
 
 /**
+ * Focus a row, when there is one.
+ *
+ * @param {HTMLElement|null|undefined} row The row.
+ * @return {void}
+ */
+function focusRow(row) {
+	if (row) {
+		row.focus()
+	}
+}
+
+/**
+ * The visible focusable row a key moves to from this one, in the same tree.
+ *
+ * @param {HTMLElement} row The current row.
+ * @param {string} key ArrowDown, ArrowUp, Home or End.
+ * @return {HTMLElement|null} The row to focus.
+ */
+function siblingRow(row, key) {
+	const tree = row.closest('[role="tree"]')
+	if (!tree) {
+		return null
+	}
+	const rows = Array.from(tree.querySelectorAll('.cn-tree-node__row[tabindex]'))
+	const here = rows.indexOf(row)
+	const target = {
+		ArrowDown: here + 1,
+		ArrowUp: here - 1,
+		Home: 0,
+		End: rows.length - 1,
+	}[key]
+	return rows[target] ?? null
+}
+
+/**
  * CnTreeNode — Recursive tree row used inside CnTreeView. Renders
  * its own row + recurses for children when expanded. Not exported
  * as a separate barrel entry — consumers use CnTreeView and the
@@ -307,8 +342,11 @@ export default {
 		},
 
 		/**
-		 * Enter or Space on a focusable row selects its node. Keys pressed on
-		 * the expand button or an action inside the row are theirs.
+		 * Keys on a focusable row, as the WAI-ARIA tree pattern has them: Enter
+		 * or Space selects the node; Right opens a closed branch, or moves to its
+		 * first child; Left closes an open branch, or moves to the parent; Up and
+		 * Down move between visible rows; Home and End go to the first and last.
+		 * Keys pressed on the expand button or an action inside the row are theirs.
 		 *
 		 * @param {KeyboardEvent} event The key event.
 		 */
@@ -316,9 +354,47 @@ export default {
 			if (!this.focusableRows || event.target !== event.currentTarget) {
 				return
 			}
-			if (event.key === 'Enter' || event.key === ' ') {
+			const handled = this.handleKey(event.key, event.currentTarget)
+			if (handled) {
 				event.preventDefault()
-				this.$emit('select', this.node)
+			}
+		},
+
+		/**
+		 * Act on one key for this row.
+		 *
+		 * @param {string} key The key.
+		 * @param {HTMLElement} row This node's row element.
+		 * @return {boolean} Whether the key was handled.
+		 */
+		handleKey(key, row) {
+			switch (key) {
+				case 'Enter':
+				case ' ':
+					this.$emit('select', this.node)
+					return true
+				case 'ArrowRight':
+					if (this.hasChildren && !this.isExpanded) {
+						this.toggle()
+					} else if (this.hasChildren) {
+						focusRow(this.$el.querySelector(':scope > ul .cn-tree-node__row'))
+					}
+					return true
+				case 'ArrowLeft':
+					if (this.hasChildren && this.isExpanded) {
+						this.toggle()
+					} else {
+						focusRow(this.$el.parentElement?.closest('.cn-tree-node')?.querySelector(':scope > .cn-tree-node__row'))
+					}
+					return true
+				case 'ArrowDown':
+				case 'ArrowUp':
+				case 'Home':
+				case 'End':
+					focusRow(siblingRow(row, key))
+					return true
+				default:
+					return false
 			}
 		},
 	},

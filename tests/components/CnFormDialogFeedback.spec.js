@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/write-feedback-toast-and-undo/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-12-05-write-feedback-toast-and-undo/tasks.md#task-2
  */
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { shallowMount } from '@vue/test-utils'

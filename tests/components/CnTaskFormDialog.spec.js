@@ -2,9 +2,9 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/flow-task-form-component/tasks.md#task-1
- * @spec openspec/changes/flow-task-form-component/tasks.md#task-2
- * @spec openspec/changes/flow-task-form-component/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-12-05-flow-task-form-component/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-flow-task-form-component/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-12-05-flow-task-form-component/tasks.md#task-3
  */
 import axios from '@nextcloud/axios'
 import { shallowMount } from '@vue/test-utils'
@@ -47,6 +47,8 @@ async function mountDialog(propsData) {
 			CnFormDialog: FormDialogStub,
 			CnTaskFormFields: false,
 			NcDialog: { template: '<div class="nc-dialog"><slot /><slot name="actions" /></div>' },
+			// dialog-shell 2.5: the component renders through CnDialog.
+			CnDialog: { template: '<div class="nc-dialog"><slot /><slot name="actions" /></div>' },
 			NcNoteCard: { template: '<div class="note"><slot /></div>' },
 			NcButton: { props: ['disabled'], template: '<button :disabled="disabled"><slot /></button>' },
 			NcTextField: { props: ['label', 'helperText', 'disabled'], template: '<div class="field" :data-label="label" :data-disabled="disabled">{{ helperText }}</div>' },

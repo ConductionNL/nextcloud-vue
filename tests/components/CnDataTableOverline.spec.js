@@ -6,7 +6,7 @@
  * value (PtToegangsverzoeken "Zaken van" over the organisation). A column
  * without either renders as before.
  *
- * @spec openspec/changes/table-cell-overline/specs/data-table/spec.md#requirement-a-table-column-can-carry-a-muted-line-above-its-value
+ * @spec openspec/specs/data-table/spec.md#requirement-a-table-column-can-carry-a-muted-line-above-its-value
  */
 const { mount } = require('@vue/test-utils')
 const CnDataTable = require('../../src/components/CnDataTable/CnDataTable.vue').default

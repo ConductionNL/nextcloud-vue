@@ -8,7 +8,7 @@ import { normalizeSavedViewMenu, syncSavedViewMenu, toggleSavedViewMenuEntry, wi
  * A saved view's page config overrides: one generic merge per key, the slot
  * overlay, the menu badge's count source, and the badge on a menu entry.
  *
- * @spec openspec/changes/saved-view-overrides/specs/saved-views-ui/spec.md#requirement-a-view-can-override-the-page-config-while-it-is-active
+ * @spec openspec/specs/saved-views-ui/spec.md#requirement-a-view-can-override-the-page-config-while-it-is-active
  */
 import { applySavedViewOverrides, applySavedViewSlots, SAVED_VIEW_CONFIG_KEYS, SAVED_VIEW_OVERRIDE_KEYS, savedViewBadge, savedViewOverrides } from '../../src/utils/savedViewOverrides.js'
 import RESTORE from '../fixtures/saved-view-overrides-restore.json'
@@ -88,6 +88,11 @@ describe('applySavedViewOverrides, one key at a time', () => {
 		const out = apply({ folderSidebar: null, sidebar: { enabled: true }, rowClickToView: true, showViewAction: false, actions: [], includeFields: ['title'], fieldOverrides: {}, defaultSort: [{ field: 'deadline', order: 'asc' }], addLabel: 'New', searchPlaceholder: 'Search' })
 		expect(out.folderSidebar).toBeNull()
 		expect(out).toMatchObject({ sidebar: { enabled: true }, rowClickToView: true, showViewAction: false, includeFields: ['title'], defaultSort: [{ field: 'deadline', order: 'asc' }], addLabel: 'New', searchPlaceholder: 'Search' })
+	})
+
+	it('the built-in row action toggles and the header filters pass', () => {
+		const out = apply({ showEditAction: false, showCopyAction: false, showDeleteAction: false, headerFilters: false })
+		expect(out).toMatchObject({ showEditAction: false, showCopyAction: false, showDeleteAction: false, headerFilters: false })
 	})
 
 	it('quickFilters', () => {

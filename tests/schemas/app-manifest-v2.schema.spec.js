@@ -61,10 +61,51 @@ describe('app-manifest-v2 — observability-only profile (ADR-040 Tier-0 adopter
 		expect(result.errors).toEqual([])
 	})
 
+	it('a setup step may be example-sets with load and remove actions (2.250.0, openregister example-set-admin-http 5b)', () => {
+		const step = { id: 'example-sets', type: 'example-sets', title: 'Example sets', required: false, loadAction: 'load-example-set', removeAction: 'remove-example-set' }
+		const withSteps = (steps) => validateManifestV2({ ...MINIMAL_V2, setup: { enabled: true, version: 1, completionConfigKey: 'setup_complete', steps } })
+		expect(withSteps([step]).errors).toEqual([])
+		expect(withSteps([step]).valid).toBe(true)
+		expect(withSteps([{ ...step, removeAction: '' }]).valid).toBe(false)
+		expect(withSteps([{ ...step, type: 'example-set' }]).valid).toBe(false)
+	})
+
+	it('a tour may opt out of the flows stop with a reason (2.251.0, hydra gate 70)', () => {
+		const tour = { id: 'app:admin', steps: [{ id: 's1', target: { kind: 'center' }, title: 'Hi', body: 'Hi' }] }
+		const withTour = (t) => validateManifestV2({ ...MINIMAL_V2, walkthrough: { enabled: true, version: 1, tours: [t] } })
+		const base = withTour(tour)
+		const optedOut = withTour({ ...tour, 'x-flows-stop': 'not-applicable', 'x-flows-stop-reason': 'Runs on the admin settings page, where the app navigation does not exist.' })
+		expect(optedOut.errors).toEqual(base.errors)
+		expect(withTour({ ...tour, 'x-flows-stop': 'skip' }).valid).toBe(false)
+		expect(withTour({ ...tour, 'x-flows-stop': 'not-applicable', 'x-flows-stop-reason': '' }).valid).toBe(false)
+		expect(withTour({ ...tour, 'x-other': true }).valid).toBe(false)
+	})
+
+	it('health takes upFollowsHealth as a boolean (2.249.0, OpenRegister production-observability)', () => {
+		const withUp = (upFollowsHealth) => validateManifestV2({
+			...OBSERVABILITY_ONLY,
+			observability: { health: { ...OBSERVABILITY_ONLY.observability.health, upFollowsHealth } },
+		})
+		expect(withUp(true).errors).toEqual([])
+		expect(withUp(true).valid).toBe(true)
+		expect(withUp('yes').valid).toBe(false)
+	})
+
 	it('manifest with neither pages nor observability fails', () => {
 		const result = validateManifestV2({ $schema: V2_SCHEMA_URL, version: '0.1.0' })
 		expect(result.valid).toBe(false)
 		expect(result.errors.some((e) => e.includes('observability'))).toBe(true)
+	})
+
+	it('a grouped metric takes labelMap and zeroLabels (2.248.0, openregister#2308)', () => {
+		const withSource = (source) => ({
+			...OBSERVABILITY_ONLY,
+			observability: { metrics: [{ name: 'calls_total', type: 'counter', source }] },
+		})
+		const source = { kind: 'objectCount', schema: 'call-log', groupBy: ['statusCode'], labelMap: { statusCode: 'status' } }
+		expect(validateManifestV2(withSource({ ...source, zeroLabels: [{ status: '200' }] })).valid).toBe(true)
+		expect(validateManifestV2(withSource({ ...source, zeroLabels: [{}] })).valid).toBe(false)
+		expect(validateManifestV2(withSource({ ...source, zeroLabels: { status: '200' } })).valid).toBe(false)
 	})
 
 	it('pages without menu still fails (UI-manifest coupling preserved)', () => {
@@ -1493,7 +1534,54 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.217.0 lets an open-form action lay a layout served for a field's value over its form (layoutFrom; served-form-layout).
 		// 2.218.0 lets a header action take its label from the record (labelFrom; header-action-label-from), and a stagesFrom value's stages name the field they key on (detail-next-step-from-record).
 		// 2.219.0 keeps a pinned tab on a detail page whose record picks its tabs (tabsFrom; tabs-from-keeps-pinned-tabs).
-		expect(schema.version).toBe('2.219.0')
+		// 2.220.0 lets a what-now checklist item name record fields and a stage endpoint's answer (label/hint tokens, stage source; next-step-checklist-tokens).
+		// 2.221.0 adds a detail header's line under the name, tile beside it and record states (headerLine, headerTile, headerStateWhen; detail-header-line-tile-state).
+		// 2.222.0 lets the cards after an index list form a headed section of columns and show the record a list beside them chose (afterListSection, afterList[].selectionFrom; list-chooses-the-record-beside-it).
+		// 2.223.0 lets a detail page put its header actions below the title per record (headerActionsBelowWhen; detail-header-line-tile-state).
+		// 2.224.0 lets a detail page draw its header fields as one plain line, a field by a text template, a steps field with its own text (headerFieldsPlain, headerFields[].text; detail-header-fields-plain).
+		// 2.225.0 adds a detail header's labelled facts under the name (headerFacts; detail-header-facts).
+		// 2.226.0 lets a detail page draw its body's tab strip at the foot of the header card (tabsInHeader; detail-tabs-in-header).
+		// 2.227.0 adds filterSelects entries of kind quickFilters and sort (filter-select-quick-filters-and-sort).
+		// 2.228.0 lets an open-form action offer a draft served for a field's value (draftFrom; served-form-draft).
+		// 2.229.0 adds the optional top-level connectors[] block (REQ-DIC-002, data-infra-connector-manifest-entries).
+		// 2.230.0 adds the index page keys bulkEdit and bulkTransitions (index-bulk-edit-and-transitions).
+		// 2.231.0 lets a header link take placement "description" and a year page filter take ahead (supervision-plan-board-gaps, #2881's behaviour in the schema).
+		// 2.232.0 declares config.slotColumns on the page config (manifest-delta-merge-and-flex-columns 4.5; the validator already checked its shape).
+		// 2.233.0 types the signature, audio and location options on form fields (form-signature-audio-location-fields).
+		// 2.234.0 adds the codeBlock def: `config.code` on a custom page and a `code` block on a widget entry (sandboxed-code-frame).
+		// 2.235.0 adds expressionCondition (a form field's `visibleWhen.expression`) and a form field's `expressionDefault` (sandboxed-code-frame).
+		// 2.236.0 names the maker-code widget key `code-frame` in the codeBlock description (`code` is the QR / barcode widget).
+		// 2.237.0 lets a banner attention card carry up to four actions and `maxActions` (screens-banner-actions-parity).
+		// 2.238.0 lets a detail page name a page-layout leaf it merges per record (layoutLeaf; runtime-detail-layout).
+		// 2.239.0 lets a confirmed action count what it touches (confirmCounts, confirmMessageWithoutCounts; #3140).
+		// 2.240.0 lets the navigation carry a page search (nav.pageSearch, WCAG 2.4.5; #3151).
+		// 2.241.0: headerPill.fallbackField (#3162), dashboard header actions with
+		// placement "menu" and layoutPanelPlacement (#3167), placement on non-link actions.
+		// 2.242.0: a side card's follows.when may be a list of conditions (#3180).
+		// 2.243.0: an index Export header button takes `menu` (one entry per format) and `note`.
+		// 2.244.0: a page declares `icon` and `description` (#598); a navigate action takes `query` (#330).
+		// 2.245.0: a menu entry takes `activeWhen` (a view of another page that belongs under it; dossiq#5303).
+		// 2.246.0: an open-form action takes `allowDraft` and `draftField` (dossiq#5329).
+		// 2.247.0: an optionsFrom block takes `emptyText`; `@item.`/`@group.` tokens for grouped-cards itemActions.
+		// 2.248.0: a metric source takes `zeroLabels` (openregister#2308).
+		// 2.250.0: a setup step may be `example-sets` and carry `removeAction`.
+		// 2.251.0: a tour may declare x-flows-stop "not-applicable" with x-flows-stop-reason (hydra gate 70).
+		// 2.252.0: a `patch` action type with `set`, and an inline action `variant` (widget-chrome).
+		// 2.252.1: that `variant` merged into the action's one `variant` key (it was declared twice).
+		// 2.253.0 lets an index page draw a line over its title (config.eyebrow; page-header-eyebrow).
+		// 2.254.0 adds the filter tokens @weekStart / @nextWeekStart (stat-limit-remaining).
+		// 2.255.0: a flow page's `config.layout` may be `full` (flow-full-canvas).
+		expect(schema.version).toBe('2.255.0')
+	})
+
+	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
+		const withAction = (draftFrom) => ({
+			...MINIMAL_V2,
+			pages: [{ id: 'cases', route: '/cases', type: 'index', title: 'Cases', config: { register: 'r', schema: 's', headerActions: [{ id: 'new', label: 'New', type: 'open-form', schema: 'case', draftFrom }] } }],
+		})
+		expect(validateManifestV2(withAction({ key: 'caseType', handler: 'servedDraft' })).valid).toBe(true)
+		expect(validateManifestV2(withAction({ key: 'caseType' })).valid).toBe(false)
+		expect(validateManifestV2(withAction({ key: 'caseType', handler: 'servedDraft', extra: 1 })).valid).toBe(false)
 	})
 
 	it('accepts menuEntry on a page as a non-empty id (2.192.0)', () => {
@@ -1572,6 +1660,15 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		expect(validateManifestV2(withAction({ href: 'HTTPS://example.org' })).valid).toBe(false)
 		// Without href, `target` keeps naming a destination.
 		expect(validateManifestV2(withAction({ type: 'open-modal', target: 'connections' })).valid).toBe(true)
+	})
+
+	it('accepts the 2.231.0 description-line header link and a year page filter with ahead', () => {
+		const dashboard = (config) => ({ ...MINIMAL_V2, pages: [{ id: 'Plan', route: '/plan', type: 'dashboard', title: 'Plan', config }] })
+		const link = { id: 'settings', label: 'Set categories and capacity', href: '/index.php/settings/admin/x', visibleWhen: { readerGroups: ['admin'] } }
+		expect(validateManifestV2(dashboard({ headerActions: [{ ...link, placement: 'description' }] })).valid).toBe(true)
+		expect(validateManifestV2(dashboard({ headerActions: [{ ...link, placement: 'title' }] })).valid).toBe(false)
+		expect(validateManifestV2(dashboard({ pageFilters: [{ key: 'year', type: 'year', count: 5, ahead: 1, placement: 'description' }] })).valid).toBe(true)
+		expect(validateManifestV2(dashboard({ pageFilters: [{ key: 'year', type: 'year', ahead: -1 }] })).valid).toBe(false)
 	})
 
 	it('takes href on header action children, quick actions and stage actions, but not on row, bulk or navigation actions', () => {
@@ -1670,7 +1767,7 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 	})
 
 	/**
-	 * @spec openspec/changes/card-layout-note/specs/card-layout-note/spec.md#requirement-a-record-card-can-draw-a-toned-note-under-its-meta-line
+	 * @spec openspec/specs/card-layout-note/spec.md#requirement-a-record-card-can-draw-a-toned-note-under-its-meta-line
 	 */
 	it('accepts a card layout note with a purple or teal tone, and refuses another tone (2.151.0)', () => {
 		const page = (note) => ({ ...MINIMAL_V2, pages: [{ id: 'Cases', route: '/cases', type: 'index', title: 'Cases', config: { register: 'r', schema: 's', cardLayout: { title: 'title', note } } }] })
@@ -1727,6 +1824,12 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		])).valid).toBe(true)
 		expect(validateManifestV2(detail({ nextStep: { title: 'Next' } })).valid).toBe(false)
 		expect(validateManifestV2(detail({ sideColumn: [{ type: 'facts', tabs: [] }] })).valid).toBe(false)
+		// 2.242.0: a side card's follows.when may be a list, read as any of (nextcloud-vue#3180).
+		const follows = (when) => detail({ sideColumn: [{ type: 'field-list', follows: { widget: 'fields', when } }] })
+		expect(validateManifestV2(follows({ field: 'enumValues', op: 'notEmpty' })).valid).toBe(true)
+		expect(validateManifestV2(follows([{ field: 'enumValues', op: 'notEmpty' }, { field: 'conceptScheme', op: 'notEmpty' }])).valid).toBe(true)
+		expect(validateManifestV2(follows([])).valid).toBe(false)
+		expect(validateManifestV2(follows(['enumValues'])).valid).toBe(false)
 		expect(validateManifestV2(detail({}, [widget('record-list', { flags: [{ field: 'isStart' }] })])).valid).toBe(false)
 		expect(validateManifestV2(detail({}, [widget('related', { layout: 'grid' })])).valid).toBe(false)
 		expect(validateManifestV2(detail({}, [widget('nc-widget', { excludeApps: 'systemtags' })])).valid).toBe(false)
@@ -2524,6 +2627,19 @@ describe('app-manifest-v2 — page controls: toggle, bar and pageControls (scree
 		expect(result.valid).toBe(true)
 	})
 
+	it('accepts the input style the widget draws (workspace-filter-input, 2.249.0)', () => {
+		const result = validateManifestV2(page([entry('quarter', 'workspace-filter', {
+			style: 'input',
+			inputType: 'quarter',
+			label: 'Kwartaal',
+			submitLabel: 'Laden',
+			writes: '@workspace.quarter',
+			exportTable: { exportId: 'deadlines' },
+		})]))
+		expect(result.errors || []).toEqual([])
+		expect(result.valid).toBe(true)
+	})
+
 	it('accepts pageControls on an object-table source', () => {
 		const table = (pageControls) => validateManifestV2(page([entry('t', 'object-table', { source: { register: 'r', schema: 's', pageControls } })]))
 		expect(table({ sort: { key: 'sort', map: { a: { field: 'f', dir: 'desc' } } }, toggle: { key: 'done', removes: ['status'] } }).valid).toBe(true)
@@ -2550,6 +2666,29 @@ describe('app-manifest-v2 — a banner that names one record (screens-start-here
 
 	it('refuses an order direction that is not asc or desc', () => {
 		expect(validateManifestV2(banner({ text: 't', visibleWhen: { source: { register: 'r', schema: 's', order: { deadline: 'up' } }, field: 'id' } })).valid).toBe(false)
+	})
+})
+
+describe('app-manifest-v2 — a banner attention card shows up to four actions (screens-banner-actions-parity, 2.237.0)', () => {
+	const banner = (props) => ({
+		...MINIMAL_V2,
+		pages: [{ id: 'P', route: '/p', type: 'dashboard', title: 'app.p', widgets: [{ id: 'b', widgetKey: 'banner', slot: 'body', gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 2, props }] }],
+	})
+	const actions = (count) => Array.from({ length: count }, (_, i) => ({ label: `Action ${i + 1}` }))
+
+	it('accepts four actions and maxActions', () => {
+		const result = validateManifestV2(banner({ layout: 'attention', text: 't', maxActions: 4, actions: actions(4) }))
+		expect(result.errors || []).toEqual([])
+		expect(result.valid).toBe(true)
+	})
+
+	it('refuses a fifth action', () => {
+		expect(validateManifestV2(banner({ layout: 'attention', text: 't', actions: actions(5) })).valid).toBe(false)
+	})
+
+	it('refuses a maxActions that is not a positive whole number', () => {
+		expect(validateManifestV2(banner({ layout: 'attention', text: 't', maxActions: 0, actions: actions(2) })).valid).toBe(false)
+		expect(validateManifestV2(banner({ layout: 'attention', text: 't', maxActions: 1.5, actions: actions(2) })).valid).toBe(false)
 	})
 })
 
@@ -3003,7 +3142,7 @@ describe('app-manifest-v2: the dashboard layout panel (dashboard-layout-panel, 2
 		expect(validateManifestV2(page({ layoutPanel: true, layoutPanelLocked: [3] })).valid).toBe(false)
 	})
 
-	// @spec openspec/changes/dashboard-auto-refresh/specs/dashboard-page/spec.md#requirement-a-dashboard-reads-its-widgets-again-on-a-timer
+	// @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-reads-its-widgets-again-on-a-timer
 	it('declares config.autoRefresh as true or its three settings (2.202.0)', () => {
 		expect(validateManifestV2(page({ autoRefresh: true })).valid).toBe(true)
 		expect(validateManifestV2(page({ autoRefresh: { intervalSeconds: 300, staleAfterSeconds: 600, button: true } })).valid).toBe(true)
@@ -3011,7 +3150,7 @@ describe('app-manifest-v2: the dashboard layout panel (dashboard-layout-panel, 2
 		expect(validateManifestV2(page({ autoRefresh: { every: 5 } })).valid).toBe(false)
 	})
 
-	// @spec openspec/changes/dashboard-notifications-badge/specs/dashboard-page/spec.md#requirement-a-dashboard-header-counts-the-users-unread-notifications-of-the-app
+	// @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-header-counts-the-users-unread-notifications-of-the-app
 	it('declares config.notificationsBadge as true or an app id (2.203.0)', () => {
 		expect(validateManifestV2(page({ notificationsBadge: true })).valid).toBe(true)
 		expect(validateManifestV2(page({ notificationsBadge: 'pipelinq' })).valid).toBe(true)

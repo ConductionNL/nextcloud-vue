@@ -4,7 +4,7 @@
  *
  * DqTaak: the notes card shows the widget's subtitle under its title.
  *
- * @spec openspec/changes/notes-card-subtitle/specs/integration-cards/spec.md#requirement-an-integration-card-shows-the-widgets-subtitle
+ * @spec openspec/specs/integration-cards/spec.md#requirement-an-integration-card-shows-the-widgets-subtitle
  */
 import { mount } from '@vue/test-utils'
 import CnDetailCard from '../../src/components/CnDetailCard/CnDetailCard.vue'

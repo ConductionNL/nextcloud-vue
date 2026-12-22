@@ -119,7 +119,7 @@ export default {
 		 * Read the user's notifications and keep this app's. A read that
 		 * fails (no notifications app, offline) leaves the badge as it was.
 		 *
-		 * @spec openspec/changes/dashboard-notifications-badge/specs/dashboard-page/spec.md#requirement-a-dashboard-header-counts-the-users-unread-notifications-of-the-app
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-header-counts-the-users-unread-notifications-of-the-app
 		 * @return {Promise<boolean>} Whether the read answered.
 		 */
 		async load() {
@@ -150,7 +150,7 @@ export default {
 		 * Open a notification: dismiss it, so it is read and the count goes
 		 * down, then follow its link.
 		 *
-		 * @spec openspec/changes/dashboard-notifications-badge/specs/dashboard-page/spec.md#requirement-opening-a-notification-marks-it-read
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-opening-a-notification-marks-it-read
 		 * @param {{id: number, link: string}} item The notification.
 		 * @return {Promise<void>}
 		 */

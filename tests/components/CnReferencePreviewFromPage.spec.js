@@ -8,7 +8,7 @@
  * list whose rows open a detail page then draws each row's title as a
  * CnReferencePreview of that row's record, and opens it on activation.
  *
- * @spec openspec/changes/reference-preview-from-page/specs/reference-preview-from-page/spec.md#requirement-a-page-can-turn-on-reference-previews
+ * @spec openspec/specs/reference-preview-from-page/spec.md#requirement-a-page-can-turn-on-reference-previews
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(() => new Promise(() => {})) } }))
 
@@ -86,6 +86,16 @@ describe('reference previews in an object list', () => {
 		expect(trigger.text()).toBe('Deelzaak kap')
 		await trigger.trigger('click')
 		expect(push).toHaveBeenCalledWith({ name: 'CaseDetail', params: { id: 'c-2' } })
+	})
+
+	it('writes a date column\'s value as a date, not the stored timestamp', async () => {
+		const { w } = await mountList({ rowRoute: 'CaseDetail', columns: [{ key: 'title', label: 'Title', format: 'date-time' }] }, { cnReferencePreview: target })
+		expect(w.vm.previewColumn.format).toBe('date-time')
+		const label = w.vm.previewLabelOf('2026-03-04T09:15:00+00:00', 'date-time')
+		expect(label).not.toContain('2026-03-04T')
+		expect(label).toMatch(/2026/)
+		expect(w.vm.previewLabelOf('2026-03-04T09:15:00+00:00')).toBe('2026-03-04T09:15:00+00:00')
+		expect(w.vm.previewLabelOf('not a date', 'date')).toBe('not a date')
 	})
 
 	it('reads the record id from rowIdField', async () => {

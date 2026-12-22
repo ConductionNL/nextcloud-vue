@@ -31,7 +31,7 @@ const rescaled = [
  * @return {object} A grid wrapper whose engine sits at `live` columns.
  */
 function mountAtColumns(live) {
-	const wrapper = shallowMount(CnDashboardGrid, { propsData: { layout, columns: 12 } })
+	const wrapper = shallowMount(CnDashboardGrid, { propsData: { layout, columns: 12, editable: true } })
 	wrapper.vm.grid = { getColumn: () => live, destroy: () => {} }
 	return wrapper
 }
@@ -61,7 +61,7 @@ describe('CnDashboardGrid — responsive reflow', () => {
 		// GridStack widens to columnMax above the top breakpoint, so a grid sitting
 		// there is at its widest — not reflowed — even though `columns` says 6.
 		const wrapper = shallowMount(CnDashboardGrid, {
-			propsData: { layout, columns: 6, columnOpts: { columnMax: 12, breakpoints: [{ w: 1000, c: 1 }] } },
+			propsData: { layout, columns: 6, editable: true, columnOpts: { columnMax: 12, breakpoints: [{ w: 1000, c: 1 }] } },
 		})
 		wrapper.vm.grid = { getColumn: () => 12, destroy: () => {} }
 
@@ -74,7 +74,7 @@ describe('CnDashboardGrid — responsive reflow', () => {
 	it('emits as before when the engine cannot report a column count', () => {
 		// No `columnOpts` means no reflow is possible, so the gate must not
 		// swallow an ordinary drag on a grid whose engine answers nothing.
-		const wrapper = shallowMount(CnDashboardGrid, { propsData: { layout, columns: 12 } })
+		const wrapper = shallowMount(CnDashboardGrid, { propsData: { layout, columns: 12, editable: true } })
 		wrapper.vm.grid = { destroy: () => {} }
 
 		wrapper.vm.handleGridChange([{ id: '1', x: 1, y: 0, w: 3, h: 4 }])

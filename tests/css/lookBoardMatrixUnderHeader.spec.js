@@ -6,7 +6,7 @@
  * their own top padding (r36 DqProcesanalyse "Dagen per fase" gapBelowTitle
  * 40.9 vs 37). A bar list keeps the 4px start. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-matrix-under-header/specs/board-matrix-under-header/spec.md
+ * @spec openspec/specs/board-matrix-under-header/spec.md
  */
 const fs = require('fs')
 const path = require('path')

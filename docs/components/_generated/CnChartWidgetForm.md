@@ -10,13 +10,20 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name            | Type                          | Required | Default                        | Description                                                                                    |
-| --------------- | ----------------------------- | -------- | ------------------------------ | ---------------------------------------------------------------------------------------------- |
-| `editingWidget` | `{content: object}&#124;null` |          | `null`                         | The placement being edited (pre-fills from `editingWidget.content`), or `null` in create mode. |
-| `value`         | `object`                      |          | `\{     ...DEFAULT_CONTENT \}` | Initial content values when not editing (registry defaults).                                   |
+| Name            | Type                          | Required | Default                        | Description                                                                                                                                                                                                                                              |
+| --------------- | ----------------------------- | -------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `editingWidget` | `{content: object}&#124;null` |          | `null`                         | The placement being edited (pre-fills from `editingWidget.content`), or `null` in create mode.                                                                                                                                                           |
+| `value`         | `object`                      |          | `\{     ...DEFAULT_CONTENT \}` | Initial content values when not editing (registry defaults).                                                                                                                                                                                             |
+| `periodHint`    | `union`                       |          | `null`                         | The line under an Over time breakdown about where its time range comes from. `null` keeps the built-in text; `''` hides it, for a host that explains its own period choice (a period field that starts on None, where the built-in text would not hold). |
 
 ### Events
 
 | Name             | Payload | Description                                                    |
 | ---------------- | ------- | -------------------------------------------------------------- |
 | `update:content` | —       | Emitted with the assembled content blob on every field change. |
+
+### Slots
+
+| Name     | Bindings | Description                                                                                             |
+| -------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| `source` | —        | The host's own source choice (a register query or entered values), inside this one Data source section. |

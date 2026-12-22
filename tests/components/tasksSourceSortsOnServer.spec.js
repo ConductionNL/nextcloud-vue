@@ -6,7 +6,7 @@
  * created) gets a column header's order as a request parameter, and the list
  * is fetched again from page 1. DqTaken: "Deadline ^" sorts the inbox by deadline.
  *
- * @spec openspec/changes/tasks-source-sorts-on-server/specs/index-sources/spec.md#requirement-a-named-source-can-sort-on-the-server
+ * @spec openspec/specs/index-sources/spec.md#requirement-a-named-source-can-sort-on-the-server
  */
 
 var mockGet = jest.fn(() => Promise.resolve({ data: { results: [], total: 0 } }))

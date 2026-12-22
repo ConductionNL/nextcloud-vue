@@ -6,7 +6,7 @@
  * them. Nothing is invented: a task without a number shows its uuid and says
  * so, and a task whose lock the engine does not track is "not tracked".
  *
- * @spec openspec/changes/task-widget-on-the-record/specs/task-widget-on-the-record/spec.md#requirement-the-first-open-task-can-be-worked-on-in-place
+ * @spec openspec/specs/task-widget-on-the-record/spec.md#requirement-the-first-open-task-can-be-worked-on-in-place
  */
 import { missingRequiredTaskField, taskCandidates, taskForm, taskIsOffered, taskLock, taskReference } from '../../src/utils/flowTask.js'
 

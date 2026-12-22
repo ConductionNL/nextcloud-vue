@@ -7,7 +7,7 @@
  * route and an unknown mode are left out, and nothing is passed without the
  * board look.
  *
- * @spec openspec/changes/screens-view-switch-links/specs/view-switch/spec.md#requirement-a-view-switch-segment-can-open-another-page
+ * @spec openspec/specs/view-switch/spec.md#requirement-a-view-switch-segment-can-open-another-page
  */
 import { mount } from '@vue/test-utils'
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'

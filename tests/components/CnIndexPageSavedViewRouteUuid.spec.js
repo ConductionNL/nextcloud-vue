@@ -7,7 +7,7 @@
  * the uuid, so a lookup by id or slug alone found nothing and the page stayed
  * on "Alle zaken" (DqFilterInMenu, COMPDIFF r23, view 551f656a).
  *
- * @spec openspec/changes/saved-view-route-uuid/specs/saved-views/spec.md
+ * @spec openspec/specs/saved-views/spec.md
  */
 
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'

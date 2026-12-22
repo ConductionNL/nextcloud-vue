@@ -9,7 +9,7 @@
  * respect and still makes forty requests on a mouse sweep, because a sweep
  * starts all forty before any of them answers.
  *
- * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+ * @spec openspec/specs/index-page/spec.md
  */
 
 import { shallowMount } from '@vue/test-utils'

@@ -6,7 +6,7 @@
  * caption with the date, a bar for the time passed, one action, and no icon
  * circle in the board look.
  *
- * @spec openspec/changes/countdown-board-look/specs/countdown-board-look/spec.md
+ * @spec openspec/specs/countdown-board-look/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnCountdownWidget from '../../src/components/CnCountdownWidget/CnCountdownWidget.vue'

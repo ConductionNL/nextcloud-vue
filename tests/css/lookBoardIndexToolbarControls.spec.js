@@ -6,8 +6,8 @@
  * board control border, under Nextcloud's input rule and a theme's secondary
  * button border (DqContacten). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-index-toolbar-controls/specs/board-index-toolbar-controls/spec.md#requirement-the-search-field-is-40px-under-nextclouds-input-rule
- * @spec openspec/changes/board-index-toolbar-controls/specs/board-index-toolbar-controls/spec.md#requirement-the-filter-button-draws-the-control-border
+ * @spec openspec/specs/board-index-toolbar-controls/spec.md#requirement-the-search-field-is-40px-under-nextclouds-input-rule
+ * @spec openspec/specs/board-index-toolbar-controls/spec.md#requirement-the-filter-button-draws-the-control-border
  */
 const fs = require('fs')
 const path = require('path')

@@ -6,6 +6,7 @@
 import { getCanonicalLocale } from '@nextcloud/l10n'
 import { boardDateLocale } from './boardDate.js'
 import { resolveFilterValue } from './resolveFilterTokens.js'
+import { userLocale } from './userLocale.js'
 
 /**
  * The format styles a stat or stats-block entry may name.
@@ -121,7 +122,7 @@ function readPath(object, path) {
  * @param {object} configCtx The page-level app-config map.
  * @param {object|null} [object] The detail page's object.
  * @return {string} An upper-case three-letter code.
- * @spec openspec/changes/stat-currency-from-object/specs/dashboard-page/spec.md#requirement-a-money-value-is-shown-in-the-currency-the-entry-names
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-money-value-is-shown-in-the-currency-the-entry-names
  */
 export function resolveFormatCurrency(format, configCtx, object = null) {
 	const fmt = format || {}
@@ -140,7 +141,8 @@ export function resolveFormatCurrency(format, configCtx, object = null) {
 }
 
 /**
- * A money amount in a currency, written for the reader's language ("€ 1.234,50").
+ * A money amount in a currency, written for the reader's language ("€ 1.234,50"; a
+ * negative amount "−€ 1,20", with U+2212 ahead of the currency).
  * The currency is the literal `currency` or the code in the row's
  * `currencyField` (a dot path); when neither is a three-letter code it is the
  * app's reporting currency (`currency` in the app config), then EUR. Empty and non-numeric values answer ''.
@@ -150,7 +152,7 @@ export function resolveFormatCurrency(format, configCtx, object = null) {
  * @param {object|null} [row] The row `currencyField` reads from.
  * @param {object|null} [configCtx] The app config map; its `currency` (the reporting currency) is used when neither resolves.
  * @return {string} The text.
- * @spec openspec/changes/screens-currency-format/specs/currency-format/spec.md#requirement-a-money-value-reads-in-its-currency
+ * @spec openspec/specs/currency-format/spec.md#requirement-a-money-value-reads-in-its-currency
  */
 export function formatMoney(value, format = {}, row = null, configCtx = null) {
 	if (value === null || value === undefined || value === '' || typeof value === 'object') {
@@ -168,11 +170,14 @@ export function formatMoney(value, format = {}, row = null, configCtx = null) {
 		minimumFractionDigits: decimals,
 		maximumFractionDigits: decimals,
 	}
+	let text
 	try {
-		return new Intl.NumberFormat(boardDateLocale(), options).format(num)
+		text = new Intl.NumberFormat(boardDateLocale(), options).format(Math.abs(num))
 	} catch {
-		return new Intl.NumberFormat(undefined, options).format(num)
+		text = new Intl.NumberFormat(userLocale(), options).format(Math.abs(num))
 	}
+	// A negative amount leads with a true minus before the currency ("−€ 1,20"), as the boards write it.
+	return num < 0 && Number(text.replace(/[^0-9]/g, '')) !== 0 ? '\u2212' + text : text
 }
 
 /**
@@ -181,12 +186,13 @@ export function formatMoney(value, format = {}, row = null, configCtx = null) {
  * `format` may be a style name (`"currency"`) or an object (`{ style,
  * currency, currencyField, decimals, prefix, suffix }`). A sibling `currency`
  * or `currencyField` on the entry itself fills the same keys, and either one
- * makes the style `currency` when none is named. Answers null when the entry
+ * makes the style `currency` when none is named. A sibling `decimals` fills
+ * the format's `decimals` when a format is declared and does not name it. Answers null when the entry
  * declares no format at all, so the caller keeps its own rendering.
  *
- * @param {object} entry The declaration (`{ format?, currency?, currencyField? }`).
+ * @param {object} entry The declaration (`{ format?, currency?, currencyField?, decimals? }`).
  * @return {object|null} The format spec, or null.
- * @spec openspec/changes/stat-currency-from-object/specs/dashboard-page/spec.md#requirement-a-stats-block-entry-formats-its-value
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-stats-block-entry-formats-its-value
  */
 export function normalizeMetricFormat(entry) {
 	const source = entry && typeof entry === 'object' ? entry : {}
@@ -203,6 +209,10 @@ export function normalizeMetricFormat(entry) {
 				fmt[key] = source[key]
 			}
 		}
+	}
+	// A sibling `decimals` beside a style name (`{ format: 'currency', decimals: 2 }`) counts too.
+	if (fmt && fmt.decimals === undefined && Number.isFinite(source.decimals)) {
+		fmt.decimals = source.decimals
 	}
 	if (fmt && !fmt.style && (fmt.currency || fmt.currencyField)) {
 		fmt.style = 'currency'
@@ -234,7 +244,7 @@ export function metricLocale() {
  * @param {object} format The `content.format` spec.
  * @param {((text: string) => string)|null} translate The host translate function.
  * @return {object} A copy of the spec (the same object when nothing changes).
- * @spec openspec/changes/screens-metric-affix-translate/specs/dashboard-page/spec.md#requirement-a-metric-prefix-and-suffix-are-translated
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-metric-prefix-and-suffix-are-translated
  */
 export function translateMetricAffixes(format, translate) {
 	const fmt = format || {}
@@ -290,8 +300,8 @@ export function translateMetricAffixes(format, translate) {
  * @param {object|null} [object] The detail page's object, for `currencyField` and `@object.<field>`.
  * @param {((text: string) => string)|null} [translate] The host app's translate function (`cnTranslate`).
  * @return {string} The formatted display string.
- * @spec openspec/changes/stat-currency-from-object/specs/dashboard-page/spec.md#requirement-a-money-value-is-shown-in-the-currency-the-entry-names
- * @spec openspec/changes/screens-metric-affix-translate/specs/dashboard-page/spec.md#requirement-a-metric-prefix-and-suffix-are-translated
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-money-value-is-shown-in-the-currency-the-entry-names
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-metric-prefix-and-suffix-are-translated
  */
 /**
  * A moment as a day and short month in the reader's locale ("4 okt"); the

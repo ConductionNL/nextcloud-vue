@@ -8,7 +8,7 @@
  * words, with the extension the object holds at `extendBy` (DqZaak Termijn
  * en betaling "Wettelijke termijn: 4 weken, te verdagen met 2"; live drew P28D).
  *
- * @spec openspec/changes/data-widget-duration-format/specs/data-widget/spec.md
+ * @spec openspec/specs/data-widget/spec.md
  */
 
 import { mount, shallowMount } from '@vue/test-utils'

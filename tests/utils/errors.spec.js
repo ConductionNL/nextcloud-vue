@@ -112,6 +112,29 @@ describe('parseResponseError', () => {
 		expect(error.isValidation).toBe(true)
 	})
 
+	it('takes a 422 sentence over its machine slug', async () => {
+		const response = {
+			status: 422,
+			json: () => Promise.resolve({ error: 'malware-found', file: 'eicar.txt', message: 'Upload refused: malware found in "eicar.txt" (Eicar-Test-Signature)' }),
+		}
+
+		const error = await parseResponseError(response, 'files')
+
+		expect(error.message).toBe('Upload refused: malware found in "eicar.txt" (Eicar-Test-Signature)')
+		expect(error.details).toBe('malware-found')
+	})
+
+	it('keeps a 422 slug when no sentence comes with it', async () => {
+		const response = {
+			status: 422,
+			json: () => Promise.resolve({ error: 'malware-found' }),
+		}
+
+		const error = await parseResponseError(response, 'files')
+
+		expect(error.message).toBe('malware-found')
+	})
+
 	it('handles 401 unauthorized', async () => {
 		const response = {
 			status: 401,
@@ -136,6 +159,32 @@ describe('parseResponseError', () => {
 		expect(error.message).toContain('permission')
 	})
 
+	// @spec openspec/specs/api-errors/spec.md
+	it('names the server reason for a 403 (a refusal that says what to do)', async () => {
+		const detail = 'An nc-organisation object cannot be deleted through the object API. Merge it instead.'
+		const response = {
+			status: 403,
+			statusText: 'Forbidden',
+			json: () => Promise.resolve({ error: detail }),
+		}
+
+		const error = await parseResponseError(response, 'organisation')
+
+		expect(error.message).toBe(detail)
+	})
+
+	it('keeps the permission text for a 403 that carries only a slug', async () => {
+		const response = {
+			status: 403,
+			statusText: 'Forbidden',
+			json: () => Promise.resolve({ error: 'forbidden' }),
+		}
+
+		const error = await parseResponseError(response, 'client')
+
+		expect(error.message).toBe('You do not have permission to perform this action')
+	})
+
 	it('handles 409 conflict', async () => {
 		const response = {
 			status: 409,
@@ -148,7 +197,7 @@ describe('parseResponseError', () => {
 		expect(error.message).toContain('modified')
 	})
 
-	// @spec openspec/changes/conflict-shows-server-reason/specs/api-errors/spec.md
+	// @spec openspec/specs/api-errors/spec.md
 	it('names the server reason for a 409 (a locked record)', async () => {
 		const detail = 'Cannot write to this object: it was frozen by admin on 2026-11-30T09:32:22+00:00. Unfreeze it before changing it.'
 		const response = {

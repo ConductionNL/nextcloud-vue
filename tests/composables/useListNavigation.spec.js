@@ -9,7 +9,7 @@
  * asserted here is that nothing is offered: on a bare link, on a record the
  * list does not hold, on a list that failed to load, and at either end.
  *
- * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+ * @spec openspec/specs/index-page/spec.md
  */
 
 import { nextTick, ref } from 'vue'

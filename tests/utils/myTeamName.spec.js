@@ -6,7 +6,7 @@
  * "· team Woo en informatie"), and the bracketed part that goes for a reader
  * in no team.
  *
- * @spec openspec/changes/count-line-my-team-name/specs/index-page/spec.md#requirement-the-count-line-can-name-the-readers-team
+ * @spec openspec/specs/index-page/spec.md#requirement-the-count-line-can-name-the-readers-team
  */
 const { fillMyTeamToken, loadMyTeamName, peekMyTeamName, registerMyTeamNameSource } = require('../../src/utils/myTeam.js')
 const CnIndexPage = require('../../src/components/CnIndexPage/CnIndexPage.vue').default

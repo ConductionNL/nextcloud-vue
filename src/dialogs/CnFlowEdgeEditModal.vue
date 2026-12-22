@@ -3,7 +3,8 @@
   SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcDialog size="small"
+	<CnDialog defaultWidth="confirm"
+		size="small"
 		:name="t('nextcloud-vue', 'Connection')"
 		@closing="cancel">
 		<div class="cn-flow-edge-edit">
@@ -19,7 +20,7 @@
 
 			<NcTextField :modelValue="draft.title"
 				:label="t('nextcloud-vue', 'Label')"
-				:helperText="t('nextcloud-vue', 'Shown on the line. A branch reads better named — “approved”, “over budget” — than as an unlabelled arrow.')"
+				:helperText="t('nextcloud-vue', 'Shown on the line. A branch reads better named (“approved”, “over budget”) than as an unlabelled arrow.')"
 				@update:modelValue="draft.title = $event" />
 
 			<NcSelect :modelValue="selectedStyle"
@@ -31,22 +32,26 @@
 		</div>
 
 		<template #actions>
-			<NcButton variant="error" @click="removeConnection">
-				{{ t('nextcloud-vue', 'Remove connection') }}
-			</NcButton>
-			<NcButton @click="cancel">
+			<!-- Shell footer order (REQ-DG-025): the destructive action is tertiary, at the start. -->
+			<div class="cn-dialog__tertiary">
+				<NcButton variant="error" @click="removeConnection">
+					{{ t('nextcloud-vue', 'Remove connection') }}
+				</NcButton>
+			</div>
+			<NcButton data-cn-dialog-cancel @click="cancel">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton variant="primary" @click="done">
 				{{ t('nextcloud-vue', 'Done') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcSelect, NcTextField } from '@nextcloud/vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 import { EDGE_LINE_TYPES } from '../composables/useFlowEdgeStyles.js'
 import { useFlowStore } from '../composables/useFlowStore.js'
 import { flowEdgeCondition, flowEdgeConditionText } from '../utils/flowCondition.js'
@@ -76,7 +81,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcSelect,
 		NcTextField,
 	},

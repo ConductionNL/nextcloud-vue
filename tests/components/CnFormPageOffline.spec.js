@@ -8,7 +8,7 @@
  * emitted. A form not listed behaves as before; file fields are disabled
  * while offline.
  *
- * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
+ * @spec openspec/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
  */
 
 jest.mock('@nextcloud/axios', () => ({

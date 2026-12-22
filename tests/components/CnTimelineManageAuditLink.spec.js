@@ -6,7 +6,7 @@
  * event count opens the object sidebar on its audit trail tab, and is absent
  * when the page has no object sidebar.
  *
- * @spec openspec/changes/timeline-audit-trail-link/specs/timeline/spec.md
+ * @spec openspec/specs/timeline/spec.md
  */
 
 jest.mock('@nextcloud/axios', () => ({

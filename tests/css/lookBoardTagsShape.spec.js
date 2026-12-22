@@ -7,7 +7,7 @@
  * badge and a table cell's tag included. jsdom draws no layout, so the rules
  * are read from the stylesheet text.
  *
- * @spec openspec/changes/board-tags-shape/specs/board-tags-shape/spec.md#requirement-a-board-tag-is-a-21px-rounded-rectangle
+ * @spec openspec/specs/board-tags-shape/spec.md#requirement-a-board-tag-is-a-21px-rounded-rectangle
  */
 const fs = require('fs')
 const path = require('path')

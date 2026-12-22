@@ -7,7 +7,7 @@
  * numbered link centres its number with no side padding; only the wide
  * "Volgende" link pads 12px. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-pagination-links/specs/board-pagination-links/spec.md#requirement-a-board-page-link-is-sized-as-the-boards-draw-it
+ * @spec openspec/specs/board-pagination-links/spec.md#requirement-a-board-page-link-is-sized-as-the-boards-draw-it
  */
 const fs = require('fs')
 const path = require('path')

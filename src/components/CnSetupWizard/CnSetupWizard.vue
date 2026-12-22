@@ -63,7 +63,8 @@
 
 				<!-- info -->
 				<template v-else-if="step.type === 'info'">
-					<NcNoteCard type="info" :heading="stepTitle(step)">
+					<!-- No heading: the step bar already names the step (#3444 in Launchpad). -->
+					<NcNoteCard type="info">
 						{{ stepBody(step) }}
 					</NcNoteCard>
 				</template>
@@ -90,6 +91,7 @@
 						:disabled="isChoiceDisabled(step)"
 						:loading="isOptionsLoading(step)"
 						:modelValue="cardModel(step)"
+						:descriptionLines="0"
 						@update:modelValue="(v) => onChoice(step, v)">
 						<!-- `loadAction`: every dataset card except "none" loads
 						     itself, so no separate run-action step is needed. -->
@@ -212,6 +214,17 @@
 					</p>
 				</template>
 
+				<!-- example-sets -->
+				<template v-else-if="step.type === 'example-sets'">
+					<NcNoteCard v-if="step.body" type="info">
+						{{ stepBody(step) }}
+					</NcNoteCard>
+					<CnExampleSetStep
+						:appId="appId"
+						:step="step"
+						@loaded="(payload) => onExampleSetsLoaded(step, payload)" />
+				</template>
+
 				<!-- run-action -->
 				<template v-else-if="step.type === 'run-action'">
 					<NcNoteCard v-if="step.body" type="info">
@@ -328,6 +341,7 @@ import Check from 'vue-material-design-icons/Check.vue'
 import CnChoiceCards from '../CnChoiceCards/CnChoiceCards.vue'
 import CnLeafDependencySettings from '../CnLeafDependencySettings/CnLeafDependencySettings.vue'
 import CnWizardDialog from '../CnWizardDialog/CnWizardDialog.vue'
+import CnExampleSetStep from './CnExampleSetStep.vue'
 import { checkDependencies, isDependencyResolved, missingRequiredApps, readServerAppStatuses } from '../../composables/useDependencyCheck.js'
 import { useLook } from '../../composables/useLook.js'
 import { useSetupStatus } from '../../composables/useSetupStatus.js'
@@ -366,6 +380,7 @@ export default {
 	name: 'CnSetupWizard',
 
 	components: {
+		CnExampleSetStep,
 		Check,
 		CnWizardDialog,
 		CnChoiceCards,
@@ -509,7 +524,7 @@ export default {
 		 * Wins over resuming; ignored when no step has that id.
 		 *
 		 * @type {string}
-		 * @spec openspec/changes/setup-wizard-opens-at-a-step/specs/setup-wizard/spec.md#requirement-the-address-can-open-the-setup-wizard-at-a-step
+		 * @spec openspec/specs/setup-wizard/spec.md#requirement-the-address-can-open-the-setup-wizard-at-a-step
 		 */
 		startStep: {
 			type: String,
@@ -524,7 +539,7 @@ export default {
 		 * on the first step and does not block.
 		 *
 		 * @type {Array<string|object>}
-		 * @spec openspec/changes/setup-wizard-card-load-and-dependency-gate/specs/cn-setup-wizard/spec.md#requirement-the-wizard-checks-dependencies-before-any-step
+		 * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-the-wizard-checks-dependencies-before-any-step
 		 */
 		dependencies: {
 			type: Array,
@@ -579,6 +594,8 @@ export default {
 			actionResult: {},
 			localDone: {},
 			userTouched: {},
+			// Steps the reader moved past with Next, by id.
+			passedSteps: {},
 			// Per-card load state for `loadAction` steps, keyed by `loadKey()`.
 			datasetRunning: {},
 			datasetResult: {},
@@ -615,8 +632,8 @@ export default {
 		 * enabled. They are not offered; the summary names them as skipped.
 		 *
 		 * @return {Array<{ step: object, missing: Array<string> }>}
-		 * @spec openspec/changes/setup-wizard-card-load-and-dependency-gate/specs/cn-setup-wizard/spec.md#requirement-the-wizard-checks-dependencies-before-any-step
-		 * @spec openspec/changes/optional-step-requires/specs/cn-setup-wizard/spec.md#requirement-a-step-whose-required-apps-are-absent-is-not-applicable
+		 * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-the-wizard-checks-dependencies-before-any-step
+		 * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-a-step-whose-required-apps-are-absent-is-not-applicable
 		 */
 		skippedSteps() {
 			return this.declaredSteps
@@ -691,7 +708,7 @@ export default {
 		 * dependency list instead of its steps and refuses to continue.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/setup-wizard-card-load-and-dependency-gate/specs/cn-setup-wizard/spec.md#requirement-the-wizard-checks-dependencies-before-any-step
+		 * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-the-wizard-checks-dependencies-before-any-step
 		 */
 		dependencyBlocked() {
 			return this.missingRequired.length > 0
@@ -732,7 +749,7 @@ export default {
 			}
 		},
 
-		/** @spec openspec/changes/setup-summary-readiness-rows/specs/setup-summary-readiness-rows/spec.md#requirement-the-closing-step-lists-what-is-ready-and-where-to-change-it */
+		/** @spec openspec/specs/setup-summary-readiness-rows/spec.md#requirement-the-closing-step-lists-what-is-ready-and-where-to-change-it */
 		wizardSteps() {
 			if (this.dependencyBlocked) {
 				return [{
@@ -755,7 +772,7 @@ export default {
 		 * The accessible name of the readiness list.
 		 *
 		 * @return {string} The label.
-		 * @spec openspec/changes/setup-summary-readiness-rows/specs/setup-summary-readiness-rows/spec.md#requirement-the-closing-step-lists-what-is-ready-and-where-to-change-it
+		 * @spec openspec/specs/setup-summary-readiness-rows/spec.md#requirement-the-closing-step-lists-what-is-ready-and-where-to-change-it
 		 */
 		readinessLabel() {
 			return t('nextcloud-vue', 'Readiness')
@@ -826,7 +843,12 @@ export default {
 					if (step.type === 'info') {
 						done = true
 					} else if (step.type === 'choice') {
-						done = this.hasChoice(step) || this.isServerDone(step.id)
+						// A choice step the reader passed with Next is done, as the step
+						// bar already shows it, even with nothing picked (#2805).
+						done = this.hasChoice(step) || this.isServerDone(step.id) || this.passedSteps[step.id] === true
+						if (value === '' && this.passedSteps[step.id] === true) {
+							value = t('nextcloud-vue', 'Not set')
+						}
 					} else {
 						done = this.isStepDone(step.id)
 					}
@@ -976,14 +998,14 @@ export default {
 		 * @param {object} step The step.
 		 * @param {object} field The field.
 		 * @return {string} The label.
-		 * @spec openspec/changes/setup-wizard-optional-skip/specs/setup-wizard/spec.md#requirement-a-setup-step-can-mark-its-fields-optional
+		 * @spec openspec/specs/setup-wizard/spec.md#requirement-a-setup-step-can-mark-its-fields-optional
 		 */
 		/**
 		 * The rows of a repeatable group: what was entered, else one empty row.
 		 *
 		 * @param {object} field The repeatable field.
 		 * @return {Array<object>} The rows.
-		 * @spec openspec/changes/setup-wizard-recap-and-repeatable/specs/setup-wizard/spec.md#requirement-a-config-fields-step-can-hold-a-repeatable-group
+		 * @spec openspec/specs/setup-wizard/spec.md#requirement-a-config-fields-step-can-hold-a-repeatable-group
 		 */
 		repeatRows(field) {
 			const rows = this.configModel[field.key]
@@ -1061,7 +1083,7 @@ export default {
 		 * Open a step from the recap (`summaryEditable`), without validating.
 		 *
 		 * @param {string} stepId The step.
-		 * @spec openspec/changes/setup-wizard-recap-and-repeatable/specs/setup-wizard/spec.md#requirement-the-recap-can-say-why-and-open-a-step-again
+		 * @spec openspec/specs/setup-wizard/spec.md#requirement-the-recap-can-say-why-and-open-a-step-again
 		 */
 		openStep(stepId) {
 			if (this.$refs.wizard && typeof this.$refs.wizard.jumpTo === 'function') {
@@ -1189,7 +1211,7 @@ export default {
 		 *
 		 * @param {object} step The summary step.
 		 * @return {{ ok: boolean, text: string }|null} The line, or null when none is drawn.
-		 * @spec openspec/changes/setup-summary-health-line/specs/setup-summary-health-line/spec.md#requirement-the-closing-step-says-whether-the-installation-checks-passed
+		 * @spec openspec/specs/setup-summary-health-line/spec.md#requirement-the-closing-step-says-whether-the-installation-checks-passed
 		 */
 		healthLine(step) {
 			if (!step || step.healthCheck !== true) {
@@ -1218,7 +1240,7 @@ export default {
 		 *
 		 * @param {object} step The summary step.
 		 * @return {Array<{ id: string, title: string, detail: string, done: boolean, link: (object|null) }>}
-		 * @spec openspec/changes/setup-summary-readiness-rows/specs/setup-summary-readiness-rows/spec.md#requirement-the-closing-step-lists-what-is-ready-and-where-to-change-it
+		 * @spec openspec/specs/setup-summary-readiness-rows/spec.md#requirement-the-closing-step-lists-what-is-ready-and-where-to-change-it
 		 */
 		readinessRows(step) {
 			if (!this.isBoard || !Array.isArray(step.rows)) {
@@ -1245,7 +1267,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {boolean}
-		 * @spec openspec/changes/setup-summary-readiness-rows/specs/setup-summary-readiness-rows/spec.md#requirement-the-closing-step-lists-what-is-ready-and-where-to-change-it
+		 * @spec openspec/specs/setup-summary-readiness-rows/spec.md#requirement-the-closing-step-lists-what-is-ready-and-where-to-change-it
 		 */
 		readinessRowDone(row) {
 			if (row.readinessItem) {
@@ -1555,6 +1577,20 @@ export default {
 			await axios.post(generateUrl(`/apps/${this.appId}/api/setup/config`), patch)
 		},
 
+		/**
+		 * An `example-sets` step counts as done after a successful load.
+		 *
+		 * @param {object} step The example-sets step.
+		 * @param {object} payload The step's `loaded` payload.
+		 * @return {void}
+		 */
+		onExampleSetsLoaded(step, payload) {
+			if (payload && payload.success) {
+				this.localDone[step.id] = true
+			}
+			this.$emit('action-result', { stepId: step.id, action: step.loadAction || 'load-example-set', ...payload })
+		},
+
 		async runAction(step) {
 			this.running[step.id] = true
 			this.actionResult[step.id] = null
@@ -1603,7 +1639,7 @@ export default {
 		 * @param {object} step The choice step.
 		 * @param {object} option The card's option.
 		 * @return {boolean}
-		 * @spec openspec/changes/setup-wizard-card-load-and-dependency-gate/specs/cn-setup-wizard/spec.md#requirement-a-dataset-card-loads-itself
+		 * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-a-dataset-card-loads-itself
 		 */
 		isLoadableOption(step, option) {
 			return !!(step && step.loadAction) && !!option && String(option.value) !== NONE_DATASET
@@ -1638,7 +1674,7 @@ export default {
 		 * @param {object} step The choice step declaring `loadAction`.
 		 * @param {object} option The card's option.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/setup-wizard-card-load-and-dependency-gate/specs/cn-setup-wizard/spec.md#requirement-a-dataset-card-loads-itself
+		 * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-a-dataset-card-loads-itself
 		 */
 		async loadDataset(step, option) {
 			if (!this.isLoadableOption(step, option) || this.isDatasetLoading(step, option)) {
@@ -1759,6 +1795,12 @@ export default {
 		},
 
 		onStepChange(payload) {
+			if (payload && payload.direction === 'next' && Number.isInteger(payload.stepIndex) && payload.stepIndex > 0) {
+				const left = (this.wizardSteps || [])[payload.stepIndex - 1]
+				if (left && left.id) {
+					this.passedSteps = { ...this.passedSteps, [left.id]: true }
+				}
+			}
 			// Pre-fill a suggested default when entering a step that derives one.
 			const step = this.setupSteps.find((s) => s.id === payload.stepId)
 			if (step && step.suggestFrom) {
@@ -1893,7 +1935,8 @@ export default {
 .cn-setup-summary__mark {
 	grid-column: 1;
 	font-weight: bold;
-	color: var(--color-success);
+	/* The text tone of success: the plain one is a fill and too light on white (#2804). */
+	color: var(--color-success-text, var(--color-success));
 }
 
 .cn-setup-summary__label {

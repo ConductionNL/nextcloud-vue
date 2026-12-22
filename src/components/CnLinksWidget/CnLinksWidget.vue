@@ -5,9 +5,21 @@
 
 <template>
 	<div class="cn-links-widget" :class="layoutClass" :style="rootStyle">
-		<div v-if="!hasVisibleSections" class="cn-links-widget__empty">
-			{{ emptyStateText }}
-		</div>
+		<CnWidgetEmptyState
+			v-if="!hasVisibleSections"
+			class="cn-links-widget__empty"
+			:name="emptyStateText"
+			:icon="emptyIcon"
+			compact>
+			<template v-if="isInEditMode" #action>
+				<NcButton
+					variant="secondary"
+					data-testid="cn-links-widget-empty-add"
+					@click="$emit('edit')">
+					{{ t('nextcloud-vue', 'Add links') }}
+				</NcButton>
+			</template>
+		</CnWidgetEmptyState>
 		<template v-else>
 			<section
 				v-for="(section, sIdx) in visibleSections"
@@ -79,6 +91,9 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
+import { NcButton } from '@nextcloud/vue'
+import LinkVariant from 'vue-material-design-icons/LinkVariant.vue'
+import CnWidgetEmptyState from '../CnWidgetEmptyState/CnWidgetEmptyState.vue'
 import CnWidgetIcon from '../CnWidgetGrid/CnWidgetIcon.vue'
 import { stripTrailingSlashes } from '../../utils/trailingSlashes.js'
 import { isSafeRelativePath } from '../../utils/widgetUrl.js'
@@ -103,13 +118,15 @@ const ICON_PX = Object.freeze({ small: 24, medium: 40, large: 64 })
  * external URLs use `rel="noopener noreferrer"` and internal ones
  * `rel="opener"`; edit-mode clicks are suppressed.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnLinksWidget',
 
 	components: {
+		CnWidgetEmptyState,
 		CnWidgetIcon,
+		NcButton,
 	},
 
 	props: {
@@ -137,7 +154,26 @@ export default {
 		},
 	},
 
+	emits: [
+		/**
+		 * Emitted when the empty state's Add links is clicked (edit mode only),
+		 * so the host can open the widget's settings.
+		 *
+		 * @event edit
+		 */
+		'edit',
+	],
+
 	computed: {
+		/**
+		 * The empty state's icon.
+		 *
+		 * @return {object}
+		 */
+		emptyIcon() {
+			return LinkVariant
+		},
+
 		/**
 		 * The configured sections.
 		 *
@@ -282,7 +318,7 @@ export default {
 		 * @return {string} the empty-state message.
 		 */
 		emptyStateText() {
-			return t('nextcloud-vue', 'No links yet — click the gear icon to add some.')
+			return t('nextcloud-vue', 'No links yet')
 		},
 
 		/**
@@ -393,9 +429,6 @@ export default {
 
 .cn-links-widget__empty {
 	margin: auto;
-	color: var(--color-text-maxcontrast);
-	text-align: center;
-	font-size: 14px;
 }
 
 .cn-links-widget__section {
@@ -543,6 +576,7 @@ export default {
 .cn-links-widget__link--text-card .cn-links-widget__description {
 	color: var(--color-text-maxcontrast);
 	font-size: 13px;
+	line-height: var(--cn-links-widget-text-card-description-line-height, 1.4);
 }
 
 .cn-links-widget__badge {

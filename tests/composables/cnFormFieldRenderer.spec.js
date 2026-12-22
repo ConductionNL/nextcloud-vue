@@ -124,7 +124,16 @@ describe('cnRenderFormField', () => {
 			onInput: jest.fn(),
 		})
 		expect(out.kind).toBe('json')
-		expect(out.props.value).toEqual({ foo: 'bar' })
+		expect(out.props.value).toBe(JSON.stringify({ foo: 'bar' }, null, 2))
+	})
+
+	it('json field hands CnJsonViewer text: a list answer as its JSON, a string or nothing as is', () => {
+		const render = (value) => cnRenderFormField({ field: { key: 'producten', type: 'json', label: 'Products' }, value, onInput: jest.fn() }).props.value
+		// CnJsonViewer trims its value; an array there threw and blanked the journey step.
+		expect(render([{ product: 'pv' }, { product: 'ac' }])).toBe(JSON.stringify([{ product: 'pv' }, { product: 'ac' }], null, 2))
+		expect(render('{"a":1}')).toBe('{"a":1}')
+		expect(render(null)).toBeNull()
+		expect(render(undefined)).toBeNull()
 	})
 
 	it('file field maps to CnFileField and hands its data: URL straight to onInput', () => {

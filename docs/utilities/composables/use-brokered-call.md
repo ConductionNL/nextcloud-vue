@@ -61,3 +61,4 @@ Failures never surface the secret or the upstream body:
 
 - Auth uses `@nextcloud/axios`, which attaches the session cookie and the CSRF `requesttoken` automatically — the endpoint is session-authenticated.
 - Reactive `config` (a ref) re-runs the request on change (deep watch, so nested `query`/`headers` edits refetch).
+- The call sends OpenRegister's per-app session nonce in the `X-OpenRegister-Broker-Nonce` header. OpenRegister hands every logged-in page the nonce for the app that rendered it (initial state `openregister/broker-session`). The nonce is sent only when it was minted for `config.appId`; OpenRegister refuses a call whose nonce belongs to another app (openregister #2718).

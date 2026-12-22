@@ -6,7 +6,7 @@
  * (DqZaakGerelateerd: "Onderwerp van deze zaak", "Wacht op", "Gepland
  * vervolg").
  *
- * @spec openspec/changes/record-list-group-headings/specs/record-list/spec.md#requirement-a-record-list-can-group-its-rows-under-headings
+ * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-can-group-its-rows-under-headings
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

@@ -370,7 +370,7 @@ export default {
 		 *
 		 * @param {string} role `titleField`, `coverField`, `cardFields` or `cardSize`.
 		 * @param {string|string[]|null} value The new value; null or an empty list clears it.
-		 * @spec openspec/changes/presentation-picker-gallery/specs/presentation-picker-gallery/spec.md#requirement-a-saved-view-can-be-chosen-to-show-as-a-gallery
+		 * @spec openspec/specs/presentation-picker-gallery/spec.md#requirement-a-saved-view-can-be-chosen-to-show-as-a-gallery
 		 */
 		pickGallery(role, value) {
 			const gallery = { ...this.gallery }

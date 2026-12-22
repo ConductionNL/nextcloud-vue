@@ -27,7 +27,7 @@
  *
  *  - **filter**       — `resolveFilterTokens`, resolved at fetch time:
  *                       `@me`, `@myGroups`, `@myTeam`, `@now`, `@today`, `@today±Nd`, `@monthStart`, `@monthEnd`, `@nextMonthStart`,
- *                       `@quarterStart`, `@yearStart`.
+ *                       `@weekStart`, `@nextWeekStart`, `@quarterStart`, `@yearStart`.
  *  - **config**       — `IAppConfig`-sourced: `@resolve:<key>`, `@config.<key>`
  *                       (trailing `?` marks optional).
  *  - **object**       — detail-page object context: `@objectId`,
@@ -67,7 +67,7 @@
  * @type {Readonly<Record<string, string>>}
  */
 export const SENTINEL_TOKEN_PATTERNS = Object.freeze({
-	filter: '^@(?:me(?:\\.(?:displayName|email))?|myGroups|myTeam|now|today|monthStart|monthEnd|nextMonthStart|quarterStart|yearStart)$|^@today[+-](?:[0-9]+|\\{@config\\.[A-Za-z][A-Za-z0-9_.]*\\})d$',
+	filter: '^@(?:me(?:\\.(?:displayName|email))?|myGroups|myTeam|now|today|monthStart|monthEnd|nextMonthStart|weekStart|nextWeekStart|quarterStart|yearStart)$|^@today[+-](?:[0-9]+|\\{@config\\.[A-Za-z][A-Za-z0-9_.]*\\})d$',
 	config: '^@resolve:[a-z][a-z0-9_-]*$|^@config\\.[A-Za-z][A-Za-z0-9_.]*\\??$',
 	object: '^@objectId$|^@object\\.[A-Za-z][A-Za-z0-9_]*$',
 	// party-actions: a record field made a link (`@object.phone|tel`, `|mailto`, `|geo`).
@@ -100,6 +100,9 @@ export const SENTINEL_TOKEN_PATTERNS = Object.freeze({
 	// What was typed into a facts widget's `input` field (`@input.<key>`), read by
 	// its actions' url and payload.
 	input: '^@input\\.[A-Za-z][A-Za-z0-9_]*$',
+	// A field of the card an item action runs on, or of its group (`@item.<path>`,
+	// `@group.<path>`), read by the grouped-cards widget's `itemActions`.
+	item: '^@(?:item|group)\\.[A-Za-z][A-Za-z0-9_.@]*$',
 	// Deprecated-but-not-yet-removed tokens. Kept in the schema union so
 	// deployed manifests still validate during the migration window; the gate
 	// downgrades them to a WARN (see SENTINEL_DEPRECATIONS).
@@ -139,7 +142,7 @@ export const SENTINEL_VOCABULARY = Object.freeze({
 	filter: {
 		resolver: 'resolveFilterTokens',
 		description: 'Relative fetch-time tokens (current user, the current user\'s groups as an IN list, relative dates).',
-		members: ['@me', '@me.displayName', '@me.email', '@myGroups', '@myTeam', '@now', '@today', '@today±Nd', '@monthStart', '@monthEnd', '@nextMonthStart', '@quarterStart', '@yearStart'],
+		members: ['@me', '@me.displayName', '@me.email', '@myGroups', '@myTeam', '@now', '@today', '@today±Nd', '@monthStart', '@monthEnd', '@nextMonthStart', '@weekStart', '@nextWeekStart', '@quarterStart', '@yearStart'],
 	},
 	config: {
 		resolver: 'resolveManifestSentinels / resolveFilterTokens',
@@ -205,6 +208,11 @@ export const SENTINEL_VOCABULARY = Object.freeze({
 		resolver: 'CnFactsWidget (action url and payload)',
 		description: 'What the user typed into a facts widget\'s `input` field, read when one of its actions runs; \'\' when nothing was typed.',
 		members: ['@input.<key>'],
+	},
+	item: {
+		resolver: 'CnGroupedCardsWidget (itemActions strings)',
+		description: 'A field of the card an item action runs on, or of the group it sits in, read when the grouped-cards widget fills its itemActions. Dot paths are allowed (`@item.owner.id`).',
+		members: ['@item.<path>', '@group.<path>'],
 	},
 })
 

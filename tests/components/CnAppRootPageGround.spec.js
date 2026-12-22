@@ -5,7 +5,7 @@
  * `pageGround` paints the content area with the page ground instead of the
  * main-background panel. By default the content panel renders as before.
  *
- * @spec openspec/changes/app-root-page-ground/specs/app-root-page-ground/spec.md#requirement-an-app-root-can-draw-its-content-on-the-page-ground
+ * @spec openspec/specs/app-root-page-ground/spec.md#requirement-an-app-root-can-draw-its-content-on-the-page-ground
  */
 import { mount } from '@vue/test-utils'
 import { readFileSync } from 'fs'

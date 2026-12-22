@@ -165,7 +165,7 @@ export async function resolveObjectFolder(options) {
  * @param {object|null} object The object as OpenRegister returns it.
  * @param {string} objectId The object's uuid.
  * @return {string|null} The name, or null.
- * @spec openspec/changes/dutch-library-strings-and-files-crumb/specs/dutch-library-strings-and-files-crumb/spec.md#requirement-the-files-browser-names-the-object-in-its-root-crumb
+ * @spec openspec/specs/dutch-library-strings-and-files-crumb/spec.md#requirement-the-files-browser-names-the-object-in-its-root-crumb
  */
 export function objectDisplayName(object, objectId) {
 	const candidates = [object?.['@self']?.name, object?.title, object?.name]
@@ -190,7 +190,7 @@ export function objectDisplayName(object, objectId) {
  * @param {string} options.uid The current user's id.
  * @param {string} options.remoteUrl The DAV remote url, `…/remote.php/dav`.
  * @return {Promise<{path: string, name: (string|null)}|null>} The folder and the object's name, or null.
- * @spec openspec/changes/dutch-library-strings-and-files-crumb/specs/dutch-library-strings-and-files-crumb/spec.md#requirement-the-files-browser-names-the-object-in-its-root-crumb
+ * @spec openspec/specs/dutch-library-strings-and-files-crumb/spec.md#requirement-the-files-browser-names-the-object-in-its-root-crumb
  */
 export async function resolveObjectFolderInfo({ apiBase, register, schema, objectId, uid, remoteUrl }) {
 	if (!register || !schema || !objectId || !uid) {
@@ -314,11 +314,11 @@ function rowFieldMatches(key, wanted, value) {
  * @param {object} node The file (`basename`, `mime`).
  * @param {((key: string) => unknown)|null} rowValue Reads a field of the host's row for the file; without it a `row` condition fails.
  * @return {boolean} True when the action belongs on this file.
- * @spec openspec/changes/files-browser-action-visible-if-row/specs/files-browser/spec.md#requirement-a-host-action-can-be-offered-by-a-field-of-the-files-row
+ * @spec openspec/specs/files-browser/spec.md#requirement-a-host-action-can-be-offered-by-a-field-of-the-files-row
  */
 export function hostActionApplies(action, node, rowValue = null) {
 	// `when`: the action applies only while it is true (a case type flag).
-	// @spec openspec/changes/files-review-row-when/specs/files-review-row-when/spec.md#requirement-a-files-browser-entry-can-apply-only-when-a-condition-holds
+	// @spec openspec/specs/files-review-row-when/spec.md#requirement-a-files-browser-entry-can-apply-only-when-a-condition-holds
 	if (action && typeof action === 'object' && 'when' in action && action.when !== true) {
 		return false
 	}
