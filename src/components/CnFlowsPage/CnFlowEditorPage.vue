@@ -306,7 +306,9 @@ export default {
 		/**
 		 * Board look: `canvas` lays the page out as boards PqFlow and PqFlowRun
 		 * draw it (actions under the title, the canvas without a frame, a
-		 * floating inspector); `cards` keeps the DqFlow grid. Manifest key
+		 * floating inspector); `full` lets the canvas fill the page with the
+		 * heading, actions and inspector floating over it (boards OrFlow and
+		 * OrFlowRun); `cards` keeps the DqFlow grid. Manifest key
 		 * `config.layout`.
 		 */
 		layout: {

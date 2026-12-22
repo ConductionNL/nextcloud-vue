@@ -32,7 +32,135 @@
   SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<CnDialog defaultWidth="browse"
+	<!-- DOCKED: the picker sits over the left of the canvas, so the graph stays
+	     in view beside it and a card can be dragged out onto a line, a "+" or
+	     an empty spot. It is not modal: the dim behind it lets every pointer
+	     event through, so a drop lands on the canvas, not on the dim. -->
+	<div v-if="docked"
+		class="cn-step-dock"
+		:class="{ 'cn-step-dock--dragging': store.paletteDragType !== null }"
+		data-testid="flow-step-picker"
+		@keydown.esc.stop="$emit('close')">
+		<section class="cn-step-dock__panel"
+			role="dialog"
+			aria-modal="false"
+			:aria-labelledby="titleId">
+			<header class="cn-step-dock__head">
+				<div class="cn-step-dock__heading">
+					<span v-if="targetText" class="cn-step-dock__context" data-testid="flow-step-picker-context">{{ targetText }}</span>
+					<h2 :id="titleId" class="cn-step-dock__title">
+						{{ t('nextcloud-vue', 'Add a step') }}
+					</h2>
+				</div>
+				<NcButton variant="tertiary"
+					:aria-label="t('nextcloud-vue', 'Close')"
+					data-testid="flow-step-picker-close"
+					@click="$emit('close')">
+					<template #icon>
+						<Close :size="20" />
+					</template>
+				</NcButton>
+			</header>
+			<div class="cn-step-dock__body">
+				<NcTextField ref="search"
+					:modelValue="search"
+					:label="t('nextcloud-vue', 'Search a step')"
+					trailingButtonIcon="close"
+					:showTrailingButton="search !== ''"
+					data-testid="flow-step-picker-search"
+					@trailingButtonClick="search = ''"
+					@update:modelValue="search = $event"
+					@keydown.enter.prevent="addFirst" />
+				<p v-if="store.catalogLoading && !store.nodeCatalog.length" class="cn-step-picker__hint">
+					{{ t('nextcloud-vue', 'Loading the available steps…') }}
+				</p>
+				<p v-else-if="!store.nodeCatalog.length" class="cn-step-picker__hint">
+					{{ t('nextcloud-vue', 'No steps are available to add.') }}
+				</p>
+				<div v-else class="cn-step-dock__columns">
+					<nav class="cn-step-dock__kinds" :aria-label="t('nextcloud-vue', 'Kinds of steps')">
+						<ul>
+							<li v-for="kind in kinds" :key="kind.id">
+								<button type="button"
+									class="cn-step-dock__kind"
+									:class="{ 'cn-step-dock__kind--current': kind.id === category }"
+									:aria-pressed="kind.id === category ? 'true' : 'false'"
+									:data-testid="`flow-step-picker-kind-${kind.id}`"
+									@click="category = kind.id">
+									<span>{{ kind.label }}</span>
+									<span class="cn-step-dock__count">{{ kind.count }}</span>
+								</button>
+							</li>
+						</ul>
+					</nav>
+					<div class="cn-step-dock__groups">
+						<p v-if="!shownGroups.length" class="cn-step-picker__hint" data-testid="flow-step-picker-nomatch">
+							{{ t('nextcloud-vue', 'No step matches this search.') }}
+						</p>
+						<section v-for="group in shownGroups"
+							:key="group.category"
+							class="cn-step-dock__group"
+							data-testid="flow-step-picker-group"
+							:data-category="group.category">
+							<h3 class="cn-step-dock__group-title">
+								{{ group.label }}
+							</h3>
+							<ul class="cn-step-dock__cards">
+								<li v-for="entry in group.entries" :key="entry.id">
+									<button type="button"
+										class="cn-step-dock__card"
+										:class="{
+											'cn-step-dock__card--locked': entry.locked === true,
+											'cn-step-dock__card--lifted': store.paletteDragType === entry.id,
+										}"
+										:draggable="entry.locked === true ? 'false' : 'true'"
+										:aria-disabled="entry.locked === true ? 'true' : null"
+										:aria-label="cardLabel(entry)"
+										data-testid="flow-step-picker-item"
+										:data-step="entry.id"
+										@dragstart="onDragStart($event, entry)"
+										@dragend="store.paletteDragType = null"
+										@click="add(entry.id, entry)">
+										<CnFlowStepChip :category="entry.category" :role="entry.role" />
+										<span class="cn-step-dock__card-text">
+											<strong class="cn-step-dock__card-name">{{ entry.displayName || entry.id }}</strong>
+											<span v-if="entry.locked === true" class="cn-step-dock__card-note" data-testid="flow-step-picker-locked">{{ lockText(entry) }}</span>
+											<span v-else-if="entry.description" class="cn-step-dock__card-note">{{ entry.description }}</span>
+										</span>
+										<DragVertical v-if="entry.locked !== true" class="cn-step-dock__grip" :size="16" />
+									</button>
+								</li>
+							</ul>
+						</section>
+						<p class="cn-step-dock__note">
+							{{ t('nextcloud-vue', 'An app only offers steps it can run itself; its group appears once the app is installed.') }}
+						</p>
+					</div>
+				</div>
+			</div>
+			<footer class="cn-step-dock__foot">
+				<span class="cn-step-dock__hint">{{ store.paletteDragType !== null
+					? t('nextcloud-vue', 'Drop it on a line or a plus to place the step there. Rather not drag? Click the step: it goes to the chosen place.')
+					: t('nextcloud-vue', 'Click a step to place it at the chosen spot, or drag it onto the canvas. With the keyboard: Tab to a step, Enter to choose it.') }}</span>
+				<span class="cn-step-dock__actions">
+					<NcButton data-testid="flow-step-picker-cancel" @click="$emit('close')">
+						{{ t('nextcloud-vue', 'Cancel') }}
+					</NcButton>
+					<NcButton variant="primary"
+						:disabled="firstEntry === null"
+						data-testid="flow-step-picker-add"
+						@click="addFirst">
+						<template #icon>
+							<Plus :size="20" />
+						</template>
+						{{ t('nextcloud-vue', 'Add a step') }}
+					</NcButton>
+				</span>
+			</footer>
+		</section>
+	</div>
+	<CnDialog v-else
+		defaultWidth="browse"
 		:name="t('nextcloud-vue', 'Add a step')"
 		size="large"
 		data-testid="flow-step-picker"
@@ -119,8 +247,12 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcSelect, NcTextField } from '@nextcloud/vue'
+import Close from 'vue-material-design-icons/Close.vue'
+import DragVertical from 'vue-material-design-icons/DragVertical.vue'
+import Plus from 'vue-material-design-icons/Plus.vue'
 import CnDialog from '../components/CnDialog/CnDialog.vue'
+import CnFlowStepChip from '../components/CnFlowDetail/CnFlowStepChip.vue'
 import { useFlowStore } from '../composables/useFlowStore.js'
 
 /**
@@ -144,13 +276,29 @@ const CATEGORY_ORDER = [
 export default {
 	name: 'CnFlowStepPickerModal',
 
-	components: { CnDialog, NcSelect, NcTextField },
+	components: { CnDialog, CnFlowStepChip, Close, DragVertical, NcButton, NcSelect, NcTextField, Plus },
 
 	props: {
 		/** Add the step at the bottom of the list view, wired in, not loose on the canvas. */
 		append: {
 			type: Boolean,
 			default: false,
+		},
+
+		/**
+		 * Dock the picker over the left of the canvas instead of opening a
+		 * dialog: kinds with counts, cards to click or drag, and the place the
+		 * step goes (`store.stepTarget`) honoured on a click.
+		 */
+		docked: {
+			type: Boolean,
+			default: false,
+		},
+
+		/** Where the step goes, in words ("Between A and B"), above the title. */
+		targetText: {
+			type: String,
+			default: '',
 		},
 	},
 
@@ -161,7 +309,7 @@ export default {
 	},
 
 	data() {
-		return { search: '', role: null }
+		return { search: '', role: null, category: 'all', titleId: `cn-step-dock-${Math.random().toString(36).slice(2, 9)}` }
 	},
 
 	computed: {
@@ -236,6 +384,40 @@ export default {
 		},
 
 		/**
+		 * The kinds nav of the docked picker: everything, then one entry per
+		 * group, each with how many steps it holds under the current search.
+		 *
+		 * @return {Array<{id: string, label: string, count: number}>} The kinds.
+		 */
+		kinds() {
+			return [
+				{ id: 'all', label: this.t('nextcloud-vue', 'All'), count: this.entries.length },
+				...this.groups.map((group) => ({ id: group.category, label: group.label, count: group.entries.length })),
+			]
+		},
+
+		/**
+		 * @return {Array<object>} The groups the docked picker shows for the chosen kind.
+		 */
+		shownGroups() {
+			return this.category === 'all' ? this.groups : this.groups.filter((group) => group.category === this.category)
+		},
+
+		/**
+		 * @return {object|null} The first step that can be placed, which Enter in the search and the footer button add.
+		 */
+		firstEntry() {
+			for (const group of this.shownGroups) {
+				const entry = group.entries.find((candidate) => candidate.locked !== true)
+				if (entry) {
+					return entry
+				}
+			}
+
+			return null
+		},
+
+		/**
 		 * @return {Array<object>} The type filter's options.
 		 */
 		roleOptions() {
@@ -253,6 +435,12 @@ export default {
 		roleOption() {
 			return this.roleOptions.find((o) => o.id === this.role) || this.roleOptions[0]
 		},
+	},
+
+	mounted() {
+		if (this.docked) {
+			this.$refs.search?.focus?.()
+		}
 	},
 
 	methods: {
@@ -281,6 +469,36 @@ export default {
 				return
 			}
 			this.store.paletteDragType = entry.id
+			if (event.dataTransfer) {
+				event.dataTransfer.effectAllowed = 'copy'
+				event.dataTransfer.setData('text/plain', entry.id)
+			}
+		},
+
+		/**
+		 * A card's accessible name: the step, what it does, and that it is locked.
+		 *
+		 * @param {object} entry The catalogue entry.
+		 * @return {string} The name.
+		 */
+		cardLabel(entry) {
+			const name = entry.displayName || entry.id
+			if (entry.locked === true) {
+				return `${name}, ${this.lockText(entry)}`
+			}
+
+			return entry.description ? `${name}, ${entry.description}` : name
+		},
+
+		/**
+		 * Add the first step that can be placed (Enter in the search, the footer button).
+		 *
+		 * @return {void}
+		 */
+		addFirst() {
+			if (this.firstEntry !== null) {
+				this.add(this.firstEntry.id, this.firstEntry)
+			}
 		},
 
 		t,
@@ -344,6 +562,8 @@ export default {
 			}
 			if (this.append) {
 				this.store.appendStep(id)
+			} else if (this.docked) {
+				this.store.insertStep(id)
 			} else {
 				this.store.addNode(id)
 			}
@@ -463,5 +683,249 @@ export default {
 	font-family: monospace;
 	font-size: 0.8em;
 	color: var(--color-text-maxcontrast);
+}
+/* The docked picker. The dim lets every pointer event through, so a card
+   dragged out of the panel can land on the canvas beneath it. */
+.cn-step-dock {
+	position: absolute;
+	inset: 0;
+	z-index: 20;
+	pointer-events: none;
+	background: rgba(27, 28, 29, 0.18);
+	transition: background 120ms ease;
+}
+
+.cn-step-dock--dragging {
+	background: transparent;
+}
+
+.cn-step-dock__panel {
+	pointer-events: auto;
+	position: absolute;
+	inset-inline-start: 16px;
+	inset-block-start: 16px;
+	inline-size: min(640px, calc(100% - 32px));
+	max-block-size: calc(100% - 32px);
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	background: var(--color-main-background);
+	border-radius: var(--border-radius-container-large, 12px);
+	box-shadow: 0 16px 48px rgba(27, 28, 29, 0.28);
+}
+
+.cn-step-dock__head {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 12px;
+	padding: 16px 18px 4px;
+}
+
+.cn-step-dock__heading {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	min-inline-size: 0;
+}
+
+.cn-step-dock__context {
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--color-text-maxcontrast);
+}
+
+.cn-step-dock__title {
+	margin: 0;
+	font-size: 18px;
+	font-weight: 700;
+}
+
+.cn-step-dock__body {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 10px 18px 14px;
+	flex: 1 1 auto;
+	min-block-size: 0;
+	overflow: auto;
+}
+
+.cn-step-dock__columns {
+	display: grid;
+	grid-template-columns: 150px minmax(0, 1fr);
+	gap: 14px;
+	align-items: start;
+}
+
+.cn-step-dock__kinds ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.cn-step-dock__kind {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	inline-size: 100%;
+	min-block-size: 32px;
+	padding: 0 10px;
+	border: 0;
+	border-radius: var(--border-radius-element, 8px);
+	background: transparent;
+	color: var(--color-main-text);
+	font: inherit;
+	font-size: 13px;
+	text-align: start;
+	cursor: pointer;
+}
+
+.cn-step-dock__kind:hover,
+.cn-step-dock__kind--current {
+	background: var(--color-primary-element-light);
+	color: var(--color-primary-element-light-text);
+}
+
+.cn-step-dock__kind--current {
+	font-weight: 600;
+}
+
+.cn-step-dock__count {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-inline-size: 20px;
+	block-size: 20px;
+	padding: 0 6px;
+	box-sizing: border-box;
+	border-radius: 10px;
+	background: var(--color-background-dark);
+	color: var(--color-main-text);
+	font-size: 11px;
+	font-weight: 700;
+}
+
+.cn-step-dock__groups {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	min-inline-size: 0;
+}
+
+.cn-step-dock__group-title {
+	margin: 0 0 6px;
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--color-text-maxcontrast);
+}
+
+.cn-step-dock__cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cn-step-dock__card {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	inline-size: 100%;
+	box-sizing: border-box;
+	min-block-size: 56px;
+	padding: 8px 10px;
+	border: 1px solid var(--color-border);
+	border-radius: 10px;
+	background: var(--color-main-background);
+	color: var(--color-main-text);
+	font: inherit;
+	text-align: start;
+	cursor: grab;
+}
+
+.cn-step-dock__card:hover,
+.cn-step-dock__card:focus-visible {
+	border: 2px solid var(--color-primary-element);
+	padding: 7px 9px;
+	outline: none;
+}
+
+.cn-step-dock__card--lifted {
+	border: 2px dashed var(--color-border-maxcontrast);
+	background: var(--color-background-hover);
+	opacity: 0.55;
+}
+
+.cn-step-dock__card--locked {
+	cursor: not-allowed;
+	opacity: 0.7;
+}
+
+.cn-step-dock__card-text {
+	flex: 1 1 auto;
+	min-inline-size: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.cn-step-dock__card-name {
+	font-size: 13px;
+	line-height: 1.2;
+}
+
+.cn-step-dock__card-note {
+	font-size: 12px;
+	line-height: 1.35;
+	color: var(--color-text-maxcontrast);
+}
+
+.cn-step-dock__grip {
+	flex: none;
+	align-self: flex-start;
+	color: var(--color-text-maxcontrast);
+}
+
+.cn-step-dock__note {
+	margin: 0;
+	font-size: 12px;
+	line-height: 1.45;
+	color: var(--color-text-maxcontrast);
+}
+
+.cn-step-dock__foot {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 8px;
+	padding: 12px 18px;
+	border-block-start: 1px solid var(--color-border);
+}
+
+.cn-step-dock__hint {
+	flex: 1 1 240px;
+	font-size: 12px;
+	line-height: 1.4;
+	color: var(--color-text-maxcontrast);
+}
+
+.cn-step-dock__actions {
+	display: inline-flex;
+	gap: 8px;
+}
+
+@media (max-width: 600px) {
+	.cn-step-dock__columns {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 </style>
