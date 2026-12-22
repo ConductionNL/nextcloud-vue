@@ -22,7 +22,7 @@ const { downloadJson } = require('../../src/utils/downloadJson.js')
 
 const DetailStub = {
 	name: 'CnFlowDetail',
-	props: { id: String, floating: Boolean, addStep: Boolean },
+	props: { id: String, floating: Boolean, addStep: Boolean, fitMaxZoom: Number, fitInset: [Object, Function] },
 	template: '<div class="detail"><slot name="toolbar-end" /></div>',
 }
 const stubs = { CnFlowDetail: DetailStub, CnFlowSidebar: true, CnFlowSharePanel: { name: 'CnFlowSharePanel', template: '<div class="share" />' }, CnFlowLifecycleControls: { name: 'CnFlowLifecycleControls', template: '<div class="versions" />' }, CnDialog: { name: 'CnDialog', template: '<div class="dialog"><slot /><slot name="actions" /></div>' }, CnBuildiqEditButton: true, CnFlowRunSummary: true, NcNoteCard: { template: '<div class="note"><slot /></div>' } }
@@ -49,6 +49,25 @@ describe('CnFlowBoard — layout full', () => {
 
 		expect(w.classes()).toEqual(expect.arrayContaining(['cn-flow-board--full', 'cn-flow-board--canvas']))
 		expect(w.findComponent({ name: 'CnFlowDetail' }).props('floating')).toBe(true)
+	})
+
+	it('fits the flow at no more than its own size', async () => {
+		const w = await mountFull()
+
+		expect(w.findComponent({ name: 'CnFlowDetail' }).props('fitMaxZoom')).toBe(1)
+	})
+
+	it('keeps a fit clear of the floating heading and the cluster', async () => {
+		const w = await mountFull()
+		const frame = { top: 0, left: 0, right: 1000, bottom: 800, width: 1000, height: 800 }
+		w.find('.cn-flow-board__canvas').element.getBoundingClientRect = () => frame
+		w.find('.cn-flow-board__heading').element.getBoundingClientRect = () => ({ top: 12, left: 50, right: 400, bottom: 62, width: 350, height: 50 })
+		const cluster = document.createElement('div')
+		cluster.className = 'cn-flow-detail__cluster'
+		cluster.getBoundingClientRect = () => ({ top: 740, left: 600, right: 988, bottom: 788, width: 388, height: 48 })
+		w.element.appendChild(cluster)
+
+		expect(w.vm.canvasChromeInset()).toEqual(expect.objectContaining({ top: 62, bottom: 60 }))
 	})
 
 	it('draws no palette column and no panel toggle', async () => {

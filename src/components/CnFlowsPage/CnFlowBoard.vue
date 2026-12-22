@@ -334,7 +334,7 @@
 					:app="app"
 					:run="run"
 					:layoutDirection="flowDirection === 'down' ? 'down' : 'right'"
-					:fitMaxZoom="flowDirection === 'down' ? 1 : 0"
+					:fitMaxZoom="flowDirection === 'down' || fullLayout ? 1 : 0"
 					:fitInset="canvasLayout ? canvasChromeInset : null"
 					:nodeBadge="nodeLook === 'card' ? nodeBadge : null"
 					:toolbarActions="false"
@@ -1624,7 +1624,10 @@ export default {
 			if (!frame) {
 				return overlayInset(null, [])
 			}
-			const chrome = root.querySelectorAll('.cn-flow-detail__toolbar, .cn-flow-board__run-card, .cn-flow-board__inspector')
+			// The full layout's floating heading, path line and cluster lie over
+			// the canvas too, so a fit keeps the steps clear of them.
+			const floating = this.fullLayout ? ', .cn-flow-board__heading, .cn-flow-board__actions, .cn-flow-board__path, .cn-flow-detail__cluster' : ''
+			const chrome = root.querySelectorAll('.cn-flow-detail__toolbar, .cn-flow-board__run-card, .cn-flow-board__inspector' + floating)
 			return overlayInset(frame.getBoundingClientRect(), Array.from(chrome, (el) => el.getBoundingClientRect()))
 		},
 
@@ -2890,6 +2893,9 @@ export default {
 	position: absolute;
 	inset-block-start: 12px;
 	inset-inline: 12px;
+	/* Clear Nextcloud's navigation toggle, which sits over the top left of
+	   the content area and otherwise covers the title's first letter. */
+	inset-inline-start: calc(var(--default-clickable-area, 34px) + 16px);
 	z-index: 12;
 	flex-direction: row;
 	flex-wrap: wrap;
@@ -2941,6 +2947,13 @@ export default {
 	position: absolute;
 	inset: 0;
 	min-height: 0;
+}
+
+/* The list has no canvas to float over: it starts under the heading and the
+   path line, and scrolls on its own. */
+.cn-flow-board--full.cn-flow-board--list .cn-flow-board__canvas {
+	inset-block-start: 104px;
+	overflow-y: auto;
 }
 
 /* The notice is a toast at the foot of the canvas, clear of the canvas
