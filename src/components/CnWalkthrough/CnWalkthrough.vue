@@ -490,6 +490,7 @@ export default {
 		// Non-reactive instance state: event handlers and DOM watchers.
 		// Not in data() to avoid triggering Vue's reserved-key warning (_prefix).
 		this._revealAttempted = false
+		this._groupOpenAttempted = false
 		this._observer = null
 		this._resizeObs = null
 		this._delayTimer = null
@@ -879,6 +880,13 @@ export default {
 					this.$nextTick(() => this.locateTarget())
 					return
 				}
+				// CnAppNav builds a closed group's entries only when it opens:
+				// open the group that holds the ref, then look again.
+				if (kind === 'nav-item' && this.openUnbuiltGroup(this.step.target.ref)) {
+					this.rect = null
+					this.$nextTick(() => this.locateTarget())
+					return
+				}
 				// Optional step whose target is absent → skip; else wait for it.
 				if (this.step.optional) {
 					this.skipAbsentStep()
@@ -904,6 +912,38 @@ export default {
 			// tracking it afterwards for content that arrives later still.
 			this.scheduleSettleRemeasure()
 			this.trackTargetLayout()
+		},
+
+		/**
+		 * Open the closed menu group whose children include `ref`.
+		 *
+		 * CnAppNav stamps each group with `data-cn-children` (its children's
+		 * menu ids and routes) and builds no child entries while the group is
+		 * closed. Opened at most once per step, so a group the user closes
+		 * again is not reopened in a loop.
+		 *
+		 * @param {string} ref The step's target ref.
+		 * @return {boolean} Whether a group was opened.
+		 */
+		openUnbuiltGroup(ref) {
+			if (this._groupOpenAttempted || typeof ref !== 'string' || ref === '' || typeof document === 'undefined') {
+				return false
+			}
+			const groups = document.querySelectorAll('[data-cn-children]')
+			for (const group of groups) {
+				const refs = (group.getAttribute('data-cn-children') || '').split(' ')
+				if (!refs.includes(ref) || group.classList.contains('app-navigation-entry--opened')) {
+					continue
+				}
+				const toggle = group.querySelector('button.icon-collapse, .app-navigation-entry__children-toggle')
+				if (!toggle || typeof toggle.click !== 'function') {
+					continue
+				}
+				this._groupOpenAttempted = true
+				toggle.click()
+				return true
+			}
+			return false
 		},
 
 		/**
@@ -1275,6 +1315,7 @@ export default {
 		 */
 		teardownStep() {
 			this._revealAttempted = false
+			this._groupOpenAttempted = false
 			// computeRect()'s bail-when-unchanged optimisation must not survive
 			// into the next step, or a same-geometry target never re-runs
 			// placeCard()/focusCard() on step change.

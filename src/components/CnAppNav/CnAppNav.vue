@@ -262,6 +262,7 @@
 					:open="isItemOpen(item)"
 					:data-testid="`cn-nav-entry-${item.id}`"
 					:data-cn-route="item.route"
+					:data-cn-children="childRefs(item)"
 					@update:open="setItemOpen(item, $event)"
 					@click="onItemClick(item, $event)">
 					<template v-if="mdiIconComponent(item) || isRichIcon(item) || isRegistryIcon(item) || isUnresolvedIcon(item)" #icon>
@@ -530,6 +531,7 @@
 							:open="isItemOpen(item)"
 							:data-cn-route="item.route"
 							:data-testid="`cn-nav-entry-${item.id}`"
+							:data-cn-children="childRefs(item)"
 							@update:open="setItemOpen(item, $event)"
 							@click="onItemClick(item, $event)">
 							<template v-if="mdiIconComponent(item) || isRichIcon(item) || isRegistryIcon(item) || isUnresolvedIcon(item)" #icon>
@@ -2036,6 +2038,28 @@ export default {
 		 */
 		renderedChildren(item) {
 			return this.isItemOpen(item) ? this.visibleChildren(item) : []
+		},
+
+		/**
+		 * The menu ids and routes of a group's children, space-separated.
+		 *
+		 * A closed group builds no children (`renderedChildren`), so a
+		 * walkthrough step that names one of them finds nothing to spotlight.
+		 * CnWalkthrough reads this attribute to know which group to open.
+		 *
+		 * @param {object} item The menu entry.
+		 * @return {string|undefined} The refs, or undefined for an entry without children.
+		 */
+		childRefs(item) {
+			const refs = new Set()
+			for (const child of this.visibleChildren(item)) {
+				for (const ref of [child.id, child.route]) {
+					if (typeof ref === 'string' && ref !== '') {
+						refs.add(ref)
+					}
+				}
+			}
+			return refs.size > 0 ? [...refs].join(' ') : undefined
 		},
 
 		/**
