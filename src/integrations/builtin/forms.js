@@ -31,17 +31,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnFormsCard = lazyComponent(() => import('./forms/CnFormsCard.vue'), 'CnFormsCard')
-const CnFormsTab = lazyComponent(() => import('./forms/CnFormsTab.vue'), 'CnFormsTab')
+const CnFormsCard = lazyLoader(() => import('./forms/CnFormsCard.vue'), 'CnFormsCard')
+const CnFormsTab = lazyLoader(() => import('./forms/CnFormsTab.vue'), 'CnFormsTab')
 
 /**
  * `forms` integration descriptor.
  *
  * @type {object}
  */
-export const formsIntegration = {
+export const formsIntegration = withLazyComponents({
 	id: 'forms',
 	label: t('nextcloud-vue', 'Forms'),
 	icon: 'ClipboardText',
@@ -55,6 +55,6 @@ export const formsIntegration = {
 	// CnIntegrationWidget contract — exemplar accent (NC Forms brand green).
 	accentColor: '#0d7000',
 	appName: 'Forms',
-}
+})
 
 export default formsIntegration

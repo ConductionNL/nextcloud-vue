@@ -31,17 +31,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnSharesCard = lazyComponent(() => import('./shares/CnSharesCard.vue'), 'CnSharesCard')
-const CnSharesTab = lazyComponent(() => import('./shares/CnSharesTab.vue'), 'CnSharesTab')
+const CnSharesCard = lazyLoader(() => import('./shares/CnSharesCard.vue'), 'CnSharesCard')
+const CnSharesTab = lazyLoader(() => import('./shares/CnSharesTab.vue'), 'CnSharesTab')
 
 /**
  * `shares` integration descriptor.
  *
  * @type {object}
  */
-export const sharesIntegration = {
+export const sharesIntegration = withLazyComponents({
 	id: 'shares',
 	label: t('nextcloud-vue', 'Shares'),
 	appName: t('nextcloud-vue', 'Sharing'),
@@ -56,6 +56,6 @@ export const sharesIntegration = {
 	tab: CnSharesTab,
 	widget: CnSharesCard,
 	defaultSize: { w: 3, h: 3 },
-}
+})
 
 export default sharesIntegration

@@ -10,6 +10,7 @@ import { mount } from '@vue/test-utils'
 import CnDetailCard from '../../src/components/CnDetailCard/CnDetailCard.vue'
 import CnDetailWidgetHost from '../../src/components/CnDetailWidgetHost/CnDetailWidgetHost.vue'
 import { LIB_INTEGRATION_COMPONENTS } from '../../src/integrations/libComponents.js'
+import { loadLazyComponent } from '../../src/utils/lazyComponent.js'
 
 describe('notes card subtitle', () => {
 	it('CnDetailCard draws a subtitle under the title, and none without one', () => {
@@ -22,8 +23,9 @@ describe('notes card subtitle', () => {
 		expect(bare.find('[data-testid="cn-detail-card-subtitle"]').exists()).toBe(false)
 	})
 
-	it('the notes adapter hands the subtitle to the card', () => {
-		const adapter = LIB_INTEGRATION_COMPONENTS.notes.widget
+	it('the notes adapter hands the subtitle to the card', async () => {
+		// The registry holds a lazy wrapper; the adapter itself is what it loads.
+		const adapter = await loadLazyComponent(LIB_INTEGRATION_COMPONENTS.notes.widget)
 		const w = mount(adapter, {
 			props: { subtitle: 'Alleen voor wie aan de taak werkt', register: 'dossiq', schema: 'case', objectId: 'c1' },
 			global: { stubs: { CnNotesCard: { name: 'CnNotesCard', props: ['subtitle'], template: '<div class="notes" :data-subtitle="subtitle" />' } } },

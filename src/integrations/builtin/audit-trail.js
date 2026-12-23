@@ -11,17 +11,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnAuditTrailCard = lazyComponent(() => import('../../components/CnAuditTrailCard/CnAuditTrailCard.vue'), 'CnAuditTrailCard')
-const CnAuditTrailTab = lazyComponent(() => import('../../components/CnObjectSidebar/CnAuditTrailTab.vue'), 'CnAuditTrailTab')
+const CnAuditTrailCard = lazyLoader(() => import('../../components/CnAuditTrailCard/CnAuditTrailCard.vue'), 'CnAuditTrailCard')
+const CnAuditTrailTab = lazyLoader(() => import('../../components/CnObjectSidebar/CnAuditTrailTab.vue'), 'CnAuditTrailTab')
 
 /**
  * `audit-trail` integration descriptor.
  *
  * @type {object}
  */
-export const auditTrailIntegration = {
+export const auditTrailIntegration = withLazyComponents({
 	id: 'audit-trail',
 	label: t('nextcloud-vue', 'Audit trail'),
 	icon: 'History',
@@ -32,6 +32,6 @@ export const auditTrailIntegration = {
 	tab: CnAuditTrailTab,
 	widget: CnAuditTrailCard,
 	defaultSize: { w: 4, h: 3 },
-}
+})
 
 export default auditTrailIntegration
