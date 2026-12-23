@@ -49,6 +49,34 @@ describe('CnExampleSetStep', () => {
 		expect(wrapper.find('[data-testid="cn-example-sets-empty"]').exists()).toBe(true)
 	})
 
+	it('offers no run options unless the step asks for them', async () => {
+		const wrapper = await mountStep()
+		expect(wrapper.find('[data-testid="cn-example-sets-options"]').exists()).toBe(false)
+		expect(wrapper.vm.runOptions()).toEqual({})
+	})
+
+	it('sends the password, daily and hardening with the load but not with the dry run', async () => {
+		const wrapper = await mountStep({ id: 'examples', type: 'example-sets', runOptions: true })
+		expect(wrapper.find('[data-testid="cn-example-sets-options"]').exists()).toBe(true)
+		wrapper.vm.toggle('demo', true)
+		wrapper.vm.runPassword = 'demo-2026'
+		wrapper.vm.runDaily = true
+		wrapper.vm.runHardening = true
+		axios.post.mockResolvedValue({ data: { success: true } })
+		await wrapper.vm.check()
+		expect(axios.post).toHaveBeenLastCalledWith('/index.php/apps/decidiq/api/setup/action/load-example-set', { sets: ['demo'], dryRun: true })
+		await wrapper.vm.load()
+		expect(axios.post).toHaveBeenLastCalledWith('/index.php/apps/decidiq/api/setup/action/load-example-set', { sets: ['demo'], password: 'demo-2026', daily: true, hardening: true })
+	})
+
+	it('leaves the password out when none is typed', async () => {
+		const wrapper = await mountStep({ id: 'examples', type: 'example-sets', runOptions: true })
+		wrapper.vm.toggle('demo', true)
+		axios.post.mockResolvedValue({ data: { success: true } })
+		await wrapper.vm.load()
+		expect(axios.post).toHaveBeenLastCalledWith('/index.php/apps/decidiq/api/setup/action/load-example-set', { sets: ['demo'], daily: false, hardening: false })
+	})
+
 	it('checks with a dry run before anything is written', async () => {
 		const wrapper = await mountStep()
 		wrapper.vm.toggle('demo', true)

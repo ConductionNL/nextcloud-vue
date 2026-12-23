@@ -2,10 +2,10 @@
 
 ### Props
 
-| Name    | Type     | Required | Default | Description                                                                                                                 |
-| ------- | -------- | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `appId` | `string` | ✓        | —       | The Nextcloud app id; used to build the `/apps/{appId}/api/setup/*` URLs.                                                   |
-| `step`  | `object` | ✓        | —       | The manifest step: `{ id, type: 'example-sets', loadAction?, removeAction? }`. `loadAction` defaults to `load-example-set`. |
+| Name    | Type     | Required | Default | Description                                                                                                                                                                                                   |
+| ------- | -------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `appId` | `string` | ✓        | —       | The Nextcloud app id; used to build the `/apps/{appId}/api/setup/*` URLs.                                                                                                                                     |
+| `step`  | `object` | ✓        | —       | The manifest step: `{ id, type: 'example-sets', loadAction?, removeAction?, runOptions? }`. `loadAction` defaults to `load-example-set`; `runOptions: true` offers the password, daily and hardening options. |
 
 ### Events
 
