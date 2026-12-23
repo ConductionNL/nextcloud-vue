@@ -518,7 +518,7 @@ import { lazyComponent } from '../../utils/lazyComponent.js'
 import { followLinkClick, openRowTarget, resolveHref } from '../../utils/linkNavigation.js'
 import { createActionState, listAddActions } from '../../utils/listCreateAction.js'
 import { objectDisplayName, objectFieldValue } from '../../utils/objectName.js'
-import { dispatchObjectsChanged } from '../../utils/objectSignals.js'
+import { dispatchObjectsChanged, OBJECTS_CHANGED_EVENT } from '../../utils/objectSignals.js'
 import { readPath } from '../../utils/readPath.js'
 import { moveIndex, renumberRows, rowIdOf } from '../../utils/reorderRows.js'
 import { requestLanguage } from '../../utils/requestLanguage.js'
@@ -2375,6 +2375,13 @@ export default {
 			payload?.waitUntil?.(done)
 		}
 		subscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
+		// Follow writes to this list's own register and schema made by another
+		// widget on the page (a task ticked in one list leaves every other list
+		// of tasks). Its own writes it already shows, so it skips those.
+		this._onObjectsChanged = (event) => this.onObjectsChanged(event)
+		if (typeof window !== 'undefined') {
+			window.addEventListener(OBJECTS_CHANGED_EVENT, this._onObjectsChanged)
+		}
 		// Observe the host grid cell so the visible row count re-fits on
 		// resize/layout changes. Only detail-grid cells constrain height;
 		// on dashboards the closest() lookup misses and fitRows stays null.
@@ -2397,6 +2404,10 @@ export default {
 		if (this._onPageRefresh) {
 			unsubscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
 			this._onPageRefresh = null
+		}
+		if (this._onObjectsChanged && typeof window !== 'undefined') {
+			window.removeEventListener(OBJECTS_CHANGED_EVENT, this._onObjectsChanged)
+			this._onObjectsChanged = null
 		}
 		if (this._fitObserver) {
 			this._fitObserver.disconnect()
@@ -3120,7 +3131,7 @@ export default {
 			})()
 			await this.reportDelete(row, pending)
 			if (await pending.catch(() => false)) {
-				dispatchObjectsChanged({ register: c.register, schema: c.schema, id })
+				this.announceChanged({ register: c.register, schema: c.schema, id })
 			}
 			this.fetchRows()
 		},
@@ -3148,7 +3159,7 @@ export default {
 				changes,
 				{ headers: { 'X-Translation-Target-Language': requestLanguage() } },
 			)
-			dispatchObjectsChanged({ register: c.register, schema: c.schema, id })
+			this.announceChanged({ register: c.register, schema: c.schema, id })
 		},
 
 		/**
@@ -3185,7 +3196,7 @@ export default {
 			const id = rowIdOf(row)
 			const [{ default: axios }, { generateUrl }] = await Promise.all([import('@nextcloud/axios'), import('@nextcloud/router')])
 			await axios.patch(generateUrl(endpoint, { id }), changes)
-			dispatchObjectsChanged({ register: c.register, schema: c.schema, id })
+			this.announceChanged({ register: c.register, schema: c.schema, id })
 		},
 
 		/**
@@ -3201,6 +3212,45 @@ export default {
 			const next = { ...row, [field]: value }
 			this.rows = this.rows.map((one) => (rowIdOf(one) === id ? next : one))
 			return next
+		},
+
+		/**
+		 * Announce a write of this list (`cn:objects-changed`), marked as its
+		 * own so the list does not read its rows again for it.
+		 *
+		 * @param {{register: (string|number), schema: (string|number), id: (string|null)}} change What changed.
+		 * @spec openspec/changes/widget-subscriptions/specs/object-list-widget/spec.md
+		 */
+		announceChanged(change) {
+			this._announcing = true
+			try {
+				dispatchObjectsChanged(change)
+			} finally {
+				this._announcing = false
+			}
+		},
+
+		/**
+		 * Read the rows again when another widget changed objects of this
+		 * list's register and schema; a part the change leaves out matches.
+		 * Skips its own announcements, a read in flight and rows handed in.
+		 *
+		 * @param {CustomEvent} event The `cn:objects-changed` event.
+		 * @spec openspec/changes/widget-subscriptions/specs/object-list-widget/spec.md
+		 */
+		onObjectsChanged(event) {
+			if (this._announcing || this.loading || this.presetRows !== null) {
+				return
+			}
+			const c = this.content || {}
+			if (!c.register || !c.schema) {
+				return
+			}
+			const detail = (event && event.detail) || {}
+			if ((detail.register && detail.register !== String(c.register)) || (detail.schema && detail.schema !== String(c.schema))) {
+				return
+			}
+			this.fetchRows()
 		},
 
 		/**
@@ -3311,7 +3361,7 @@ export default {
 				 */
 				this.$emit('updated', { id, changes })
 				if (Object.keys(changes).length > 0) {
-					dispatchObjectsChanged({ register: c.register, schema: c.schema, id })
+					this.announceChanged({ register: c.register, schema: c.schema, id })
 				}
 				this.fetchRows()
 			} catch (e) {
@@ -3680,7 +3730,7 @@ export default {
 				const response = await axios.post(url, body)
 				dispatchObjectCreated({ register: c.register, schema: c.schema, object: (response && response.data) || payload })
 				// Tell the page: a tab counting this list (`countFrom`) counts again.
-				dispatchObjectsChanged({ register: c.register, schema: c.schema, id: rowIdOf((response && response.data) || {}) })
+				this.announceChanged({ register: c.register, schema: c.schema, id: rowIdOf((response && response.data) || {}) })
 				if (this.$refs.createDialog) {
 					this.$refs.createDialog.setResult({ success: true })
 				}
@@ -3952,7 +4002,7 @@ export default {
 							try {
 								const [{ default: axios }, { generateUrl }] = await Promise.all([import('@nextcloud/axios'), import('@nextcloud/router')])
 								await axios.post(generateUrl('/apps/openregister/api/deleted/{id}/restore', { id }))
-								dispatchObjectsChanged({ register: (this.content || {}).register, schema: (this.content || {}).schema, id: String(id) })
+								this.announceChanged({ register: (this.content || {}).register, schema: (this.content || {}).schema, id: String(id) })
 								this.fetchRows()
 							} catch (e) {
 								feedback.error((e && e.message) || t('nextcloud-vue', 'The row could not be restored'))
