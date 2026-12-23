@@ -255,6 +255,7 @@ import { aggFilterParam } from '../../utils/fetchAggregate.js'
 import { fetchListTotal, needsListEndpoint } from '../../utils/fetchFilterCounts.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { formatMetricValue, metricLocale, unwrapAppConfig } from '../../utils/formatMetric.js'
+import { followObjectChanges } from '../../utils/objectSignals.js'
 import { filterInWindow, previousPeriodWindows } from '../../utils/previousPeriod.js'
 import { dropOptionalUnresolved, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { sampleNumber } from '../../utils/sampleNumber.js'
@@ -2051,6 +2052,12 @@ export default {
 			payload?.waitUntil?.(done)
 		}
 		subscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
+		// Recount when another widget changed objects of the tile's own source
+		// (a task ticked in a list); the endpoint path keeps its own refresh.
+		this._stopFollowing = followObjectChanges(
+			() => (this.endpointMode ? [] : [(this.content || {}).source]),
+			() => this.fetchValue(),
+		)
 		if (typeof ResizeObserver === 'function' && this.$refs.valueRow) {
 			// Its first callback comes after the first layout, so it also does the first fit.
 			this._fitObserver = new ResizeObserver(() => this.fitValue())
@@ -2062,6 +2069,8 @@ export default {
 
 	beforeUnmount() {
 		unsubscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
+		this._stopFollowing?.()
+		this._stopFollowing = null
 		this._fitObserver?.disconnect()
 		if (this._fitFrame) {
 			cancelAnimationFrame(this._fitFrame)

@@ -143,6 +143,7 @@ import { batchedListCount } from '../../utils/batchedListCount.js'
 import { aggFilterParam, countBatchFilter } from '../../utils/fetchAggregate.js'
 import { formatMetricValue, normalizeMetricFormat, unwrapAppConfig } from '../../utils/formatMetric.js'
 import { followLinkClick, resolveHref } from '../../utils/linkNavigation.js'
+import { followObjectChanges } from '../../utils/objectSignals.js'
 import { dropOptionalUnresolved, hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { sampleNumber } from '../../utils/sampleNumber.js'
 
@@ -812,12 +813,22 @@ export default {
 			payload?.waitUntil?.(done)
 		}
 		subscribe(PAGE_REFRESH_BUS_CHANNEL, this._onPageRefresh)
+		// Recount when another widget changed objects this tile counts (a task
+		// ticked in a list): the dataSource's or an entry's register and schema.
+		this._stopFollowing = followObjectChanges(
+			() => [this.dataSource, ...(Array.isArray(this.entries) ? this.entries : [])],
+			() => this.refresh(),
+		)
 	},
 
 	beforeUnmount() {
 		if (this._onPageRefresh) {
 			unsubscribe(PAGE_REFRESH_BUS_CHANNEL, this._onPageRefresh)
 			this._onPageRefresh = null
+		}
+		if (this._stopFollowing) {
+			this._stopFollowing()
+			this._stopFollowing = null
 		}
 	},
 
