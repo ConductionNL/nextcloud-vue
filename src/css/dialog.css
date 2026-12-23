@@ -252,6 +252,25 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
 	--nldesign-color-on-surface: var(--cn-board-text-soft, var(--color-text-maxcontrast));
 }
 
+/* The close button's focus ring: the standard thin outline on keyboard focus
+   only. NcModal's focus trap focuses this button when the dialog opens; with
+   no keyboard use yet a browser counts that as :focus-visible, and a theme's
+   thick focus ring (thematiq's orange) then circled the X at rest. The
+   header marks the button quiet until the first key press, and a quiet
+   button draws no ring. `!important` because theme focus rules pin their
+   weight with id selectors; it is scoped to this one button. */
+.cn-dialog-header .cn-dialog-header__close.button-vue:focus-visible {
+	outline: 2px solid var(--color-main-text) !important;
+	outline-offset: 2px !important;
+	box-shadow: none !important;
+}
+
+.cn-dialog-header .cn-dialog-header__close--quiet.button-vue:focus,
+.cn-dialog-header .cn-dialog-header__close--quiet.button-vue:focus-visible {
+	outline: none !important;
+	box-shadow: none !important;
+}
+
 /* A checkbox in a board dialog sits flush with the fields, its label 10px
    after the box: NcCheckboxRadioSwitch pads its row by half the clickable
    area, which set the box 9px in (DqBerichtVersturen "Dit is een besluit").
@@ -449,6 +468,15 @@ html[data-cn-board-look][data-cn-board-overlays] .modal-mask {
    (0,4,0), so it outranks it whatever the load order. */
 .modal-mask.cn-dialog-board .dialog .dialog__actions {
 	margin: 0;
+}
+
+/* A dialog with no footer content (CnSupportDialog, whose buttons sit in the
+   body) leaves NcDialog's footer box out in both looks: no hairline and no
+   empty strip under the last button. The mask class outranks NcDialog's
+   scoped footer rule whatever the load order. */
+.modal-mask.cn-dialog--shell.cn-dialog--no-footer .dialog .dialog__actions,
+.modal-mask.cn-dialog-board.cn-dialog--no-footer .dialog .dialog__actions {
+	display: none;
 }
 
 /* #2811: a dialog without buttons draws no empty footer band. */
