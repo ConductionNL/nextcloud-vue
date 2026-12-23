@@ -17,8 +17,10 @@ import {
 	definePerformanceSpec,
 	findBudgetFile,
 	formatFailure,
+	formatRecheckFailure,
 	formatSummary,
 	isTracked,
+	judgeWithRecheck,
 	loadBudget,
 	measureFloor,
 	measureLoad,
@@ -936,5 +938,84 @@ describe('usable is timed in the page, not by the test\'s polling (WSP3, 13 Dec 
 		page.addInitScript = async () => {}
 		const result = await measureLoad(page, '/x', { clock, quietMs: 100 })
 		expect(result).toMatchObject({ usableMs: 0, usableSource: 'poll' })
+	})
+})
+
+describe('a page over its budget is re-measured once before it fails (Ruben, 22 Dec 2026)', () => {
+	const limit = (floorMs) => ({ floorMs, allowanceMs: 150, limitMs: floorMs + 150, firstContentLimitMs: 300, floorFirstContentMs: null, expired: null })
+	const reading = (floorMs, totalMs, contentMs) => ({
+		limit: limit(floorMs),
+		result: { name: 'Workspace', path: '/w', loads: [totalMs], medianMs: totalMs, firstContent: [contentMs], firstContentMs: contentMs, failure: null, slowest: [] },
+	})
+	const scripted = (...readings) => {
+		const calls = []
+		const measureOnce = async ({ fresh }) => {
+			calls.push(fresh)
+			return readings[calls.length - 1]
+		}
+		return { calls, measureOnce }
+	}
+
+	it('measures once when the page is within its limits', async () => {
+		const { calls, measureOnce } = scripted(reading(600, 700, 250))
+		const verdict = await judgeWithRecheck(measureOnce)
+		expect(verdict).toMatchObject({ passed: true, second: null })
+		expect(calls).toEqual([false])
+	})
+
+	it('passes when the re-measurement, with a fresh floor, is within the limits', async () => {
+		const { calls, measureOnce } = scripted(reading(600, 900, 250), reading(800, 900, 250))
+		const verdict = await judgeWithRecheck(measureOnce)
+		expect(verdict.passed).toBe(true)
+		expect(calls).toEqual([false, true])
+	})
+
+	it('fails only when both readings are over, and the message names both', async () => {
+		const { calls, measureOnce } = scripted(reading(600, 900, 250), reading(620, 880, 420))
+		const verdict = await judgeWithRecheck(measureOnce)
+		expect(verdict.passed).toBe(false)
+		expect(calls).toEqual([false, true])
+		const text = formatRecheckFailure(verdict.first, verdict.second)
+		expect(text).toContain('Over its budget on both measurements.')
+		expect(text).toContain('First: Workspace: floor 600 ms, total 900 ms, total - floor +300 ms (limit +150)')
+		expect(text).toContain('Re-measured (floor and page again): Workspace (/w) loaded in 880 ms')
+		expect(text).toContain('first useful content at 420 ms')
+	})
+
+	it('does not re-measure a page that did not load at all, or when PERF_RECHECK=0 asks for one reading', async () => {
+		const broken = { limit: limit(600), result: { ...reading(600, 0, 0).result, medianMs: null, failure: 'never became usable' } }
+		const first = scripted(broken)
+		expect(await judgeWithRecheck(first.measureOnce)).toMatchObject({ passed: false, second: null })
+		expect(first.calls).toEqual([false])
+		const off = scripted(reading(600, 900, 250))
+		expect(await judgeWithRecheck(off.measureOnce, { recheck: false })).toMatchObject({ passed: false, second: null })
+		expect(off.calls).toEqual([false])
+		expect(formatRecheckFailure(reading(600, 900, 250), null)).toBe(formatFailure(reading(600, 900, 250).result, limit(600)))
+	})
+
+	it('measures a fresh floor without replacing the one shared in the run', async () => {
+		let gotos = 0
+		let clockNow = 0
+		let readyAt = 0
+		let cost = 400
+		const page = {
+			on: () => {},
+			off: () => {},
+			goto: async () => {
+				gotos++
+				readyAt = clockNow + cost
+			},
+			evaluate: async () => ({ ready: clockNow >= readyAt, busy: false }),
+			waitForTimeout: async (ms) => { clockNow += ms },
+		}
+		const env = { PERF_FLOOR_PATH: '/index.php/apps/floor-fresh/' }
+		const shared = await measureFloor(page, { env, runs: 3, clock: () => clockNow })
+		cost = 700
+		const fresh = await measureFloor(page, { env, runs: 3, clock: () => clockNow, fresh: true })
+		const again = await measureFloor(page, { env, runs: 3, clock: () => clockNow })
+		expect(shared.medianMs).toBe(400)
+		expect(fresh.medianMs).toBe(700)
+		expect(again).toBe(shared)
+		expect(gotos).toBe(10)
 	})
 })

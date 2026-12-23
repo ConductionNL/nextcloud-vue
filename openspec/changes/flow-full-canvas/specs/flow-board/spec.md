@@ -44,3 +44,25 @@ On a floating canvas every line and every step nothing follows yet (except an en
 - **AND** Esc SHALL close the picker without placing anything
 
 @e2e exclude Asserted in tests/dialogs/CnFlowStepPickerDocked.spec.js.
+
+### Requirement: An incoming-webhook trigger's panel explains its address and check
+
+On a full canvas, selecting an incoming-webhook trigger SHALL show its panel (OrFlowTriggerWebhook board): the full address with a copy button (or a note that it appears after the first save), the key the last save issued, shown once, a "Make a new key" action for a trigger that uses a key, the headers a caller sends for the trigger's authentication method, what a refused call answers, that the body is the run's input, and the account every run acts as. "Make a new key" SHALL mark the trigger with `rotateSecret` and save; the server issues the new key once and takes the mark off the stored flow. The panel only explains: the server decides, and a wrong or missing signature answers 404 with no run.
+
+#### Scenario: Asking for a new key saves with the rotation mark
+
+- **GIVEN** a saved webhook trigger on a full canvas
+- **WHEN** the author chooses "Make a new key"
+- **THEN** the trigger's config SHALL carry `rotateSecret: true`
+- **AND** the page SHALL save
+
+@e2e exclude Asserted in tests/components/CnFlowWebhookPanel.spec.js and tests/components/CnFlowBoardFullLayout.spec.js.
+
+#### Scenario: The panel names the check for the trigger's authentication method
+
+- **GIVEN** a webhook trigger with no declared authentication
+- **WHEN** its panel is shown
+- **THEN** it SHALL name `X-OpenRegister-Signature` as HMAC-SHA256 of the body under the key
+- **AND** it SHALL say a wrong or missing signature answers 404 and starts no run
+
+@e2e exclude Asserted in tests/components/CnFlowWebhookPanel.spec.js.

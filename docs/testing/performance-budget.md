@@ -56,8 +56,19 @@ The spec creates one test per page. Before the first page, it measures the floor
 | `PERF_FLOOR_PATH` | `/index.php/apps/dashboard/` | The floor page. |
 | `PERF_PAGE_RUNS` | `10` | Measured warm loads per page and floor page; the verdict is their median. |
 | `PERF_FLOOR_MS` | unset | Use this floor (ms) instead of measuring one, e.g. a Dashboard measured on the same stack with every Conduction app disabled. |
+| `PERF_RECHECK` | `1` | `0` judges a page on its first reading alone (see below). |
 
 Each test reports per page: floor, total, total minus floor, and first useful content, for example `Workspace: floor 566 ms, total 790 ms, total - floor +224 ms (limit +150), first useful content 420 ms (limit 300)`.
+
+### A page over its budget is measured twice
+
+One over-budget reading is not a verdict (Ruben, 22 December 2026). The same launchpad code passed the Workspace budget at one commit and failed it at the next with no app change: the reading followed the runner's load, not the page. So when a page is over its limits, the spec measures the floor page and the page again, with the same primes and the same median of `PERF_PAGE_RUNS`, and the test fails only when **both** readings are over. The limits, the allowance and the floor rule do not change.
+
+- The re-measured floor is fresh: it does not reuse, and does not replace, the floor shared by the other page tests of the run.
+- A page that never became usable fails at once; there is nothing to re-measure.
+- A failure names both readings, each with its own floor, for example `Over its budget on both measurements. First: Workspace: floor 452 ms, total ... Re-measured (floor and page again): Workspace (/index.php/apps/launchpad/) showed its first useful content at ...`.
+- A pass on the second reading is annotated with the first one too, and the attached JSON carries it as `firstReading`.
+- The test timeout doubles to leave room for the second reading. `PERF_RECHECK=0` turns the re-measurement off.
 
 ## What "usable" means
 

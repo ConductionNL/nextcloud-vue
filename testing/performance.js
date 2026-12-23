@@ -1142,6 +1142,8 @@ async function setAppEnabled(page, appId, enabled, env) {
  * @param {string} [options.floorPath] A page's own floor page (budget.json `floor`); always measured.
  * @param {string} [options.withoutApp] Measure the floor page with this app switched off (budget.json
  *   `floorWithout`); the app is switched on again afterwards, also when the measurement fails.
+ * @param {boolean} [options.fresh] Measure again, ignoring and not replacing the floor shared in
+ *   this run (the re-measurement of a page over its budget).
  * @return {Promise<{path: string, medianMs: number|null, loads: number[], firstContentMs: number|null, source: string, failure: string|null, withoutApp?: string}>}
  */
 function measureFloor(page, options = {}) {
@@ -1155,6 +1157,10 @@ function measureFloor(page, options = {}) {
 	const floorPath = own ? options.floorPath.trim() : (String(env.PERF_FLOOR_PATH || '').trim() || FLOOR_PATH)
 	if (given > 0) {
 		return Promise.resolve({ path: floorPath, medianMs: given, loads: [], firstContentMs: null, source: 'PERF_FLOOR_MS', failure: null })
+	}
+	if (options.fresh) {
+		return measurePage(page, { name: 'Nextcloud floor', path: floorPath }, { runs: options.runs, primes: options.primes, timeoutMs: options.timeoutMs, clock: options.clock })
+			.then((result) => ({ path: floorPath, medianMs: result.medianMs, loads: result.loads, firstContentMs: result.firstContentMs, source: 'measured', failure: result.failure }))
 	}
 	if (floors.has(floorPath)) {
 		return floors.get(floorPath)
@@ -1209,10 +1215,10 @@ function measureFloorWithout(page, appId, options) {
 		return Promise.reject(new Error('A floor without ' + appId + ' needs the floor page path'))
 	}
 	const key = floorPath + '#without-' + appId
-	if (floors.has(key)) {
+	if (!options.fresh && floors.has(key)) {
 		return floors.get(key)
 	}
-	const file = floorCacheFile(options.cacheDir, key)
+	const file = options.fresh ? null : floorCacheFile(options.cacheDir, key)
 	if (file) {
 		try {
 			const stored = JSON.parse(fs.readFileSync(file, 'utf8'))
@@ -1235,6 +1241,9 @@ function measureFloorWithout(page, appId, options) {
 		}
 		return { path: floorPath, withoutApp: appId, medianMs: result.medianMs, loads: result.loads, firstContentMs: result.firstContentMs, source: 'measured', failure: result.failure }
 	})()
+	if (options.fresh) {
+		return pending
+	}
 	floors.set(key, pending)
 	pending.then((floor) => {
 		if (floor.failure) {
@@ -1254,6 +1263,48 @@ function measureFloorWithout(page, appId, options) {
 }
 
 /**
+ * Judge a page, re-measuring it once when it is over its limits (Ruben, 22 Dec
+ * 2026). The same code flapped between pass and fail on the runner's load
+ * (launchpad Workspace: pass at 36612b5e, red at 5e1b9a8e with no app diff),
+ * so one over-budget reading is not a verdict: the floor and the page are
+ * measured again with the same primes and runs, and the page fails only when
+ * both readings are over. Limits, allowance and floor rule are unchanged.
+ *
+ * @param {(options: {fresh: boolean}) => Promise<{result: object, limit: object}>} measureOnce
+ *   Measures floor and page; `fresh` asks for a new floor instead of the one shared in the run.
+ * @param {object} [options] Options.
+ * @param {boolean} [options.recheck] False to judge on the first reading alone.
+ * @return {Promise<{first: {result: object, limit: object}, second: {result: object, limit: object}|null, passed: boolean}>}
+ */
+async function judgeWithRecheck(measureOnce, options = {}) {
+	const first = await measureOnce({ fresh: false })
+	if (withinLimits(first.result, first.limit)) {
+		return { first, second: null, passed: true }
+	}
+	if (options.recheck === false || first.result.failure) {
+		return { first, second: null, passed: false }
+	}
+	const second = await measureOnce({ fresh: true })
+	return { first, second, passed: withinLimits(second.result, second.limit) }
+}
+
+/**
+ * The failure message after a re-measurement: both readings, each with its
+ * own floor, so a reader sees whether the page or the runner moved.
+ *
+ * @param {{result: object, limit: object}} first First reading.
+ * @param {{result: object, limit: object}|null} second Re-measurement, or null when none ran.
+ * @return {string}
+ */
+function formatRecheckFailure(first, second) {
+	if (!second) {
+		return formatFailure(first.result, first.limit)
+	}
+	return 'Over its budget on both measurements.\nFirst: ' + formatSummary(first.result, first.limit)
+		+ '\nRe-measured (floor and page again): ' + formatFailure(second.result, second.limit)
+}
+
+/**
  * Declare one Playwright test per page in the app's budget file.
  *
  * @param {object} test Playwright's `test` function, with its `describe`.
@@ -1266,6 +1317,7 @@ function definePerformanceSpec(test, options = {}) {
 	const env = options.env || process.env
 	const budget = loadBudget(options)
 	const runs = envInt(env, 'PERF_PAGE_RUNS', DEFAULT_RUNS)
+	const recheck = String(env.PERF_RECHECK === undefined ? '1' : env.PERF_RECHECK).trim() !== '0'
 
 	// No trace while measuring. A Playwright trace (the fleet configs use
 	// 'retain-on-failure') snapshots the DOM on every action, and the
@@ -1286,45 +1338,63 @@ function definePerformanceSpec(test, options = {}) {
 			test(target.name + ' is usable within its budget', async ({ page }, testInfo) => {
 				const runLimit = pageLimit(budget, target.name, { env })
 				const timeoutMs = Math.max(10000, runLimit.limitMs * 10)
-				test.setTimeout(timeoutMs * (2 * (runs + DEFAULT_PRIMES) + 2))
+				// Room for the re-measurement of a page over its budget: floor and page again.
+				test.setTimeout(timeoutMs * (2 * (runs + DEFAULT_PRIMES) + 2) * (recheck ? 2 : 1))
 				await seedFirstVisitOverlaysSeen(page, budget.app).catch(() => {})
 				// The page a returning user opens: the optional setup wizard is closed once per
 				// browser, and a fresh test context would otherwise time it on every load.
 				await seedSetupWizardDismissed(page, budget.app).catch(() => {})
 				const ownFloor = Boolean(target.floor || target.floorWithout)
-				const floor = await measureFloor(page, {
-					env,
-					runs,
-					timeoutMs,
-					cacheDir: testInfo.project && testInfo.project.outputDir,
-					floorPath: target.floorWithout ? (target.floor || target.path) : target.floor,
-					withoutApp: target.floorWithout,
-				})
-				if (floor.failure || floor.medianMs === null) {
-					throw new Error('The Nextcloud floor page (' + floor.path + ') ' + (floor.failure || 'was not measured')
-						+ '; without it no page can be judged. Set PERF_FLOOR_PATH or PERF_FLOOR_MS.')
+				const measureOnce = async ({ fresh }) => {
+					const floor = await measureFloor(page, {
+						env,
+						runs,
+						timeoutMs,
+						cacheDir: testInfo.project && testInfo.project.outputDir,
+						floorPath: target.floorWithout ? (target.floor || target.path) : target.floor,
+						withoutApp: target.floorWithout,
+						fresh,
+					})
+					if (floor.failure || floor.medianMs === null) {
+						throw new Error('The Nextcloud floor page (' + floor.path + ') ' + (floor.failure || 'was not measured')
+							+ '; without it no page can be judged. Set PERF_FLOOR_PATH or PERF_FLOOR_MS.')
+					}
+					const limit = pageLimit(budget, target.name, {
+						env,
+						floorMs: floor.medianMs,
+						floorFirstContentMs: ownFloor ? floor.firstContentMs : null,
+					})
+					const result = await measurePage(page, target, { runs, timeoutMs })
+					return { floor, limit, result }
 				}
-				const limit = pageLimit(budget, target.name, {
-					env,
-					floorMs: floor.medianMs,
-					floorFirstContentMs: ownFloor ? floor.firstContentMs : null,
+				const verdict = await judgeWithRecheck(measureOnce, { recheck })
+				const final = verdict.second || verdict.first
+				const summary = formatSummary(final.result, final.limit)
+				testInfo.annotations.push({
+					type: 'performance',
+					description: verdict.second
+						? summary + ' (re-measured; first reading: ' + formatSummary(verdict.first.result, verdict.first.limit) + ')'
+						: summary,
 				})
-				const result = await measurePage(page, target, { runs, timeoutMs })
-				testInfo.annotations.push({ type: 'performance', description: formatSummary(result, limit) })
+				const report = ({ floor, limit, result }) => ({
+					...result,
+					floor,
+					overFloorMs: result.medianMs === null ? null : result.medianMs - floor.medianMs,
+					limitMs: limit.limitMs,
+					allowanceMs: limit.allowanceMs,
+					firstContentLimitMs: limit.firstContentLimitMs,
+					exception: limit.exception,
+				})
 				await testInfo.attach('performance-' + target.name + '.json', {
 					body: JSON.stringify({
-						...result,
-						floor,
-						overFloorMs: result.medianMs === null ? null : result.medianMs - floor.medianMs,
-						limitMs: limit.limitMs,
-						allowanceMs: limit.allowanceMs,
-						firstContentLimitMs: limit.firstContentLimitMs,
-						exception: limit.exception,
+						...report(final),
+						passed: verdict.passed,
+						firstReading: verdict.second ? report(verdict.first) : null,
 					}, null, 2),
 					contentType: 'application/json',
 				})
-				if (!withinLimits(result, limit)) {
-					throw new Error(formatFailure(result, limit))
+				if (!verdict.passed) {
+					throw new Error(formatRecheckFailure(verdict.first, verdict.second))
 				}
 			})
 		}
@@ -1358,5 +1428,7 @@ module.exports = {
 	withinLimits,
 	formatSummary,
 	formatFailure,
+	judgeWithRecheck,
+	formatRecheckFailure,
 	definePerformanceSpec,
 }
