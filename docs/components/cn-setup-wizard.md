@@ -53,6 +53,7 @@ The step reads `exampleSets` from the app's `GET /api/setup/status`:
 - **Check what would be loaded** posts `{ sets, dryRun: true }` to the `loadAction`; the server writes nothing and may answer `preview: string[]`. Without one the step lists the picked sets and their counts.
 - **Load** posts `{ sets }`; the answer `{ success, message?, notWritten?: string[], users?: [{ username, password }] }` is shown. Generated passwords are shown once and never leave the step in an event.
 - **Remove** shows on a loaded set when the step declares `removeAction`, and posts `{ sets: [id] }` to it.
+- **How to load** shows when the step declares `runOptions: true`: one password for every account the set creates (optional), a daily refresh, and keeping only the current administrators as administrators. Load then posts `{ sets, password?, daily, hardening }`; the dry run never carries them. OpenRegister reads the same three from a tenant's system config, so the wizard and the config line give the same demo.
 
 A successful load marks the step done and emits `action-result`. An app whose
 status has no `exampleSets` shows "This app has no example sets", so the step
