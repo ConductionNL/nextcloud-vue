@@ -421,6 +421,12 @@ export default {
 		 */
 		cnDetailVisibilityRows: { default: null },
 		/**
+		 * The detail page's condition reads of its record (`(objectId) =>
+		 * Map|null`), so a stacked widget's endpoint condition shares the
+		 * read the page's grid makes. Null on any other page.
+		 */
+		cnRecordConditionReads: { default: null },
+		/**
 		 * The page's workspace bag (CnDashboardPage provides it), which a
 		 * page control such as a chips filter writes. A widget in a stack is
 		 * left out while its workspace `visibleWhen` does not hold. Null off a
@@ -1408,7 +1414,8 @@ export default {
 		async refreshStackConditions() {
 			const seq = ++this.stackConditionSeq
 			const entries = JSON.parse(this.stackConditionsKey)
-			const ctx = { objectId: this.objectId, object: this.conditionData || this.objectData || undefined }
+			const shared = typeof this.cnRecordConditionReads === 'function' ? this.cnRecordConditionReads(this.objectId) : null
+			const ctx = { objectId: this.objectId, object: this.conditionData || this.objectData || undefined, remoteReads: shared || undefined }
 			const answers = {}
 			await Promise.all(entries.map(async ([id, cond]) => {
 				answers[id] = await evaluateVisibleWhen(cond, ctx)
