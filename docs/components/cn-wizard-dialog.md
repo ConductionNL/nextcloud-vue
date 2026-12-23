@@ -114,6 +114,7 @@ Each `#step-{id}` slot receives:
 | `closeLabel` | String | `'Close'` | Close-button label (result phase). |
 | `successText` | String | `'Done.'` | Default success-banner text when `result.message` is empty. |
 | `nextDisabled` | Boolean | `false` | Disable Next and Submit, whatever `validate` would say. `next()` and `submit()` from a slot scope do nothing either. `CnSetupWizard` sets it while a required app is missing. |
+| `nextAction` | Object | `null` | A primary action `{ label, run, busy?, disabled? }` drawn in place of Next (or Submit). Clicking it calls `run()` instead of moving on; `busy` shows a loading icon. `CnSetupWizard` sets it on a dataset step while a checked dataset is not loaded yet. |
 | `cancellable` | Boolean | `true` | Whether the dialog can be dismissed (Cancel button, ESC, backdrop click) before reaching the result phase. `false` hides Cancel and disables all other close affordances — use for a step that must be completed, not merely skipped. The result-phase Close button is always available. |
 | `skipLabel` | String | `'Skip this step'` | Skip-button label, on a step marked `skippable`. |
 
