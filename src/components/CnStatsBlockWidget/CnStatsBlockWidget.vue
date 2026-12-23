@@ -132,6 +132,7 @@
 
 <script>
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
+import { followObjectChanges } from '../../utils/objectSignals.js'
 import CnStatsBlock from '../CnStatsBlock/CnStatsBlock.vue'
 import CnStatWidget from '../CnStatWidget/CnStatWidget.vue'
 import { useDataSource } from '../../composables/useDataSource.js'
@@ -812,12 +813,22 @@ export default {
 			payload?.waitUntil?.(done)
 		}
 		subscribe(PAGE_REFRESH_BUS_CHANNEL, this._onPageRefresh)
+		// Recount when another widget changed objects this tile counts (a task
+		// ticked in a list): the dataSource's or an entry's register and schema.
+		this._stopFollowing = followObjectChanges(
+			() => [this.dataSource, ...(Array.isArray(this.entries) ? this.entries : [])],
+			() => this.refresh(),
+		)
 	},
 
 	beforeUnmount() {
 		if (this._onPageRefresh) {
 			unsubscribe(PAGE_REFRESH_BUS_CHANNEL, this._onPageRefresh)
 			this._onPageRefresh = null
+		}
+		if (this._stopFollowing) {
+			this._stopFollowing()
+			this._stopFollowing = null
 		}
 	},
 

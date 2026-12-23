@@ -12,6 +12,9 @@ until a page reload. `CnObjectListWidget` already announces each of its writes o
   announcements (it already shows its write), a read in flight and rows handed in through `presetRows`. It stops
   listening on unmount.
 - Its writes go through one `announceChanged` method, which marks the announcement as its own.
+- `CnStatsBlockWidget` (its `dataSource` and each entry) and `CnStatWidget` (its `source`; the endpoint path keeps its
+  own refresh) recount on the same event, so a count beside a list follows the list. Shared helpers
+  `changeConcerns` and `followObjectChanges` in `utils/objectSignals.js` (internal, not exported from the barrel).
 - The launchpad side (today-first hero, attention feed, cached tile counts) is launchpad's change
   `widget-subscriptions` (launchpad#4631).
 

@@ -234,6 +234,7 @@
 
 <script>
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
+import { followObjectChanges } from '../../utils/objectSignals.js'
 import { translate as t } from '@nextcloud/l10n'
 import { inject, ref } from 'vue'
 import TrendingDown from 'vue-material-design-icons/TrendingDown.vue'
@@ -2051,6 +2052,12 @@ export default {
 			payload?.waitUntil?.(done)
 		}
 		subscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
+		// Recount when another widget changed objects of the tile's own source
+		// (a task ticked in a list); the endpoint path keeps its own refresh.
+		this._stopFollowing = followObjectChanges(
+			() => (this.endpointMode ? [] : [(this.content || {}).source]),
+			() => this.fetchValue(),
+		)
 		if (typeof ResizeObserver === 'function' && this.$refs.valueRow) {
 			// Its first callback comes after the first layout, so it also does the first fit.
 			this._fitObserver = new ResizeObserver(() => this.fitValue())
@@ -2062,6 +2069,8 @@ export default {
 
 	beforeUnmount() {
 		unsubscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
+		this._stopFollowing?.()
+		this._stopFollowing = null
 		this._fitObserver?.disconnect()
 		if (this._fitFrame) {
 			cancelAnimationFrame(this._fitFrame)
