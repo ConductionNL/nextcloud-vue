@@ -132,7 +132,6 @@
 
 <script>
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
-import { followObjectChanges } from '../../utils/objectSignals.js'
 import CnStatsBlock from '../CnStatsBlock/CnStatsBlock.vue'
 import CnStatWidget from '../CnStatWidget/CnStatWidget.vue'
 import { useDataSource } from '../../composables/useDataSource.js'
@@ -144,6 +143,7 @@ import { batchedListCount } from '../../utils/batchedListCount.js'
 import { aggFilterParam, countBatchFilter } from '../../utils/fetchAggregate.js'
 import { formatMetricValue, normalizeMetricFormat, unwrapAppConfig } from '../../utils/formatMetric.js'
 import { followLinkClick, resolveHref } from '../../utils/linkNavigation.js'
+import { followObjectChanges } from '../../utils/objectSignals.js'
 import { dropOptionalUnresolved, hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { sampleNumber } from '../../utils/sampleNumber.js'
 

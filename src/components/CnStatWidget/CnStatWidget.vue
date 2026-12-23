@@ -234,7 +234,6 @@
 
 <script>
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
-import { followObjectChanges } from '../../utils/objectSignals.js'
 import { translate as t } from '@nextcloud/l10n'
 import { inject, ref } from 'vue'
 import TrendingDown from 'vue-material-design-icons/TrendingDown.vue'
@@ -256,6 +255,7 @@ import { aggFilterParam } from '../../utils/fetchAggregate.js'
 import { fetchListTotal, needsListEndpoint } from '../../utils/fetchFilterCounts.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { formatMetricValue, metricLocale, unwrapAppConfig } from '../../utils/formatMetric.js'
+import { followObjectChanges } from '../../utils/objectSignals.js'
 import { filterInWindow, previousPeriodWindows } from '../../utils/previousPeriod.js'
 import { dropOptionalUnresolved, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { sampleNumber } from '../../utils/sampleNumber.js'

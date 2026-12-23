@@ -202,4 +202,3 @@ describe('CnStatsBlockWidget follows cn:objects-changed', () => {
 		expect(mockDsRefetch).not.toHaveBeenCalled()
 	})
 })
-
