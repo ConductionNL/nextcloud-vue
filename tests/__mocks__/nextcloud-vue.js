@@ -108,6 +108,7 @@ export const NcNoteCard = createStub('NcNoteCard')
 export const NcProgressBar = createStub('NcProgressBar')
 export const NcLoadingIcon = createStub('NcLoadingIcon')
 export const NcTextField = createStub('NcTextField')
+export const NcPasswordField = createStub('NcPasswordField')
 export const NcTextArea = createStub('NcTextArea')
 export const NcCheckboxRadioSwitch = createStub('NcCheckboxRadioSwitch')
 export const NcColorPicker = createStub('NcColorPicker')
@@ -401,6 +402,7 @@ export default {
 	NcNoteCard,
 	NcLoadingIcon,
 	NcTextField,
+	NcPasswordField,
 	NcTextArea,
 	NcCheckboxRadioSwitch,
 	NcColorPicker,

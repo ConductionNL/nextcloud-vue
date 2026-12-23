@@ -1570,8 +1570,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.252.1: that `variant` merged into the action's one `variant` key (it was declared twice).
 		// 2.253.0 lets an index page draw a line over its title (config.eyebrow; page-header-eyebrow).
 		// 2.254.0 adds the filter tokens @weekStart / @nextWeekStart (stat-limit-remaining).
-		// 2.255.0: a flow page's `config.layout` may be `full` (flow-full-canvas).
-		expect(schema.version).toBe('2.255.0')
+		// 2.256.0: an example-sets step may set `runOptions` (password, daily, hardening).
+		expect(schema.version).toBe('2.256.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
