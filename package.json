@@ -179,7 +179,7 @@
     "vuedraggable": "^4.1.0"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.0",
+    "@babel/core": "^8.1.9",
     "@babel/preset-env": "^7.29.0",
     "@nextcloud/browserslist-config": "^3.1.2",
     "@nextcloud/dialogs": "^8.0.0",
