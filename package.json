@@ -188,7 +188,7 @@
     "@nextcloud/stylelint-config": "^3.2.2",
     "@nextcloud/vue": "^9.5.0",
     "@playwright/test": "^1.48.0",
-    "@rollup/plugin-commonjs": "^25.0.0",
+    "@rollup/plugin-commonjs": "^29.1.1",
     "@rollup/plugin-json": "^6.1.0",
     "@rollup/plugin-node-resolve": "^15.0.0",
     "@semantic-release/commit-analyzer": "^13.0.1",
