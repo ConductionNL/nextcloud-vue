@@ -16,6 +16,7 @@ jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) 
 jest.mock('@nextcloud/router', () => ({ __esModule: true, generateUrl: (url) => `/index.php${url}` }))
 
 import { mount } from '@vue/test-utils'
+import { forgetRelatedReads } from '../../src/utils/readRelatedOnce.js'
 
 const CnFactsWidget = require('../../src/components/CnFactsWidget/CnFactsWidget.vue').default
 
@@ -127,10 +128,20 @@ describe('CnFactsWidget — a link into another app', () => {
 		const ok = mountFacts(INSTRUCTION, {}, { id: 'r-1', itemType: 't-1' })
 		await flush()
 		expect(ok.find('[data-testid="cn-facts-link"]').attributes('href')).toBe('https://wiki.example/x')
+		// Another page open: the shared read of the type is gone.
+		forgetRelatedReads()
 		mockGet.mockResolvedValue({ data: { knowledgeBasePage: 'javascript:alert(1)' } })
 		const bad = mountFacts(INSTRUCTION, {}, { id: 'r-1', itemType: 't-1' })
 		await flush()
 		expect(bad.find('[data-testid="cn-facts-link"]').exists()).toBe(false)
+	})
+
+	it('reads the type once when the page already read it', async () => {
+		mockGet.mockResolvedValue({ data: { id: 't-1', knowledgeBasePage: '/Handbook/Permits' } })
+		mountFacts(INSTRUCTION, {}, { id: 'r-1', itemType: 't-1' })
+		mountFacts(INSTRUCTION, {}, { id: 'r-1', itemType: 't-1' })
+		await flush()
+		expect(mockGet).toHaveBeenCalledTimes(1)
 	})
 
 	it('says nothing when the type names no page', async () => {
@@ -147,6 +158,8 @@ describe('CnFactsWidget — a link into another app', () => {
 		expect(none.find('[data-testid="cn-facts-empty"]').text()).toBe('No work instruction for this type yet')
 		expect(none.find('[data-testid="cn-facts-link"]').exists()).toBe(false)
 
+		// Another page open: the shared read of the type is gone.
+		forgetRelatedReads()
 		mockGet.mockResolvedValue({ data: { id: 't-1', knowledgeBasePage: '/Handbook/Permits' } })
 		const page = mountFacts(withEmpty, {}, { id: 'r-1', itemType: 't-1' })
 		await flush()

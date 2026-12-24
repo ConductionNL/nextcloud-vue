@@ -169,10 +169,16 @@ import { registerIcons, registerTranslations } from '@conduction/nextcloud-vue'
 import '@conduction/nextcloud-vue/css/index.css'
 
 registerIcons({ /* ...your icons */ })
-registerTranslations()
 
-new Vue({ /* ...router, pinia, etc. */ }).$mount('#content')
+// Pass your app id; mount once the strings are registered.
+Promise.resolve(registerTranslations({ appId: 'myapp' })).then(() => {
+	new Vue({ /* ...router, pinia, etc. */ }).$mount('#content')
+})
 ```
+
+`registerTranslations()` returns `null` when it registered the strings at once, and a promise while the reader's catalogue is still on its way. That happens for an app whose build did not merge the library's strings into its own `l10n/<lang>.js`: the library then fetches only the reader's language, as its own chunk, in place of shipping every catalogue in your bundle. `t()` is not reactive, so a page mounted before the promise settles keeps the English strings it drew. Wait for it as above. `mountCnApp()` already does.
+
+To skip the fetch, merge the library's strings into your browser catalogue at build time: `scripts/library-l10n-entries.js` gives `libraryEntries(lang)` for your `scripts/build-l10n-js.js` to add to `l10n/<lang>.js` (never to the PHP `l10n/<lang>.json`). With the `appId` passed, `registerTranslations()` then reads them from the catalogue Nextcloud already loaded.
 
 :::danger This is not optional
 Without `registerTranslations()`, **every library-rendered string stays in English** — even when the user's Nextcloud language is Dutch. Labels like "Delete", "Cancel", "Items per page:", etc. will *not* pick up translations automatically, because Nextcloud's server-side l10n discovery only scans each app's own `l10n/` directory and cannot see an npm package's bundles.

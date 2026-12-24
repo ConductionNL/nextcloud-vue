@@ -48,12 +48,16 @@ if (!global.fetch) {
 const { translate, translatePlural } = require('@nextcloud/l10n')
 const { config, enableAutoUnmount } = require('@vue/test-utils')
 const { createPinia, setActivePinia } = require('pinia')
+// The shared related-record reads (readRelatedOnce) are module state: a read
+// kept by one test would answer the next test's read of the same record.
+const { forgetRelatedReads } = require('../src/utils/readRelatedOnce.js')
 
 // A fresh pinia per test keeps store state from leaking across specs. It is
 // both installed into every mounted component (`global.plugins`) and made the
 // active instance, so `useSomeStore()` called outside a component — as several
 // specs do — resolves too.
 beforeEach(() => {
+	forgetRelatedReads()
 	const pinia = createPinia()
 	setActivePinia(pinia)
 	config.global.plugins = [pinia]
