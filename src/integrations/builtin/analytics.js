@@ -27,17 +27,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnAnalyticsCard = lazyComponent(() => import('./analytics/CnAnalyticsCard.vue'), 'CnAnalyticsCard')
-const CnAnalyticsTab = lazyComponent(() => import('./analytics/CnAnalyticsTab.vue'), 'CnAnalyticsTab')
+const CnAnalyticsCard = lazyLoader(() => import('./analytics/CnAnalyticsCard.vue'), 'CnAnalyticsCard')
+const CnAnalyticsTab = lazyLoader(() => import('./analytics/CnAnalyticsTab.vue'), 'CnAnalyticsTab')
 
 /**
  * `analytics` integration descriptor.
  *
  * @type {object}
  */
-export const analyticsIntegration = {
+export const analyticsIntegration = withLazyComponents({
 	id: 'analytics',
 	label: t('nextcloud-vue', 'Analytics'),
 	icon: 'ChartBar',
@@ -51,6 +51,6 @@ export const analyticsIntegration = {
 	tab: CnAnalyticsTab,
 	widget: CnAnalyticsCard,
 	defaultSize: { w: 4, h: 3 },
-}
+})
 
 export default analyticsIntegration

@@ -34,6 +34,11 @@
  */
 
 import { builtinIntegrations } from './builtin/index.js'
+import { leafIntegrations } from './builtin/leaves.js'
+
+// Evaluated for its side effect: it installs the materializer that turns the
+// descriptors' Vue-free lazyLoader markers into this bundle's components.
+import '../utils/lazyComponent.js'
 
 /**
  * Map of integration id → component refs, resolved per-bundle.
@@ -47,8 +52,8 @@ import { builtinIntegrations } from './builtin/index.js'
  */
 export const LIB_INTEGRATION_COMPONENTS = (() => {
 	const map = Object.create(null)
-	for (const descriptor of builtinIntegrations) {
-		if (!descriptor || typeof descriptor.id !== 'string') {
+	for (const descriptor of [...builtinIntegrations, ...leafIntegrations]) {
+		if (!descriptor || typeof descriptor.id !== 'string' || map[descriptor.id]) {
 			continue
 		}
 		map[descriptor.id] = {

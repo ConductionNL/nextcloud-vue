@@ -24,17 +24,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnPhotosCard = lazyComponent(() => import('./photos/CnPhotosCard.vue'), 'CnPhotosCard')
-const CnPhotosTab = lazyComponent(() => import('./photos/CnPhotosTab.vue'), 'CnPhotosTab')
+const CnPhotosCard = lazyLoader(() => import('./photos/CnPhotosCard.vue'), 'CnPhotosCard')
+const CnPhotosTab = lazyLoader(() => import('./photos/CnPhotosTab.vue'), 'CnPhotosTab')
 
 /**
  * `photos` integration descriptor.
  *
  * @type {object}
  */
-export const photosIntegration = {
+export const photosIntegration = withLazyComponents({
 	id: 'photos',
 	label: t('nextcloud-vue', 'Photos'),
 	icon: 'Image',
@@ -45,6 +45,6 @@ export const photosIntegration = {
 	tab: CnPhotosTab,
 	widget: CnPhotosCard,
 	defaultSize: { w: 4, h: 3 },
-}
+})
 
 export default photosIntegration

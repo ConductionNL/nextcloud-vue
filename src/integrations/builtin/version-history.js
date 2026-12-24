@@ -15,16 +15,16 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnVersionHistory = lazyComponent(() => import('../../components/CnVersionHistory/CnVersionHistory.vue'), 'CnVersionHistory')
+const CnVersionHistory = lazyLoader(() => import('../../components/CnVersionHistory/CnVersionHistory.vue'), 'CnVersionHistory')
 
 /**
  * `version-history` integration descriptor.
  *
  * @type {object}
  */
-export const versionHistoryIntegration = {
+export const versionHistoryIntegration = withLazyComponents({
 	id: 'version-history',
 	label: t('nextcloud-vue', 'Version history'),
 	icon: 'FileCompare',
@@ -35,6 +35,6 @@ export const versionHistoryIntegration = {
 	tab: CnVersionHistory,
 	widget: CnVersionHistory,
 	defaultSize: { w: 4, h: 3 },
-}
+})
 
 export default versionHistoryIntegration

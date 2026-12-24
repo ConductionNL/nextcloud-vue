@@ -22,17 +22,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnContactsCard = lazyComponent(() => import('./contacts/CnContactsCard.vue'), 'CnContactsCard')
-const CnContactsTab = lazyComponent(() => import('./contacts/CnContactsTab.vue'), 'CnContactsTab')
+const CnContactsCard = lazyLoader(() => import('./contacts/CnContactsCard.vue'), 'CnContactsCard')
+const CnContactsTab = lazyLoader(() => import('./contacts/CnContactsTab.vue'), 'CnContactsTab')
 
 /**
  * `contacts` integration descriptor.
  *
  * @type {object}
  */
-export const contactsIntegration = {
+export const contactsIntegration = withLazyComponents({
 	id: 'contacts',
 	label: t('nextcloud-vue', 'Contacts'),
 	icon: 'AccountBox',
@@ -46,6 +46,6 @@ export const contactsIntegration = {
 	// CnIntegrationWidget contract — exemplar accent (NC Contacts brand blue).
 	accentColor: '#0082c9',
 	appName: 'Contacts',
-}
+})
 
 export default contactsIntegration

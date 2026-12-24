@@ -248,6 +248,7 @@ import CnTasksTab from './CnTasksTab.vue'
 import { useIntegrationRegistry } from '../../composables/useIntegrationRegistry.js'
 import { useObjectSubscription } from '../../composables/useObjectSubscription.js'
 import { pickDeclaredProps } from '../../utils/declaredProps.js'
+import { materializeLazyLoader } from '../../utils/lazyLoader.js'
 import { labelLang } from '../../utils/manifestTranslate.js'
 import { labelSidePanelClose } from '../../utils/sidePanelCloseLabel.js'
 import { canonicalWidgetType } from '../../utils/widgetTypeAliases.js'
@@ -898,7 +899,8 @@ export default {
 			if (local) {
 				return local
 			}
-			return provider.tab || null
+			// A lazyLoader marker stored by a registering bundle becomes this bundle's component.
+			return materializeLazyLoader(provider.tab || null)
 		},
 
 		/**
