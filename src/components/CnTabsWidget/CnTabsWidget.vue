@@ -262,11 +262,11 @@ import { normalizeLook } from '../../composables/useLook.js'
 import { dispatchAction } from '../../utils/actionsDispatcher.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { auditExclusionParams, keepAuditEntries } from '../../utils/auditEntries.js'
+import { sharedListTotals } from '../../utils/batchedListCount.js'
 import { headerLinkTarget, resolveHeaderLink, widgetHeaderLink } from '../../utils/contentHeaderLink.js'
 import { resolveTabCount } from '../../utils/detailActionModel.js'
 import { detailWidgetVisible } from '../../utils/detailWidgetVisibility.js'
 import { discardResponseBody } from '../../utils/discardResponseBody.js'
-import { fetchListTotals } from '../../utils/fetchFilterCounts.js'
 import { isActivityWidget } from '../../utils/headerMeta.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 import { OBJECTS_CHANGED_EVENT } from '../../utils/objectSignals.js'
@@ -1874,7 +1874,7 @@ export default {
 				}
 			})
 			if (lists.length > 0) {
-				jobs.push(fetchListTotals(lists.map(({ source }) => source), ctx)
+				jobs.push(sharedListTotals(lists.map(({ source }) => source), ctx)
 					.catch(() => [])
 					.then((totals) => store(Object.fromEntries(lists.map(({ index }, i) => [index, typeof totals[i] === 'number' ? totals[i] : null])))))
 			}
