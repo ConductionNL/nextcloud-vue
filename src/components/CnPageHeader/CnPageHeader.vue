@@ -100,7 +100,7 @@ export default {
 		 * belongs to ("Dossiq · Dienstverlening"). Run through the host
 		 * translate function. Empty (the default) draws none.
 		 *
-		 * @spec openspec/changes/page-header-eyebrow/specs/page-header/spec.md#requirement-a-page-header-can-carry-a-line-over-its-title
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-page-header-can-carry-a-line-over-its-title
 		 */
 		eyebrow: {
 			type: String,
@@ -206,7 +206,7 @@ export default {
 		 * The eyebrow run through the host translate function.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/page-header-eyebrow/specs/page-header/spec.md#requirement-a-page-header-can-carry-a-line-over-its-title
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-page-header-can-carry-a-line-over-its-title
 		 */
 		resolvedEyebrow() {
 			return this.eyebrow ? this.effectiveTranslate(this.eyebrow) : ''

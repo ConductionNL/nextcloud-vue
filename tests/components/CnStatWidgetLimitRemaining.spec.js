@@ -6,7 +6,7 @@
  * booked this week over hours still to book), and a static `limit` is the
  * fallback of a `limitSource` that counts nothing.
  *
- * @spec openspec/changes/stat-limit-remaining/specs/stat-widget/spec.md#requirement-a-stat-tile-can-show-what-is-left-of-its-limit
+ * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-tile-can-show-what-is-left-of-its-limit
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'
