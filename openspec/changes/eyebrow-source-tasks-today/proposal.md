@@ -15,7 +15,7 @@ state (ConductionNL/nextcloud-vue#3667, found while building ConductionNL/dossiq
 - CnTasksWidget takes `content.dueWithin: "today"`: only the tasks due by the end of today stay, overdue ones included,
   a task without a deadline leaves, and the count says how many stayed.
 - CnTasksWidget takes `content.emptyTitle`: a title drawn above the empty line, through the host translate function.
-- Schema: the `config.eyebrow` description names the token. The tasks card's `content` stays free-form.
+- Schema 2.258.0: the `config.eyebrow` description names the token. The tasks card's `content` stays free-form.
 
 ## Impact
 

@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.257.0",
+	"version": "2.258.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -6631,7 +6631,7 @@
 						"eyebrow": {
 							"type": "string",
 							"minLength": 1,
-							"description": "type='index' (page-header-eyebrow): a short line over the page title, such as the app and team the list belongs to (\"Dossiq · Dienstverlening\"), run through the app's translations. `{source}` is filled from the `headerMetaSource` answer (the reader's team: \"Dossiq · {source}\"); a part in `[...]` holding it is left out while that value is unknown (eyebrow-source-tasks-today). Maps to CnIndexPage `eyebrow`."
+							"description": "type='index' (page-header-eyebrow): a short line over the page title, such as the app and team the list belongs to (\"Dossiq · Dienstverlening\"), run through the app's translations. `{source}` is filled from the `headerMetaSource` answer (the reader's team: \"Dossiq · {source}\"); a part in `[...]` holding it is left out while that value is unknown (eyebrow-source-tasks-today, 2.258.0). Maps to CnIndexPage `eyebrow`."
 						},
 						"breadcrumb": {
 							"description": "A breadcrumb line. type='detail' (zuiddrecht-pixel-gaps): one crumb naming the list the record belongs to (`route` + optional `params`, or `href`); the record's display name follows as the current crumb. Maps to CnDetailPage `breadcrumb`. type='index' | 'dashboard' | 'settings' (page-header-breadcrumb): one crumb or a list, drawn under the title in the same row style; the page title follows as the current crumb. Maps to the page's `breadcrumb`.",
