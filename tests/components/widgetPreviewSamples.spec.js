@@ -192,7 +192,10 @@ describe('gallery samples drawn from this week and a container', () => {
 		const { mount, flushPromises } = await import('@vue/test-utils')
 		const { dashboardWidgetRegistry } = await import('../../src/components/CnWidgetGrid/dashboardWidgetRegistry.js')
 		const { loadLazyComponent } = await import('../../src/utils/lazyComponent.js')
-		await import('../../src/index.js')
+		// The two registrations this test needs, not the whole barrel: loading
+		// src/index.js cold took most of jest's 5 s (nextcloud-vue#3672).
+		await import('../../src/components/CnWidgetGrid/registerDashboardWidgets.js')
+		await import('../../src/components/CnContainerWidget/index.js')
 		const strip = dashboardWidgetRegistry['week-strip']
 		const stripWrapper = mount(await loadLazyComponent(strip.renderer), { props: { content: strip.sampleContent, preview: true } })
 		await flushPromises()
