@@ -37,17 +37,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnTimeTrackerCard = lazyComponent(() => import('./time-tracker/CnTimeTrackerCard.vue'), 'CnTimeTrackerCard')
-const CnTimeTrackerTab = lazyComponent(() => import('./time-tracker/CnTimeTrackerTab.vue'), 'CnTimeTrackerTab')
+const CnTimeTrackerCard = lazyLoader(() => import('./time-tracker/CnTimeTrackerCard.vue'), 'CnTimeTrackerCard')
+const CnTimeTrackerTab = lazyLoader(() => import('./time-tracker/CnTimeTrackerTab.vue'), 'CnTimeTrackerTab')
 
 /**
  * `time-tracker` integration descriptor.
  *
  * @type {object}
  */
-export const timeTrackerIntegration = {
+export const timeTrackerIntegration = withLazyComponents({
 	id: 'time-tracker',
 	label: t('nextcloud-vue', 'Time tracker'),
 	appName: t('nextcloud-vue', 'Time manager'),
@@ -60,6 +60,6 @@ export const timeTrackerIntegration = {
 	tab: CnTimeTrackerTab,
 	widget: CnTimeTrackerCard,
 	defaultSize: { w: 3, h: 3 },
-}
+})
 
 export default timeTrackerIntegration

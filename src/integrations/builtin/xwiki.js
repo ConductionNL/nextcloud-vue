@@ -27,17 +27,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnXwikiCard = lazyComponent(() => import('./xwiki/CnXwikiCard.vue'), 'CnXwikiCard')
-const CnXwikiTab = lazyComponent(() => import('./xwiki/CnXwikiTab.vue'), 'CnXwikiTab')
+const CnXwikiCard = lazyLoader(() => import('./xwiki/CnXwikiCard.vue'), 'CnXwikiCard')
+const CnXwikiTab = lazyLoader(() => import('./xwiki/CnXwikiTab.vue'), 'CnXwikiTab')
 
 /**
  * `xwiki` integration descriptor.
  *
  * @type {object}
  */
-export const xwikiIntegration = {
+export const xwikiIntegration = withLazyComponents({
 	id: 'xwiki',
 	label: t('nextcloud-vue', 'Knowledge'),
 	appName: t('nextcloud-vue', 'XWiki'),
@@ -52,6 +52,6 @@ export const xwikiIntegration = {
 	tab: CnXwikiTab,
 	widget: CnXwikiCard,
 	defaultSize: { w: 4, h: 3 },
-}
+})
 
 export default xwikiIntegration
