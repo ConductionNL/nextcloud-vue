@@ -103,6 +103,9 @@ module.exports = {
 		// nothing to assert in a unit test, so they are stubbed out.
 		'^@vue/devtools-api$': '<rootDir>/tests/mocks/vue-devtools-api.js',
 		'^@/(.*)$': '<rootDir>/src/$1',
+		// The library catalogues load as one lazy chunk per language; the tests get
+		// them all at once, so a Dutch render right after registerTranslations() stays sync.
+		'^\\./loaders\\.js$': '<rootDir>/tests/__mocks__/l10nLoadersSync.js',
 		// VTU v2 silently ignores v1's top-level stubs/provide/mocks. This
 		// adapter hoists them into `global` so ~100 legacy specs keep the
 		// isolation they were written with. See the file's docblock.
