@@ -78,3 +78,18 @@ half-built URL such as `/api/case-types//terms`.
 - **WHEN** the condition is evaluated with the record's id but without its `caseType`
 - **THEN** no request SHALL go out and the action SHALL stay hidden
 - @e2e exclude {request shape; covered by tests/utils/visibleWhenEndpointTokens.spec.js}
+
+### Requirement: A detail page and its tab stacks ask a record's condition once per version
+
+On a detail page, the endpoint and source `visibleWhen` conditions of the grid widgets and of the widgets in a tab stack (`widgetIds`) on the same record SHALL share one read per url for each version of the record (`@self.updated`). The page SHALL start a new set of reads when the record or its `@self.updated` changes. A refused read SHALL be forgotten, so the next evaluation asks again. A tab stack showing another record than the page SHALL ask on its own.
+
+#### Scenario: Grid and tab stack name the same endpoint
+- **GIVEN** a case page whose tab stack and grid both have a condition on `/apps/dossiq/api/cases/c-1/completeness`
+- **WHEN** the tab stack evaluates it as it mounts and the grid evaluates it after the case type arrives
+- **THEN** one GET of that url is sent for the open
+- **@e2e** tests/components/CnTabsWidgetStackRecordCondition.spec.js
+
+#### Scenario: A saved record is asked again
+- **GIVEN** a case whose conditions were read
+- **WHEN** the case is saved and its `@self.updated` changes
+- **THEN** the next evaluation sends a new GET
