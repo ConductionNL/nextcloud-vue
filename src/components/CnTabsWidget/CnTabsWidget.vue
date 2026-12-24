@@ -278,6 +278,28 @@ import { resolveWidgetHeaderActions } from '../../utils/widgetHeaderActions.js'
 import { CnActionsMenu } from '../CnActionsMenu/index.js'
 
 /**
+ * The tab indexes whose count source differs between two `countSourcesKey`
+ * values; every index when the previous value is missing or unreadable.
+ *
+ * @param {string} value The new key.
+ * @param {string|undefined} previous The old key.
+ * @return {Array<number>|null} The changed indexes, or null for all of them.
+ */
+function changedCountIndexes(value, previous) {
+	try {
+		const next = JSON.parse(value)
+		const before = JSON.parse(previous)
+		if (!Array.isArray(next) || !Array.isArray(before)) {
+			return null
+		}
+		return next.map((source, index) => (JSON.stringify(source) === JSON.stringify(before[index]) ? -1 : index))
+			.filter((index) => index >= 0)
+	} catch {
+		return null
+	}
+}
+
+/**
  * CnTabsWidget — a widget that holds other widgets, one per tab.
  *
  * A detail page that carries notes, files, related records, sub-records, mail
@@ -420,6 +442,12 @@ export default {
 		 * `visibleWhen` reads them as `@context.<name>`. Null on any other page.
 		 */
 		cnDetailVisibilityRows: { default: null },
+		/**
+		 * The detail page's condition reads of its record (`(objectId) =>
+		 * Map|null`), so a stacked widget's endpoint condition shares the
+		 * read the page's grid makes. Null on any other page.
+		 */
+		cnRecordConditionReads: { default: null },
 		/**
 		 * The page's workspace bag (CnDashboardPage provides it), which a
 		 * page control such as a chips filter writes. A widget in a stack is
@@ -1186,8 +1214,10 @@ export default {
 			this.refreshWidgetCounts()
 		},
 
-		countSourcesKey() {
-			this.refreshWidgetCounts()
+		countSourcesKey(value, previous) {
+			// Only the tabs whose list changed count again: a tab appearing
+			// beside an endpoint-counted tab does not ask that endpoint twice.
+			this.refreshWidgetCounts(changedCountIndexes(value, previous))
 		},
 
 		sourceConditionsKey() {
@@ -1408,7 +1438,8 @@ export default {
 		async refreshStackConditions() {
 			const seq = ++this.stackConditionSeq
 			const entries = JSON.parse(this.stackConditionsKey)
-			const ctx = { objectId: this.objectId, object: this.conditionData || this.objectData || undefined }
+			const shared = typeof this.cnRecordConditionReads === 'function' ? this.cnRecordConditionReads(this.objectId) : null
+			const ctx = { objectId: this.objectId, object: this.conditionData || this.objectData || undefined, remoteReads: shared || undefined }
 			const answers = {}
 			await Promise.all(entries.map(async ([id, cond]) => {
 				answers[id] = await evaluateVisibleWhen(cond, ctx)
@@ -1781,18 +1812,31 @@ export default {
 		 * Count the list behind every tab with `countFrom`: once on mount,
 		 * when the record changes and after a refresh. Calls in the same tick
 		 * share one round. A tab keeps its last total while the new one is on
-		 * its way; a failed count shows none.
+		 * its way; a failed count shows none. When only some tabs' lists
+		 * changed, only those count again.
 		 *
+		 * @param {Array<number>|null} indexes The tabs to count, or null for every tab.
 		 * @return {Promise<void>}
 		 * @spec openspec/specs/tab-counts/spec.md#requirement-a-tab-can-count-its-list
 		 */
-		refreshWidgetCounts() {
-			if (!this._countsQueued) {
-				this._countsQueued = Promise.resolve().then(() => {
-					this._countsQueued = null
-					return this.countTabs()
-				})
+		refreshWidgetCounts(indexes = null) {
+			if (Array.isArray(indexes) && indexes.length === 0) {
+				return this._countsQueued || Promise.resolve()
 			}
+			// A full round absorbs a partial one queued in the same tick.
+			if (this._countsQueued) {
+				if (this._countsIndexes !== null) {
+					this._countsIndexes = Array.isArray(indexes) ? [...new Set([...this._countsIndexes, ...indexes])] : null
+				}
+				return this._countsQueued
+			}
+			this._countsIndexes = Array.isArray(indexes) ? [...indexes] : null
+			this._countsQueued = Promise.resolve().then(() => {
+				const only = this._countsIndexes
+				this._countsQueued = null
+				this._countsIndexes = null
+				return this.countTabs(only)
+			})
 			return this._countsQueued
 		},
 
@@ -1801,12 +1845,13 @@ export default {
 		 * out in one batch count request, endpoint and history counts on
 		 * their own.
 		 *
+		 * @param {Array<number>|null} only The tab indexes to count, or null for every tab.
 		 * @return {Promise<void>}
 		 * @spec openspec/specs/tab-counts/spec.md#requirement-a-tab-can-count-its-list
 		 */
-		async countTabs() {
+		async countTabs(only = null) {
 			const tabs = Array.isArray(this.content?.tabs) ? this.content.tabs : []
-			const seq = ++this.countSeq
+			const seq = only === null ? ++this.countSeq : this.countSeq
 			const ctx = { objectId: this.objectId, object: this.objectData || undefined }
 			const store = (totals) => {
 				if (seq === this.countSeq) {
@@ -1817,7 +1862,7 @@ export default {
 			const jobs = []
 			tabs.forEach((tab, index) => {
 				const source = this.shownCountSourceOf(tab, index)
-				if (!source) {
+				if (!source || (only !== null && !only.includes(index))) {
 					return
 				}
 				if (source.auditTrail) {

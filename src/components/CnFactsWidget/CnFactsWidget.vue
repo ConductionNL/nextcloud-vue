@@ -314,6 +314,7 @@ import { formatMoney, metricLocale, unwrapAppConfig } from '../../utils/formatMe
 import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
 import { fetchCallerScope } from '../../utils/objectPermissions.js'
 import { readPath } from '../../utils/readPath.js'
+import { readRelatedOnce } from '../../utils/readRelatedOnce.js'
 import { hasUnresolvedDeepTokens, resolveDeepTokens } from '../../utils/resolveFilterTokens.js'
 import { stripTrailingSlashes } from '../../utils/trailingSlashes.js'
 import { userDisplayName } from '../../utils/userDisplayName.js'
@@ -2138,7 +2139,7 @@ export default {
 			try {
 				const data = endpoint
 					? await fetchEndpointSource(this.content.endpointSource, this.tokenCtx, { force })
-					: await this.readSource(source, url)
+					: await this.readSource(source, url, force)
 				if (seq === this.loadSeq) {
 					this.fetched = data && typeof data === 'object' && !Array.isArray(data) ? data : null
 				}
@@ -2159,18 +2160,30 @@ export default {
 		/**
 		 * GET a `source`: the object itself, or the first match of its `filter`.
 		 *
+		 * An OpenRegister object read by id shares the page's read of the same
+		 * record (`readRelatedOnce`): a case page's work-instruction card no
+		 * longer reads the case type the page already read for its `@context`.
+		 *
 		 * @param {object} source The resolved source.
 		 * @param {string} url Its URL.
+		 * @param {boolean} [force] Read past the shared read (a page refresh).
 		 * @return {Promise<unknown>} The object read, or null.
 		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-show-the-first-match-of-a-query
 		 */
-		async readSource(source, url) {
+		async readSource(source, url, force = false) {
 			const [{ default: axios }, { generateUrl }] = await Promise.all([
 				import('@nextcloud/axios'),
 				import('@nextcloud/router'),
 			])
 			const full = url.startsWith('/apps/') || url.startsWith('/ocs/') ? generateUrl(url) : url
 			const params = this.sourceQuery(source)
+			const byId = !params && typeof source.url !== 'string' && source.register && source.schema
+			if (byId && !force) {
+				return readRelatedOnce(
+					`${source.register}/${source.schema}/${source.id}`,
+					async () => (await axios.get(full)).data,
+				)
+			}
 			const response = params ? await axios.get(full, { params }) : await axios.get(full)
 			const data = response && response.data
 			if (!params) {

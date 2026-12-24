@@ -2102,6 +2102,9 @@ export default {
 			// The page's own look reaches the tabs, the cards and the activity
 			// below it, also when it came from the `look` prop and not the app.
 			cnLook: computed(() => (isBoard.value ? 'board' : 'nextcloud')),
+			// The condition reads of this record, shared with the tab stacks on
+			// the page: `(objectId) => Map|null`, null for another record.
+			cnRecordConditionReads: (objectId) => this.recordConditionReads(objectId),
 			cnDetailTabsLabel: {
 				get value() {
 					return tabsLabel.value
@@ -9600,7 +9603,7 @@ export default {
 				return
 			}
 			const [, entries] = JSON.parse(this.remoteWidgetConditionsKey)
-			const ctx = { objectId: this.objectId, object: this.widgetVisibilityData || undefined }
+			const ctx = { objectId: this.objectId, object: this.widgetVisibilityData || undefined, remoteReads: this.recordConditionReads(this.objectId) || undefined }
 			const answers = {}
 			await Promise.all(entries.map(async ([id, cond]) => {
 				answers[id] = await evaluateVisibleWhen(cond, ctx)
@@ -9608,6 +9611,31 @@ export default {
 			if (seq === this.widgetConditionSeq) {
 				this.widgetConditionAnswers = answers
 			}
+		},
+
+		/**
+		 * The endpoint and source condition reads of this version of the record,
+		 * shared by the grid's conditions and the tab stacks on the page. A case
+		 * page asked `cases/{id}/completeness` and `case-types/{id}/terms` twice
+		 * per open: once for a tab stack as it mounted, once for the grid when
+		 * the case type arrived. A new map starts when the record or its
+		 * `@self.updated` changes, so a saved record is asked again. A refused
+		 * read is forgotten (see `rememberedRead`).
+		 *
+		 * @param {string|number|null|undefined} objectId The record the caller evaluates.
+		 * @return {Map<string, Promise<unknown>>|null} The map, or null for another record.
+		 * @spec openspec/specs/visible-when-reads/spec.md#requirement-a-detail-page-and-its-tab-stacks-ask-a-records-condition-once-per-version
+		 */
+		recordConditionReads(objectId) {
+			if (objectId === undefined || objectId === null || objectId === '' || String(objectId) !== String(this.objectId || '')) {
+				return null
+			}
+			const updated = this.resolvedSelf && this.resolvedSelf.updated ? String(this.resolvedSelf.updated) : ''
+			const key = `${this.register}|${this.schema}|${objectId}|${updated}`
+			if (!this._conditionReads || this._conditionReads.key !== key) {
+				this._conditionReads = { key, memo: new Map() }
+			}
+			return this._conditionReads.memo
 		},
 
 		/**

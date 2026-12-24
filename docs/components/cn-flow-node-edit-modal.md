@@ -38,7 +38,10 @@ A field holding unparseable JSON disables Done and says so next to the field
 When a node declares its form (the catalogue's `configForm`:
 `{key, label, type, help, required, optionsFrom, options}` — see openregister's
 `IFlowNodeConfigForm`), the dialog uses the owner's translated labels and
-help lines, maps `boolean`/`number`/`textarea` to their widgets, and renders
+help lines, maps `boolean`/`number`/`textarea` to their widgets, draws a
+`list` field (a list of names) as a taggable multi-select and an `object`
+field (a keyed structure) as the JSON area, so an UNSET key of either kind is
+not a text box (emptying either removes the key), and renders
 a `select` with `optionsFrom` as a picker fed by the URL the OWNING APP
 declared — object names as labels, ids as values, never a bare uuid text
 box. A stored value not among the loaded options is preserved as a

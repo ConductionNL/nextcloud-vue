@@ -21,6 +21,9 @@
  * `data-cn-dialog-cancel` and `data-testid="cn-confirm-dialog-cancel"`.
  * Then for #2494 (one scroll per dialog): the shell header sits in a
  * `cn-dialog__head` wrapper that stays put while the body scrolls.
+ * Then for support-dialog-and-wizard-datasets-1223: the header's close button
+ * carries `cn-dialog-header__close--quiet` until the first key press, so the
+ * focus it gets on open draws no ring.
  */
 
 import { mount } from '@vue/test-utils'
