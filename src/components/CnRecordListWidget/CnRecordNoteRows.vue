@@ -130,6 +130,7 @@ import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import { useIntegrationRegistry } from '../../composables/useIntegrationRegistry.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { prefixUrl } from '../../utils/headers.js'
+import { materializeLazyLoader } from '../../utils/lazyLoader.js'
 import { readPath } from '../../utils/readPath.js'
 
 /** The bus channel every endpoint-bound widget on the page refetches on. */
@@ -264,7 +265,8 @@ export default {
 		/** @return {object|null} The leaf's component, in component mode. */
 		leafComponent() {
 			const provider = this.leafProvider
-			return provider ? (provider.tab || provider.widget || null) : null
+			// A lazyLoader marker stored by a registering bundle becomes this bundle's component.
+			return provider ? materializeLazyLoader(provider.tab || provider.widget || null) : null
 		},
 
 		/**
