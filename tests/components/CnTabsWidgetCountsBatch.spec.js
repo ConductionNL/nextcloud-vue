@@ -62,6 +62,9 @@ function answerCounts() {
 			const totals = { hearingSession: 4, advisoryReport: 1, contactmoment: 9, bid: 3 }
 			return Promise.resolve({ ok: true, json: () => Promise.resolve({ results: counts.map((c) => ({ count: totals[c.schema] })) }) })
 		}
+		if (String(url).includes('/apps/openregister/api/objects/dossiq/bid')) {
+			return Promise.resolve({ ok: true, json: () => Promise.resolve({ total: 3 }) })
+		}
 		if (String(url).includes('/apps/openregister/api/flow-tasks')) {
 			return Promise.resolve({ ok: true, json: () => Promise.resolve({ results: [{ id: 't1' }, { id: 't2' }] }) })
 		}
@@ -117,10 +120,39 @@ describe('CnTabsWidget counts in one request', () => {
 		await flush()
 		await w.setProps({ objectData: { id: 'c-1', caseType: 'tender' } })
 		await flush()
-		const calls = countsCalls()
-		expect(calls).toHaveLength(2)
-		expect(JSON.parse(calls[1][1].body).counts.map((c) => c.schema)).toContain('bid')
+		// Only the tab that appeared counts: one list, so its own list request.
+		expect(countsCalls()).toHaveLength(1)
+		expect(global.fetch.mock.calls.filter(([url]) => String(url).includes('/api/objects/dossiq/bid'))).toHaveLength(1)
 		expect(tabTexts(w)[4]).toContain('3')
+	})
+
+	it('recounts only the tab that appeared, not the endpoint count beside it', async () => {
+		answerCounts()
+		const tasks = { widgetId: 'w-tasks', countFrom: { endpoint: '/apps/openregister/api/flow-tasks?object=@objectId', field: 'results' } }
+		const w = mountTabs([...TABS, tasks, BIDS])
+		await flush()
+		const endpointCalls = () => global.fetch.mock.calls.filter(([url]) => String(url).includes('/api/flow-tasks'))
+		expect(endpointCalls()).toHaveLength(1)
+		await w.setProps({ objectData: { id: 'c-1', caseType: 'tender' } })
+		await flush()
+		expect(endpointCalls()).toHaveLength(1)
+		expect(countsCalls()).toHaveLength(1)
+		expect(global.fetch.mock.calls.filter(([url]) => String(url).includes('/api/objects/dossiq/bid'))).toHaveLength(1)
+		const texts = tabTexts(w)
+		expect(texts[1]).toContain('4')
+		expect(texts[4]).toContain('2')
+		expect(texts[5]).toContain('3')
+	})
+
+	it('still counts every tab again when the record changes', async () => {
+		answerCounts()
+		const tasks = { widgetId: 'w-tasks', countFrom: { endpoint: '/apps/openregister/api/flow-tasks?object=@objectId', field: 'results' } }
+		const w = mountTabs([...TABS, tasks])
+		await flush()
+		await w.setProps({ objectId: 'c-2', objectData: { id: 'c-2', caseType: 'permit' } })
+		await flush()
+		expect(countsCalls()).toHaveLength(2)
+		expect(global.fetch.mock.calls.filter(([url]) => String(url).includes('/api/flow-tasks'))).toHaveLength(2)
 	})
 
 	it('shows no numbers, without throwing, when the counts cannot be read', async () => {
