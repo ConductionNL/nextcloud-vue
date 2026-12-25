@@ -201,5 +201,6 @@ describe('gallery samples drawn from this week and a container', () => {
 		const boxWrapper = mount(await loadLazyComponent(box.renderer), { props: { content: box.sampleContent, preview: true } })
 		await flushPromises()
 		expect(boxWrapper.text()).toContain('This week')
-	})
+	// Importing the whole barrel is slow on a cold jest cache, so allow 30 s.
+	}, 30000)
 })
