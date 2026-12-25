@@ -10,9 +10,14 @@
  * @spec openspec/specs/stat-grid-widget/spec.md
  */
 jest.mock('../../src/utils/visibleWhen.js', () => ({ evaluateVisibleWhen: jest.fn() }))
+jest.mock('../../src/composables/useEndpointSource.js', () => ({
+	...jest.requireActual('../../src/composables/useEndpointSource.js'),
+	fetchSharedResponse: jest.fn(),
+}))
 
 import { flushPromises, mount } from '@vue/test-utils'
 import CnStatGridWidget from '../../src/components/CnStatGridWidget/CnStatGridWidget.vue'
+import { fetchSharedResponse } from '../../src/composables/useEndpointSource.js'
 import { evaluateVisibleWhen } from '../../src/utils/visibleWhen.js'
 import { isContentOnlyWidgetDef } from '../../src/utils/widgetDispatch.js'
 
@@ -34,7 +39,32 @@ async function mountGrid(content) {
 const cells = (wrapper) => wrapper.findAllComponents({ name: 'CnStatWidget' })
 
 describe('CnStatGridWidget', () => {
-	beforeEach(() => evaluateVisibleWhen.mockReset())
+	beforeEach(() => {
+		evaluateVisibleWhen.mockReset()
+		fetchSharedResponse.mockReset()
+	})
+
+	it('hands a cell condition on the grid\'s own url the grid\'s read, so one load asks it once', async () => {
+		const answer = Promise.resolve({ teacher: 3 })
+		fetchSharedResponse.mockReturnValue(answer)
+		evaluateVisibleWhen.mockResolvedValue(true)
+		const condition = { endpoint: DAY.url, field: 'teacher', op: 'gt', value: 0 }
+		await mountGrid({ endpointSource: DAY, cells: [{ label: 'Opened', valueField: 'opened' }, { label: 'Teaching', valueField: 'teacher', visibleWhen: condition }] })
+		expect(fetchSharedResponse).toHaveBeenCalledTimes(1)
+		expect(fetchSharedResponse).toHaveBeenCalledWith({ url: DAY.url, method: 'GET', params: {} })
+		const ctx = evaluateVisibleWhen.mock.calls[0][1]
+		expect(ctx.remoteReads.get(DAY.url)).toBe(answer)
+	})
+
+	it('reads nothing for the conditions when no gated cell names the grid\'s url, or the grid\'s read has params', async () => {
+		evaluateVisibleWhen.mockResolvedValue(true)
+		await mountGrid({ endpointSource: DAY, cells: [{ label: 'Hours', valueField: 'hours', visibleWhen: { endpoint: HOURS.url, field: 'hours', op: 'gt', value: 0 } }] })
+		await mountGrid({ endpointSource: { ...DAY, params: { view: 'mentor' } }, cells: [{ label: 'Opened', valueField: 'opened', visibleWhen: { endpoint: DAY.url, field: 'opened', op: 'gt', value: 0 } }] })
+		expect(fetchSharedResponse).not.toHaveBeenCalled()
+		for (const [, ctx] of evaluateVisibleWhen.mock.calls) {
+			expect(ctx.remoteReads.size).toBe(0)
+		}
+	})
 
 	it('draws a flat stacked figure per cell, in columns, over the shared endpoint', async () => {
 		const wrapper = await mountGrid({
