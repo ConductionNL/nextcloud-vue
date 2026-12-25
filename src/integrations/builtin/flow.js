@@ -31,17 +31,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnFlowCard = lazyComponent(() => import('./flow/CnFlowCard.vue'), 'CnFlowCard')
-const CnFlowTab = lazyComponent(() => import('./flow/CnFlowTab.vue'), 'CnFlowTab')
+const CnFlowCard = lazyLoader(() => import('./flow/CnFlowCard.vue'), 'CnFlowCard')
+const CnFlowTab = lazyLoader(() => import('./flow/CnFlowTab.vue'), 'CnFlowTab')
 
 /**
  * `flow` integration descriptor.
  *
  * @type {object}
  */
-export const flowIntegration = {
+export const flowIntegration = withLazyComponents({
 	id: 'flow',
 	label: t('nextcloud-vue', 'Flow'),
 	appName: t('nextcloud-vue', 'Flow'),
@@ -54,6 +54,6 @@ export const flowIntegration = {
 	tab: CnFlowTab,
 	widget: CnFlowCard,
 	defaultSize: { w: 3, h: 3 },
-}
+})
 
 export default flowIntegration

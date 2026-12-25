@@ -22,17 +22,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnBookmarksCard = lazyComponent(() => import('./bookmarks/CnBookmarksCard.vue'), 'CnBookmarksCard')
-const CnBookmarksTab = lazyComponent(() => import('./bookmarks/CnBookmarksTab.vue'), 'CnBookmarksTab')
+const CnBookmarksCard = lazyLoader(() => import('./bookmarks/CnBookmarksCard.vue'), 'CnBookmarksCard')
+const CnBookmarksTab = lazyLoader(() => import('./bookmarks/CnBookmarksTab.vue'), 'CnBookmarksTab')
 
 /**
  * `bookmarks` integration descriptor.
  *
  * @type {object}
  */
-export const bookmarksIntegration = {
+export const bookmarksIntegration = withLazyComponents({
 	id: 'bookmarks',
 	label: t('nextcloud-vue', 'Bookmarks'),
 	icon: 'Bookmark',
@@ -46,6 +46,6 @@ export const bookmarksIntegration = {
 	tab: CnBookmarksTab,
 	widget: CnBookmarksCard,
 	defaultSize: { w: 3, h: 3 },
-}
+})
 
 export default bookmarksIntegration
