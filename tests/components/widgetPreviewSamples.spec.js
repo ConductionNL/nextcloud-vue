@@ -188,6 +188,7 @@ describe('gallery samples drawn from this week and a container', () => {
 		expect(weekStripSampleItems(new Date(2026, 11, 13))[0].date).toBe('2026-12-07')
 	})
 
+	// Importing the whole library barrel takes over Jest's 5 s default on a cold transform cache, as in CI.
 	it('draws the week strip and the container samples with their text', async () => {
 		const { mount, flushPromises } = await import('@vue/test-utils')
 		const { dashboardWidgetRegistry } = await import('../../src/components/CnWidgetGrid/dashboardWidgetRegistry.js')
@@ -201,5 +202,5 @@ describe('gallery samples drawn from this week and a container', () => {
 		const boxWrapper = mount(await loadLazyComponent(box.renderer), { props: { content: box.sampleContent, preview: true } })
 		await flushPromises()
 		expect(boxWrapper.text()).toContain('This week')
-	})
+	}, 30000)
 })
