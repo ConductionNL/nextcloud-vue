@@ -4,6 +4,7 @@
  */
 
 import { defineComponent, h, markRaw, shallowRef } from 'vue'
+import { materializeLazyLoader, setLazyMaterializer } from './lazyLoader.js'
 
 /**
  * A component that loads its real definition on first render, for the widget
@@ -74,6 +75,7 @@ export function lazyComponent(loader, name = 'Component') {
  * @return {object|null} The definition to inspect.
  */
 export function resolveLazyComponent(component) {
+	component = materializeLazyLoader(component)
 	if (component && component.__cnLazy) {
 		return component.__cnLazy.resolved.value
 	}
@@ -89,6 +91,7 @@ export function resolveLazyComponent(component) {
  * @return {boolean} true when the module could not be loaded.
  */
 export function lazyComponentFailed(component) {
+	component = materializeLazyLoader(component)
 	return Boolean(component && component.__cnLazy && component.__cnLazy.failed && component.__cnLazy.failed.value)
 }
 
@@ -100,8 +103,13 @@ export function lazyComponentFailed(component) {
  * @return {Promise<object|null>} The loaded definition.
  */
 export function loadLazyComponent(component) {
+	component = materializeLazyLoader(component)
 	if (component && component.__cnLazy) {
 		return component.__cnLazy.load()
 	}
 	return Promise.resolve(component || null)
 }
+
+// Registry descriptors name their components as Vue-free lazyLoader markers;
+// a bundle that has this module turns them into lazyComponent wrappers.
+setLazyMaterializer(lazyComponent)

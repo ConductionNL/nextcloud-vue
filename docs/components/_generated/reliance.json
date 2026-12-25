@@ -10,7 +10,7 @@
 		},
 		"CnActionButtons": {
 			"direct": 5,
-			"transitive": 141,
+			"transitive": 144,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -39,6 +39,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -211,7 +213,7 @@
 		},
 		"CnAppNav": {
 			"direct": 0,
-			"transitive": 142,
+			"transitive": 145,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -241,6 +243,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -265,7 +269,7 @@
 		},
 		"CnAppRoot": {
 			"direct": 11,
-			"transitive": 285,
+			"transitive": 288,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -324,6 +328,8 @@
 				"CnGraphCanvas",
 				"CnIndexPage",
 				"CnIndexSidebar",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnInteractionFormWidget",
 				"CnKbSearchWidget",
@@ -605,7 +611,7 @@
 		},
 		"CnBulkEditDialog": {
 			"direct": 0,
-			"transitive": 141,
+			"transitive": 144,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -634,6 +640,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnMapWidget",
 				"CnNoteComposer",
@@ -812,7 +820,7 @@
 		},
 		"CnChildRecordsField": {
 			"direct": 1,
-			"transitive": 137,
+			"transitive": 140,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -840,6 +848,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -1199,7 +1209,7 @@
 		},
 		"CnDashboardPage": {
 			"direct": 4,
-			"transitive": 258,
+			"transitive": 261,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1251,6 +1261,8 @@
 				"CnGraphCanvas",
 				"CnIndexPage",
 				"CnIndexSidebar",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnInteractionFormWidget",
 				"CnKbSearchWidget",
@@ -1439,7 +1451,7 @@
 		},
 		"CnDetailGrid": {
 			"direct": 0,
-			"transitive": 122,
+			"transitive": 125,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -1465,6 +1477,8 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -1488,7 +1502,7 @@
 		},
 		"CnDetailPage": {
 			"direct": 17,
-			"transitive": 257,
+			"transitive": 260,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1540,6 +1554,8 @@
 				"CnGraphCanvas",
 				"CnIndexPage",
 				"CnIndexSidebar",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnInteractionFormWidget",
 				"CnKbSearchWidget",
@@ -1611,7 +1627,7 @@
 		},
 		"CnDetailWidgetHost": {
 			"direct": 2,
-			"transitive": 160,
+			"transitive": 163,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -1644,6 +1660,8 @@
 				"CnFormDialog",
 				"CnFormPage",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnMapPoiPicker",
 				"CnMapWidget",
@@ -1680,7 +1698,7 @@
 		},
 		"CnDeviceFramesWidget": {
 			"direct": 0,
-			"transitive": 162,
+			"transitive": 165,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -1714,6 +1732,8 @@
 				"CnFormDialog",
 				"CnFormPage",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnMapPoiPicker",
 				"CnMapWidget",
@@ -1916,7 +1936,7 @@
 		},
 		"CnFactsWidget": {
 			"direct": 2,
-			"transitive": 144,
+			"transitive": 147,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1946,6 +1966,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -2273,7 +2295,7 @@
 		},
 		"CnFlowsPage": {
 			"direct": 3,
-			"transitive": 256,
+			"transitive": 259,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2325,6 +2347,8 @@
 				"CnGraphCanvas",
 				"CnIndexPage",
 				"CnIndexSidebar",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnInteractionFormWidget",
 				"CnKbSearchWidget",
@@ -2417,7 +2441,7 @@
 		},
 		"CnFollowingWidgetHost": {
 			"direct": 0,
-			"transitive": 161,
+			"transitive": 164,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -2451,6 +2475,8 @@
 				"CnFormDialog",
 				"CnFormPage",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnMapPoiPicker",
 				"CnMapWidget",
@@ -2494,7 +2520,7 @@
 		},
 		"CnFormDialog": {
 			"direct": 10,
-			"transitive": 137,
+			"transitive": 140,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -2522,6 +2548,8 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -2560,7 +2588,7 @@
 		},
 		"CnFormPage": {
 			"direct": 2,
-			"transitive": 139,
+			"transitive": 142,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -2589,6 +2617,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnMapWidget",
 				"CnNoteComposer",
@@ -2656,7 +2686,7 @@
 		},
 		"CnGroupedCardsWidget": {
 			"direct": 0,
-			"transitive": 142,
+			"transitive": 145,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2686,6 +2716,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -2807,7 +2839,7 @@
 		},
 		"CnIndexListWidget": {
 			"direct": 0,
-			"transitive": 255,
+			"transitive": 258,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2859,6 +2891,8 @@
 				"CnGraphCanvas",
 				"CnIndexPage",
 				"CnIndexSidebar",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnInteractionFormWidget",
 				"CnKbSearchWidget",
@@ -2930,7 +2964,7 @@
 		},
 		"CnIndexPage": {
 			"direct": 17,
-			"transitive": 250,
+			"transitive": 253,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2981,6 +3015,8 @@
 				"CnGaugeWidgetForm",
 				"CnGraphCanvas",
 				"CnIndexSidebar",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnInteractionFormWidget",
 				"CnKbSearchWidget",
@@ -3085,7 +3121,7 @@
 		},
 		"CnIntegrationWidget": {
 			"direct": 8,
-			"transitive": 122,
+			"transitive": 125,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3112,6 +3148,8 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -3134,7 +3172,7 @@
 		},
 		"CnIntegrationWidgetGrid": {
 			"direct": 1,
-			"transitive": 121,
+			"transitive": 124,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3160,6 +3198,8 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -3198,7 +3238,7 @@
 		},
 		"CnJourney": {
 			"direct": 1,
-			"transitive": 140,
+			"transitive": 143,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3228,6 +3268,8 @@
 				"CnFormDialog",
 				"CnFormPage",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnMapWidget",
 				"CnNoteComposer",
@@ -3253,7 +3295,7 @@
 		},
 		"CnJourneyDialog": {
 			"direct": 1,
-			"transitive": 141,
+			"transitive": 144,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3283,6 +3325,8 @@
 				"CnFormDialog",
 				"CnFormPage",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnJourney",
 				"CnMapPoiPicker",
 				"CnMapWidget",
@@ -3419,7 +3463,7 @@
 		},
 		"CnLinkedWidget": {
 			"direct": 0,
-			"transitive": 121,
+			"transitive": 124,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3445,6 +3489,8 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -3495,7 +3541,7 @@
 		},
 		"CnLogsPage": {
 			"direct": 4,
-			"transitive": 149,
+			"transitive": 152,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3524,6 +3570,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnMapWidget",
 				"CnNoteComposer",
@@ -3936,7 +3984,7 @@
 		},
 		"CnObjectDataWidget": {
 			"direct": 9,
-			"transitive": 142,
+			"transitive": 145,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3966,6 +4014,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -4067,7 +4117,7 @@
 		},
 		"CnObjectListWidget": {
 			"direct": 13,
-			"transitive": 141,
+			"transitive": 144,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4096,6 +4146,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -4130,7 +4182,7 @@
 		},
 		"CnObjectMetadataModal": {
 			"direct": 0,
-			"transitive": 123,
+			"transitive": 126,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4156,6 +4208,8 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -4180,7 +4234,7 @@
 		},
 		"CnObjectMetadataWidget": {
 			"direct": 1,
-			"transitive": 122,
+			"transitive": 125,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4206,6 +4260,8 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -4270,7 +4326,7 @@
 		},
 		"CnObjectSidebar": {
 			"direct": 17,
-			"transitive": 141,
+			"transitive": 144,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4301,6 +4357,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -4400,7 +4458,7 @@
 		},
 		"CnPageRenderer": {
 			"direct": 7,
-			"transitive": 276,
+			"transitive": 279,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4456,6 +4514,8 @@
 				"CnGraphCanvas",
 				"CnIndexPage",
 				"CnIndexSidebar",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnInteractionFormWidget",
 				"CnKbSearchWidget",
@@ -4550,7 +4610,7 @@
 		},
 		"CnPartyActionsWidget": {
 			"direct": 0,
-			"transitive": 142,
+			"transitive": 145,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4580,6 +4640,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -4778,7 +4840,7 @@
 		},
 		"CnRecordListWidget": {
 			"direct": 4,
-			"transitive": 123,
+			"transitive": 126,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4804,6 +4866,8 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -4862,7 +4926,7 @@
 		},
 		"CnRelatedCollections": {
 			"direct": 0,
-			"transitive": 142,
+			"transitive": 145,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4891,6 +4955,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -4931,7 +4997,7 @@
 		},
 		"CnRelatedObjectsWidget": {
 			"direct": 8,
-			"transitive": 128,
+			"transitive": 131,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4958,6 +5024,8 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -4994,7 +5062,7 @@
 		},
 		"CnReportsPage": {
 			"direct": 0,
-			"transitive": 259,
+			"transitive": 262,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -5047,6 +5115,8 @@
 				"CnGraphCanvas",
 				"CnIndexPage",
 				"CnIndexSidebar",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnInteractionFormWidget",
 				"CnKbSearchWidget",
@@ -5261,7 +5331,7 @@
 		},
 		"CnSavedViewWidget": {
 			"direct": 0,
-			"transitive": 143,
+			"transitive": 146,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5290,6 +5360,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -5411,7 +5483,7 @@
 		},
 		"CnSectionsWidget": {
 			"direct": 0,
-			"transitive": 162,
+			"transitive": 165,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5445,6 +5517,8 @@
 				"CnFormDialog",
 				"CnFormPage",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnMapPoiPicker",
 				"CnMapWidget",
@@ -5622,7 +5696,7 @@
 		},
 		"CnSlotGrid": {
 			"direct": 1,
-			"transitive": 143,
+			"transitive": 146,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -5652,6 +5726,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -5877,7 +5953,7 @@
 		},
 		"CnSubObjectsField": {
 			"direct": 0,
-			"transitive": 138,
+			"transitive": 141,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5906,6 +5982,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -5990,7 +6068,7 @@
 		},
 		"CnTabsWidget": {
 			"direct": 1,
-			"transitive": 162,
+			"transitive": 165,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6024,6 +6102,8 @@
 				"CnFormDialog",
 				"CnFormPage",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnMapPoiPicker",
 				"CnMapWidget",
@@ -6103,7 +6183,7 @@
 		},
 		"CnTaskFormDialog": {
 			"direct": 1,
-			"transitive": 138,
+			"transitive": 141,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6132,6 +6212,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -6187,7 +6269,7 @@
 		},
 		"CnTasksWidget": {
 			"direct": 4,
-			"transitive": 139,
+			"transitive": 142,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6216,6 +6298,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -6554,7 +6638,7 @@
 		},
 		"CnWidgetFormRenderer": {
 			"direct": 0,
-			"transitive": 141,
+			"transitive": 144,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6585,6 +6669,8 @@
 				"CnFormDialog",
 				"CnFormPage",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnMapWidget",
 				"CnNoteComposer",
@@ -6610,7 +6696,7 @@
 		},
 		"CnWidgetGrid": {
 			"direct": 0,
-			"transitive": 255,
+			"transitive": 258,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -6662,6 +6748,8 @@
 				"CnGraphCanvas",
 				"CnIndexPage",
 				"CnIndexSidebar",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnInteractionFormWidget",
 				"CnKbSearchWidget",

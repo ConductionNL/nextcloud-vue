@@ -23,6 +23,13 @@ jest.mock('../../src/utils/appInstalled.js', () => ({
 	__esModule: true,
 	isAppInstalled: jest.fn(() => true),
 }))
+// The tabs join the shared count batch; here they count through the fetchListTotals mock below.
+jest.mock('../../src/utils/batchedListCount.js', () => ({
+	__esModule: true,
+	...jest.requireActual('../../src/utils/batchedListCount.js'),
+	sharedListTotals: jest.fn((lists, ctx) => jest.requireMock('../../src/utils/fetchFilterCounts.js').fetchListTotals(lists, ctx)),
+}))
+
 jest.mock('../../src/utils/fetchFilterCounts.js', () => {
 	const fetchListTotal = jest.fn()
 	return {

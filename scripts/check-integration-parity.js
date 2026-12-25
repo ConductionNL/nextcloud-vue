@@ -636,7 +636,7 @@ function collectJsRegistrationSites(repoRoot) {
 			// its declaration in the same file.
 			const byName = /^\(\s*([A-Za-z_$][\w$]*)\s*[),]/.exec(src.slice(cm.index + cm[0].length - 1, cm.index + cm[0].length + 80))
 			if (byName !== null) {
-				const declRe = new RegExp(`\\b(?:const|let|var)\\s+${byName[1]}\\s*=\\s*\\{`)
+				const declRe = new RegExp(`\\b(?:const|let|var)\\s+${byName[1]}\\s*=\\s*(?:withLazyComponents\\(\\s*)?\\{`)
 				const dm = declRe.exec(src)
 				if (dm !== null) {
 					window = src.slice(dm.index, dm.index + 800)
@@ -795,7 +795,8 @@ function collectLibraryRegistrations(repoRoot) {
 		} catch {
 			continue
 		}
-		const declRe = /export\s+const\s+(\w+)\s*=\s*\{/g
+		// A descriptor may be wrapped in withLazyComponents({ … }) (utils/lazyLoader.js).
+		const declRe = /export\s+const\s+(\w+)\s*=\s*(?:withLazyComponents\(\s*)?\{/g
 		let dm
 		while ((dm = declRe.exec(src)) !== null) {
 			const window = src.slice(dm.index, dm.index + 400)

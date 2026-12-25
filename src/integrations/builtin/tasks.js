@@ -17,72 +17,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { h } from 'vue'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnTasksTab = lazyComponent(() => import('../../components/CnObjectSidebar/CnTasksTab.vue'), 'CnTasksTab')
-const CnTasksCard = lazyComponent(() => import('../../components/CnTasksCard/CnTasksCard.vue'), 'CnTasksCard')
-
-/**
- * Adapter component: forwards `register` → `registerId`,
- * `schema` → `schemaId` so `CnTasksCard` slots into the registry.
- */
-const CnTasksTabAdapter = {
-	name: 'CnTasksTabAdapter',
-	components: { CnTasksTab },
-	props: {
-		register: { type: String, default: '' },
-		schema: { type: String, default: '' },
-		objectId: { type: [String, Number], default: '' },
-		apiBase: { type: String, default: '/apps/openregister/api' },
-		objectType: { type: String, default: '' },
-	},
-	emits: ['count'],
-	render() {
-		return h(CnTasksTab, {
-			source: 'flow-tasks',
-			register: this.register,
-			schema: this.schema,
-			objectId: this.objectId ? String(this.objectId) : '',
-			apiBase: this.apiBase,
-			onCount: (n) => this.$emit('count', n),
-		})
-	},
-}
-
-/**
- * Adapter component: forwards `register` → `registerId`,
- * `schema` → `schemaId` so `CnTasksCard` slots into the registry, and reads
- * the flow tasks of the object.
- */
-const CnTasksCardAdapter = {
-	name: 'CnTasksCardAdapter',
-	components: { CnTasksCard },
-	props: {
-		register: { type: String, default: '' },
-		schema: { type: String, default: '' },
-		objectId: { type: [String, Number], default: '' },
-		apiBase: { type: String, default: '/apps/openregister/api' },
-		surface: { type: String, default: 'detail-page' },
-		objectType: { type: String, default: '' },
-	},
-	render() {
-		return h(CnTasksCard, {
-			source: 'flow-tasks',
-			registerId: this.register,
-			schemaId: this.schema,
-			objectId: this.objectId ? String(this.objectId) : '',
-			apiBase: this.apiBase,
-		})
-	},
-}
+const CnTasksTabAdapter = lazyLoader(() => import('./tasks/CnTasksTabAdapter.js'), 'CnTasksTabAdapter')
+const CnTasksCardAdapter = lazyLoader(() => import('./tasks/CnTasksCardAdapter.js'), 'CnTasksCardAdapter')
 
 /**
  * `tasks` integration descriptor.
  *
  * @type {object}
  */
-export const tasksIntegration = {
+export const tasksIntegration = withLazyComponents({
 	id: 'tasks',
 	label: t('nextcloud-vue', 'Tasks'),
 	icon: 'CheckboxMarkedOutline',
@@ -93,6 +38,6 @@ export const tasksIntegration = {
 	tab: CnTasksTabAdapter,
 	widget: CnTasksCardAdapter,
 	defaultSize: { w: 4, h: 3 },
-}
+})
 
 export default tasksIntegration
