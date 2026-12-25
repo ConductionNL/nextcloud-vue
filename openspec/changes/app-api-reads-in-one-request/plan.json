@@ -1,0 +1,10 @@
+{
+  "change": "app-api-reads-in-one-request",
+  "tracking_issue": 3679,
+  "feature_branch": "feature/3679/app-api-reads-in-one-request",
+  "tasks": [
+    { "id": 1, "title": "src/utils/batchedAppReads.js, following batchedListCount.js", "status": "done" },
+    { "id": 2, "title": "Route CnFactsWidget, visibleWhen endpoint and CnAttentionFlagWidget reads through it", "status": "done" },
+    { "id": 3, "title": "Jest specs and docs", "status": "done" }
+  ]
+}
