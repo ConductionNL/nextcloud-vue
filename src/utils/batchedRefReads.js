@@ -10,7 +10,9 @@
  * object type. Two or more distinct ids go out as ONE `_ids` list read
  * (`store.fetchCollectionForOptions`); its whole rows are written to the
  * store's object cache, as `fetchObject` would. A single id keeps the store's
- * own `fetchObject` (and its in-flight dedup). An id the list read does not
+ * own `fetchObject` (and its in-flight dedup). A whole row an options read
+ * already fetched (`store.knownRow`, after the running ones settle) answers
+ * without a request. An id the list read does not
  * return, and every id of a list read that fails, is read with its own
  * `fetchObject`, so a caller never gets less than its own read would give.
  *
@@ -85,7 +87,17 @@ function cacheRows(store, type, rows) {
 async function sendGroup({ store, type, waiters }) {
 	const answer = (id, obj) => (waiters.get(id) || []).forEach((resolve) => resolve(obj))
 	const held = (store.objects && store.objects[type]) || {}
-	const wanted = []
+	const known = new Map()
+	// A whole row an options read already fetched answers without a request.
+	const takeKnown = (ids) => ids.filter((id) => {
+		const row = typeof store.knownRow === 'function' ? store.knownRow(id) : null
+		if (row) {
+			known.set(id, row)
+			return false
+		}
+		return true
+	})
+	let wanted = []
 	for (const id of waiters.keys()) {
 		if (held[id]) {
 			answer(id, held[id])
@@ -93,6 +105,12 @@ async function sendGroup({ store, type, waiters }) {
 			wanted.push(id)
 		}
 	}
+	wanted = takeKnown(wanted)
+	if (wanted.length > 0 && typeof store.knownRowsSettled === 'function' && await store.knownRowsSettled().catch(() => false)) {
+		wanted = takeKnown(wanted)
+	}
+	cacheRows(store, type, known)
+	known.forEach((row, id) => answer(id, row))
 	if (wanted.length < 2 || typeof store.fetchCollectionForOptions !== 'function') {
 		await Promise.all(wanted.map(async (id) => answer(id, await readOne(store, type, id))))
 		return

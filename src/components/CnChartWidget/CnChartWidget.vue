@@ -3819,7 +3819,9 @@ export default {
 
 		/**
 		 * Read the referenced objects the shared store does not hold yet in ONE
-		 * `_ids` request, instead of one GET per slice. An id the read does not
+		 * `_ids` request, instead of one GET per slice. A row an options read
+		 * already fetched (`store.knownRow`, after the running ones settle)
+		 * answers without a request. An id the read does not
 		 * return (failed read, deleted or hidden object) is left out, so the
 		 * caller reads it on its own exactly as before; a single id keeps the
 		 * store's own per-id read (and its in-flight dedup).
@@ -3832,12 +3834,24 @@ export default {
 		 */
 		async readAggregateRefsBatched(store, type, keys) {
 			const rows = new Map()
-			if (!store || !type || typeof store.fetchCollectionForOptions !== 'function') {
+			if (!store || !type) {
 				return rows
 			}
 			const held = (store.objects && store.objects[type]) || {}
-			const wanted = [...new Set(keys.filter((id) => id && !held[id]).map(String))]
-			if (wanted.length < 2) {
+			// A whole row an options read already fetched answers without a request.
+			const takeKnown = (ids) => ids.filter((id) => {
+				const row = typeof store.knownRow === 'function' ? store.knownRow(id) : null
+				if (row) {
+					rows.set(id, row)
+					return false
+				}
+				return true
+			})
+			let wanted = takeKnown([...new Set(keys.filter((id) => id && !held[id]).map(String))])
+			if (wanted.length > 0 && typeof store.knownRowsSettled === 'function' && await store.knownRowsSettled().catch(() => false)) {
+				wanted = takeKnown(wanted)
+			}
+			if (wanted.length < 2 || typeof store.fetchCollectionForOptions !== 'function') {
 				return rows
 			}
 			let result
