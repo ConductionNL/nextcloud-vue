@@ -130,6 +130,8 @@ export default {
 		 * Evaluate every gated cell's condition; a failed read hides the cell.
 		 *
 		 * @return {Promise<void>}
+		 * @spec openspec/specs/stat-grid-widget/spec.md#requirement-a-cell-can-show-only-while-a-condition-holds
+		 * @spec openspec/changes/stat-grid-conditions-reuse-grid-read/specs/stat-grid-widget/spec.md#requirement-a-cell-condition-on-the-grids-url-reads-the-grids-answer
 		 */
 		async evaluate() {
 			const base = { objectId: this.cnObjectContext?.objectId, object: this.cnObjectContext?.object }
