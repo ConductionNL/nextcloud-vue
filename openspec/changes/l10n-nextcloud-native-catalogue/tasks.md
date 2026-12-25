@@ -20,4 +20,4 @@
 ### Task 4: Measure the bundle
 - **spec_ref**: `openspec/changes/l10n-nextcloud-native-catalogue/specs/l10n/spec.md#requirement-the-librarys-strings-ride-in-the-apps-own-catalogue`
 - **files**: none (figures go in PERF-HANDOFF.md)
-- [ ] Build one app's production bundle before and after the library bump and record both sizes
+- [x] Build one app's production bundle before and after the library bump and record both sizes (keepiq, production build, 25 Dec 2026: the shared chunk that held all 37 catalogues went from 3,532,385 to 3,245,375 bytes; each language is now its own chunk, nl 264,568 bytes, de 2,074 bytes, and a reader downloads only theirs)
