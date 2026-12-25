@@ -25,11 +25,11 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 import { integrations as defaultRegistry } from '../registry.js'
 
-const CnIntegrationCard = lazyComponent(() => import('../../components/CnIntegrationCard/CnIntegrationCard.vue'), 'CnIntegrationCard')
-const CnIntegrationTab = lazyComponent(() => import('../../components/CnIntegrationTab/CnIntegrationTab.vue'), 'CnIntegrationTab')
+const CnIntegrationCard = lazyLoader(() => import('../../components/CnIntegrationCard/CnIntegrationCard.vue'), 'CnIntegrationCard')
+const CnIntegrationTab = lazyLoader(() => import('../../components/CnIntegrationTab/CnIntegrationTab.vue'), 'CnIntegrationTab')
 
 /**
  * Build a leaf descriptor wiring the generic tab + card components.
@@ -51,7 +51,7 @@ const CnIntegrationTab = lazyComponent(() => import('../../components/CnIntegrat
  * @return {object} Registry descriptor.
  */
 function leaf(meta) {
-	return {
+	return withLazyComponents({
 		id: meta.id,
 		label: meta.label,
 		icon: meta.icon,
@@ -63,7 +63,7 @@ function leaf(meta) {
 		tab: CnIntegrationTab,
 		widget: CnIntegrationCard,
 		defaultSize: meta.defaultSize ?? { w: 3, h: 3 },
-	}
+	})
 }
 
 /**

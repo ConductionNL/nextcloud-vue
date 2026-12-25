@@ -31,17 +31,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnMapsCard = lazyComponent(() => import('./maps/CnMapsCard.vue'), 'CnMapsCard')
-const CnMapsTab = lazyComponent(() => import('./maps/CnMapsTab.vue'), 'CnMapsTab')
+const CnMapsCard = lazyLoader(() => import('./maps/CnMapsCard.vue'), 'CnMapsCard')
+const CnMapsTab = lazyLoader(() => import('./maps/CnMapsTab.vue'), 'CnMapsTab')
 
 /**
  * `maps` integration descriptor.
  *
  * @type {object}
  */
-export const mapsIntegration = {
+export const mapsIntegration = withLazyComponents({
 	id: 'maps',
 	label: t('nextcloud-vue', 'Locations'),
 	appName: t('nextcloud-vue', 'Maps'),
@@ -58,6 +58,6 @@ export const mapsIntegration = {
 	tab: CnMapsTab,
 	widget: CnMapsCard,
 	defaultSize: { w: 4, h: 3 },
-}
+})
 
 export default mapsIntegration
