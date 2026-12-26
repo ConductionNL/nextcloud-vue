@@ -29,6 +29,10 @@ Pair it with a [`CnFlowEditorPage`](cn-flow-editor-page.md) at `/flows/:id`.
 | `description` | `String` | `''` | Page description. Defaults to a translated one-line explanation of what a flow is. |
 | `detailRoute` | `String` | `'/flows'` | Route path the list navigates to for a flow, with `/<id>` appended. Change only if the detail page is mounted somewhere other than the conventional `/flows/:id`. |
 
+## Taking over a runAs declaration
+
+Rows can be selected. The selection strip offers **Take over declaration**, which moves the runAs declaration of every selected flow to the signed-in user through `useFlowStore().redeclareRunAs`. A dialog then lists each flow as taken over, or refused with the server's reason. Copy and delete are not offered on the strip, because a flow is not an OpenRegister object.
+
 ## Why the status column says more than "Enabled"
 
 Enabled and dispatchable are not the same thing. A trigger fires with no acting user, so a flow with **no owner has no identity to run as** and will not start however enabled it looks. The list renders `Enabled, but has no owner, so it will not start` for that case: it is the only place a user finds out before waiting for a run that never comes.

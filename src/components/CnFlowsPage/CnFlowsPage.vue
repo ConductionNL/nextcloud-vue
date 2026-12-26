@@ -7,7 +7,10 @@
 		:columns="columns"
 		:objects="rows"
 		:loading="store.loading"
-		:selectable="false"
+		:selectable="true"
+		:showMassCopy="false"
+		:showMassDelete="false"
+		:bulkActions="bulkActions"
 		:showAdd="false"
 		:showViewAction="false"
 		:showEditAction="false"
@@ -22,15 +25,22 @@
 				</template>
 				{{ t("nextcloud-vue", "New flow") }}
 			</NcButton>
+			<!-- The dialog teleports to <body>; it sits here because the page has one root. -->
+			<CnFlowRedeclareResultDialog v-if="redeclareResults"
+				:results="redeclareResults"
+				:flows="store.flows || []"
+				@close="redeclareResults = null" />
 		</template>
 	</CnIndexPage>
 </template>
 
 <script>
+import { getCurrentUser } from '@nextcloud/auth'
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton } from '@nextcloud/vue'
 import Pencil from 'vue-material-design-icons/Pencil.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
+import CnFlowRedeclareResultDialog from '../../dialogs/CnFlowRedeclareResultDialog.vue'
 import CnIndexPage from '../CnIndexPage/CnIndexPage.vue'
 import { useFlowStore } from '../../composables/useFlowStore.js'
 import { openRowTarget } from '../../utils/linkNavigation.js'
@@ -67,6 +77,7 @@ export default {
 
 	components: {
 		CnIndexPage,
+		CnFlowRedeclareResultDialog,
 		NcButton,
 		// Pencil is deliberately NOT registered: it is passed as an icon
 		// COMPONENT in `rowActions`, never used as a tag in this template.
@@ -121,6 +132,13 @@ export default {
 		return { store: useFlowStore() }
 	},
 
+	data() {
+		return {
+			// The per-flow answer of the last "Take over declaration", shown until closed.
+			redeclareResults: null,
+		}
+	},
+
 	computed: {
 		/**
 		 * @return {string} The heading.
@@ -157,6 +175,19 @@ export default {
 		},
 
 		/**
+		 * @return {Array<object>} The selection strip's actions: take over the runAs declaration.
+		 */
+		bulkActions() {
+			return [
+				{
+					id: 'redeclare-runas',
+					label: t('nextcloud-vue', 'Take over declaration'),
+					handler: ({ selectedIds }) => this.takeOverDeclarations(selectedIds),
+				},
+			]
+		},
+
+		/**
 		 * @return {Array<object>} The column definitions.
 		 */
 		columns() {
@@ -188,6 +219,22 @@ export default {
 
 	methods: {
 		t,
+
+		/**
+		 * Take over the runAs declaration of the selected flows, then show the
+		 * result per flow.
+		 *
+		 * @spec openspec/changes/flow-runas-takeover/specs/flow-node-editor/spec.md#requirement-a-runas-declaration-can-be-taken-over-from-the-editor-and-the-flow-list
+		 * @param {Array<string>} selectedIds The selected rows' ids.
+		 * @return {Promise<void>}
+		 */
+		async takeOverDeclarations(selectedIds) {
+			const selected = new Set((selectedIds || []).map(String))
+			const flowIds = (this.store.flows || [])
+				.filter((flow) => selected.has(String(flow.id)))
+				.map((flow) => String(flow.uuid || flow.id))
+			this.redeclareResults = await this.store.redeclareRunAs(flowIds, String(getCurrentUser()?.uid || ''))
+		},
 
 		/**
 		 * Enabled and dispatchable are NOT the same thing: a trigger fires with
