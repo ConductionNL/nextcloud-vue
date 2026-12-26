@@ -94,4 +94,37 @@ describe('CnStatWidgetForm: colour from a data field', () => {
 		expect(emitted.variantField).toBeUndefined()
 		expect(emitted.variantMap).toBeUndefined()
 	})
+
+	const FIELD = '[data-testid="cn-stat-widget-form-data-variant-field"]'
+
+	it('offers the field for an endpoint tile, with its colour per value', () => {
+		const w = mountForm({ label: 'Pace', endpointSource: { url: '/apps/x/api/pace' }, variantField: 'paceStatus', variantMap: { busy: 'warning' } })
+
+		expect(w.find(FIELD).exists()).toBe(true)
+		expect(w.find('[data-testid="cn-stat-widget-form-data-variant-row"]').exists()).toBe(true)
+	})
+
+	it('does not offer the field for a register aggregate or a record field', () => {
+		const aggregate = mountForm({ label: 'Cases', source: { register: 'p', schema: 'usage', metric: 'count', filter: {} } })
+		const record = mountForm({ label: 'State', objectField: 'status' })
+
+		expect(aggregate.find(FIELD).exists()).toBe(false)
+		expect(record.find(FIELD).exists()).toBe(false)
+		expect(mountForm(null).find(FIELD).exists()).toBe(false)
+	})
+
+	it('keeps a stored field and map on save when the source offers no such field', () => {
+		const w = mountForm({
+			label: 'Cases',
+			source: { register: 'p', schema: 'usage', metric: 'count', filter: {} },
+			variantField: 'status',
+			variantMap: { ok: 'success' },
+		})
+		expect(w.find(FIELD).exists()).toBe(false)
+
+		w.vm.updateField('label', 'Open cases')
+		const emitted = lastContent(w)
+		expect(emitted.variantField).toBe('status')
+		expect(emitted.variantMap).toEqual({ ok: 'success' })
+	})
 })

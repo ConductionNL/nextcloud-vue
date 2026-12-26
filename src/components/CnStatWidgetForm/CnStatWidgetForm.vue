@@ -215,60 +215,64 @@
 			:placeholder="t('nextcloud-vue', 'Unknown')"
 			@update:modelValue="updateField('emptyText', $event)" />
 
-		<!-- Colour from the data: a field of the endpoint payload or source row
-		     names the variant, so the data source decides the status. -->
-		<NcTextField
-			:modelValue="dataVariantField"
-			:label="t('nextcloud-vue', 'Color from a data field (optional)')"
-			placeholder="paceStatus"
-			data-testid="cn-stat-widget-form-data-variant-field"
-			@update:modelValue="updateField('dataVariantField', $event)" />
-		<template v-if="dataVariantField">
-			<p class="cn-stat-widget-form__hint">
-				{{ t('nextcloud-vue', 'The tile takes its color from this field of its data. A special state still wins over it, and a value without a color keeps the usual color.') }}
-			</p>
-			<label class="cn-stat-widget-form__sublabel">{{ t('nextcloud-vue', 'Color per value') }}</label>
-			<p class="cn-stat-widget-form__hint">
-				{{ t('nextcloud-vue', 'Leave this empty when the field already holds a color name.') }}
-			</p>
-			<div
-				v-for="(row, i) in dataVariantRows"
-				:key="'data-variant-' + i"
-				class="cn-stat-widget-form__rule"
-				data-testid="cn-stat-widget-form-data-variant-row">
-				<NcTextField
-					:modelValue="row.value"
-					:label="t('nextcloud-vue', 'Value')"
-					placeholder="busy"
-					@update:modelValue="updateRow('dataVariantRows', i, 'value', $event)" />
-				<NcSelect
-					:modelValue="row.variant"
-					:options="variantOptions"
-					:inputLabel="t('nextcloud-vue', 'Color')"
-					:clearable="false"
-					@update:modelValue="updateRow('dataVariantRows', i, 'variant', $event)">
-					<template #option="{ label: id }">
-						{{ variantLabel(id) }}
-					</template>
-					<template #selected-option="{ label: id }">
-						{{ variantLabel(id) }}
-					</template>
-				</NcSelect>
-				<NcButton
-					variant="tertiary"
-					:aria-label="t('nextcloud-vue', 'Remove color')"
-					@click="removeRow('dataVariantRows', i)">
+		<!-- Colour from the data: a field of the endpoint payload names the
+		     variant, so the data source decides the status. Only an endpoint
+		     tile reads it; a register aggregate or a record field ignores it,
+		     so the field is not offered there (a stored one is kept). -->
+		<template v-if="hasEndpointSource">
+			<NcTextField
+				:modelValue="dataVariantField"
+				:label="t('nextcloud-vue', 'Color from a data field (optional)')"
+				placeholder="paceStatus"
+				data-testid="cn-stat-widget-form-data-variant-field"
+				@update:modelValue="updateField('dataVariantField', $event)" />
+			<template v-if="dataVariantField">
+				<p class="cn-stat-widget-form__hint">
+					{{ t('nextcloud-vue', 'The tile takes its color from this field of its data. A special state still wins over it, and a value without a color keeps the usual color.') }}
+				</p>
+				<label class="cn-stat-widget-form__sublabel">{{ t('nextcloud-vue', 'Color per value') }}</label>
+				<p class="cn-stat-widget-form__hint">
+					{{ t('nextcloud-vue', 'Leave this empty when the field already holds a color name.') }}
+				</p>
+				<div
+					v-for="(row, i) in dataVariantRows"
+					:key="'data-variant-' + i"
+					class="cn-stat-widget-form__rule"
+					data-testid="cn-stat-widget-form-data-variant-row">
+					<NcTextField
+						:modelValue="row.value"
+						:label="t('nextcloud-vue', 'Value')"
+						placeholder="busy"
+						@update:modelValue="updateRow('dataVariantRows', i, 'value', $event)" />
+					<NcSelect
+						:modelValue="row.variant"
+						:options="variantOptions"
+						:inputLabel="t('nextcloud-vue', 'Color')"
+						:clearable="false"
+						@update:modelValue="updateRow('dataVariantRows', i, 'variant', $event)">
+						<template #option="{ label: id }">
+							{{ variantLabel(id) }}
+						</template>
+						<template #selected-option="{ label: id }">
+							{{ variantLabel(id) }}
+						</template>
+					</NcSelect>
+					<NcButton
+						variant="tertiary"
+						:aria-label="t('nextcloud-vue', 'Remove color')"
+						@click="removeRow('dataVariantRows', i)">
+						<template #icon>
+							<Close :size="18" />
+						</template>
+					</NcButton>
+				</div>
+				<NcButton variant="tertiary" @click="addRow('dataVariantRows', { value: '', variant: 'warning' })">
 					<template #icon>
-						<Close :size="18" />
+						<Plus :size="18" />
 					</template>
+					{{ t('nextcloud-vue', 'Add a color') }}
 				</NcButton>
-			</div>
-			<NcButton variant="tertiary" @click="addRow('dataVariantRows', { value: '', variant: 'warning' })">
-				<template #icon>
-					<Plus :size="18" />
-				</template>
-				{{ t('nextcloud-vue', 'Add a color') }}
-			</NcButton>
+			</template>
 		</template>
 
 		<!-- Countdown settings. Shown only for the countdown display mode,
@@ -674,6 +678,13 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * @return {boolean} Whether the content is an endpoint tile, the only source whose payload `variantField` reads.
+		 */
+		hasEndpointSource() {
+			return !!this.passthrough.endpointSource
+		},
+
 		/** Source-kind options. */
 		kindOptions() {
 			return ['aggregate', 'ratio', 'computed', 'weighted', 'record']
