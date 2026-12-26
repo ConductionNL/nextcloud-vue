@@ -2705,6 +2705,7 @@
         "GET": "GET",
         "Not valid JSON ({error}), so the configuration keeps its previous value.": "Not valid JSON ({error}), so the configuration keeps its previous value.",
         "Not valid JSON, so this option keeps its previous value.": "Not valid JSON, so this option keeps its previous value.",
+        "Runs as {user}, declared by {declarer}": "Runs as {user}, declared by {declarer}",
         "Pick a user…": "Pick a user…",
         "Pick one…": "Pick one…",
         "Type a name and press Enter…": "Type a name and press Enter…",

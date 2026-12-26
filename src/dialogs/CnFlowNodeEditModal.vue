@@ -205,6 +205,15 @@
 					:label="labelFor(key)"
 					:helperText="hintFor(key)"
 					@update:modelValue="setKey(key, $event)" />
+
+				<!-- Who declared the identity this trigger runs as. The server
+				     writes `runAsDeclaredBy` at save time, so it is shown, never
+				     edited. -->
+				<p v-if="key === 'runAs' && runAsDeclaration"
+					class="cn-flow-node-edit__field-help"
+					data-testid="flow-node-runas-declarer">
+					{{ runAsDeclaration }}
+				</p>
 			</div>
 
 			<p v-if="!formKeys.length" class="cn-flow-node-edit__hint">
@@ -286,6 +295,9 @@ const PRINCIPAL_KEYS = [
 ]
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
+
+// Written by OpenRegister's FlowTriggerValidator at save time: who declared the trigger's `runAs`.
+const RUN_AS_DECLARED_BY = 'runAsDeclaredBy'
 
 /**
  * CnFlowNodeEditModal — edit one flow step through a real form.
@@ -491,13 +503,29 @@ export default {
 			return this.principals
 		},
 
+		/**
+		 * The line under the `runAs` picker naming who declared it, or '' when the server recorded no declarer.
+		 *
+		 * @return {string} The line.
+		 */
+		runAsDeclaration() {
+			const runAs = String(this.draft.config.runAs ?? '')
+			const declaredBy = String(this.draft.config[RUN_AS_DECLARED_BY] ?? '')
+			if (runAs === '' || declaredBy === '') {
+				return ''
+			}
+
+			return this.t('nextcloud-vue', 'Runs as {user}, declared by {declarer}', { user: runAs, declarer: declaredBy })
+		},
+
 		formKeys() {
 			const fromForm = (this.entry?.configForm || []).map((f) => f.key).filter(Boolean)
 			const declared = [
 				...fromForm,
 				...(this.entry?.configKeys || []).filter((k) => !fromForm.includes(k)),
 			]
-			const present = Object.keys(this.draft.config).filter((k) => !k.startsWith('$') && !declared.includes(k))
+			// `runAsDeclaredBy` is written by the server, not the author: it shows under `runAs`, not as a field.
+			const present = Object.keys(this.draft.config).filter((k) => !k.startsWith('$') && k !== RUN_AS_DECLARED_BY && !declared.includes(k))
 
 			return [...declared, ...present]
 		},
