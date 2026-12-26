@@ -35,6 +35,7 @@ A person page lists its open cases ("Verlichting fietspad Lindelaan", "2026-0082
 | Key | Meaning |
 |-----|---------|
 | `register`, `schema` | The list to read. Without both the widget sends nothing. |
+| `highlightFrom` | `{ query }`: the row whose id equals the route query value `query` is highlighted and scrolled into view. |
 | `endpointSource` | Read the rows from an app endpoint instead: `{ url, method?, params?, responsePath? }`, the shape the object table and the stat tile take. The payload at `responsePath` is the array of rows; a payload that is not an array is an empty list. `register`, `schema`, `filter` and `sort` are then not used. |
 | `objectRows` | List rows the page record holds instead: `{ path, where?, valuePath? }`. The list at `path`, narrowed to the entry matching `where`, its `valuePath` taken; a JSON string is decoded. No request is sent: the record is the one the page read as the reader, so its read rules already apply (dossiq Onderzoek: `{ "path": "sensitiveProperties", "where": { "name": "onderzoeksstappen" }, "valuePath": "value" }`). A tab counts the same rows with `countObjectRows`. `refs` (`[{ field, register, schema, as }]`) reads the record each row names in `field` and puts it on the row as `as`, so a contract line's `productRef` reads `{product.name}`; each record once, fifty at most. |
 | `filter` | Field filters, with the `@objectId`, `@object.<field>` and `@workspace.<key>` tokens. While a required token has no value the widget sends nothing. An operator is an object: `{ "status": { "ne": "closed" } }`. |
@@ -75,6 +76,8 @@ Three row options make such a section read like the board:
 - `meta` as `{ "cases": [{ "when": <condition>, "text": "via the case type" }], "text": "..." }` writes the text of the first case whose `when` holds on the row (the condition vocabulary `pill.cases` uses, with `contains` for a list field and `empty` for a missing one), else its own `text`.
 - `avatar.icon` as `{ "field": "principal.type", "map": { "group": "AccountGroup" } }` shows the icon in the avatar circle for a row whose field maps to one, and the initials otherwise.
 - `hideWhen` (a condition over the row) leaves out the rows it holds for, such as a service account among a case's grants. It applies to rows read from an `endpointSource` or from `objectRows`.
+
+`highlightFrom` (`{ query }`, with `rowIdField` when the id is not `id`; `rows` presentation) marks the row whose id equals the page's route query value `query` as the current one and scrolls it into view once the rows are drawn, so a notification link such as `#/delegations?request=<uuid>` lands on its row. The row carries `aria-current="true"` and the hover background. A value that matches no row marks nothing.
 
 `refusalText` replaces the server's own words for a refused read (401 or 403) of an `endpointSource`: "Only the people this case is assigned to can see who has access". Any other failure still shows `errorText`.
 
