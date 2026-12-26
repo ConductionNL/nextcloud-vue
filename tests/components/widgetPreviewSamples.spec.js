@@ -200,5 +200,7 @@ describe('gallery samples drawn from this week and a container', () => {
 		const boxWrapper = mount(await loadLazyComponent(box.renderer), { props: { content: box.sampleContent, preview: true } })
 		await flushPromises()
 		expect(boxWrapper.text()).toContain('This week')
-	})
+		// Importing the whole barrel above transforms most of the library on a cold cache, which takes longer than
+		// jest's default 5 s on a loaded CI runner (measured with --no-cache on development too).
+	}, 30000)
 })

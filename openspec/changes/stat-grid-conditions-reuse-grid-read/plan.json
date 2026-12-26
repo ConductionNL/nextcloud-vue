@@ -1,0 +1,11 @@
+{
+  "change": "stat-grid-conditions-reuse-grid-read",
+  "tracking_issue": 3676,
+  "feature_branch": "feature/3676/condition-reads-reuse-endpoint-cache",
+  "tasks": [
+    { "id": 1, "title": "Write the change", "done": true },
+    { "id": 2, "title": "Stat grid hands its read to the cell conditions", "done": true },
+    { "id": 3, "title": "Unit tests", "done": true },
+    { "id": 4, "title": "Measure learniq Today: one today/counts GET per load", "done": false }
+  ]
+}
