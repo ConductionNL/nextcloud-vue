@@ -51,3 +51,19 @@ a custom preset SHALL keep its row of its own. Without `placement` nothing chang
 - **GIVEN** a dashboard with the description "Week 41 · alle teams" and a segmented date range placed on the description
 - **THEN** the description line reads "Week 41 · alle teams ·" followed by the period group
 - **AND** no separate period row is drawn
+
+### Requirement: A page header can carry a line over its title
+
+CnPageHeader SHALL draw a non-empty `eyebrow` as a line before the `<h1>`, through the host translate function. Without
+an eyebrow, or in the visually-hidden mode, it SHALL draw none. CnIndexPage SHALL take `eyebrow` from its config and
+pass it to its header.
+
+#### Scenario: The case list says its app and team
+
+- **GIVEN** an index page titled "Mijn zaken" with `eyebrow: "Dossiq · Dienstverlening"`
+- **THEN** the line "Dossiq · Dienstverlening" is drawn over the title
+
+#### Scenario: Nothing declared
+
+- **GIVEN** a page without `eyebrow`
+- **THEN** its header is unchanged

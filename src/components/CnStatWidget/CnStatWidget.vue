@@ -1952,7 +1952,7 @@ export default {
 		 * ("32 / 8": 32 hours booked, 8 still to book of 40). Null without a
 		 * limit, and for "remaining" also while the value is unread.
 		 *
-		 * @spec openspec/changes/stat-limit-remaining/specs/stat-widget/spec.md#requirement-a-stat-tile-can-show-what-is-left-of-its-limit
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-tile-can-show-what-is-left-of-its-limit
 		 * @return {number|null}
 		 */
 		shownLimit() {

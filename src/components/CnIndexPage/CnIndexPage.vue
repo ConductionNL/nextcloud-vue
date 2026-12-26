@@ -2443,7 +2443,7 @@ export default {
 		 * A short line over the page title (manifest `config.eyebrow`), such
 		 * as "Dossiq · Dienstverlening". Empty draws none.
 		 *
-		 * @spec openspec/changes/page-header-eyebrow/specs/page-header/spec.md#requirement-a-page-header-can-carry-a-line-over-its-title
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-page-header-can-carry-a-line-over-its-title
 		 */
 		eyebrow: {
 			type: String,
@@ -12026,7 +12026,7 @@ export default {
 		 * Start the grouped read of every row-count column in the table view
 		 * before the list answers, so the counts do not wait for the rows.
 		 *
-		 * @spec openspec/changes/row-count-beside-the-list/specs/index-page/spec.md#requirement-a-row-count-column-is-read-beside-the-list
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-row-count-column-is-read-beside-the-list
 		 */
 		prefetchRowCounts() {
 			if (this.currentViewMode !== 'table') {

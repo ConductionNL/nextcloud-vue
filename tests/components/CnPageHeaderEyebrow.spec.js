@@ -5,7 +5,7 @@
  * A page header can carry a short line over its title (page-header-eyebrow):
  * "Dossiq · Dienstverlening" over "Mijn zaken" on board conduction/Shell.
  *
- * @spec openspec/changes/page-header-eyebrow/specs/page-header/spec.md#requirement-a-page-header-can-carry-a-line-over-its-title
+ * @spec openspec/specs/page-header/spec.md#requirement-a-page-header-can-carry-a-line-over-its-title
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(() => Promise.resolve({ data: {} })), put: jest.fn() } }))
 

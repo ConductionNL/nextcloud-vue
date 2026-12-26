@@ -4,7 +4,7 @@
  *
  * `@weekStart` / `@nextWeekStart`: "this week" as an ISO week, local time.
  *
- * @spec openspec/changes/stat-limit-remaining/specs/filter-tokens/spec.md#requirement-a-filter-can-say-this-week
+ * @spec openspec/specs/filter-tokens/spec.md#requirement-a-filter-can-say-this-week
  */
 import { resolveFilterTokens, resolveFilterValue } from '../../src/utils/resolveFilterTokens.js'
 import { SENTINEL_TOKEN_PATTERNS } from '../../src/utils/sentinelTokens.js'
