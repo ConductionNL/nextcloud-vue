@@ -304,6 +304,7 @@ import { useRefLabels } from '../../composables/useRefLabels.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { dispatchAction } from '../../utils/actionsDispatcher.js'
 import { isBadgeVariant } from '../../utils/badgeVariants.js'
+import { batchedAppRead } from '../../utils/batchedAppReads.js'
 import { formatBoardDate, formatTimeOfDay } from '../../utils/boardDate.js'
 import { formatPostcode, formatTermDuration } from '../../utils/builtInFormatters.js'
 import { conditionalLine } from '../../utils/conditionalLine.js'
@@ -2184,7 +2185,9 @@ export default {
 					async () => (await axios.get(full)).data,
 				)
 			}
-			const response = params ? await axios.get(full, { params }) : await axios.get(full)
+			// An opted-in app's own API read joins the page's shared batch.
+			const batched = await batchedAppRead(full, params || undefined)
+			const response = batched !== undefined ? batched : (params ? await axios.get(full, { params }) : await axios.get(full))
 			const data = response && response.data
 			if (!params) {
 				return data

@@ -712,6 +712,7 @@ export { evaluateVisibleWhenLocal, isLocallyDecidableVisibleWhen } from './utils
 export { applyOpenRegisterApiVersioning, openRegisterApiPath, openRegisterVersionedPrefix } from './utils/index.js'
 export { setNcWidgetSource } from './utils/ncWidgetSource.js'
 export { cnFetch, cnFetchJson, CnHttpError, configureCnFetch } from './utils/cnFetch.js'
+export { configureAppReadBatching } from './utils/batchedAppReads.js'
 // The one reading of "is this record locked, and by whom" — shared by
 // CnLockIndicator, CnObjectCard and CnDataTable, and available to apps that
 // need the same answer without rendering a padlock.
