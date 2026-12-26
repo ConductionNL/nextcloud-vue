@@ -1,0 +1,6 @@
+{
+  "change": "eyebrow-source-tasks-today",
+  "tracking_issue": 3667,
+  "feature_branch": "feature/3667/eyebrow-source-tasks-today",
+  "base": "development"
+}
