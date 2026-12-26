@@ -215,6 +215,66 @@
 			:placeholder="t('nextcloud-vue', 'Unknown')"
 			@update:modelValue="updateField('emptyText', $event)" />
 
+		<!-- Colour from the data: a field of the endpoint payload names the
+		     variant, so the data source decides the status. Only an endpoint
+		     tile reads it; a register aggregate or a record field ignores it,
+		     so the field is not offered there (a stored one is kept). -->
+		<template v-if="hasEndpointSource">
+			<NcTextField
+				:modelValue="dataVariantField"
+				:label="t('nextcloud-vue', 'Color from a data field (optional)')"
+				placeholder="paceStatus"
+				data-testid="cn-stat-widget-form-data-variant-field"
+				@update:modelValue="updateField('dataVariantField', $event)" />
+			<template v-if="dataVariantField">
+				<p class="cn-stat-widget-form__hint">
+					{{ t('nextcloud-vue', 'The tile takes its color from this field of its data. A special state still wins over it, and a value without a color keeps the usual color.') }}
+				</p>
+				<label class="cn-stat-widget-form__sublabel">{{ t('nextcloud-vue', 'Color per value') }}</label>
+				<p class="cn-stat-widget-form__hint">
+					{{ t('nextcloud-vue', 'Leave this empty when the field already holds a color name.') }}
+				</p>
+				<div
+					v-for="(row, i) in dataVariantRows"
+					:key="'data-variant-' + i"
+					class="cn-stat-widget-form__rule"
+					data-testid="cn-stat-widget-form-data-variant-row">
+					<NcTextField
+						:modelValue="row.value"
+						:label="t('nextcloud-vue', 'Value')"
+						placeholder="busy"
+						@update:modelValue="updateRow('dataVariantRows', i, 'value', $event)" />
+					<NcSelect
+						:modelValue="row.variant"
+						:options="variantOptions"
+						:inputLabel="t('nextcloud-vue', 'Color')"
+						:clearable="false"
+						@update:modelValue="updateRow('dataVariantRows', i, 'variant', $event)">
+						<template #option="{ label: id }">
+							{{ variantLabel(id) }}
+						</template>
+						<template #selected-option="{ label: id }">
+							{{ variantLabel(id) }}
+						</template>
+					</NcSelect>
+					<NcButton
+						variant="tertiary"
+						:aria-label="t('nextcloud-vue', 'Remove color')"
+						@click="removeRow('dataVariantRows', i)">
+						<template #icon>
+							<Close :size="18" />
+						</template>
+					</NcButton>
+				</div>
+				<NcButton variant="tertiary" @click="addRow('dataVariantRows', { value: '', variant: 'warning' })">
+					<template #icon>
+						<Plus :size="18" />
+					</template>
+					{{ t('nextcloud-vue', 'Add a color') }}
+				</NcButton>
+			</template>
+		</template>
+
 		<!-- Countdown settings. Shown only for the countdown display mode,
 		     because a day threshold means nothing to a tile showing a number. -->
 		<template v-if="display === 'countdown'">
@@ -408,7 +468,7 @@ const DEFAULT_CONTENT = Object.freeze({
  *
  * @type {string[]}
  */
-const OWNED_KEYS = ['label', 'icon', 'iconColor', 'valueColor', 'caption', 'format', 'source', 'objectField', 'display', 'emptyText', 'overrides', 'countdown']
+const OWNED_KEYS = ['label', 'icon', 'iconColor', 'valueColor', 'caption', 'format', 'source', 'objectField', 'display', 'emptyText', 'overrides', 'countdown', 'variantField', 'variantMap']
 
 /**
  * Seed the colour-per-value rows from a stored `variantMap`.
@@ -584,6 +644,8 @@ export default {
 			variantRows: variantMapToRows(ofResolve.variantMap),
 			display: ['badge', 'countdown'].includes(initial.display) ? initial.display : 'text',
 			emptyText: initial.emptyText ?? '',
+			dataVariantField: initial.variantField ?? '',
+			dataVariantRows: variantMapToRows(initial.variantMap),
 			overrideRows: overridesToRows(initial.overrides),
 			label: initial.label ?? DEFAULT_CONTENT.label,
 			icon: initial.icon ?? DEFAULT_CONTENT.icon,
@@ -616,6 +678,13 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * @return {boolean} Whether the content is an endpoint tile, the only source whose payload `variantField` reads.
+		 */
+		hasEndpointSource() {
+			return !!this.passthrough.endpointSource
+		},
+
 		/** Source-kind options. */
 		kindOptions() {
 			return ['aggregate', 'ratio', 'computed', 'weighted', 'record']
@@ -710,6 +779,18 @@ export default {
 			}
 			if (this.emptyText) {
 				content.emptyText = this.emptyText
+			}
+			if (this.dataVariantField) {
+				content.variantField = this.dataVariantField
+				const map = {}
+				for (const row of this.dataVariantRows) {
+					if (row.value !== '' && row.variant) {
+						map[row.value] = row.variant
+					}
+				}
+				if (Object.keys(map).length) {
+					content.variantMap = map
+				}
 			}
 			const overrides = this.assembledOverrides
 			if (overrides.length) {
@@ -952,7 +1033,7 @@ export default {
 		/**
 		 * Set one cell of an editable row list and emit.
 		 *
-		 * @param {'variantRows'|'overrideRows'} list Which row list.
+		 * @param {'variantRows'|'dataVariantRows'|'overrideRows'} list Which row list.
 		 * @param {number} index The row index.
 		 * @param {string} key The cell to write.
 		 * @param {string} value The new value.
@@ -966,7 +1047,7 @@ export default {
 		/**
 		 * Append a row to an editable row list and emit.
 		 *
-		 * @param {'variantRows'|'overrideRows'} list Which row list.
+		 * @param {'variantRows'|'dataVariantRows'|'overrideRows'} list Which row list.
 		 * @param {object} row The new row.
 		 * @return {void}
 		 */
@@ -978,7 +1059,7 @@ export default {
 		/**
 		 * Remove a row from an editable row list and emit.
 		 *
-		 * @param {'variantRows'|'overrideRows'} list Which row list.
+		 * @param {'variantRows'|'dataVariantRows'|'overrideRows'} list Which row list.
 		 * @param {number} index The row index.
 		 * @return {void}
 		 */
@@ -990,7 +1071,7 @@ export default {
 		/**
 		 * Set a top-level field and emit.
 		 *
-		 * @param {'label'|'icon'|'iconColor'|'valueColor'|'caption'|'kind'|'metric'|'field'|'formula'|'recordField'|'display'|'emptyText'|'periodField'} field The data key to write.
+		 * @param {'label'|'icon'|'iconColor'|'valueColor'|'caption'|'kind'|'metric'|'field'|'formula'|'recordField'|'display'|'emptyText'|'dataVariantField'|'periodField'} field The data key to write.
 		 * @param {string} value The new value for that key.
 		 * @return {void}
 		 */
