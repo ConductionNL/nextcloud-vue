@@ -1167,6 +1167,7 @@ import { objectIdOf } from '../../utils/saveEdited.js'
 import { fieldsFromSchema, isTenantProperty } from '../../utils/schema.js'
 import { resolveSemanticType } from '../../utils/semanticResolve.js'
 import { isTemplateDateToken, resolveTemplateDate } from '../../utils/templateDate.js'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 import { resolveNextcloudUser, searchNextcloudUsers } from '../../utils/userAutocomplete.js'
 import { asConditionGroup, conditionTreeTally } from '../CnConditionGroupEditor/conditionTree.js'
 
@@ -1703,6 +1704,7 @@ export default {
 		 * Extra required field keys from the host, merged with the schema's
 		 * `required` for marking and checking (an administration that requires
 		 * a cost centre on supplier invoices).
+		 *
 		 * @type {string[]}
 		 */
 		requiredFields: {
@@ -2224,7 +2226,7 @@ export default {
 				return ''
 			}
 			const fields = this.missingRequiredFields.map((f) => f.label || f.key).join(', ')
-			return t('nextcloud-vue', 'Fill in: {fields}', { fields }, undefined, { escape: false })
+			return translateUnescaped('nextcloud-vue', 'Fill in: {fields}', { fields })
 		},
 
 		/** Whether every `json` widget currently parses successfully */

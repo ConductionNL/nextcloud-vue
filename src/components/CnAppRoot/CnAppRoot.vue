@@ -816,6 +816,7 @@ import { dropOptionalUnresolved, MY_TEAM_TOKEN, resolveFilterTokens } from '../.
 import { pageOffersSavedViews } from '../../utils/savedViewHelpers.js'
 import { normalizeSavedViewMenu, SAVED_VIEW_MENU_KEY, SAVED_VIEW_MENU_PREFIX, syncSavedViewMenu, toggleSavedViewMenuEntry, withSavedViewMenu } from '../../utils/savedViewMenu.js'
 import { thematiqDrawsTopBarBrand } from '../../utils/thematiqLightLayout.js'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 import { passesContextPredicates } from '../../utils/visibleIfContext.js'
 import { defaultPageSidebars } from '../CnPageRenderer/pageTypes.js'
 
@@ -3231,9 +3232,9 @@ export default {
 			const vars = { n: index + 1, m: steps.length }
 			const title = steps[index].title ? this.translate(steps[index].title) : ''
 			if (!title) {
-				return t('nextcloud-vue', 'You\'re at step {n} of {m}', vars, undefined, { escape: false })
+				return translateUnescaped('nextcloud-vue', 'You\'re at step {n} of {m}', vars)
 			}
-			return t('nextcloud-vue', 'You\'re at step {n} of {m}: {title}', { ...vars, title }, undefined, { escape: false })
+			return translateUnescaped('nextcloud-vue', 'You\'re at step {n} of {m}: {title}', { ...vars, title })
 		},
 
 		phase() {

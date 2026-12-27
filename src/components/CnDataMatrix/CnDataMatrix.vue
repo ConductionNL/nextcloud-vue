@@ -102,6 +102,7 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { evalFormula } from '../../utils/evalFormula.js'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 import { userLocale } from '../../utils/userLocale.js'
 
 const ROUNDERS = Object.freeze({ round: Math.round, ceil: Math.ceil, floor: Math.floor })
@@ -350,10 +351,10 @@ export default {
 		 * @return {string} The label.
 		 */
 		inputLabel(row, col) {
-			return t('nextcloud-vue', '{column}, {row}', {
+			return translateUnescaped('nextcloud-vue', '{column}, {row}', {
 				column: col.label || col.key,
 				row: row[this.rowLabelKey] ?? row[this.rowIdKey],
-			}, undefined, { escape: false })
+			})
 		},
 
 		/**
@@ -367,8 +368,8 @@ export default {
 			const value = this.formatCell(this.cellValue(row, col), col)
 			const vars = { cell: this.inputLabel(row, col), value: String(value) }
 			return value === ''
-				? t('nextcloud-vue', '{cell}: empty', vars, undefined, { escape: false })
-				: t('nextcloud-vue', '{cell}: {value}', vars, undefined, { escape: false })
+				? translateUnescaped('nextcloud-vue', '{cell}: empty', vars)
+				: translateUnescaped('nextcloud-vue', '{cell}: {value}', vars)
 		},
 
 		/**
