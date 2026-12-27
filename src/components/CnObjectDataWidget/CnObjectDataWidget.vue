@@ -1174,19 +1174,6 @@ export default {
 			return typeof this.icon === 'string' ? this.icon : ''
 		},
 
-		/**
-		 * The overrides map, coerced to a plain object. An empty `{}` persists
-		 * through PHP/JSON as `[]`; treat any Array as "no overrides" so lookups
-		 * (`overrides[key]`) stay well-defined.
-		 *
-		 * @return {object}
-		 */
-		/**
-		 * The schema plus the fields its `x-openregister-extends-form`
-		 * declarations added for this object (when `showExtendsFormFields`).
-		 *
-		 * @return {object}
-		 */
 		/** Changes when the object, or the value that picks its definitions, changes. */
 		extendsFormSignature() {
 			if (!this.showExtendsFormFields || !this.schema) {
@@ -1198,6 +1185,12 @@ export default {
 				.join('|') + '#' + (data.id || '') + '#' + Object.keys(data).length
 		},
 
+		/**
+		 * The schema plus the fields its `x-openregister-extends-form`
+		 * declarations added for this object (when `showExtendsFormFields`).
+		 *
+		 * @return {object}
+		 */
 		effectiveSchema() {
 			if (!this.schema || Object.keys(this.extendsFormProps).length === 0) {
 				return this.schema
@@ -1205,6 +1198,13 @@ export default {
 			return { ...this.schema, properties: { ...(this.schema.properties || {}), ...this.extendsFormProps } }
 		},
 
+		/**
+		 * The overrides map, coerced to a plain object. An empty `{}` persists
+		 * through PHP/JSON as `[]`; treat any Array as "no overrides" so lookups
+		 * (`overrides[key]`) stay well-defined.
+		 *
+		 * @return {object}
+		 */
 		resolvedOverrides() {
 			const base = (this.overrides && !Array.isArray(this.overrides)) ? this.overrides : {}
 			const dynamic = Object.keys(this.extendsFormProps)
