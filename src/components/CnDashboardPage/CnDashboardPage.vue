@@ -1370,7 +1370,7 @@ import CnWidgetIcon from '../CnWidgetGrid/CnWidgetIcon.vue'
 import CnWidgetRefItem from '../CnWidgetRefItem/CnWidgetRefItem.vue'
 import CnWidgetRenderer from '../CnWidgetRenderer/CnWidgetRenderer.vue'
 import CnWidgetWrapper from '../CnWidgetWrapper/CnWidgetWrapper.vue'
-import { interpolateUrlTokens } from '../../composables/useEndpointSource.js'
+import { fetchSharedResponse, interpolateUrlTokens, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
 import { useIntegrationRegistry } from '../../composables/useIntegrationRegistry.js'
 import { normalizeLook } from '../../composables/useLook.js'
 import { pageFilters } from '../../mixins/pageFilters.js'
@@ -4188,7 +4188,8 @@ export default {
 		 */
 		descriptionSourceUrl(url, previous) {
 			if (url !== previous && url !== '') {
-				this.refreshDescription()
+				this.descriptionRead = null
+				this.loadDescription()
 			}
 		},
 	},
@@ -4427,24 +4428,21 @@ export default {
 		/**
 		 * The page's `descriptionSource` body, read once per load and shared:
 		 * the description and any header component asking the same url get
-		 * the same request.
+		 * the same request. It reads through the shared endpoint cache, so a
+		 * widget on the same url (tokens resolved) shares the request too.
 		 *
 		 * @spec openspec/specs/dashboard-description-source/spec.md#requirement-a-component-on-the-page-reuses-the-descriptions-read
+		 * @param {boolean} [force] Skip the cache and ask the endpoint again.
 		 * @return {Promise<object>} The endpoint's answer body.
 		 */
-		readDescriptionSource() {
+		readDescriptionSource(force = false) {
 			const sourceUrl = this.descriptionSourceUrl
-			if (this.descriptionRead === null || this.descriptionReadUrl !== sourceUrl) {
+			if (force || this.descriptionRead === null || this.descriptionReadUrl !== sourceUrl) {
 				this.descriptionReadUrl = sourceUrl
-				this.descriptionRead = (async () => {
-					const [{ default: axios }, { generateUrl }] = await Promise.all([
-						import('@nextcloud/axios'),
-						import('@nextcloud/router'),
-					])
-					const url = /^https?:/.test(sourceUrl) ? sourceUrl : generateUrl(sourceUrl.replace(/^\/index\.php/, ''))
-					const { data } = await axios.get(url)
-					return data
-				})()
+				// Through the shared endpoint cache: a widget on the same url
+				// (tokens resolved) reuses this read, and the reverse.
+				const request = resolveEndpointRequest({ url: sourceUrl.replace(/^\/index\.php/, '') }, this.sectionContext)
+				this.descriptionRead = fetchSharedResponse(request, force ? { force: true } : undefined)
 			}
 			return this.descriptionRead
 		},
@@ -4479,16 +4477,17 @@ export default {
 		 */
 		refreshDescription() {
 			this.descriptionRead = null
-			return this.loadDescription()
+			return this.loadDescription(true)
 		},
 
 		/**
 		 * Read the description from `descriptionSource`, once.
 		 *
 		 * @spec openspec/specs/dashboard-description-source/spec.md#requirement-a-dashboards-description-can-come-from-an-endpoint
+		 * @param {boolean} [force] Skip the shared cache (a refresh).
 		 * @return {Promise<void>}
 		 */
-		async loadDescription() {
+		async loadDescription(force = false) {
 			const source = this.descriptionSource
 			if (!source || typeof source.url !== 'string' || source.url === '') {
 				return
@@ -4498,7 +4497,7 @@ export default {
 				return
 			}
 			try {
-				const data = await this.readDescriptionSource()
+				const data = await this.readDescriptionSource(force)
 				const text = String(source.path || 'text').split('.').reduce((value, key) => (value && typeof value === 'object' ? value[key] : undefined), data)
 				if (typeof text === 'string' && url === this.descriptionSourceUrl) {
 					this.fetchedDescription = text

@@ -10,6 +10,7 @@
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnDashboardPage from '@/components/CnDashboardPage/CnDashboardPage.vue'
+import { invalidateEndpointSourceCache } from '@/composables/useEndpointSource.js'
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })
 jest.mock('gridstack/dist/gridstack.min.css', () => ({}), { virtual: true })
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
@@ -40,12 +41,15 @@ async function mountWith(props) {
 }
 
 describe('CnDashboardPage: a description from an endpoint', () => {
-	beforeEach(() => axios.get.mockReset())
+	beforeEach(() => {
+		axios.get.mockReset()
+		invalidateEndpointSourceCache()
+	})
 
 	it('reads the description the endpoint answers', async () => {
 		axios.get.mockResolvedValue({ data: { text: '9 items are with you' } })
 		const wrapper = await mountWith({ description: 'Your work', descriptionSource: { url: '/apps/pipelinq/api/worklist/summary' } })
-		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/pipelinq/api/worklist/summary')
+		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/pipelinq/api/worklist/summary', { params: {} })
 		expect(wrapper.vm.subtitleText).toBe('9 items are with you')
 	})
 
