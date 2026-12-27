@@ -299,7 +299,7 @@
 							:name="'display-' + field.key"
 							:field="field"
 							:value="displayValues[field.key]"
-							:raw="(objectData || {})[field.key]" />
+							:raw="fieldValues[field.key]" />
 						<template v-else>
 							<!-- referenceType (AD-18): a property pointing at a registered
 							     integration (calendar, flow, contacts, ...) renders that
@@ -547,6 +547,12 @@ import { formatBoardDate } from '../../utils/boardDate.js'
 import { formatTermDuration } from '../../utils/builtInFormatters.js'
 import { parseDateValue } from '../../utils/dateVariant.js'
 import { foldDottedFields, isDottedKey, spreadDottedFields } from '../../utils/dottedFields.js'
+import {
+	definitionQueryParams,
+	extendsFormDeclarations,
+	propertiesFromDefinitions,
+	storedAnswersFor,
+} from '../../utils/dynamicProperties.js'
 import { groupDisplayName, loadGroupDisplayName, searchNextcloudGroups } from '../../utils/groupAutocomplete.js'
 import { humaniseKey } from '../../utils/humaniseKey.js'
 import { lazyComponent } from '../../utils/lazyComponent.js'
@@ -1005,6 +1011,16 @@ export default {
 			default: '',
 		},
 
+		/**
+		 * Also show the fields the schema's `x-openregister-extends-form`
+		 * declarations add for this object (for a case: the fields its case
+		 * type defines), as read-only rows after the schema's own.
+		 */
+		showExtendsFormFields: {
+			type: Boolean,
+			default: false,
+		},
+
 		/** Label shown when no properties to display */
 		emptyLabel: {
 			type: String,
@@ -1082,6 +1098,10 @@ export default {
 			expanded: false,
 			/** Fields that fit the cell while collapsed; null when all fit. */
 			fitCount: null,
+			/** Properties built from the loaded `x-openregister-extends-form` definitions. */
+			extendsFormProps: {},
+			/** The stored answers to those definitions, by dynamic key. */
+			extendsFormAnswers: {},
 		}
 	},
 
@@ -1161,8 +1181,42 @@ export default {
 		 *
 		 * @return {object}
 		 */
+		/**
+		 * The schema plus the fields its `x-openregister-extends-form`
+		 * declarations added for this object (when `showExtendsFormFields`).
+		 *
+		 * @return {object}
+		 */
+		/** Changes when the object, or the value that picks its definitions, changes. */
+		extendsFormSignature() {
+			if (!this.showExtendsFormFields || !this.schema) {
+				return ''
+			}
+			const data = this.objectData || {}
+			return extendsFormDeclarations(this.schema)
+				.map(({ key }) => `${key}=${JSON.stringify(data[key])}`)
+				.join('|') + '#' + (data.id || '') + '#' + Object.keys(data).length
+		},
+
+		effectiveSchema() {
+			if (!this.schema || Object.keys(this.extendsFormProps).length === 0) {
+				return this.schema
+			}
+			return { ...this.schema, properties: { ...(this.schema.properties || {}), ...this.extendsFormProps } }
+		},
+
 		resolvedOverrides() {
-			return (this.overrides && !Array.isArray(this.overrides)) ? this.overrides : {}
+			const base = (this.overrides && !Array.isArray(this.overrides)) ? this.overrides : {}
+			const dynamic = Object.keys(this.extendsFormProps)
+			if (dynamic.length === 0) {
+				return base
+			}
+			// The added rows are read-only: this widget does not save them.
+			const out = { ...base }
+			for (const key of dynamic) {
+				out[key] = { editable: false, ...(base[key] || {}) }
+			}
+			return out
 		},
 
 		/**
@@ -1188,7 +1242,7 @@ export default {
 		 * @return {object}
 		 */
 		fieldValues() {
-			return spreadDottedFields(this.objectData || {}, this.dottedFieldKeys)
+			return { ...spreadDottedFields(this.objectData || {}, this.dottedFieldKeys), ...this.extendsFormAnswers }
 		},
 
 		resolvedFields() {
@@ -1197,9 +1251,11 @@ export default {
 			// verbatim — no bespoke hidden→exclude merge or post-sort needed.
 			// This keeps the data widget and the edit modal (CnFormDialog)
 			// identical-by-construction from one config map.
-			const fields = fieldsFromSchema(this.schema, {
+			const fields = fieldsFromSchema(this.effectiveSchema, {
 				exclude: this.exclude,
-				include: this.include,
+				include: Array.isArray(this.include) && this.include.length > 0
+					? [...this.include, ...Object.keys(this.extendsFormProps)]
+					: this.include,
 				overrides: this.resolvedOverrides,
 				includeReadOnly: true,
 				translate: this.cnTranslate,
@@ -1287,7 +1343,7 @@ export default {
 				const raw = field.key in this.dirtyFields
 					? this.dirtyFields[field.key]
 					: this.fieldValues[field.key]
-				const prop = (this.schema.properties && this.schema.properties[field.key]) || {}
+				const prop = (this.effectiveSchema.properties && this.effectiveSchema.properties[field.key]) || {}
 				// `formatterOptions` go along as the fourth argument, as a table
 				// cell passes them: `relativeDate` with `{ time: true }` reads
 				// "today, 13:00", not "today".
@@ -1323,7 +1379,7 @@ export default {
 				const raw = field.key in this.dirtyFields
 					? this.dirtyFields[field.key]
 					: this.fieldValues[field.key]
-				const prop = this.schema.properties && this.schema.properties[field.key]
+				const prop = this.effectiveSchema.properties && this.effectiveSchema.properties[field.key]
 				if (this.isRelationField(prop) && raw !== null && raw !== undefined && raw !== '') {
 					values[field.key] = this.relationLabel(raw)
 					continue
@@ -1425,6 +1481,13 @@ export default {
 	},
 
 	watch: {
+		extendsFormSignature: {
+			immediate: true,
+			handler() {
+				this.loadExtendsFormFields()
+			},
+		},
+
 		'resolvedFields.length': function() {
 			this.scheduleFit()
 		},
@@ -1694,7 +1757,7 @@ export default {
 			if (field.key in this.formatterDisplayValues) {
 				return 'scalar'
 			}
-			const prop = ((this.schema && this.schema.properties) || {})[field.key]
+			const prop = ((this.effectiveSchema && this.effectiveSchema.properties) || {})[field.key]
 			if (this.isRelationField(prop)) {
 				return 'scalar'
 			}
@@ -1731,7 +1794,7 @@ export default {
 		 * @return {string} The header.
 		 */
 		objectArrayColumnLabel(field, col) {
-			const prop = ((this.schema && this.schema.properties) || {})[field.key]
+			const prop = ((this.effectiveSchema && this.effectiveSchema.properties) || {})[field.key]
 			const title = prop && prop.items && prop.items.properties && prop.items.properties[col]
 				? prop.items.properties[col].title
 				: ''
@@ -1799,7 +1862,7 @@ export default {
 		 * @spec openspec/specs/data-widget-nested-objects/spec.md#requirement-a-nested-object-reads-as-a-list-per-key
 		 */
 		nestedLabel(field, path) {
-			let prop = ((this.schema && this.schema.properties) || {})[field.key]
+			let prop = ((this.effectiveSchema && this.effectiveSchema.properties) || {})[field.key]
 			for (const key of path) {
 				if (!this.isPlainObject(prop)) {
 					prop = null
@@ -1863,7 +1926,7 @@ export default {
 			if (field.widget === 'image') {
 				return true
 			}
-			const prop = this.schema.properties && this.schema.properties[field.key]
+			const prop = this.effectiveSchema.properties && this.effectiveSchema.properties[field.key]
 			const fmt = (prop && (prop.format || prop.contentMediaType)) || ''
 			if (fmt === 'image' || String(fmt).indexOf('image/') === 0) {
 				return true
@@ -1974,7 +2037,7 @@ export default {
 		 * @return {boolean}
 		 */
 		isRelationPending(field) {
-			const prop = ((this.schema && this.schema.properties) || {})[field.key]
+			const prop = ((this.effectiveSchema && this.effectiveSchema.properties) || {})[field.key]
 			if (!prop || this.relationProp(prop) === null) {
 				return false
 			}
@@ -2030,7 +2093,7 @@ export default {
 		 * @return {boolean}
 		 */
 		isSingleRelationField(key) {
-			const prop = ((this.schema && this.schema.properties) || {})[key]
+			const prop = ((this.effectiveSchema && this.effectiveSchema.properties) || {})[key]
 			if (!prop || prop.type === 'array') {
 				return false
 			}
@@ -2072,7 +2135,7 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async loadRelationOptions(key) {
-			const prop = ((this.schema && this.schema.properties) || {})[key]
+			const prop = ((this.effectiveSchema && this.effectiveSchema.properties) || {})[key]
 			const rel = this.relationProp(prop)
 			if (!rel) {
 				return
@@ -2171,7 +2234,7 @@ export default {
 			// ALL in parallel — sequential lookups made names trail the page by
 			// seconds, leaving confusing placeholder values (ADR-062: names
 			// must arrive with the page, uuids never show).
-			const props = (this.schema && this.schema.properties) || {}
+			const props = (this.effectiveSchema && this.effectiveSchema.properties) || {}
 			const jobs = []
 			for (const key of Object.keys(props)) {
 				const rel = this.relationProp(props[key])
@@ -2229,7 +2292,7 @@ export default {
 			if (field.widget === 'link') {
 				return true
 			}
-			const prop = ((this.schema && this.schema.properties) || {})[field.key]
+			const prop = ((this.effectiveSchema && this.effectiveSchema.properties) || {})[field.key]
 			if (this.isRelationField(prop)) {
 				return false
 			}
@@ -2383,7 +2446,7 @@ export default {
 		 * @return {object|null} Vue component, or null.
 		 */
 		referenceWidgetOf(field) {
-			const prop = ((this.schema && this.schema.properties) || {})[field.key]
+			const prop = ((this.effectiveSchema && this.effectiveSchema.properties) || {})[field.key]
 			const type = prop && prop.referenceType
 			if (typeof type !== 'string' || type === '' || !this.getRegistryIntegration(type)) {
 				return null
@@ -2402,7 +2465,7 @@ export default {
 		referenceWidgetProps(field) {
 			const c = this.cnObjectContext
 			const context = (c && typeof c === 'object' && 'value' in c) ? c.value : c
-			const prop = ((this.schema && this.schema.properties) || {})[field.key]
+			const prop = ((this.effectiveSchema && this.effectiveSchema.properties) || {})[field.key]
 			return {
 				surface: 'single-entity',
 				value: (this.objectData || {})[field.key],
@@ -2680,6 +2743,64 @@ export default {
 			} finally {
 				this.saving = false
 			}
+		},
+
+		/**
+		 * Load the definitions the schema's `x-openregister-extends-form`
+		 * declarations name for this object, and turn them into read-only rows
+		 * with the answers the object stores.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadExtendsFormFields() {
+			if (!this.showExtendsFormFields || !this.schema || !this.objectData) {
+				this.extendsFormProps = {}
+				this.extendsFormAnswers = {}
+				return
+			}
+			const store = this._getObjectStore()
+			const data = this.objectData
+			const token = (this._extendsToken || 0) + 1
+			this._extendsToken = token
+			const properties = {}
+			const answers = {}
+			try {
+				for (const { key, config } of extendsFormDeclarations(this.schema)) {
+					const schemaSlug = config.definitions && config.definitions.schema
+					const register = (config.definitions && config.definitions.register) || this.contextRegisterOf()
+					const raw = data[key]
+					const driver = raw && typeof raw === 'object' ? (raw.id || raw['@self']?.id || '') : (raw ?? '')
+					if (!store || !schemaSlug || !register || driver === '') {
+						continue
+					}
+					const slug = store.createObjectTypeSlug(register, schemaSlug)
+					if (!store.objectTypeRegistry[slug]) {
+						store.registerObjectType(slug, schemaSlug, register)
+					}
+					const records = await store.fetchCollectionForOptions(slug, definitionQueryParams(config, driver, data))
+					const built = propertiesFromDefinitions(
+						Array.isArray(records) ? records : [],
+						config,
+						{ orderFrom: 1000 + Object.keys(properties).length },
+					)
+					Object.assign(properties, built.properties)
+					Object.assign(answers, storedAnswersFor(data, config, built.properties))
+				}
+			} catch (err) {
+				// eslint-disable-next-line no-console
+				console.error('CnObjectDataWidget: could not load the fields of this object:', err)
+			}
+			if (this._extendsToken !== token) {
+				return
+			}
+			// A definition nobody answered is no row: the card lists what the object holds.
+			for (const key of Object.keys(properties)) {
+				if (!(key in answers)) {
+					delete properties[key]
+				}
+			}
+			this.extendsFormProps = properties
+			this.extendsFormAnswers = answers
 		},
 
 		/**
