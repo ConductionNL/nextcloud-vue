@@ -88,7 +88,7 @@ Three row options make such a section read like the board:
 
 `rowAction` ends every `rows` row with one action, drawn as a 150px by 34px pill, as board DcMijnActies draws "Beoordelen" and "Stem uitbrengen". The title becomes the row's link (with `rowRoute`) and the chevron goes.
 
-- It is a manifest action plus a `label`: `open-page` opens that page for the row's id, `navigate` reads `@object.<field>` and `@objectId` off the row (`"/votes/@object.id"`). Both render as links. Any other type is a button that runs through the page's dispatcher: a `handler` gets the row as its last argument, `open-modal` gets it as the `row` prop.
+- It is a manifest action plus a `label`: `open-page` opens that page for the row's id, `navigate` reads `@object.<field>` and `@objectId` off the row (`"/votes/@object.id"`). Both render as links. Any other type is a button that runs through the page's dispatcher: a `handler` gets the row as its last argument, `open-modal` gets it as the `row` prop, and as `object` with its id as `objectId` (from `rowIdField`, else `id`), so a `CnActionDialog` acts on that row; a prop the action declares wins.
 - `variant: "outlined"` draws it, in the board look on a dashboard, as an outlined button sized to its label, with the row title in the main ink (DqMijnTeam "Oppakken"). Without it the action keeps the pill.
 - `labels: { field, map }` picks the label per row: `{ "field": "status", "map": { "open": "Starten" } }` reads "Starten" for an open item and `label` ("Afronden") for the rest.
 - `endpoint` (with `method`, default POST) makes it a button that calls that app URL for the row, as a `rowActions` endpoint entry does: `@objectId` and the row's `{field}` tokens filled in, the list read again afterwards, a refusal shown in the server's words (else `errorText`). A row whose `labels` entry is an empty string has no action, so DqZaakBesluiten shows "Herinneren" on an open advice request only.
@@ -96,7 +96,7 @@ Three row options make such a section read like the board:
 ### Several actions per row, and links onwards
 
 `rowActions` ends every `rows` row that opens nothing with an actions menu (named by `rowActionsLabel`). An entry is a
-page action plus a `label`, dispatched as `rowAction` is (an `open-modal` gets the row as its `row` prop and its own
+page action plus a `label`, dispatched as `rowAction` is (an `open-modal` gets the row as its `row` prop, as `object` with its id as `objectId`, and its own
 `props` with `@objectId` resolved), or `{ label, endpoint, method? }`: an app URL with the page's `@objectId` and the
 row's `{field}` tokens filled in. After an endpoint call the list reads again; a refusal shows the server's sentence as
 an alert (else `errorText`).

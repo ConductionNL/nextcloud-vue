@@ -2835,7 +2835,7 @@ export default {
 		/**
 		 * Run a `rowAction` that is not a plain link through the page's
 		 * dispatcher: a `handler` gets the row as its last argument, an
-		 * `open-modal` gets it as the `row` prop, an `object-op` acts on it.
+		 * `open-modal` gets it as the `row` prop, and as `object` with its id as `objectId`, an `object-op` acts on it.
 		 * With `endpoint` it calls that app URL for the row, as a `rowActions`
 		 * endpoint entry does.
 		 *
@@ -2857,7 +2857,7 @@ export default {
 			if (type === 'handler') {
 				wrapped = { ...action, args: [...(action.args || []), row] }
 			} else if (type === 'open-modal') {
-				wrapped = { ...action, props: { ...(action.props || {}), row } }
+				wrapped = { ...action, props: { object: row, objectId: this.rowIdOf(row), ...(action.props || {}), row } }
 			}
 			if (typeof this.cnDispatchAction === 'function') {
 				return this.cnDispatchAction(wrapped)
@@ -3494,7 +3494,7 @@ export default {
 				if (type === 'handler') {
 					wrapped = { ...declared, args: [...(declared.args || []), row] }
 				} else if (type === 'open-modal') {
-					wrapped = { ...declared, props: { ...resolveDeepTokens(declared.props || {}, this.tokenCtx), row } }
+					wrapped = { ...declared, props: { object: row, objectId: this.rowIdOf(row), ...resolveDeepTokens(declared.props || {}, this.tokenCtx), row } }
 				}
 				if (typeof this.cnDispatchAction === 'function') {
 					this.cnDispatchAction(wrapped)
