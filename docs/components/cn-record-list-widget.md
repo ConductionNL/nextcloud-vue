@@ -96,8 +96,9 @@ Three row options make such a section read like the board:
 ### Several actions per row, and links onwards
 
 `rowActions` ends every `rows` row that opens nothing with an actions menu (named by `rowActionsLabel`). An entry is a
-page action plus a `label`, dispatched as `rowAction` is (an `open-modal` gets the row as its `row` prop and its own
-`props` with `@objectId` resolved), or `{ label, endpoint, method? }`: an app URL with the page's `@objectId` and the
+page action plus a `label`, dispatched as `rowAction` is (an `open-modal` dialog gets the row as `row` and as `object`,
+the row's id by `rowIdField`, else `id`, else `@self.id`, as `objectId`, and its own `props` with `@objectId` resolved;
+an entry's own `object` or `objectId` prop wins), or `{ label, endpoint, method? }`: an app URL with the page's `@objectId` and the
 row's `{field}` tokens filled in. After an endpoint call the list reads again; a refusal shows the server's sentence as
 an alert (else `errorText`).
 
