@@ -183,4 +183,30 @@ describe('convergeTypedWidgets', () => {
 		expect(byId.aside.hostedBy).toBeUndefined()
 		expect(byId['main-tabs'].hostedBy).toBeUndefined()
 	})
+	it('reads the hosted ids from content.tabs, the shape the old detail dialect writes', () => {
+		const page = {
+			id: 'ARAging',
+			type: 'dashboard',
+			config: {
+				widgets: [
+					{ id: 'receivables-tabs', type: 'tabs', content: { tabs: [{ widgetId: 'open-invoices', label: 'Open balance' }, { widgetIds: ['reminder-runs', 'payment-request-table'] }] } },
+					{ id: 'open-invoices', type: 'object-table' },
+					{ id: 'reminder-runs', type: 'object-table' },
+					{ id: 'payment-request-table', type: 'object-table' },
+					{ id: 'payment-requests', type: 'object-table' },
+				],
+				layout: [
+					{ widgetId: 'receivables-tabs', gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 6 },
+					{ widgetId: 'payment-requests', gridX: 0, gridY: 6, gridWidth: 6, gridHeight: 4 },
+				],
+			},
+		}
+		const { page: out } = convergeTypedWidgets(page)
+		const byId = Object.fromEntries(out.widgets.map((w) => [w.id, w]))
+		expect(byId['open-invoices'].hostedBy).toBe('receivables-tabs')
+		expect(byId['reminder-runs'].hostedBy).toBe('receivables-tabs')
+		expect(byId['payment-request-table'].hostedBy).toBe('receivables-tabs')
+		expect(byId['payment-requests'].hostedBy).toBeUndefined()
+		expect(byId['receivables-tabs'].props.content.tabs).toHaveLength(2)
+	})
 })

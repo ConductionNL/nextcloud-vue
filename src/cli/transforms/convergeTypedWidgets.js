@@ -121,8 +121,9 @@ function convergeTypedWidgets(page) {
 }
 
 /**
- * Map each widget id that a `tabs` def lists (`widgetId` or `widgetIds`, on the
- * def or in its `props`) to the id of that tabs def.
+ * Map each widget id that a `tabs` def lists (`widgetId` or `widgetIds`, in its
+ * `content.tabs` as the old detail dialect writes it, or in `props`, `props.content`
+ * or on the def itself) to the id of that tabs def.
  *
  * @param {object[]} defs Typed widget defs
  * @return {object} widgetId → tabs widget id
@@ -133,7 +134,9 @@ function findTabHosts(defs) {
 		if (!def || typeof def !== 'object' || (def.widgetKey || def.type) !== 'tabs' || def.id === undefined) {
 			continue
 		}
-		const tabs = Array.isArray(def.tabs) ? def.tabs : (def.props && Array.isArray(def.props.tabs) ? def.props.tabs : [])
+		const tabs = [def.content, def.props, def.props && def.props.content, def]
+			.map((holder) => (holder && typeof holder === 'object' && Array.isArray(holder.tabs) ? holder.tabs : null))
+			.find((list) => list !== null) || []
 		for (const tab of tabs) {
 			const ids = [tab && tab.widgetId, ...((tab && Array.isArray(tab.widgetIds)) ? tab.widgetIds : [])]
 			for (const hostedId of ids) {
