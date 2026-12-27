@@ -1,0 +1,11 @@
+{
+  "tracking_issue": 3699,
+  "feature_branch": "feature/3699/chart-target-fraction-and-iso-week-months",
+  "tasks": [
+    {"id": "1.1", "title": "Write the OpenSpec change", "done": true},
+    {"id": "1.2", "title": "bucket.fieldFormat isoWeek", "done": false},
+    {"id": "1.3", "title": "bucket.fractionOf", "done": false},
+    {"id": "1.4", "title": "Schema, docs, JSDoc baseline", "done": false},
+    {"id": "1.5", "title": "Use in the launchpad commercieel template", "done": false}
+  ]
+}
