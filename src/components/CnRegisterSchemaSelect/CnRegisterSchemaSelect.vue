@@ -100,7 +100,9 @@ export default {
 	computed: {
 		/** The register to list first: the prop, else the one an ancestor provides. */
 		preferredSlug() {
-			if (this.preferredRegister) { return this.preferredRegister }
+			if (this.preferredRegister) {
+				return this.preferredRegister
+			}
 			const provided = typeof this.cnPreferredRegister === 'function'
 				? this.cnPreferredRegister()
 				: this.cnPreferredRegister
