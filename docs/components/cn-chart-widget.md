@@ -124,6 +124,22 @@ bucket: {
 
 `bucket.compare: 'previous-year'` adds the same query a year earlier as a dashed line called "Previous year", read on this year's buckets (a month without data last year leaves a gap). When last year cannot be read the chart still shows this year.
 
+#### A window relative to today
+
+`bucket.relativeWindow: { unit, count, offset? }` fixes the chart's window to `count` whole days, weeks (Monday first), months or years, starting at the one that holds today and moved by `offset` units (default 0, `-1` starts one unit earlier). The window does not follow the dashboard's date chip, so a forecast keeps its months whatever range the reader picks for the other widgets:
+
+```js
+bucket: {
+  field: 'expectedCloseDate',
+  interval: 'month',
+  metric: 'sum',
+  metricField: 'weightedValue',
+  relativeWindow: { unit: 'month', count: 6 },   // this month and the five after it
+}
+```
+
+The bounds are the units' calendar dates as UTC instants, the same form as the bucket keys. An unknown unit, a `count` below 1 or a fractional value is ignored, and the chart falls back to the date chip and `staticRange`.
+
 ```js
 dataSource: {
   register: 'shillinq',

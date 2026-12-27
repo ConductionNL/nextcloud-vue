@@ -252,6 +252,7 @@ import { loadApexCharts, loadedApexCharts } from './apexChartsLoader.js'
 import { barListInitials } from './barListInitials.js'
 import { hostSelectionOptions, markSelectedMarks, redrawHooks, selectedIndicesOf } from './chartSelection.js'
 import { attachChartShadow, createChartContainer, keepSvgMeasurerInShadow } from './chartShadow.js'
+import { relativeWindowRange } from './relativeWindow.js'
 
 /**
  * Nice-ceiling ladder. Deliberately fine-grained: a coarse one (1 / 2 / 5 / 10)
@@ -1177,6 +1178,10 @@ export default {
 		 *     registers stack in one chart with `options.chart.stacked`.
 		 *     `bucket.compare: 'previous-year'` adds the same query a year
 		 *     earlier as a dashed "Previous year" line on this year's buckets.
+		 *     `bucket.relativeWindow: { unit, count, offset? }` fixes the
+		 *     window to `count` whole days, weeks, months or years from the
+		 *     current one (moved by `offset` units), whatever the date chip
+		 *     says: `{ unit: 'month', count: 6 }` is the coming six months.
 		 * - Raw GraphQL: `{ graphql: { query, variables?, selectors } }`.
 		 * - Aggregation shorthand (Wave 3, #91): `aggregate` as an OBJECT —
 		 *   `{ groupBy, metric?: 'count'|'sum', sumField?, topN?,
@@ -1212,7 +1217,7 @@ export default {
 		 *   filter?: object,
 		 *   aggregate?: ('count'|{ groupBy: string, metric?: string, sumField?: string, topN?: number, otherBucket?: boolean, mergeByLabel?: boolean, labelResolve?: { register?: string, schema: string, labelField?: string, colorField?: string } }),
 		 *   drilldown?: { route: string, filterParam: string },
-		 *   bucket?: { field: string, interval: string, metric?: string, metricField?: string, name?: string, sources?: Array<{ name?: string, register?: string, schema?: string, filter?: object, field?: string, metric?: string, metricField?: string }>, compare?: 'previous-year', fromVar?: string, toVar?: string, staticRange?: { from: string, to: string } },
+		 *   bucket?: { field: string, interval: string, metric?: string, metricField?: string, name?: string, sources?: Array<{ name?: string, register?: string, schema?: string, filter?: object, field?: string, metric?: string, metricField?: string }>, compare?: 'previous-year', fromVar?: string, toVar?: string, staticRange?: { from: string, to: string }, relativeWindow?: { unit: ('day'|'week'|'month'|'year'), count: number, offset?: number } },
 		 *   graphql?: { query: string, variables?: object, selectors: object }
 		 * }|null}
 		 */
@@ -1747,7 +1752,8 @@ export default {
 			if (!b || !this.dataSource.schema) {
 				return null
 			}
-			const r = this.activeRange
+			// A relative window does not follow the chip, so a chip change is no refetch.
+			const r = relativeWindowRange(b.relativeWindow) || this.activeRange
 			return JSON.stringify({
 				register: this.dataSource.register || '',
 				schema: this.dataSource.schema,
@@ -3191,7 +3197,10 @@ export default {
 				// 365-day lookback, which silently discarded the user's `from`
 				// for every built-in preset (all are shorter than 90 days) and
 				// left the chip label disagreeing with the plotted data.
-				const chip = this.activeRange || {}
+				// A `relativeWindow` names its own window (for example the next six
+				// months from the current one) and is not narrowed by the chip.
+				const relative = relativeWindowRange(b.relativeWindow)
+				const chip = relative || this.activeRange || {}
 				const sr = b.staticRange || {}
 				let from = chip.from || sr.from || ''
 				let to = chip.to || sr.to || ''
