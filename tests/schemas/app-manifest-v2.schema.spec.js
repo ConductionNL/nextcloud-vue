@@ -1573,7 +1573,17 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.255.0: a flow page's `config.layout` may be `full` (flow-full-canvas).
 		// 2.256.0: an example-sets step may set `runOptions` (password, daily, hardening).
 		// 2.257.0: the `loadAction` description follows the checkbox step and its footer Load.
-		expect(schema.version).toBe('2.257.0')
+		// 2.258.0: an example-sets step may set `runAction`, the action that reports a queued run.
+		expect(schema.version).toBe('2.258.0')
+	})
+
+	it('accepts runAction on an example-sets step as a non-empty string (2.258.0)', () => {
+		const withStep = (runAction) => ({
+			...MINIMAL_V2,
+			setup: { steps: [{ id: 'examples', type: 'example-sets', loadAction: 'load-example-set', runAction }] },
+		})
+		expect(validateManifestV2(withStep('example-set-run')).valid).toBe(true)
+		expect(validateManifestV2(withStep('')).valid).toBe(false)
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
