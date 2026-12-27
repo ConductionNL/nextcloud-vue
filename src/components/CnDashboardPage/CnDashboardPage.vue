@@ -1370,7 +1370,7 @@ import CnWidgetIcon from '../CnWidgetGrid/CnWidgetIcon.vue'
 import CnWidgetRefItem from '../CnWidgetRefItem/CnWidgetRefItem.vue'
 import CnWidgetRenderer from '../CnWidgetRenderer/CnWidgetRenderer.vue'
 import CnWidgetWrapper from '../CnWidgetWrapper/CnWidgetWrapper.vue'
-import { interpolateUrlTokens } from '../../composables/useEndpointSource.js'
+import { fetchSharedResponse, interpolateUrlTokens } from '../../composables/useEndpointSource.js'
 import { useIntegrationRegistry } from '../../composables/useIntegrationRegistry.js'
 import { normalizeLook } from '../../composables/useLook.js'
 import { pageFilters } from '../../mixins/pageFilters.js'
@@ -4426,25 +4426,21 @@ export default {
 
 		/**
 		 * The page's `descriptionSource` body, read once per load and shared:
-		 * the description and any header component asking the same url get
-		 * the same request.
+		 * the description, any header component asking the same url and any
+		 * widget whose `endpointSource` GETs that url get the same request.
 		 *
 		 * @spec openspec/specs/dashboard-description-source/spec.md#requirement-a-component-on-the-page-reuses-the-descriptions-read
+		 * @param {{force?: boolean}} [opts] `force: true` reads past the shared cache (a refresh).
 		 * @return {Promise<object>} The endpoint's answer body.
 		 */
-		readDescriptionSource() {
+		readDescriptionSource(opts) {
 			const sourceUrl = this.descriptionSourceUrl
 			if (this.descriptionRead === null || this.descriptionReadUrl !== sourceUrl) {
 				this.descriptionReadUrl = sourceUrl
-				this.descriptionRead = (async () => {
-					const [{ default: axios }, { generateUrl }] = await Promise.all([
-						import('@nextcloud/axios'),
-						import('@nextcloud/router'),
-					])
-					const url = /^https?:/.test(sourceUrl) ? sourceUrl : generateUrl(sourceUrl.replace(/^\/index\.php/, ''))
-					const { data } = await axios.get(url)
-					return data
-				})()
+				// Through the widgets' shared endpoint cache, so a widget whose
+				// endpointSource GETs the same url without params reuses this read
+				const url = /^https?:/i.test(sourceUrl) ? sourceUrl : sourceUrl.replace(/^\/index\.php/, '')
+				this.descriptionRead = fetchSharedResponse({ method: 'GET', url, params: {} }, opts)
 			}
 			return this.descriptionRead
 		},
@@ -4479,16 +4475,17 @@ export default {
 		 */
 		refreshDescription() {
 			this.descriptionRead = null
-			return this.loadDescription()
+			return this.loadDescription({ force: true })
 		},
 
 		/**
 		 * Read the description from `descriptionSource`, once.
 		 *
 		 * @spec openspec/specs/dashboard-description-source/spec.md#requirement-a-dashboards-description-can-come-from-an-endpoint
+		 * @param {{force?: boolean}} [opts] `force: true` reads past the shared cache (a refresh).
 		 * @return {Promise<void>}
 		 */
-		async loadDescription() {
+		async loadDescription(opts) {
 			const source = this.descriptionSource
 			if (!source || typeof source.url !== 'string' || source.url === '') {
 				return
@@ -4498,7 +4495,7 @@ export default {
 				return
 			}
 			try {
-				const data = await this.readDescriptionSource()
+				const data = await this.readDescriptionSource(opts)
 				const text = String(source.path || 'text').split('.').reduce((value, key) => (value && typeof value === 'object' ? value[key] : undefined), data)
 				if (typeof text === 'string' && url === this.descriptionSourceUrl) {
 					this.fetchedDescription = text
