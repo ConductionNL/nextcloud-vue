@@ -307,6 +307,20 @@ With `captionFigure: true` the caption's count stands as a second, smaller figur
   "captionVariantWhen": [{ "op": "gt", "value": 0, "variant": "error" }] }
 ```
 
+### The count as an amount (`captionFormat`)
+
+`captionFormat` writes the caption's count like the tile's own number: it has the shape of `format` (`style`, `currency`, `decimals`, `prefix`, `suffix`) and applies to the `captionFigure` figure and to `{count}` in the caption. Without it the count is a plain number in the reader's locale. A share ignores it.
+
+```json
+{ "label": "Open invoices", "variant": "success",
+  "format": { "style": "currency", "currency": "EUR" },
+  "source": { "register": "shillinq", "schema": "ARInvoice", "metric": "sum", "field": "grossAmount", "filter": { "lifecycleState": ["issued", "overdue"] } },
+  "caption": "overdue", "captionFigure": true,
+  "captionFormat": { "style": "currency", "currency": "EUR" },
+  "captionSource": { "metric": "sum", "field": "grossAmount", "filter": { "lifecycleState": "overdue" } },
+  "captionVariantWhen": [{ "op": "gt", "value": 0, "variant": "error" }] }
+```
+
 ### A share (`captionSource.kind: "ratio"`)
 
 With `kind: "ratio"` the caption is a share: the `numerator` over the `denominator`, times 100. Each part is `{ metric?, field?, filter?, via? }`, as in the tile's own `ratio` source. Without a `numerator` the tile's own value is the numerator. `{ratio}` (and `{count}`) in the caption is the share, with `decimals` fraction digits (0 by default) in the reader's locale. A zero or unread denominator leaves the caption out.
