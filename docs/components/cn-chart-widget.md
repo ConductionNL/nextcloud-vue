@@ -118,6 +118,21 @@ bucket: {
 }
 ```
 
+#### Months from a field that holds an ISO week
+
+`bucket.fieldFormat: 'isoWeek'` (with `interval: 'month'`) reads a `bucket.field` that holds an ISO week such as `2026-W07`, not a date. The weeks are read grouped, each is placed in the month of its Thursday (the month ISO 8601 gives the week, so a week is in exactly one month), and the months inside the window are summed. Only `count` and `sum` can be summed over weeks, so any other `metric` reads as `count`. The same filter, window and `bucket.sources` rules apply.
+
+```js
+bucket: {
+  field: 'weekISO',
+  fieldFormat: 'isoWeek',
+  interval: 'month',
+  metric: 'sum',
+  metricField: 'hours',
+  staticRange: { from: '2026-01-01T00:00:00.000Z', to: '2026-12-31T23:59:59.999Z' },
+}
+```
+
 #### More sources in one chart, and last year beside this year
 
 `bucket.sources` adds a series per further register query over the same interval and window. Each entry names its series and may set its own `register`, `schema`, `filter`, `field`, `metric` and `metricField`; what it leaves out comes from the first source. Its values are read on the first source's buckets (a bucket it lacks is 0), so with `options.chart.stacked` two registers stack in one chart. `bucket.name` names the first series (default: its metric field).

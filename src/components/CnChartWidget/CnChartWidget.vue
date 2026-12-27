@@ -241,6 +241,7 @@ import { getAggregation } from '../../utils/batchedAggregation.js'
 import { fetchReferenceObjects } from '../../utils/boardReferenceColumns.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { safeCurrencyCode } from '../../utils/formatMetric.js'
+import { isoWeekMonth } from '../../utils/isoWeekMonth.js'
 import { followLinkClick, resolveHref } from '../../utils/linkNavigation.js'
 import { cellsFromRecord, pivotCells } from '../../utils/matrixCells.js'
 import { readKeyVocabulary, readRowsByIds, vocabularyCovers } from '../../utils/readRowsByIds.js'
@@ -1212,7 +1213,7 @@ export default {
 		 *   filter?: object,
 		 *   aggregate?: ('count'|{ groupBy: string, metric?: string, sumField?: string, topN?: number, otherBucket?: boolean, mergeByLabel?: boolean, labelResolve?: { register?: string, schema: string, labelField?: string, colorField?: string } }),
 		 *   drilldown?: { route: string, filterParam: string },
-		 *   bucket?: { field: string, interval: string, metric?: string, metricField?: string, name?: string, sources?: Array<{ name?: string, register?: string, schema?: string, filter?: object, field?: string, metric?: string, metricField?: string }>, compare?: 'previous-year', fromVar?: string, toVar?: string, staticRange?: { from: string, to: string } },
+		 *   bucket?: { field: string, fieldFormat?: 'isoWeek', interval: string, metric?: string, metricField?: string, name?: string, sources?: Array<{ name?: string, register?: string, schema?: string, filter?: object, field?: string, metric?: string, metricField?: string }>, compare?: 'previous-year', fromVar?: string, toVar?: string, staticRange?: { from: string, to: string } },
 		 *   graphql?: { query: string, variables?: object, selectors: object }
 		 * }|null}
 		 */
@@ -3247,6 +3248,9 @@ export default {
 		 * @return {Promise<Array<{key: string, value: number}>>}
 		 */
 		async fetchBucketGroups({ axios, generateUrl }, { source, bucket, from, to }) {
+			if (bucket.fieldFormat === 'isoWeek') {
+				return this.fetchIsoWeekMonthGroups({ axios, generateUrl }, { source, bucket, from, to })
+			}
 			const url = generateUrl(
 				'/apps/openregister/api/objects/aggregations/{register}/{schema}/timeseries',
 				{ register: source.register, schema: source.schema },
@@ -3275,6 +3279,48 @@ export default {
 			}
 			const res = await getAggregation(axios, url, { kind: 'timeseries', register: source.register, schema: source.schema }, params)
 			return (res && res.data && res.data.groups) || []
+		},
+
+		/**
+		 * The groups of a month bucket over a field that holds an ISO week
+		 * (`bucket.fieldFormat: 'isoWeek'`): the weeks are read grouped, each
+		 * is placed in the month of its Thursday, and the months inside the
+		 * window are summed. Only `count` and `sum` can be summed over weeks.
+		 *
+		 * @param {{axios: object, generateUrl: (path: string, params: object) => string}} http The lazily imported http helpers.
+		 * @param {{source: object, bucket: object, from: string, to: string}} query The source, bucket and window.
+		 * @return {Promise<Array<{key: string, value: number}>>}
+		 */
+		async fetchIsoWeekMonthGroups({ axios, generateUrl }, { source, bucket, from, to }) {
+			const url = generateUrl(
+				'/apps/openregister/api/objects/aggregations/{register}/{schema}/grouped',
+				{ register: source.register, schema: source.schema },
+			)
+			const params = { groupBy: bucket.field, metric: bucket.metric === 'sum' ? 'sum' : 'count' }
+			if (bucket.metricField && params.metric === 'sum') {
+				params.field = bucket.metricField
+			}
+			const _f = resolveFilterTokens(source.filter || {}, this.chartTokenCtx())
+			if (_f && typeof _f === 'object') {
+				for (const [k, v] of Object.entries(_f)) {
+					if (v && typeof v === 'object') {
+						for (const [op, ov] of Object.entries(v)) {
+							params[`filter[${k}][${op}]`] = ov
+						}
+					} else if (v !== '' && v !== null && v !== undefined) {
+						params[`filter[${k}]`] = v
+					}
+				}
+			}
+			const res = await getAggregation(axios, url, { kind: 'grouped', register: source.register, schema: source.schema }, params)
+			const months = {}
+			for (const g of ((res && res.data && res.data.groups) || [])) {
+				const month = isoWeekMonth(String(g.key))
+				if (month !== null && month >= String(from).slice(0, 7) && month <= String(to).slice(0, 7)) {
+					months[month] = (months[month] || 0) + (Number(g.value) || 0)
+				}
+			}
+			return Object.keys(months).sort().map((key) => ({ key, value: months[key] }))
 		},
 
 		/**
