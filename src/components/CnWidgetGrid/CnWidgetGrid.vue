@@ -77,6 +77,16 @@ import { canonicalWidgetType } from '../../utils/widgetTypeAliases.js'
 import { BUILT_IN_WIDGETS } from './builtInWidgets.js'
 import { dashboardWidgetRegistry, getWidgetTypeEntry } from './dashboardWidgetRegistry.js'
 
+/**
+ * Whether a tabs widget hosts this entry (`hostedBy` names it).
+ *
+ * @param {object} widget A widget entry
+ * @return {boolean} True for a hosted entry
+ */
+function isHosted(widget) {
+	return Boolean(widget && typeof widget.hostedBy === 'string' && widget.hostedBy !== '')
+}
+
 // Per-slot column counts and slot→columns resolution now live in
 // src/utils/resolveSlotColumns.js (shared with validateManifest so the grid
 // bound the validator enforces matches what this component renders).
@@ -269,11 +279,32 @@ export default {
 			return (this.host || this.cnHost) === 'public'
 		},
 
+		/**
+		 * This slot's entries as the widget defs a `tabs` widget looks its tabs
+		 * up in: `{ id, type, ...props }`, the shape the entries were converted
+		 * from, with the entry-level fields (`visibleWhen`, `roles`, ...) kept.
+		 *
+		 * @return {object[]} The defs, one per entry that has an id.
+		 */
+		hostableDefs() {
+			return (this.widgets || [])
+				.filter((widget) => widget && typeof widget === 'object' && widget.id !== undefined && widget.id !== null)
+				.map((widget) => {
+					const { widgetKey, slot, gridX, gridY, gridWidth, gridHeight, props, hostedBy, ...entryLevel } = widget
+					return { ...entryLevel, ...(props || {}), id: widget.id, type: widgetKey }
+				})
+		},
+
 		resolvedWidgets() {
 			const columns = this.gridColumns
 			const result = []
 
 			for (const widget of this.widgets) {
+				// A widget a `tabs` widget hosts (`hostedBy`) is drawn inside its
+				// tab, not as a cell of its own.
+				if (isHosted(widget)) {
+					continue
+				}
 				// The read-only grid hides an entry whose own `visibleWhen` does not
 				// hold. The editable body keeps every entry: its geometry write-back
 				// pairs resolved widgets with `widgets` by index.
@@ -350,6 +381,7 @@ export default {
 					// leave a blank pane (2026-07-06 audit: petstore dashboard).
 					result.push({
 						id: widget.id ?? `unknown-${key}-${result.length}`,
+						entry: widget,
 						widgetKey: key,
 						component: CnUnknownWidget,
 						props: { widgetKey: key },
@@ -381,8 +413,13 @@ export default {
 					? { dataSource: widget.dataSource }
 					: {}
 
+				// A `tabs` widget resolves the widgets its tabs name from the
+				// entries of this slot.
+				const hostProps = canonical === 'tabs' ? { availableWidgets: this.hostableDefs } : {}
+
 				result.push({
 					id: widget.id,
+					entry: widget,
 					widgetKey: key,
 					component,
 					// Detail-page object context first, then the top-level
@@ -392,6 +429,7 @@ export default {
 					// manifest's per-widget `props` last so explicit props win.
 					props: {
 						...this.detailContextProps,
+						...hostProps,
 						...dataSourceProp,
 						...(widget.title ? { title: widget.title } : {}),
 						...(widget.documentationUrl ? { documentationUrl: widget.documentationUrl } : {}),
@@ -517,7 +555,7 @@ export default {
 			this.resolvedWidgets.forEach((resolved, index) => {
 				const key = String(this.gsId(resolved, index))
 				const g = geom.get(key)
-				const target = this.widgets[index]
+				const target = resolved.entry || this.widgets[index]
 				if (!g || !target) {
 					return
 				}
