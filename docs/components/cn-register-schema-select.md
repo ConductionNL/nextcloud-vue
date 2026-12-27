@@ -29,6 +29,7 @@ Vue 2 `.sync`-style — it emits `update:register` / `update:schema`, so a paren
 | `register` | String | `''` | Currently selected register slug (v-model:register). |
 | `schema` | String | `''` | Currently selected schema slug (v-model:schema). Cleared automatically when `register` changes. |
 | `disabled` | Boolean | `false` | Disable both dropdowns. |
+| `preferredRegister` | String | `''` | Slug of a register to list first and preselect while none is chosen (an app's own register). Empty lists the registers as returned. |
 
 ## Events
 

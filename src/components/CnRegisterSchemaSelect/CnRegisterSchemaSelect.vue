@@ -75,6 +75,12 @@ export default {
 			type: Boolean,
 			default: false,
 		},
+
+		/** Slug of a register to list first and preselect while none is chosen (an app's own register). Empty lists the registers as returned. */
+		preferredRegister: {
+			type: String,
+			default: '',
+		},
 	},
 
 	emits: ['update:register', 'update:schema'],
@@ -90,7 +96,12 @@ export default {
 	computed: {
 		/** Register dropdown options ({ id: slug, label: title }). */
 		registerOptions() {
-			return this.registers.map((r) => ({ id: r.slug, label: r.title || r.slug }))
+			const options = this.registers.map((r) => ({ id: r.slug, label: r.title || r.slug }))
+			const first = options.findIndex((o) => o.id === this.preferredRegister)
+			if (first > 0) {
+				options.unshift(...options.splice(first, 1))
+			}
+			return options
 		},
 
 		/** The option object matching the current register slug (or null). */
@@ -152,6 +163,19 @@ export default {
 				console.error('CnRegisterSchemaSelect: failed to fetch registers', e)
 			} finally {
 				this.loading = false
+			}
+			this.preselectPreferred()
+		},
+
+		/**
+		 * Select the preferred register when none is chosen and it was fetched.
+		 *
+		 * @return {void}
+		 */
+		preselectPreferred() {
+			if (!this.register && this.preferredRegister
+				&& this.registers.some((r) => r.slug === this.preferredRegister)) {
+				this.$emit('update:register', this.preferredRegister)
 			}
 		},
 
