@@ -156,4 +156,31 @@ describe('convergeTypedWidgets', () => {
 		const second = convergeTypedWidgets(first).page
 		expect(JSON.stringify(second)).toBe(JSON.stringify(first))
 	})
+
+	it('marks a widget that a tabs widget hosts, and only when it had no layout cell', () => {
+		const page = {
+			id: 'CustomerDetail',
+			type: 'detail',
+			config: {
+				widgets: [
+					{ id: 'main-tabs', type: 'tabs', tabs: [{ widgetId: 'notes' }, { widgetIds: ['files', 'placed'] }] },
+					{ id: 'notes', type: 'data' },
+					{ id: 'files', type: 'related' },
+					{ id: 'placed', type: 'data' },
+					{ id: 'aside', type: 'data' },
+				],
+				layout: [
+					{ widgetId: 'main-tabs', gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 6 },
+					{ widgetId: 'placed', gridX: 0, gridY: 6, gridWidth: 12, gridHeight: 2 },
+				],
+			},
+		}
+		const { page: out } = convergeTypedWidgets(page)
+		const byId = Object.fromEntries(out.widgets.map((w) => [w.id, w]))
+		expect(byId.notes.hostedBy).toBe('main-tabs')
+		expect(byId.files.hostedBy).toBe('main-tabs')
+		expect(byId.placed.hostedBy).toBeUndefined()
+		expect(byId.aside.hostedBy).toBeUndefined()
+		expect(byId['main-tabs'].hostedBy).toBeUndefined()
+	})
 })

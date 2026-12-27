@@ -2438,6 +2438,10 @@
 					"type": "boolean",
 					"description": "`true` on placements that start on one row stretches the shorter size-to-content ones to the tallest of them (a fixed-height one counts but is not stretched), so the row reads as one band and the next row starts level (DqProcesanalyse KPI tiles and charts). Not in edit mode, not on a stacked narrow grid."
 				},
+				"hostedBy": {
+					"type": "string",
+					"description": "Id of the tabs widget that hosts this widget. A hosted widget is declared here so the tabs widget can resolve it by `widgetId`, but it is not drawn in the grid: the page renders it once, inside its tab. Set by manifest-migrate for a widget that had no cell in the old config.layout."
+				},
 				"sizeToContent": {
 					"type": ["boolean", "integer"],
 					"minimum": 1,
