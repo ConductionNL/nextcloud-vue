@@ -265,7 +265,9 @@
 }
 
 .cn-kpi-card__label--warning {
-	color: var(--color-element-warning, var(--color-warning-text));
+	/* The text token, not --color-element-warning: that one is for icons and
+	   reaches only 3.5:1 on white, below the 4.5:1 a caption needs. */
+	color: var(--color-warning-text);
 	font-weight: 600;
 }
 
@@ -583,8 +585,8 @@ a.cn-kpi-card--board * {
 }
 
 .cn-kpi-card__badge--warning {
-	color: var(--color-element-warning, var(--color-warning-text));
-	background: color-mix(in srgb, var(--color-element-warning, var(--color-warning-text)) 12%, var(--color-main-background));
+	color: var(--color-warning-text);
+	background: color-mix(in srgb, var(--color-warning-text) 12%, var(--color-main-background));
 }
 
 .cn-kpi-card__badge--error {
