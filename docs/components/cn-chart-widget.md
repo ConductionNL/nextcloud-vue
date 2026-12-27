@@ -133,6 +133,10 @@ bucket: {
 }
 ```
 
+#### A value as a share of a target
+
+`bucket.fractionOf: { target: 40 }` shows every bucket's value as a share of the target, in percent rounded to one decimal (8 hours against a target of 40 reads 20). Pair it with `valueFormat: 'percent'` to append the `%`. A target of 0 or less, or none, leaves the values as they are. It applies to every series of the chart, the previous-year line included (a month without data stays a gap).
+
 #### More sources in one chart, and last year beside this year
 
 `bucket.sources` adds a series per further register query over the same interval and window. Each entry names its series and may set its own `register`, `schema`, `filter`, `field`, `metric` and `metricField`; what it leaves out comes from the first source. Its values are read on the first source's buckets (a bucket it lacks is 0), so with `options.chart.stacked` two registers stack in one chart. `bucket.name` names the first series (default: its metric field).

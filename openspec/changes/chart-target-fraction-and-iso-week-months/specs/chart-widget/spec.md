@@ -2,7 +2,7 @@
 
 ### Requirement: A bucketed chart shows a value as a fraction of a target
 
-A chart whose `dataSource.bucket` sets `fractionOf` SHALL show each bucket's value divided by the target, as a fraction between 0 and 1 rendered as a percentage. A target of 0 or less SHALL leave the values as they are.
+A chart whose `dataSource.bucket` sets `fractionOf` SHALL show each bucket's value divided by the target, as a percentage of the target (the value divided by the target, times 100, rounded to one decimal), for use with `valueFormat: 'percent'`. A target of 0 or less SHALL leave the values as they are.
 
 #### Scenario: WBSO hours per month against the target
 - **GIVEN** WBSO-tagged hours with an ISO week and a yearly target

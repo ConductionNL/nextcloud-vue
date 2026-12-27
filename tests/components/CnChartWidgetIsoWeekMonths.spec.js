@@ -79,4 +79,25 @@ describe('CnChartWidget - month bucket over ISO weeks', () => {
 		expect(wrapper.vm.bucketData.series[0].data).toEqual([10, 8, 7])
 		expect(wrapper.vm.bucketData.categories).toHaveLength(3)
 	})
+
+	it('shows each month as a percentage of the target when fractionOf is set', async () => {
+		const wrapper = shallowMount(CnChartWidget, {
+			propsData: { dataSource: { ...dataSource, bucket: { ...dataSource.bucket, fractionOf: { target: 40 } } } },
+		})
+		await flush()
+
+		// 10, 8 and 7 hours against a target of 40: 25, 20 and 17.5 percent.
+		expect(wrapper.vm.bucketData.series[0].data).toEqual([25, 20, 17.5])
+	})
+
+	it('leaves the values alone when the target is 0 or missing', async () => {
+		for (const fractionOf of [{ target: 0 }, {}, undefined]) {
+			const wrapper = shallowMount(CnChartWidget, {
+				propsData: { dataSource: { ...dataSource, bucket: { ...dataSource.bucket, fractionOf } } },
+			})
+			await flush()
+
+			expect(wrapper.vm.bucketData.series[0].data).toEqual([10, 8, 7])
+		}
+	})
 })

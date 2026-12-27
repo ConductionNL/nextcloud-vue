@@ -1213,7 +1213,7 @@ export default {
 		 *   filter?: object,
 		 *   aggregate?: ('count'|{ groupBy: string, metric?: string, sumField?: string, topN?: number, otherBucket?: boolean, mergeByLabel?: boolean, labelResolve?: { register?: string, schema: string, labelField?: string, colorField?: string } }),
 		 *   drilldown?: { route: string, filterParam: string },
-		 *   bucket?: { field: string, fieldFormat?: 'isoWeek', interval: string, metric?: string, metricField?: string, name?: string, sources?: Array<{ name?: string, register?: string, schema?: string, filter?: object, field?: string, metric?: string, metricField?: string }>, compare?: 'previous-year', fromVar?: string, toVar?: string, staticRange?: { from: string, to: string } },
+		 *   bucket?: { field: string, fieldFormat?: 'isoWeek', fractionOf?: { target: number }, interval: string, metric?: string, metricField?: string, name?: string, sources?: Array<{ name?: string, register?: string, schema?: string, filter?: object, field?: string, metric?: string, metricField?: string }>, compare?: 'previous-year', fromVar?: string, toVar?: string, staticRange?: { from: string, to: string } },
 		 *   graphql?: { query: string, variables?: object, selectors: object }
 		 * }|null}
 		 */
@@ -3227,6 +3227,13 @@ export default {
 					const compared = await this.previousYearSeries(fetchGroups, { source: ds, bucket: b, from, to, keys })
 					if (compared) {
 						series.push(compared)
+					}
+				}
+				// `fractionOf.target`: every value as a share of the target, in percent (pair with `valueFormat: 'percent'`).
+				const target = Number(b.fractionOf && typeof b.fractionOf === 'object' ? b.fractionOf.target : NaN)
+				if (target > 0) {
+					for (const line of series) {
+						line.data = line.data.map((v) => (v === null ? null : Math.round((v / target) * 1000) / 10))
 					}
 				}
 				if (requestKey !== this.bucketKey) {
