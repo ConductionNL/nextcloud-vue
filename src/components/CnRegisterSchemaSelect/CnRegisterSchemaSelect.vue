@@ -56,6 +56,10 @@ export default {
 	name: 'CnRegisterSchemaSelect',
 
 	components: { NcSelect },
+	// An app shell that hosts widget forms can `provide` a getter (`() => slug`)
+	// so every select under it prefers the app's own register without a prop on
+	// each form. The `preferredRegister` prop wins when set.
+	inject: { cnPreferredRegister: { default: null } },
 
 	props: {
 		/** Currently selected register slug (v-model:register). */
@@ -94,10 +98,19 @@ export default {
 	},
 
 	computed: {
+		/** The register to list first: the prop, else the one an ancestor provides. */
+		preferredSlug() {
+			if (this.preferredRegister) { return this.preferredRegister }
+			const provided = typeof this.cnPreferredRegister === 'function'
+				? this.cnPreferredRegister()
+				: this.cnPreferredRegister
+			return typeof provided === 'string' ? provided : ''
+		},
+
 		/** Register dropdown options ({ id: slug, label: title }). */
 		registerOptions() {
 			const options = this.registers.map((r) => ({ id: r.slug, label: r.title || r.slug }))
-			const first = options.findIndex((o) => o.id === this.preferredRegister)
+			const first = options.findIndex((o) => o.id === this.preferredSlug)
 			if (first > 0) {
 				options.unshift(...options.splice(first, 1))
 			}
@@ -173,9 +186,9 @@ export default {
 		 * @return {void}
 		 */
 		preselectPreferred() {
-			if (!this.register && this.preferredRegister
-				&& this.registers.some((r) => r.slug === this.preferredRegister)) {
-				this.$emit('update:register', this.preferredRegister)
+			if (!this.register && this.preferredSlug
+				&& this.registers.some((r) => r.slug === this.preferredSlug)) {
+				this.$emit('update:register', this.preferredSlug)
 			}
 		},
 
