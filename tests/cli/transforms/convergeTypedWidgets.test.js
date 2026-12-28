@@ -156,4 +156,23 @@ describe('convergeTypedWidgets', () => {
 		const second = convergeTypedWidgets(first).page
 		expect(JSON.stringify(second)).toBe(JSON.stringify(first))
 	})
+
+	it('keeps entry-level flags of the layout entry on the converted widget', () => {
+		const page = {
+			id: 'p',
+			type: 'dashboard',
+			config: {
+				widgets: [{ id: 'w1', type: 'stat', sameHeight: false }, { id: 'w2', type: 'chart' }],
+				layout: [
+					{ widgetId: 'w1', gridX: 0, gridY: 0, gridWidth: 4, gridHeight: 2, sizeToContent: true, sameHeight: true },
+					{ widgetId: 'w2', gridX: 4, gridY: 0, gridWidth: 4, gridHeight: 2, sizeToContent: true },
+				],
+			},
+		}
+		const { page: out } = convergeTypedWidgets(page)
+		expect(out.widgets[0].sizeToContent).toBe(true)
+		expect(out.widgets[0].sameHeight).toBe(false)
+		expect(out.widgets[1].sizeToContent).toBe(true)
+		expect(out.widgets[1].props).toBeUndefined()
+	})
 })

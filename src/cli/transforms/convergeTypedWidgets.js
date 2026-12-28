@@ -175,6 +175,13 @@ function convertDef(def, layoutById, nextRow, advanceRow) {
 	for (const [k, v] of entryLevel) {
 		entry[k] = v
 	}
+	// The layout entry's own placement flags (sizeToContent, sameHeight, …)
+	// survive too; a key the def itself sets wins.
+	for (const k of ENTRY_LEVEL_KEYS) {
+		if (layout[k] !== undefined && entry[k] === undefined) {
+			entry[k] = layout[k]
+		}
+	}
 
 	const props = {}
 	if (title) {
