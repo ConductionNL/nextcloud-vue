@@ -34,4 +34,18 @@ describe('CnWidgetGrid — card frame', () => {
 		const wrapper = mount([entry('stat')], { stat: { name: 'MyStat', template: '<div class="my-stat" />' } })
 		expect(wrapper.vm.resolvedWidgets[0].card).toBe(false)
 	})
+
+	it('fills an @config token in a widget\'s props from the injected app config', () => {
+		const wrapper = shallowMount(CnWidgetGrid, {
+			propsData: { slotName: 'body', widgets: [entry('stats-block', { props: { currency: '@config.currency', title: 'Refunds' } })], registry: {} },
+			provide: { cnAppConfig: { value: { currency: 'EUR' } } },
+		})
+		expect(wrapper.vm.resolvedWidgets[0].props.currency).toBe('EUR')
+		expect(wrapper.vm.resolvedWidgets[0].props.title).toBe('Refunds')
+	})
+
+	it('leaves an @config token as written when no app config is provided', () => {
+		const wrapper = mount([entry('stats-block', { props: { currency: '@config.currency' } })])
+		expect(wrapper.vm.resolvedWidgets[0].props.currency).toBe('@config.currency')
+	})
 })

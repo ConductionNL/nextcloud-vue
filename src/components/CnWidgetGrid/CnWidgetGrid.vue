@@ -82,6 +82,7 @@
 import CnWidgetWrapper from '../CnWidgetWrapper/CnWidgetWrapper.vue'
 import CnUnknownWidget from './CnUnknownWidget.vue'
 import { reportDiagnosticOnce } from '../../utils/diagnostics.js'
+import { fillConfigTokens } from '../../utils/fillConfigTokens.js'
 import { cnGridCellStyle, hasGridRow } from '../../utils/grid.js'
 import { initGridStack, readGridGeometry } from '../../utils/gridStack.js'
 import { resolveSlotColumns } from '../../utils/resolveSlotColumns.js'
@@ -107,6 +108,11 @@ export default {
 		 * column resolution. `null` when the page declares no override.
 		 */
 		cnSlotColumns: { default: null },
+		/**
+		 * The app config (`@config.<key>` source), published by the page or
+		 * app root; a ref or a plain object. `null` outside an app shell.
+		 */
+		cnAppConfig: { default: null },
 		/**
 		 * Object context for a `type:"detail"` page, published by
 		 * `CnPageRenderer` (reactive holder `{ value: { objectData, schema,
@@ -214,6 +220,14 @@ export default {
 	},
 
 	computed: {
+		/** The app config as a plain object (the injected value may be a ref). */
+		appConfigValues() {
+			const raw = this.cnAppConfig && typeof this.cnAppConfig === 'object' && 'value' in this.cnAppConfig
+				? this.cnAppConfig.value
+				: this.cnAppConfig
+			return raw && typeof raw === 'object' ? raw : {}
+		},
+
 		/** Whether this grid should render the editable GridStack body. */
 		editableBody() {
 			return this.editable && this.slotName === 'body'
@@ -393,7 +407,7 @@ export default {
 				// workaround) still wins on collision, because per-widget
 				// `props` are spread LAST.
 				const dataSourceProp = (widget.dataSource !== undefined && widget.dataSource !== null)
-					? { dataSource: widget.dataSource }
+					? { dataSource: fillConfigTokens(widget.dataSource, this.appConfigValues) }
 					: {}
 
 				result.push({
@@ -415,7 +429,7 @@ export default {
 						...(widget.documentationUrl ? { documentationUrl: widget.documentationUrl } : {}),
 						// Maker code: the entry's top-level `code` block and its id.
 						...(key === 'code-frame' && widget.code ? { code: widget.code, widgetId: String(widget.id || '') } : {}),
-						...(widget.props ?? {}),
+						...fillConfigTokens(widget.props ?? {}, this.appConfigValues),
 					},
 					gridX: typeof widget.gridX === 'number' ? widget.gridX : 0,
 					gridY: typeof widget.gridY === 'number' ? widget.gridY : 0,
