@@ -534,7 +534,9 @@ const TONE_LEVELS = Object.freeze({ success: 'success', warning: 'warning', erro
  * A value formatter for a `valueFormat`: 'currency' | 'currency-compact' |
  * 'compact' (38000 as "38K", no currency) | 'percent' | 'number', or the
  * object form `{ name, currency?,
- * decimals?, suffix? }`. Non-numeric values pass through. Null for no format.
+ * decimals?, suffix?, divisor? }`. `divisor` divides each value before it is
+ * formatted, so amounts stored in cents show as euros (`divisor: 100`).
+ * Non-numeric values pass through. Null for no format.
  *
  * @param {string|object|null} vf The value format.
  * @return {((value: unknown) => unknown)|null} The formatter.
@@ -547,9 +549,10 @@ function formatterFor(vf) {
 	const currency = safeCurrencyCode(typeof vf === 'object' ? vf.currency : undefined)
 	const decimals = (typeof vf === 'object' && Number.isFinite(vf.decimals)) ? vf.decimals : null
 	const suffix = typeof vf === 'object' && typeof vf.suffix === 'string' ? vf.suffix : ''
+	const divisor = (typeof vf === 'object' && Number.isFinite(vf.divisor) && vf.divisor !== 0) ? vf.divisor : 1
 	const numeric = (v, fmt) => {
 		const num = Number(v)
-		return Number.isFinite(num) ? fmt(num) : v
+		return Number.isFinite(num) ? fmt(num / divisor) : v
 	}
 	if (name === 'currency') {
 		return (v) => numeric(v, (num) => new Intl.NumberFormat(userLocale(), {
