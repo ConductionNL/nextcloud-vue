@@ -69,6 +69,13 @@ byte-identical no-op.
 | 2.3 | `normalizeSidebarShapes` | `src/cli/transforms/normalizeSidebarShapes.js` | Lifts `sidebarProps.tabs` / `sidebarTabs` / `sidebar.tabs` widget-bearing tabs → `slot:"sidebar"` + `tabGroup`. Component-only tabs are **flagged for manual review and retained** — never dropped. |
 | 2.4 | `promoteCustomDashboard` | `src/cli/transforms/promoteCustomDashboard.js` | Promotes `type:"custom"` pages whose component is a known bespoke dashboard (`Dashboard`, `DashboardIndex`, `DashboardView`, `DashboardCustomView`, `ScholiqDashboards` — the literal component name shipped in Learniq's manifests, matched as data and so left unrenamed) to `type:"dashboard"`. Bespoke logic with no manifest-widget expression is flagged (component name preserved), never silently dropped. |
 
+**Side-column widgets.** A detail page's `config.sideColumn` names widgets by
+id. When such a widget has no `config.layout[]` cell, `convergeTypedWidgets`
+gives it no body cell: its definition stays in `config.widgets`, which the
+renderer hands to `CnDetailPage` as its `widgets`, so the side column still
+finds it and the body grid does not draw it a second time. A side-column widget
+that a layout cell does place is converted like any other.
+
 Each transform is unit-tested for correct conversion, unconvertible-flagging,
 and idempotence (`tests/cli/transforms/*.test.js`); the fleet mixed-dialect
 regression lives in `tests/cli/convergence.test.js`.

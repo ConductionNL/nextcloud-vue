@@ -62,9 +62,18 @@ function convergeTypedWidgets(page) {
 		? page.config
 		: null
 
-	const configWidgets = cfg && Array.isArray(cfg.widgets) ? cfg.widgets : []
+	const allConfigWidgets = cfg && Array.isArray(cfg.widgets) ? cfg.widgets : []
 	const configLayout = cfg && Array.isArray(cfg.layout) ? cfg.layout : []
 	const topWidgets = Array.isArray(page.widgets) ? page.widgets : []
+
+	// A widget a detail page's `config.sideColumn` names by id and that no
+	// layout cell places is drawn by the side column from its definition. It
+	// keeps that definition in `config.widgets` and gets no body cell.
+	const sideColumnIds = new Set(cfg && Array.isArray(cfg.sideColumn) ? cfg.sideColumn.filter((entry) => typeof entry === 'string') : [])
+	const placedIds = new Set(configLayout.map((item) => (item && typeof item === 'object' ? (item.widgetId ?? item.i ?? item.id) : undefined)))
+	const isSideColumnOnly = (def) => def && typeof def === 'object' && sideColumnIds.has(def.id) && !placedIds.has(def.id)
+	const sideColumnDefs = allConfigWidgets.filter(isSideColumnOnly)
+	const configWidgets = allConfigWidgets.filter((def) => !isSideColumnOnly(def))
 
 	// A top-level entry is dialect-B when it has a `type` but no `widgetKey`.
 	const isDialectB = (w) => w && typeof w === 'object'
@@ -103,11 +112,12 @@ function convergeTypedWidgets(page) {
 
 	const mergedWidgets = [...canonicalTop, ...converted]
 
-	// Strip config.widgets and config.layout from config.
+	// Strip config.widgets and config.layout from config; the side column's
+	// own definitions stay in config.widgets.
 	let updatedConfig = cfg
 	if (cfg) {
 		const { widgets: _w, layout: _l, ...restConfig } = cfg
-		updatedConfig = restConfig
+		updatedConfig = sideColumnDefs.length > 0 ? { ...restConfig, widgets: sideColumnDefs } : restConfig
 	}
 
 	const updatedPage = { ...page, widgets: mergedWidgets }
