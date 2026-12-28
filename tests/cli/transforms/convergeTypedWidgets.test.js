@@ -175,4 +175,18 @@ describe('convergeTypedWidgets', () => {
 		expect(out.widgets[1].sizeToContent).toBe(true)
 		expect(out.widgets[1].props).toBeUndefined()
 	})
+
+	it('looks a custom def up by its id, because `custom` is no widget type', () => {
+		const page = {
+			id: 'p',
+			type: 'dashboard',
+			config: {
+				widgets: [{ id: 'sla-gauge', type: 'custom' }, { id: 'w2', type: 'stat' }],
+				layout: [],
+			},
+		}
+		const { page: out } = convergeTypedWidgets(page)
+		expect(out.widgets[0].widgetKey).toBe('sla-gauge')
+		expect(out.widgets[1].widgetKey).toBe('stat')
+	})
 })
