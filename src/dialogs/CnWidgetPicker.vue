@@ -714,7 +714,8 @@ export default {
 
 .cn-widget-picker__cards {
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
+	/* Four cards a row at the 1120 px window (board LpChooseWidget), fewer in a narrower one. */
+	grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
 	gap: 8px;
 	margin: 0;
 	padding: 0;
@@ -937,5 +938,22 @@ export default {
 	.cn-widget-picker__cards {
 		grid-template-columns: 1fr;
 	}
+}
+</style>
+
+<style>
+/* Unscoped: NcDialog renders the content element. The window has one scroll,
+   the body's, so the search above it and the footer below it stay in view
+   (board LpChooseWidget). */
+.cn-widget-picker .dialog__content {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+.cn-widget-picker .dialog__content > .cn-widget-picker__body {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
 }
 </style>
