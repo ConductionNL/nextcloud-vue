@@ -57,8 +57,20 @@
 				class="cn-grid__item"
 				:class="{ 'cn-grid__item--row': hasGridRow(widget) }"
 				:style="cnGridCellStyle(widget, gridColumns)">
+				<CnWidgetWrapper
+					v-if="widget.card"
+					:title="widget.props.title || ''"
+					:showTitle="widget.props.showTitle === true && !!widget.props.title"
+					:showActions="false"
+					flush>
+					<component
+						:is="widget.component"
+						v-bind="widget.props"
+						@selectObject="onSelectObject" />
+				</CnWidgetWrapper>
 				<component
 					:is="widget.component"
+					v-else
 					v-bind="widget.props"
 					@selectObject="onSelectObject" />
 			</div>
@@ -67,6 +79,7 @@
 </template>
 
 <script>
+import CnWidgetWrapper from '../CnWidgetWrapper/CnWidgetWrapper.vue'
 import CnUnknownWidget from './CnUnknownWidget.vue'
 import { reportDiagnosticOnce } from '../../utils/diagnostics.js'
 import { cnGridCellStyle, hasGridRow } from '../../utils/grid.js'
@@ -83,6 +96,8 @@ import { dashboardWidgetRegistry, getWidgetTypeEntry } from './dashboardWidgetRe
 
 export default {
 	name: 'CnWidgetGrid',
+
+	components: { CnWidgetWrapper },
 
 	inject: {
 		cnRegistry: { default: () => ({}) },
@@ -385,6 +400,9 @@ export default {
 					id: widget.id,
 					widgetKey: key,
 					component,
+					// A catalog card widget (stat, gauge, delta, stats-block) draws its
+					// frame through CnWidgetWrapper, as the typed dashboard form does.
+					card: this.isCardEntry(key, canonical, component),
 					// Detail-page object context first, then the top-level
 					// `dataSource` (v2 unified widget shape), then the
 					// entry-level `title` / `documentationUrl` so the widget
@@ -431,6 +449,20 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Whether a resolved entry is a catalog card widget rendered by its own
+		 * catalog renderer (a consumer override draws its own chrome).
+		 *
+		 * @param {string} key The widgetKey as written.
+		 * @param {string} canonical The canonical widget type.
+		 * @param {object|null} component The resolved component.
+		 * @return {boolean} True when the grid wraps it in a card frame.
+		 */
+		isCardEntry(key, canonical, component) {
+			const entry = getWidgetTypeEntry(key) || getWidgetTypeEntry(canonical)
+			return Boolean(entry && entry.card === true && component && component === entry.renderer)
+		},
+
 		/**
 		 * Pass a related widget's object click up; the page opens the object.
 		 *
