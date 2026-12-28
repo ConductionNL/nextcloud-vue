@@ -324,6 +324,15 @@ Three refusals are deliberate. A record opened without list context offers no ne
 
 The tabless address is corrected with `replace`, not `push`, so the back button does not walk into the address the reader was just moved off (ADR-052). Later tab changes push, so back and forward walk the tabs they actually visited.
 
+## Opening the page on a widget
+
+A link can name the widget the page should open on, with `?section=<widget id>` in its
+query, for example `#/publications/abc?section=pub-tables`. Once the page has rendered,
+it scrolls that widget into view: a body-grid widget through its layout entry's
+`widgetId`, or a band widget. The id must be lowercase letters, digits and dashes. A
+section that is not on the page is ignored. OpenRegister's notification links use this
+through the `section` of an `object-detail` action target.
+
 ## Events
 
 | Event | Payload | Description |
