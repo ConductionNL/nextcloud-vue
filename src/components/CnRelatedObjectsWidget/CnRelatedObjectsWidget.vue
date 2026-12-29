@@ -687,12 +687,12 @@ export default {
 		 * tabbed self-fetch path.
 		 */
 		register: {
-			type: String,
+			type: [String, Object],
 			default: '',
 		},
 
 		/**
-		 * OpenRegister schema slug. When omitted, derived from
+		 * OpenRegister schema slug (a loaded schema object is accepted too). When omitted, derived from
 		 * `objectData['@self'].schema`. Required (with `register`) for the
 		 * tabbed self-fetch path.
 		 */
