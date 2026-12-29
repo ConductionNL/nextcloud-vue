@@ -101,6 +101,15 @@
 			{{ queuedId ? t('nextcloud-vue', 'Saved on this device. It will be sent when you are back online.') : resolveLabel(successMessage) }}
 		</div>
 
+		<!-- Action mode: the job an endpoint answered 202 for, until it finishes. -->
+		<section
+			v-if="mode === 'action' && actionJob !== null && actionResult === null"
+			class="cn-form-page__job"
+			role="status"
+			data-testid="cn-form-page-job">
+			<CnBulkJobProgress :job="actionJob" source="local" :outcomes="[]" />
+		</section>
+
 		<!-- Action mode: what the endpoint answered, shaped by `result`. -->
 		<section
 			v-if="mode === 'action' && actionResult !== null"
@@ -474,6 +483,7 @@ import ChevronLeft from 'vue-material-design-icons/ChevronLeft.vue'
 import ChevronRight from 'vue-material-design-icons/ChevronRight.vue'
 import Send from 'vue-material-design-icons/Send.vue'
 import CnSmartPasteDialog from '../../dialogs/CnSmartPasteDialog.vue'
+import CnBulkJobProgress from '../CnBulkJobProgress/CnBulkJobProgress.vue'
 import CnFormErrorSummary from '../CnFormErrorSummary/CnFormErrorSummary.vue'
 import CnFormField from '../CnFormField/CnFormField.vue'
 import CnStepper from '../CnStepper/CnStepper.vue'
@@ -481,6 +491,7 @@ import { cnRenderFormField, locationWrites } from '../../composables/cnFormField
 import { clearAnonymousDrafts, draftIndicatorText, draftKey, formDraftMixin, readDraft, resolveDraftUserId } from '../../composables/useFormDraft.js'
 import { normalizeLook } from '../../composables/useLook.js'
 import { cnSelectAria } from '../../directives/cnSelectAria.js'
+import { isBulkJobFinished } from '../../utils/bulkJobApi.js'
 import { loadCurrentUserProfile } from '../../utils/currentUserProfile.js'
 import { conditionHolds } from '../../utils/fieldCondition.js'
 import { computeAssignments, resolveFieldDefaults } from '../../utils/formAssign.js'
@@ -559,6 +570,7 @@ export default {
 	directives: { cnSelectAria },
 
 	components: {
+		CnBulkJobProgress,
 		CnFormErrorSummary,
 		CnFormField,
 		ChevronLeft,
@@ -923,6 +935,10 @@ export default {
 			submitted: false,
 			/** What the endpoint answered to an `action`-mode submit, or null. */
 			actionResult: null,
+			/** The job an action-mode endpoint answered 202 for, as last read, or null. */
+			actionJob: null,
+			/** Timer of the next read of that job. */
+			actionJobTimer: null,
 			lastError: null,
 			/** Whether the device has no connection (tracked for an offline form only). */
 			deviceOffline: false,
@@ -1307,6 +1323,7 @@ export default {
 
 	beforeUnmount() {
 		Object.values(this.calcTimers).forEach((timer) => clearTimeout(timer))
+		clearTimeout(this.actionJobTimer)
 		window.removeEventListener('online', this.onConnectionChange)
 		window.removeEventListener('offline', this.onConnectionChange)
 	},
@@ -2279,6 +2296,8 @@ export default {
 			}
 
 			this.lastError = null
+			clearTimeout(this.actionJobTimer)
+			this.actionJob = null
 			if (this.honeypot && this.honeypotValue !== '') {
 				// A bot filled the field no person sees: send nothing, look done.
 				this.submitted = true
@@ -2474,9 +2493,64 @@ export default {
 			const upload = this.mode === 'action' ? buildMultipartPayload(this.effectivePayload, this.fields) : null
 			const response = await axios[method](url, upload ?? this.effectivePayload)
 			if (this.mode === 'action') {
-				this.actionResult = response && response.data !== undefined ? response.data : {}
-				this.$nextTick(() => this.$refs.resultPanel?.focus?.())
+				const jobUrl = response && response.status === 202 ? this.jobUrlOf(response) : ''
+				if (jobUrl) {
+					this.followJob(jobUrl, response.data)
+					return
+				}
+				this.showActionResult(response && response.data !== undefined ? response.data : {})
 			}
+		},
+
+		/**
+		 * Show what an action endpoint answered in the result panel.
+		 *
+		 * @param {*} data The answer.
+		 * @return {void}
+		 */
+		showActionResult(data) {
+			this.actionResult = data
+			this.$nextTick(() => this.$refs.resultPanel?.focus?.())
+		},
+
+		/**
+		 * The url of the job a 202 answer names: `jobUrl`, `job.url`, `url` or the Location header.
+		 *
+		 * @param {object} response The axios response.
+		 * @return {string} The url, or '' when the answer names none.
+		 */
+		jobUrlOf(response) {
+			const data = (response && response.data) || {}
+			const headers = (response && response.headers) || {}
+			return String(data.jobUrl || (data.job && data.job.url) || data.url || headers.location || '')
+		},
+
+		/**
+		 * Read a job until it ends, drawing its progress, then show it as the result.
+		 *
+		 * @param {string} url The job's url.
+		 * @param {object} first The 202 answer's body, drawn until the first read returns.
+		 * @return {void}
+		 */
+		followJob(url, first) {
+			this.actionJob = { id: String((first && first.id) || url), state: 'running', processed: 0, total: 0, counts: {} }
+			const read = async () => {
+				this.actionJobTimer = null
+				try {
+					const { data } = await axios.get(url)
+					const job = data && data.job ? data.job : (data || {})
+					this.actionJob = { ...this.actionJob, ...job, id: String(job.id || this.actionJob.id) }
+					if (isBulkJobFinished(this.actionJob)) {
+						this.showActionResult(data && data.result !== undefined ? data.result : data)
+						return
+					}
+					this.actionJobTimer = setTimeout(read, 2000)
+				} catch (error) {
+					this.actionJob = { ...this.actionJob, state: 'failed' }
+					this.lastError = serverErrorMessage(error)
+				}
+			}
+			this.actionJobTimer = setTimeout(read, 0)
 		},
 
 		/**

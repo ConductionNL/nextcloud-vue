@@ -160,6 +160,8 @@ An action form calls an endpoint and shows what it answers. It writes no record 
 
 `path` is a dot-path into the answer; without it the whole answer is used. A form with a `file` field that holds a picked file posts as multipart (the file as a file part, every other value as a text part); without one it posts JSON. A `400` or `422` answer with `findings[]` marks each finding on its field, as in the other modes. The form stays open after a result, so the user can change a value and run the action again.
 
+When the endpoint answers `202`, the page reads the job's address from `jobUrl`, `job.url`, `url` or the `Location` header and draws its progress (`state`, `processed`, `total`) with `CnBulkJobProgress`, reading it again every two seconds. When the job's state is `completed`, `failed` or `cancelled`, the progress gives way to the result panel, which shows the job's `result` (or the whole job when it carries none). If a read of the job fails, the page stops reading and shows the error.
+
 ## Slots
 
 | Slot | Scope | Purpose |
