@@ -456,6 +456,7 @@ import { loadCurrentUserProfile } from '../../utils/currentUserProfile.js'
 import { conditionHolds } from '../../utils/fieldCondition.js'
 import { computeAssignments, resolveFieldDefaults } from '../../utils/formAssign.js'
 import { validateFieldValue } from '../../utils/formValidation.js'
+import { isOptionsFrom, loadOptionsFrom, resolveFormTokens } from '../../utils/optionsFrom.js'
 import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
 import { evaluateVisibleWhen, evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
 import { CnPageHeader } from '../CnPageHeader/index.js'
@@ -867,6 +868,8 @@ export default {
 			lastError: null,
 			/** The server's message for a 409 the user may override; null when there is none. */
 			conflictMessage: null,
+			/** Options read through a field's `optionsFrom`, by field key, as `{ label, value }`. */
+			sourcedOptions: {},
 			/** Whether the next dispatch carries the conflict override flag. */
 			sendOverride: false,
 			/** Whether the device has no connection (tracked for an offline form only). */
@@ -1223,6 +1226,7 @@ export default {
 		this.runAssignments(null)
 		this.loadProfileDefaults()
 		this.loadEndpointDefaults()
+		this.loadSourcedOptions()
 		if (this.offlineForm) {
 			this.deviceOffline = typeof navigator !== 'undefined' && navigator.onLine === false
 			window.addEventListener('online', this.onConnectionChange)
@@ -1724,7 +1728,7 @@ export default {
 		 */
 		resolveFieldRender(field) {
 			const rendered = cnRenderFormField({
-				field: this.withDependentValues(field),
+				field: this.withDependentValues(this.withSourcedOptions(field)),
 				value: this.formData[field.key],
 				values: this.formData,
 				onInput: field.type === 'location'
@@ -2139,6 +2143,41 @@ export default {
 			} finally {
 				delete this.calculating[key]
 			}
+		},
+
+		/**
+		 * Read the options of every field with an `optionsFrom` source once,
+		 * at mount. A failed or empty read leaves the field as declared.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadSourcedOptions() {
+			const sourced = this.fields.filter((f) => f && typeof f.key === 'string' && isOptionsFrom(f.optionsFrom))
+			await Promise.all(sourced.map(async (field) => {
+				let options
+				try {
+					options = await loadOptionsFrom(resolveFormTokens(field.optionsFrom, this.formData))
+				} catch {
+					options = []
+				}
+				if (options.length > 0) {
+					this.sourcedOptions = { ...this.sourcedOptions, [field.key]: options.map((o) => ({ label: o.label, value: o.id })) }
+				}
+			}))
+		},
+
+		/**
+		 * A field whose `optionsFrom` gave options, drawn as a select over them.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {object} The field, as a select when its source gave options.
+		 */
+		withSourcedOptions(field) {
+			const options = field && this.sourcedOptions[field.key]
+			if (!Array.isArray(options)) {
+				return field
+			}
+			return { ...field, type: 'enum', enum: undefined, options }
 		},
 
 		/**
