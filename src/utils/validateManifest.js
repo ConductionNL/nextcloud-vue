@@ -6,6 +6,7 @@
 // names exist.
 import { BUILT_IN_FILE_COLUMNS } from '../components/CnFilesBrowser/filesBrowserColumns.js'
 import { LIBRARY_PAGE_TEMPLATES } from '../pageTemplates/index.js'
+import { COMPUTE_KINDS } from './computeField.js'
 import { LIBRARY_WIDGET_KEYS } from './libraryWidgetKeys.js'
 import { offlineFormProblem, registersBySchema } from './offlineManifest.js'
 // The same resolver CnIndexPage orders row actions with, so the placement warnings measure the order that actually renders.
@@ -296,6 +297,10 @@ export function validateManifestV2(manifest, options = {}) {
 				config.columns.forEach((column, cIndex) => {
 					if (isPlainObject(column) && column.expression !== undefined && (typeof column.expression !== 'string' || column.expression.trim() === '')) {
 						errors.push(`pages[${pIndex}]/config/columns[${cIndex}]/expression: column "${column.key || cIndex}" on page "${page.id}" needs its expression as non-empty text`)
+					}
+					// A computed column names one of the compute kinds.
+					if (isPlainObject(column) && column.compute !== undefined && (!isPlainObject(column.compute) || !COMPUTE_KINDS.includes(column.compute.kind))) {
+						errors.push(`pages[${pIndex}]/config/columns[${cIndex}]/compute: column "${column.key || cIndex}" on page "${page.id}" needs a compute with kind one of ${COMPUTE_KINDS.join(', ')}`)
 					}
 				})
 			}
