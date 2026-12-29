@@ -63,6 +63,45 @@ describe('CnChatPage over app endpoints', () => {
 		expect(wrapper.findComponent(ThreadStub).props('endpoint')).toBe('/apps/portaliq/api/threads/t9/messages')
 	})
 
+	it('starts a thread with the chosen agent', async () => {
+		mockGet.mockImplementation((url) => (url.endsWith('/agents')
+			? Promise.resolve({ data: [{ id: 'a1', title: 'Helper' }, { id: 'a2', title: 'Planner' }] })
+			: answer(url)))
+		mockPost.mockReset()
+		mockPost.mockResolvedValue({ data: { id: 't3' } })
+		const wrapper = mount(CnChatPage, {
+			propsData: {
+				threadsEndpoint: '/apps/hermiq/api/threads',
+				messagesEndpoint: '/apps/hermiq/api/threads/{thread}/messages',
+				agentsEndpoint: '/apps/hermiq/api/agents',
+			},
+			stubs,
+		})
+		await flushPromises()
+		expect(wrapper.findAll('[data-testid="cn-chat-page-agent"] option').map((o) => o.text())).toEqual(['Helper', 'Planner'])
+		await wrapper.find('[data-testid="cn-chat-page-agent"]').setValue('a2')
+		await wrapper.find('[data-testid="cn-chat-page-new-thread"]').trigger('submit')
+		await flushPromises()
+		expect(mockPost).toHaveBeenCalledWith(expect.stringContaining('/apps/hermiq/api/threads'), { agent: 'a2' })
+		expect(wrapper.findComponent(ThreadStub).props('endpoint')).toBe('/apps/hermiq/api/threads/t3/messages')
+	})
+
+	it('says no agent is available and offers no new thread when the agent list is empty', async () => {
+		mockGet.mockImplementation((url) => (url.endsWith('/agents') ? Promise.resolve({ data: [] }) : answer(url)))
+		const wrapper = mount(CnChatPage, {
+			propsData: {
+				threadsEndpoint: '/apps/hermiq/api/threads',
+				messagesEndpoint: '/apps/hermiq/api/threads/{thread}/messages',
+				agentsEndpoint: '/apps/hermiq/api/agents',
+			},
+			stubs,
+		})
+		await flushPromises()
+		expect(wrapper.find('[data-testid="cn-chat-page-no-agents"]').text()).toBe('No agent is available yet')
+		expect(wrapper.find('[data-testid="cn-chat-page-agent"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="cn-chat-page-new-thread"]').exists()).toBe(false)
+	})
+
 	it('draws no record chooser on a read-only transcript', async () => {
 		const wrapper = mount(CnChatPage, {
 			propsData: {

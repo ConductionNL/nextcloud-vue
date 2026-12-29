@@ -31,6 +31,7 @@ Mounted automatically by `CnPageRenderer` when a manifest page declares `type: "
 | `feedbackEndpoint` | String | `''` | Adds Helpful and Not helpful to every answer and POSTs the choice as `{ message, rating }` (`up` or `down`); `{thread}` takes the open thread |
 | `threadSearch` | Boolean | `false` | Draws a search box above the thread list that narrows it by title |
 | `recordsEndpoint` | String | `''` | Lists the records a new thread may be linked to; with `threadsEndpoint` draws a record chooser that POSTs `{ record }` to `threadsEndpoint` and opens the returned thread |
+| `agentsEndpoint` | String | `''` | Lists the agents a new thread may talk to; with `threadsEndpoint` draws an agent selector whose choice is sent as `agent` when a thread starts, or says no agent is available and offers no new thread when the list is empty |
 
 ## Slots
 

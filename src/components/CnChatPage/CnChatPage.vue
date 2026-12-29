@@ -55,12 +55,28 @@
 						:aria-label="searchThreadsLabel"
 						:placeholder="searchThreadsLabel"
 						data-testid="cn-chat-page-thread-search">
+					<p v-if="agentsEndpoint && agentsLoaded && agents.length === 0"
+						class="cn-chat-page__no-agents"
+						data-testid="cn-chat-page-no-agents">
+						{{ noAgentsLabel }}
+					</p>
+					<select
+						v-else-if="agentsEndpoint && agents.length > 0"
+						v-model="agent"
+						class="cn-chat-page__agent"
+						:aria-label="agentLabel"
+						data-testid="cn-chat-page-agent">
+						<option v-for="row in agents" :key="row.id" :value="String(row.id)">
+							{{ row.title }}
+						</option>
+					</select>
 					<form
-						v-if="recordsEndpoint && !readOnly"
+						v-if="(recordsEndpoint || agentsEndpoint) && !readOnly && !(agentsEndpoint && agents.length === 0)"
 						class="cn-chat-page__new-thread"
 						data-testid="cn-chat-page-new-thread"
 						@submit.prevent="startThread">
 						<select
+							v-if="recordsEndpoint"
 							v-model="newThreadRecord"
 							class="cn-chat-page__record"
 							:aria-label="recordLabel"
@@ -72,7 +88,7 @@
 								{{ record.title }}
 							</option>
 						</select>
-						<button type="submit" :disabled="newThreadRecord === ''" data-testid="cn-chat-page-start-thread">
+						<button type="submit" :disabled="Boolean(recordsEndpoint) && newThreadRecord === ''" data-testid="cn-chat-page-start-thread">
 							{{ newThreadLabel }}
 						</button>
 					</form>
@@ -338,6 +354,18 @@ export default {
 		},
 
 		/**
+		 * App endpoint that lists the agents a new thread may talk to
+		 * (`[{ id, title }]`, bare or under `results`). With `threadsEndpoint`
+		 * it draws an agent selector, and starting a thread sends the chosen
+		 * `agent`; when the list is empty the page says no agent is available
+		 * and offers no new thread.
+		 */
+		agentsEndpoint: {
+			type: String,
+			default: '',
+		},
+
+		/**
 		 * Show the transcript without a composer, as on a shared read-only link.
 		 */
 		readOnly: {
@@ -363,6 +391,9 @@ export default {
 			threadQuery: '',
 			records: [],
 			newThreadRecord: '',
+			agents: [],
+			agentsLoaded: false,
+			agent: '',
 		}
 	},
 
@@ -442,6 +473,16 @@ export default {
 			return t('nextcloud-vue', 'Link to a record')
 		},
 
+		/** @return {string} The agent selector's label. */
+		agentLabel() {
+			return t('nextcloud-vue', 'Agent')
+		},
+
+		/** @return {string} The empty state when no agent is available. */
+		noAgentsLabel() {
+			return t('nextcloud-vue', 'No agent is available yet')
+		},
+
 		/** @return {string} The button that starts a thread. */
 		newThreadLabel() {
 			return t('nextcloud-vue', 'New thread')
@@ -487,6 +528,7 @@ export default {
 			this.loadThreads()
 			this.loadMessages()
 			this.loadRecords()
+			this.loadAgents()
 		}
 	},
 
@@ -535,17 +577,46 @@ export default {
 		},
 
 		/**
-		 * Start a thread linked to the chosen record, then list the threads
+		 * Read the agents a new thread may talk to from `agentsEndpoint`, and
+		 * choose the first.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadAgents() {
+			if (!this.agentsEndpoint || !this.threadsEndpoint || this.readOnly) {
+				return
+			}
+			try {
+				const response = await axios.get(prefixUrl(this.agentsEndpoint))
+				this.agents = chatThreadsOf(response?.data)
+			} catch (error) {
+				this.agents = []
+				// eslint-disable-next-line no-console
+				console.error('[CnChatPage] could not read the agents', error)
+			}
+			this.agent = this.agents.length > 0 ? String(this.agents[0].id) : ''
+			this.agentsLoaded = true
+		},
+
+		/**
+		 * Start a thread linked to the chosen record and agent, then list the threads
 		 * again and open the new one.
 		 *
 		 * @return {Promise<void>}
 		 */
 		async startThread() {
-			if (this.newThreadRecord === '' || !this.threadsEndpoint) {
+			if ((this.recordsEndpoint && this.newThreadRecord === '') || !this.threadsEndpoint) {
 				return
 			}
+			const body = {}
+			if (this.recordsEndpoint) {
+				body.record = this.newThreadRecord
+			}
+			if (this.agentsEndpoint) {
+				body.agent = this.agent
+			}
 			try {
-				const response = await axios.post(prefixUrl(this.threadsEndpoint), { record: this.newThreadRecord })
+				const response = await axios.post(prefixUrl(this.threadsEndpoint), body)
 				const id = response?.data?.id ?? null
 				this.newThreadRecord = ''
 				await this.loadThreads()

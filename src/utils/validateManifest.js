@@ -1615,7 +1615,7 @@ function validateTypeConfig(page, index, errors) {
 			if (!hasConversationSource && !hasPostUrl && !hasMessagesEndpoint) {
 				errors.push(`${pathSlash}: ${pathBracket}: must declare conversationSource, postUrl or messagesEndpoint`)
 			}
-			for (const key of ['threadsEndpoint', 'messagesEndpoint', 'feedbackEndpoint', 'recordsEndpoint']) {
+			for (const key of ['threadsEndpoint', 'messagesEndpoint', 'feedbackEndpoint', 'recordsEndpoint', 'agentsEndpoint']) {
 				if (cfg && cfg[key] !== undefined && typeof cfg[key] !== 'string') {
 					errors.push(`${pathSlash}/${key}: ${pathBracket}.${key}: must be a string`)
 				}
