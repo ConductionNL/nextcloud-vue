@@ -829,6 +829,11 @@ export function validateManifestV2(manifest, options = {}) {
 					}
 				}
 
+				// form-page-field-logic: a consent gate is a tick box; a gate on any other type could never be satisfied.
+				if (field.gate === true && fieldType !== 'boolean') {
+					errors.push(`${fieldPath}/gate: a consent gate must be a boolean field, not "${fieldType}"`)
+				}
+
 				const visibleWhen = isPlainObject(field.visibleWhen) ? field.visibleWhen : null
 				if (visibleWhen && !visibleWhen.endpoint && !visibleWhen.source && typeof visibleWhen.field === 'string') {
 					const firstSegment = visibleWhen.field.split('.')[0]
