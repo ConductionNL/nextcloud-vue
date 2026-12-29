@@ -55,6 +55,27 @@
 						:aria-label="searchThreadsLabel"
 						:placeholder="searchThreadsLabel"
 						data-testid="cn-chat-page-thread-search">
+					<form
+						v-if="recordsEndpoint && !readOnly"
+						class="cn-chat-page__new-thread"
+						data-testid="cn-chat-page-new-thread"
+						@submit.prevent="startThread">
+						<select
+							v-model="newThreadRecord"
+							class="cn-chat-page__record"
+							:aria-label="recordLabel"
+							data-testid="cn-chat-page-record">
+							<option value="">
+								{{ recordLabel }}
+							</option>
+							<option v-for="record in records" :key="record.id" :value="String(record.id)">
+								{{ record.title }}
+							</option>
+						</select>
+						<button type="submit" :disabled="newThreadRecord === ''" data-testid="cn-chat-page-start-thread">
+							{{ newThreadLabel }}
+						</button>
+					</form>
 					<ul class="cn-chat-page__threads" :aria-label="threadsLabel">
 						<li v-for="row in shownThreads" :key="row.id">
 							<button
@@ -306,6 +327,17 @@ export default {
 		},
 
 		/**
+		 * App endpoint that lists the records a new thread may be linked to
+		 * (`[{ id, title }]`, bare or under `results`). With `threadsEndpoint` it
+		 * draws a record chooser above the thread list; starting a thread POSTs
+		 * `{ record }` to `threadsEndpoint` and opens the thread it returns.
+		 */
+		recordsEndpoint: {
+			type: String,
+			default: '',
+		},
+
+		/**
 		 * Show the transcript without a composer, as on a shared read-only link.
 		 */
 		readOnly: {
@@ -329,6 +361,8 @@ export default {
 			answer: null,
 			rated: {},
 			threadQuery: '',
+			records: [],
+			newThreadRecord: '',
 		}
 	},
 
@@ -403,6 +437,16 @@ export default {
 			return t('nextcloud-vue', 'Search threads')
 		},
 
+		/** @return {string} The record chooser's label. */
+		recordLabel() {
+			return t('nextcloud-vue', 'Link to a record')
+		},
+
+		/** @return {string} The button that starts a thread. */
+		newThreadLabel() {
+			return t('nextcloud-vue', 'New thread')
+		},
+
 		/** @return {string} The thread list's accessible name. */
 		threadsLabel() {
 			return t('nextcloud-vue', 'Threads')
@@ -442,6 +486,7 @@ export default {
 		if (this.isNative) {
 			this.loadThreads()
 			this.loadMessages()
+			this.loadRecords()
 		}
 	},
 
@@ -467,6 +512,49 @@ export default {
 			}
 			if (this.activeThread === null && this.threads.length > 0) {
 				this.openThread(this.threads[0].id)
+			}
+		},
+
+		/**
+		 * Read the records a new thread may be linked to from `recordsEndpoint`.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadRecords() {
+			if (!this.recordsEndpoint || !this.threadsEndpoint || this.readOnly) {
+				return
+			}
+			try {
+				const response = await axios.get(prefixUrl(this.recordsEndpoint))
+				this.records = chatThreadsOf(response?.data)
+			} catch (error) {
+				this.records = []
+				// eslint-disable-next-line no-console
+				console.error('[CnChatPage] could not read the records', error)
+			}
+		},
+
+		/**
+		 * Start a thread linked to the chosen record, then list the threads
+		 * again and open the new one.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async startThread() {
+			if (this.newThreadRecord === '' || !this.threadsEndpoint) {
+				return
+			}
+			try {
+				const response = await axios.post(prefixUrl(this.threadsEndpoint), { record: this.newThreadRecord })
+				const id = response?.data?.id ?? null
+				this.newThreadRecord = ''
+				await this.loadThreads()
+				if (id !== null) {
+					await this.openThread(id)
+				}
+			} catch (error) {
+				// eslint-disable-next-line no-console
+				console.error('[CnChatPage] the thread was not started', error)
 			}
 		},
 

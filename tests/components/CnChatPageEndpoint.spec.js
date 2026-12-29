@@ -37,6 +37,47 @@ beforeEach(() => {
 })
 
 describe('CnChatPage over app endpoints', () => {
+	it('starts a thread linked to the chosen record and opens it', async () => {
+		mockGet.mockImplementation((url) => (url.endsWith('/records')
+			? Promise.resolve({ data: { results: [{ id: 'r1', title: 'Case 1' }, { id: 'r2', title: 'Case 2' }] } })
+			: answer(url)))
+		mockPost.mockReset()
+		mockPost.mockResolvedValue({ data: { id: 't9', title: 'Case 2' } })
+		const wrapper = mount(CnChatPage, {
+			propsData: {
+				threadsEndpoint: '/apps/portaliq/api/threads',
+				messagesEndpoint: '/apps/portaliq/api/threads/{thread}/messages',
+				recordsEndpoint: '/apps/portaliq/api/records',
+			},
+			stubs,
+		})
+		await flushPromises()
+		const options = wrapper.findAll('[data-testid="cn-chat-page-record"] option')
+		expect(options.map((o) => o.text()).slice(1)).toEqual(['Case 1', 'Case 2'])
+		expect(wrapper.find('[data-testid="cn-chat-page-start-thread"]').attributes('disabled')).toBeDefined()
+		await wrapper.find('[data-testid="cn-chat-page-record"]').setValue('r2')
+		await wrapper.find('[data-testid="cn-chat-page-new-thread"]').trigger('submit')
+		await flushPromises()
+		expect(mockPost).toHaveBeenCalledWith(expect.stringContaining('/apps/portaliq/api/threads'), { record: 'r2' })
+		expect(mockGet).toHaveBeenLastCalledWith(expect.stringContaining('/apps/portaliq/api/threads/t9/messages'))
+		expect(wrapper.findComponent(ThreadStub).props('endpoint')).toBe('/apps/portaliq/api/threads/t9/messages')
+	})
+
+	it('draws no record chooser on a read-only transcript', async () => {
+		const wrapper = mount(CnChatPage, {
+			propsData: {
+				threadsEndpoint: '/apps/portaliq/api/threads',
+				messagesEndpoint: '/apps/portaliq/api/threads/{thread}/messages',
+				recordsEndpoint: '/apps/portaliq/api/records',
+				readOnly: true,
+			},
+			stubs,
+		})
+		await flushPromises()
+		expect(wrapper.find('[data-testid="cn-chat-page-new-thread"]').exists()).toBe(false)
+		expect(mockGet).not.toHaveBeenCalledWith(expect.stringContaining('/records'))
+	})
+
 	it('lists the threads, opens the first and reads its messages', async () => {
 		const wrapper = mount(CnChatPage, {
 			propsData: { threadsEndpoint: '/apps/hermiq/api/threads', messagesEndpoint: '/apps/hermiq/api/threads/{thread}/messages' },

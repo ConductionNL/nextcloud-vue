@@ -30,6 +30,7 @@ Mounted automatically by `CnPageRenderer` when a manifest page declares `type: "
 | `stream` | Boolean | `false` | POSTs a new message with `Accept: text/event-stream` and builds the answer from its `token`, `tool_call`, `tool_result` and `citation` events; each tool call shows as a collapsible step and citations as links below |
 | `feedbackEndpoint` | String | `''` | Adds Helpful and Not helpful to every answer and POSTs the choice as `{ message, rating }` (`up` or `down`); `{thread}` takes the open thread |
 | `threadSearch` | Boolean | `false` | Draws a search box above the thread list that narrows it by title |
+| `recordsEndpoint` | String | `''` | Lists the records a new thread may be linked to; with `threadsEndpoint` draws a record chooser that POSTs `{ record }` to `threadsEndpoint` and opens the returned thread |
 
 ## Slots
 
