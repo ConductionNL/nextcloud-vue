@@ -1,0 +1,5 @@
+{
+	"change": "report-page-endpoint-binding",
+	"tracking_issue": 3767,
+	"feature_branch": "feature/3767/report-page-endpoint-binding"
+}
