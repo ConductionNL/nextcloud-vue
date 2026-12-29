@@ -59,15 +59,32 @@
 						</button>
 					</li>
 				</ul>
-				<CnConversationThread
-					class="cn-chat-page__thread-body"
-					:title="activeThreadTitle"
-					:messages="messages"
-					:loading="messagesLoading"
-					:allowReply="!readOnly && Boolean(postEndpoint)"
-					:endpoint="readOnly ? '' : postEndpoint"
-					:emptyText="emptyText"
-					@sent="loadMessages" />
+				<div class="cn-chat-page__thread-body">
+					<CnConversationThread
+						:title="activeThreadTitle"
+						:messages="messages"
+						:loading="messagesLoading"
+						:allowReply="!readOnly && Boolean(postEndpoint)"
+						:endpoint="readOnly || stream ? '' : postEndpoint"
+						:emptyText="emptyText"
+						@send="onSend"
+						@sent="loadMessages" />
+					<div v-if="answer && (answer.steps.length || answer.citations.length)" class="cn-chat-page__answer-extras" data-testid="cn-chat-page-answer-extras">
+						<details v-for="step in answer.steps"
+							:key="step.id"
+							class="cn-chat-page__step"
+							data-testid="cn-chat-page-step">
+							<summary>{{ step.name }}</summary>
+							<pre v-if="step.input !== null">{{ formatStep(step.input) }}</pre>
+							<pre v-if="step.output !== null">{{ formatStep(step.output) }}</pre>
+						</details>
+						<ul v-if="answer.citations.length" class="cn-chat-page__citations">
+							<li v-for="(citation, index) in answer.citations" :key="index">
+								<a :href="citation.url" target="_blank" rel="noopener noreferrer">{{ citation.title }}</a>
+							</li>
+						</ul>
+					</div>
+				</div>
 			</div>
 			<iframe
 				v-else-if="safeSrc"
@@ -94,11 +111,11 @@ import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { NcEmptyContent } from '@nextcloud/vue'
 import MessageOutline from 'vue-material-design-icons/MessageOutline.vue'
-import { prefixUrl } from '../../utils/headers.js'
+import { buildHeaders, prefixUrl } from '../../utils/headers.js'
 import { safeHref } from '../../utils/safeHref.js'
 import { CnConversationThread } from '../CnConversationThread/index.js'
 import { CnPageHeader } from '../CnPageHeader/index.js'
-import { chatMessagesOf, chatThreadsOf, fillThreadToken } from './chatEndpoint.js'
+import { applyStreamEvent, chatMessagesOf, chatThreadsOf, createSseParser, fillThreadToken } from './chatEndpoint.js'
 
 /**
  * CnChatPage — Conversation / chat page.
@@ -249,6 +266,17 @@ export default {
 		},
 
 		/**
+		 * Stream the answer: a new message is POSTed with `Accept:
+		 * text/event-stream` and the reply's `token`, `tool_call`,
+		 * `tool_result` and `citation` events build the answer as they arrive,
+		 * each tool call shown as a collapsible step.
+		 */
+		stream: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
 		 * Show the transcript without a composer, as on a shared read-only link.
 		 */
 		readOnly: {
@@ -269,6 +297,7 @@ export default {
 			activeThread: this.thread === '' ? null : this.thread,
 			messages: [],
 			messagesLoading: false,
+			answer: null,
 		}
 	},
 
@@ -380,6 +409,56 @@ export default {
 		},
 
 		/**
+		 * Send a message with a streamed answer, when `stream` is set; without
+		 * it CnConversationThread posts the message itself.
+		 *
+		 * @param {string} text The message.
+		 * @return {Promise<void>}
+		 */
+		async onSend(text) {
+			if (!this.stream || this.readOnly || !this.postEndpoint) {
+				return
+			}
+			const url = this.postEndpoint
+			this.messages = [...this.messages, { id: `local-${this.messages.length}`, side: 'us', author: '', time: '', text }]
+			this.answer = { id: `answer-${this.messages.length}`, side: 'them', author: '', time: '', text: '', steps: [], citations: [] }
+			// Read back through `this` so the stream changes the reactive copy (Vue 3 proxies, Vue 2 observes in place).
+			const answer = this.answer
+			this.messages = [...this.messages, answer]
+			try {
+				const response = await fetch(prefixUrl(url), {
+					method: 'POST',
+					headers: { ...buildHeaders(), Accept: 'text/event-stream' },
+					body: JSON.stringify({ message: text }),
+				})
+				const parser = createSseParser((streamed) => applyStreamEvent(answer, streamed))
+				const reader = response.body.getReader()
+				const decoder = new TextDecoder()
+				for (;;) {
+					const { done, value } = await reader.read()
+					if (done) {
+						break
+					}
+					parser.push(decoder.decode(value, { stream: true }))
+				}
+				parser.end()
+			} catch (error) {
+				// eslint-disable-next-line no-console
+				console.error('[CnChatPage] the streamed answer failed', error)
+			}
+		},
+
+		/**
+		 * A tool step's input or output as readable text.
+		 *
+		 * @param {unknown} value The value.
+		 * @return {string}
+		 */
+		formatStep(value) {
+			return typeof value === 'string' ? value : JSON.stringify(value, null, 2)
+		},
+
+		/**
 		 * Read the open thread's messages; nothing while `{thread}` has no thread.
 		 *
 		 * @return {Promise<void>}
@@ -464,6 +543,15 @@ export default {
 .cn-chat-page__thread-body {
 	flex: 1 1 auto;
 	min-width: 0;
+}
+
+.cn-chat-page__answer-extras {
+	margin-top: 8px;
+}
+
+.cn-chat-page__step pre {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
 }
 
 .cn-chat-page__placeholder {

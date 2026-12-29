@@ -11,6 +11,7 @@ const mockGet = jest.fn()
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a), post: jest.fn() } }))
 
 import { flushPromises, mount } from '@vue/test-utils'
+import { TextDecoder, TextEncoder } from 'util'
 import CnChatPage from '@/components/CnChatPage/CnChatPage.vue'
 import { applyStreamEvent, chatMessagesOf, chatThreadsOf, createSseParser, fillThreadToken } from '@/components/CnChatPage/chatEndpoint.js'
 
@@ -130,5 +131,33 @@ describe('streamed answers', () => {
 			steps: [{ id: 'c1', name: 'search', input: { q: 'x' }, output: '3 hits' }],
 			citations: [{ title: 'Policy', url: '/f/1' }],
 		})
+	})
+})
+
+describe('CnChatPage streaming', () => {
+	it('builds the answer from the stream and shows each tool call as a step', async () => {
+		const chunks = ['event: token\ndata: {"text":"Found "}\n\n', 'event: tool_call\ndata: {"id":"c1","name":"search","input":{"q":"x"}}\n\n', 'event: tool_result\ndata: {"id":"c1","output":"3 hits"}\n\nevent: token\ndata: {"text":"three"}\n\n']
+		const encoder = new TextEncoder()
+		let i = 0
+		global.fetch = jest.fn().mockResolvedValue({ body: { getReader: () => ({ read: async () => (i < chunks.length ? { done: false, value: encoder.encode(chunks[i++]) } : { done: true }) }) } })
+		global.TextDecoder = global.TextDecoder || TextDecoder
+		const wrapper = mount(CnChatPage, {
+			propsData: { messagesEndpoint: '/apps/hermiq/api/threads/t1/messages', stream: true },
+			stubs,
+		})
+		await flushPromises()
+		const thread = wrapper.findComponent(ThreadStub)
+		expect(thread.props('endpoint')).toBe('')
+		thread.vm.$emit('send', 'How many?')
+		await flushPromises()
+		expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('/apps/hermiq/api/threads/t1/messages'), expect.objectContaining({ method: 'POST', body: JSON.stringify({ message: 'How many?' }) }))
+		const messages = wrapper.findComponent(ThreadStub).props('messages')
+		expect(messages.slice(-2).map((m) => [m.side, m.text])).toEqual([['us', 'How many?'], ['them', 'Found three']])
+		await wrapper.vm.$nextTick()
+		const steps = wrapper.findAll('[data-testid="cn-chat-page-step"]')
+		expect(steps).toHaveLength(1)
+		expect(steps[0].text()).toContain('search')
+		expect(steps[0].text()).toContain('3 hits')
+		delete global.fetch
 	})
 })

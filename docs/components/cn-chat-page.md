@@ -27,6 +27,7 @@ Mounted automatically by `CnPageRenderer` when a manifest page declares `type: "
 | `messagesEndpoint` | String | `''` | App endpoint for one thread's messages, `{thread}` taking the open thread's id. Read with GET and POSTed to with a new message. Setting it replaces the iframe with the native thread |
 | `thread` | String/Number | `''` | Thread to open first, for a share route showing one transcript |
 | `readOnly` | Boolean | `false` | Shows the transcript without a composer, as on a shared read-only link |
+| `stream` | Boolean | `false` | POSTs a new message with `Accept: text/event-stream` and builds the answer from its `token`, `tool_call`, `tool_result` and `citation` events; each tool call shows as a collapsible step and citations as links below |
 
 ## Slots
 

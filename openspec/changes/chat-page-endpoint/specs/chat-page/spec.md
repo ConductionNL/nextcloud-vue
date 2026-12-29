@@ -17,3 +17,18 @@ message to that endpoint. Without `messagesEndpoint` it SHALL keep embedding `co
 - GIVEN a page with `"readOnly": true` on a share route
 - WHEN it renders
 - THEN the transcript shows without a composer
+
+### Requirement: A streamed answer shows its text and tool calls as they arrive
+`CnChatPage` SHALL, when `stream` is set, POST a new message with `Accept: text/event-stream`, append each `token`
+event's text to the answer as it arrives, show each `tool_call` as a collapsible step that its `tool_result` fills,
+and list each `citation` as a link below the answer.
+
+#### Scenario: An answer streams with a tool call
+- GIVEN an endpoint that streams server-sent events with tool-call events
+- WHEN an answer streams
+- THEN text appears as it arrives and each tool call shows as a collapsible step
+
+#### Scenario: An answer with citations
+- GIVEN an answer with citations
+- WHEN it renders
+- THEN the citations show as a list of links below the message
