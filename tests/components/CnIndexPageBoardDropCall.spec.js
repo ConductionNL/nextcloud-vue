@@ -170,6 +170,16 @@ describe('CnIndexPage board: a drop can call an endpoint', () => {
 		w.unmount()
 	})
 
+	it('a keyboard user moving a card from its Move menu sends the same call', async () => {
+		const w = await mountPage({ board: { ...BOARD, onDrop: ON_DROP } })
+		await w.find('[data-testid="cn-board-card-menu"][data-card-id="c2"]').trigger('click')
+		await w.find('[data-testid="cn-board-menu-move"][data-target="Ontvangen"]').trigger('click')
+		await flushPromises()
+		expect(mockDropCall).toHaveBeenCalledWith(ON_DROP, expect.objectContaining({ card: expect.objectContaining({ id: 'c2' }), toKey: 'Ontvangen', value: 's1' }))
+		expect(mockPatch).not.toHaveBeenCalled()
+		w.unmount()
+	})
+
 	it('a named moveHandler still makes the move', async () => {
 		const handler = jest.fn().mockResolvedValue({ id: 'c2' })
 		const w = await mountPage({ board: { ...BOARD, onDrop: ON_DROP, moveHandler: 'caseStatusMove' } }, { caseStatusMove: handler })
