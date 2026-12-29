@@ -75,7 +75,7 @@ function textOf(value) {
  * board has one, its `statusField`, read from the schema as before.
  *
  * @param {object} board The board configuration (manifest `config.board`).
- * @return {Array<{field: string, label: string, source: (object|null), kind: string, readOnly: boolean, moveHandler: string, moveTargetsHandler: string}>} The fields.
+ * @return {Array<{field: string, label: string, source: (object|null), kind: string, readOnly: boolean, moveHandler: string, moveTargetsHandler: string, onDrop: (object|null)}>} The fields.
  * @spec openspec/specs/board-view/spec.md#requirement-a-board-can-switch-the-field-its-columns-come-from
  */
 export function columnFieldsOf(board) {
@@ -91,6 +91,7 @@ export function columnFieldsOf(board) {
 			readOnly: entry.readOnly === true,
 			moveHandler: typeof entry.moveHandler === 'string' ? entry.moveHandler : '',
 			moveTargetsHandler: typeof entry.moveTargetsHandler === 'string' ? entry.moveTargetsHandler : '',
+			onDrop: entry.onDrop && typeof entry.onDrop === 'object' ? entry.onDrop : null,
 			valueLabels: entry.valueLabels && typeof entry.valueLabels === 'object' ? entry.valueLabels : null,
 			emptyLabel: typeof entry.emptyLabel === 'string' ? entry.emptyLabel : '',
 			states: Array.isArray(entry.states) ? entry.states : null,

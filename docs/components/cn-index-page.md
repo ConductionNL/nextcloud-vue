@@ -394,6 +394,24 @@ transition. Without a handler the field is written with a PATCH. `readOnly: true
 gives no move at all. A board without `columnFields` keeps reading the schema
 and the `runTransition` prop, as before.
 
+**`onDrop`** sends an endpoint call instead of the PATCH, on the board (for
+`statusField`) or on one column field. The card moves only when the server
+agrees; a refused call puts it back and shows the server's message. `@row.<field>`
+is a field of the card, `@column` the value the target column stands for (the
+referenced id on a reference column) and `@columnKey` the column's key; they
+resolve in `url` and anywhere in `payload`. A `moveHandler` still wins.
+
+```json
+"board": {
+  "statusField": "stage",
+  "onDrop": {
+    "type": "api-call",
+    "url": "/apps/pipelinq/api/leads/@row.id/move",
+    "payload": { "to": "@column" }
+  }
+}
+```
+
 **`moveTargetsHandler`** answers where one card may go: it gets
 `{ card, field }` and returns the referenced ids the card can reach. The board
 fades the other columns during a drag, marks them "not allowed" in the card

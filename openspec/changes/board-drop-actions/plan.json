@@ -1,0 +1,7 @@
+{
+  "change": "board-drop-actions",
+  "tracking_issue": 3774,
+  "repo": "ConductionNL/nextcloud-vue",
+  "feature_branch": "feature/3774/board-drop-actions",
+  "base_branch": "development"
+}

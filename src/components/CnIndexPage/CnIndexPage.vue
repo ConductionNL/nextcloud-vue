@@ -1654,6 +1654,7 @@ import { METADATA_COLUMNS } from '../../constants/metadata.js'
 import { useObjectStore } from '../../store/useObjectStore.js'
 import { followItemActionLink, headerActionAsLink, resolveItemActionLink, routeHref } from '../../utils/actionLink.js'
 import { buildOnSuccessRoute, dispatchAction as dispatchSharedAction, isExternalActionTarget, resolveRegisteredHandler } from '../../utils/actionsDispatcher.js'
+import { isBoardDropCall, runBoardDropCall } from '../../utils/boardDropCall.js'
 import {
 	buildReferenceStages,
 	buildValueStages,
@@ -7180,8 +7181,10 @@ export default {
 		 * `{ card, toKey, field, value, target }` and owns the write; the
 		 * status of a case goes through the app's transition this way. A
 		 * reference or values field without one has its value written on the
-		 * row (PATCH). `readOnly` gives no move. A board on `statusField` with
-		 * neither keeps the `runTransition` prop.
+		 * row (PATCH). A view's `onDrop: { type: 'api-call', url, payload }`
+		 * sends that call in place of the PATCH, and a refused call returns the
+		 * card with the server's words. `readOnly` gives no move. A board on
+		 * `statusField` with none of these keeps the `runTransition` prop.
 		 *
 		 * With `source.capacityField`, a drop that would fill the referenced
 		 * row past its limit is refused before the handler or the PATCH runs.
@@ -7189,6 +7192,7 @@ export default {
 		 *
 		 * @return {((move: {card: object, toKey: string}) => Promise<object>)|null} The move, or null for a read-only board.
 		 * @spec openspec/specs/board-view/spec.md#requirement-a-drop-writes-the-reference
+		 * @spec openspec/changes/board-drop-actions/specs/board-view/spec.md#requirement-a-drop-can-call-an-endpoint
 		 */
 		boardRunTransition() {
 			const active = this.boardActiveColumnField
@@ -7202,7 +7206,10 @@ export default {
 				return null
 			}
 			const stages = this.boardStages
-			if (!handler && !stages) {
+			// A declared `onDrop` api-call replaces the PATCH; a named handler still wins.
+			const onDrop = active?.onDrop || (onStatusField ? this.board?.onDrop : null) || null
+			const dropCall = !handler && isBoardDropCall(onDrop) ? onDrop : null
+			if (!handler && !stages && !dropCall) {
 				return this.runTransition
 			}
 			const field = this.boardColumnField
@@ -7225,6 +7232,9 @@ export default {
 				}
 				if (handler) {
 					return handler({ card, toKey, field, value: drop.value, target: drop.target })
+				}
+				if (dropCall) {
+					return runBoardDropCall(dropCall, { card, toKey, value: drop.value })
 				}
 				const id = card?.id ?? card?.['@self']?.id ?? card?.[this.rowKey]
 				const url = objectUrlOf(this.register, this.exportSchemaSlug, id)

@@ -1573,7 +1573,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.255.0: a flow page's `config.layout` may be `full` (flow-full-canvas).
 		// 2.256.0: an example-sets step may set `runOptions` (password, daily, hardening).
 		// 2.257.0: the `loadAction` description follows the checkbox step and its footer Load.
-		expect(schema.version).toBe('2.257.0')
+		// 2.258.0 adds a board view's onDrop api-call and the @column / @columnKey tokens (board-drop-actions).
+		expect(schema.version).toBe('2.258.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
@@ -2766,6 +2767,25 @@ describe('app-manifest-v2: board columns from a referenced field (screens-board-
 		expect(validateManifestV2(index({ statusField: 'status', columnFields: [{ field: 'a', colour: 'red' }] })).valid).toBe(false)
 		expect(validateManifestV2(index({ statusField: 'status', narrow: { label: 'x' } })).valid).toBe(false)
 		expect(validateManifestV2(index({ statusField: 'status', card: { formatters: { caseType: 7 } } })).valid).toBe(false)
+	})
+})
+
+describe('app-manifest-v2: a board drop can call an endpoint (board-drop-actions)', () => {
+	const index = (board) => ({
+		...MINIMAL_V2,
+		pages: [{ id: 'Leads', route: '/leads', type: 'index', title: 'Leads', config: { register: 'r', schema: 'lead', viewModes: ['table', 'board'], board } }],
+	})
+	const onDrop = { type: 'api-call', url: '/apps/pipelinq/api/leads/@row.id/move', method: 'POST', payload: { to: '@column' } }
+
+	it('accepts onDrop on the board and on a column field', () => {
+		expect(validateManifestV2(index({ statusField: 'stage', onDrop })).valid).toBe(true)
+		expect(validateManifestV2(index({ statusField: 'stage', columnFields: [{ field: 'owner', kind: 'values', onDrop }] })).valid).toBe(true)
+	})
+
+	it('refuses an onDrop without a url, of another type, or with an unknown key', () => {
+		expect(validateManifestV2(index({ statusField: 'stage', onDrop: { type: 'api-call' } })).valid).toBe(false)
+		expect(validateManifestV2(index({ statusField: 'stage', onDrop: { type: 'patch', url: '/x' } })).valid).toBe(false)
+		expect(validateManifestV2(index({ statusField: 'stage', onDrop: { ...onDrop, target: '_blank' } })).valid).toBe(false)
 	})
 })
 
