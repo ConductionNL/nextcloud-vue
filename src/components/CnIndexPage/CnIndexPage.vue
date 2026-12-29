@@ -516,6 +516,16 @@
 			@entries="dialogHeaderRuns = $event"
 			@created="onHeaderActionCreated" />
 
+		<!-- A board drop's form (onDrop.dialog): its answers go along with the call. -->
+		<CnFormDialog
+			v-if="boardDropForm !== null"
+			:schema="boardDropForm.dialog.schema"
+			:dialogTitle="boardDropForm.dialog.title || undefined"
+			:confirmLabel="boardDropForm.dialog.confirmLabel || undefined"
+			data-testid="cn-board-drop-form"
+			@confirm="onBoardDropFormConfirm"
+			@close="onBoardDropFormClose" />
+
 		<!-- Quick edit: a few fields of one row, over the list, with the list
 		     keeping its place. -->
 		<CnQuickEditDialog
@@ -5787,6 +5797,8 @@ export default {
 			focusedRowIndex: -1,
 			// The row the context menu shows: set on open, never cleared on close, so a closing menu keeps its entries and a late close cannot null a reopened one.
 			contextMenuShownRow: null,
+			/** The open board drop form: `{ dialog, resolve, reject }`, or null. */
+			boardDropForm: null,
 			/** The row a quick edit is open on, or null. */
 			quickEditRow: null,
 			/** The row as the server holds it, after a stale save. */
@@ -7234,7 +7246,8 @@ export default {
 					return handler({ card, toKey, field, value: drop.value, target: drop.target })
 				}
 				if (dropCall) {
-					return runBoardDropCall(dropCall, { card, toKey, value: drop.value })
+					const values = dropCall.dialog?.schema ? await this.askBoardDropForm(dropCall.dialog) : null
+					return runBoardDropCall(dropCall, { card, toKey, value: drop.value, values })
 				}
 				const id = card?.id ?? card?.['@self']?.id ?? card?.[this.rowKey]
 				const url = objectUrlOf(this.register, this.exportSchemaSlug, id)
@@ -15117,6 +15130,42 @@ export default {
 			}
 			this.quickEditServerRow = null
 			this.quickEditRow = row
+		},
+
+		/**
+		 * Open a board drop's form and wait for its answers.
+		 *
+		 * @param {object} dialog The drop's `dialog` (`schema`, `title?`, `confirmLabel?`).
+		 * @return {Promise<object>} The answers; rejects when the form is closed without them.
+		 * @spec openspec/changes/board-drop-actions/specs/board-view/spec.md#requirement-a-drop-can-ask-a-form-first
+		 */
+		askBoardDropForm(dialog) {
+			return new Promise((resolve, reject) => {
+				this.boardDropForm = { dialog, resolve, reject }
+			})
+		},
+
+		/**
+		 * The drop form was confirmed: the move goes on with its answers.
+		 *
+		 * @param {object} values The form's answers.
+		 * @return {void}
+		 */
+		onBoardDropFormConfirm(values) {
+			const form = this.boardDropForm
+			this.boardDropForm = null
+			form?.resolve(values && typeof values === 'object' ? values : {})
+		},
+
+		/**
+		 * The drop form closed without answers: the card goes back, no call is sent.
+		 *
+		 * @return {void}
+		 */
+		onBoardDropFormClose() {
+			const form = this.boardDropForm
+			this.boardDropForm = null
+			form?.reject(new Error(t('nextcloud-vue', 'The move was cancelled.')))
 		},
 
 		/**

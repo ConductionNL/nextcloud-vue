@@ -108,7 +108,7 @@ describe('CnIndexPage board: a drop can call an endpoint', () => {
 	it('sends the declared call with the referenced value, and no PATCH', async () => {
 		const w = await mountPage({ board: { ...BOARD, onDrop: ON_DROP } })
 		await board(w).props('runTransition')({ card: ROWS[1], toKey: 'Ontvangen' })
-		expect(mockDropCall).toHaveBeenCalledWith(ON_DROP, { card: ROWS[1], toKey: 'Ontvangen', value: 's1' })
+		expect(mockDropCall).toHaveBeenCalledWith(ON_DROP, { card: ROWS[1], toKey: 'Ontvangen', value: 's1', values: null })
 		expect(mockPatch).not.toHaveBeenCalled()
 		w.unmount()
 	})
@@ -140,6 +140,33 @@ describe('CnIndexPage board: a drop can call an endpoint', () => {
 		await board(w).props('runTransition')({ card: ROWS[1], toKey: 'anouk' })
 		expect(mockDropCall).not.toHaveBeenCalled()
 		expect(mockPatch.mock.calls.map((c) => c[1])).toEqual([{ assignee: 'anouk' }])
+		w.unmount()
+	})
+
+	it('a drop with a form asks it first and sends its answers along', async () => {
+		const dialog = { title: 'Why was it lost?', schema: { type: 'object', properties: { reason: { type: 'string' } } } }
+		const w = await mountPage({ board: { ...BOARD, onDrop: { ...ON_DROP, dialog } } })
+		const moving = board(w).props('runTransition')({ card: ROWS[1], toKey: 'Ontvangen' })
+		await flushPromises()
+		const form = w.findComponent('[data-testid="cn-board-drop-form"]')
+		expect(form.exists()).toBe(true)
+		expect(mockDropCall).not.toHaveBeenCalled()
+		form.vm.$emit('confirm', { reason: 'price' })
+		await moving
+		expect(mockDropCall).toHaveBeenCalledWith(expect.objectContaining({ dialog }), { card: ROWS[1], toKey: 'Ontvangen', value: 's1', values: { reason: 'price' } })
+		expect(w.findComponent('[data-testid="cn-board-drop-form"]').exists()).toBe(false)
+		w.unmount()
+	})
+
+	it('closing the form puts the card back without a call', async () => {
+		const dialog = { schema: { type: 'object', properties: { reason: { type: 'string' } } } }
+		const w = await mountPage({ board: { ...BOARD, onDrop: { ...ON_DROP, dialog } } })
+		const moving = board(w).props('runTransition')({ card: ROWS[1], toKey: 'Ontvangen' })
+		await flushPromises()
+		w.findComponent('[data-testid="cn-board-drop-form"]').vm.$emit('close')
+		await expect(moving).rejects.toThrow('The move was cancelled.')
+		expect(mockDropCall).not.toHaveBeenCalled()
+		expect(mockPatch).not.toHaveBeenCalled()
 		w.unmount()
 	})
 

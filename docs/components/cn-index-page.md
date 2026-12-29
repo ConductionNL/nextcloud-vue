@@ -400,6 +400,9 @@ agrees; a refused call puts it back and shows the server's message. `@row.<field
 is a field of the card, `@column` the value the target column stands for (the
 referenced id on a reference column) and `@columnKey` the column's key; they
 resolve in `url` and anywhere in `payload`. A `moveHandler` still wins.
+With `dialog: { title, confirmLabel, schema }` the drop opens that form
+first and sends its answers along in the body; closing the form puts the card
+back without a call.
 
 ```json
 "board": {

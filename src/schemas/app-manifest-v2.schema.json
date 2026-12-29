@@ -1688,7 +1688,18 @@
 				"type": { "const": "api-call" },
 				"url": { "type": "string", "minLength": 1, "description": "The endpoint, app-absolute (`/apps/pipelinq/api/leads/@row.id/move`) or absolute." },
 				"method": { "type": "string", "enum": ["POST", "PUT", "PATCH", "post", "put", "patch"], "default": "POST" },
-				"payload": { "type": "object", "description": "The JSON body, with the tokens above resolved at any depth." }
+				"payload": { "type": "object", "description": "The JSON body, with the tokens above resolved at any depth." },
+				"dialog": {
+					"type": "object",
+					"additionalProperties": false,
+					"required": ["schema"],
+					"description": "A form the drop opens first; its answers go along in the body. Closing it puts the card back without a call.",
+					"properties": {
+						"title": { "type": "string" },
+						"confirmLabel": { "type": "string" },
+						"schema": { "type": "object", "description": "A JSON Schema of the form's fields (`properties`, `required`)." }
+					}
+				}
 			}
 		},
 		"boardDeclaredStates": {
