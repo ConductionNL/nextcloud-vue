@@ -7,4 +7,4 @@
 - [ ] Make `visibleIf` with user group and admin predicates work on detail widgets and on row, header and widget actions.
 - [x] Card view mode for an endpoint source with per-card actions.
 - [ ] Manifest schema, validator, types, unit tests and docs.
-- [ ] Spec delta in `openspec/changes/endpoint-source-crud/`.
+- [x] Spec delta in `openspec/changes/endpoint-source-crud/`.
