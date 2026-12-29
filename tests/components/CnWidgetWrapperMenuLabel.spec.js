@@ -14,7 +14,7 @@ jest.mock('@nextcloud/event-bus', () => ({ emit: jest.fn(), subscribe: jest.fn()
 import CnWidgetWrapper from '../../src/components/CnWidgetWrapper/CnWidgetWrapper.vue'
 
 const stubs = {
-	CnActionsMenu: { name: 'CnActionsMenu', props: ['actionsMenuLabel'], template: '<div class="menu-stub" :data-label="actionsMenuLabel" />' },
+	CnActionsMenu: { name: 'CnActionsMenu', props: ['actionsMenuLabel', 'iconOnly'], template: '<div class="menu-stub" :data-label="actionsMenuLabel" :data-icon-only="String(iconOnly)" />' },
 }
 
 function label(propsData) {
@@ -36,5 +36,14 @@ describe('CnWidgetWrapper — menu label', () => {
 
 	it('keeps a label the caller passes', () => {
 		expect(label({ title: 'Mijn taken', actionsMenuLabel: 'Taakacties' })).toBe('Taakacties')
+	})
+
+	it('draws the trigger as its icon alone, so a narrow card keeps its title', () => {
+		const w = mount(CnWidgetWrapper, {
+			propsData: { showTitle: true, title: 'Outgoing calls per day' },
+			stubs,
+			provide: { cnAppId: 'launchpad', cnTranslate: (key) => key },
+		})
+		expect(w.find('.menu-stub').attributes('data-icon-only')).toBe('true')
 	})
 })
