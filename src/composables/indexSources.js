@@ -924,7 +924,7 @@ function attachedParts(body, attach) {
  *
  * @type {Array<string>}
  */
-const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets']
+const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets', 'deleteEndpoint']
 
 /**
  * The endpoint source: rows from an app's own endpoint
@@ -1308,6 +1308,33 @@ function endpointSource(declared = {}, context = {}) {
 		 * @return {number|null} The HTTP status of a failed read of this id, or null.
 		 */
 		recordError: (id) => state.recordErrors[String(id)] ?? null,
+
+		...endpointDelete(declared.deleteEndpoint),
+	}
+}
+
+/**
+ * The `deleteRow` hook of an endpoint source, when `sourceConfig.deleteEndpoint`
+ * names a url with `{id}` (`/apps/filinq/api/dictionary/{id}`): the row is
+ * DELETEd there, and the server decides. Without it the source has no
+ * `deleteRow`, so the page draws no Delete action.
+ *
+ * @param {string|undefined} template The declared delete url.
+ * @return {{deleteRow?: Function}} The hook, or nothing.
+ */
+export function endpointDelete(template) {
+	if (typeof template !== 'string' || !template.includes('{id}')) {
+		return {}
+	}
+	return {
+		deleteRow: async (row) => {
+			const id = row?.id ?? row?.uuid
+			if (id === undefined || id === null || id === '') {
+				throw new Error('The row has no id to delete')
+			}
+			const { default: axios } = await import('@nextcloud/axios')
+			await axios.delete(generateUrl(template.replace(/\{id\}/g, encodeURIComponent(String(id)))))
+		},
 	}
 }
 

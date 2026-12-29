@@ -751,7 +751,10 @@ from. Declare the fields in `form.fields` and the same form shows them:
 ```json
 "config": {
   "entitySource": "endpoint",
-  "sourceConfig": { "url": "/apps/filinq/api/dictionary" },
+  "sourceConfig": {
+    "url": "/apps/filinq/api/dictionary",
+    "deleteEndpoint": "/apps/filinq/api/dictionary/{id}"
+  },
   "form": {
     "fields": [
       { "key": "term", "label": "Term", "required": true },
@@ -764,6 +767,10 @@ from. Declare the fields in `form.fields` and the same form shows them:
   }
 }
 ```
+
+`sourceConfig.deleteEndpoint` adds the row Delete action: after the shared
+confirm dialog the row is DELETEd at that url, with `{id}` for the row's `id`
+(or `uuid`). Without it an endpoint list draws no Delete action.
 
 ## Per-schema create-override hook
 
