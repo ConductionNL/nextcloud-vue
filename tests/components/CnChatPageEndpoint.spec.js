@@ -12,7 +12,7 @@ jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) 
 
 import { flushPromises, mount } from '@vue/test-utils'
 import CnChatPage from '@/components/CnChatPage/CnChatPage.vue'
-import { chatMessagesOf, chatThreadsOf, fillThreadToken } from '@/components/CnChatPage/chatEndpoint.js'
+import { applyStreamEvent, chatMessagesOf, chatThreadsOf, createSseParser, fillThreadToken } from '@/components/CnChatPage/chatEndpoint.js'
 
 const ThreadStub = {
 	name: 'CnConversationThread',
@@ -99,5 +99,36 @@ describe('chatEndpoint helpers', () => {
 		expect(fillThreadToken('/x/{thread}/m', null)).toBe('')
 		expect(fillThreadToken('/x/m', null)).toBe('/x/m')
 		expect(fillThreadToken('', 't')).toBe('')
+	})
+})
+
+describe('streamed answers', () => {
+	it('parses events split across chunks, JSON or plain', () => {
+		const events = []
+		const parser = createSseParser((e) => events.push(e))
+		parser.push('event: token\ndata: {"text":"Hel')
+		parser.push('lo"}\n\ndata: plain\n\n')
+		parser.push('event: done\ndata: {}')
+		parser.end()
+		expect(events).toEqual([
+			{ event: 'token', data: { text: 'Hello' } },
+			{ event: 'message', data: 'plain' },
+			{ event: 'done', data: {} },
+		])
+	})
+
+	it('builds the answer text, tool steps and citations', () => {
+		const answer = { text: '', steps: [], citations: [] }
+		applyStreamEvent(answer, { event: 'token', data: { text: 'Look' } })
+		applyStreamEvent(answer, { event: 'tool_call', data: { id: 'c1', name: 'search', input: { q: 'x' } } })
+		applyStreamEvent(answer, { event: 'tool_result', data: { id: 'c1', output: '3 hits' } })
+		applyStreamEvent(answer, { event: 'message', data: 'ing' })
+		applyStreamEvent(answer, { event: 'citation', data: { title: 'Policy', url: '/f/1' } })
+		applyStreamEvent(answer, { event: 'unknown', data: {} })
+		expect(answer).toEqual({
+			text: 'Looking',
+			steps: [{ id: 'c1', name: 'search', input: { q: 'x' }, output: '3 hits' }],
+			citations: [{ title: 'Policy', url: '/f/1' }],
+		})
 	})
 })

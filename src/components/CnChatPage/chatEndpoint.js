@@ -76,3 +76,94 @@ export function fillThreadToken(url, thread) {
 	}
 	return url.replace(/\{thread\}/g, encodeURIComponent(String(thread)))
 }
+
+/**
+ * A server-sent-event stream parser: feed it text chunks as they arrive and
+ * it calls `onEvent({ event, data })` for each complete event, `data` parsed
+ * as JSON when it is JSON. An event without an `event:` line is `message`.
+ *
+ * @param {function({event: string, data: unknown}): void} onEvent Called per event.
+ * @return {{push: function(string): void, end: function(): void}} The parser.
+ */
+export function createSseParser(onEvent) {
+	let buffer = ''
+
+	const dispatch = (block) => {
+		let event = 'message'
+		const data = []
+		for (const line of block.split(/\r?\n/)) {
+			if (line.startsWith('event:')) {
+				event = line.slice(6).trim()
+			} else if (line.startsWith('data:')) {
+				data.push(line.slice(5).replace(/^ /, ''))
+			}
+		}
+		if (data.length === 0) {
+			return
+		}
+		const raw = data.join('\n')
+		let parsed = raw
+		try {
+			parsed = JSON.parse(raw)
+		} catch {
+			// Plain text data stays a string.
+		}
+		onEvent({ event, data: parsed })
+	}
+
+	return {
+		push(chunk) {
+			buffer += chunk
+			let index = buffer.search(/\r?\n\r?\n/)
+			while (index !== -1) {
+				const match = buffer.slice(index).match(/^\r?\n\r?\n/)
+				dispatch(buffer.slice(0, index))
+				buffer = buffer.slice(index + match[0].length)
+				index = buffer.search(/\r?\n\r?\n/)
+			}
+		},
+		end() {
+			if (buffer.trim() !== '') {
+				dispatch(buffer)
+			}
+			buffer = ''
+		},
+	}
+}
+
+/**
+ * Apply one streamed event to the answer being built: `token` (or `message`)
+ * appends its `text`, `tool_call` adds a step `{ id, name, input }`,
+ * `tool_result` fills that step's `output`, `citation` adds `{ title, url }`.
+ * Unknown events are ignored.
+ *
+ * @param {{text: string, steps: Array<object>, citations: Array<object>}} answer The answer, changed in place.
+ * @param {{event: string, data: unknown}} streamed The event.
+ * @return {void}
+ */
+export function applyStreamEvent(answer, streamed) {
+	const data = streamed.data && typeof streamed.data === 'object' ? streamed.data : { text: streamed.data }
+	switch (streamed.event) {
+		case 'token':
+		case 'message':
+			answer.text += typeof data.text === 'string' ? data.text : (typeof data.content === 'string' ? data.content : '')
+			break
+		case 'tool_call':
+			answer.steps.push({ id: data.id ?? answer.steps.length, name: String(data.name || ''), input: data.input ?? null, output: null })
+			break
+		case 'tool_result': {
+			const step = answer.steps.find((candidate) => candidate.id === data.id)
+			if (step) {
+				step.output = data.output ?? null
+			}
+			break
+		}
+		case 'citation':
+			if (typeof data.url === 'string') {
+				answer.citations.push({ title: String(data.title || data.url), url: data.url })
+			}
+			break
+		default:
+			break
+	}
+}
