@@ -1,0 +1,79 @@
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * An index page asks before it runs an `api-call` row action that says
+ * `confirm`, and sends the call only after the confirmation.
+ *
+ * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-row-action-confirms-before-it-calls
+ */
+import { mount } from '@vue/test-utils'
+import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'
+import { dispatchAction } from '../../src/utils/actionsDispatcher.js'
+
+jest.mock('../../src/utils/actionsDispatcher.js', () => ({
+	...jest.requireActual('../../src/utils/actionsDispatcher.js'),
+	dispatchAction: jest.fn(() => Promise.resolve({ ok: true })),
+}))
+
+const APPROVE = { id: 'approve', type: 'api-call', label: 'Approve', url: '/apps/x/api/items/{id}/approve', confirm: true }
+
+function mountPage(actions) {
+	return mount(CnIndexPage, {
+		propsData: {
+			title: 'Items',
+			schema: { title: 'Item', properties: {} },
+			objects: [{ id: 'row-7', status: 'open' }],
+			pagination: { page: 1, pages: 1, total: 1, limit: 20 },
+			actions,
+		},
+		global: {
+			provide: { cnLook: 'board', cnTranslate: (key) => key },
+			mocks: { $router: { push: jest.fn() }, $route: { query: {}, name: 'Items' } },
+			stubs: {
+				CnActionsBar: true,
+				CnSavedViewsControl: true,
+				CnBuildiqEditButton: true,
+				CnConfirmDialog: { name: 'CnConfirmDialog', template: '<div class="confirm" />', methods: { setResult: jest.fn() } },
+				CnDataTable: true,
+				CnCardGrid: true,
+				CnPagination: true,
+				CnContextMenu: true,
+				CnRowActions: true,
+				CnIndexSidebar: true,
+			},
+		},
+	})
+}
+
+function rowHandler(w, id) {
+	return w.vm.mergedActions.find((a) => a.id === id).handler
+}
+
+describe('an index page confirms an api-call row action', () => {
+	beforeEach(() => dispatchAction.mockClear())
+
+	it('opens the confirm dialog and calls only after the confirmation', async () => {
+		const w = mountPage([APPROVE])
+		rowHandler(w, 'approve')({ id: 'row-7', status: 'open' })
+		await w.vm.$nextTick()
+
+		expect(dispatchAction).not.toHaveBeenCalled()
+		expect(w.find('[data-testid="cn-index-row-api-call-confirm"]').exists()).toBe(true)
+
+		await w.vm.onRowApiCallConfirm()
+
+		expect(dispatchAction).toHaveBeenCalledTimes(1)
+		expect(dispatchAction.mock.calls[0][0].url).toBe('/apps/x/api/items/row-7/approve')
+		expect(w.emitted('refresh')).toBeTruthy()
+	})
+
+	it('calls at once when the row action does not ask for a confirmation', async () => {
+		const w = mountPage([{ ...APPROVE, confirm: false }])
+		await rowHandler(w, 'approve')({ id: 'row-7' })
+		await w.vm.$nextTick()
+
+		expect(dispatchAction).toHaveBeenCalledTimes(1)
+		expect(w.find('[data-testid="cn-index-row-api-call-confirm"]').exists()).toBe(false)
+	})
+})
