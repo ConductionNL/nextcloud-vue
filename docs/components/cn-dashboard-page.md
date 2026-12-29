@@ -770,3 +770,21 @@ Dutch labels correctly.
 ```json
 { "id": "ApplicationsReport", "type": "dashboard", "config": { "download": true, "downloadName": "buildiq-applications", "widgets": [], "layout": [] } }
 ```
+
+## A report page over one endpoint
+
+Widgets that declare the same `endpointSource` (same `url` and `params`) share one request, and each plucks its own part of the answer with `responsePath`. A page filter (`select` or `segmented`) writes its value to `@workspace.<key>`; when the reader changes it, the shared request is sent again once and every widget updates. A widget on another tab reads the answer that is already loaded. When the endpoint fails, every widget shows the same error.
+
+```json
+{
+  "id": "team-report",
+  "type": "dashboard",
+  "config": {
+    "pageFilters": [{ "key": "team", "control": "select", "options": [{ "value": "a", "label": "Team A" }] }],
+    "widgets": [
+      { "id": "open", "type": "stat", "content": { "endpointSource": { "url": "/apps/myapp/api/report", "params": { "team": "@workspace.team" }, "responsePath": "kpi.open" } } },
+      { "id": "rows", "type": "object-table", "content": { "endpointSource": { "url": "/apps/myapp/api/report", "params": { "team": "@workspace.team" }, "responsePath": "rows" } } }
+    ]
+  }
+}
+```

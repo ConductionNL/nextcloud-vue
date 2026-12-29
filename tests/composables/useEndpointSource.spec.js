@@ -671,3 +671,49 @@ describe('useEndpointSource — refreshInterval with stopWhen', () => {
 		expect(endpointStopWhenHolds({ path: 'a', op: 'notEmpty' }, { a: '' })).toBe(false)
 	})
 })
+
+describe('useEndpointSource — one aggregate endpoint for a whole report page', () => {
+	const answer = { kpi: { open: 4 }, rows: [{ id: 1 }], chart: [1, 2], heat: [[1]], done: 0.5 }
+	const widgets = (ctx) => ['kpi', 'rows', 'chart', 'heat', 'done'].map((responsePath) => useEndpointSource(
+		{ url: '/api/report', params: { team: '@workspace.team' }, responsePath },
+		{ ctx },
+	))
+
+	it('sends one request for every widget and gives each its own part', async () => {
+		axios.get.mockResolvedValue({ data: answer })
+		const parts = widgets({ workspace: { team: 'a' } })
+		await flush()
+		expect(axios.get).toHaveBeenCalledTimes(1)
+		expect(parts.map((p) => p.data.value)).toEqual([answer.kpi, answer.rows, answer.chart, answer.heat, answer.done])
+	})
+
+	it('sends the shared request again, once, when the scope control changes', async () => {
+		axios.get.mockResolvedValue({ data: answer })
+		const workspace = ref({ team: 'a' })
+		const parts = widgets(() => ({ workspace: workspace.value }))
+		await flush()
+		workspace.value = { team: 'b' }
+		await flush()
+		expect(axios.get).toHaveBeenCalledTimes(2)
+		expect(axios.get.mock.calls[1][1].params).toEqual({ team: 'b' })
+		expect(parts.every((p) => p.data.value !== null)).toBe(true)
+	})
+
+	it('serves a widget that mounts later (another tab) from the loaded answer', async () => {
+		axios.get.mockResolvedValue({ data: answer })
+		widgets({ workspace: { team: 'a' } })
+		await flush()
+		const [late] = widgets({ workspace: { team: 'a' } })
+		await flush()
+		expect(axios.get).toHaveBeenCalledTimes(1)
+		expect(late.data.value).toEqual(answer.kpi)
+	})
+
+	it('gives every widget the same error when the endpoint fails', async () => {
+		axios.get.mockRejectedValue(new Error('boom'))
+		const parts = widgets({ workspace: { team: 'a' } })
+		await flush()
+		expect(axios.get).toHaveBeenCalledTimes(1)
+		expect(parts.every((p) => p.error.value !== '' && p.data.value === null)).toBe(true)
+	})
+})
