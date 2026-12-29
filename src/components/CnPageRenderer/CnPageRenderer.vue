@@ -377,8 +377,8 @@ function describeOpenRegisterEntity(kind, idOrSlug) {
 import { createExpressionEvaluator, evaluatorDocumentUrl } from '../../composables/useExpressionEvaluator.js'
 import { enableBoardLookStyle } from '../../utils/boardLookStyle.js'
 import { rememberDetailRead } from '../../utils/detailWarmRead.js'
-import { resolveDetailRecord } from './detailLookup.js'
 import { applyDocumentTitle, withoutEnvironmentPrefix } from '../../utils/documentTitle.js'
+import { resolveDetailRecord } from './detailLookup.js'
 import { defaultPageSidebars, defaultPageTypes } from './pageTypes.js'
 
 const CnWidgetGrid = defineAsyncComponent(() => import('../CnWidgetGrid/CnWidgetGrid.vue').then((m) => m.default))
@@ -2756,7 +2756,6 @@ export default {
 				store = useObjectStore()
 			} catch {
 				// No Pinia (unit tests): nothing to look up, read the value as before.
-				store = null
 			}
 			if (store && typeof store.registerObjectType === 'function' && !store.objectTypeRegistry?.[request.slug]) {
 				try {

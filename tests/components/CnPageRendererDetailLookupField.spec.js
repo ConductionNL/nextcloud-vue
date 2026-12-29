@@ -17,9 +17,7 @@ const mockStore = {
 	registerObjectType: jest.fn(),
 	fetchObject: jest.fn((type, id) => (mockRecords[id] ? Promise.resolve(mockRecords[id]) : Promise.reject(new Error('404')))),
 	fetchSchema: jest.fn(() => Promise.resolve({ properties: {} })),
-	fetchCollectionForOptions: jest.fn((type, params) => Promise.resolve(
-		Object.values(mockRecords).filter((record) => record.slug === params.slug),
-	)),
+	fetchCollectionForOptions: jest.fn((type, params) => Promise.resolve(Object.values(mockRecords).filter((record) => record.slug === params.slug))),
 	getObject: jest.fn(() => null),
 	getSchema: jest.fn(() => null),
 }
