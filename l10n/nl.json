@@ -2182,6 +2182,10 @@
         "Whoever gets the view sees it under Shared with me. It is yours and stays yours.": "Wie de weergave krijgt, ziet hem onder Gedeeld met mij. Hij is van u en blijft dat.",
         "Whoever you share the view with sees the change at once.": "Iedereen met wie u de weergave deelt, ziet de wijziging meteen.",
         "Reason": "Reden",
+        "Commit": "Doorvoeren",
+        "Loading preview …": "Voorbeeld laden …",
+        "The preview could not be loaded.": "Het voorbeeld kon niet worden geladen.",
+        "{succeeded} succeeded, {failed} failed.": "{succeeded} geslaagd, {failed} mislukt.",
         "Could not be read": "Kon niet worden gelezen",
         "The action could not be completed.": "De actie kon niet worden uitgevoerd.",
         "Whether this is ready could not be read.": "Of dit klaar is, kon niet worden gelezen.",
@@ -4522,6 +4526,10 @@
         "within %n day": [
             "binnen %n dag",
             "binnen %n dagen"
+        ],
+        "%n action completed.": [
+            "%n actie voltooid.",
+            "%n acties voltooid."
         ],
         "%n other": [
             "%n andere",
