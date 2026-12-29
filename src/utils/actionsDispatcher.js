@@ -599,6 +599,39 @@ async function executeApiCall(action, context) {
 }
 
 /**
+ * Ask an `api-call` action's preview endpoint what the call would do, without
+ * doing it. The preview is a GET on `preview.url` with the action's resolved
+ * body as the query string, so the endpoint can answer a dry run.
+ *
+ * @param {object} action The api-call action (`preview: { url }`).
+ * @param {{ tokenCtx?: object }} [context] The token context (row, object id).
+ * @return {Promise<{ok: boolean, data?: unknown, error?: unknown}>} The preview answer.
+ * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-action-can-show-a-preview-before-it-commits
+ */
+export async function fetchApiCallPreview(action, context = {}) {
+	const tokenCtx = context.tokenCtx || {}
+	const previewUrl = action && action.preview && typeof action.preview === 'object' ? action.preview.url : ''
+	const url = interpolateActionString(previewUrl || '', tokenCtx)
+	const hasPayload = action.payload && typeof action.payload === 'object' && !Array.isArray(action.payload)
+	const body = hasPayload
+		? dropOptionalUnresolvedDeep(resolveDeepTokens(action.payload, tokenCtx))
+		: dropOptionalUnresolved(resolveFilterTokens(action.params || {}, tokenCtx))
+	if (!url || (hasPayload ? hasUnresolvedDeepTokens(body) : hasUnresolvedTokens(body))) {
+		return { ok: false, error: new Error('preview blocked') }
+	}
+	const [{ default: axios }, { generateUrl }] = await Promise.all([
+		import('@nextcloud/axios'),
+		import('@nextcloud/router'),
+	])
+	try {
+		const res = await axios.get(/^https?:\/\//i.test(url) ? url : generateUrl(url), { params: body })
+		return { ok: true, data: res && res.data }
+	} catch (error) {
+		return { ok: false, error }
+	}
+}
+
+/**
  * The address an api-call's `openResponse` names in the call's answer: the
  * `field` dot-path (default `url`), when it holds an http(s) URL or a
  * server-relative path. Anything else (a `javascript:` URL, `//host`, no

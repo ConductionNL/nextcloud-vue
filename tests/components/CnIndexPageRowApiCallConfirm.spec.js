@@ -9,11 +9,12 @@
  */
 import { mount } from '@vue/test-utils'
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'
-import { dispatchAction } from '../../src/utils/actionsDispatcher.js'
+import { dispatchAction, fetchApiCallPreview } from '../../src/utils/actionsDispatcher.js'
 
 jest.mock('../../src/utils/actionsDispatcher.js', () => ({
 	...jest.requireActual('../../src/utils/actionsDispatcher.js'),
 	dispatchAction: jest.fn(() => Promise.resolve({ ok: true })),
+	fetchApiCallPreview: jest.fn(() => Promise.resolve({ ok: true, data: { affected: 3 } })),
 }))
 
 const APPROVE = { id: 'approve', type: 'api-call', label: 'Approve', url: '/apps/x/api/items/{id}/approve', confirm: true }
@@ -37,7 +38,7 @@ function mountPage(actions) {
 				CnConfirmDialog: {
 					name: 'CnConfirmDialog',
 					props: ['reasonLabel', 'reasonRequired'],
-					template: '<div class="confirm" :data-reason-label="reasonLabel" :data-reason-required="String(reasonRequired)" />',
+					template: '<div class="confirm" :data-reason-label="reasonLabel" :data-reason-required="String(reasonRequired)" :data-confirm-label="$attrs.confirmLabel"><slot /></div>',
 					methods: { setResult: jest.fn() },
 				},
 				CnDataTable: true,
@@ -104,5 +105,21 @@ describe('an index page confirms an api-call row action', () => {
 		await w.vm.$nextTick()
 
 		expect(w.find('[data-testid="cn-index-row-api-call-confirm"]').attributes('data-reason-label')).toBe('')
+	})
+
+	it('shows the preview first and calls only after Commit', async () => {
+		const w = mountPage([{ ...APPROVE, preview: { url: '/apps/x/api/items/{id}/approve?dryRun=1' } }])
+		rowHandler(w, 'approve')({ id: 'row-7', status: 'open' })
+		await new Promise((resolve) => setTimeout(resolve))
+		await w.vm.$nextTick()
+
+		expect(fetchApiCallPreview).toHaveBeenCalledTimes(1)
+		expect(dispatchAction).not.toHaveBeenCalled()
+		expect(w.find('[data-testid="cn-index-api-call-preview"]').text()).toContain('"affected": 3')
+		expect(w.find('[data-testid="cn-index-row-api-call-confirm"]').attributes('data-confirm-label')).toBe('Commit')
+
+		await w.vm.onRowApiCallConfirm()
+
+		expect(dispatchAction).toHaveBeenCalledTimes(1)
 	})
 })

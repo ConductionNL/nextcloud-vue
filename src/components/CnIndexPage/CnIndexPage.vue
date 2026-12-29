@@ -655,12 +655,14 @@
 			ref="headerApiCallConfirmDialog"
 			:dialogTitle="cnTranslate(headerApiCallPending.confirmTitle || headerApiCallPending.label || '')"
 			:message="headerApiCallPending.confirmMessage ? cnTranslate(headerApiCallPending.confirmMessage) : t('nextcloud-vue', 'Are you sure you want to continue?')"
-			:confirmLabel="cnTranslate(headerApiCallPending.label || '')"
+			:confirmLabel="apiCallConfirmLabel(headerApiCallPending)"
 			:reasonLabel="apiCallReasonLabel(headerApiCallPending)"
 			:reasonRequired="apiCallReasonRequired(headerApiCallPending)"
 			data-testid="cn-index-header-api-call-confirm"
 			@confirm="onHeaderApiCallConfirm"
-			@close="headerApiCallPending = null" />
+			@close="headerApiCallPending = null">
+			<pre v-if="apiCallPreview" class="cn-index-page__api-call-preview" data-testid="cn-index-api-call-preview">{{ apiCallPreview.text }}</pre>
+		</CnConfirmDialog>
 
 		<!-- Confirmation of an api-call row action that asks for one. -->
 		<CnConfirmDialog
@@ -668,12 +670,14 @@
 			ref="rowApiCallConfirmDialog"
 			:dialogTitle="cnTranslate(rowApiCallPending.action.confirmTitle || rowApiCallPending.action.label || '')"
 			:message="rowApiCallPending.action.confirmMessage ? cnTranslate(rowApiCallPending.action.confirmMessage) : t('nextcloud-vue', 'Are you sure you want to continue?')"
-			:confirmLabel="cnTranslate(rowApiCallPending.action.label || '')"
+			:confirmLabel="apiCallConfirmLabel(rowApiCallPending.action)"
 			:reasonLabel="apiCallReasonLabel(rowApiCallPending.action)"
 			:reasonRequired="apiCallReasonRequired(rowApiCallPending.action)"
 			data-testid="cn-index-row-api-call-confirm"
 			@confirm="onRowApiCallConfirm"
-			@close="rowApiCallPending = null" />
+			@close="rowApiCallPending = null">
+			<pre v-if="apiCallPreview" class="cn-index-page__api-call-preview" data-testid="cn-index-api-call-preview">{{ apiCallPreview.text }}</pre>
+		</CnConfirmDialog>
 
 		<!-- Confirmation of an api-call bulk action that asks for one. -->
 		<CnConfirmDialog
@@ -681,12 +685,14 @@
 			ref="bulkApiCallConfirmDialog"
 			:dialogTitle="cnTranslate(bulkApiCallPending.entry.confirmTitle || bulkApiCallPending.entry.label || '')"
 			:message="bulkApiCallPending.entry.confirmMessage ? cnTranslate(bulkApiCallPending.entry.confirmMessage) : t('nextcloud-vue', 'Are you sure you want to continue?')"
-			:confirmLabel="cnTranslate(bulkApiCallPending.entry.label || '')"
+			:confirmLabel="apiCallConfirmLabel(bulkApiCallPending.entry)"
 			:reasonLabel="apiCallReasonLabel(bulkApiCallPending.entry)"
 			:reasonRequired="apiCallReasonRequired(bulkApiCallPending.entry)"
 			data-testid="cn-index-bulk-api-call-confirm"
 			@confirm="onBulkApiCallConfirm"
-			@close="bulkApiCallPending = null" />
+			@close="bulkApiCallPending = null">
+			<pre v-if="apiCallPreview" class="cn-index-page__api-call-preview" data-testid="cn-index-api-call-preview">{{ apiCallPreview.text }}</pre>
+		</CnConfirmDialog>
 
 		<!-- Delete-saved-view confirm (saved-views-ui) -->
 		<CnConfirmDialog
@@ -1681,7 +1687,7 @@ import { useSavedViewsApi } from '../../composables/useSavedViewsApi.js'
 import { METADATA_COLUMNS } from '../../constants/metadata.js'
 import { useObjectStore } from '../../store/useObjectStore.js'
 import { followItemActionLink, headerActionAsLink, resolveItemActionLink, routeHref } from '../../utils/actionLink.js'
-import { buildOnSuccessRoute, dispatchAction as dispatchSharedAction, isExternalActionTarget, resolveRegisteredHandler } from '../../utils/actionsDispatcher.js'
+import { buildOnSuccessRoute, dispatchAction as dispatchSharedAction, fetchApiCallPreview, isExternalActionTarget, resolveRegisteredHandler } from '../../utils/actionsDispatcher.js'
 import {
 	buildReferenceStages,
 	buildValueStages,
@@ -5862,6 +5868,8 @@ export default {
 			rowApiCallPending: null,
 			/** An `api-call` bulk action waiting on its confirmation (`{ entry, selectedIds }`), or null. */
 			bulkApiCallPending: null,
+			/** What the open api-call confirm's preview answered (`{ text }`), or null. */
+			apiCallPreview: null,
 			/** The own view whose audience is being changed (CnSavedViewShareDialog), or null. */
 			viewPendingShare: null,
 			/** The own view being renamed or re-filtered (CnSavedViewEditDialog), or null. */
@@ -9808,7 +9816,10 @@ export default {
 				// A row action of `type: "api-call"` reads the list again after it.
 				refresh: () => this.onRefreshEvent(),
 				// ...and one with `confirm: true` waits for the confirm dialog.
-				confirm: (action, row, run) => { this.rowApiCallPending = { action, row, run } },
+				confirm: (action, row, run) => {
+					this.rowApiCallPending = { action, row, run }
+					this.loadApiCallPreview(action, { objectId: row && row[this.rowKey || 'id'], object: row })
+				},
 				// ...and an answer that asks for a notice shows above the list.
 				showNotice: (notice) => this.addPageNotice(notice),
 				// A row action of `type: "object-action"` runs on this schema.
@@ -13758,6 +13769,7 @@ export default {
 			if (entry && entry.type === 'api-call') {
 				if (entry.confirm === true) {
 					this.headerApiCallPending = entry
+					this.loadApiCallPreview(entry, {})
 					return undefined
 				}
 				return this.runHeaderApiCall(entry)
@@ -13824,6 +13836,45 @@ export default {
 		},
 
 		/**
+		 * The confirm button's label: the action's label, or `Commit` when the
+		 * dialog shows a preview first.
+		 *
+		 * @param {object|null} action The api-call action.
+		 * @return {string}
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-action-can-show-a-preview-before-it-commits
+		 */
+		apiCallConfirmLabel(action) {
+			if (action && action.preview && typeof action.preview === 'object' && action.preview.url) {
+				return action.preview.commitLabel ? this.cnTranslate(action.preview.commitLabel) : t('nextcloud-vue', 'Commit')
+			}
+			return this.cnTranslate((action && action.label) || '')
+		},
+
+		/**
+		 * Read an api-call's preview into the open confirm dialog. Does nothing
+		 * for an action without `preview.url`.
+		 *
+		 * @param {object} action The api-call action.
+		 * @param {object} tokenCtx The token context of the row it runs on.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-action-can-show-a-preview-before-it-commits
+		 */
+		async loadApiCallPreview(action, tokenCtx) {
+			this.apiCallPreview = null
+			if (!action || !action.preview || typeof action.preview !== 'object' || !action.preview.url) {
+				return
+			}
+			this.apiCallPreview = { text: t('nextcloud-vue', 'Loading preview …') }
+			const outcome = await fetchApiCallPreview(action, { tokenCtx })
+			const data = outcome.data
+			this.apiCallPreview = {
+				text: !outcome.ok
+					? t('nextcloud-vue', 'The preview could not be loaded.')
+					: (typeof data === 'string' ? data : JSON.stringify(data, null, 2)),
+			}
+		},
+
+		/**
 		 * The translated label of an `api-call` action's reason field, or ''
 		 * when the action asks for no reason.
 		 *
@@ -13865,6 +13916,7 @@ export default {
 			}
 			if (entry.confirm || this.apiCallReasonLabel(entry) !== '') {
 				this.bulkApiCallPending = { entry, selectedIds }
+				this.loadApiCallPreview(entry, { objectId: selectedIds[0] })
 				return
 			}
 			await this.runBulkApiCallNow(entry, selectedIds, undefined)
