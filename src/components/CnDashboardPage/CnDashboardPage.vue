@@ -1755,6 +1755,8 @@ export default {
 		 * on created() and watched for prop changes. Reset on beforeUnmount().
 		 */
 		cnAiContext: { default: null },
+		/** The app manifest, provided by CnAppRoot; its `runtime.user.primaryRole` picks the `descriptionByRole` line. */
+		cnManifest: { default: null },
 		/**
 		 * Consumer widget registry provided by CnAppRoot — the SAME injection
 		 * CnWidgetGrid and CnDetailPage read, so an app-registered widget
@@ -1899,6 +1901,19 @@ export default {
 		description: {
 			type: String,
 			default: '',
+		},
+
+		/**
+		 * The description line per role (manifest `config.descriptionByRole`):
+		 * `{ <role>: text }`, read against `manifest.runtime.user.primaryRole`.
+		 * The reader's role line replaces `description`; a role without an
+		 * entry keeps `description`.
+		 *
+		 * @type {{[role: string]: string}}
+		 */
+		descriptionByRole: {
+			type: Object,
+			default: () => ({}),
 		},
 
 		/**
@@ -3285,7 +3300,7 @@ export default {
 		},
 
 		subtitleText() {
-			const description = this.description || this.fetchedDescription !== '' ? this.resolvedDescription : ''
+			const description = this.baseDescription || this.fetchedDescription !== '' ? this.resolvedDescription : ''
 			const dateOnly = this.greeting === 'date'
 			const greeting = this.greetingLine
 			if (greeting === '' && !dateOnly) {
@@ -3367,19 +3382,31 @@ export default {
 		 *
 		 * @return {string}
 		 */
+		/**
+		 * The description before its tokens are filled: the reader's
+		 * `descriptionByRole` line, else the page's `description`.
+		 *
+		 * @return {string}
+		 */
+		baseDescription() {
+			const role = this.cnManifest?.runtime?.user?.primaryRole
+			const line = typeof role === 'string' ? this.descriptionByRole?.[role] : undefined
+			return typeof line === 'string' && line !== '' ? line : this.description
+		},
+
 		resolvedDescription() {
 			if (this.fetchedDescription !== '') {
 				return this.fetchedDescription
 			}
-			if (!this.description) {
-				return this.description
+			if (!this.baseDescription) {
+				return this.baseDescription
 			}
 			// `{filter.<key>}`: the page filter's active choice, read as a period
 			// (DqProcesanalyse "Afgehandelde zaken januari tot en met september 2026").
 			// `{dateRange}`: the dashboard's active date range, read as a period
 			// (DqDashboard "Hoe het team ervoor staat · oktober 2026"); `{today|<format>}`:
 			// today through a row template format (DqTermijnen "Week 41 · alle teams").
-			return this.effectiveTranslate(this.description)
+			return this.effectiveTranslate(this.baseDescription)
 				.replace(/\{filter\.([\w-]+)\}/g, (token, key) => this.pageFilterPeriodText(key))
 				.replace(/\{dateRange\}/g, () => this.dateRangePeriodText())
 				.replace(/\{today\|([\w:]+)\}/g, (token, format) => fillTemplate(`{today|${format}}`, { today: new Date().toISOString() }))
