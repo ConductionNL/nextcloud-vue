@@ -1284,6 +1284,15 @@
 					calendarRangeFilter), so only that month is fetched. Reads
 					only: nothing here reschedules a record.
 				-->
+				<CnWeekGrid
+					v-else-if="currentViewMode === 'calendar' && calendar.view === 'week'"
+					:week="calendarWeek"
+					:days="calendar.days === 7 ? 7 : 5"
+					:rows="calendarWeekRows"
+					:items="calendarWeekItems"
+					:loading="effectiveLoading"
+					@weekChange="onCalendarWeek"
+					@itemClick="onRowClick" />
 				<CnObjectCalendar
 					v-else-if="currentViewMode === 'calendar'"
 					:objects="displayObjects"
@@ -1731,6 +1740,7 @@ import { stripTrailingSlashes } from '../../utils/trailingSlashes.js'
 import { userDisplayName } from '../../utils/userDisplayName.js'
 import { evaluateVisibleWhen } from '../../utils/visibleWhen.js'
 import { dispatchObjectCreated } from '../../utils/walkthroughSignals.js'
+import { mondayOf, weekHourRows, weekItems, weekRange } from '../../utils/weekCalendar.js'
 import { CnActionButtons } from '../CnActionButtons/index.js'
 import { CnActionsBar } from '../CnActionsBar/index.js'
 import { CnCardGrid } from '../CnCardGrid/index.js'
@@ -1778,6 +1788,7 @@ const CnMassDeleteDialog = lazyComponent(() => import('../CnMassDeleteDialog/CnM
 const CnMassExportDialog = lazyComponent(() => import('../CnMassExportDialog/CnMassExportDialog.vue'), 'CnMassExportDialog')
 const CnMassImportDialog = lazyComponent(() => import('../CnMassImportDialog/CnMassImportDialog.vue'), 'CnMassImportDialog')
 const CnObjectCalendar = lazyComponent(() => import('../CnObjectCalendar/CnObjectCalendar.vue'), 'CnObjectCalendar')
+const CnWeekGrid = lazyComponent(() => import('../CnWeekGrid/CnWeekGrid.vue'), 'CnWeekGrid')
 const CnQuickEditDialog = lazyComponent(() => import('../../dialogs/CnQuickEditDialog.vue'), 'CnQuickEditDialog')
 const CnSaveViewDialog = lazyComponent(() => import('../CnSaveViewDialog/CnSaveViewDialog.vue'), 'CnSaveViewDialog')
 const CnSavedViewEditDialog = lazyComponent(() => import('../CnSavedViewEditDialog/CnSavedViewEditDialog.vue'), 'CnSavedViewEditDialog')
@@ -2287,6 +2298,7 @@ export default {
 		CnBoardView,
 		CnDateAxisView,
 		CnObjectCalendar,
+		CnWeekGrid,
 		CnMapWidget,
 		CnObjectList,
 		CnFolderSidebar,
@@ -5706,6 +5718,8 @@ export default {
 			dialogHeaderRuns: [],
 			/** The visible calendar window `{ rangeStart, rangeEnd }` (ISO dates), or null outside calendar mode. */
 			calendarRange: null,
+			/** The Monday of the week the week view shows, or null for this week. */
+			calendarWeek: null,
 			/** The page size to restore when leaving calendar mode. */
 			calendarPrevPageSize: null,
 			// The table's page size while the board view holds the list at
@@ -6678,6 +6692,24 @@ export default {
 		},
 
 		/**
+		 * The hour rows of the week view.
+		 *
+		 * @return {Array<object>} Rows for `CnWeekGrid`.
+		 */
+		calendarWeekRows() {
+			return weekHourRows(this.calendar?.dayStart, this.calendar?.dayEnd)
+		},
+
+		/**
+		 * The loaded rows as week-grid entries, availability blocks included.
+		 *
+		 * @return {Array<object>} Entries for `CnWeekGrid`.
+		 */
+		calendarWeekItems() {
+			return weekItems(this.displayObjects, this.calendar || {}, this.rowKey, t('nextcloud-vue', 'Available'))
+		},
+
+		/**
 		 * The month window as list-query conditions, only in calendar mode.
 		 * An endpoint source (`collectionUrl`) gets `start` and `end`. With an end field an entry counts when it overlaps the window;
 		 * without one, when its date falls inside it. Read by
@@ -6688,10 +6720,14 @@ export default {
 		 */
 		calendarRangeFilter() {
 			const cal = this.calendar || {}
-			if (this.currentViewMode !== 'calendar' || !cal.dateField || !this.calendarRange) {
+			// The week view has its window from the first render, before the grid
+			// is moved, so it starts on this week.
+			const range = this.calendarRange
+				|| (cal.view === 'week' ? weekRange(this.calendarWeek || mondayOf(new Date()), cal.days === 7 ? 7 : 5) : null)
+			if (this.currentViewMode !== 'calendar' || !cal.dateField || !range) {
 				return {}
 			}
-			const { rangeStart, rangeEnd } = this.calendarRange
+			const { rangeStart, rangeEnd } = range
 			// An app endpoint is asked for the visible range as `start` and
 			// `end`; it decides itself which of its rows fall inside.
 			if (this.collectionUrl) {
@@ -11636,6 +11672,7 @@ export default {
 			let listSize = this.list.pageSize.value
 			if (previous === 'calendar') {
 				this.calendarRange = null
+				this.calendarWeek = null
 				listSize = this.calendarPrevPageSize || 20
 				this.calendarPrevPageSize = null
 			} else if (previous === 'board') {
@@ -16465,6 +16502,16 @@ export default {
 			if (this.isSelfFetchMode && typeof this.list.refresh === 'function') {
 				this.list.refresh(1)
 			}
+		},
+
+		/**
+		 * The week view moved to another week: ask for that window.
+		 *
+		 * @param {Date} monday The Monday of the asked week.
+		 */
+		onCalendarWeek(monday) {
+			this.calendarWeek = monday
+			this.onCalendarRange(weekRange(monday, this.calendar?.days === 7 ? 7 : 5))
 		},
 
 		/**

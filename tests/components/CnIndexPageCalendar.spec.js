@@ -44,11 +44,13 @@ const { mount } = require('@vue/test-utils')
 const CnIndexPage = require('../../src/components/CnIndexPage/CnIndexPage.vue').default
 const { lazyStub } = require('../support/lazyStub.js')
 const CnObjectCalendarComponent = require('../../src/components/CnObjectCalendar/CnObjectCalendar.vue').default
+const CnWeekGridComponent = require('../../src/components/CnWeekGrid/CnWeekGrid.vue').default
 
 const stubs = {
 	CnDataTable: true,
 	CnCardGrid: true,
 	CnObjectCalendar: lazyStub(CnObjectCalendarComponent),
+	CnWeekGrid: lazyStub(CnWeekGridComponent),
 	CnPagination: true,
 	CnActionsBar: true,
 	CnContextMenu: true,
@@ -217,6 +219,51 @@ describe('CnIndexPage calendar month range', () => {
 		await tick()
 		expect(lastParams()['inspectionDate[lte]']).toBeUndefined()
 		expect(lastParams()['inspectionEnd[gte]']).toBeUndefined()
+		wrapper.unmount()
+	})
+})
+
+describe('CnIndexPage calendar week view', () => {
+	function lastParams() {
+		const calls = mockStore.fetchCollection.mock.calls
+		return calls[calls.length - 1][1] || {}
+	}
+
+	const WEEK = { dateField: 'start', view: 'week', dayStart: 8, dayEnd: 12, availabilityField: 'free' }
+
+	it('draws a week grid with the loaded rows and their availability blocks', () => {
+		const rows = [
+			{ id: 'a', title: 'Intake', start: '2026-10-12T09:15:00' },
+			{ id: 'b', title: 'Open slot', start: '2026-10-13T10:00:00', free: true },
+		]
+		const wrapper = mountPage({ objects: rows, viewMode: 'calendar', viewModes: ['table', 'calendar'], calendar: { ...WEEK, titleField: 'title' } })
+		const grid = wrapper.findComponent({ name: 'CnWeekGrid' })
+		expect(grid.exists()).toBe(true)
+		expect(wrapper.findComponent({ name: 'CnObjectCalendar' }).exists()).toBe(false)
+		expect(grid.props('rows')).toHaveLength(4)
+		expect(grid.props('items').map((item) => [item.date, item.row, !!item.pill])).toEqual([
+			['2026-10-12', '9', false],
+			['2026-10-13', '10', true],
+		])
+		grid.vm.$emit('week-change', new Date(2026, 9, 19))
+		expect(wrapper.vm.calendarRange).toEqual({ rangeStart: '2026-10-19', rangeEnd: '2026-10-23' })
+		wrapper.unmount()
+	})
+
+	it('asks an endpoint source for the week as start and end, again when the week moves', async () => {
+		const wrapper = mount(CnIndexPage, {
+			propsData: { title: 'Bookings', register: 'book', schema: 'booking', collectionUrl: '/apps/book/api/agenda', viewMode: 'calendar', viewModes: ['table', 'calendar'], calendar: WEEK },
+			stubs,
+			mocks: { $route: { params: {}, query: {} }, $router: { push: jest.fn(), replace: jest.fn() } },
+		})
+		await tick()
+		wrapper.vm.onCalendarWeek(new Date(2026, 9, 12))
+		await tick()
+		expect(lastParams().start).toBe('2026-10-12')
+		expect(lastParams().end).toBe('2026-10-16')
+		wrapper.vm.onCalendarWeek(new Date(2026, 9, 19))
+		await tick()
+		expect(lastParams().start).toBe('2026-10-19')
 		wrapper.unmount()
 	})
 })

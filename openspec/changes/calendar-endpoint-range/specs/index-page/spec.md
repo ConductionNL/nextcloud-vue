@@ -20,7 +20,7 @@ An index page whose calendar config names `"view": "week"` MUST render the visib
 - GIVEN an index page in calendar mode with `calendar.view` set to `"week"`
 - WHEN it renders
 - THEN its events appear in a time grid of that week
-- AND availability blocks in the answer render as blocks behind the events
+- AND rows the answer flags through `calendar.availabilityField` render as availability entries, apart from booked ones
 
 ### Requirement: Events of one group fold into one chip
 

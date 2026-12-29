@@ -45,3 +45,21 @@ describe('config.calendar.groupBy', () => {
 		expect(validateManifest(manifestWithCalendar({ dateField: 'startDate', groupBy: '' })).valid).toBe(false)
 	})
 })
+
+describe('config.calendar week view keys', () => {
+	it('validates a week calendar with its hours and availability field', () => {
+		const result = validateManifest(manifestWithCalendar({ dateField: 'start', view: 'week', days: 7, dayStart: 7, dayEnd: 20, availabilityField: 'free' }))
+		expect(result.errors).toEqual([])
+		expect(result.valid).toBe(true)
+	})
+
+	it('refuses a view that is neither month nor week', () => {
+		const result = validateManifest(manifestWithCalendar({ dateField: 'start', view: 'year' }))
+		expect(result.valid).toBe(false)
+	})
+
+	it('refuses a day count other than 5 or 7', () => {
+		const result = validateManifest(manifestWithCalendar({ dateField: 'start', view: 'week', days: 6 }))
+		expect(result.valid).toBe(false)
+	})
+})
