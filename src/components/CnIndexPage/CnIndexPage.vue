@@ -1673,6 +1673,7 @@ import { cnFetchJson } from '../../utils/cnFetch.js'
 import { isColumnSortable } from '../../utils/columnFilters.js'
 import { carryCountMemo, countAskingOnlyNew } from '../../utils/countAskingOnlyNew.js'
 import { countLine, footerNoteForView } from '../../utils/countLine.js'
+import { filtersToFields } from '../../utils/declaredFilters.js'
 import { reportBindingProblems } from '../../utils/diagnostics.js'
 import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { endpointSaveErrors, endpointSaveRequest } from '../../utils/endpointSave.js'
@@ -1890,7 +1891,7 @@ function isRangeControl(prop) {
  */
 function declaredFilterFields(props) {
 	const fields = props.sidebar && props.sidebar.fields
-	const declared = (fields && typeof fields === 'object') ? { ...fields } : {}
+	const declared = { ...filtersToFields(props.declaredFilters), ...((fields && typeof fields === 'object') ? fields : {}) }
 	// An endpoint source's facet pickers are filters the address carries too.
 	const facets = props.sourceConfig && Array.isArray(props.sourceConfig.facets) ? props.sourceConfig.facets : []
 	for (const facet of facets) {
@@ -3527,6 +3528,14 @@ export default {
 		 * @type {{ url: string, params?: object }|null}
 		 */
 		facetSource: { type: Object, default: null },
+
+		/**
+		 * Declared filters, `[{ field, type, label? }]` with `type` one of `search`, `year`, `number-range` and `date-range`.
+		 * They become the sidebar's filter fields, narrow the list and stay in the address (manifest: `config.declaredFilters`).
+		 *
+		 * @type {Array<{field: string, type: string, label?: string}>|null}
+		 */
+		declaredFilters: { type: Array, default: null },
 
 		/** Pagination state: { page, pages, total, limit } */
 		pagination: {
@@ -11094,6 +11103,10 @@ export default {
 		 * with `enabled: false`: the saved views live in its Search tab.
 		 */
 		resolvedSidebar() {
+			const declared = filtersToFields(this.declaredFilters)
+			if (Object.keys(declared).length > 0 && !(this.sidebar && this.sidebar.enabled === false)) {
+				return { ...(this.sidebar || {}), enabled: true, fields: { ...declared, ...((this.sidebar && this.sidebar.fields) || {}) } }
+			}
 			if (this.sidebar && this.sidebar.enabled !== false && (this.sidebar.enabled || !this.allowSavedViews)) {
 				return this.sidebar
 			}
@@ -14576,7 +14589,7 @@ export default {
 			if (prop && typeof prop.title === 'string' && prop.title !== '') {
 				return this.cnTranslate(prop.title)
 			}
-			const declared = declaredFilterFields({ sidebar: this.sidebar, sourceConfig: this.sourceConfig })[field]
+			const declared = declaredFilterFields({ sidebar: this.sidebar, sourceConfig: this.sourceConfig, declaredFilters: this.declaredFilters })[field]
 			if (declared && typeof declared.title === 'string' && declared.title !== '') {
 				return this.cnTranslate(declared.title)
 			}
@@ -14899,7 +14912,7 @@ export default {
 					return name
 				}
 			}
-			const field = declaredFilterFields({ sidebar: this.sidebar, sourceConfig: this.sourceConfig })[key]
+			const field = declaredFilterFields({ sidebar: this.sidebar, sourceConfig: this.sourceConfig, declaredFilters: this.declaredFilters })[key]
 			const enumLabel = field && field.enumLabels && field.enumLabels[id]
 			if (typeof enumLabel === 'string' && enumLabel !== '') {
 				return this.cnTranslate(enumLabel)

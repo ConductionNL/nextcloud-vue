@@ -6,5 +6,5 @@ An object index can take its sidebar facets from a separate endpoint that answer
 
 - `CnIndexPage` takes `facetSource` (`{ url, params? }`), reads it once, and feeds the sidebar from it.
 - Ticked values narrow the rows to the matched ids and recount the other values.
-- Declared `filters` (search, year, number range, date range) follow in a later commit of the same story.
+- `CnIndexPage` takes `declaredFilters` (search, year, number range, date range), which become side panel filters that stay in the address.
 - The v2 manifest schema accepts `config.facetSource` on an index page.

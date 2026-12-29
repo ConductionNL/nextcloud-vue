@@ -20,3 +20,18 @@ An index page with `facetSource` SHALL read the endpoint once and offer its dime
 - **WHEN** the page loads
 - **THEN** the sidebar SHALL offer no facets
 - **AND** every row SHALL still show
+
+### Requirement: An index page can declare its filters
+
+An index page with `declaredFilters` SHALL offer each declared filter (search, year, number range, date range) in its side panel, narrow the list with it and keep it in the address.
+
+#### Scenario: the user sets a declared filter
+- **GIVEN** an index page with `declaredFilters` declaring a year and an amount range
+- **WHEN** the user sets them
+- **THEN** the side panel SHALL show a year filter and an amount filter with a from and a to
+- **AND** the list SHALL narrow and the filters SHALL stay in the address
+
+#### Scenario: the side panel is switched off
+- **GIVEN** an index page with `declaredFilters` and `sidebar.enabled` false
+- **WHEN** the page loads
+- **THEN** the side panel SHALL stay off

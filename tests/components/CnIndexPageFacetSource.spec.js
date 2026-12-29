@@ -71,4 +71,18 @@ describe('CnIndexPage: facetSource', () => {
 		expect(w.vm.effectiveFacetData).toEqual({})
 		expect(w.vm.displayObjects).toHaveLength(3)
 	})
+
+	it('offers declared filters as sidebar fields the address carries', async () => {
+		const w = await mountPage({ facetSource: null, declaredFilters: [{ field: 'year', type: 'year' }, { field: 'amount', type: 'number-range', label: 'Amount' }] })
+
+		expect(w.vm.resolvedSidebar.enabled).toBe(true)
+		expect(Object.keys(w.vm.resolvedSidebar.fields)).toEqual(['year', 'amount'])
+		expect(w.vm.resolvedSidebar.fields.amount.inputControl).toBe('range')
+	})
+
+	it('keeps the sidebar off when the page switched it off', async () => {
+		const w = await mountPage({ facetSource: null, sidebar: { enabled: false }, declaredFilters: [{ field: 'year', type: 'year' }] })
+
+		expect(w.vm.resolvedSidebar.enabled).toBe(false)
+	})
 })
