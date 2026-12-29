@@ -22,7 +22,7 @@ registerDashboardWidget('data-matrix', {
 		cellType: 'string',
 	},
 	displayName: 'Data matrix',
-	icon: 'Grid',
+	icon: 'TableCheck',
 	surfaces: ['detail-page', 'app-dashboard'],
 })
 
