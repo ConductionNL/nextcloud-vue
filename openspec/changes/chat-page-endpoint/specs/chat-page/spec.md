@@ -32,3 +32,12 @@ and list each `citation` as a link below the answer.
 - GIVEN an answer with citations
 - WHEN it renders
 - THEN the citations show as a list of links below the message
+
+### Requirement: An answer can be rated
+`CnChatPage` SHALL, when `feedbackEndpoint` is set and the page is not read-only, offer Helpful and Not helpful on
+every answer and POST the choice as `{ message, rating }` to that endpoint.
+
+#### Scenario: The user rates a message
+- GIVEN a page with `feedback: true`
+- WHEN the user rates a message
+- THEN the rating is POSTed to the declared endpoint

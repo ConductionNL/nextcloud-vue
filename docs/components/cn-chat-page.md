@@ -28,6 +28,7 @@ Mounted automatically by `CnPageRenderer` when a manifest page declares `type: "
 | `thread` | String/Number | `''` | Thread to open first, for a share route showing one transcript |
 | `readOnly` | Boolean | `false` | Shows the transcript without a composer, as on a shared read-only link |
 | `stream` | Boolean | `false` | POSTs a new message with `Accept: text/event-stream` and builds the answer from its `token`, `tool_call`, `tool_result` and `citation` events; each tool call shows as a collapsible step and citations as links below |
+| `feedbackEndpoint` | String | `''` | Adds Helpful and Not helpful to every answer and POSTs the choice as `{ message, rating }` (`up` or `down`); `{thread}` takes the open thread |
 
 ## Slots
 

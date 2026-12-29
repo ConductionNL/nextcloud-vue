@@ -62,12 +62,13 @@
 				<div class="cn-chat-page__thread-body">
 					<CnConversationThread
 						:title="activeThreadTitle"
-						:messages="messages"
+						:messages="shownMessages"
 						:loading="messagesLoading"
 						:allowReply="!readOnly && Boolean(postEndpoint)"
 						:endpoint="readOnly || stream ? '' : postEndpoint"
 						:emptyText="emptyText"
 						@send="onSend"
+						@messageAction="onMessageAction"
 						@sent="loadMessages" />
 					<div v-if="answer && (answer.steps.length || answer.citations.length)" class="cn-chat-page__answer-extras" data-testid="cn-chat-page-answer-extras">
 						<details v-for="step in answer.steps"
@@ -277,6 +278,16 @@ export default {
 		},
 
 		/**
+		 * Endpoint a rating is POSTed to as `{ message, rating }` (`up` or
+		 * `down`); `{thread}` takes the open thread. Adds Helpful and Not
+		 * helpful to every answer.
+		 */
+		feedbackEndpoint: {
+			type: String,
+			default: '',
+		},
+
+		/**
 		 * Show the transcript without a composer, as on a shared read-only link.
 		 */
 		readOnly: {
@@ -298,6 +309,7 @@ export default {
 			messages: [],
 			messagesLoading: false,
 			answer: null,
+			rated: {},
 		}
 	},
 
@@ -328,6 +340,33 @@ export default {
 		activeThreadTitle() {
 			const open = this.threads.find((thread) => thread.id === this.activeThread)
 			return open ? open.title : this.title
+		},
+
+		/**
+		 * The messages with the rating buttons on every answer when
+		 * `feedbackEndpoint` is set, and a thank-you once one is rated.
+		 *
+		 * @return {Array<object>}
+		 */
+		shownMessages() {
+			if (!this.feedbackEndpoint || this.readOnly) {
+				return this.messages
+			}
+			return this.messages.map((message) => {
+				if (message.side !== 'them') {
+					return message
+				}
+				if (this.rated[message.id]) {
+					return { ...message, note: t('nextcloud-vue', 'Thank you for your feedback') }
+				}
+				return {
+					...message,
+					actions: [
+						{ id: 'rate-up', label: t('nextcloud-vue', 'Helpful') },
+						{ id: 'rate-down', label: t('nextcloud-vue', 'Not helpful') },
+					],
+				}
+			})
 		},
 
 		/** @return {string} The thread list's accessible name. */
@@ -445,6 +484,29 @@ export default {
 			} catch (error) {
 				// eslint-disable-next-line no-console
 				console.error('[CnChatPage] the streamed answer failed', error)
+			}
+		},
+
+		/**
+		 * Post a rating for an answer.
+		 *
+		 * @param {{action: string, message: (string|number)}} payload The action and the message's id.
+		 * @return {Promise<void>}
+		 */
+		async onMessageAction({ action, message }) {
+			if (action !== 'rate-up' && action !== 'rate-down') {
+				return
+			}
+			const url = fillThreadToken(this.feedbackEndpoint, this.activeThread)
+			if (!url) {
+				return
+			}
+			try {
+				await axios.post(prefixUrl(url), { message, rating: action === 'rate-up' ? 'up' : 'down' })
+				this.rated = { ...this.rated, [message]: true }
+			} catch (error) {
+				// eslint-disable-next-line no-console
+				console.error('[CnChatPage] the rating was not saved', error)
 			}
 		},
 

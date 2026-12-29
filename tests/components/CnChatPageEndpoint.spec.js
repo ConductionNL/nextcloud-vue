@@ -8,7 +8,8 @@
  * @spec openspec/changes/chat-page-endpoint/specs/chat-page/spec.md#requirement-a-chat-page-reads-its-threads-and-messages-from-an-app-endpoint
  */
 const mockGet = jest.fn()
-jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a), post: jest.fn() } }))
+const mockPost = jest.fn()
+jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a), post: (...a) => mockPost(...a) } }))
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { TextDecoder, TextEncoder } from 'util'
@@ -159,5 +160,26 @@ describe('CnChatPage streaming', () => {
 		expect(steps[0].text()).toContain('search')
 		expect(steps[0].text()).toContain('3 hits')
 		delete global.fetch
+	})
+})
+
+describe('CnChatPage feedback', () => {
+	it('offers a rating on every answer and posts it to the declared endpoint', async () => {
+		mockPost.mockReset()
+		mockPost.mockResolvedValue({ data: {} })
+		const wrapper = mount(CnChatPage, {
+			propsData: { messagesEndpoint: '/apps/hermiq/api/threads/t1/messages', feedbackEndpoint: '/apps/hermiq/api/threads/{thread}/feedback', thread: 't1' },
+			stubs,
+		})
+		await flushPromises()
+		const shown = wrapper.findComponent(ThreadStub).props('messages')
+		expect(shown[0].actions).toBeUndefined()
+		expect(shown[1].actions.map((a) => a.id)).toEqual(['rate-up', 'rate-down'])
+		wrapper.findComponent(ThreadStub).vm.$emit('message-action', { action: 'rate-down', message: 'm2' })
+		await flushPromises()
+		expect(mockPost).toHaveBeenCalledWith(expect.stringContaining('/apps/hermiq/api/threads/t1/feedback'), { message: 'm2', rating: 'down' })
+		const after = wrapper.findComponent(ThreadStub).props('messages')[1]
+		expect(after.actions).toBeUndefined()
+		expect(after.note).toBe('Thank you for your feedback')
 	})
 })
