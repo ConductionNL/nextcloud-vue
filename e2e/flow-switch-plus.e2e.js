@@ -8,7 +8,9 @@
 
 import { expect, test } from '@playwright/test'
 
-const step = (id, y) => ({ id, type: 'openregister.end', x: 60, y, config: {} })
+// An end step closes the flow and has no exit port, so a line may only leave a
+// step of another type; `m` is one.
+const step = (id, x, type = 'openregister.end') => ({ id, type, x, y: 160, config: {} })
 
 test('after a switch to another flow every line plus sits at its line midpoint', async ({ page }) => {
 	await page.goto('/?flow=1&floating=1')
@@ -18,14 +20,14 @@ test('after a switch to another flow every line plus sits at its line midpoint',
 		const store = window.__cnFlowStore
 		store.flow.nodes = nodes
 		store.flow.edges = [{ id: 'e1', from: 'a', to: 'n' }]
-	}, [step('a', 60), step('n', 240)])
+	}, [step('a', 80, 'openregister.trigger-manual'), step('n', 520)])
 	await expect(page.locator('.cn-flow-node')).toHaveCount(2)
 
 	await page.evaluate((nodes) => {
 		const store = window.__cnFlowStore
 		store.flow.nodes = nodes
-		store.flow.edges = [{ id: 'e1', from: 'a', to: 'm' }, { id: 'e2', from: 'm', to: 'n' }]
-	}, [step('a', 60), step('m', 200), step('n', 380)])
+		store.flow.edges = [{ id: 'e1', from: 'a', to: 'm', title: 'start' }, { id: 'e2', from: 'm', to: 'n', title: 'start' }]
+	}, [step('a', 80, 'openregister.trigger-manual'), step('m', 300, 'openregister.action'), step('n', 520)])
 	await expect(page.locator('.cn-flow-node')).toHaveCount(3)
 	await expect(page.locator('[data-testid="flow-edge-plus"]')).toHaveCount(2)
 
@@ -42,6 +44,18 @@ test('after a switch to another flow every line plus sits at its line midpoint',
 		return mids.map((mid) => Math.min(...centres.map((c) => Math.hypot(c.x - mid.x, c.y - mid.y))))
 	})
 
+	// Under a step: the centre of the "+" lies inside a step's box.
+	const covered = await page.evaluate(() => {
+		const boxes = [...document.querySelectorAll('.cn-flow-node')].map((node) => node.getBoundingClientRect())
+		return [...document.querySelectorAll('[data-testid="flow-edge-plus"]')].filter((button) => {
+			const box = button.getBoundingClientRect()
+			const x = box.x + box.width / 2
+			const y = box.y + box.height / 2
+			return boxes.some((node) => x >= node.left && x <= node.right && y >= node.top && y <= node.bottom)
+		}).length
+	})
+
+	expect(covered).toBe(0)
 	expect(gaps).toHaveLength(2)
 	for (const gap of gaps) {
 		expect(gap).toBeLessThan(4)
