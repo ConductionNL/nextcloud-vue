@@ -1572,6 +1572,7 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.254.0 adds the filter tokens @weekStart / @nextWeekStart (stat-limit-remaining).
 		// 2.255.0: a flow page's `config.layout` may be `full` (flow-full-canvas).
 		// 2.256.0: an example-sets step may set `runOptions` (password, daily, hardening).
+		// 2.257.0: the `loadAction` description follows the checkbox step and its footer Load.
 		// 2.258.0: an index page takes `facetSource` (facets from their own endpoint) and `declaredFilters`.
 		expect(schema.version).toBe('2.258.0')
 	})
