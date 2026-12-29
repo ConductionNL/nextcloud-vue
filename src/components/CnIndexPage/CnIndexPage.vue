@@ -660,6 +660,17 @@
 			@confirm="onHeaderApiCallConfirm"
 			@close="headerApiCallPending = null" />
 
+		<!-- Confirmation of an api-call row action that asks for one. -->
+		<CnConfirmDialog
+			v-if="rowApiCallPending"
+			ref="rowApiCallConfirmDialog"
+			:dialogTitle="cnTranslate(rowApiCallPending.action.confirmTitle || rowApiCallPending.action.label || '')"
+			:message="rowApiCallPending.action.confirmMessage ? cnTranslate(rowApiCallPending.action.confirmMessage) : t('nextcloud-vue', 'Are you sure you want to continue?')"
+			:confirmLabel="cnTranslate(rowApiCallPending.action.label || '')"
+			data-testid="cn-index-row-api-call-confirm"
+			@confirm="onRowApiCallConfirm"
+			@close="rowApiCallPending = null" />
+
 		<!-- Delete-saved-view confirm (saved-views-ui) -->
 		<CnConfirmDialog
 			v-if="viewPendingDelete"
@@ -5829,6 +5840,8 @@ export default {
 			viewPendingDelete: null,
 			/** An `api-call` header action waiting on its confirmation, or null. */
 			headerApiCallPending: null,
+			/** An `api-call` row action waiting on its confirmation (`{ action, row, run }`), or null. */
+			rowApiCallPending: null,
 			/** The own view whose audience is being changed (CnSavedViewShareDialog), or null. */
 			viewPendingShare: null,
 			/** The own view being renamed or re-filtered (CnSavedViewEditDialog), or null. */
@@ -9774,6 +9787,8 @@ export default {
 				openModal: typeof this.cnOpenModal === 'function' ? this.cnOpenModal : null,
 				// A row action of `type: "api-call"` reads the list again after it.
 				refresh: () => this.onRefreshEvent(),
+				// ...and one with `confirm: true` waits for the confirm dialog.
+				confirm: (action, row, run) => { this.rowApiCallPending = { action, row, run } },
 				// ...and an answer that asks for a notice shows above the list.
 				showNotice: (notice) => this.addPageNotice(notice),
 				// A row action of `type: "object-action"` runs on this schema.
@@ -13776,6 +13791,27 @@ export default {
 			}
 			const outcome = await this.runHeaderApiCall(entry)
 			const dialog = this.$refs.headerApiCallConfirmDialog
+			if (dialog && typeof dialog.setResult === 'function') {
+				dialog.setResult(outcome.ok === true
+					? { success: true }
+					: { error: (outcome.error && outcome.error.message) || t('nextcloud-vue', 'Action failed.') })
+			}
+		},
+
+		/**
+		 * The confirmation of an `api-call` row action was given: run it and
+		 * report the outcome to the dialog.
+		 *
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-row-action-confirms-before-it-calls
+		 * @return {Promise<void>}
+		 */
+		async onRowApiCallConfirm() {
+			const pending = this.rowApiCallPending
+			if (!pending) {
+				return
+			}
+			const outcome = (await pending.run()) || { ok: false }
+			const dialog = this.$refs.rowApiCallConfirmDialog
 			if (dialog && typeof dialog.setResult === 'function') {
 				dialog.setResult(outcome.ok === true
 					? { success: true }
