@@ -269,7 +269,7 @@
 		},
 		"CnAppRoot": {
 			"direct": 11,
-			"transitive": 288,
+			"transitive": 289,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -333,6 +333,7 @@
 				"CnIntegrationWidget",
 				"CnInteractionFormWidget",
 				"CnKbSearchWidget",
+				"CnLinkCardsPage",
 				"CnLogsPage",
 				"CnMacrosWidget",
 				"CnMapPoiPicker",
@@ -3443,7 +3444,7 @@
 			"page": "cn-link-button-widget-form"
 		},
 		"CnLinkCardsPage": {
-			"direct": 0,
+			"direct": 1,
 			"transitive": 40,
 			"tier": "heavy",
 			"via": [
@@ -4458,7 +4459,7 @@
 		},
 		"CnPageRenderer": {
 			"direct": 7,
-			"transitive": 279,
+			"transitive": 280,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4519,6 +4520,7 @@
 				"CnIntegrationWidget",
 				"CnInteractionFormWidget",
 				"CnKbSearchWidget",
+				"CnLinkCardsPage",
 				"CnLogsPage",
 				"CnMacrosWidget",
 				"CnMapPoiPicker",
