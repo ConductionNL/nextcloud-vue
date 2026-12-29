@@ -46,19 +46,29 @@
 			:postUrl="postUrl"
 			:schema="schema">
 			<div v-if="isNative" class="cn-chat-page__native" data-testid="cn-chat-page-native">
-				<ul v-if="threadsEndpoint" class="cn-chat-page__threads" :aria-label="threadsLabel">
-					<li v-for="row in threads" :key="row.id">
-						<button
-							type="button"
-							class="cn-chat-page__thread"
-							:class="{ 'cn-chat-page__thread--active': row.id === activeThread }"
-							:aria-pressed="row.id === activeThread ? 'true' : 'false'"
-							data-testid="cn-chat-page-thread"
-							@click="openThread(row.id)">
-							{{ row.title }}
-						</button>
-					</li>
-				</ul>
+				<div v-if="threadsEndpoint" class="cn-chat-page__thread-list">
+					<input
+						v-if="threadSearch"
+						v-model="threadQuery"
+						type="search"
+						class="cn-chat-page__thread-search"
+						:aria-label="searchThreadsLabel"
+						:placeholder="searchThreadsLabel"
+						data-testid="cn-chat-page-thread-search">
+					<ul class="cn-chat-page__threads" :aria-label="threadsLabel">
+						<li v-for="row in shownThreads" :key="row.id">
+							<button
+								type="button"
+								class="cn-chat-page__thread"
+								:class="{ 'cn-chat-page__thread--active': row.id === activeThread }"
+								:aria-pressed="row.id === activeThread ? 'true' : 'false'"
+								data-testid="cn-chat-page-thread"
+								@click="openThread(row.id)">
+								{{ row.title }}
+							</button>
+						</li>
+					</ul>
+				</div>
 				<div class="cn-chat-page__thread-body">
 					<CnConversationThread
 						:title="activeThreadTitle"
@@ -288,6 +298,14 @@ export default {
 		},
 
 		/**
+		 * Draws a search box above the thread list that narrows it by title.
+		 */
+		threadSearch: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
 		 * Show the transcript without a composer, as on a shared read-only link.
 		 */
 		readOnly: {
@@ -310,6 +328,7 @@ export default {
 			messagesLoading: false,
 			answer: null,
 			rated: {},
+			threadQuery: '',
 		}
 	},
 
@@ -367,6 +386,21 @@ export default {
 					],
 				}
 			})
+		},
+
+		/**
+		 * The threads whose title holds the search, ignoring case.
+		 *
+		 * @return {Array<{id: (string|number), title: string}>}
+		 */
+		shownThreads() {
+			const query = this.threadQuery.trim().toLowerCase()
+			return query === '' ? this.threads : this.threads.filter((row) => row.title.toLowerCase().includes(query))
+		},
+
+		/** @return {string} The thread search's label. */
+		searchThreadsLabel() {
+			return t('nextcloud-vue', 'Search threads')
 		},
 
 		/** @return {string} The thread list's accessible name. */
@@ -580,8 +614,19 @@ export default {
 	min-height: 480px;
 }
 
-.cn-chat-page__threads {
+.cn-chat-page__thread-list {
 	flex: 0 0 240px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.cn-chat-page__thread-search {
+	width: 100%;
+}
+
+.cn-chat-page__threads {
+	flex: 1 1 auto;
 	margin: 0;
 	padding: 0;
 	list-style: none;

@@ -183,3 +183,24 @@ describe('CnChatPage feedback', () => {
 		expect(after.note).toBe('Thank you for your feedback')
 	})
 })
+
+describe('CnChatPage thread search', () => {
+	it('narrows the thread list by title', async () => {
+		const wrapper = mount(CnChatPage, {
+			propsData: { threadsEndpoint: '/apps/hermiq/api/threads', messagesEndpoint: '/apps/hermiq/api/threads/{thread}/messages', threadSearch: true },
+			stubs,
+		})
+		await flushPromises()
+		await wrapper.find('[data-testid="cn-chat-page-thread-search"]').setValue('lea')
+		expect(wrapper.findAll('[data-testid="cn-chat-page-thread"]').map((b) => b.text())).toEqual(['Leave'])
+	})
+
+	it('draws no search box unless asked', async () => {
+		const wrapper = mount(CnChatPage, {
+			propsData: { threadsEndpoint: '/apps/hermiq/api/threads', messagesEndpoint: '/apps/hermiq/api/threads/{thread}/messages' },
+			stubs,
+		})
+		await flushPromises()
+		expect(wrapper.find('[data-testid="cn-chat-page-thread-search"]').exists()).toBe(false)
+	})
+})
