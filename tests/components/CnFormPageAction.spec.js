@@ -129,4 +129,18 @@ describe('CnFormPage action mode', () => {
 		expect(wrapper.find('[data-testid="cn-form-page-result"]').exists()).toBe(false)
 		expect(wrapper.emitted('error')).toBeTruthy()
 	})
+
+	it('uploads a picked file as multipart', async () => {
+		axios.post.mockResolvedValue({ data: { imported: 3 } })
+		const wrapper = mountForm({ fields: [{ key: 'file', type: 'file', label: 'File' }, ...fields] })
+		wrapper.vm.formData = { file: 'data:text/plain;base64,aGVsbG8=', year: '2026' }
+		await wrapper.vm.$nextTick()
+		await submit(wrapper)
+
+		expect(axios.post).toHaveBeenCalledTimes(1)
+		const body = axios.post.mock.calls[0][1]
+		expect(body).toBeInstanceOf(FormData)
+		expect(body.get('file').size).toBe(5)
+		expect(body.get('year')).toBe('2026')
+	})
 })

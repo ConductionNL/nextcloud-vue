@@ -485,6 +485,7 @@ import { loadCurrentUserProfile } from '../../utils/currentUserProfile.js'
 import { conditionHolds } from '../../utils/fieldCondition.js'
 import { computeAssignments, resolveFieldDefaults } from '../../utils/formAssign.js'
 import { validateFieldValue } from '../../utils/formValidation.js'
+import { buildMultipartPayload } from '../../utils/multipartPayload.js'
 import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
 import { evaluateVisibleWhen, evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
 import { CnPageHeader } from '../CnPageHeader/index.js'
@@ -2469,7 +2470,9 @@ export default {
 			if (typeof axios[method] !== 'function') {
 				throw new Error(`CnFormPage: unsupported HTTP method "${this.submitMethod}"`)
 			}
-			const response = await axios[method](url, this.effectivePayload)
+			// An action form with a picked file uploads it as multipart; every other form sends JSON.
+			const upload = this.mode === 'action' ? buildMultipartPayload(this.effectivePayload, this.fields) : null
+			const response = await axios[method](url, upload ?? this.effectivePayload)
 			if (this.mode === 'action') {
 				this.actionResult = response && response.data !== undefined ? response.data : {}
 				this.$nextTick(() => this.$refs.resultPanel?.focus?.())

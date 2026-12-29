@@ -158,7 +158,7 @@ An action form calls an endpoint and shows what it answers. It writes no record 
 - `table`: the array at `path` as rows, with `columns` (keys or `{ key, label }`).
 - `download`: a link to the address at `urlKey` (default `url`), labelled with `label`.
 
-`path` is a dot-path into the answer; without it the whole answer is used. A `400` or `422` answer with `findings[]` marks each finding on its field, as in the other modes. The form stays open after a result, so the user can change a value and run the action again.
+`path` is a dot-path into the answer; without it the whole answer is used. A form with a `file` field that holds a picked file posts as multipart (the file as a file part, every other value as a text part); without one it posts JSON. A `400` or `422` answer with `findings[]` marks each finding on its field, as in the other modes. The form stays open after a result, so the user can change a value and run the action again.
 
 ## Slots
 
