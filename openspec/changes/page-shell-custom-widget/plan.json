@@ -1,0 +1,6 @@
+{
+  "change": "page-shell-custom-widget",
+  "tracking_issue": 3771,
+  "feature_branch": "feature/3771/page-shell-custom-widget",
+  "base_branch": "development"
+}

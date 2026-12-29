@@ -198,6 +198,30 @@
 							@selectObject="onSelectObject" />
 					</div>
 				</div>
+				<!-- `fill: true`: the tab is one registered component that takes
+				     the panel's full width and height, with no heading above it. -->
+				<div
+					v-else-if="entry.widget && entry.fill"
+					class="cn-tabs-widget__fill"
+					data-testid="cn-tabs-widget-fill">
+					<CnDetailWidgetHost
+						:widget="entry.widget"
+						chrome="bare"
+						:availableWidgets="availableWidgets"
+						:objectId="objectId"
+						:object="objectData"
+						:objectType="objectType"
+						:schemaObject="schemaObject"
+						:register="register"
+						:schema="schema"
+						:store="store"
+						:surface="surface"
+						:integrationContext="integrationContext"
+						:cnRegistry="cnRegistry"
+						@geoSaved="onGeoSaved"
+						@openIntegration="onOpenIntegration"
+						@selectObject="onSelectObject" />
+				</div>
 				<template v-else-if="entry.widget">
 					<!-- A single widget with a title of its own heads its panel
 					     (DqZaakDocumenten); a title the tab already shows is not
@@ -845,7 +869,7 @@ export default {
 				const widgets = named.filter((w) => !this.hiddenByWorkspace(w) && !this.hiddenByRecord(w))
 				const widget = ids.length > 1
 					? (widgets[0] || null)
-					: (this.availableWidgets.find((w) => w && w.id === ids[0]) || null)
+					: (this.availableWidgets.find((w) => w && w.id === ids[0]) || this.tabOwnWidget(tab, index))
 				const widgetId = widget ? widget.id : ids[0]
 				const declared = resolveTabCount(typeof tab === 'object' ? tab : null, this.countObject)
 				const counted = this.widgetCounts[index]
@@ -889,6 +913,8 @@ export default {
 					pending: visibility === 'pending',
 					opensFirst: Boolean(tab && typeof tab === 'object' && tab.default === true),
 					showTitle: Boolean(tab && typeof tab === 'object' && tab.showTitle === true),
+					// `fill: true`: one component over the whole panel.
+					fill: Boolean(tab && typeof tab === 'object' && tab.fill === true),
 				})
 			})
 			return resolved
@@ -1517,6 +1543,38 @@ export default {
 		 * @return {string[]} The ids, at least one entry (possibly undefined).
 		 * @spec openspec/changes/screens-relation-pages/specs/relation-pages/spec.md#requirement-a-tab-can-hold-a-stack-of-widgets
 		 */
+		/**
+		 * The widget a tab names itself (`{ widget: '<registered type>' }`),
+		 * for a tab that hosts one of the app's own components without a
+		 * matching entry in `widgets[]`. The component gets the record, its
+		 * id and the route params; the tab's `props` add to or override them.
+		 *
+		 * @param {object|string} tab The `content.tabs[]` entry.
+		 * @param {number} index The tab's place in `content.tabs`.
+		 * @return {object|null} A widget definition, or null.
+		 * @spec openspec/changes/page-shell-custom-widget/specs/page-shell/spec.md#requirement-a-tab-can-be-one-registered-component-over-the-whole-panel
+		 */
+		tabOwnWidget(tab, index) {
+			if (!tab || typeof tab !== 'object' || typeof tab.widget !== 'string' || tab.widget === '') {
+				return null
+			}
+			if (!this.cnRegistry || !this.cnRegistry[tab.widget]) {
+				return null
+			}
+			const own = tab.props && typeof tab.props === 'object' && !Array.isArray(tab.props) ? tab.props : {}
+			return {
+				id: typeof tab.id === 'string' && tab.id !== '' ? tab.id : `tab-${index}`,
+				type: tab.widget,
+				showTitle: false,
+				props: {
+					objectId: '@objectId',
+					object: this.objectData || null,
+					routeParams: { ...(this.$route?.params || {}) },
+					...own,
+				},
+			}
+		},
+
 		tabWidgetIds(tab) {
 			if (typeof tab === 'string') {
 				return [tab]
@@ -2080,6 +2138,21 @@ export default {
 </script>
 
 <style scoped>
+/* `fill: true`: one registered component over the panel's full size. */
+.cn-tabs-widget__fill {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	width: 100%;
+	min-height: 0;
+	height: 100%;
+}
+
+.cn-tabs-widget__fill > * {
+	flex: 1 1 auto;
+	min-height: 0;
+}
+
 /* A stack (`widgetIds`): the panel's widget, then cards 20px apart. */
 .cn-tabs-widget__panel-heading {
 	display: flex;
