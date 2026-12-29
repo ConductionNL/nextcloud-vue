@@ -4448,6 +4448,19 @@ export default {
 		},
 
 		/**
+		 * Field names the address may seed into the create dialog: with
+		 * `?action=create&<field>=<value>` the dialog opens with that field
+		 * set, and the key leaves the address. A value the field's `enum`
+		 * does not list is ignored, so the field stays empty.
+		 *
+		 * @type {string[]}
+		 */
+		createQueryFields: {
+			type: Array,
+			default: () => [],
+		},
+
+		/**
 		 * Where to go after a successful create from the built-in Add dialog.
 		 * A route name, or `{ name, paramField?, objectParam? }`; the created
 		 * object's id is merged into the params. Empty stays on the list.
@@ -5653,6 +5666,8 @@ export default {
 
 	data() {
 		return {
+			/** Create-dialog seed read from the address (`createQueryFields`), by field name. */
+			querySeed: {},
 			/** Per-row counts of the `countFrom` columns, by column key and row key (null: unreadable). */
 			rowCounts: {},
 			/** Bulk jobs still writing after their dialog closed. */
@@ -10076,10 +10091,13 @@ export default {
 		 */
 		resolvedCreateDefaults() {
 			const seed = this.createDefaults
-			if (!seed || typeof seed !== 'object' || Array.isArray(seed)) {
-				return null
+			const base = (seed && typeof seed === 'object' && !Array.isArray(seed))
+				? resolveDeepTokens(seed, {})
+				: null
+			if (Object.keys(this.querySeed).length === 0) {
+				return base
 			}
-			return resolveDeepTokens(seed, {})
+			return { ...(base || {}), ...this.querySeed }
 		},
 
 		/**
@@ -16415,6 +16433,31 @@ export default {
 		},
 
 		/**
+		 * The create-dialog seed the address carries: each declared
+		 * `createQueryFields` key with a single non-empty value, skipping a
+		 * value the field's `enum` does not list.
+		 *
+		 * @param {object} query The route query.
+		 * @return {object} Field name to value.
+		 */
+		seedFromQuery(query) {
+			const seed = {}
+			const properties = (this.schema && this.schema.properties) || {}
+			for (const field of this.createQueryFields) {
+				const value = query[field]
+				if (typeof value !== 'string' || value === '') {
+					continue
+				}
+				const allowed = properties[field] && properties[field].enum
+				if (Array.isArray(allowed) && !allowed.includes(value)) {
+					continue
+				}
+				seed[field] = value
+			}
+			return seed
+		},
+
+		/**
 		 * Open the built-in create dialog when the route carries `?action=create`.
 		 * Called on `mounted()` and whenever `$route.query.action` changes, so it
 		 * works both on initial navigation and on same-page deep-links (e.g. a
@@ -16430,6 +16473,7 @@ export default {
 			if (!this.$route || !this.$route.query || this.$route.query.action !== 'create') {
 				return
 			}
+			this.querySeed = this.seedFromQuery(this.$route.query)
 			if (!this.openCreateModal()) {
 				if (!this.showFormDialog) {
 					return
@@ -16440,6 +16484,9 @@ export default {
 			if (this.$router) {
 				const query = { ...this.$route.query }
 				delete query.action
+				for (const field of this.createQueryFields) {
+					delete query[field]
+				}
 				const nav = this.$router.replace({ query })
 				// $router.replace returns a Promise in Vue Router 3 but may
 				// return undefined in mocked / legacy environments — guard.
@@ -17551,6 +17598,7 @@ export default {
 
 		closeFormDialog() {
 			this.showFormDialogVisible = false
+			this.querySeed = {}
 			this.editItem = null
 			this.rowFormTarget = null
 			this.rowFormSchema = null
