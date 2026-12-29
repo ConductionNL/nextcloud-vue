@@ -116,7 +116,12 @@ describe('CnAppRoot navigation guard', () => {
 		}, {
 			mocks: {
 				$route: { name: 'Status', params: {} },
-				$router: { beforeEach: (fn) => { hook = fn; return () => {} } },
+				$router: {
+					beforeEach: (fn) => {
+						hook = fn
+						return () => {}
+					},
+				},
 			},
 			stubs: { 'router-view': { template: '<div />' } },
 		})
@@ -138,5 +143,24 @@ describe('CnAppRoot navigation guard', () => {
 
 		handle.hold()
 		expect(guard({ name: 'Home' }, { name: 'Status' })).toBe(true)
+	})
+})
+
+describe('CnAppRoot public page token', () => {
+	const { buildHeaders } = require('../../src/utils/headers.js')
+
+	it('sends the route token of a public page as the bearer credential', () => {
+		const wrapper = mountRoot(makeManifest({ public: true }), 'Status')
+
+		expect(buildHeaders().Authorization).toBe('Bearer secret-token')
+		wrapper.unmount()
+		expect(buildHeaders().Authorization).toBeUndefined()
+	})
+
+	it('sends no bearer on a normal page with a token parameter', () => {
+		const wrapper = mountRoot(makeManifest(), 'Status')
+
+		expect(buildHeaders().Authorization).toBeUndefined()
+		wrapper.unmount()
 	})
 })

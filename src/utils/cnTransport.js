@@ -45,12 +45,38 @@ export function isPublicTransport() {
 	return transport.host === 'public'
 }
 
+let pageCredential = ''
+
 /**
- * The bearer credential, resolved.
+ * Set the token of the routed public page (`public: true`), or '' to clear it.
+ * Only the shell (CnAppRoot) writes it, from the route; it travels as the
+ * bearer credential and is redacted from errors like the host credential.
+ *
+ * @param {string|null} token The page token.
+ * @spec openspec/changes/public-and-chromeless-pages/specs/app-root/spec.md
+ */
+export function setPageCredential(token) {
+	pageCredential = typeof token === 'string' ? token : ''
+}
+
+/**
+ * The token of the routed public page, or ''.
+ *
+ * @return {string} The page credential.
+ */
+export function currentPageCredential() {
+	return pageCredential
+}
+
+/**
+ * The bearer credential, resolved: the routed public page's token first, else the host credential.
  *
  * @return {string} The credential, or ''.
  */
 export function currentCredential() {
+	if (pageCredential !== '') {
+		return pageCredential
+	}
 	const c = transport.credential
 	const value = typeof c === 'function' ? c() : c
 	return typeof value === 'string' ? value : ''

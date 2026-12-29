@@ -798,6 +798,7 @@ import { isAppInstalled } from '../../utils/appInstalled.js'
 import { appShownName } from '../../utils/appShownName.js'
 import { batchedListCount } from '../../utils/batchedListCount.js'
 import { enableBoardLookStyle } from '../../utils/boardLookStyle.js'
+import { setPageCredential } from '../../utils/cnTransport.js'
 import { BUILT_IN_FORMATTERS } from '../../utils/builtInFormatters.js'
 import { resolveModalEntry } from '../../utils/builtInModals.js'
 import { afterCurrentTask, countInFlight, countKey } from '../../utils/countsInFlight.js'
@@ -3688,6 +3689,11 @@ export default {
 
 		'$route.name': function() {
 			clearReportedDiagnostics()
+			this.syncPageCredential()
+		},
+
+		'$route.params.token': function() {
+			this.syncPageCredential()
 		},
 
 		setupStatusLoading: {
@@ -3702,6 +3708,7 @@ export default {
 
 	created() {
 		this.installNavigationGuard()
+		this.syncPageCredential()
 		this.syncDiagnostics()
 		// Feature toggles: the manifest's declarations and the server's merged map (initial state `features`).
 		this.syncFeatureFlags()
@@ -3778,6 +3785,7 @@ export default {
 			this.removeNavigationGuard()
 			this.removeNavigationGuard = null
 		}
+		setPageCredential('')
 		if (this.removeDiagnostics) {
 			this.removeDiagnostics()
 			this.removeDiagnostics = null
@@ -4127,9 +4135,22 @@ export default {
 		},
 
 		/**
+		 * Hand the routed public page's `:token` to the transport as its bearer
+		 * credential, and clear it on every other page. Widgets never read the token.
+		 *
+		 * @spec openspec/changes/public-and-chromeless-pages/specs/app-root/spec.md
+		 * @return {void}
+		 */
+		syncPageCredential() {
+			const page = this.routedManifestPage()
+			const token = page?.public === true ? this.$route?.params?.token : ''
+			setPageCredential(typeof token === 'string' ? token : '')
+		},
+
+		/**
 		 * The handle a guarded page holds and releases navigation with; made once per root.
 		 *
-		 * @return {{hold: Function, release: Function, isHeld: Function}} The handle.
+		 * @return {{hold: () => void, release: () => void, isHeld: () => boolean}} The handle.
 		 */
 		ensureNavigationGuard() {
 			if (!this.navigationGuardHandle) {
