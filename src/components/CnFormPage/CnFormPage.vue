@@ -391,7 +391,7 @@
 						type="submit"
 						:disabled="submitting || submitBlocked"
 						:title="blockedReason || null"
-						:aria-describedby="submitBlocked ? 'cn-form-page-unmet-list' : null">
+						:aria-describedby="unmetBlocked ? 'cn-form-page-unmet-list' : null">
 						<template #icon>
 							<NcLoadingIcon v-if="submitting" :size="20" />
 							<Send v-else :size="20" />
@@ -912,12 +912,36 @@ export default {
 
 		/** Whether the host's unmet conditions hold the submit. */
 		submitBlocked() {
+			return this.unmetBlocked || this.openGates.length > 0
+		},
+
+		/** Whether the host's unmet conditions hold the submit (`blockSubmit`). */
+		unmetBlocked() {
 			return this.blockSubmit === true && this.unmetConditions.length > 0
 		},
 
-		/** The reason shown for a held submit: the first unmet message. */
+		/**
+		 * Visible consent fields (`gate: true`) that are not ticked yet. Each
+		 * one holds the submit until the user ticks it; a gate hidden by its
+		 * `visibleWhen` holds nothing.
+		 *
+		 * @return {Array<object>}
+		 */
+		openGates() {
+			return this.fields.filter((f) => f && f.gate === true && typeof f.key === 'string'
+				&& this.isFieldVisible(f.key) && this.formData[f.key] !== true)
+		},
+
+		/** The reason shown for a held submit: the first unmet message, else the first open gate's label. */
 		blockedReason() {
-			return this.submitBlocked ? String(this.unmetConditions[0].message || '') : ''
+			if (this.unmetBlocked) {
+				return String(this.unmetConditions[0].message || '')
+			}
+			if (this.openGates.length > 0) {
+				const gate = this.openGates[0]
+				return String(this.resolveLabel(gate.gateMessage || gate.label || gate.key) || '')
+			}
+			return ''
 		},
 
 		/** Whether any field has changed since mount. */
