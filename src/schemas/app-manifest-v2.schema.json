@@ -1510,6 +1510,13 @@
 						}
 					}
 				},
+				"sort": {
+					"description": "board-drop-actions: the order of the cards inside every column and lane, as one `{ field, order?, levels? }` key or a list of them (the list's multi-key sort). Without it the cards keep the list's order.",
+					"oneOf": [
+						{ "$ref": "#/$defs/boardSortKey" },
+						{ "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/boardSortKey" } }
+					]
+				},
 				"swimlaneField": {
 					"type": "string",
 					"description": "A second field to group the board into rows by, while the columns stay the stages. Cards with no value for it land in one named row, last, rather than being dropped: grouping by handler and hiding the unassigned work turns a board into a picture of what is already somebody's problem."
@@ -1677,6 +1684,16 @@
 					"description": "screens-board-reference-columns (2.97.0): wrap the columns onto more rows, as many to a row as fit at 240px, instead of one row that scrolls sideways. For a board with more stages than fit."
 				},
 				"states": { "$ref": "#/$defs/boardDeclaredStates" }
+			}
+		},
+		"boardSortKey": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["field"],
+			"properties": {
+				"field": { "type": "string", "minLength": 1, "description": "A dot-path to the field to sort on." },
+				"order": { "type": "string", "enum": ["asc", "desc"], "default": "asc" },
+				"levels": { "type": "array", "items": { "type": "string" }, "description": "The order of a ranked field, lowest first." }
 			}
 		},
 		"boardDropCall": {

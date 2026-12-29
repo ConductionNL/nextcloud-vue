@@ -179,3 +179,32 @@ describe('CnIndexPage board: a drop can call an endpoint', () => {
 		w.unmount()
 	})
 })
+
+describe('CnIndexPage board: swimlanes follow a declared sort', () => {
+	beforeEach(() => {
+		mockRefs.mockReset()
+		mockRefs.mockImplementation(async ({ schema }) => (schema === 'statusType' ? STATUSES : TYPES))
+	})
+
+	const DUE = [
+		{ id: 'd1', title: 'Late', status: 's1', caseType: 'woo', assignee: 'pieter', due: '2027-03-01' },
+		{ id: 'd2', title: 'Soon', status: 's1', caseType: 'woo', assignee: 'pieter', due: '2027-01-10' },
+		{ id: 'd3', title: 'Other', status: 's1', caseType: 'woo', assignee: 'anouk', due: '2027-02-01' },
+		{ id: 'd4', title: 'First', status: 's1', caseType: 'woo', assignee: 'pieter', due: '2027-01-02' },
+	]
+	const cardsIn = (w, lane) => w.find(`[data-testid="cn-board-lane"][data-lane="${lane}"]`)
+		.findAll('[data-testid="cn-board-card"]').map((c) => c.attributes('data-card-id'))
+
+	it('puts every card in its lane, earliest due date first', async () => {
+		const w = await mountPage({ objects: DUE, board: { ...BOARD, swimlaneField: 'assignee', sort: { field: 'due', order: 'asc' } } })
+		expect(cardsIn(w, 'pieter')).toEqual(['d4', 'd2', 'd1'])
+		expect(cardsIn(w, 'anouk')).toEqual(['d3'])
+		w.unmount()
+	})
+
+	it('keeps the list order without a sort', async () => {
+		const w = await mountPage({ objects: DUE, board: { ...BOARD, swimlaneField: 'assignee' } })
+		expect(cardsIn(w, 'pieter')).toEqual(['d1', 'd2', 'd4'])
+		w.unmount()
+	})
+})

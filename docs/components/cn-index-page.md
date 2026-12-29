@@ -415,6 +415,10 @@ back without a call.
 }
 ```
 
+**`sort`** orders the cards inside every column and swimlane: one
+`{ "field": "due", "order": "asc" }` key, or a list of them (`levels` ranks a
+field such as a priority). Without it the cards keep the list's order.
+
 **`moveTargetsHandler`** answers where one card may go: it gets
 `{ card, field }` and returns the referenced ids the card can reach. The board
 fades the other columns during a drag, marks them "not allowed" in the card

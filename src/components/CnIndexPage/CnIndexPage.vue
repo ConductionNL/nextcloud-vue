@@ -1226,7 +1226,7 @@
 				-->
 				<CnBoardView
 					v-else-if="currentViewMode === 'board'"
-					:rows="displayObjects"
+					:rows="boardRows"
 					:statusFieldSchema="boardFieldSchema"
 					:statusField="boardColumnField"
 					:columnKeyOf="boardColumnKeyOf"
@@ -7184,6 +7184,20 @@ export default {
 			}
 			const field = this.boardColumnField
 			return (row) => columnKeyOfRow(row, field, stages.keyByValue)
+		},
+
+		/**
+		 * The rows the board draws, in its declared `sort` (a `{ field, order }`
+		 * key or a list of them) within every column and lane; the list's own
+		 * order without one.
+		 *
+		 * @return {Array<object>} The rows.
+		 * @spec openspec/changes/board-drop-actions/specs/board-view/spec.md#requirement-swimlanes-follow-a-declared-sort
+		 */
+		boardRows() {
+			const declared = this.board?.sort
+			const spec = Array.isArray(declared) ? declared : (declared && typeof declared === 'object' ? [declared] : [])
+			return spec.length > 0 ? multiKeySort(this.displayObjects, spec) : this.displayObjects
 		},
 
 		/**

@@ -2783,6 +2783,12 @@ describe('app-manifest-v2: a board drop can call an endpoint (board-drop-actions
 		expect(validateManifestV2(index({ statusField: 'stage', onDrop: { ...onDrop, dialog: { title: 'Why?', schema: { type: 'object', properties: { reason: { type: 'string' } } } } } })).valid).toBe(true)
 	})
 
+	it('accepts a card sort as one key or a list, and refuses one without a field', () => {
+		expect(validateManifestV2(index({ statusField: 'stage', sort: { field: 'due', order: 'asc' } })).valid).toBe(true)
+		expect(validateManifestV2(index({ statusField: 'stage', sort: [{ field: 'priority', levels: ['high', 'low'] }, { field: 'due' }] })).valid).toBe(true)
+		expect(validateManifestV2(index({ statusField: 'stage', sort: { order: 'asc' } })).valid).toBe(false)
+	})
+
 	it('refuses an onDrop without a url, of another type, or with an unknown key', () => {
 		expect(validateManifestV2(index({ statusField: 'stage', onDrop: { type: 'api-call' } })).valid).toBe(false)
 		expect(validateManifestV2(index({ statusField: 'stage', onDrop: { type: 'patch', url: '/x' } })).valid).toBe(false)
