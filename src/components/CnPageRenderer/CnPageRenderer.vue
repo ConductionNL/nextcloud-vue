@@ -1576,6 +1576,9 @@ export default {
 				topLevel.splitId = this.currentSplitId || ''
 				topLevel.splitCloseRoute = page.id
 			}
+			if (isIndex && typeof page?.rankField === 'string' && page.rankField !== '') {
+				topLevel.rankField = page.rankField
+			}
 			if (isIndex && page?.manualOrder === true) {
 				topLevel.manualOrder = true
 				topLevel.manualOrderId = page.id

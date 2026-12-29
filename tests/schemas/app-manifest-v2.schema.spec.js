@@ -1572,8 +1572,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.254.0 adds the filter tokens @weekStart / @nextWeekStart (stat-limit-remaining).
 		// 2.255.0: a flow page's `config.layout` may be `full` (flow-full-canvas).
 		// 2.256.0: an example-sets step may set `runOptions` (password, daily, hardening).
-		// 2.257.0: the `loadAction` description follows the checkbox step and its footer Load.
-		expect(schema.version).toBe('2.257.0')
+		// 2.259.0: index pages take `rankField`, an order written onto the records.
+		expect(schema.version).toBe('2.259.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {

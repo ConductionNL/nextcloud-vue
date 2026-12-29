@@ -923,6 +923,14 @@
 					{{ takeAlongText }}
 				</p>
 
+				<!-- A rank field is set but a sort or a filter hides the order: say how to reorder. -->
+				<p v-if="rankHintVisible"
+					class="cn-index-page__rank-hint"
+					role="status"
+					data-testid="cn-index-page-rank-hint">
+					{{ t('nextcloud-vue', 'Sort by rank and clear the filters to reorder rows.') }}
+				</p>
+
 				<!-- Loading state — initial fetch only; a background refresh keeps the table visible -->
 				<div v-if="showInitialLoader && !takeAlongActive" class="cn-index-page__loading">
 					<!-- name gives NcLoadingIcon a non-empty aria-label (WCAG role-img-alt); empty name ships an unlabeled role="img" -->
@@ -1754,6 +1762,7 @@ import { arrivedByHistoryStep, recallListScroll, rememberListScroll, restoreList
 import { dispatchAction } from './manifestActionDispatch.js'
 import { applyManualOrder, dropInOrder, manualOrderKey, moveInOrder, visibleIdsOf } from './manualOrder.js'
 import { orderColumns, personalColumnsKey, reconcilePersonalColumns } from './personalColumns.js'
+import { ranksAfterMove, sortByRank } from './rankOrder.js'
 import { rowsToCsv } from './rowsToCsv.js'
 import { resolveSegmentIndex, SEGMENT_QUERY_KEY, segmentEntriesOf } from './segmentFilters.js'
 import { createSelfModeActions, resolveRowTarget, rowPairUnknown } from './selfModeActions.js'
@@ -3668,6 +3677,22 @@ export default {
 		manualOrder: {
 			type: Boolean,
 			default: false,
+		},
+
+		/**
+		 * Field on each record that holds its rank. With it the rows are ordered
+		 * by that field (ascending) while no sort is chosen and no filter or
+		 * search hides rows, and a person can drag a row, or press Move up or
+		 * Move down, to a new place: the moved record's rank is written so it
+		 * sorts between its new neighbours, and a refused save puts the rows
+		 * back. Unlike `manualOrder`, the order belongs to the records and is
+		 * the same for everyone.
+		 *
+		 * @type {string}
+		 */
+		rankField: {
+			type: String,
+			default: '',
 		},
 
 		/**
@@ -5850,6 +5875,8 @@ export default {
 			// Manual order: the row ids this person dragged into an order, read
 			// from and written to their own preferences. Never on the records.
 			manualOrderIds: [],
+			// Ranks written by a move and not yet in the loaded rows: id to rank.
+			rankPatches: {},
 			// Personal column layout: `{ columns, pinned }` read from preferences
 			// or set by the sidebar, and the columns of an applied saved view.
 			personalLayout: null,
@@ -6712,6 +6739,9 @@ export default {
 			// the loaded rows, in that order, so neither needs a refetch and
 			// neither writes anything onto the records.
 			const patched = applyRowPatches(this.sortedObjects, this.splitRowPatches, this.rowKey)
+			if (this.rankOrderActive) {
+				return sortByRank(this.withRankPatches(patched), this.rankField)
+			}
 			return this.manualOrderActive
 				? applyManualOrder(patched, this.manualOrderIds, this.rowKey)
 				: patched
@@ -6851,7 +6881,49 @@ export default {
 		 * @spec openspec/specs/index-page/spec.md#requirement-a-person-orders-their-own-lists-and-their-own-navigation
 		 */
 		rowsDraggable() {
-			return this.manualOrder === true && !this.effectiveSortKey
+			return (this.manualOrder === true || this.rankOrderReady) && !this.effectiveSortKey
+		},
+
+		/**
+		 * Whether rows are ordered by `rankField`: set, and no sort chosen.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/index-rank-field/specs/index-page/spec.md
+		 */
+		rankOrderActive() {
+			return Boolean(this.rankField) && !this.effectiveSortKey
+		},
+
+		/**
+		 * Whether the rank can be changed now: ordered by rank and nothing hides rows.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/index-rank-field/specs/index-page/spec.md
+		 */
+		rankOrderReady() {
+			return this.rankOrderActive
+				&& Object.keys(this.effectiveActiveFilters || {}).length === 0
+				&& !this.searchTermForRank
+		},
+
+		/**
+		 * Whether a hint says to sort by rank before reordering: a rank field is
+		 * set but a sort or a filter stands in the way.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/index-rank-field/specs/index-page/spec.md
+		 */
+		rankHintVisible() {
+			return Boolean(this.rankField) && !this.rankOrderReady
+		},
+
+		/**
+		 * The search text in use, '' when none.
+		 *
+		 * @return {string}
+		 */
+		searchTermForRank() {
+			return this.isSelfFetchMode ? (this.list.searchTerm.value || '') : (this.searchValue || '')
 		},
 
 		/**
@@ -13159,6 +13231,65 @@ export default {
 		},
 
 		/**
+		 * The rows with the ranks of moves not yet in the loaded data laid over them.
+		 *
+		 * @param {object[]} rows The rows.
+		 * @return {object[]} The rows, patched.
+		 */
+		withRankPatches(rows) {
+			const patches = this.rankPatches
+			if (Object.keys(patches).length === 0) {
+				return rows
+			}
+			return rows.map((row) => {
+				const id = row ? String(row[this.rowKey] ?? row.id) : ''
+				return Object.hasOwn(patches, id) ? { ...row, [this.rankField]: patches[id] } : row
+			})
+		},
+
+		/**
+		 * Move a row to an index and write the ranks that change. A refused
+		 * save puts the rows back and shows the shared error message.
+		 *
+		 * @param {string} id The row moved.
+		 * @param {number} to The index it ends at.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/index-rank-field/specs/index-page/spec.md
+		 */
+		async moveRowByRank(id, to) {
+			if (!this.rankOrderReady || !this.store || !this.objectType) {
+				return
+			}
+			const rows = this.displayObjects
+			const changes = ranksAfterMove(rows, id, to, this.rankField, this.rowKey)
+			const ids = Object.keys(changes)
+			if (ids.length === 0) {
+				return
+			}
+			const earlier = this.rankPatches
+			this.rankPatches = { ...earlier, ...changes }
+			try {
+				for (const changedId of ids) {
+					const row = rows.find((r) => String(r[this.rowKey] ?? r.id) === changedId)
+					const saved = await this.store.saveObject(this.objectType, { ...row, [this.rankField]: changes[changedId] })
+					if (!saved) {
+						throw new Error('refused')
+					}
+				}
+				/**
+				 * @event rank-change Emitted when a move was saved. Payload is `{ id, ranks }`.
+				 * @type {{id: string, ranks: Object<string, number>}}
+				 */
+				this.$emit('rank-change', { id, ranks: changes })
+			} catch (err) {
+				this.rankPatches = earlier
+				const message = this.store.getError?.(this.objectType)?.message || (err && err.message !== 'refused' && err.message) || t('nextcloud-vue', 'Save failed')
+				const { showError } = await import('@nextcloud/dialogs')
+				showError(message)
+			}
+		},
+
+		/**
 		 * A table row dropped at another place: hold it there in this person's order.
 		 *
 		 * @param {{row: object, to: number}} move The table's `row-move` payload.
@@ -13168,6 +13299,9 @@ export default {
 		onTableRowMove({ row, to } = {}) {
 			if (!this.rowsDraggable || !row) {
 				return undefined
+			}
+			if (this.rankField) {
+				return this.moveRowByRank(String(row[this.rowKey]), to)
 			}
 			return this.dropRowByHand(String(row[this.rowKey]), to)
 		},
