@@ -2241,6 +2241,105 @@ function organisationsSource() {
 }
 
 /**
+ * The keys of a page config that arrives in place of a `sourceConfig`
+ * (CnPageRenderer's fallback, recognisable by its `entitySource` key): none
+ * of them may become a query parameter, so such a config is read as empty.
+ *
+ * @param {object|null} config The config the page passed.
+ * @return {object} The config to forward, without page keys.
+ */
+function foundationConfigOf(config) {
+	if (!config || typeof config !== 'object' || Array.isArray(config) || Object.hasOwn(config, 'entitySource')) {
+		return {}
+	}
+	return config
+}
+
+/**
+ * A source over one OpenRegister foundation collection (`schemas`,
+ * `registers`, `sources`), which are not register/schema objects.
+ *
+ * It is the endpoint source with the url filled in, so a manifest names
+ * `entitySource: "schemas"` instead of restating
+ * `/apps/openregister/api/schemas/{id}`. The list reads
+ * `GET /apps/openregister/api/<collection>` (rows under `results`), and a
+ * detail page reads one record at `GET /apps/openregister/api/<collection>/{id}`,
+ * once, with the session: OpenRegister decides the rights, and a refused or
+ * missing record is reported by its status so the page shows its not-found
+ * state. A page's own `sourceConfig` keys (`recordPath`, `attach`, filters)
+ * still apply; only the url is fixed.
+ *
+ * @param {string} collection The collection path under `/apps/openregister/api/`.
+ * @param {() => {title: string, columns: Array<object>}} look The list's title and default columns, read when the source starts so the app's language is loaded by then.
+ * @return {(declared?: object, context?: object) => object} The source factory.
+ * @spec openspec/changes/foundation-entity-record-sources/specs/foundation-entity-sources/spec.md
+ */
+function foundationSource(collection, look) {
+	const listUrl = `/apps/openregister/api/${collection}`
+	const recordUrl = `${listUrl}/{id}`
+	return (declared = {}, context = {}) => {
+		const source = endpointSource({ ...foundationConfigOf(declared), url: listUrl, rowsPath: 'results' }, context)
+		const withUrl = (config) => ({ rowsPath: 'results', ...foundationConfigOf(config), url: listUrl })
+		const configure = (config) => source.configure({ ...foundationConfigOf(config), url: recordUrl })
+		configure(null)
+		const { title, columns } = look()
+		return {
+			...source,
+			load: (config) => source.load(withUrl(config)),
+			count: (config) => source.count(withUrl(config)),
+			configure,
+			columns,
+			title,
+			// Creating or deleting one is OpenRegister's own form, not the index's object form.
+			showAdd: false,
+		}
+	}
+}
+
+/**
+ * OpenRegister schemas, as a list and as one record.
+ *
+ * @spec openspec/changes/foundation-entity-record-sources/specs/foundation-entity-sources/spec.md
+ */
+const schemasSource = foundationSource('schemas', () => ({
+	title: t('nextcloud-vue', 'Schemas'),
+	columns: [
+		{ key: 'title', label: t('nextcloud-vue', 'Title'), secondary: 'description', cellClass: 'cn-cell--lead' },
+		{ key: 'version', label: t('nextcloud-vue', 'Version') },
+		{ key: 'updated', label: t('nextcloud-vue', 'Updated'), type: 'string', format: 'date-time' },
+	],
+}))
+
+/**
+ * OpenRegister registers, as a list and as one record.
+ *
+ * @spec openspec/changes/foundation-entity-record-sources/specs/foundation-entity-sources/spec.md
+ */
+const registersSource = foundationSource('registers', () => ({
+	title: t('nextcloud-vue', 'Registers'),
+	columns: [
+		{ key: 'title', label: t('nextcloud-vue', 'Title'), secondary: 'description', cellClass: 'cn-cell--lead' },
+		{ key: 'version', label: t('nextcloud-vue', 'Version') },
+		{ key: 'updated', label: t('nextcloud-vue', 'Updated'), type: 'string', format: 'date-time' },
+	],
+}))
+
+/**
+ * OpenRegister sources (the databases objects are stored in), as a list and
+ * as one record.
+ *
+ * @spec openspec/changes/foundation-entity-record-sources/specs/foundation-entity-sources/spec.md
+ */
+const sourcesSource = foundationSource('sources', () => ({
+	title: t('nextcloud-vue', 'Sources'),
+	columns: [
+		{ key: 'title', label: t('nextcloud-vue', 'Title'), secondary: 'description', cellClass: 'cn-cell--lead' },
+		{ key: 'type', label: t('nextcloud-vue', 'Type') },
+		{ key: 'updated', label: t('nextcloud-vue', 'Updated'), type: 'string', format: 'date-time' },
+	],
+}))
+
+/**
  * The registered sources, by the name a manifest uses.
  *
  * @type {Record<string, () => object>}
@@ -2255,6 +2354,9 @@ export const indexSources = {
 	search: searchSource,
 	users: usersSource,
 	organisations: organisationsSource,
+	schemas: schemasSource,
+	registers: registersSource,
+	sources: sourcesSource,
 }
 
 /**
