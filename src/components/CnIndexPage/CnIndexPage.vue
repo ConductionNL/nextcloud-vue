@@ -6678,7 +6678,7 @@ export default {
 
 		/**
 		 * The month window as list-query conditions, only in calendar mode.
-		 * With an end field an entry counts when it overlaps the window;
+		 * An endpoint source (`collectionUrl`) gets `start` and `end`. With an end field an entry counts when it overlaps the window;
 		 * without one, when its date falls inside it. Read by
 		 * `useSelfFetchList`'s fixed-filter getter, and empty outside calendar
 		 * mode so the table is never narrowed after leaving.
@@ -6691,6 +6691,11 @@ export default {
 				return {}
 			}
 			const { rangeStart, rangeEnd } = this.calendarRange
+			// An app endpoint is asked for the visible range as `start` and
+			// `end`; it decides itself which of its rows fall inside.
+			if (this.collectionUrl) {
+				return { start: rangeStart, end: rangeEnd }
+			}
 			if (cal.endDateField) {
 				return { [`${cal.dateField}[lte]`]: rangeEnd, [`${cal.endDateField}[gte]`]: rangeStart }
 			}

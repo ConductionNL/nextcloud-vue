@@ -180,6 +180,25 @@ describe('CnIndexPage calendar month range', () => {
 		wrapper.unmount()
 	})
 
+	it('asks an endpoint source for the visible range as start and end, again on each move', async () => {
+		const wrapper = mount(CnIndexPage, {
+			propsData: { title: 'Inspections', register: 'inspect', schema: 'inspection', collectionUrl: '/apps/inspect/api/agenda', viewMode: 'calendar', viewModes: ['table', 'calendar'], calendar: CALENDAR },
+			stubs,
+			mocks: { $route: { params: {}, query: {} }, $router: { push: jest.fn(), replace: jest.fn() } },
+		})
+		await tick()
+		wrapper.vm.onCalendarRange({ rangeStart: '2026-08-30', rangeEnd: '2026-10-03' })
+		await tick()
+		expect(lastParams().start).toBe('2026-08-30')
+		expect(lastParams().end).toBe('2026-10-03')
+		expect(lastParams()['inspectionDate[lte]']).toBeUndefined()
+		wrapper.vm.onCalendarRange({ rangeStart: '2026-09-27', rangeEnd: '2026-10-31' })
+		await tick()
+		expect(lastParams().start).toBe('2026-09-27')
+		expect(lastParams().end).toBe('2026-10-31')
+		wrapper.unmount()
+	})
+
 	it('removes the range when leaving calendar mode', async () => {
 		const wrapper = await mountSelfFetch()
 		wrapper.vm.onViewModeChange('calendar')
