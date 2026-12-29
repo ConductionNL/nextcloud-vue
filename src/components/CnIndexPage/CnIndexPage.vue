@@ -15336,10 +15336,40 @@ export default {
 		},
 
 		rowActionsFor(row) {
-			return withoutViewWhenRowOpensDetail(
-				availableRowActions(this.mergedActions, row, this.rowActionField),
-				this.rowOpensDetailFor(row),
-			)
+			return [
+				...withoutViewWhenRowOpensDetail(
+					availableRowActions(this.mergedActions, row, this.rowActionField),
+					this.rowOpensDetailFor(row),
+				),
+				...this.rankMoveActionsFor(row),
+			]
+		},
+
+		/**
+		 * Move up and Move down for a row, while `rankField` orders the rows and nothing hides them.
+		 *
+		 * @param {object} row The row.
+		 * @return {Array<object>} The two actions, or the one that can move, or none.
+		 * @spec openspec/changes/index-rank-field/specs/index-page/spec.md
+		 */
+		rankMoveActionsFor(row) {
+			if (!this.rankOrderReady || !row) {
+				return []
+			}
+			const rows = this.displayObjects
+			const id = String(row[this.rowKey] ?? row.id)
+			const at = rows.findIndex((r) => String(r[this.rowKey] ?? r.id) === id)
+			if (at === -1) {
+				return []
+			}
+			const actions = []
+			if (at > 0) {
+				actions.push({ id: 'rank-move-up', label: t('nextcloud-vue', 'Move up'), handler: () => this.moveRowByRank(id, at - 1) })
+			}
+			if (at < rows.length - 1) {
+				actions.push({ id: 'rank-move-down', label: t('nextcloud-vue', 'Move down'), handler: () => this.moveRowByRank(id, at + 1) })
+			}
+			return actions
 		},
 
 		/**

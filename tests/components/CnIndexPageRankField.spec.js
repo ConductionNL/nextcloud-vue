@@ -116,3 +116,27 @@ describe('CnIndexPage rankField', () => {
 		expect(sortByRank(out, 'rank').map((r) => r.id)).toEqual(['a', 'd', 'b', 'c'])
 	})
 })
+
+describe('CnIndexPage Move up and Move down', () => {
+	it('offers Move up and Move down in the middle, and one at each end', () => {
+		const ctx = page()
+		const ids = (row) => CnIndexPage.methods.rankMoveActionsFor.call(ctx, row).map((a) => a.id)
+		expect(ids(rows[1])).toEqual(['rank-move-up', 'rank-move-down'])
+		expect(ids(rows[0])).toEqual(['rank-move-down'])
+		expect(ids(rows[3])).toEqual(['rank-move-up'])
+	})
+
+	it('offers none while a sort hides the order', () => {
+		const ctx = page({ effectiveSortKey: 'title' })
+		expect(CnIndexPage.methods.rankMoveActionsFor.call(ctx, rows[1])).toEqual([])
+	})
+
+	it('moving a row down writes the rank between its new neighbours', async () => {
+		const ctx = page()
+		ctx.moveRowByRank = CnIndexPage.methods.moveRowByRank
+		const bound = { ...ctx, moveRowByRank: (id, to) => CnIndexPage.methods.moveRowByRank.call(ctx, id, to) }
+		const down = CnIndexPage.methods.rankMoveActionsFor.call(bound, rows[0]).find((a) => a.id === 'rank-move-down')
+		await down.handler()
+		expect(ctx.store.saveObject).toHaveBeenCalledWith('task', { id: 'a', rank: 2.5 })
+	})
+})
