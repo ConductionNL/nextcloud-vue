@@ -13,6 +13,7 @@
  */
 
 import schema from '../../src/schemas/app-manifest.schema.json'
+import { COMPUTE_KINDS } from '../../src/utils/computeField.js'
 import { validateManifest } from '../../src/utils/validateManifest.js'
 import allTypes from '../fixtures/manifest-all-types.json'
 import invalidTypeConfig from '../fixtures/manifest-invalid-type-config.json'
@@ -1671,5 +1672,35 @@ describe('validateManifest — role-aware demo fixture (visible-if-context)', ()
 	it('the runtime block carries the expected user fields', () => {
 		expect(roleAwareManifest.runtime.user.primaryRole).toBe('compliance-officer')
 		expect(roleAwareManifest.runtime.user.isOverdueOnMandatoryTraining).toBe(true)
+	})
+})
+
+describe('column compute declaration (computed-fields-and-buckets)', () => {
+	it('lists exactly the kinds utils/computeField.js can derive', () => {
+		const kinds = schema.$defs.column.properties.compute.properties.kind.enum
+		expect([...kinds].sort()).toEqual([...COMPUTE_KINDS].sort())
+	})
+
+	it('requires a kind on the declaration', () => {
+		expect(schema.$defs.column.properties.compute.required).toEqual(['kind'])
+	})
+
+	it('keeps the validator happy with a computed column on an index page', () => {
+		const result = validateManifest({
+			version: '1.0.0',
+			menu: [],
+			pages: [{
+				id: 'tickets',
+				route: '/tickets',
+				type: 'index',
+				title: 'Tickets',
+				config: {
+					register: 'r',
+					schema: 's',
+					columns: [{ key: 'age', label: 'Age', compute: { kind: 'duration', from: 'created', unit: 'days' } }],
+				},
+			}],
+		})
+		expect(result.valid).toBe(true)
 	})
 })

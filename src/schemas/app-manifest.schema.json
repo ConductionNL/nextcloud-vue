@@ -622,6 +622,15 @@
 					"description": "Optional options object passed as the formatter's 4th argument. Consumed by the built-ins that need configuring — `currency` (`{ currency, decimals }`), `conditionalPhrase` (`{ negative, zero, positive }`) and `count` (`{ singular, plural, zero }`, with `{n}` substituted). Ignored when `formatter` is unset.",
 					"additionalProperties": true
 				},
+				"compute": {
+					"type": "object",
+					"required": ["kind"],
+					"description": "Derive this cell's value from the row instead of reading a stored property (utils/computeField.js). `kind` is one of `duration` (`from`, optional `to`, `unit`), `sum` (`of`, optional `field`), `count` (`of`), `map` (`field`, `labels`, optional `fallback`), `formula` (`formula`, `vars`) or `band` (`field`, `bands`). Missing inputs show an empty cell.",
+					"properties": {
+						"kind": { "type": "string", "enum": ["duration", "sum", "count", "map", "formula", "band"] }
+					},
+					"additionalProperties": true
+				},
 				"widget": {
 					"type": "string",
 					"description": "Optional cell-widget id (e.g. \"badge\", or a consumer-registered name). When it resolves in the app's cell-widget registry (`CnAppRoot`'s `cellWidgets` prop → `cnCellWidgets`) the cell renders that component with `{ value, row, property, formatted, ...widgetProps }`; the built-in id \"badge\" renders `CnStatusBadge`. Takes precedence over `formatter` / the type-aware rendering. Free-form because widget sets vary per app."
