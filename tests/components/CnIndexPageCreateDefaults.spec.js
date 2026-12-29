@@ -220,3 +220,49 @@ describe('CnIndexPage createSuccessRoute / createSuccessMessage', () => {
 		expect(push).not.toHaveBeenCalled()
 	})
 })
+
+describe('CnIndexPage createQuerySeeds', () => {
+	/**
+	 * @param {object} query The route query on entry.
+	 * @param {object} extra Props merged over the base set.
+	 * @return {Promise<{wrapper: object, replace: jest.Mock}>} The mounted page and the router's replace.
+	 */
+	async function mountFromLink(query, extra = {}) {
+		const replace = jest.fn(() => Promise.resolve())
+		const wrapper = mount(CnIndexPage, {
+			props: { title: 'Cases', schema: SCHEMA, objects: [], loading: false, ...extra },
+			global: { stubs, mocks: { $route: { params: {}, query }, $router: { push: jest.fn(), replace } } },
+		})
+		await wrapper.vm.$nextTick()
+		return { wrapper, replace }
+	}
+
+	it('opens the create dialog with a listed parameter as the field value, over createDefaults', async () => {
+		const { wrapper, replace } = await mountFromLink(
+			{ action: 'create', confidentiality: 'openbaar', assignee: 'mallory' },
+			{ createQuerySeeds: ['confidentiality'], createDefaults: { confidentiality: 'vertrouwelijk', assignee: '@me' } },
+		)
+
+		expect(dialogProps(wrapper).initialData).toEqual({ confidentiality: 'openbaar', assignee: 'alice' })
+		expect(replace).toHaveBeenCalledWith({ query: { assignee: 'mallory' } })
+	})
+
+	it('ignores a parameter the page does not list', async () => {
+		const { wrapper } = await mountFromLink({ action: 'create', assignee: 'mallory' }, { createQuerySeeds: ['confidentiality'] })
+
+		expect(dialogProps(wrapper).initialData).toBeNull()
+	})
+
+	it('keeps unrelated query keys and forgets the seed when the dialog closes', async () => {
+		const { wrapper, replace } = await mountFromLink(
+			{ action: 'create', confidentiality: 'openbaar', page: '2' },
+			{ createQuerySeeds: ['confidentiality'] },
+		)
+
+		expect(replace).toHaveBeenCalledWith({ query: { page: '2' } })
+		wrapper.vm.closeFormDialog()
+		await wrapper.vm.openFormDialog(null)
+
+		expect(dialogProps(wrapper).initialData).toBeNull()
+	})
+})
