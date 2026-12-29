@@ -6948,7 +6948,7 @@
 						},
 						"mode": {
 							"type": "string",
-							"enum": ["edit", "create", "public"],
+							"enum": ["edit", "create", "public", "action"],
 							"description": "Authoring / access mode. type='form': 'edit' loads from `data`, 'create' starts blank, 'public' shows the public-form success banner and skips auth-state requirements. type='detail': 'public' marks the route as unauthenticated (token-scoped reader pages — pair with a route-param token via the @route.<param> sentinel). Maps to CnFormPage / CnDetailPage `mode` prop."
 						},
 						"subscribe": {

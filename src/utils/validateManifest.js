@@ -2072,7 +2072,7 @@ function validateColumnsArray(cfg, pathSlash, pathBracket, errors) {
  *
  * @type {string[]}
  */
-const ALLOWED_CONFIG_MODES = ['edit', 'create', 'public']
+const ALLOWED_CONFIG_MODES = ['edit', 'create', 'public', 'action']
 
 /**
  * Validate `config.mode` against the closed enum

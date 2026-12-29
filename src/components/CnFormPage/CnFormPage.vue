@@ -92,7 +92,7 @@
 
 		<!-- Success banner -->
 		<div
-			v-if="submitted"
+			v-if="submitted && mode !== 'action'"
 			ref="successBanner"
 			class="cn-form-page__success"
 			role="status"
@@ -100,6 +100,51 @@
 			:data-testid="queuedId ? 'cn-form-page-queued' : null">
 			{{ queuedId ? t('nextcloud-vue', 'Saved on this device. It will be sent when you are back online.') : resolveLabel(successMessage) }}
 		</div>
+
+		<!-- Action mode: what the endpoint answered, shaped by `result`. -->
+		<section
+			v-if="mode === 'action' && actionResult !== null"
+			ref="resultPanel"
+			class="cn-form-page__result"
+			role="status"
+			tabindex="-1"
+			data-testid="cn-form-page-result">
+			<h3 v-if="result && result.title" class="cn-form-page__result-title">
+				{{ resolveLabel(result.title) }}
+			</h3>
+			<dl v-if="resultType === 'fields'" class="cn-form-page__result-fields">
+				<template v-for="entry in resultFields" :key="entry.key">
+					<dt>{{ resolveLabel(entry.label) || entry.key }}</dt>
+					<dd :data-testid="'cn-form-page-result-' + entry.key">
+						{{ formatResultValue(readResultPath(resultData, entry.key)) }}
+					</dd>
+				</template>
+			</dl>
+			<table v-else-if="resultType === 'table'" class="cn-form-page__result-table" data-testid="cn-form-page-result-table">
+				<thead>
+					<tr>
+						<th v-for="column in resultColumns" :key="column.key" scope="col">
+							{{ resolveLabel(column.label) || column.key }}
+						</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr v-for="(row, index) in resultRows" :key="index">
+						<td v-for="column in resultColumns" :key="column.key">
+							{{ formatResultValue(readResultPath(row, column.key)) }}
+						</td>
+					</tr>
+				</tbody>
+			</table>
+			<a
+				v-else-if="resultType === 'download' && resultDownloadUrl"
+				class="cn-form-page__result-download"
+				:href="resultDownloadUrl"
+				download
+				data-testid="cn-form-page-result-download">
+				{{ result && result.label ? resolveLabel(result.label) : t('nextcloud-vue', 'Download the result') }}
+			</a>
+		</section>
 
 		<!-- A draft this form was left in: offered, never applied. -->
 		<NcNoteCard
@@ -467,6 +512,36 @@ function resolveParams(url, params) {
 }
 
 /**
+ * Read a dotted path (`a.b.c`) of a value.
+ *
+ * @param {*} value The value.
+ * @param {string} path The path.
+ * @return {*} The value at the path, or undefined.
+ */
+function readPath(value, path) {
+	if (!path) {
+		return value
+	}
+	return String(path).split('.').reduce((acc, part) => (acc !== null && acc !== undefined && typeof acc === 'object' ? acc[part] : undefined), value)
+}
+
+/**
+ * Turn a column or field declaration into `{ key, label }`.
+ *
+ * @param {string|object} entry A key, or `{ key, label }`.
+ * @return {{key: string, label: string}|null} The column, or null.
+ */
+function normalizeColumn(entry) {
+	if (typeof entry === 'string') {
+		return { key: entry, label: '' }
+	}
+	if (entry && typeof entry.key === 'string') {
+		return { key: entry.key, label: entry.label || '' }
+	}
+	return null
+}
+
+/**
  * @event submit Fired after a successful submit. Payload: the effective payload (visible fields only; hidden-by-condition field keys excluded).
  * @event error Fired when submit fails. Payload: the thrown error / rejected reason.
  * @event input Fired on every field-level update; payload is `{ key, value }`.
@@ -715,7 +790,21 @@ export default {
 		mode: {
 			type: String,
 			default: 'public',
-			validator: (v) => ['edit', 'create', 'public'].includes(v),
+			validator: (v) => ['edit', 'create', 'public', 'action'].includes(v),
+		},
+
+		/**
+		 * How an `action`-mode form shows the endpoint's answer:
+		 * `{ type: 'fields'|'table'|'download', title?, path?, fields?, columns?, urlKey?, label? }`.
+		 * `path` picks a dotted part of the answer; `fields` and `columns` are
+		 * keys or `{ key, label }`; `urlKey` (default `url`) names the download
+		 * link. Without it the answer's own keys are shown as fields.
+		 *
+		 * @type {{type?: string, title?: string, path?: string, fields?: Array<string|object>, columns?: Array<string|object>, urlKey?: string, label?: string}|null}
+		 */
+		result: {
+			type: Object,
+			default: null,
 		},
 
 		/**
@@ -831,6 +920,8 @@ export default {
 			suggestions: {},
 			submitting: false,
 			submitted: false,
+			/** What the endpoint answered to an `action`-mode submit, or null. */
+			actionResult: null,
 			lastError: null,
 			/** Whether the device has no connection (tracked for an offline form only). */
 			deviceOffline: false,
@@ -860,6 +951,51 @@ export default {
 	},
 
 	computed: {
+		/** @return {string} The result panel's shape: fields, table or download. */
+		resultType() {
+			const type = this.result && this.result.type
+			return ['fields', 'table', 'download'].includes(type) ? type : 'fields'
+		},
+
+		/** @return {*} The part of the answer the result panel shows. */
+		resultData() {
+			const path = this.result && this.result.path
+			return path ? readPath(this.actionResult, path) : this.actionResult
+		},
+
+		/** @return {Array<{key: string, label: string}>} The fields the result panel lists. */
+		resultFields() {
+			const declared = this.result && Array.isArray(this.result.fields) ? this.result.fields : null
+			if (declared) {
+				return declared.map(normalizeColumn).filter(Boolean)
+			}
+			const data = this.resultData
+			return data && typeof data === 'object' && !Array.isArray(data)
+				? Object.keys(data).map(normalizeColumn)
+				: []
+		},
+
+		/** @return {Array<object>} The rows of a table result. */
+		resultRows() {
+			return Array.isArray(this.resultData) ? this.resultData : []
+		},
+
+		/** @return {Array<{key: string, label: string}>} The columns of a table result. */
+		resultColumns() {
+			const declared = this.result && Array.isArray(this.result.columns) ? this.result.columns : null
+			if (declared) {
+				return declared.map(normalizeColumn).filter(Boolean)
+			}
+			const first = this.resultRows[0]
+			return first && typeof first === 'object' ? Object.keys(first).map(normalizeColumn) : []
+		},
+
+		/** @return {string} The link of a download result, or ''. */
+		resultDownloadUrl() {
+			const url = readPath(this.actionResult, (this.result && this.result.urlKey) || 'url')
+			return typeof url === 'string' ? url : ''
+		},
+
 		/**
 		 * A signature of the controlling values every dependent-values table
 		 * reads; a change clears values the new row does not allow.
@@ -2250,6 +2386,9 @@ export default {
 					await this.submitViaEndpoint()
 				} else if (this.submitHandler) {
 					await this.submitViaHandler()
+				} else if (this.mode === 'action') {
+					// An action form only calls its endpoint; it never writes a record itself.
+					throw new Error('CnFormPage: an action form needs submitEndpoint')
 				} else if (this.register !== '' && this.schema !== '') {
 					await this.submitToObjectApi()
 				} else {
@@ -2330,7 +2469,35 @@ export default {
 			if (typeof axios[method] !== 'function') {
 				throw new Error(`CnFormPage: unsupported HTTP method "${this.submitMethod}"`)
 			}
-			await axios[method](url, this.effectivePayload)
+			const response = await axios[method](url, this.effectivePayload)
+			if (this.mode === 'action') {
+				this.actionResult = response && response.data !== undefined ? response.data : {}
+				this.$nextTick(() => this.$refs.resultPanel?.focus?.())
+			}
+		},
+
+		/**
+		 * Read a dotted path of a result value.
+		 *
+		 * @param {*} value The value.
+		 * @param {string} path The dotted path.
+		 * @return {*} The value at the path, or undefined.
+		 */
+		readResultPath(value, path) {
+			return readPath(value, path)
+		},
+
+		/**
+		 * Show a result value as text.
+		 *
+		 * @param {*} value The value.
+		 * @return {string} The text.
+		 */
+		formatResultValue(value) {
+			if (value === undefined || value === null) {
+				return ''
+			}
+			return typeof value === 'object' ? JSON.stringify(value) : String(value)
 		},
 
 		async submitViaHandler() {
@@ -2450,6 +2617,35 @@ export default {
 	background: var(--color-error-hover, transparent);
 	padding: 0.5rem 0.75rem;
 	border-radius: var(--border-radius);
+}
+
+.cn-form-page__result {
+	padding: 1rem;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius);
+	margin-bottom: 1rem;
+}
+
+.cn-form-page__result-fields {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 0.25rem 1rem;
+}
+
+.cn-form-page__result-fields dt {
+	font-weight: bold;
+}
+
+.cn-form-page__result-table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.cn-form-page__result-table th,
+.cn-form-page__result-table td {
+	text-align: start;
+	padding: 0.25rem 0.5rem;
+	border-bottom: 1px solid var(--color-border);
 }
 
 .cn-form-page__success {
