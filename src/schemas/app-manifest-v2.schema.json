@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.257.0",
+	"version": "2.258.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -6950,6 +6950,20 @@
 							"type": "string",
 							"enum": ["edit", "create", "public", "action"],
 							"description": "Authoring / access mode. type='form': 'edit' loads from `data`, 'create' starts blank, 'public' shows the public-form success banner and skips auth-state requirements. type='detail': 'public' marks the route as unauthenticated (token-scoped reader pages — pair with a route-param token via the @route.<param> sentinel). Maps to CnFormPage / CnDetailPage `mode` prop."
+						},
+						"result": {
+							"type": "object",
+							"required": ["type"],
+							"properties": {
+								"type": { "type": "string", "enum": ["fields", "table", "download"] },
+								"title": { "type": "string" },
+								"path": { "type": "string" },
+								"fields": { "type": "array", "items": { "type": ["string", "object"] } },
+								"columns": { "type": "array", "items": { "type": ["string", "object"] } },
+								"urlKey": { "type": "string" },
+								"label": { "type": "string" }
+							},
+							"description": "type='form' with mode='action': how the endpoint's answer is shown. 'fields' lists `fields` read from the answer, 'table' shows the array at `path` with `columns`, 'download' links the address at `urlKey` (default `url`) labelled `label`. `path` is a dot-path into the answer."
 						},
 						"subscribe": {
 							"type": "boolean",
