@@ -2127,7 +2127,7 @@ export default {
 					if (!this.handEdited[field.key] && blank(this.formData[field.key]) && !blank(value)) {
 						this.formData[field.key] = value
 					}
-				} catch (e) {
+				} catch {
 					// A default only helps; without it the field starts empty.
 				}
 			}))
