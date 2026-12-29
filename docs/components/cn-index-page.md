@@ -90,6 +90,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `searchRefusalHint` | String | `''` | Self-fetch only. What to do after a search the server refused for its grammar, through the app's translate; the default explains AND, OR, NOT and quotes. See [A refused search](#a-refused-search). |
 | `rowClass` | Function \| Array | `null` | CSS class(es) for a row: a function `(row) => string`, or (manifest `config.rowClass`) rules `[{ when: { field, op?, value }, class }]`, each adding its class to a row whose field compares to the value with the `visibleWhen` operators; two dates compare as moments, so `{ when: { field: "dueAt", op: "lt", value: "@today" }, class: "cn-row--overdue" }` marks an overdue task (DqTaken). A `when` list holds when every condition holds: `[{ field: "expectedCloseDate", op: "lt", value: "@today" }, { field: "status", value: "open" }]` marks an open lead past its date and not a won one. The class is the app's to style. |
 | `rowGroups` | Object | `null` | The table's rows in sections by one field, each opened by a head that names the group (manifest `config.rowGroups`). Forwarded to CnDataTable `rowGroups`; see [Rows in sections](#rows-in-sections-by-a-field). |
+| `parentField` | String | `''` | The row field that names a row's parent row (manifest `config.parentField`). A child row is shown under its parent, indented, and a parent has a toggle that folds its children. Forwarded to CnDataTable `parentField`; see [Child rows under their parent](#child-rows-under-their-parent). |
 | `addLabel` | String | `''` | Add button label |
 | `inlineActionCount` | Number | `2` | Number of inline action buttons before overflow menu |
 | `showMassImport` | Boolean | `true` | Show mass import action |
@@ -438,6 +439,27 @@ Sections follow the order of the records, then groups no record describes
 `ungroupedTitle`. A failed read of `source.url` leaves the heads on the raw
 values. The table stays one `<tbody>`, so columns line up across sections.
 Grouping is off while `reorderable` is on.
+
+## Child rows under their parent
+
+`config.parentField` names the row field that holds a row's parent (a dot-path;
+a resolved reference is read at its `id`). The table then shows each child
+directly under its parent, indented by its depth, and a parent has a toggle
+that folds its children away and back.
+
+```json
+{
+  "parentField": "parent",
+  "rowGroups": { "field": "portfolio", "ungroupedTitle": "No portfolio" }
+}
+```
+
+A child appears once. A parent that is not among the rows (filtered out by a
+quick filter or the search) leaves its children as top rows, so filtering never
+hides a match. With `rowGroups` the nesting stays inside each section, and a
+section's count still counts every row of the section, folded or not. Nesting
+is off while `reorderable` is on. The toggle carries `aria-expanded` and a
+label, and a click on it neither selects nor opens the row.
 
 ## Saved views: the tree, the labels and what a view is called
 

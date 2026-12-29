@@ -1012,6 +1012,7 @@
 					:rowIndicatorCap="rowIndicatorCap"
 					:rows="displayObjects"
 					:rowGroups="rowGroups"
+					:parentField="parentField"
 					:sortKey="effectiveSortKey"
 					:sortOrder="effectiveSortOrder"
 					:sortKeys="effectiveSortKeys"
@@ -3460,6 +3461,19 @@ export default {
 		rowGroups: {
 			type: Object,
 			default: null,
+		},
+
+		/**
+		 * The row field that names a row's parent row (CnDataTable `parentField`):
+		 * a child row is shown under its parent and a parent folds its children.
+		 * Manifest: `config.parentField`.
+		 *
+		 * @spec openspec/changes/index-grouping/specs/index-page/spec.md#requirement-an-index-page-folds-child-rows-under-their-parent
+		 * @type {string}
+		 */
+		parentField: {
+			type: String,
+			default: '',
 		},
 
 		/**

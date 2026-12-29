@@ -1,5 +1,7 @@
 {
     "translations": {
+        "Hide the rows under this row": "Verberg de rijen onder deze rij",
+        "Show the rows under this row": "Toon de rijen onder deze rij",
         "{value}, of which {count}": "{value}, waarvan {count}",
         "{value}, {remaining} left": "{value}, nog {remaining} over",
         "This feature needs another app": "Voor deze functie is een andere app nodig",

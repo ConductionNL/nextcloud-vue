@@ -1,5 +1,7 @@
 {
     "translations": {
+        "Hide the rows under this row": "Hide the rows under this row",
+        "Show the rows under this row": "Show the rows under this row",
         "{value}, of which {count}": "{value}, of which {count}",
         "{value}, {remaining} left": "{value}, {remaining} left",
         "This feature needs another app": "This feature needs another app",
