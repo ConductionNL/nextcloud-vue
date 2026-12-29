@@ -9820,6 +9820,7 @@ export default {
 					this.rowApiCallPending = { action, row, run }
 					this.loadApiCallPreview(action, { objectId: row && row[this.rowKey || 'id'], object: row })
 				},
+
 				// ...and an answer that asks for a notice shows above the list.
 				showNotice: (notice) => this.addPageNotice(notice),
 				// A row action of `type: "object-action"` runs on this schema.
