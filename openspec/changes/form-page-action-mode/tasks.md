@@ -3,4 +3,4 @@
 - [ ] File field with multipart submit; user and group picker fields.
 - [ ] Job progress through `CnBulkJobProgress` when the answer names a job.
 - [ ] Manifest schema, validator, types, unit tests and docs.
-- [ ] Spec delta in `openspec/changes/form-page-action-mode/`.
+- [x] Spec delta in `openspec/changes/form-page-action-mode/`.
