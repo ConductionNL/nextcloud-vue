@@ -1691,4 +1691,21 @@ describe('chat page over app endpoints (chat-page-endpoint)', () => {
 		expect(result.errors.some((e) => e.includes('messagesEndpoint: must be a string'))).toBe(true)
 		expect(result.errors.some((e) => e.includes('readOnly: must be a boolean'))).toBe(true)
 	})
+
+	it('checks the stream, feedback, search and record chooser keys', () => {
+		const valid = validateManifest(chatManifest({
+			messagesEndpoint: '/m/{thread}',
+			threadsEndpoint: '/t',
+			stream: true,
+			threadSearch: true,
+			feedbackEndpoint: '/f/{thread}',
+			recordsEndpoint: '/r',
+		}))
+		expect(valid.errors.filter((e) => e.includes('pages[0]'))).toEqual([])
+
+		const invalid = validateManifest(chatManifest({ messagesEndpoint: '/m', stream: 'yes', threadSearch: 1, feedbackEndpoint: true, recordsEndpoint: [] }))
+		for (const message of ['stream: must be a boolean', 'threadSearch: must be a boolean', 'feedbackEndpoint: must be a string', 'recordsEndpoint: must be a string']) {
+			expect(invalid.errors.some((e) => e.includes(message))).toBe(true)
+		}
+	})
 })

@@ -41,3 +41,23 @@ every answer and POST the choice as `{ message, rating }` to that endpoint.
 - GIVEN a page with `feedback: true`
 - WHEN the user rates a message
 - THEN the rating is POSTed to the declared endpoint
+
+### Requirement: The thread list can be searched and a new thread linked to a record
+`CnChatPage` SHALL, when `threadSearch` is set, draw a search box that narrows the thread list by title. When
+`recordsEndpoint` is set with `threadsEndpoint` and the page is not read-only, it SHALL draw a record chooser; starting
+a thread SHALL POST `{ record }` to `threadsEndpoint`, list the threads again and open the thread the answer names.
+
+#### Scenario: The user narrows the thread list
+- GIVEN a page with `threadSearch: true` and threads titled Budget and Leave
+- WHEN the user types "bud" in the search box
+- THEN only Budget is listed
+
+#### Scenario: The user starts a thread linked to a record
+- GIVEN a page with `threadsEndpoint` and `recordsEndpoint`
+- WHEN the user chooses a record and starts a thread
+- THEN `{ record }` is POSTed to `threadsEndpoint` and the returned thread opens
+
+#### Scenario: A read-only transcript has no record chooser
+- GIVEN a page with `recordsEndpoint` and `readOnly: true`
+- WHEN the page opens
+- THEN no record chooser is drawn and no records are read
