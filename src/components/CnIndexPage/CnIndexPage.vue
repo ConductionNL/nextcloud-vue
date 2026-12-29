@@ -1677,6 +1677,7 @@ import { reportBindingProblems } from '../../utils/diagnostics.js'
 import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { endpointSaveErrors, endpointSaveRequest } from '../../utils/endpointSave.js'
 import { MERGED_SEPARATOR } from '../../utils/facets.js'
+import { facetsFromSource, matchedIds, narrowRows, recountFacets } from '../../utils/facetSource.js'
 import { fetchAggregateValue, fetchGroupedCounts } from '../../utils/fetchAggregate.js'
 import { fetchFilterCounts, fetchListTotals } from '../../utils/fetchFilterCounts.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
@@ -1685,8 +1686,7 @@ import { filterTokenWords, isFilterToken } from '../../utils/filterTokenWords.js
 import { folderRowsInFlight, shareFolderRows } from '../../utils/folderRowsInFlight.js'
 import { unwrapAppConfig } from '../../utils/formatMetric.js'
 import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
-import { prefixUrl } from '../../utils/headers.js'
-import { buildHeaders } from '../../utils/headers.js'
+import { buildHeaders, buildQueryString, prefixUrl } from '../../utils/headers.js'
 import { HEADING_LEVEL } from '../../utils/headingLevel.js'
 import { buildExportUrl } from '../../utils/indexExportHelpers.js'
 import { labelsByField } from '../../utils/labelsByField.js'
@@ -3519,6 +3519,14 @@ export default {
 		 * Config handed to the named source's loader (e.g. `{ app: 'dossiq' }`).
 		 */
 		sourceConfig: { type: Object, default: null },
+
+		/**
+		 * Facets from their own endpoint: `{ url, params? }`. The endpoint answers with dimensions, each value
+		 * with a count and the ids it matches; the sidebar shows them and ticked values narrow the rows.
+		 *
+		 * @type {{ url: string, params?: object }|null}
+		 */
+		facetSource: { type: Object, default: null },
 
 		/** Pagination state: { page, pages, total, limit } */
 		pagination: {
@@ -5653,6 +5661,8 @@ export default {
 
 	data() {
 		return {
+			/** The facets `facetSource` answered with, in the sidebar's shape. */
+			facetSourceFacets: {},
 			/** Per-row counts of the `countFrom` columns, by column key and row key (null: unreadable). */
 			rowCounts: {},
 			/** Bulk jobs still writing after their dialog closed. */
@@ -6712,9 +6722,19 @@ export default {
 			// the loaded rows, in that order, so neither needs a refetch and
 			// neither writes anything onto the records.
 			const patched = applyRowPatches(this.sortedObjects, this.splitRowPatches, this.rowKey)
-			return this.manualOrderActive
+			const ordered = this.manualOrderActive
 				? applyManualOrder(patched, this.manualOrderIds, this.rowKey)
 				: patched
+			return narrowRows(ordered, this.facetSourceIds)
+		},
+
+		/**
+		 * The ids the ticked `facetSource` values match, or null when the page has no facet source or nothing is ticked.
+		 *
+		 * @return {Set<string>|null}
+		 */
+		facetSourceIds() {
+			return this.facetSource ? matchedIds(this.facetSourceFacets, this.effectiveActiveFilters) : null
 		},
 
 		/**
@@ -8636,6 +8656,9 @@ export default {
 		 * @return {object} `{ fieldName: { values: [...] } }`, possibly empty.
 		 */
 		effectiveFacetData() {
+			if (this.facetSource) {
+				return recountFacets(this.facetSourceFacets, this.facetSourceIds)
+			}
 			const data = this.groupFacetsByName(this.storeFacets || this.resolvedSidebar.facets || {})
 			if (this.refLabelSpecs.length === 0) {
 				return data
@@ -11854,6 +11877,7 @@ export default {
 	},
 
 	created() {
+		this.loadFacetSource()
 		this.applyViewModeFromRoute()
 		this.prefetchRowCounts()
 		this.pushAiContext()
@@ -14774,6 +14798,20 @@ export default {
 		 * @return {object} The facets, group buckets labelled.
 		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-group-filter-is-named-by-the-groups-display-name
 		 */
+		/** Read the dimensions of `facetSource` once; an unreadable answer leaves the sidebar empty. */
+		async loadFacetSource() {
+			if (!this.facetSource || typeof this.facetSource.url !== 'string' || this.facetSource.url === '') {
+				return
+			}
+			try {
+				const query = buildQueryString(this.facetSource.params || {})
+				const url = query === '' ? this.facetSource.url : this.facetSource.url + (this.facetSource.url.includes('?') ? '&' : '?') + query.replace(/^\?/, '')
+				this.facetSourceFacets = facetsFromSource(await cnFetchJson(url))
+			} catch {
+				this.facetSourceFacets = {}
+			}
+		},
+
 		groupFacetsByName(facets) {
 			let out = facets
 			for (const [key, facet] of Object.entries(facets || {})) {
