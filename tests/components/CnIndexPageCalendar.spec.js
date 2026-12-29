@@ -105,6 +105,12 @@ describe('CnIndexPage calendar view mode', () => {
 		wrapper.unmount()
 	})
 
+	it('hands calendar.groupBy to the calendar', () => {
+		const wrapper = mountPage({ viewMode: 'calendar', viewModes: ['table', 'calendar'], calendar: { ...CALENDAR, groupBy: 'title' } })
+		expect(wrapper.findComponent({ name: 'CnObjectCalendar' }).props('groupBy')).toBe('title')
+		wrapper.unmount()
+	})
+
 	it('offers the segment only when viewModes lists calendar and a date field is named', () => {
 		expect(mountPage({ viewModes: ['table', 'calendar'], calendar: CALENDAR }).vm.effectiveToggleModes).toContain('calendar')
 		expect(mountPage({ viewModes: ['table'], calendar: CALENDAR }).vm.effectiveToggleModes).not.toContain('calendar')

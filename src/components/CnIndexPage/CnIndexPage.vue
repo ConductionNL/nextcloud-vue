@@ -1290,6 +1290,7 @@
 					:dateField="calendar.dateField || ''"
 					:endDateField="calendar.endDateField || null"
 					:titleField="calendar.titleField || null"
+					:groupBy="calendar.groupBy || ''"
 					:rowKey="rowKey"
 					:loading="effectiveLoading"
 					@rangeChange="onCalendarRange"
@@ -3839,11 +3840,11 @@ export default {
 
 		/**
 		 * The calendar's configuration, mirroring the manifest
-		 * `config.calendar` block: `{ dateField, endDateField?, titleField? }`.
+		 * `config.calendar` block: `{ dateField, endDateField?, titleField?, groupBy? }`.
 		 * Offered only when `dateField` is named and `viewModes` lists
 		 * `calendar`. Only the visible month is fetched.
 		 *
-		 * @type {{dateField?: string, endDateField?: string, titleField?: string}}
+		 * @type {{dateField?: string, endDateField?: string, titleField?: string, groupBy?: string}}
 		 */
 		calendar: {
 			type: Object,
