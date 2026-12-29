@@ -62,7 +62,7 @@
 	<NcContent
 		:appName="appDisplayName || (manifest && manifest.name) || appId"
 		:data-nldesign-theme-scope="appId"
-		:class="{ 'cn-app-root--with-environment': environmentName, 'cn-look-board': resolvedLook === 'board', 'cn-app-root--page-ground': pageGround, 'cn-app-root--opaque-shell': isOpaqueShell(), 'cn-app-root--nav-blur': isNavBlurShell() }"
+		:class="{ 'cn-app-root--with-environment': environmentName, 'cn-look-board': resolvedLook === 'board', 'cn-app-root--page-ground': pageGround, 'cn-app-root--opaque-shell': isOpaqueShell(), 'cn-app-root--nav-blur': isNavBlurShell(), 'cn-app-root--chromeless': isChromelessPage() }"
 		data-testid="cn-app-root">
 		<!-- Names a development, test or acceptance environment on every screen; cannot be dismissed. Production shows nothing. -->
 		<CnEnvironmentBanner
@@ -219,7 +219,7 @@
 			     empty slot falls back to the default CnAppNav (ensureValidVNode),
 			     which is why launchpad passed a hidden empty span. -->
 			<slot
-				v-if="!hideMenu"
+				v-if="!isMenuHidden()"
 				name="menu"
 				:manifest="menuManifest"
 				:permissions="permissions"
@@ -370,7 +370,7 @@
 			      </template>
 			-->
 			<!-- eslint-disable-next-line vue/attribute-hyphenation -- on a <slot>, the attribute IS the scoped-slot prop's key: hyphenating it would rename `pageSidebarComponent` for every consumer destructuring this slot -->
-			<slot v-if="cnPageSidebarVisible.value !== false" name="sidebar" :pageSidebarComponent="pageSidebarComponent">
+			<slot v-if="cnPageSidebarVisible.value !== false && !isChromelessPage()" name="sidebar" :pageSidebarComponent="pageSidebarComponent">
 				<component
 					:is="pageSidebarComponent"
 					v-if="pageSidebarComponent" />
@@ -411,7 +411,7 @@
 			    CnAppRootObjectSidebar.spec.js).
 			-->
 			<CnObjectSidebar
-				v-if="shouldAutoMountObjectSidebar"
+				v-if="shouldAutoMountObjectSidebar && !isChromelessPage()"
 				:open="effectiveObjectSidebarState.open === true"
 				:tabs="effectiveObjectSidebarState.tabs"
 				:useRegistry="objectSidebarUseRegistry"
@@ -435,7 +435,7 @@
 			  Gating (health probe, pageKind overrides) happens inside the
 			  component; app opt-in is via the `aiCompanion` prop (default off).
 			-->
-			<CnAiCompanion v-if="mountsAiCompanion" :chatAppId="chatAppId" :defaultAgent="aiDefaultAgent" />
+			<CnAiCompanion v-if="mountsAiCompanion && !isChromelessPage()" :chatAppId="chatAppId" :defaultAgent="aiDefaultAgent" />
 
 			<!--
 			  Non-gating setup wizard (REQ-SETUP-NV-012 optional path). Shown
@@ -969,6 +969,9 @@ export default {
 		// eslint-disable-next-line @typescript-eslint/no-this-alias
 		const self = this
 		return {
+			// A page declaring `guard: true` holds router navigation through this
+			// until it releases (public-and-chromeless-pages).
+			cnNavigationGuard: self.ensureNavigationGuard(),
 			// Maker code (sandboxed-code-frame): CnCodeFrame asks the host for the
 			// document URL through this; '' when the host gives no resolver.
 			cnCodeFrameUrl: (args) => (typeof self.codeFrameUrl === 'function' ? self.codeFrameUrl(args) : ''),
@@ -3698,6 +3701,7 @@ export default {
 	},
 
 	created() {
+		this.installNavigationGuard()
 		this.syncDiagnostics()
 		// Feature toggles: the manifest's declarations and the server's merged map (initial state `features`).
 		this.syncFeatureFlags()
@@ -3770,6 +3774,10 @@ export default {
 	},
 
 	beforeUnmount() {
+		if (this.removeNavigationGuard) {
+			this.removeNavigationGuard()
+			this.removeNavigationGuard = null
+		}
 		if (this.removeDiagnostics) {
 			this.removeDiagnostics()
 			this.removeDiagnostics = null
@@ -3812,7 +3820,7 @@ export default {
 				&& !this.capabilitiesLoading
 				&& this.missingApps.length === 0
 				&& this.phase === 'shell'
-				&& (this.hideMenu || !this.$slots.menu)
+				&& (this.isMenuHidden() || !this.$slots.menu)
 		},
 
 		/**
@@ -3830,7 +3838,7 @@ export default {
 				&& !this.capabilitiesLoading
 				&& this.missingApps.length === 0
 				&& this.phase === 'shell'
-				&& !this.hideMenu
+				&& !this.isMenuHidden()
 				&& !this.$slots.menu
 		},
 
@@ -4070,12 +4078,7 @@ export default {
 		 * @return {import('vue').Component|null} The sidebar component, or null.
 		 */
 		resolvePageSidebarComponent() {
-			const routeName = this.$route?.name
-			if (!routeName) {
-				return null
-			}
-
-			const page = (this.manifest?.pages ?? []).find((p) => p?.id === routeName)
+			const page = this.routedManifestPage()
 			if (!page || typeof page.sidebarComponent !== 'string' || page.sidebarComponent === '') {
 				return null
 			}
@@ -4095,6 +4098,80 @@ export default {
 			}
 
 			return this.resolveAdminSettingsComponent(page.sidebarComponent)
+		},
+
+		/**
+		 * The manifest page the current route names (the route name is the page id), or null.
+		 *
+		 * @return {object|null} The routed page.
+		 */
+		routedManifestPage() {
+			const routeName = this.$route?.name
+			if (!routeName) {
+				return null
+			}
+			return (this.manifest?.pages ?? []).find((p) => p?.id === routeName) ?? null
+		},
+
+		/**
+		 * Whether the routed page owns the whole window: `chrome: "none"`, or a
+		 * `public` page, which an anonymous visitor opens and so gets no app
+		 * navigation, sidebar or companion. The shell decides; pages never branch on the host.
+		 *
+		 * @spec openspec/changes/public-and-chromeless-pages/specs/app-root/spec.md
+		 * @return {boolean} True when the shell draws no app chrome for this page.
+		 */
+		isChromelessPage() {
+			const page = this.routedManifestPage()
+			return page !== null && (page.chrome === 'none' || page.public === true)
+		},
+
+		/**
+		 * The handle a guarded page holds and releases navigation with; made once per root.
+		 *
+		 * @return {{hold: Function, release: Function, isHeld: Function}} The handle.
+		 */
+		ensureNavigationGuard() {
+			if (!this.navigationGuardHandle) {
+				let held = false
+				this.navigationGuardHandle = {
+					hold: () => { held = true },
+					release: () => { held = false },
+					isHeld: () => held,
+				}
+			}
+			return this.navigationGuardHandle
+		},
+
+		/**
+		 * Keep the router on a page declaring `guard: true` while the page holds
+		 * navigation through the injected `cnNavigationGuard` (`hold()` /
+		 * `release()`); a page without the declaration can never block the router.
+		 *
+		 * @spec openspec/changes/public-and-chromeless-pages/specs/app-root/spec.md
+		 * @return {void}
+		 */
+		installNavigationGuard() {
+			const guard = this.ensureNavigationGuard()
+			if (!this.$router || typeof this.$router.beforeEach !== 'function') {
+				return
+			}
+			this.removeNavigationGuard = this.$router.beforeEach((to, from) => {
+				const page = (this.manifest?.pages ?? []).find((p) => p?.id === from?.name)
+				if (page?.guard === true && guard.isHeld() && to?.name !== from?.name) {
+					return false
+				}
+				return true
+			})
+		},
+
+		/**
+		 * Whether the app navigation is left out: the `hideMenu` prop, or a chromeless page.
+		 *
+		 * @return {boolean} True when no navigation renders.
+		 */
+		isMenuHidden() {
+			return this.hideMenu || this.isChromelessPage()
 		},
 
 		resolveAdminSettingsComponent(key) {
@@ -5094,6 +5171,19 @@ export default {
 #content-vue.cn-app-root--opaque-shell {
 	-webkit-backdrop-filter: none;
 	backdrop-filter: none;
+}
+
+/* A chromeless page (`chrome: "none"` or a public page) owns the whole
+   window: it covers Nextcloud's header and drops the content area's inset,
+   margin and rounded corners. The id outranks NcContent's scoped rule. */
+#content-vue.cn-app-root--chromeless {
+	position: fixed;
+	inset: 0;
+	z-index: 2000;
+	width: 100vw;
+	height: 100dvh;
+	margin: 0;
+	border-radius: 0;
 }
 
 /* A default-look shell keeps NcContent's tint but blurs only the see-through
