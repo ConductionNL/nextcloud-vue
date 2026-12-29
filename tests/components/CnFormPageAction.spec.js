@@ -114,4 +114,19 @@ describe('CnFormPage action mode', () => {
 		expect(wrapper.emitted('error')).toBeTruthy()
 		expect(wrapper.find('[data-testid="cn-form-page-result"]').exists()).toBe(false)
 	})
+
+	it('keeps the form open and marks the field a 422 answer names', async () => {
+		const refusal = Object.assign(new Error('Request failed with status code 422'), {
+			response: { status: 422, data: { message: 'The year is not allowed.', findings: [{ field: 'year', message: 'Pick a year after 2000.' }] } },
+		})
+		axios.post.mockRejectedValue(refusal)
+		const wrapper = mountForm({ result: { type: 'fields', fields: ['total'] } })
+		await wrapper.find('.nc-textfield-stub').setValue('1990')
+		await submit(wrapper)
+
+		expect(wrapper.vm.fieldErrors.year).toBe('Pick a year after 2000.')
+		expect(wrapper.find('form').exists()).toBe(true)
+		expect(wrapper.find('[data-testid="cn-form-page-result"]').exists()).toBe(false)
+		expect(wrapper.emitted('error')).toBeTruthy()
+	})
 })
