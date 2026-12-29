@@ -1,7 +1,7 @@
 - [x] Check first what `CnFormPage` already does with `submitEndpoint` and `steps`; build only what is missing.
 - [x] Action mode with a declared result panel.
 - [x] File field with multipart submit.
-- [ ] User and group picker fields.
-- [ ] Job progress through `CnBulkJobProgress` when the answer names a job.
+- [x] User and group picker fields.
+- [x] Job progress through `CnBulkJobProgress` when the answer names a job.
 - [ ] Manifest schema, validator, types, unit tests and docs.
 - [x] Spec delta in `openspec/changes/form-page-action-mode/`.

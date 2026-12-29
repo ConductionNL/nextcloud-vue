@@ -23,6 +23,7 @@
  *  | `enum`        | NcSelect, options shaped from `field.enum`/`field.options` |
  *  | `json`        | CnJsonViewer (read-only display in this rev)       |
  *  | `file`        | CnFileField, value is the picked file's `data:` URL |
+ *  | `user`, `group` | CnDirectoryPicker, value is the picked id (a list with `multiple`) |
  *
  * A `file` field reads the file in the browser and holds its content as a
  * `data:` URL. It never holds a path or a URL, so the field cannot choose
@@ -99,6 +100,7 @@ import {
 	NcTextField,
 } from '@nextcloud/vue'
 import CnAudioCapture from '../components/CnAudioCapture/CnAudioCapture.vue'
+import CnDirectoryPicker from '../components/CnDirectoryPicker/CnDirectoryPicker.vue'
 import CnFileField from '../components/CnFileField/CnFileField.vue'
 import CnGeoCaptureField from '../components/CnGeoCaptureField/CnGeoCaptureField.vue'
 import CnJsonViewer from '../components/CnJsonViewer/CnJsonViewer.vue'
@@ -132,6 +134,8 @@ const DEFAULT_COMPONENT_MAP = Object.freeze({
 	audio: CnAudioCapture,
 	location: CnGeoCaptureField,
 	scan: CnScanField,
+	user: CnDirectoryPicker,
+	group: CnDirectoryPicker,
 	'sub-objects': CnSubObjectsField,
 })
 
@@ -420,6 +424,26 @@ export function cnRenderFormField({ field, value, values, onInput, t, error, com
 				'update:modelValue': (next) => onInput(next),
 			},
 			labelText: label,
+		}
+	} else if (field.type === 'user' || field.type === 'group') {
+		// A Nextcloud user or group, searched as the person types. The value is
+		// the picked id, or a list of ids when `field.multiple` is true.
+		const multiple = field.multiple === true
+		result = {
+			kind: field.type,
+			tag: map[field.type],
+			props: {
+				kind: field.type,
+				label,
+				multiple,
+				modelValue: multiple
+					? (Array.isArray(value) ? value : [])
+					: (value === null || value === undefined || value === '' ? null : String(value)),
+				clearable: field.required !== true,
+			},
+			listeners: {
+				'update:modelValue': (next) => onInput(next),
+			},
 		}
 	} else if (field.type === 'scan') {
 		// A string filled by typing or by scanning a code with the camera.

@@ -1447,7 +1447,7 @@ function isPlainObject(value) {
 // and the form-page set, which also accepts `file` and the three device
 // fields (see validateFieldsArray).
 const FORM_FIELD_TYPES = ['boolean', 'number', 'string', 'enum', 'password', 'json']
-const FORM_PAGE_FIELD_TYPES = [...FORM_FIELD_TYPES, 'file', 'scan', ...DEVICE_FIELD_TYPES]
+const FORM_PAGE_FIELD_TYPES = [...FORM_FIELD_TYPES, 'file', 'scan', 'user', 'group', ...DEVICE_FIELD_TYPES]
 
 /**
  * Validate a page's `config` object against per-type rules for the

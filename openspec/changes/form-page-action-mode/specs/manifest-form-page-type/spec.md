@@ -30,3 +30,17 @@ A `type: "form"` page with `mode: "action"` MUST post its values to `submitEndpo
 - **Given** a result panel `{ "type": "table", "path": "findings", "columns": ["row", "message"] }`
 - **When** the endpoint answers `{ "findings": [{ "row": 3, "message": "Missing name" }] }`
 - **Then** the panel shows one row with the values 3 and "Missing name"
+
+### Requirement: A form field can pick a Nextcloud user or group
+
+A form page field of `type: "user"` or `type: "group"` SHALL render a searchable picker that searches Nextcloud users or groups as the person types and holds the picked id, or a list of ids when the field says `multiple: true`.
+
+#### Scenario: A user field holds the picked user's id
+- **GIVEN** a form field of type `user`
+- **WHEN** the person picks a user
+- **THEN** the field's value is that user's id, not the display name
+
+#### Scenario: A multiple group field holds a list of ids
+- **GIVEN** a form field of type `group` with `multiple: true`
+- **WHEN** the person picks two groups
+- **THEN** the field's value is the list of both group ids
