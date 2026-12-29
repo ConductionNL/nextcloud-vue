@@ -265,6 +265,19 @@ export default {
 			type: Object,
 			default: null,
 		},
+
+		/**
+		 * The dashboard placement the widget draws, `{ id }`. A host's
+		 * `cn-calendar-widget:today` window event that names this placement
+		 * (`detail.placementId`) brings the widget back to today, as a card
+		 * menu's "Today" action asks. Null: the widget hears no such event.
+		 *
+		 * @type {object|null}
+		 */
+		placement: {
+			type: Object,
+			default: null,
+		},
 	},
 
 	data() {
@@ -626,14 +639,34 @@ export default {
 
 	mounted() {
 		this.fetchEvents()
+		this.onHostToday = (event) => {
+			const id = event?.detail?.placementId
+			if (id !== undefined && id !== null && this.placement && String(id) === String(this.placement.id)) {
+				this.goToToday()
+			}
+		}
+		window.addEventListener('cn-calendar-widget:today', this.onHostToday)
 	},
 
 	beforeUnmount() {
 		clearTimeout(this.slowTimer)
+		window.removeEventListener('cn-calendar-widget:today', this.onHostToday)
 	},
 
 	methods: {
 		t,
+
+		/**
+		 * Back to today: the window and the highlighted day follow the
+		 * current date again (a board left open overnight) and the events
+		 * are fetched for it.
+		 *
+		 * @return {void}
+		 */
+		goToToday() {
+			this.today = new Date()
+			this.fetchEvents()
+		},
 
 		/**
 		 * Switch the active view mode.
