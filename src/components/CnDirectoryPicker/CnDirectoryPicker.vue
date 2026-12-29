@@ -151,6 +151,10 @@ export default {
 		 */
 		onSelect(next) {
 			if (this.multiple) {
+				/**
+				 * @event update:modelValue The picked ids (a list when `multiple`, else one id or null).
+				 * @type {string|string[]|null}
+				 */
 				this.$emit('update:modelValue', (next || []).map((o) => o.id))
 				return
 			}
