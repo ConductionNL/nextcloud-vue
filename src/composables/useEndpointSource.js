@@ -437,6 +437,26 @@ function read(v) {
 }
 
 /**
+ * Whether a `stopWhen` condition holds for a response body.
+ *
+ * @param {{path: string, op?: string, value?: unknown}} cond Condition read against the whole body.
+ * @param {unknown} answer The response body.
+ * @return {boolean} True when polling should stop.
+ */
+export function endpointStopWhenHolds(cond, answer) {
+	if (!cond || typeof cond.path !== 'string') {
+		return false
+	}
+	const actual = getByPath(answer, cond.path)
+	switch (cond.op || 'eq') {
+		case 'ne': return actual !== cond.value
+		case 'in': return Array.isArray(cond.value) && cond.value.includes(actual)
+		case 'notEmpty': return actual !== undefined && actual !== null && actual !== ''
+		default: return actual === cond.value
+	}
+}
+
+/**
  * Reactive endpoint data binding.
  *
  * Resolves the `endpointSource` block into reactive
@@ -666,8 +686,45 @@ export function useEndpointSource(source, options) {
 	}
 	subscribe(PAGE_REFRESH_CHANNEL, onPageRefresh)
 	subscribe(WIDGET_REFRESH_CHANNEL, onWidgetRefresh)
+
+	// `refreshInterval` (seconds) re-reads the source on a timer; `stopWhen`
+	// ({ path, op?, value? }, read against the whole response body) ends the
+	// polling for good once it holds, so a finished job stops being asked.
+	let pollTimer = null
+	let pollStopped = false
+	const stopPolling = () => {
+		if (pollTimer !== null) {
+			clearInterval(pollTimer)
+			pollTimer = null
+		}
+	}
+	const startPolling = () => {
+		stopPolling()
+		const cfg = read(source)
+		const seconds = Number(cfg && cfg.refreshInterval)
+		if (pollStopped || !cfg || !cfg.url || !(seconds > 0)) {
+			return
+		}
+		pollTimer = setInterval(() => {
+			if (!awaitingRequest.value && !loading.value) {
+				load(true)
+			}
+		}, seconds * 1000)
+	}
+	watch(body, (answer) => {
+		const cfg = read(source)
+		if (cfg && cfg.stopWhen && answer !== null && endpointStopWhenHolds(cfg.stopWhen, answer)) {
+			pollStopped = true
+			stopPolling()
+		}
+	})
+	watch(requestKey, () => {
+		pollStopped = false
+		startPolling()
+	}, { immediate: true })
 	if (getCurrentScope()) {
 		onScopeDispose(() => {
+			stopPolling()
 			unsubscribe(PAGE_REFRESH_CHANNEL, onPageRefresh)
 			unsubscribe(WIDGET_REFRESH_CHANNEL, onWidgetRefresh)
 		})

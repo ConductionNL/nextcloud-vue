@@ -43,6 +43,7 @@ import { generateUrl } from '@nextcloud/router'
 import { ref } from 'vue'
 import {
 	endpointCacheKey,
+	endpointStopWhenHolds,
 	fetchEndpointSource,
 	getByPath,
 	interpolateUrlTokens,
@@ -630,5 +631,43 @@ describe('@range tokens (CnStatWidget period picker)', () => {
 		)
 		expect(req.params).toEqual({ portal: 'open-tilburg' })
 		expect(req.blocked).toBe(false)
+	})
+})
+
+describe('useEndpointSource — refreshInterval with stopWhen', () => {
+	afterEach(() => {
+		jest.useRealTimers()
+	})
+
+	it('polls on the interval and stops once stopWhen holds', async () => {
+		jest.useFakeTimers()
+		axios.get.mockResolvedValueOnce({ data: { status: 'running' } })
+			.mockResolvedValueOnce({ data: { status: 'running' } })
+			.mockResolvedValue({ data: { status: 'done' } })
+		const scope = require('vue').effectScope()
+		scope.run(() => {
+			useEndpointSource({ url: '/api/job', refreshInterval: 5, stopWhen: { path: 'status', value: 'done' } })
+		})
+		const tick = async (ms) => {
+			await jest.advanceTimersByTimeAsync(ms)
+		}
+		await tick(0)
+		expect(axios.get).toHaveBeenCalledTimes(1)
+		await tick(5000)
+		await tick(MIN_FORCED_LOADING_MS)
+		await tick(5000)
+		await tick(MIN_FORCED_LOADING_MS)
+		const calls = axios.get.mock.calls.length
+		expect(calls).toBe(3)
+		await tick(60000)
+		expect(axios.get.mock.calls.length).toBe(calls)
+		scope.stop()
+	})
+
+	it('evaluates stopWhen operators', () => {
+		expect(endpointStopWhenHolds({ path: 'a.b', value: 1 }, { a: { b: 1 } })).toBe(true)
+		expect(endpointStopWhenHolds({ path: 'a', op: 'in', value: ['x', 'y'] }, { a: 'y' })).toBe(true)
+		expect(endpointStopWhenHolds({ path: 'a', op: 'ne', value: 'x' }, { a: 'x' })).toBe(false)
+		expect(endpointStopWhenHolds({ path: 'a', op: 'notEmpty' }, { a: '' })).toBe(false)
 	})
 })

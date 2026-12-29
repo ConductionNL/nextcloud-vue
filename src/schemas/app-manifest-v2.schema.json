@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.257.0",
+	"version": "2.258.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -4336,6 +4336,18 @@
 					"default": "mount",
 					"description": "When the widget reads. \"request\" reads nothing until the reader presses its button (requestLabel), and again only on the next press once the request changes; for an endpoint that records every read, so a plain visit records nothing."
 				},
+				"refreshInterval": { "type": "number", "exclusiveMinimum": 0, "description": "Read the endpoint again every this many seconds. Stops when stopWhen holds." },
+				"stopWhen": {
+					"type": "object",
+					"required": ["path"],
+					"additionalProperties": false,
+					"description": "With refreshInterval: stop polling for good once this condition holds on the response body.",
+					"properties": {
+						"path": { "type": "string", "description": "Dot path read in the whole response body." },
+						"op": { "type": "string", "enum": ["eq", "ne", "in", "notEmpty"], "description": "Comparison; default eq." },
+						"value": { "description": "Value compared against (an array for in)." }
+					}
+				},
 				"requestLabel": { "type": "string", "description": "With loadOn \"request\": the button label, through the app's translate (default \"Show\")." },
 				"requestHint": { "type": "string", "description": "With loadOn \"request\": a sentence above the button, through the app's translate." },
 				"truncatedText": { "type": "string", "description": "The sentence shown when the answer declares itself truncated, through the app's translate; replaces the default." },
@@ -4371,6 +4383,18 @@
 					"enum": ["mount", "request"],
 					"default": "mount",
 					"description": "When the widget reads. \"request\" reads nothing until the reader presses its button (requestLabel), and again only on the next press once the request changes; for an endpoint that records every read, so a plain visit records nothing."
+				},
+				"refreshInterval": { "type": "number", "exclusiveMinimum": 0, "description": "Read the endpoint again every this many seconds. Stops when stopWhen holds." },
+				"stopWhen": {
+					"type": "object",
+					"required": ["path"],
+					"additionalProperties": false,
+					"description": "With refreshInterval: stop polling for good once this condition holds on the response body.",
+					"properties": {
+						"path": { "type": "string", "description": "Dot path read in the whole response body." },
+						"op": { "type": "string", "enum": ["eq", "ne", "in", "notEmpty"], "description": "Comparison; default eq." },
+						"value": { "description": "Value compared against (an array for in)." }
+					}
 				},
 				"requestLabel": { "type": "string", "description": "With loadOn \"request\": the button label, through the app's translate (default \"Show\")." },
 				"requestHint": { "type": "string", "description": "With loadOn \"request\": a sentence above the button, through the app's translate." },
