@@ -112,6 +112,29 @@ describe('convergeTypedWidgets', () => {
 		expect(out.widgets[0].props).toEqual({ title: 'Calls', icon: 'Chart' })
 	})
 
+	it('keeps the entry-level keys of a layout entry on the converted entry', () => {
+		const page = {
+			id: 'dash',
+			type: 'dashboard',
+			config: {
+				widgets: [{ id: 'w1', type: 'stat', title: 'Open' }, { id: 'w2', type: 'chart', sameHeight: 'rowA' }],
+				layout: [
+					{ widgetId: 'w1', gridX: 0, gridY: 0, gridWidth: 3, gridHeight: 2, sizeToContent: true, roles: ['admin'] },
+					{ widgetId: 'w2', gridX: 3, gridY: 0, gridWidth: 3, gridHeight: 2, sameHeight: 'rowB', showTitle: false },
+				],
+			},
+		}
+		const { page: out } = convergeTypedWidgets(page)
+		expect(out.widgets[0].sizeToContent).toBe(true)
+		expect(out.widgets[0].roles).toEqual(['admin'])
+		expect(out.widgets[0].props).toEqual({ title: 'Open' })
+		// A key the def sets itself wins over the layout entry's.
+		expect(out.widgets[1].sameHeight).toBe('rowA')
+		// A presentation flag of the layout stays a prop, not an entry-level key.
+		expect(out.widgets[1].props.showTitle).toBe(false)
+		expect(out.widgets[1].showTitle).toBeUndefined()
+	})
+
 	it('drops an id the v2 schema would refuse instead of emitting an invalid entry', () => {
 		const page = {
 			id: 'p',
