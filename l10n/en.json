@@ -1,5 +1,6 @@
 {
     "translations": {
+        "No group": "No group",
         "Hide the rows under this row": "Hide the rows under this row",
         "Show the rows under this row": "Show the rows under this row",
         "{value}, of which {count}": "{value}, of which {count}",

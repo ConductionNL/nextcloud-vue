@@ -440,6 +440,11 @@ Sections follow the order of the records, then groups no record describes
 values. The table stays one `<tbody>`, so columns line up across sections.
 Grouping is off while `reorderable` is on.
 
+In the card view `rowGroups` draws one grid of cards per section under a heading
+with the group's title and its row count, and the rows without a value last under
+`ungroupedTitle` (default "No group"). The card view reads the group records from
+`groups` only; `source.url` is read by the table.
+
 ## Child rows under their parent
 
 `config.parentField` names the row field that holds a row's parent (a dot-path;

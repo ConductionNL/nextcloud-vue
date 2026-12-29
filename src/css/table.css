@@ -1328,3 +1328,27 @@
 .cn-data-table--narrow td .button-vue {
 	min-height: 44px;
 }
+
+/* The card view under `rowGroups`: the wrapper and a headless section add no box of their own. */
+.cn-index-card-sections,
+.cn-index-card-section:not(.cn-index-card-section--headed) {
+	display: contents;
+}
+
+.cn-index-card-section--headed + .cn-index-card-section--headed {
+	margin-block-start: 20px;
+}
+
+.cn-index-card-section__title {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	margin-block: 0 8px;
+	font-size: 1.1em;
+}
+
+.cn-index-card-section__count {
+	color: var(--color-text-maxcontrast);
+	font-size: 0.85em;
+	font-weight: normal;
+}

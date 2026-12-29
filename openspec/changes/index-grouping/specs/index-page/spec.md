@@ -32,3 +32,23 @@ An index page whose configuration names `parentField` SHALL show each child row 
 - **GIVEN** a manifest that sets `config.parentField` on an index page
 - **WHEN** it is validated
 - **THEN** it SHALL be valid, and the docs page SHALL list the option
+
+### Requirement: An index page shows its cards under headings by a field
+
+An index page in the card view whose configuration names `rowGroups` SHALL draw one grid of cards per value of `rowGroups.field`, each under a heading with the title of the group and its row count, and SHALL draw the rows without a value last under `rowGroups.ungroupedTitle` (default "No group"). A row SHALL appear once.
+
+#### Scenario: Cards under one heading per value
+- **GIVEN** an index page in the card view with `rowGroups: { field: "portfolio" }`
+- **WHEN** it renders rows of two portfolios and a row without one
+- **THEN** it SHALL draw one grid per portfolio, each under a heading with the portfolio and its count
+- **AND** the row without a portfolio SHALL come last under the "No group" heading
+
+#### Scenario: A group takes its title from a record
+- **GIVEN** `rowGroups.groups` holds a record whose `id` equals a group's value
+- **WHEN** the card view renders
+- **THEN** the heading SHALL show the record's title
+
+#### Scenario: No grouping, no change
+- **GIVEN** an index page in the card view without `rowGroups`
+- **WHEN** it renders
+- **THEN** it SHALL draw one grid and no heading
