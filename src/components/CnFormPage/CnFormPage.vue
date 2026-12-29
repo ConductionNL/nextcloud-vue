@@ -312,6 +312,22 @@
 				{{ lastError }}
 			</p>
 
+			<!-- A 409 the user may override (onConflict: confirm-override). -->
+			<NcNoteCard
+				v-if="conflictMessage"
+				type="warning"
+				class="cn-form-page__conflict"
+				data-testid="cn-form-page-conflict">
+				<p>{{ conflictMessage }}</p>
+				<NcButton
+					type="button"
+					data-testid="cn-form-page-conflict-resend"
+					:disabled="submitting"
+					@click="resendWithOverride">
+					{{ t('nextcloud-vue', 'Send anyway') }}
+				</NcButton>
+			</NcNoteCard>
+
 			<!-- Conditions the host reports as unmet; with blockSubmit they hold the submit. -->
 			<NcNoteCard
 				v-if="unmetConditions.length > 0"
@@ -605,6 +621,23 @@ export default {
 			default: () => [],
 		},
 
+		/**
+		 * What a 409 answer to the submit does. `'confirm-override'` shows the
+		 * server's conflict message with a "Send anyway" button that resends
+		 * the payload with `conflictOverrideKey: true`. Empty (default): a 409
+		 * is an error like any other.
+		 */
+		onConflict: {
+			type: String,
+			default: '',
+		},
+
+		/** The payload key set to `true` when the user resends after a conflict. */
+		conflictOverrideKey: {
+			type: String,
+			default: 'override',
+		},
+
 		/** Disable submit while `unmetConditions` is not empty; the first message is the reason. */
 		blockSubmit: {
 			type: Boolean,
@@ -804,7 +837,7 @@ export default {
 	 * @event step
 	 * @description Fired on Next/Back step navigation; payload is `{ from, to }` (step indices).
 	 */
-	emits: ['submit', 'error', 'input', 'step', 'cancel', 'queued'],
+	emits: ['submit', 'error', 'input', 'step', 'cancel', 'queued', 'conflict'],
 
 	data() {
 		return {
@@ -832,6 +865,10 @@ export default {
 			submitting: false,
 			submitted: false,
 			lastError: null,
+			/** The server's message for a 409 the user may override; null when there is none. */
+			conflictMessage: null,
+			/** Whether the next dispatch carries the conflict override flag. */
+			sendOverride: false,
 			/** Whether the device has no connection (tracked for an offline form only). */
 			deviceOffline: false,
 			/** Queue id of the submission this offline form saved on the device, or null. */
@@ -2197,6 +2234,7 @@ export default {
 			}
 
 			this.lastError = null
+			this.conflictMessage = null
 			if (this.honeypot && this.honeypotValue !== '') {
 				// A bot filled the field no person sees: send nothing, look done.
 				this.submitted = true
@@ -2231,6 +2269,18 @@ export default {
 				// The server's own sentence, when it sent one. An axios message
 				// describes the transport ("Request failed with status code 400")
 				// and leaves the user to guess which field it meant.
+				if (this.onConflict === 'confirm-override' && err?.response?.status === 409) {
+					// The user decides: the conflict is shown with a resend button, not as an error.
+					this.conflictMessage = serverErrorMessage(err)
+					/**
+					 * The submit answered 409 and the form offers to override it.
+					 *
+					 * @event conflict
+					 * @type {Error}
+					 */
+					this.$emit('conflict', err)
+					return
+				}
 				this.lastError = serverErrorMessage(err)
 				// A refusal that names its fields (`findings[]`, as OpenRegister's
 				// form destination check answers 422) is marked on each field.
@@ -2360,14 +2410,38 @@ export default {
 		 *
 		 * @return {Promise<void>}
 		 */
+		/**
+		 * The payload a dispatch sends: the effective payload, plus the
+		 * override flag when the user resends after a conflict.
+		 *
+		 * @return {object}
+		 */
+		outgoingPayload() {
+			return this.sendOverride ? { ...this.effectivePayload, [this.conflictOverrideKey]: true } : this.effectivePayload
+		},
+
+		/**
+		 * Resend the form after a 409, with the override flag set.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async resendWithOverride() {
+			this.sendOverride = true
+			try {
+				await this.submit()
+			} finally {
+				this.sendOverride = false
+			}
+		},
+
 		async submitToObjectApi() {
 			const base = generateUrl(`/apps/openregister/api/objects/${this.register}/${this.schema}`)
 			const targetId = this.editTargetId()
 			if (targetId !== '') {
-				await axios.put(`${base}/${targetId}`, this.effectivePayload)
+				await axios.put(`${base}/${targetId}`, this.outgoingPayload())
 				return
 			}
-			await axios.post(base, this.effectivePayload)
+			await axios.post(base, this.outgoingPayload())
 		},
 
 		/**
@@ -2385,7 +2459,7 @@ export default {
 			if (typeof axios[method] !== 'function') {
 				throw new Error(`CnFormPage: unsupported HTTP method "${this.submitMethod}"`)
 			}
-			await axios[method](url, this.effectivePayload)
+			await axios[method](url, this.outgoingPayload())
 		},
 
 		async submitViaHandler() {
@@ -2395,7 +2469,7 @@ export default {
 				console.warn(`[CnFormPage] handler "${this.submitHandler}" not found in customComponents (or not a function). Did you register it?`)
 				throw new Error(`CnFormPage: handler "${this.submitHandler}" not registered`)
 			}
-			await handler(this.effectivePayload, this.$route, this.$router)
+			await handler(this.outgoingPayload(), this.$route, this.$router)
 		},
 	},
 }
