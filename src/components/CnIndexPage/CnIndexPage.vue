@@ -675,6 +675,19 @@
 			@confirm="onRowApiCallConfirm"
 			@close="rowApiCallPending = null" />
 
+		<!-- Confirmation of an api-call bulk action that asks for one. -->
+		<CnConfirmDialog
+			v-if="bulkApiCallPending"
+			ref="bulkApiCallConfirmDialog"
+			:dialogTitle="cnTranslate(bulkApiCallPending.entry.confirmTitle || bulkApiCallPending.entry.label || '')"
+			:message="bulkApiCallPending.entry.confirmMessage ? cnTranslate(bulkApiCallPending.entry.confirmMessage) : t('nextcloud-vue', 'Are you sure you want to continue?')"
+			:confirmLabel="cnTranslate(bulkApiCallPending.entry.label || '')"
+			:reasonLabel="apiCallReasonLabel(bulkApiCallPending.entry)"
+			:reasonRequired="apiCallReasonRequired(bulkApiCallPending.entry)"
+			data-testid="cn-index-bulk-api-call-confirm"
+			@confirm="onBulkApiCallConfirm"
+			@close="bulkApiCallPending = null" />
+
 		<!-- Delete-saved-view confirm (saved-views-ui) -->
 		<CnConfirmDialog
 			v-if="viewPendingDelete"
@@ -1762,6 +1775,7 @@ import { CnRowActions } from '../CnRowActions/index.js'
 import { CnSavedViewsControl } from '../CnSavedViewsControl/index.js'
 import { CnScanField } from '../CnScanField/index.js'
 import { applyAiContext } from './aiContext.js'
+import { runBulkApiCall } from './bulkApiCall.js'
 import { buildDefaultActions } from './defaultActions.js'
 import { chosenFilterSelectValue, chosenSortSelectValue, declaredFilterSelectOptions, filterSelectControlEntriesOf, filterSelectEntriesOf } from './filterSelects.js'
 import { hierarchyParentField } from './indexTree.js'
@@ -5846,6 +5860,8 @@ export default {
 			headerApiCallPending: null,
 			/** An `api-call` row action waiting on its confirmation (`{ action, row, run }`), or null. */
 			rowApiCallPending: null,
+			/** An `api-call` bulk action waiting on its confirmation (`{ entry, selectedIds }`), or null. */
+			bulkApiCallPending: null,
 			/** The own view whose audience is being changed (CnSavedViewShareDialog), or null. */
 			viewPendingShare: null,
 			/** The own view being renamed or re-filtered (CnSavedViewEditDialog), or null. */
@@ -13351,6 +13367,8 @@ export default {
 
 			if (entry && entry.type === 'object-action') {
 				this.runBulkObjectAction(entry, selectedIds)
+			} else if (entry && entry.type === 'api-call') {
+				this.startBulkApiCall(entry, selectedIds)
 			} else if (entry) {
 				const handler = entry.handler
 				const scope = { actionId: id, selectedIds, count }
@@ -13830,6 +13848,73 @@ export default {
 		 */
 		apiCallReasonRequired(action) {
 			return this.apiCallReasonLabel(action) !== '' && action.reason !== true && action.reason.required === true
+		},
+
+		/**
+		 * Start an `api-call` bulk action: ask first when it says `confirm` or
+		 * asks for a reason, otherwise run it on the selection at once.
+		 *
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-bulk-action-runs-over-the-selected-rows
+		 * @param {object} entry The bulk entry (`type: "api-call"`).
+		 * @param {Array} selectedIds The selected ids.
+		 * @return {Promise<void>}
+		 */
+		async startBulkApiCall(entry, selectedIds) {
+			if (selectedIds.length === 0) {
+				return
+			}
+			if (entry.confirm || this.apiCallReasonLabel(entry) !== '') {
+				this.bulkApiCallPending = { entry, selectedIds }
+				return
+			}
+			await this.runBulkApiCallNow(entry, selectedIds, undefined)
+		},
+
+		/**
+		 * Run the bulk `api-call` over the selected rows, report how many calls
+		 * succeeded and failed in one toast, and read the list again.
+		 *
+		 * @param {object} entry The bulk entry.
+		 * @param {Array} selectedIds The selected ids.
+		 * @param {string|undefined} reason The reason the confirm collected.
+		 * @return {Promise<{ ok: boolean, error?: Error }>}
+		 */
+		async runBulkApiCallNow(entry, selectedIds, reason) {
+			const rowKey = this.rowKey || 'id'
+			const byId = new Map((this.displayObjects || []).map((row) => [String(row[rowKey]), row]))
+			const rows = selectedIds.map((id) => byId.get(String(id)) || { [rowKey]: id })
+			const { succeeded, failed } = await runBulkApiCall(entry, rows, { rowKey, translate: this.cnTranslate, reason })
+			const { showError, showSuccess } = await import('@nextcloud/dialogs')
+			if (failed === 0) {
+				showSuccess(n('nextcloud-vue', '%n action completed.', '%n actions completed.', succeeded))
+			} else {
+				showError(t('nextcloud-vue', '{succeeded} succeeded, {failed} failed.', { succeeded, failed }))
+			}
+			if (this.isSelfFetchMode && this.list && typeof this.list.refresh === 'function') {
+				this.list.refresh(1)
+			}
+			return failed === 0 ? { ok: true } : { ok: false, error: new Error(t('nextcloud-vue', '{succeeded} succeeded, {failed} failed.', { succeeded, failed })) }
+		},
+
+		/**
+		 * The confirmation of an `api-call` bulk action was given.
+		 *
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-bulk-action-runs-over-the-selected-rows
+		 * @param {{ reason?: string }} [confirmed] What the confirm dialog collected (a reason).
+		 * @return {Promise<void>}
+		 */
+		async onBulkApiCallConfirm(confirmed) {
+			const pending = this.bulkApiCallPending
+			if (!pending) {
+				return
+			}
+			const outcome = await this.runBulkApiCallNow(pending.entry, pending.selectedIds, confirmed && confirmed.reason)
+			const dialog = this.$refs.bulkApiCallConfirmDialog
+			if (dialog && typeof dialog.setResult === 'function') {
+				dialog.setResult(outcome.ok === true
+					? { success: true }
+					: { error: (outcome.error && outcome.error.message) || t('nextcloud-vue', 'Action failed.') })
+			}
 		},
 
 		/**
