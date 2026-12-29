@@ -164,4 +164,14 @@ describe('a detail page on the organisations source', () => {
 		expect(wrapper.find('[data-testid="cn-detail-page-not-found"]').exists()).toBe(true)
 		error.mockRestore()
 	})
+
+	it('shows the not-found state for a wrong or expired token (401)', async () => {
+		const error = jest.spyOn(console, 'error').mockImplementation(() => {})
+		answer({ status: 401 })
+		const wrapper = mountPage()
+		await flushPromises()
+
+		expect(wrapper.find('[data-testid="cn-detail-page-not-found"]').exists()).toBe(true)
+		error.mockRestore()
+	})
 })

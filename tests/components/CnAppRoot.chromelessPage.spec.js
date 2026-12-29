@@ -164,3 +164,36 @@ describe('CnAppRoot public page token', () => {
 		wrapper.unmount()
 	})
 })
+
+describe('CnAppRoot public page token on axios requests', () => {
+	const axios = require('@nextcloud/axios').default
+
+	it('adds the bearer to axios requests on a public page only, and redacts it from a failed one', async () => {
+		const handlers = []
+		const errorHandlers = []
+		axios.interceptors = {
+			request: {
+				use: (fn) => handlers.push(fn) - 1,
+				eject: (id) => { handlers[id] = null },
+			},
+			response: {
+				use: (ok, fail) => errorHandlers.push(fail) - 1,
+				eject: (id) => { errorHandlers[id] = null },
+			},
+		}
+		const publicRoot = mountRoot(makeManifest({ public: true }), 'Status')
+		const handler = handlers.find(Boolean)
+
+		expect(handler({ headers: {} }).headers.Authorization).toBe('Bearer secret-token')
+
+		const failed = { config: { headers: { Authorization: 'Bearer secret-token' } }, response: { status: 401 } }
+		await expect(errorHandlers.find(Boolean)(failed)).rejects.toBe(failed)
+		expect(JSON.stringify(failed)).not.toContain('secret-token')
+
+		publicRoot.unmount()
+		expect(handlers.filter(Boolean)).toHaveLength(0)
+		expect(errorHandlers.filter(Boolean)).toHaveLength(0)
+		expect(handler({ headers: {} }).headers.Authorization).toBeUndefined()
+		delete axios.interceptors
+	})
+})

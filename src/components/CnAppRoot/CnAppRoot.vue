@@ -800,7 +800,7 @@ import { batchedListCount } from '../../utils/batchedListCount.js'
 import { enableBoardLookStyle } from '../../utils/boardLookStyle.js'
 import { BUILT_IN_FORMATTERS } from '../../utils/builtInFormatters.js'
 import { resolveModalEntry } from '../../utils/builtInModals.js'
-import { setPageCredential } from '../../utils/cnTransport.js'
+import { currentPageCredential, setPageCredential } from '../../utils/cnTransport.js'
 import { afterCurrentTask, countInFlight, countKey } from '../../utils/countsInFlight.js'
 import { addDiagnosticsListener, clearReportedDiagnostics, reportDiagnostic } from '../../utils/diagnostics.js'
 import { setFeatureFlags } from '../../utils/featureFlags.js'
@@ -3708,6 +3708,7 @@ export default {
 
 	created() {
 		this.installNavigationGuard()
+		this.installPageCredentialInterceptor()
 		this.syncPageCredential()
 		this.syncDiagnostics()
 		// Feature toggles: the manifest's declarations and the server's merged map (initial state `features`).
@@ -3784,6 +3785,14 @@ export default {
 		if (this.removeNavigationGuard) {
 			this.removeNavigationGuard()
 			this.removeNavigationGuard = null
+		}
+		if (this.pageCredentialInterceptor !== undefined && this.pageCredentialInterceptor !== null) {
+			axios.interceptors?.request?.eject?.(this.pageCredentialInterceptor)
+			this.pageCredentialInterceptor = null
+		}
+		if (this.pageCredentialErrorInterceptor !== undefined && this.pageCredentialErrorInterceptor !== null) {
+			axios.interceptors?.response?.eject?.(this.pageCredentialErrorInterceptor)
+			this.pageCredentialErrorInterceptor = null
 		}
 		setPageCredential('')
 		if (this.removeDiagnostics) {
@@ -4145,6 +4154,39 @@ export default {
 			const page = this.routedManifestPage()
 			const token = page?.public === true ? this.$route?.params?.token : ''
 			setPageCredential(typeof token === 'string' ? token : '')
+		},
+
+		/**
+		 * Add the routed public page's token as the bearer credential to every
+		 * request through `@nextcloud/axios`, which the endpoint sources and
+		 * actions use; nothing is added on any other page.
+		 *
+		 * @spec openspec/changes/public-and-chromeless-pages/specs/app-root/spec.md
+		 * @return {void}
+		 */
+		installPageCredentialInterceptor() {
+			if (typeof axios?.interceptors?.request?.use !== 'function') {
+				return
+			}
+			this.pageCredentialInterceptor = axios.interceptors.request.use((config) => {
+				const token = currentPageCredential()
+				if (token !== '') {
+					config.headers = { ...(config.headers || {}), Authorization: `Bearer ${token}` }
+				}
+				return config
+			})
+			// A failed request's error carries its config into every log line that
+			// prints it; the token leaves it once the request is done.
+			if (typeof axios.interceptors.response?.use === 'function') {
+				this.pageCredentialErrorInterceptor = axios.interceptors.response.use((response) => response, (error) => {
+					const token = currentPageCredential()
+					const headers = error?.config?.headers
+					if (token !== '' && headers && typeof headers.Authorization === 'string' && headers.Authorization.includes(token)) {
+						headers.Authorization = 'Bearer [redacted]'
+					}
+					return Promise.reject(error)
+				})
+			}
 		},
 
 		/**
