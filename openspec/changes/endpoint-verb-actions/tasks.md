@@ -4,6 +4,6 @@
 - [x] Route `api-call` through row actions and bulk actions on `CnIndexPage`, including the endpoint source, with `@row.<field>` tokens.
 - [x] Render the `confirm` intent with the shared confirm dialog in every surface that offers `api-call`.
 - [x] Add the `reason` and `preview` options to the confirm dialog.
-- [ ] Lifecycle ribbon on `CnDetailPage` for `api-call` actions.
+- [x] Lifecycle ribbon on `CnDetailPage` for `api-call` actions.
 - [x] Manifest schema, validator, types, unit tests and docs.
 - [x] Spec delta in `openspec/changes/endpoint-verb-actions/`.

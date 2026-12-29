@@ -754,6 +754,21 @@ widgets in one visual family.
 
 The page header's overflow menu carries Refresh plus the mandatory trio Request a feature / Report a bug / Documentation. `showReportBug` and `showDocumentation` (both `true` by default) exist for a surface that must suppress one deliberately; the shared menu resolves each target itself, so leaving them on costs nothing. The Documentation entry deep-links to this page's own section using the page id as its anchor.
 
+## A ribbon of verb buttons beside the status pill
+
+A header action of `type: "api-call"` with `ribbon: true` is drawn as a button in one row beside the record's status pill, and is not listed in the Actions menu. It keeps what every `api-call` has: `confirm`, a `reason` field, a `preview` before Commit, and a toast and a page refresh after the call.
+
+```jsonc
+"statusPill": { "field": "status" },
+"headerActions": [
+  { "id": "approve", "label": "Approve", "type": "api-call", "ribbon": true, "confirm": true,
+    "url": "/apps/x/api/items/@objectId/approve", "visibleWhen": { "field": "status", "value": "pending" } },
+  { "id": "reject", "label": "Reject", "type": "api-call", "ribbon": true, "confirm": true,
+    "reason": { "label": "Reason", "required": true, "field": "comment" },
+    "url": "/apps/x/api/items/@objectId/reject", "visibleWhen": { "field": "status", "value": "pending" } }
+]
+```
+
 ## Type eyebrow and breadcrumb
 
 | Prop | Type | Default | Description |

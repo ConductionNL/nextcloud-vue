@@ -1574,10 +1574,11 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.256.0: an example-sets step may set `runOptions` (password, daily, hardening).
 		// 2.257.0: the `loadAction` description follows the checkbox step and its footer Load.
 		// 2.258.0: an api-call may be a batch bulk action (bulk) and show a preview before it commits (preview; endpoint-verb-actions).
-		expect(schema.version).toBe('2.258.0')
+		// 2.259.0: an api-call header action may be drawn as a ribbon button beside the status pill (ribbon).
+		expect(schema.version).toBe('2.259.0')
 	})
 
-	it('accepts bulk and preview on an api-call action and refuses an unknown bulk mode (2.258.0)', () => {
+	it('accepts bulk and preview on an api-call action and refuses an unknown bulk mode (2.259.0)', () => {
 		const withAction = (extra) => ({
 			...MINIMAL_V2,
 			pages: [{ id: 'items', route: '/items', type: 'index', title: 'Items', config: { register: 'r', schema: 's', bulkActions: [{ id: 'approve', label: 'Approve', type: 'api-call', url: '/apps/x/api/items/approve', confirm: true, ...extra }] } }],
@@ -1585,6 +1586,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		expect(validateManifestV2(withAction({ bulk: 'batch', preview: { url: '/apps/x/api/items/approve?dryRun=1', commitLabel: 'Approve all' } })).valid).toBe(true)
 		expect(validateManifestV2(withAction({ bulk: 'sometimes' })).valid).toBe(false)
 		expect(validateManifestV2(withAction({ preview: {} })).valid).toBe(false)
+		expect(validateManifestV2(withAction({ ribbon: true })).valid).toBe(true)
+		expect(validateManifestV2(withAction({ ribbon: 'yes' })).valid).toBe(false)
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {

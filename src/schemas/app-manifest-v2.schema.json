@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.258.0",
+	"version": "2.259.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -3906,6 +3906,11 @@
 						{ "type": "string", "minLength": 1 },
 						{ "type": "object", "additionalProperties": false, "properties": { "field": { "type": "string", "minLength": 1 }, "newTab": { "type": "boolean" } } }
 					]
+				},
+				"ribbon": {
+					"type": "boolean",
+					"default": false,
+					"description": "api-call on a detail page's headerActions only: draw the action as a button in one ribbon beside the status pill, and keep it out of the Actions menu."
 				},
 				"bulk": {
 					"type": "string",
