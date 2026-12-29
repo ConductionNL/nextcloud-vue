@@ -37,7 +37,7 @@ function onCellEdit({ rowId, colKey, value }) {
 {
   key: 'midterm',         // row-record field key
   label: 'Midterm',       // header label
-  type: 'number',         // 'number' | 'string'
+  type: 'number',         // 'number' | 'string' | 'tristate' (a click cycles yes, no, unknown: true, false, null)
   readOnly: false,        // per-column read-only override
   formatter: (v) => …,    // optional custom display formatter
   aggregate: 'sum',       // 'sum' (default) | 'avg' | 'count' | 'none'
@@ -120,6 +120,13 @@ Board DqAanbesteding scores bidders against weighted award criteria. Give each c
 | Event | Payload | Description |
 |-------|---------|-------------|
 | `cell-edit` | `{rowId, colKey, value, row}` | Commit (blur or Enter). For `type:'number'` columns the `value` is coerced; unparseable input becomes `null`. |
+
+## Slots
+
+| Slot | Scope | Description |
+|---|---|---|
+| `row-actions` | `{ row }` | Actions beside a row's label (used by `CnDataMatrixWidget` for `rowActions`). |
+| `column-actions` | `{ column }` | Actions beside a column's label (used by `CnDataMatrixWidget` for `columnActions`). |
 
 ## Keyboard
 
