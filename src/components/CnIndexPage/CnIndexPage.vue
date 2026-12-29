@@ -656,6 +656,8 @@
 			:dialogTitle="cnTranslate(headerApiCallPending.confirmTitle || headerApiCallPending.label || '')"
 			:message="headerApiCallPending.confirmMessage ? cnTranslate(headerApiCallPending.confirmMessage) : t('nextcloud-vue', 'Are you sure you want to continue?')"
 			:confirmLabel="cnTranslate(headerApiCallPending.label || '')"
+			:reasonLabel="apiCallReasonLabel(headerApiCallPending)"
+			:reasonRequired="apiCallReasonRequired(headerApiCallPending)"
 			data-testid="cn-index-header-api-call-confirm"
 			@confirm="onHeaderApiCallConfirm"
 			@close="headerApiCallPending = null" />
@@ -667,6 +669,8 @@
 			:dialogTitle="cnTranslate(rowApiCallPending.action.confirmTitle || rowApiCallPending.action.label || '')"
 			:message="rowApiCallPending.action.confirmMessage ? cnTranslate(rowApiCallPending.action.confirmMessage) : t('nextcloud-vue', 'Are you sure you want to continue?')"
 			:confirmLabel="cnTranslate(rowApiCallPending.action.label || '')"
+			:reasonLabel="apiCallReasonLabel(rowApiCallPending.action)"
+			:reasonRequired="apiCallReasonRequired(rowApiCallPending.action)"
 			data-testid="cn-index-row-api-call-confirm"
 			@confirm="onRowApiCallConfirm"
 			@close="rowApiCallPending = null" />
@@ -13763,13 +13767,15 @@ export default {
 		 *
 		 * @spec openspec/specs/index-header/spec.md#requirement-an-index-page-runs-an-api-call-header-action
 		 * @param {object} entry The header action.
+		 * @param {{ reason?: string }} [confirmed] What the confirm dialog collected (a reason).
 		 * @return {Promise<{ok: boolean}>} The dispatcher's outcome.
 		 */
-		async runHeaderApiCall(entry) {
+		async runHeaderApiCall(entry, confirmed) {
 			const outcome = (await dispatchSharedAction(entry, {
 				router: this.$router || null,
 				translate: (text) => this.cnTranslate(text),
 				tokenCtx: {},
+				reason: confirmed && typeof confirmed.reason === 'string' ? confirmed.reason : undefined,
 			})) || { ok: false }
 			if (outcome.ok === true && entry.refresh !== false) {
 				this.onRefreshEvent()
@@ -13782,14 +13788,15 @@ export default {
 		 * report the outcome to the dialog.
 		 *
 		 * @spec openspec/specs/index-header/spec.md#requirement-an-index-page-runs-an-api-call-header-action
+		 * @param {{ reason?: string }} [confirmed] What the confirm dialog collected (a reason).
 		 * @return {Promise<void>}
 		 */
-		async onHeaderApiCallConfirm() {
+		async onHeaderApiCallConfirm(confirmed) {
 			const entry = this.headerApiCallPending
 			if (!entry) {
 				return
 			}
-			const outcome = await this.runHeaderApiCall(entry)
+			const outcome = await this.runHeaderApiCall(entry, confirmed)
 			const dialog = this.$refs.headerApiCallConfirmDialog
 			if (dialog && typeof dialog.setResult === 'function') {
 				dialog.setResult(outcome.ok === true
@@ -13799,18 +13806,46 @@ export default {
 		},
 
 		/**
+		 * The translated label of an `api-call` action's reason field, or ''
+		 * when the action asks for no reason.
+		 *
+		 * @param {object|null} action The api-call action.
+		 * @return {string}
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-action-can-ask-for-a-reason
+		 */
+		apiCallReasonLabel(action) {
+			const reason = action && action.reason
+			if (reason !== true && (!reason || typeof reason !== 'object')) {
+				return ''
+			}
+			return reason.label ? this.cnTranslate(reason.label) : t('nextcloud-vue', 'Reason')
+		},
+
+		/**
+		 * Whether an `api-call` action's reason must be filled in.
+		 *
+		 * @param {object|null} action The api-call action.
+		 * @return {boolean}
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-action-can-ask-for-a-reason
+		 */
+		apiCallReasonRequired(action) {
+			return this.apiCallReasonLabel(action) !== '' && action.reason !== true && action.reason.required === true
+		},
+
+		/**
 		 * The confirmation of an `api-call` row action was given: run it and
 		 * report the outcome to the dialog.
 		 *
 		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-row-action-confirms-before-it-calls
+		 * @param {{ reason?: string }} [confirmed] What the confirm dialog collected (a reason).
 		 * @return {Promise<void>}
 		 */
-		async onRowApiCallConfirm() {
+		async onRowApiCallConfirm(confirmed) {
 			const pending = this.rowApiCallPending
 			if (!pending) {
 				return
 			}
-			const outcome = (await pending.run()) || { ok: false }
+			const outcome = (await pending.run(confirmed)) || { ok: false }
 			const dialog = this.$refs.rowApiCallConfirmDialog
 			if (dialog && typeof dialog.setResult === 'function') {
 				dialog.setResult(outcome.ok === true

@@ -525,6 +525,14 @@ async function executeApiCall(action, context) {
 		? dropOptionalUnresolvedDeep(resolveDeepTokens(action.payload, tokenCtx))
 		: dropOptionalUnresolved(resolveFilterTokens(action.params || {}, tokenCtx))
 	const bodyBlocked = hasPayload ? hasUnresolvedDeepTokens(body) : hasUnresolvedTokens(body)
+	// A reason entered in the confirm dialog goes in as typed, after token
+	// resolution, so text such as "@home" is never read as a token.
+	const reasonField = action.reason === true
+		? 'reason'
+		: (action.reason && typeof action.reason === 'object' ? (action.reason.field || 'reason') : '')
+	if (reasonField && typeof context.reason === 'string') {
+		body[reasonField] = context.reason
+	}
 
 	if (!url || bodyBlocked) {
 		// eslint-disable-next-line no-console

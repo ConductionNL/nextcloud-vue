@@ -185,7 +185,8 @@ export function resolveActionTarget(action, row, ctx, warn = false) {
  *     `{objectId}` and `{field}` row tokens fill the url, and on success
  *     `ctx.refresh` reads the list again (unless `refresh: false`). With
  *     `confirm: true` and a `ctx.confirm(action, row, run)`, the handler asks
- *     the page to confirm and `run()` sends the call.
+ *     the page to confirm and `run(confirmed)` sends the call; a
+ *     `confirmed.reason` goes in the body under `action.reason.field`.
  *   - `object-action` → runs the OpenRegister action `action.action` on the
  *     row (`ctx.register` / `ctx.schema`, the row's id), then `ctx.refresh`.
  *
@@ -204,7 +205,7 @@ export function resolveActionTarget(action, row, ctx, warn = false) {
  *     wrapped if a function.
  *
  * @param {object} action Manifest action descriptor.
- * @param {{ router: object, rowKey: string, registry?: object, customComponents: object, refresh?: (() => Promise<void>), translate?: ((text: string) => string), confirm?: ((action: object, row: object, run: () => Promise<object>) => void) }} ctx Dispatch context (router, rowKey, the v2 registry, the legacy customComponents map, and for `api-call` the list refresh, translate and the confirm hook).
+ * @param {{ router: object, rowKey: string, registry?: object, customComponents: object, refresh?: (() => Promise<void>), translate?: ((text: string) => string), confirm?: ((action: object, row: object, run: (confirmed?: { reason?: string }) => Promise<object>) => void) }} ctx Dispatch context (router, rowKey, the v2 registry, the legacy customComponents map, and for `api-call` the list refresh, translate and the confirm hook).
  * @return {((row?: object) => void)|null}
  * @spec openspec/specs/pl4-index-row-api-call/spec.md#requirement-an-index-row-action-can-call-an-endpoint
  */
@@ -272,13 +273,14 @@ export function resolveActionHandler(action, ctx) {
 
 	// type === 'handler' (default): the v1.3.0 handler-string path.
 	if (type === 'api-call') {
-		const call = async (row) => {
+		const call = async (row, confirmed) => {
 			const { value: url } = resolveRowToken(action.url, row)
 			const objectId = row && ctx.rowKey ? readPath(row, ctx.rowKey) : undefined
 			const result = await dispatchSharedAction({ ...action, url, refresh: false }, {
 				translate: ctx.translate,
 				tokenCtx: { objectId, object: row },
 				showNotice: ctx.showNotice,
+				reason: confirmed && typeof confirmed.reason === 'string' ? confirmed.reason : undefined,
 			})
 			if (result && result.ok && action.refresh !== false && typeof ctx.refresh === 'function') {
 				await ctx.refresh()
@@ -287,7 +289,7 @@ export function resolveActionHandler(action, ctx) {
 		}
 		// `confirm` is intent: the page asks first and runs the call on Confirm.
 		if (action.confirm === true && typeof ctx.confirm === 'function') {
-			return (row) => ctx.confirm(action, row, () => call(row))
+			return (row) => ctx.confirm(action, row, (confirmed) => call(row, confirmed))
 		}
 		return call
 	}

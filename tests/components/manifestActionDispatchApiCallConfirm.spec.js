@@ -51,4 +51,16 @@ describe('manifestActionDispatch — api-call row action with confirm', () => {
 		expect(confirm).not.toHaveBeenCalled()
 		expect(dispatchSharedAction).toHaveBeenCalledTimes(1)
 	})
+
+	it('passes the reason the page collected to the call', async () => {
+		const confirm = jest.fn()
+		const reject = { ...approve, id: 'reject', reason: { label: 'Reason', required: true, field: 'comment' } }
+		const fn = resolveActionHandler(reject, { router: {}, rowKey: 'id', customComponents: {}, confirm })
+
+		fn({ id: 'row-7' })
+		await confirm.mock.calls[0][2]({ reason: 'Missing invoice' })
+
+		expect(dispatchSharedAction).toHaveBeenCalledTimes(1)
+		expect(dispatchSharedAction.mock.calls[0][1].reason).toBe('Missing invoice')
+	})
 })

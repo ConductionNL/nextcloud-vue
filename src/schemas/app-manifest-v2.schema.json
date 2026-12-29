@@ -3627,7 +3627,7 @@
 						{ "type": "boolean" },
 						{ "type": "object", "properties": { "field": { "type": "string" }, "label": { "type": "string" }, "required": { "type": "boolean" }, "placeholder": { "type": "string" } } }
 					],
-					"description": "type='transition': ask for a reason before moving, sent as the move's `comment` input (or `field`). Inputs the move itself declares (a closing result) are asked as well."
+					"description": "type='transition': ask for a reason before moving, sent as the move's `comment` input (or `field`). Inputs the move itself declares (a closing result) are asked as well. type='api-call' with confirm: true: the confirm dialog asks for a reason (`label`, `required` keeps Confirm disabled while empty) and sends it in the body under `field` (default `reason`), as typed (endpoint-verb-actions)."
 				},
 				"primaryLabel": {
 					"type": "string",
