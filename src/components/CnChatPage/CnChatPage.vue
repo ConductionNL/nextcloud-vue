@@ -45,8 +45,32 @@
 			:conversationSource="conversationSource"
 			:postUrl="postUrl"
 			:schema="schema">
+			<div v-if="isNative" class="cn-chat-page__native" data-testid="cn-chat-page-native">
+				<ul v-if="threadsEndpoint" class="cn-chat-page__threads" :aria-label="threadsLabel">
+					<li v-for="row in threads" :key="row.id">
+						<button
+							type="button"
+							class="cn-chat-page__thread"
+							:class="{ 'cn-chat-page__thread--active': row.id === activeThread }"
+							:aria-pressed="row.id === activeThread ? 'true' : 'false'"
+							data-testid="cn-chat-page-thread"
+							@click="openThread(row.id)">
+							{{ row.title }}
+						</button>
+					</li>
+				</ul>
+				<CnConversationThread
+					class="cn-chat-page__thread-body"
+					:title="activeThreadTitle"
+					:messages="messages"
+					:loading="messagesLoading"
+					:allowReply="!readOnly && Boolean(postEndpoint)"
+					:endpoint="readOnly ? '' : postEndpoint"
+					:emptyText="emptyText"
+					@sent="loadMessages" />
+			</div>
 			<iframe
-				v-if="safeSrc"
+				v-else-if="safeSrc"
 				class="cn-chat-page__iframe"
 				:src="safeSrc"
 				:title="title"
@@ -66,11 +90,15 @@
 </template>
 
 <script>
+import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { NcEmptyContent } from '@nextcloud/vue'
 import MessageOutline from 'vue-material-design-icons/MessageOutline.vue'
+import { prefixUrl } from '../../utils/headers.js'
 import { safeHref } from '../../utils/safeHref.js'
+import { CnConversationThread } from '../CnConversationThread/index.js'
 import { CnPageHeader } from '../CnPageHeader/index.js'
+import { chatMessagesOf, chatThreadsOf, fillThreadToken } from './chatEndpoint.js'
 
 /**
  * CnChatPage — Conversation / chat page.
@@ -109,6 +137,7 @@ export default {
 		NcEmptyContent,
 		MessageOutline,
 		CnPageHeader,
+		CnConversationThread,
 	},
 
 	props: {
@@ -190,6 +219,43 @@ export default {
 			default: 'allow-scripts allow-same-origin allow-forms allow-popups',
 		},
 
+		/**
+		 * App endpoint that lists the threads (`[{ id, title }]`, bare or under
+		 * `results`). With `messagesEndpoint` it draws a thread list beside the
+		 * conversation instead of the iframe.
+		 */
+		threadsEndpoint: {
+			type: String,
+			default: '',
+		},
+
+		/**
+		 * App endpoint for one thread's messages; `{thread}` takes the open
+		 * thread's id. Read with GET (`[{ id, role|side, author, content|text,
+		 * time }]`, bare or under `results`) and POSTed to with a new message.
+		 * Setting it switches the page from the iframe to the native thread.
+		 */
+		messagesEndpoint: {
+			type: String,
+			default: '',
+		},
+
+		/**
+		 * Thread to open first, for a share route that shows one transcript.
+		 */
+		thread: {
+			type: [String, Number],
+			default: '',
+		},
+
+		/**
+		 * Show the transcript without a composer, as on a shared read-only link.
+		 */
+		readOnly: {
+			type: Boolean,
+			default: false,
+		},
+
 		/** Empty-state text shown when no conversation source is set. */
 		emptyText: {
 			type: String,
@@ -197,7 +263,49 @@ export default {
 		},
 	},
 
+	data() {
+		return {
+			threads: [],
+			activeThread: this.thread === '' ? null : this.thread,
+			messages: [],
+			messagesLoading: false,
+		}
+	},
+
 	computed: {
+		/**
+		 * Whether the page draws its own thread from `messagesEndpoint`.
+		 *
+		 * @return {boolean}
+		 */
+		isNative() {
+			return Boolean(this.messagesEndpoint)
+		},
+
+		/**
+		 * The open thread's messages endpoint, or '' while a `{thread}` token has no thread.
+		 *
+		 * @return {string}
+		 */
+		postEndpoint() {
+			return fillThreadToken(this.messagesEndpoint, this.activeThread)
+		},
+
+		/**
+		 * The open thread's title, else the page title.
+		 *
+		 * @return {string}
+		 */
+		activeThreadTitle() {
+			const open = this.threads.find((thread) => thread.id === this.activeThread)
+			return open ? open.title : this.title
+		},
+
+		/** @return {string} The thread list's accessible name. */
+		threadsLabel() {
+			return t('nextcloud-vue', 'Threads')
+		},
+
 		/**
 		 * Sanitised `conversationSource` safe for use in an iframe `:src`.
 		 * Returns the validated URL, or `null` when the input is empty or
@@ -215,6 +323,86 @@ export default {
 			}
 			const validated = safeHref(this.conversationSource)
 			return validated === '#' ? null : validated
+		},
+	},
+
+	watch: {
+		thread(value) {
+			this.openThread(value === '' ? null : value)
+		},
+
+		messagesEndpoint() {
+			this.loadMessages()
+		},
+	},
+
+	mounted() {
+		if (this.isNative) {
+			this.loadThreads()
+			this.loadMessages()
+		}
+	},
+
+	methods: {
+		/**
+		 * Read the thread list from `threadsEndpoint`, and open the first
+		 * thread when none is open yet.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadThreads() {
+			if (!this.threadsEndpoint) {
+				return
+			}
+			try {
+				const response = await axios.get(prefixUrl(this.threadsEndpoint))
+				this.threads = chatThreadsOf(response?.data)
+			} catch (error) {
+				this.threads = []
+				// eslint-disable-next-line no-console
+				console.error('[CnChatPage] could not read the threads', error)
+				return
+			}
+			if (this.activeThread === null && this.threads.length > 0) {
+				this.openThread(this.threads[0].id)
+			}
+		},
+
+		/**
+		 * Open a thread and read its messages.
+		 *
+		 * @param {string|number|null} id The thread id.
+		 * @return {Promise<void>}
+		 */
+		async openThread(id) {
+			this.activeThread = id
+			await this.loadMessages()
+		},
+
+		/**
+		 * Read the open thread's messages; nothing while `{thread}` has no thread.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadMessages() {
+			const url = this.postEndpoint
+			if (!url) {
+				this.messages = []
+				return
+			}
+			this.messagesLoading = true
+			try {
+				const response = await axios.get(prefixUrl(url))
+				if (url === this.postEndpoint) {
+					this.messages = chatMessagesOf(response?.data)
+				}
+			} catch (error) {
+				this.messages = []
+				// eslint-disable-next-line no-console
+				console.error('[CnChatPage] could not read the messages', error)
+			} finally {
+				this.messagesLoading = false
+			}
 		},
 	},
 }
@@ -242,6 +430,40 @@ export default {
 	border: 1px solid var(--color-border);
 	border-radius: var(--border-radius-large);
 	background: var(--color-main-background);
+}
+
+.cn-chat-page__native {
+	flex: 1 1 auto;
+	display: flex;
+	gap: 16px;
+	min-height: 480px;
+}
+
+.cn-chat-page__threads {
+	flex: 0 0 240px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	overflow-y: auto;
+}
+
+.cn-chat-page__thread {
+	width: 100%;
+	padding: 8px 12px;
+	border: none;
+	border-radius: var(--border-radius-large);
+	background: transparent;
+	text-align: start;
+	cursor: pointer;
+}
+
+.cn-chat-page__thread--active {
+	background: var(--color-primary-element-light);
+}
+
+.cn-chat-page__thread-body {
+	flex: 1 1 auto;
+	min-width: 0;
 }
 
 .cn-chat-page__placeholder {

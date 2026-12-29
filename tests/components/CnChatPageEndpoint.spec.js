@@ -1,0 +1,103 @@
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * CnChatPage over app endpoints (chat-page-endpoint): threads and messages
+ * read from the app, a new message POSTed there, and a read-only transcript.
+ *
+ * @spec openspec/changes/chat-page-endpoint/specs/chat-page/spec.md#requirement-a-chat-page-reads-its-threads-and-messages-from-an-app-endpoint
+ */
+const mockGet = jest.fn()
+jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a), post: jest.fn() } }))
+
+import { flushPromises, mount } from '@vue/test-utils'
+import CnChatPage from '@/components/CnChatPage/CnChatPage.vue'
+import { chatMessagesOf, chatThreadsOf, fillThreadToken } from '@/components/CnChatPage/chatEndpoint.js'
+
+const ThreadStub = {
+	name: 'CnConversationThread',
+	props: ['title', 'messages', 'loading', 'allowReply', 'endpoint', 'emptyText'],
+	template: '<div class="thread-stub" />',
+}
+
+const stubs = { CnPageHeader: true, CnConversationThread: ThreadStub }
+
+function answer(url) {
+	if (url.endsWith('/threads')) {
+		return Promise.resolve({ data: { results: [{ id: 't1', title: 'Budget' }, { id: 't2', title: 'Leave' }] } })
+	}
+	return Promise.resolve({ data: [{ id: 'm1', role: 'user', content: 'Hi' }, { id: 'm2', role: 'assistant', content: 'Hello' }] })
+}
+
+beforeEach(() => {
+	mockGet.mockReset()
+	mockGet.mockImplementation(answer)
+})
+
+describe('CnChatPage over app endpoints', () => {
+	it('lists the threads, opens the first and reads its messages', async () => {
+		const wrapper = mount(CnChatPage, {
+			propsData: { threadsEndpoint: '/apps/hermiq/api/threads', messagesEndpoint: '/apps/hermiq/api/threads/{thread}/messages' },
+			stubs,
+		})
+		await flushPromises()
+		expect(wrapper.find('iframe').exists()).toBe(false)
+		expect(wrapper.findAll('[data-testid="cn-chat-page-thread"]').map((b) => b.text())).toEqual(['Budget', 'Leave'])
+		const thread = wrapper.findComponent(ThreadStub)
+		expect(thread.props('title')).toBe('Budget')
+		expect(thread.props('endpoint')).toBe('/apps/hermiq/api/threads/t1/messages')
+		expect(thread.props('allowReply')).toBe(true)
+		expect(thread.props('messages').map((m) => [m.side, m.text])).toEqual([['us', 'Hi'], ['them', 'Hello']])
+	})
+
+	it('reads another thread when it is chosen', async () => {
+		const wrapper = mount(CnChatPage, {
+			propsData: { threadsEndpoint: '/apps/hermiq/api/threads', messagesEndpoint: '/apps/hermiq/api/threads/{thread}/messages' },
+			stubs,
+		})
+		await flushPromises()
+		await wrapper.findAll('[data-testid="cn-chat-page-thread"]').at(1).trigger('click')
+		await flushPromises()
+		expect(mockGet).toHaveBeenLastCalledWith(expect.stringContaining('/apps/hermiq/api/threads/t2/messages'))
+		expect(wrapper.findComponent(ThreadStub).props('endpoint')).toBe('/apps/hermiq/api/threads/t2/messages')
+	})
+
+	it('shows a shared transcript without a composer', async () => {
+		const wrapper = mount(CnChatPage, {
+			propsData: { messagesEndpoint: '/apps/hermiq/api/shared/{thread}', thread: 'abc', readOnly: true },
+			stubs,
+		})
+		await flushPromises()
+		expect(wrapper.find('.cn-chat-page__threads').exists()).toBe(false)
+		const thread = wrapper.findComponent(ThreadStub)
+		expect(thread.props('allowReply')).toBe(false)
+		expect(thread.props('endpoint')).toBe('')
+		expect(thread.props('messages')).toHaveLength(2)
+	})
+
+	it('keeps the iframe when no messages endpoint is declared', () => {
+		const wrapper = mount(CnChatPage, { propsData: { conversationSource: '/talk/abc' }, stubs })
+		expect(wrapper.find('iframe').exists()).toBe(true)
+		expect(mockGet).not.toHaveBeenCalled()
+	})
+})
+
+describe('chatEndpoint helpers', () => {
+	it('reads threads bare or under results, skipping rows without an id', () => {
+		expect(chatThreadsOf([{ id: 1, name: 'A' }, { title: 'x' }])).toEqual([{ id: 1, title: 'A' }])
+		expect(chatThreadsOf({ results: [{ id: 'b' }] })).toEqual([{ id: 'b', title: 'b' }])
+		expect(chatThreadsOf(null)).toEqual([])
+	})
+
+	it('maps roles to sides, with an explicit side winning', () => {
+		const messages = chatMessagesOf({ results: [{ role: 'user', text: 'a' }, { role: 'agent', content: 'b' }, { role: 'user', side: 'them', text: 'c' }] })
+		expect(messages.map((m) => [m.id, m.side, m.text])).toEqual([[0, 'us', 'a'], [1, 'them', 'b'], [2, 'them', 'c']])
+	})
+
+	it('fills the thread token, encoded, and waits while there is no thread', () => {
+		expect(fillThreadToken('/x/{thread}/m', 'a b')).toBe('/x/a%20b/m')
+		expect(fillThreadToken('/x/{thread}/m', null)).toBe('')
+		expect(fillThreadToken('/x/m', null)).toBe('/x/m')
+		expect(fillThreadToken('', 't')).toBe('')
+	})
+})
