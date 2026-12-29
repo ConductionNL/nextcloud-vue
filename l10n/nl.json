@@ -4296,7 +4296,14 @@
         "Checked by the connection profile of this trigger.": "Gecontroleerd door het verbindingsprofiel van deze trigger.",
         "The same delivery id within 24 hours returns the same run.": "Hetzelfde leveringskenmerk binnen 24 uur geeft dezelfde run terug.",
         "A wrong or missing signature answers 404 and starts no run.": "Een foute of ontbrekende handtekening antwoordt 404 en start geen run.",
-        "A wrong or missing key answers 401 and starts no run.": "Een foute of ontbrekende sleutel antwoordt 401 en start geen run."
+        "A wrong or missing key answers 401 and starts no run.": "Een foute of ontbrekende sleutel antwoordt 401 en start geen run.",
+        "Gantt": "Gantt",
+        "Move a bar with the left and right arrow keys, one day at a time, or a week with Shift.": "Verplaats een balk met de pijltjestoetsen links en rechts, een dag per keer, of een week met Shift.",
+        "No group": "Geen groep",
+        "This record cannot be moved.": "Dit record kan niet worden verplaatst.",
+        "the change was refused": "de wijziging is geweigerd",
+        "{name} moved to {from} to {to}": "{name} verplaatst naar {from} tot {to}",
+        "{name} was not moved: {reason}": "{name} is niet verplaatst: {reason}"
     },
     "plurals": {
         "{count} page found": [

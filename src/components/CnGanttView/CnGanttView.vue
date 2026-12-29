@@ -748,7 +748,7 @@ export default {
 }
 
 .cn-gantt-view__arrow--late {
-	stroke: var(--color-error);
+	stroke: var(--color-element-error, var(--color-error));
 }
 
 .cn-gantt-view__line {
