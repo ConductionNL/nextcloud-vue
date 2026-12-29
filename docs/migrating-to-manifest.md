@@ -784,6 +784,8 @@ A manifest `type:"index"` page dispatches to `CnIndexPage`, and `CnPageRenderer`
 
 The renderer resolves both before it keys the page, so moving from `/objects/a/x` to `/objects/a/y` remounts the list for the new schema instead of keeping the old one's columns and rows.
 
+Make both params optional (`/objects/:register?/:schema?`) to let readers choose. On an index page whose register and schema are both `@route.<param>`, an address that does not name both shows a register and schema picker (`CnRegisterSchemaSelect`) in place of the list. Choosing a schema goes to the page's own route with both params filled in. A page with a fixed register and schema never shows the picker.
+
 ### Quick-filter tabs (`config.quickFilters`)
 
 When a list page wants **clickable tab toggles** that change the active filter (e.g. *Open / Closed / All*, or *Mine / Team / Everyone*), declare `config.quickFilters`:

@@ -94,6 +94,24 @@
 			:intro="missingDependencyIntro"
 			data-testid="cn-page-dependency-missing" />
 
+		<!-- An index page whose register and schema come from the address
+		     (`@route.<param>`), opened without them: ask for both, then go to
+		     the page's own address with the choice filled in. -->
+		<NcEmptyContent
+			v-else-if="routeSourceMissing"
+			class="cn-page-renderer__source-picker"
+			:name="tr('Choose a register and schema')"
+			:description="tr('This page lists the objects of the register and schema you choose.')"
+			data-testid="cn-page-source-picker">
+			<template #action>
+				<CnRegisterSchemaSelect
+					:register="pickedRegister"
+					schema=""
+					@update:register="pickedRegister = $event"
+					@update:schema="openPickedSource" />
+			</template>
+		</NcEmptyContent>
+
 		<!-- V2 render path: slot dispatcher via CnWidgetGrid.
 		     Body falls back to the typed-primitive dispatch when no
 		     widgets[] entries target the `body` slot — apps that just
@@ -307,6 +325,7 @@ import ShapeOutline from 'vue-material-design-icons/ShapeOutline.vue'
 import CnActionButtons from '../CnActionButtons/CnActionButtons.vue'
 import CnCodeFrameWidget from '../CnCodeFrameWidget/CnCodeFrameWidget.vue'
 import CnDependencyMissing from '../CnDependencyMissing/CnDependencyMissing.vue'
+import CnRegisterSchemaSelect from '../CnRegisterSchemaSelect/CnRegisterSchemaSelect.vue'
 import { useListNavigation } from '../../composables/useListNavigation.js'
 import { useObjectSubscription } from '../../composables/useObjectSubscription.js'
 import { useObjectStore } from '../../store/index.js'
@@ -327,6 +346,7 @@ import { parseSortKeys } from '../../utils/routeFilters.js'
 import { buildRouteParams, routePathFor } from '../../utils/routeParams.js'
 import { isNewTabHandled } from '../../utils/rowAuxClick.js'
 import { applySavedViewOverrides, applySavedViewSlots } from '../../utils/savedViewOverrides.js'
+import { ROUTE_TOKEN_RE } from '../../utils/sentinelTokens.js'
 
 /**
  * OpenRegister registers and schemas already described by id, so a click on
@@ -458,6 +478,7 @@ export default {
 
 	components: {
 		CnDependencyMissing,
+		CnRegisterSchemaSelect,
 		CnWidgetGrid,
 		CnPageConfigModal,
 		CnBuildiqEditButton,
@@ -767,6 +788,8 @@ export default {
 		// `provide()` returns the same references so descendant injects
 		// observe each update.
 		return {
+			// The register picked on the source picker, before a schema is.
+			pickedRegister: '',
 			// The tab title as Nextcloud rendered it ("Pipelinq - Nextcloud"),
 			// without an environment prefix: the end of every page title, and
 			// what is put back when the renderer unmounts (REQ-PGT-001).
@@ -804,6 +827,38 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The route params an index page takes its register and schema from,
+		 * when both are `@route.<param>` sentinels; otherwise null.
+		 *
+		 * @return {{register: string, schema: string}|null} The param names.
+		 */
+		routeSourceParams() {
+			const page = this.currentPage
+			if (page?.type !== 'index') {
+				return null
+			}
+			const cfg = (page.config && typeof page.config === 'object' && !Array.isArray(page.config)) ? page.config : {}
+			const register = typeof cfg.register === 'string' ? ROUTE_TOKEN_RE.exec(cfg.register)?.[1] : undefined
+			const schema = typeof cfg.schema === 'string' ? ROUTE_TOKEN_RE.exec(cfg.schema)?.[1] : undefined
+			return register && schema ? { register, schema } : null
+		},
+
+		/**
+		 * Whether the page takes its register and schema from the address and
+		 * the address does not name both, so the source picker shows instead.
+		 *
+		 * @return {boolean} True when the picker shows.
+		 */
+		routeSourceMissing() {
+			const names = this.routeSourceParams
+			if (!names) {
+				return false
+			}
+			const params = this.$route?.params ?? {}
+			return !params[names.register] || !params[names.schema]
+		},
+
 		/**
 		 * The look this page is drawn in: its `config.look` when `nextcloud` or
 		 * `board`, else the look it inherits from CnAppRoot.
@@ -1313,7 +1368,7 @@ export default {
 		 * @return {boolean}
 		 */
 		hasRenderableBody() {
-			if (this.resolvedComponent) {
+			if (this.routeSourceMissing || this.resolvedComponent) {
 				return true
 			}
 			if (this.isV2Manifest && this.widgetsBySlot && this.widgetsBySlot.has('body')) {
@@ -2098,6 +2153,22 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Go to this page's own address with the picked register and schema.
+		 *
+		 * @param {string} schema The picked schema slug.
+		 */
+		openPickedSource(schema) {
+			const names = this.routeSourceParams
+			if (!names || !this.pickedRegister || !schema || !this.$router) {
+				return
+			}
+			this.$router.push({
+				name: this.currentPage.id,
+				params: { ...(this.$route?.params ?? {}), [names.register]: this.pickedRegister, [names.schema]: schema },
+			})
+		},
+
 		/**
 		 * Open an `open-form` action from a card in the renderer's form host,
 		 * mounting the host on first use (dossiq#5374).
