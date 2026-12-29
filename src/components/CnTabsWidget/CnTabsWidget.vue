@@ -915,6 +915,8 @@ export default {
 					showTitle: Boolean(tab && typeof tab === 'object' && tab.showTitle === true),
 					// `fill: true`: one component over the whole panel.
 					fill: Boolean(tab && typeof tab === 'object' && tab.fill === true),
+					// `path`: the segment that names this tab when the page puts its tabs in the path (`tabRoutes`).
+					path: tab && typeof tab === 'object' && typeof tab.path === 'string' ? tab.path : '',
 				})
 			})
 			return resolved
@@ -1037,7 +1039,13 @@ export default {
 		 * @spec openspec/specs/body-tabs-in-the-address/spec.md
 		 */
 		addressTab() {
-			return this.keepsTabInAddress ? this.cnDetailTabAddress.requested() : null
+			const raw = this.keepsTabInAddress ? this.cnDetailTabAddress.requested() : null
+			if (!raw) {
+				return raw
+			}
+			// `tabRoutes`: the address names a tab by its `path`.
+			const byPath = this.resolvedTabs.find((tab) => tab.path !== '' && tab.path === raw)
+			return byPath ? byPath.id : raw
 		},
 
 		/**
@@ -1544,6 +1552,22 @@ export default {
 		 * @spec openspec/changes/screens-relation-pages/specs/relation-pages/spec.md#requirement-a-tab-can-hold-a-stack-of-widgets
 		 */
 		/**
+		 * What the address says for a tab: its `path` when the page puts its
+		 * tabs in the path (`tabRoutes`) and the tab has one, else its id.
+		 *
+		 * @param {string} id The tab's id.
+		 * @return {string} The value for the address.
+		 * @spec openspec/changes/page-shell-custom-widget/specs/page-shell/spec.md#requirement-tabs-can-be-addressed-by-path
+		 */
+		addressValueOf(id) {
+			if (!this.cnDetailTabAddress || this.cnDetailTabAddress.byPath !== true) {
+				return id
+			}
+			const tab = this.resolvedTabs.find((entry) => entry.id === id)
+			return tab && tab.path !== '' ? tab.path : id
+		},
+
+		/**
 		 * The widget a tab names itself (`{ widget: '<registered type>' }`),
 		 * for a tab that hosts one of the app's own components without a
 		 * matching entry in `widgets[]`. The component gets the record, its
@@ -2010,7 +2034,7 @@ export default {
 			}
 			const id = this.activeTab?.id
 			if (this.keepsTabInAddress && id && this.addressTab) {
-				this.cnDetailTabAddress.report(id, true)
+				this.cnDetailTabAddress.report(this.addressValueOf(id), true)
 			}
 			const route = this.$route
 			if (!id || !route || !route.hash || !this.$router || typeof this.$router.replace !== 'function') {
@@ -2087,7 +2111,7 @@ export default {
 			const id = this.resolvedTabs[index]?.id
 			// The strip echoes a selection back through update:activeIndex.
 			if (this.keepsTabInAddress && id && id !== this.addressTab) {
-				this.cnDetailTabAddress.report(id, false)
+				this.cnDetailTabAddress.report(this.addressValueOf(id), false)
 			}
 		},
 
