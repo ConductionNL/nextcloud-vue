@@ -684,6 +684,7 @@ import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { NcActionButton, NcActionCaption, NcActionLink, NcActionRadio, NcActions, NcActionSeparator, NcButton, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
 import BookOpenVariantOutline from 'vue-material-design-icons/BookOpenVariantOutline.vue'
 import CalendarMonthOutline from 'vue-material-design-icons/CalendarMonthOutline.vue'
+import ChartGantt from 'vue-material-design-icons/ChartGantt.vue'
 import Close from 'vue-material-design-icons/Close.vue'
 import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
 import Export from 'vue-material-design-icons/Export.vue'
@@ -747,6 +748,7 @@ export default {
 		Export,
 		Magnify,
 		Tune,
+		ChartGantt,
 		ViewColumnOutline,
 		ViewGridOutline,
 		FormatListBulleted,
@@ -1013,7 +1015,7 @@ export default {
 		 * Which view-mode segments to render, in order. Defaults to the
 		 * historical two-segment control; add `'list'` to expose the list view.
 		 *
-		 * @type {Array<'cards' | 'table' | 'list' | 'calendar' | 'tree'>}
+		 * @type {Array<'cards' | 'table' | 'list' | 'calendar' | 'tree' | 'gantt'>}
 		 */
 		availableViewModes: {
 			type: Array,
@@ -1483,6 +1485,7 @@ export default {
 				map: { label: this.mapLabel || t('nextcloud-vue', 'Map'), icon: this.mapIcon, fallback: MapMarkerOutline },
 				calendar: { label: t('nextcloud-vue', 'Calendar'), icon: '', fallback: CalendarMonthOutline },
 				tree: { label: t('nextcloud-vue', 'Tree'), icon: '', fallback: FileTreeOutline },
+				gantt: { label: t('nextcloud-vue', 'Gantt'), icon: '', fallback: ChartGantt },
 				// In both looks: a page that offers its board needs a segment to reach it.
 				board: { label: t('nextcloud-vue', 'Board'), icon: '', fallback: ViewColumnOutline },
 				...this.customSegmentDefs,
@@ -1568,6 +1571,7 @@ export default {
 				map: { label: this.mapLabel || t('nextcloud-vue', 'Map'), icon: this.mapIcon, fallback: MapMarkerOutline },
 				calendar: { label: t('nextcloud-vue', 'Calendar'), icon: '', fallback: CalendarMonthOutline },
 				tree: { label: t('nextcloud-vue', 'Tree'), icon: '', fallback: FileTreeOutline },
+				gantt: { label: t('nextcloud-vue', 'Gantt'), icon: '', fallback: ChartGantt },
 				...this.customSegmentDefs,
 			}
 			return modes.filter((mode) => !named.includes(mode) && labels[mode]).map((mode) => ({ mode, ...labels[mode] }))

@@ -1279,6 +1279,27 @@
 					@rowAuxClick="onRowAuxClick" />
 
 				<!--
+					Gantt. The rows as bars with their dependencies. Unlike the
+					date axis it may reschedule, but only with gantt.editable:
+					a move PATCHes both dates on the row, or goes to the app's
+					moveHandler, and a refused save puts the bar back.
+				-->
+				<CnGanttView
+					v-else-if="currentViewMode === 'gantt'"
+					:rows="displayObjects"
+					:startField="gantt.startField || ''"
+					:endField="gantt.endField || ''"
+					:dependsOnField="gantt.dependsOnField || ''"
+					:groupField="gantt.groupField || ''"
+					:labelField="gantt.labelField || ''"
+					:zoom="gantt.zoom || 'week'"
+					:editable="ganttSave !== null"
+					:save="ganttSave"
+					:rowKey="rowKey"
+					@rowClick="onRowClick"
+					@moved="onGanttMoved" />
+
+				<!--
 					Calendar. The current filtered rows on a month by their date
 					field. The month is added to the list query (see
 					calendarRangeFilter), so only that month is fetched. Reads
@@ -1768,6 +1789,7 @@ const CnAdvancedFormDialog = lazyComponent(() => import('../CnAdvancedFormDialog
 const CnBoardView = lazyComponent(() => import('../CnBoardView/CnBoardView.vue'), 'CnBoardView')
 const CnCopyDialog = lazyComponent(() => import('../CnCopyDialog/CnCopyDialog.vue'), 'CnCopyDialog')
 const CnDateAxisView = lazyComponent(() => import('../CnDateAxisView/CnDateAxisView.vue'), 'CnDateAxisView')
+const CnGanttView = lazyComponent(() => import('../CnGanttView/CnGanttView.vue'), 'CnGanttView')
 const CnDeleteDialog = lazyComponent(() => import('../CnDeleteDialog/CnDeleteDialog.vue'), 'CnDeleteDialog')
 const CnFormDialog = lazyComponent(() => import('../CnFormDialog/CnFormDialog.vue'), 'CnFormDialog')
 const CnMapWidget = lazyComponent(() => import('../CnMapWidget/CnMapWidget.vue'), 'CnMapWidget')
@@ -2285,6 +2307,7 @@ export default {
 		CnExpandableRow,
 		CnBoardView,
 		CnDateAxisView,
+		CnGanttView,
 		CnObjectCalendar,
 		CnMapWidget,
 		CnObjectList,
@@ -3689,7 +3712,7 @@ export default {
 		},
 
 		/**
-		 * View mode: 'table', 'cards', 'list', 'map', 'board', 'dateAxis', 'calendar' or 'tree'.
+		 * View mode: 'table', 'cards', 'list', 'map', 'board', 'dateAxis', 'gantt', 'calendar' or 'tree'.
 		 * Default 'table'. List is opted in via `availableViewModes`; map via
 		 * `mapConfig` / `config.viewModes`; board and dateAxis via
 		 * `config.viewModes` and their own config blocks.
@@ -3753,7 +3776,7 @@ export default {
 		 * non-empty). Cards/table always render regardless of this list.
 		 * `'tree'` needs a schema with a hierarchy and a `register`.
 		 *
-		 * @type {Array<'table' | 'cards' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar' | 'tree'>}
+		 * @type {Array<'table' | 'cards' | 'list' | 'map' | 'board' | 'dateAxis' | 'gantt' | 'calendar' | 'tree'>}
 		 */
 		viewModes: {
 			type: Array,
@@ -3838,6 +3861,21 @@ export default {
 		},
 
 		/**
+		 * The Gantt chart's configuration, mirroring the manifest
+		 * `config.gantt` block: `{ startField, endField, dependsOnField?,
+		 * groupField?, labelField?, zoom?, editable?, moveHandler? }`.
+		 * Offered only when both date fields are named and `viewModes` lists
+		 * `gantt`. With `editable`, a moved bar PATCHes both dates on the row,
+		 * or goes to the registered `moveHandler`.
+		 *
+		 * @type {object}
+		 */
+		gantt: {
+			type: Object,
+			default: () => ({}),
+		},
+
+		/**
 		 * The calendar's configuration, mirroring the manifest
 		 * `config.calendar` block: `{ dateField, endDateField?, titleField? }`.
 		 * Offered only when `dateField` is named and `viewModes` lists
@@ -3871,12 +3909,12 @@ export default {
 		 * `'tree'` is offered only when the schema declares a hierarchy
 		 * (`configuration['x-openregister-hierarchy'].parent`) and `register` is set.
 		 *
-		 * @type {Array<'cards' | 'table' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar' | 'tree'>}
+		 * @type {Array<'cards' | 'table' | 'list' | 'map' | 'board' | 'dateAxis' | 'gantt' | 'calendar' | 'tree'>}
 		 */
 		availableViewModes: {
 			type: Array,
 			default: () => ['cards', 'table'],
-			validator: (modes) => modes.every((m) => ['cards', 'table', 'list', 'map', 'board', 'dateAxis', 'calendar', 'tree'].includes(m)),
+			validator: (modes) => modes.every((m) => ['cards', 'table', 'list', 'map', 'board', 'dateAxis', 'gantt', 'calendar', 'tree'].includes(m)),
 		},
 
 		/** Current sort key */
@@ -5511,6 +5549,7 @@ export default {
 		'add',
 		'apply-view',
 		'board-move',
+		'gantt-move',
 		'board-column-field-change',
 		'bulk-action',
 		'bulk-edit-done',
@@ -6954,6 +6993,9 @@ export default {
 				if (mode === 'dateAxis') {
 					return Boolean(this.dateAxis?.startField) && Boolean(this.dateAxis?.endField)
 				}
+				if (mode === 'gantt') {
+					return Boolean(this.gantt?.startField) && Boolean(this.gantt?.endField)
+				}
 				if (mode === 'calendar') {
 					return Boolean(this.calendar?.dateField)
 				}
@@ -6993,7 +7035,7 @@ export default {
 		 * @spec openspec/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
 		 */
 		customViewEntries() {
-			const builtIn = ['table', 'cards', 'list', 'map', 'board', 'dateAxis', 'calendar', 'tree']
+			const builtIn = ['table', 'cards', 'list', 'map', 'board', 'dateAxis', 'gantt', 'calendar', 'tree']
 			const views = Array.isArray(this.customViews) ? this.customViews : []
 			return views.flatMap((view) => {
 				const id = typeof view?.id === 'string' ? view.id : ''
@@ -7171,6 +7213,39 @@ export default {
 			}
 			const field = this.boardColumnField
 			return (row) => columnKeyOfRow(row, field, stages.keyByValue)
+		},
+
+		/**
+		 * The save a Gantt move runs, or null for a chart that does not move.
+		 *
+		 * A named `moveHandler` (from the app's registry) gets `{ row,
+		 * startField, endField, startValue, endValue, start, end }` and owns
+		 * the write. Without one, both dates are PATCHed on the row. A
+		 * rejection puts the bar back.
+		 *
+		 * @return {((move: object) => Promise<object>)|null} The save.
+		 */
+		ganttSave() {
+			if (this.gantt?.editable !== true || !this.gantt?.startField || !this.gantt?.endField) {
+				return null
+			}
+			const { startField, endField } = this.gantt
+			const name = typeof this.gantt.moveHandler === 'string' ? this.gantt.moveHandler : ''
+			const handler = name ? resolveRegisteredHandler(name, this.effectiveRegistry, this.resolvedCustomComponents) : null
+			if (name && typeof handler !== 'function') {
+				return null
+			}
+			return async (move) => {
+				if (handler) {
+					return handler({ ...move, startField, endField })
+				}
+				const id = move.row?.id ?? move.row?.['@self']?.id ?? move.row?.[this.rowKey]
+				const url = objectUrlOf(this.register, this.exportSchemaSlug, id)
+				if (url === '') {
+					throw new Error(t('nextcloud-vue', 'This record cannot be moved.'))
+				}
+				return patchObject(url, { [startField]: move.startValue, [endField]: move.endValue })
+			}
 		},
 
 		/**
@@ -15943,6 +16018,22 @@ export default {
 			 * @type {{ action: string, row: object, id?: string, builtin?: boolean }}
 			 */
 			this.$emit('action', payload)
+		},
+
+		/**
+		 * A bar moved on the Gantt chart and was saved: the list is refreshed,
+		 * for the same reason as a board move.
+		 *
+		 * @param {object} move The `{ row, start, end, startValue, endValue }` the chart emitted.
+		 * @return {Promise<void>} Nothing.
+		 */
+		async onGanttMoved(move) {
+			/**
+			 * @event gantt-move A bar was moved on the Gantt chart and saved.
+			 * @type {object}
+			 */
+			this.$emit('gantt-move', move)
+			await this.onRefreshEvent()
 		},
 
 		/**
