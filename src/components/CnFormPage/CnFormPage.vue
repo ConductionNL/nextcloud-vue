@@ -1185,6 +1185,7 @@ export default {
 		this.resolveSmartPaste()
 		this.runAssignments(null)
 		this.loadProfileDefaults()
+		this.loadEndpointDefaults()
 		if (this.offlineForm) {
 			this.deviceOffline = typeof navigator !== 'undefined' && navigator.onLine === false
 			window.addEventListener('online', this.onConnectionChange)
@@ -2101,6 +2102,36 @@ export default {
 			} finally {
 				delete this.calculating[key]
 			}
+		},
+
+		/**
+		 * Fill fields that declare `defaultFrom` (an endpoint, `:param`
+		 * segments from the route) with the value it returns: the response's
+		 * `value` key when it has one, else the whole body. A field that
+		 * already holds a value, or that the user edited meanwhile, is left
+		 * alone; a failed request leaves the field empty.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadEndpointDefaults() {
+			const blank = (v) => v === undefined || v === null || v === ''
+			const needs = this.fields.filter((f) => f && typeof f.key === 'string' && typeof f.defaultFrom === 'string' && f.defaultFrom !== '' && blank(this.formData[f.key]))
+			if (needs.length === 0) {
+				return
+			}
+			const params = this.$route?.params || {}
+			await Promise.all(needs.map(async (field) => {
+				try {
+					const { data } = await axios.get(resolveParams(field.defaultFrom, params))
+					const value = data !== null && typeof data === 'object' && !Array.isArray(data) && 'value' in data ? data.value : data
+					if (!this.handEdited[field.key] && blank(this.formData[field.key]) && !blank(value)) {
+						this.formData[field.key] = value
+					}
+				} catch (e) {
+					// A default only helps; without it the field starts empty.
+				}
+			}))
+			this.baseline = JSON.stringify(this.formData)
 		},
 
 		/**
