@@ -269,7 +269,7 @@
 		},
 		"CnAppRoot": {
 			"direct": 11,
-			"transitive": 288,
+			"transitive": 289,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -293,6 +293,7 @@
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
 				"CnCommandPalette",
+				"CnCompareWidget",
 				"CnConflictResolveCard",
 				"CnConnectionRegistry",
 				"CnContactCasesWidget",
@@ -971,6 +972,13 @@
 			"via": [],
 			"page": "cn-command-palette"
 		},
+		"CnCompareWidget": {
+			"direct": 1,
+			"transitive": 3,
+			"tier": "medium",
+			"via": [],
+			"page": "cn-compare-widget"
+		},
 		"CnConditionGroupEditor": {
 			"direct": 0,
 			"transitive": 0,
@@ -1209,7 +1217,7 @@
 		},
 		"CnDashboardPage": {
 			"direct": 4,
-			"transitive": 261,
+			"transitive": 262,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1231,6 +1239,7 @@
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
+				"CnCompareWidget",
 				"CnConflictResolveCard",
 				"CnContactCasesWidget",
 				"CnContactPicker",
@@ -1502,7 +1511,7 @@
 		},
 		"CnDetailPage": {
 			"direct": 17,
-			"transitive": 260,
+			"transitive": 261,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1524,6 +1533,7 @@
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
+				"CnCompareWidget",
 				"CnConflictResolveCard",
 				"CnContactCasesWidget",
 				"CnContactPicker",
@@ -2295,7 +2305,7 @@
 		},
 		"CnFlowsPage": {
 			"direct": 3,
-			"transitive": 259,
+			"transitive": 260,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2317,6 +2327,7 @@
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
+				"CnCompareWidget",
 				"CnConflictResolveCard",
 				"CnContactCasesWidget",
 				"CnContactPicker",
@@ -2839,7 +2850,7 @@
 		},
 		"CnIndexListWidget": {
 			"direct": 0,
-			"transitive": 258,
+			"transitive": 259,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2861,6 +2872,7 @@
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
+				"CnCompareWidget",
 				"CnConflictResolveCard",
 				"CnContactCasesWidget",
 				"CnContactPicker",
@@ -2964,7 +2976,7 @@
 		},
 		"CnIndexPage": {
 			"direct": 17,
-			"transitive": 253,
+			"transitive": 254,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2986,6 +2998,7 @@
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
+				"CnCompareWidget",
 				"CnConflictResolveCard",
 				"CnContactCasesWidget",
 				"CnContactPicker",
@@ -4458,7 +4471,7 @@
 		},
 		"CnPageRenderer": {
 			"direct": 7,
-			"transitive": 279,
+			"transitive": 280,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4480,6 +4493,7 @@
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
+				"CnCompareWidget",
 				"CnConflictResolveCard",
 				"CnConnectionRegistry",
 				"CnContactCasesWidget",
@@ -5062,7 +5076,7 @@
 		},
 		"CnReportsPage": {
 			"direct": 0,
-			"transitive": 262,
+			"transitive": 263,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -5084,6 +5098,7 @@
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
+				"CnCompareWidget",
 				"CnConflictResolveCard",
 				"CnContactCasesWidget",
 				"CnContactPicker",
@@ -6696,7 +6711,7 @@
 		},
 		"CnWidgetGrid": {
 			"direct": 0,
-			"transitive": 258,
+			"transitive": 259,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -6718,6 +6733,7 @@
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
+				"CnCompareWidget",
 				"CnConflictResolveCard",
 				"CnContactCasesWidget",
 				"CnContactPicker",

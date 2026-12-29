@@ -86,6 +86,7 @@ export {
 	CnChoicePickerWidget,
 	CnCodeFrame,
 	CnCodeWidget,
+	CnCompareWidget,
 	CnColorPicker,
 	CnCommandPalette,
 	CnConditionGroupEditor,
