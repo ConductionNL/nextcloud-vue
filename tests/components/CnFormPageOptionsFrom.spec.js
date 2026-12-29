@@ -33,4 +33,23 @@ describe('CnFormPage optionsFrom', () => {
 		await flush()
 		expect(w.vm.withSourcedOptions(field)).toBe(field)
 	})
+
+	it('an array field is drawn as a multiple select', async () => {
+		loadOptionsFrom.mockResolvedValueOnce([{ id: 'c-1', label: 'Acme' }])
+		const many = { ...field, key: 'clients', type: 'array' }
+		const w = mountForm({ fields: [many] })
+		await flush()
+		expect(w.vm.withSourcedOptions(many).multiple).toBe(true)
+	})
+
+	it('reads the source again when an answer it names changes', async () => {
+		loadOptionsFrom.mockResolvedValue([{ id: 'c-1', label: 'Acme' }])
+		const dependent = { key: 'contact', type: 'string', label: 'Contact', optionsFrom: { url: '/x', params: { client: '@answer.client' } } }
+		const w = mountForm({ fields: [field, dependent] })
+		await flush()
+		loadOptionsFrom.mockClear()
+		w.vm.formData.client = 'c-2'
+		await flush()
+		expect(loadOptionsFrom).toHaveBeenCalledWith({ url: '/x', params: { client: 'c-2' } })
+	})
 })

@@ -456,7 +456,7 @@ import { loadCurrentUserProfile } from '../../utils/currentUserProfile.js'
 import { conditionHolds } from '../../utils/fieldCondition.js'
 import { computeAssignments, resolveFieldDefaults } from '../../utils/formAssign.js'
 import { validateFieldValue } from '../../utils/formValidation.js'
-import { isOptionsFrom, loadOptionsFrom, resolveFormTokens } from '../../utils/optionsFrom.js'
+import { formTokenKeys, isOptionsFrom, loadOptionsFrom, resolveFormTokens } from '../../utils/optionsFrom.js'
 import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
 import { evaluateVisibleWhen, evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
 import { CnPageHeader } from '../CnPageHeader/index.js'
@@ -900,6 +900,17 @@ export default {
 	},
 
 	computed: {
+		/** The answers the fields' `optionsFrom` sources read, as one string that changes with them. */
+		sourcedOptionsToken() {
+			const keys = new Set()
+			for (const f of this.fields) {
+				if (f && isOptionsFrom(f.optionsFrom)) {
+					formTokenKeys(f.optionsFrom).forEach((k) => keys.add(k))
+				}
+			}
+			return JSON.stringify([...keys].map((k) => this.formData[k]))
+		},
+
 		/**
 		 * A signature of the controlling values every dependent-values table
 		 * reads; a change clears values the new row does not allow.
@@ -1175,6 +1186,12 @@ export default {
 	watch: {
 		dependentValuesToken() {
 			this.clearDisallowedDependentValues()
+		},
+
+		// A source that names `@answer.<key>` is read again when that answer changes.
+		sourcedOptionsToken() {
+			this.sourcedOptions = {}
+			this.loadSourcedOptions()
 		},
 
 		// Keep the local draft in step with what is typed. Only a form that differs
@@ -2177,7 +2194,7 @@ export default {
 			if (!Array.isArray(options)) {
 				return field
 			}
-			return { ...field, type: 'enum', enum: undefined, options }
+			return { ...field, type: 'enum', enum: undefined, options, ...(field.type === 'array' ? { multiple: true } : {}) }
 		},
 
 		/**
