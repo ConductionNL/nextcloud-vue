@@ -317,6 +317,14 @@ A column sorts and filters on its `key`. With `valueField` its cell shows anothe
 { "emptyText": "No open leads", "emptyAction": { "label": "Add a lead", "route": { "name": "lead-new" } } }
 ```
 
+## Computed columns (`columns[].compute`)
+
+A column with `compute` shows a value derived from the row, with the same kinds as a computed detail item (see `cn-detail-grid.md`): a duration, a sum or count over a related list, a label map, a formula or a severity band. A row whose inputs are missing shows an empty cell.
+
+```json
+{ "key": "severity", "label": "Severity", "compute": { "kind": "band", "field": "cvss", "bands": [{ "min": 9, "label": "Critical" }, { "min": 7, "label": "High" }, { "label": "Low" }] } }
+```
+
 ## Days since a date (`columns[].daysSince`)
 
 A column with `daysSince` names a date field of the row and shows the whole days from that date to now: a lead's days open, a ticket's days waiting. The count never goes below zero, and a row without a valid date shows an empty cell. The field may be a dotted path, so it reads through a linked object that the source extended inline (`source.extend`):

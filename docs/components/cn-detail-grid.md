@@ -144,6 +144,18 @@ The URL passes through the library's scheme guard first. A `javascript:`,
 instead: a link that is guaranteed to go nowhere reads as broken, so the value
 is better shown without one.
 
+## Computed items (`items[].compute`)
+
+An item can declare `compute` instead of `value`. Its value is then derived from the `object` prop, so a page does not compute it by hand. The kinds are `duration` (between two date fields, in `minutes`, `hours`, `days` or `weeks`; without `to` it runs until now), `sum` and `count` over a related list, `map` (a label per value, with a `fallback`), `formula` (arithmetic over named fields) and `band` (the first band whose `min` the value reaches, bands listed high to low). An optional `formatter` from the app's formatter registry, with `formatterOptions`, formats the result. Missing inputs show the empty placeholder.
+
+```json
+[
+  { "label": "Duration", "compute": { "kind": "duration", "from": "startedAt", "to": "endedAt", "unit": "minutes" } },
+  { "label": "Total", "compute": { "kind": "sum", "of": "lines", "field": "amount" }, "formatter": "currency", "formatterOptions": { "currency": "EUR" } },
+  { "label": "Status", "compute": { "kind": "map", "field": "status", "labels": { "done": "Finished" } } }
+]
+```
+
 ## Styling
 
 The component uses Nextcloud CSS variables for theming:

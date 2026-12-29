@@ -105,6 +105,7 @@
 import { translate as t } from '@nextcloud/l10n'
 import CnTranslatedBadge from '../CnTranslatedBadge/CnTranslatedBadge.vue'
 import { useIntegrationRegistry } from '../../composables/useIntegrationRegistry.js'
+import { computeField } from '../../utils/computeField.js'
 import { safeHref } from '../../utils/safeHref.js'
 
 /**
@@ -143,6 +144,10 @@ export default {
 		CnTranslatedBadge,
 	},
 
+	inject: {
+		cnFormatters: { default: () => ({}) },
+	},
+
 	props: {
 		/**
 		 * The OR object backing the detail grid. When passed AND it
@@ -168,7 +173,12 @@ export default {
 		 * value instead of a plain string; `value` then acts as the
 		 * widget's input value.
 		 *
-		 * @type {Array<{ label: string, value: string|number, referenceType?: string }>}
+		 * An item may instead carry `compute` (see `utils/computeField.js`):
+		 * its value is then derived from `object`, and an optional
+		 * `formatter` id from the app's formatter registry, with
+		 * `formatterOptions`, formats it (for example `currency`).
+		 *
+		 * @type {Array<{ label: string, value?: string|number, referenceType?: string, compute?: object, formatter?: string, formatterOptions?: object }>}
 		 */
 		items: {
 			type: Array,
@@ -293,7 +303,33 @@ export default {
 		 * @return {boolean} True when the row is blank.
 		 */
 		isEmptyValue(item) {
-			return item.empty === true || item.value === undefined || item.value === null
+			const value = this.itemValue(item)
+			return item.empty === true || value === undefined || value === null
+		},
+
+		/**
+		 * An item's value: its `value`, or for an item with `compute` the value
+		 * derived from `object`, passed through the item's `formatter` (from the
+		 * injected `cnFormatters`) with its `formatterOptions`.
+		 *
+		 * @spec openspec/changes/computed-fields-and-buckets/specs/computed-fields/spec.md
+		 * @param {object} item - The item definition.
+		 * @return {unknown} The value.
+		 */
+		itemValue(item) {
+			if (!item.compute) {
+				return item.value
+			}
+			const value = computeField(this.object, item.compute)
+			const format = item.formatter ? (this.cnFormatters || {})[item.formatter] : null
+			if (value === null || typeof format !== 'function') {
+				return value
+			}
+			try {
+				return format(value, this.object, undefined, item.formatterOptions)
+			} catch {
+				return value
+			}
 		},
 
 		/**
@@ -303,10 +339,11 @@ export default {
 		 * @return {unknown} The value, or a dash when it carries none.
 		 */
 		displayValue(item) {
-			if (item.value === undefined || item.value === null) {
+			const value = this.itemValue(item)
+			if (value === undefined || value === null) {
 				return '-'
 			}
-			return item.value
+			return value
 		},
 
 		/**
