@@ -10,11 +10,12 @@ Approve, reject, retry, pause and similar verbs are still hand-written pages in 
 - `CnIndexPage` header actions honour that intent: a header `api-call` with `confirm` opens a confirm dialog (`headerApiCallPending`, test id `cn-index-header-api-call-confirm`) before the call.
 - `CnIndexPage` row actions dispatch `api-call` through `resolveActionHandler` in `src/components/CnIndexPage/manifestActionDispatch.js`, with `{field}` row tokens and a list refresh. That path does **not** read `confirm`, so a row action declared with `confirm: true` runs at once.
 - `CnMassActionDialog` is a two-phase confirm dialog for one action on many rows, but no manifest `api-call` reaches it: bulk actions cannot be `api-call`.
+- `CnRowActions` already filters row actions by `visibleWhen` (and `visible`) per row, through `isRowActionVisible` in `src/utils/rowActionAvailability.js`, so the `visibleWhen` scenario needs a test over an `api-call` row action, not new code.
 - No dialog offers a reason field or a preview step.
 
 ## What changes
 
-1. A row `api-call` with `confirm` opens the shared confirm dialog before the call, as a header `api-call` already does.
+1. A row `api-call` with `confirm` opens the shared confirm dialog before the call, as a header `api-call` already does (built on this branch).
 2. A bulk action of type `api-call` runs once per selected row, or once with every id when `bulk: "batch"`, and reports how many calls succeeded and failed.
 3. `reason: { label, required, field }` adds a reason field to the confirm dialog and sends its value in the body under `field`; a required reason blocks Confirm while empty.
 4. `preview: { url }` calls the preview url first, shows its answer in the dialog, and only Commit sends the real call.
