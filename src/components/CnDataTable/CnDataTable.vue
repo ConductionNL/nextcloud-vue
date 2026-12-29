@@ -630,6 +630,7 @@ import { normalizeLook } from '../../composables/useLook.js'
 import innerHeading from '../../mixins/innerHeading.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { clearedColumnFilterParams, columnFilterDef, columnFilterParams, columnFilterState, isColumnFilterActive, isColumnSortable } from '../../utils/columnFilters.js'
+import { computeField } from '../../utils/computeField.js'
 import { fillTemplate, firstFilled, joinTemplateParts } from '../../utils/fillTemplate.js'
 import { listText } from '../../utils/filterRangeLabel.js'
 import { lensUnavailableText, readLensReports } from '../../utils/lensAvailability.js'
@@ -3093,6 +3094,11 @@ export default {
 					return typeof this.cnTranslate === 'function' ? this.cnTranslate(zeroLabel) : zeroLabel
 				}
 				return v
+			}
+			// `col.compute`: a value derived from the row (a duration, a sum or
+			// count over a related list, a label map, a formula or a band).
+			if (col && col.compute && typeof col.compute === 'object') {
+				return computeField(row, col.compute) ?? ''
 			}
 			// `col.daysSince`: whole days from the row's date field to now (a lead's
 			// days open); '' when the field holds no date.
