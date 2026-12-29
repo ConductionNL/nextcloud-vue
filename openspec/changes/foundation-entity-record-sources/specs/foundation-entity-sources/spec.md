@@ -20,6 +20,11 @@ A `type: "detail"` page whose `config.entitySource` is `schemas`, `registers` or
 - **When** the record has loaded
 - **Then** every tab and body section receives the record and its id, and a widget action with an `@source.<field>` or `@object.<field>` token resolves against the entity.
 
+#### Scenario: An action that asks for the update right
+- **Given** a `facts` action on such a page with `requires: "update"`
+- **When** the record has loaded
+- **Then** the action is drawn without a rights read, because a foundation entity has no register and schema to read object rights on, and OpenRegister decides when the action runs.
+
 #### Scenario: A refused or missing entity
 - **Given** OpenRegister answers the single read with 403 or 404
 - **When** the page mounts

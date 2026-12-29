@@ -2409,7 +2409,12 @@ export function resolveRecordSource(name) {
 		return null
 	}
 	const factory = indexSources[key]
-	const source = typeof factory === 'function' ? factory() : null
+	if (typeof factory !== 'function') {
+		// eslint-disable-next-line no-console
+		console.warn(`[CnDetailPage] entitySource "${key}" is not a known source. Known sources: ${Object.keys(indexSources).join(', ')}. The page shows no record.`)
+		return null
+	}
+	const source = factory()
 	if (!source || typeof source.loadRecord !== 'function' || typeof source.record !== 'function') {
 		// eslint-disable-next-line no-console
 		console.warn(`[CnDetailPage] entitySource "${key}" is not a source that reads one record. The page shows no record.`)
