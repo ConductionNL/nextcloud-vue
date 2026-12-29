@@ -197,6 +197,7 @@ export {
 	CnFormBuilder,
 	CnFormDialog,
 	CnFormWidgetBase,
+	CnGanttView,
 	CnGaugeWidget,
 	CnGaugeWidgetForm,
 	CnGeoCaptureField,
