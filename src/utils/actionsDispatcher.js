@@ -89,6 +89,10 @@ export const OBJECT_ACTION_NEXT_CHANNEL = 'cn:object-action:next'
  * @spec openspec/specs/card-state-notices/spec.md#requirement-an-action-answer-becomes-a-notice-in-its-card
  */
 function reportOutcome(action, context, outcome, dialogs) {
+	// A bulk run reports one total for all its calls, not one toast each.
+	if (context && context.quiet === true) {
+		return
+	}
 	const text = outcome.text
 	if (context && typeof context.showNotice === 'function') {
 		const notice = noticeFromOutcome(action, outcome, outcome.ok ? { successText: text } : { errorText: text })

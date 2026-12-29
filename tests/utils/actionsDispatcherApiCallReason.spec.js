@@ -76,4 +76,13 @@ describe('dispatchAction — api-call reason', () => {
 
 		expect(axios.post.mock.calls[0][1]).toEqual({ decision: 'rejected', id: '7', reason: 'Late' })
 	})
+
+	it('shows no toast for a quiet call', async () => {
+		const { showSuccess } = jest.requireMock('@nextcloud/dialogs')
+		showSuccess.mockClear()
+		await dispatchAction(reject, { tokenCtx: { objectId: '7' }, quiet: true })
+
+		expect(axios.post).toHaveBeenCalledTimes(1)
+		expect(showSuccess).not.toHaveBeenCalled()
+	})
 })
