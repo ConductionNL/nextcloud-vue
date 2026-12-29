@@ -61,3 +61,18 @@ a thread SHALL POST `{ record }` to `threadsEndpoint`, list the threads again an
 - GIVEN a page with `recordsEndpoint` and `readOnly: true`
 - WHEN the page opens
 - THEN no record chooser is drawn and no records are read
+
+### Requirement: A new thread can be started with an agent
+`CnChatPage` SHALL, when `agentsEndpoint` is set with `threadsEndpoint` and the page is not read-only, draw an agent
+selector and send the chosen `agent` when a thread starts. When the endpoint lists no agent it SHALL say that no agent
+is available and offer no new thread.
+
+#### Scenario: The user starts a thread with an agent
+- GIVEN a page with `threadsEndpoint` and `agentsEndpoint` that lists Helper and Planner
+- WHEN the user chooses Planner and starts a thread
+- THEN `{ agent }` is POSTed to `threadsEndpoint` and the returned thread opens
+
+#### Scenario: No agent is available
+- GIVEN a page whose `agentsEndpoint` lists no agent
+- WHEN the page opens
+- THEN it says no agent is available yet and offers no new thread
