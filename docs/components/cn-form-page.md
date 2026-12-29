@@ -211,6 +211,14 @@ Three field and page options cover forms that used to be hand-built.
 }
 ```
 
+## Options from another collection
+
+A field with `optionsFrom` is drawn as a select over the records of another schema (`{ "register": "crm", "schema": "client" }`) or an endpoint (`{ "url": "/apps/myapp/api/clients" }`). The select filters as the user types, over up to 500 records. A field of `type: "array"` becomes a multiple select. A source that names `@answer.<key>` in its `params` or `filter` is read again when that answer changes. A source that fails or gives nothing leaves the field as declared.
+
+```json
+{ "key": "contact", "type": "string", "label": "Contact", "optionsFrom": { "url": "/apps/myapp/api/contacts", "params": { "client": "@answer.client" } } }
+```
+
 ## Conditional fields
 
 `fields[].visibleWhen` reuses the library's shared `visibleWhen` predicate (`{ endpoint? | source? | field, op?, value }`, `op` one of `eq | neq | gt | gte | lt | lte`, default `eq`) — the same shape manifest actions, the banner widget, and `rowClassRules` already use. No new grammar.
