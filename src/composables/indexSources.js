@@ -2190,7 +2190,11 @@ function organisationsSource() {
 		/**
 		 * @return {Array<object>} The rows, keyed on the organisation uuid.
 		 */
-		rows: () => (store.organisations || []).map(organisationRecord),
+		rows: () => (store.organisations || []).map((organisation) => ({
+			...organisationRecord(organisation),
+			// The viewer's active organisation, for `visibleWhen` on row actions.
+			isActive: Boolean(store.activeUuid) && organisation?.uuid === store.activeUuid,
+		})),
 
 		/**
 		 * @return {boolean} Whether a load is in flight.
