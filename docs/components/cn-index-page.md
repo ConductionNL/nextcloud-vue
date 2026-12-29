@@ -120,6 +120,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `useAdvancedFormDialog` | Boolean | `false` | Use [CnAdvancedFormDialog](./cn-advanced-form-dialog.md) for create/edit (properties table, JSON tab, optional metadata) instead of CnFormDialog |
 | `createOverride` | Function | `null` | Opt-in async create hook. When set, a **create** confirmed from the built-in form dialog calls `await createOverride(formData, ctx)` instead of the store / self-store `saveObject`. The override owns persistence (e.g. an app posting through a contact-aware endpoint that fills a required FK before saving to OpenRegister) and must return the created object on success (falsy = failure; throwing surfaces the error in the dialog). `ctx` is `{ register, schema, objectType, effectiveSchema }`. Edits are never routed here; when absent, create behaviour is unchanged. See [Per-schema create-override hook](#per-schema-create-override-hook). |
 | `saveEndpoint` | Object | `null` | Save the built-in form through the app's own endpoint instead of the object store (manifest `config.saveEndpoint`): `{ create?, update?, updateMethod?, fields?, errorField? }`. `create` is POSTed; `update` (with `{id}` or `:id` for the edited object's id) is sent with `updateMethod` (default `PATCH`). `fields` limits the body to those keys. A 400/422 keeps the form open: an `{errors: {field: msg}}` body marks those fields, an `{error}` body lands on `errorField` when set; any other refusal fails the save with the body's `error`. A `createOverride` still wins for a create. See [Saving through the app's endpoint](#saving-through-the-apps-endpoint-saveendpoint). |
+| `form` | Object | `null` | The built-in form's fields for a page without an OpenRegister schema, such as a list over the app's own endpoint (manifest `config.form`): `{ fields: [{ key, label?, type?, required?, description?, enum?, format?, widget?, default? }] }`. The form shows the fields in this order; `type` defaults to `string`. A page schema, when there is one, still wins. Pair it with `saveEndpoint` so the form saves to the app's endpoint. |
 | `formTitle` | String \| Object | `''` | The built-in Add/Edit form's title instead of "Create \{schema\}" / "Edit \{schema\}" ("New segment"). A string for both, or `{ create, edit }` per mode; through the host `cnTranslate`. |
 | `formConfirmLabel` | String \| Object | `''` | The built-in form's confirm button instead of "Create" / "Save" ("Create segment"). Same shape as `formTitle`. |
 | `showViewAction` | Boolean | `true` | Show the built-in View row action. It is left out of a row's menu whenever a click on that row already opens its detail page (the menu offers Edit instead); a row with no detail page keeps it. Emits a dedicated `@view` event — independent of `@row-click`. Set to `false` when the row has no separate "open detail" target. On a named `entitySource` page the effective default is `false` — the source's own open action navigates to the detail page, which is the view; an explicit prop still wins. |
@@ -743,6 +744,26 @@ refreshes. A `400` or `422` keeps the dialog open: `{ "errors": { "name": "…" 
 marks those fields, a bare `{ "error": "…" }` shows on `errorField` (or above
 the form without it). Other refusals (403, 500) end the save with the body's
 `error`.
+
+A list over the app's own endpoint has no OpenRegister schema to draw the form
+from. Declare the fields in `form.fields` and the same form shows them:
+
+```json
+"config": {
+  "entitySource": "endpoint",
+  "sourceConfig": { "url": "/apps/filinq/api/dictionary" },
+  "form": {
+    "fields": [
+      { "key": "term", "label": "Term", "required": true },
+      { "key": "replacement", "label": "Replacement" }
+    ]
+  },
+  "saveEndpoint": {
+    "create": "/apps/filinq/api/dictionary",
+    "update": "/apps/filinq/api/dictionary/{id}"
+  }
+}
+```
 
 ## Per-schema create-override hook
 
