@@ -1611,8 +1611,18 @@ function validateTypeConfig(page, index, errors) {
 		case 'chat': {
 			const hasConversationSource = cfg && typeof cfg.conversationSource === 'string'
 			const hasPostUrl = cfg && typeof cfg.postUrl === 'string'
-			if (!hasConversationSource && !hasPostUrl) {
-				errors.push(`${pathSlash}: ${pathBracket}: must declare conversationSource or postUrl`)
+			const hasMessagesEndpoint = cfg && typeof cfg.messagesEndpoint === 'string' && cfg.messagesEndpoint !== ''
+			if (!hasConversationSource && !hasPostUrl && !hasMessagesEndpoint) {
+				errors.push(`${pathSlash}: ${pathBracket}: must declare conversationSource, postUrl or messagesEndpoint`)
+			}
+			if (cfg && cfg.threadsEndpoint !== undefined && typeof cfg.threadsEndpoint !== 'string') {
+				errors.push(`${pathSlash}/threadsEndpoint: ${pathBracket}.threadsEndpoint: must be a string`)
+			}
+			if (cfg && cfg.messagesEndpoint !== undefined && typeof cfg.messagesEndpoint !== 'string') {
+				errors.push(`${pathSlash}/messagesEndpoint: ${pathBracket}.messagesEndpoint: must be a string`)
+			}
+			if (cfg && cfg.readOnly !== undefined && typeof cfg.readOnly !== 'boolean') {
+				errors.push(`${pathSlash}/readOnly: ${pathBracket}.readOnly: must be a boolean`)
 			}
 			break
 		}
