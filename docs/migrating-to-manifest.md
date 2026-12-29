@@ -769,6 +769,21 @@ A manifest `type:"index"` page dispatches to `CnIndexPage`, and `CnPageRenderer`
 
 > Under the hood: `useListView('<objectType>', { …, fixedFilters })` gained an `opts.fixedFilters` — a plain object or a getter returning one — spread into the fetch params *after* the user's `activeFilters` so the fixed entries always win. `CnIndexPage` passes a getter that re-interpolates `filter` from `$route.params` on every fetch.
 
+### Register and schema from the address
+
+`config.register` and `config.schema` take the same `"@route.<name>"` form, so one index page can list whatever register and schema its address names:
+
+```json
+{
+  "id": "objects",
+  "route": "/objects/:register/:schema",
+  "type": "index",
+  "config": { "register": "@route.register", "schema": "@route.schema" }
+}
+```
+
+The renderer resolves both before it keys the page, so moving from `/objects/a/x` to `/objects/a/y` remounts the list for the new schema instead of keeping the old one's columns and rows.
+
 ### Quick-filter tabs (`config.quickFilters`)
 
 When a list page wants **clickable tab toggles** that change the active filter (e.g. *Open / Closed / All*, or *Mine / Team / Everyone*), declare `config.quickFilters`:

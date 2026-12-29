@@ -1255,6 +1255,9 @@ export default {
 		 * setup, so without a remount a data-source change would leave the old
 		 * columns, create/edit form, and "Add" label in place.
 		 *
+		 * A register or schema given as `@route.<param>` is resolved against the
+		 * current address, so moving to another register or schema remounts too.
+		 *
 		 * @return {string} A key of `id:register:schema`.
 		 */
 		pageRenderKey() {
@@ -1266,7 +1269,12 @@ export default {
 			// A query preset swaps the lenses and columns, so it remounts the
 			// page: the active lens index belongs to the lenses it indexes.
 			const preset = this.activeQueryPresetIndex >= 0 ? `:preset-${this.activeQueryPresetIndex}` : ''
-			return [page.id, cfg.register || '', cfg.schema || ''].join(':') + preset
+			// Resolve `@route.<param>` first: a page whose register and schema come
+			// from the address must remount when the address names another one.
+			const params = this.$route?.params ?? {}
+			const register = resolveRouteSentinels(cfg.register, params, page.id) || ''
+			const schema = resolveRouteSentinels(cfg.schema, params, page.id) || ''
+			return [page.id, register, schema].join(':') + preset
 		},
 
 		/**
