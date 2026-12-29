@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.257.0",
+	"version": "2.258.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -3906,6 +3906,22 @@
 						{ "type": "string", "minLength": 1 },
 						{ "type": "object", "additionalProperties": false, "properties": { "field": { "type": "string", "minLength": 1 }, "newTab": { "type": "boolean" } } }
 					]
+				},
+				"bulk": {
+					"type": "string",
+					"enum": ["each", "batch"],
+					"default": "each",
+					"description": "api-call as a bulk action only: 'each' (default) calls once per selected row, in order, with the row's tokens; 'batch' calls once with every selected id in the body under `ids`. Either way one toast reports how many calls succeeded and failed."
+				},
+				"preview": {
+					"type": "object",
+					"additionalProperties": false,
+					"required": ["url"],
+					"properties": {
+						"url": { "type": "string", "minLength": 1, "description": "A GET endpoint (same token grammar as the action's `url`) that answers what the call would do, e.g. `/apps/x/api/items/@objectId/approve?dryRun=1`. The action's body is sent as its query string." },
+						"commitLabel": { "type": "string", "description": "The confirm button's label while a preview shows, through the host translate. Absent: 'Commit'." }
+					},
+					"description": "api-call only: show what the call would do before it runs. The confirm dialog reads `preview.url`, shows the answer, and only its Commit button sends the real call."
 				},
 				"download": {
 					"type": "boolean",
