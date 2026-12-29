@@ -109,6 +109,7 @@ export const DASHBOARD_CATALOG_WIDGET_KEYS = Object.freeze([
 	'chips-field',
 	'choice-picker',
 	'code',
+	'compare',
 	'conflict-resolve',
 	'contact-cases',
 	'contact-search',

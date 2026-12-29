@@ -16,7 +16,7 @@ registerDashboardWidget('compare', {
 	renderer: LazyCnCompareWidget,
 	defaultContent: { fields: [], left: {}, right: {}, pick: false },
 	displayName: 'Compare',
-	icon: 'Compare',
+	icon: 'ViewColumnOutline',
 })
 
 export { default as CnCompareWidget } from './CnCompareWidget.vue'
