@@ -203,6 +203,19 @@ export interface TManifestPage {
 	referencePreview?: boolean
 }
 
+
+/**
+ * A field's `compute` declaration (detail-card items and index columns):
+ * the value is derived from the record by `utils/computeField.js`.
+ */
+export type TManifestCompute =
+	| { kind: 'duration', from: string, to?: string, unit?: 'minutes' | 'hours' | 'days' | 'weeks' }
+	| { kind: 'sum', of: string, field?: string }
+	| { kind: 'count', of: string }
+	| { kind: 'map', field: string, labels: Record<string, string>, fallback?: string }
+	| { kind: 'formula', formula: string, vars: Record<string, string> }
+	| { kind: 'band', field: string, bands: Array<{ min?: number, label: string }> }
+
 /** The list and one open record, side by side. Declared on an index page. */
 export interface TManifestSplitView {
 	/** Whether opening a row opens it beside the list. */

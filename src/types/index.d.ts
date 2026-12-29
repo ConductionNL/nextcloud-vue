@@ -46,6 +46,7 @@ export type { TNotification, TNotificationType, TNotificationPriority } from './
 // Manifest types (json-manifest-renderer capability)
 export type {
 	TManifest,
+	TManifestCompute,
 	TManifestMenuItem,
 	TManifestMenuItemLeaf,
 	TManifestPage,
