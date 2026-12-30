@@ -1673,6 +1673,7 @@ import { fetchBulkJob, isBulkJobFinished } from '../../utils/bulkJobApi.js'
 import { normalizeNotice, PAGE_NOTICE_CHANNEL } from '../../utils/cardNotices.js'
 import { cnFetchJson } from '../../utils/cnFetch.js'
 import { isColumnSortable } from '../../utils/columnFilters.js'
+import { filterRowsByComputed } from '../../utils/computedFilter.js'
 import { carryCountMemo, countAskingOnlyNew } from '../../utils/countAskingOnlyNew.js'
 import { countLine, footerNoteForView } from '../../utils/countLine.js'
 import { reportBindingProblems } from '../../utils/diagnostics.js'
@@ -3071,7 +3072,9 @@ export default {
 		 * `sort: { key, order }` (or a list of those): selecting it sorts the
 		 * list that way, and selecting a tab without `sort` goes back to the
 		 * page's `sortKey`/`sortOrder`. A column the person sorts by still wins
-		 * until the next tab switch.
+		 * until the next tab switch. A tab with `computed: { column, value }`
+		 * narrows the loaded rows to those whose computed column (`compute`)
+		 * shows that value, or one of a list of values.
 		 */
 		quickFilters: {
 			type: Array,
@@ -6575,6 +6578,33 @@ export default {
 		},
 
 		/**
+		 * The selected quick-filter chips that narrow on a computed column
+		 * (`computed: { column, value }`): the stored data has no field to
+		 * filter on, so these narrow the loaded rows by the value the
+		 * column's `compute` derives.
+		 *
+		 * @return {Array<{column: object, value: string|Array<string>}>} The column and the chosen value per chip.
+		 * @spec openspec/changes/computed-fields-and-buckets/specs/computed-fields/spec.md
+		 */
+		activeComputedQuickFilters() {
+			const tabs = this.tabStripEntries || []
+			const indices = this.quickFilterMultiple
+				? (this.selectedQuickFilterIndices || [])
+				: [this.activeQuickFilterIndex]
+			const columns = Array.isArray(this.columns) ? this.columns : []
+			const chosen = []
+			for (const index of indices) {
+				const tab = typeof index === 'number' ? tabs[index] : null
+				const wanted = tab && tab.computed && typeof tab.computed.column === 'string' ? tab.computed : null
+				const column = wanted ? columns.find((col) => col && typeof col === 'object' && col.key === wanted.column && col.compute) : null
+				if (column) {
+					chosen.push({ column, value: wanted.value })
+				}
+			}
+			return chosen
+		},
+
+		/**
 		 * The filters of the selected quick-filter chips, merged and unresolved.
 		 *
 		 * @return {object} The filter map.
@@ -6744,7 +6774,8 @@ export default {
 			// The pane's saves and this person's own order are applied over
 			// the loaded rows, in that order, so neither needs a refetch and
 			// neither writes anything onto the records.
-			const patched = applyRowPatches(this.sortedObjects, this.splitRowPatches, this.rowKey)
+			const narrowed = this.activeComputedQuickFilters.reduce((rows, chosen) => filterRowsByComputed(rows, chosen.column, chosen.value), this.sortedObjects)
+			const patched = applyRowPatches(narrowed, this.splitRowPatches, this.rowKey)
 			return this.manualOrderActive
 				? applyManualOrder(patched, this.manualOrderIds, this.rowKey)
 				: patched

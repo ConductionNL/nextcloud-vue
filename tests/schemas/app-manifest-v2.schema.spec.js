@@ -1852,6 +1852,7 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		expect(validateManifestV2(index({ reorder: { field: 'position' } })).valid).toBe(true)
 		expect(validateManifestV2(index({ reorder: { field: '' } })).valid).toBe(false)
 		expect(validateManifestV2(index({ reorder: 'position' })).valid).toBe(false)
+		expect(validateManifestV2(index({ columns: [{ key: 'severity', label: 'Severity', compute: { kind: 'band', field: 'score', bands: [{ min: 8, label: 'High' }, { label: 'Low' }] } }], quickFilters: [{ label: 'High', computed: { column: 'severity', value: 'High' } }] })).valid).toBe(true)
 		expect(validateManifestV2(index({ dateBuckets: { buckets } })).valid).toBe(false)
 		expect(validateManifestV2(index({ dateBuckets: { field: 'due', buckets: [{ key: 'x', label: 'X', before: 'soon' }] } })).valid).toBe(false)
 		const related = (content) => withPage({ id: 'project', route: '/projects/:id', type: 'detail', title: 'Project', config: { register: 'r', schema: 's' }, widgets: [{ id: 'tasks', widgetKey: 'related', slot: 'body', gridX: 0, gridY: 0, gridWidth: 4, gridHeight: 2, props: { content } }] })

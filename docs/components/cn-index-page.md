@@ -492,6 +492,12 @@ linked to the project without leaving the page.
 }
 ```
 
+A quick filter can narrow on a computed column too. The stored data has no
+field for it, so the chip narrows the loaded rows by the value the column
+derives: `{ "label": "Open long", "computed": { "column": "age", "value": ["7", "8", "9"] } }`,
+or one value as a string. A band column (`"kind": "band"`) makes the clearest
+chips, such as High, Medium and Low.
+
 The buckets stand down while the rows can be dragged (`reorder` or
 `manualOrder`) or use `rowGroups`, and a drag order stands down while a sort is
 active. `manualOrder` is the
