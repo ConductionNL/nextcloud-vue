@@ -1551,6 +1551,10 @@
 			:fkField="activeRelationLink.fkField"
 			@linked="onRelationLinked"
 			@close="activeRelationLink = null" />
+		<!-- The shared unsaved-changes question a dirty tab asks before it is left. -->
+		<CnLeaveConfirmDialog
+			v-if="leaveConfirmOpen"
+			@answer="answerLeave" />
 	</div>
 </template>
 
@@ -1582,6 +1586,7 @@ import CnDashboardGrid from '../CnDashboardGrid/CnDashboardGrid.vue'
 import CnDetailWidgetHost from '../CnDetailWidgetHost/CnDetailWidgetHost.vue'
 import CnFollowingWidgetHost from '../CnFollowingWidgetHost/CnFollowingWidgetHost.vue'
 import CnFollowToggle from '../CnFollowToggle/CnFollowToggle.vue'
+import CnLeaveConfirmDialog from '../CnLeaveConfirmDialog/CnLeaveConfirmDialog.vue'
 import CnLifecycleActions from '../CnLifecycleActions/CnLifecycleActions.vue'
 import CnLockedBanner from '../CnLockedBanner/CnLockedBanner.vue'
 import CnNextStepCard from '../CnNextStepCard/CnNextStepCard.vue'
@@ -1603,6 +1608,7 @@ import { useObjectSubscription } from '../../composables/useObjectSubscription.j
 import { takeAlongDetailText, useOfflineTakeAlong } from '../../composables/useOfflineTakeAlong.js'
 import { createRefLabelResolver } from '../../composables/useRefLabels.js'
 import { gridLayout } from '../../mixins/gridLayout.js'
+import { leaveGuardMixin } from '../../mixins/leaveGuard.js'
 import { pageFilters } from '../../mixins/pageFilters.js'
 import { pageViews } from '../../mixins/pageViews.js'
 import { useObjectStore } from '../../store/index.js'
@@ -1931,6 +1937,7 @@ export default {
 	name: 'CnDetailPage',
 
 	components: {
+		CnLeaveConfirmDialog,
 		ChevronLeft,
 		CnAccessPurposeDialog,
 		ChevronRight,
@@ -1982,7 +1989,7 @@ export default {
 		Restore,
 	},
 
-	mixins: [gridLayout, pageFilters, pageViews],
+	mixins: [gridLayout, leaveGuardMixin, pageFilters, pageViews],
 
 	inject: {
 		/**

@@ -40,29 +40,18 @@
 			</p>
 		</div>
 
-		<NcDialog
-			v-if="confirmOpen"
-			:name="leaveTitle"
-			size="small"
-			data-testid="cn-tool-page-leave-dialog"
-			@closing="answer(false)">
-			<p>{{ leaveMessage }}</p>
-			<template #actions>
-				<NcButton data-testid="cn-tool-page-leave-stay" @click="answer(false)">
-					{{ stayLabel }}
-				</NcButton>
-				<NcButton variant="error" data-testid="cn-tool-page-leave-confirm" @click="answer(true)">
-					{{ leaveLabel }}
-				</NcButton>
-			</template>
-		</NcDialog>
+		<CnLeaveConfirmDialog
+			v-if="leaveConfirmOpen"
+			@answer="onLeaveAnswer" />
 	</div>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog } from '@nextcloud/vue'
+import { NcButton } from '@nextcloud/vue'
+import CnLeaveConfirmDialog from '../CnLeaveConfirmDialog/CnLeaveConfirmDialog.vue'
 import CnPageHeader from '../CnPageHeader/CnPageHeader.vue'
+import { leaveGuardMixin } from '../../mixins/leaveGuard.js'
 
 /**
  * CnToolPage — a page without a record: the shared header, breadcrumb and
@@ -80,15 +69,13 @@ import CnPageHeader from '../CnPageHeader/CnPageHeader.vue'
 export default {
 	name: 'CnToolPage',
 
-	components: { CnPageHeader, NcButton, NcDialog },
+	components: { CnLeaveConfirmDialog, CnPageHeader, NcButton },
+
+	mixins: [leaveGuardMixin],
 
 	inject: {
 		cnCustomComponents: { default: () => ({}) },
 		cnTranslate: { default: () => (key) => key },
-	},
-
-	provide() {
-		return { cnLeaveGuard: (context) => this.askLeave(context) }
 	},
 
 	props: {
@@ -124,7 +111,7 @@ export default {
 	emits: ['action'],
 
 	data() {
-		return { dirty: false, confirmOpen: false, pending: null }
+		return { dirty: false }
 	},
 
 	computed: {
@@ -142,10 +129,6 @@ export default {
 		},
 
 		missingLabel() { return t('nextcloud-vue', 'This page has no component to show.') },
-		leaveTitle() { return t('nextcloud-vue', 'Unsaved changes') },
-		leaveMessage() { return t('nextcloud-vue', 'You have unsaved changes. Leave without saving them?') },
-		stayLabel() { return t('nextcloud-vue', 'Stay') },
-		leaveLabel() { return t('nextcloud-vue', 'Leave') },
 	},
 
 	mounted() {
@@ -203,34 +186,20 @@ export default {
 			if (!this.dirty) {
 				return Promise.resolve(true)
 			}
-			if (this.pending) {
-				return this.pending.promise
-			}
-			let settle
-			const promise = new Promise((resolve) => {
-				settle = resolve
-			})
-			this.pending = { promise, settle }
-			this.confirmOpen = true
-			return promise
+			return this.confirmLeave()
 		},
 
 		/**
-		 * Close the dialog with the user's answer.
+		 * Take the user's answer from the confirm dialog.
 		 *
 		 * @param {boolean} mayLeave True to leave and drop the unsaved changes.
 		 * @return {void}
 		 */
-		answer(mayLeave) {
-			const pending = this.pending
-			this.pending = null
-			this.confirmOpen = false
+		onLeaveAnswer(mayLeave) {
 			if (mayLeave) {
 				this.dirty = false
 			}
-			if (pending) {
-				pending.settle(mayLeave)
-			}
+			this.answerLeave(mayLeave)
 		},
 	},
 }

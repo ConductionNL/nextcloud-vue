@@ -3414,6 +3414,18 @@
 			"via": [],
 			"page": "cn-leaf-mount-host"
 		},
+		"CnLeaveConfirmDialog": {
+			"direct": 0,
+			"transitive": 16,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
+			"page": "cn-leave-confirm-dialog"
+		},
 		"CnLifecycleActions": {
 			"direct": 0,
 			"transitive": 29,
@@ -6454,9 +6466,14 @@
 		},
 		"CnToolPage": {
 			"direct": 0,
-			"transitive": 0,
-			"tier": "none",
-			"via": [],
+			"transitive": 16,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": "cn-tool-page"
 		},
 		"CnTransferCard": {

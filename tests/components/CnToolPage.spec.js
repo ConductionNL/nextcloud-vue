@@ -27,7 +27,7 @@ function mountPage(props = {}, router = null) {
 		props: { title: 'Lesson player', component: 'Player', ...props },
 		global: {
 			provide: { cnCustomComponents: { Player }, cnTranslate: (key) => key },
-			stubs: { CnPageHeader: { props: ['title', 'description', 'breadcrumb'], template: '<h1 class="header">{{ title }}</h1>' }, NcDialog: { template: '<div class="dialog"><slot /><slot name="actions" /></div>' } },
+			stubs: { CnPageHeader: { props: ['title', 'description', 'breadcrumb'], template: '<h1 class="header">{{ title }}</h1>' }, CnDialog: { template: '<div class="dialog" data-testid="cn-leave-dialog"><slot /><slot name="actions" /></div>' } },
 			mocks: router ? { $router: router } : {},
 		},
 	})
@@ -67,7 +67,7 @@ describe('CnToolPage', () => {
 		const w = mountPage()
 
 		await expect(w.vm.askLeave()).resolves.toBe(true)
-		expect(w.find('[data-testid="cn-tool-page-leave-dialog"]').exists()).toBe(false)
+		expect(w.find('[data-testid="cn-leave-dialog"]').exists()).toBe(false)
 	})
 
 	it('asks before leaving a dirty component and stays when the user stays', async () => {
@@ -76,13 +76,13 @@ describe('CnToolPage', () => {
 
 		const answer = w.vm.askLeave()
 		await w.vm.$nextTick()
-		expect(w.find('[data-testid="cn-tool-page-leave-dialog"]').exists()).toBe(true)
+		expect(w.find('[data-testid="cn-leave-dialog"]').exists()).toBe(true)
 
-		await w.find('[data-testid="cn-tool-page-leave-stay"]').trigger('click')
+		await w.find('[data-testid="cn-leave-stay"]').trigger('click')
 
 		await expect(answer).resolves.toBe(false)
 		expect(w.vm.dirty).toBe(true)
-		expect(w.find('[data-testid="cn-tool-page-leave-dialog"]').exists()).toBe(false)
+		expect(w.find('[data-testid="cn-leave-dialog"]').exists()).toBe(false)
 	})
 
 	it('leaves, and forgets the unsaved state, when the user confirms', async () => {
@@ -91,7 +91,7 @@ describe('CnToolPage', () => {
 
 		const answer = w.vm.askLeave()
 		await w.vm.$nextTick()
-		await w.find('[data-testid="cn-tool-page-leave-confirm"]').trigger('click')
+		await w.find('[data-testid="cn-leave-confirm"]').trigger('click')
 
 		await expect(answer).resolves.toBe(true)
 		expect(w.vm.dirty).toBe(false)
@@ -113,7 +113,7 @@ describe('CnToolPage', () => {
 		w.findComponent(Player).vm.$emit('dirty', true)
 		guard({}, {}, next)
 		await w.vm.$nextTick()
-		await w.find('[data-testid="cn-tool-page-leave-stay"]').trigger('click')
+		await w.find('[data-testid="cn-leave-stay"]').trigger('click')
 		await Promise.resolve()
 		expect(next).toHaveBeenLastCalledWith(false)
 
