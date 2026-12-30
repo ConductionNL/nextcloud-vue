@@ -59,6 +59,10 @@
 					{{ item.title }}
 				</h3>
 				<span v-if="item.category" class="cn-store-section__pill">{{ item.category }}</span>
+				<span v-for="badge in item.badges"
+					:key="badge"
+					class="cn-store-section__pill"
+					data-testid="store-section-badge">{{ tr(badge) }}</span>
 				<span v-if="!item.available"
 					class="cn-store-section__pill cn-store-section__pill--unavailable"
 					data-testid="store-section-unavailable">{{ unavailableText }}</span>
@@ -138,7 +142,9 @@ export default {
 		 * (`[{ when, equals?, unless?, text, type? }]`) are drawn above the cards
 		 * after a read: each shows when the response's `when` path is truthy (or
 		 * equals `equals`) and its `unless` path is not, for example a rate-limit
-		 * hint on `rateLimited`.
+		 * hint on `rateLimited`; a section showing a note is not left out by
+		 * `hideWhenEmpty`. `badges` (`[{ when, equals?, unless?, label }]`) add a
+		 * pill to each card whose item meets the same kind of condition.
 		 */
 		section: { type: Object, required: true },
 		/** Whether this reader sees the card action. The app's route still decides. */
@@ -184,7 +190,7 @@ export default {
 
 		/** A section with `hideWhenEmpty` and nothing to show (or a failed read) is left out. */
 		hidden() {
-			return this.section.hideWhenEmpty === true && this.loading === false && (this.failed || this.items.length === 0)
+			return this.section.hideWhenEmpty === true && this.loading === false && this.shownNotes.length === 0 && (this.failed || this.items.length === 0)
 		},
 
 		/** The note drawn in place of a left-out section, or null. */
@@ -296,6 +302,10 @@ export default {
 				category: String(readPath(raw, this.fields.category) ?? ''),
 				version: String(readPath(raw, this.fields.version) ?? ''),
 				meta: this.metaOf(raw),
+				badges: (Array.isArray(this.section.badges) ? this.section.badges : [])
+					.filter((badge) => typeof badge?.label === 'string' && this.ruleMet(raw, badge))
+					.map((badge) => badge.label),
+
 				available: typeof this.fields.available !== 'string' || readPath(raw, this.fields.available) !== false,
 				raw,
 			}
@@ -363,9 +373,21 @@ export default {
 		 * @return {boolean} Whether the note shows.
 		 */
 		noteMet(note) {
-			const value = readPath(this.answer, note.when)
-			const met = Object.hasOwn(note, 'equals') ? value === note.equals : Boolean(value)
-			return met && !(typeof note.unless === 'string' && Boolean(readPath(this.answer, note.unless)))
+			return this.ruleMet(this.answer, note)
+		},
+
+		/**
+		 * Whether a rule `{ when, equals?, unless? }` holds for an object (an
+		 * answer for a note, an item for a badge).
+		 *
+		 * @param {object} source The object.
+		 * @param {object} rule The rule.
+		 * @return {boolean} Whether it holds.
+		 */
+		ruleMet(source, rule) {
+			const value = readPath(source, rule.when)
+			const met = Object.hasOwn(rule, 'equals') ? value === rule.equals : Boolean(value)
+			return met && !(typeof rule.unless === 'string' && Boolean(readPath(source, rule.unless)))
 		},
 
 		/**

@@ -223,4 +223,28 @@ describe('CnStoreSection availability and setup note', () => {
 		expect(shown.find('[data-testid="store-section-c"]').exists()).toBe(true)
 		expect(shown.find('[data-testid="store-section-c-setup"]').exists()).toBe(false)
 	})
+	it('a note keeps a hideWhenEmpty section drawn, in place of its setup note', async () => {
+		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ outcome: 'store_unreachable', data: { items: [] } }) })
+		const notes = [{ when: 'outcome', equals: 'store_unreachable', type: 'warning', text: 'The catalogue could not be reached.' }]
+		const wrapper = await factory({ section: { ...section, hideWhenEmpty: true, setupNote: { text: 'Connect a catalogue' }, notes } })
+		expect(wrapper.find('[data-testid="store-section-catalogue-note"]').text()).toBe('The catalogue could not be reached.')
+		expect(wrapper.find('[data-testid="store-section-catalogue"]').exists()).toBe(true)
+		expect(wrapper.find('[data-testid="store-section-catalogue-setup"]').exists()).toBe(false)
+
+		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ outcome: 'not_configured', data: { items: [] } }) })
+		const unset = await factory({ section: { ...section, hideWhenEmpty: true, setupNote: { text: 'Connect a catalogue' }, notes } })
+		expect(unset.find('[data-testid="store-section-catalogue"]').exists()).toBe(false)
+		expect(unset.find('[data-testid="store-section-catalogue-setup"]').text()).toContain('Connect a catalogue')
+	})
+
+	it('adds a badge to each card whose item matches', async () => {
+		global.fetch = jest.fn().mockResolvedValue({
+			ok: true,
+			json: async () => ({ data: { items: [{ ...results[0], isSeeded: true }, { ...results[1], isSeeded: false }] } }),
+		})
+		const wrapper = await factory({ section: { ...section, badges: [{ when: 'isSeeded', equals: false, label: 'Organisation template' }] } })
+		const cards = wrapper.findAll('[data-testid="store-section-card"]')
+		expect(cards[0].find('[data-testid="store-section-badge"]').exists()).toBe(false)
+		expect(cards[1].find('[data-testid="store-section-badge"]').text()).toBe('Organisation template')
+	})
 })
