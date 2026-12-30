@@ -5651,6 +5651,7 @@ export default {
 		} = useNamedSource(props, { activeQuickFilterIndex, activeFilters: namedActiveFilters, paging: namedPaging, searchTerm: namedSearchTerm, sort: namedSort })
 
 		const unionTranslate = inject('cnTranslate', null)
+		const unionVm = getCurrentInstance()
 		const {
 			isUnionSource,
 			unionRowsShown,
@@ -5661,6 +5662,7 @@ export default {
 		} = useUnionSources(props, {
 			translate: (text) => (typeof unionTranslate === 'function' ? unionTranslate(text) : text),
 			activeTab: () => (withPersonalLenses(props.quickFilters, props.personalLenses) || [])[activeQuickFilterIndex.value] || null,
+			routeParams: () => (unionVm && unionVm.proxy && unionVm.proxy.$route ? unionVm.proxy.$route.params : null),
 		})
 
 		return {

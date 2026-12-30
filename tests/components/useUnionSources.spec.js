@@ -9,7 +9,7 @@
  */
 const { mount, flushPromises } = require('@vue/test-utils')
 const { defineComponent, h, nextTick } = require('vue')
-const { tabSources, useUnionSources } = require('../../src/components/CnIndexPage/useUnionSources.js')
+const { resolveRouteSources, tabSources, useUnionSources } = require('../../src/components/CnIndexPage/useUnionSources.js')
 const { UNION_TYPE_KEY } = require('../../src/utils/unionSources.js')
 
 const ROWS = {
@@ -17,11 +17,11 @@ const ROWS = {
 	letter: [{ id: 'l1', title: 'Notice', received: '2026-10-03' }],
 }
 
-function mountUnion(props, read = (source) => Promise.resolve(ROWS[source.schema] || []), activeTab = () => null) {
+function mountUnion(props, read = (source) => Promise.resolve(ROWS[source.schema] || []), activeTab = () => null, routeParams = () => null) {
 	let state
 	const Host = defineComponent({
 		setup() {
-			state = useUnionSources(props, { read, activeTab })
+			state = useUnionSources(props, { read, activeTab, routeParams })
 			return () => h('div')
 		},
 	})
@@ -93,5 +93,25 @@ describe('tabSources', () => {
 		expect(tabSources({ register: 'r', schema: 'b', typeLabel: 'B' })).toEqual([{ register: 'r', schema: 'b', label: 'B', limit: undefined }])
 		expect(tabSources({ label: 'Open', filter: { status: 'open' } })).toEqual([])
 		expect(tabSources(null)).toEqual([])
+	})
+})
+
+describe('sources from the route', () => {
+	it('fills :<name> placeholders and makes one source per listed value', () => {
+		expect(resolveRouteSources([{ register: ':catalog', schema: ':schemas', label: 'X' }], { catalog: 'pub', schemas: 'news, page' }))
+			.toEqual([{ register: 'pub', schema: 'news', label: 'X' }, { register: 'pub', schema: 'page', label: 'X' }])
+		expect(resolveRouteSources([{ schema: ':schemas' }, { schema: 'fixed' }], {})).toEqual([{ schema: 'fixed', register: undefined }])
+	})
+
+	it('reads the sources again when the route parameter changes', async () => {
+		const { reactive } = require('vue')
+		const params = reactive({ schemas: 'email' })
+		const read = jest.fn((source) => Promise.resolve(ROWS[source.schema] || []))
+		const state = mountUnion({ register: 'mail', sources: [{ schema: ':schemas' }] }, read, () => null, () => params)
+		await flushPromises()
+		expect(state().unionRowsShown.value.map((row) => row.id)).toEqual(['e1', 'e2'])
+		params.schemas = 'letter'
+		await flushPromises()
+		expect(state().unionRowsShown.value.map((row) => row.id)).toEqual(['l1'])
 	})
 })

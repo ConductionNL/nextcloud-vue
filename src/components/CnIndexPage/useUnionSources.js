@@ -52,6 +52,31 @@ export function tabSources(tab) {
 }
 
 /**
+ * Sources with their route placeholders filled: a `register` or `schema` of
+ * `:<name>` takes the route parameter of that name, and a parameter holding a
+ * comma-separated list makes one source per entry. A source whose
+ * placeholder has no value is left out.
+ *
+ * @spec openspec/changes/multi-source-index-timeline/specs/index-sources/spec.md#requirement-an-index-pages-sources-can-follow-a-route-parameter
+ * @param {Array<object>} sources The declared sources.
+ * @param {object|null|undefined} params The route parameters.
+ * @return {Array<object>} The sources to read.
+ */
+export function resolveRouteSources(sources, params) {
+	const valuesOf = (value) => {
+		if (typeof value !== 'string' || !value.startsWith(':')) {
+			return [value]
+		}
+		const found = params ? params[value.slice(1)] : undefined
+		const list = Array.isArray(found) ? found : String(found ?? '').split(',')
+		return list.map((entry) => String(entry).trim()).filter((entry) => entry !== '')
+	}
+	return (Array.isArray(sources) ? sources : []).flatMap((source) => valuesOf(source.register).flatMap((register) => valuesOf(source.schema)
+		.map((schema) => ({ ...source, register, schema }))))
+		.filter((source) => typeof source.schema === 'string' && source.schema !== '')
+}
+
+/**
  * The union rows of an index page's `sources`, or of the active tab's own
  * sources when it carries any (`tabSources`).
  *
@@ -64,6 +89,7 @@ export function tabSources(tab) {
  * @param {(source: object, register: string) => Promise<Array<object>>} [options.read] Reads one source's rows; `readSourceRows` by default.
  * @param {(text: string) => string} [options.translate] Translates a type label.
  * @param {() => (object|null)} [options.activeTab] The active tab, whose own sources replace the page's.
+ * @param {() => (object|null)} [options.routeParams] The route parameters `:<name>` placeholders read; a change reads the sources again.
  * @return {object} { isUnionSource, unionRowsShown, unionLoading, unionFailed, unionTypes, unionType, unionReload }
  */
 export function useUnionSources(props, options = {}) {
@@ -74,10 +100,13 @@ export function useUnionSources(props, options = {}) {
 	const read = typeof options.read === 'function' ? options.read : readSourceRows
 	const activeTab = typeof options.activeTab === 'function' ? options.activeTab : () => null
 
-	const sources = computed(() => {
+	const routeParams = typeof options.routeParams === 'function' ? options.routeParams : () => null
+	const declared = computed(() => {
 		const own = tabSources(activeTab())
 		return own.length > 0 ? own : pageSources
 	})
+	const sourcesKey = computed(() => JSON.stringify(resolveRouteSources(declared.value, routeParams())))
+	const sources = computed(() => JSON.parse(sourcesKey.value))
 	const rowsBySource = ref([])
 	const unionLoading = ref(false)
 	const unionFailed = ref(false)
