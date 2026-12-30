@@ -1,0 +1,56 @@
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * An index page with `sources` shows the rows of every schema in one list
+ * with a type column, and the type filter narrows them.
+ *
+ * @spec openspec/changes/multi-source-index-timeline/specs/index-sources/spec.md#requirement-an-index-page-can-list-the-union-of-several-schemas
+ */
+jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
+jest.mock('@nextcloud/router', () => ({ generateUrl: jest.fn((path) => `/index.php${path}`) }))
+
+const axios = require('@nextcloud/axios').default
+const { flushPromises, mount } = require('@vue/test-utils')
+const CnIndexPage = require('../../src/components/CnIndexPage/CnIndexPage.vue').default
+
+const ROWS = {
+	email: [{ id: 'e1', title: 'Invoice', received: '2026-10-02' }, { id: 'e2', title: 'Order', received: '2026-10-04' }],
+	letter: [{ id: 'l1', title: 'Notice', received: '2026-10-03' }],
+}
+
+function mountPage() {
+	axios.get.mockImplementation((url) => Promise.resolve({ data: { results: ROWS[url.split('/').pop()] || [] } }))
+	return mount(CnIndexPage, {
+		props: {
+			title: 'Post',
+			register: 'mail',
+			sources: [{ schema: 'email', label: 'E-mail' }, { schema: 'letter', label: 'Letter' }],
+			columns: [{ key: 'title', label: 'Title' }, { key: 'received', label: 'Received' }],
+			sortKey: 'received',
+			sortOrder: 'desc',
+		},
+	})
+}
+
+describe('CnIndexPage sources', () => {
+	beforeEach(() => axios.get.mockReset())
+
+	it('reads every source and lists their rows together with a type column', async () => {
+		const wrapper = mountPage()
+		await flushPromises()
+		expect(axios.get.mock.calls.map(([url]) => url)).toEqual(expect.arrayContaining([
+			'/index.php/apps/openregister/api/objects/mail/email',
+			'/index.php/apps/openregister/api/objects/mail/letter',
+		]))
+		expect(wrapper.vm.effectiveObjects.map((row) => row.id)).toEqual(['e2', 'l1', 'e1'])
+		expect(wrapper.vm.renderedColumns[0].key).toBe('_sourceType')
+	})
+
+	it('narrows the list to the type the filter chooses', async () => {
+		const wrapper = mountPage()
+		await flushPromises()
+		await wrapper.find('[data-testid="cn-index-page-union-type-Letter"]').trigger('click')
+		expect(wrapper.vm.effectiveObjects.map((row) => row.id)).toEqual(['l1'])
+	})
+})

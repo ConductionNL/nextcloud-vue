@@ -923,6 +923,27 @@
 					{{ takeAlongText }}
 				</p>
 
+				<!-- The type filter of an index over several schemas (`sources`). -->
+				<div v-if="isUnionSource && unionTypes.length > 1"
+					class="cn-index-page__union-types"
+					role="group"
+					:aria-label="t('nextcloud-vue', 'Type')"
+					data-testid="cn-index-page-union-types">
+					<NcButton :variant="unionType === '' ? 'primary' : 'secondary'"
+						:aria-pressed="unionType === '' ? 'true' : 'false'"
+						@click="unionType = ''">
+						{{ t('nextcloud-vue', 'All') }}
+					</NcButton>
+					<NcButton v-for="option in unionTypes"
+						:key="option.value"
+						:variant="unionType === option.value ? 'primary' : 'secondary'"
+						:aria-pressed="unionType === option.value ? 'true' : 'false'"
+						:data-testid="'cn-index-page-union-type-' + option.value"
+						@click="unionType = option.value">
+						{{ option.label }}
+					</NcButton>
+				</div>
+
 				<!-- Loading state — initial fetch only; a background refresh keeps the table visible -->
 				<div v-if="showInitialLoader && !takeAlongActive" class="cn-index-page__loading">
 					<!-- name gives NcLoadingIcon a non-empty aria-label (WCAG role-img-alt); empty name ships an unlabeled role="img" -->
@@ -1727,6 +1748,7 @@ import { readSearchRefusal, searchRefusalNotice } from '../../utils/searchRefusa
 import { orderToSortKeys } from '../../utils/sortOrder.js'
 import { annotateRows, filterSourceRows, pageSourceRows, rowsFromSourceBody } from '../../utils/sortSourceRows.js'
 import { stripTrailingSlashes } from '../../utils/trailingSlashes.js'
+import { UNION_TYPE_KEY } from '../../utils/unionSources.js'
 import { userDisplayName } from '../../utils/userDisplayName.js'
 import { evaluateVisibleWhen } from '../../utils/visibleWhen.js'
 import { dispatchObjectCreated } from '../../utils/walkthroughSignals.js'
@@ -8427,6 +8449,10 @@ export default {
 			if (this.recentLensActive) {
 				cols = cols.map((col) => (col && typeof col === 'object' ? { ...col, sortable: false } : col))
 			}
+			// An index over several schemas names each row's type, unless a column already does.
+			if (this.isUnionSource && !cols.some((col) => col && typeof col === 'object' && col.key === UNION_TYPE_KEY)) {
+				cols = [{ key: UNION_TYPE_KEY, label: t('nextcloud-vue', 'Type'), sortable: false }, ...cols]
+			}
 			if (this.followColumnOn && this.favouriteSchemaSlug !== '') {
 				cols = [{ key: FOLLOW_COLUMN_KEY, label: '', sortable: false, width: '48px' }, ...cols]
 			}
@@ -9004,6 +9030,9 @@ export default {
 
 		/** Loading flag: store loading in self-fetch mode, else the `loading` prop. */
 		effectiveLoading() {
+			if (this.isUnionSource) {
+				return this.unionLoading
+			}
 			if (this.isNamedSource) {
 				return this.namedLoading
 			}
