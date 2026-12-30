@@ -1801,10 +1801,13 @@ export default {
 	 * and degrades to '' where no dashboard provides it.
 	 *
 	 * @return {object} The provided resolver.
+	 * @spec openspec/specs/issue-report-dialog/spec.md#requirement-the-bug-report-offers-page-environment-and-app-data
 	 */
 	provide() {
 		return {
 			cnWidgetTitleSource: (widgetId) => this.getWidgetTitleSource(widgetId),
+			// The widget's manifest type, which a bug report names.
+			cnWidgetTypeSource: (widgetId) => String(this.getWidgetDef(widgetId)?.type || ''),
 			// The page id, for widgets that key per-person state by dashboard (notepad).
 			cnDashboardPageId: () => this.resolvedPageId,
 			// The page's one `descriptionSource` read, shared with a header
