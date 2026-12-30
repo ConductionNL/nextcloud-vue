@@ -104,7 +104,9 @@
 <script>
 import { parseAxiosError } from '../../utils/errors.js'
 import { labelLang } from '../../utils/manifestTranslate.js'
+import { readPath } from '../../utils/readPath.js'
 import { readSearchRefusal, searchRefusalNotice } from '../../utils/searchRefusal.js'
+import { searchSourceRoute } from '../../utils/searchSourceRoute.js'
 import { CnCardNotices } from '../CnCardNotices/index.js'
 /**
  * CnSearchPage — Search surface with a query input, a facet
@@ -221,10 +223,15 @@ export default {
 		/**
 		 * The lists the page searches itself (manifest `config.sources`). Each
 		 * `{ id?, label, register, schema, route?, titleField?, snippetField?,
-		 * limit? }`: one request per list with `_search`, results in the order
-		 * of the lists, and the lists offered as a Type filter with their
-		 * totals. `route` names the page a result opens, with its id. Empty
-		 * keeps the page controlled: `results` and `facets` come from props.
+		 * subtitleField?, limit? }`, or `{ id, label, url, ... }` to search an
+		 * endpoint of the app (a path under the Nextcloud root that answers
+		 * `{ results, total }` or `{ results, pagination: { total } }`): one
+		 * request per list with `_search`, results in the order of the lists,
+		 * and the lists offered as a Type filter with their totals. `route`
+		 * names the page a result opens, with its id, or is a route object
+		 * `{ name?, nameField?, nameMap?, params?, query? }` filled from the
+		 * found row. Empty keeps the page controlled: `results` and `facets`
+		 * come from props.
 		 *
 		 * @type {Array<object>}
 		 */
@@ -262,14 +269,14 @@ export default {
 
 		/** @return {boolean} Whether the page searches its own `sources`. */
 		searchesSources() {
-			return Array.isArray(this.sources) && this.sources.some((source) => source && source.register && source.schema)
+			return this.sourceList.length > 0
 		},
 
 		/** @return {Array<object>} The lists searched, each with its key. */
 		sourceList() {
-			return (this.sources || [])
-				.filter((source) => source && source.register && source.schema)
-				.map((source) => ({ ...source, key: source.id || source.schema }))
+			return (Array.isArray(this.sources) ? this.sources : [])
+				.filter((source) => source && ((source.register && source.schema) || (typeof source.url === 'string' && source.url !== '')))
+				.map((source) => ({ ...source, key: source.id || source.schema || source.url }))
 		},
 
 		/** @return {Record<string, Array<string>>} The active filter, the page's own when it searches `sources`. */
@@ -486,13 +493,15 @@ export default {
 				import('@nextcloud/router'),
 			])
 			const found = await Promise.all(this.activeSources.map(async (source) => {
-				const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}', { register: source.register, schema: source.schema })
+				const url = source.url
+					? generateUrl(source.url)
+					: generateUrl('/apps/openregister/api/objects/{register}/{schema}', { register: source.register, schema: source.schema })
 				const limit = Number(source.limit) > 0 ? Math.floor(Number(source.limit)) : 10
 				try {
 					const response = await axios.get(url, { params: { _search: this.localQuery, _limit: limit } })
 					const data = response && response.data ? response.data : {}
 					const rows = Array.isArray(data.results) ? data.results : []
-					return { source, rows, total: typeof data.total === 'number' ? data.total : rows.length }
+					return { source, rows, total: this.totalOf(data, rows) }
 				} catch (e) {
 					const { status, message, data } = parseAxiosError(e)
 					const refused = readSearchRefusal({ status, message, position: data && data.position }, this.localQuery)
@@ -521,23 +530,42 @@ export default {
 		},
 
 		/**
+		 * The total a source's response reports: `total`, else
+		 * `pagination.total`, else the rows it returned.
+		 *
+		 * @param {object} data The response body.
+		 * @param {Array<object>} rows The rows it returned.
+		 * @return {number} The total.
+		 */
+		totalOf(data, rows) {
+			if (typeof data.total === 'number') {
+				return data.total
+			}
+			const paged = data.pagination && Number(data.pagination.total)
+			return Number.isFinite(paged) && paged >= 0 ? paged : rows.length
+		},
+
+		/**
 		 * One found object as a result row.
 		 *
 		 * @param {object} source The list it came from.
 		 * @param {object} row The object.
-		 * @return {object} `{ id, title, snippet, schema, route }`.
+		 * @return {object} `{ id, title, snippet, subtitle, schema, route, row }`.
 		 */
 		resultOf(source, row) {
 			const id = row && (row.id || row['@self']?.id)
 			const titleField = source.titleField || ''
-			const title = (titleField && row[titleField]) || row.title || row.name || id
-			const snippet = source.snippetField ? row[source.snippetField] : undefined
+			const title = (titleField && readPath(row, titleField)) || row.title || row.name || row['@self']?.name || id
+			const snippet = source.snippetField ? readPath(row, source.snippetField) : undefined
+			const subtitle = source.subtitleField ? readPath(row, source.subtitleField) : undefined
 			return {
 				id,
 				title: typeof title === 'string' ? title : String(title ?? ''),
 				...(typeof snippet === 'string' && snippet !== '' ? { snippet } : {}),
+				...(typeof subtitle === 'string' && subtitle !== '' ? { subtitle } : {}),
 				schema: this.shown(source.label) || source.schema,
-				route: source.route || '',
+				route: searchSourceRoute(source.route, row),
+				row,
 			}
 		},
 
@@ -553,8 +581,8 @@ export default {
 			 * @type {object}
 			 */
 			this.$emit('result-click', result)
-			if (this.searchesSources && result && result.route && result.id && this.$router) {
-				this.$router.push({ name: result.route, params: { id: result.id } })
+			if (this.searchesSources && result && result.route && this.$router) {
+				this.$router.push(result.route)
 			}
 		},
 	},

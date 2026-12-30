@@ -111,3 +111,23 @@ A `search` page that names `sources` runs the search itself: one request per lis
 ```
 
 `titleField` names the field a result reads as its title (else `title`, then `name`). Without `sources` the page is controlled as before: `results` and `facets` come from props.
+
+### Searching an endpoint of the app
+
+A source with `url` instead of `register` and `schema` searches an endpoint of the app: a path under the Nextcloud root that answers `{ results, total }` or `{ results, pagination: { total } }`. OpenCatalogi searches its federation this way.
+
+```json
+{
+  "id": "publications", "label": "Publications",
+  "url": "/apps/opencatalogi/api/federation/publications",
+  "snippetField": "summary", "subtitleField": "@self.directory", "limit": 20,
+  "route": {
+    "nameField": "@self.directory",
+    "nameMap": { "local": "PublicationDetail", "*": "FederatedPublication" },
+    "params": { "id": "{id}" },
+    "query": { "catalog": "{@self.catalogs.0.slug}" }
+  }
+}
+```
+
+`titleField`, `snippetField` and `subtitleField` read the found row by dot-path. `route` is a page name (the row's id goes in as `id`) or a route object: `name`, or `nameField` with `nameMap` to pick the page by a value of the row (`*` for every other value), and `params` and `query` filled from the row with `{path}` placeholders (`{id}` is the row's id). A param without a value leaves the result without a route; a query value without one is dropped. The `result-click` event carries the found row as `row`.
