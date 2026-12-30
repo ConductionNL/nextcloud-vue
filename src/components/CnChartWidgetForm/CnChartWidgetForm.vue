@@ -324,8 +324,12 @@ export default {
 					metric: this.metric,
 					metricField: this.metricField,
 				}
-				if (this.bucket.seriesField) { ds.bucket.seriesField = this.bucket.seriesField }
-				if (this.bucket.seriesFields.length) { ds.bucket.seriesFields = this.bucket.seriesFields }
+				if (this.bucket.seriesField) {
+					ds.bucket.seriesField = this.bucket.seriesField
+				}
+				if (this.bucket.seriesFields.length) {
+					ds.bucket.seriesFields = this.bucket.seriesFields
+				}
 			}
 			return { chartKind: this.chartKind, dataSource: ds }
 		},
