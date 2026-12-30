@@ -16,10 +16,10 @@ A detail-card field or index column MAY declare `compute` with a `kind` of `dura
 
 ### Requirement: An index can group rows into buckets
 
-An index MAY declare `groupBy` with buckets over a field. Rows MUST sit under their bucket headings, and a field marked `inlineEdit` MUST be changeable in the row.
+An index MAY declare `dateBuckets` with buckets over a date field. Rows MUST sit under their bucket headings, and a field marked `inlineEdit` MUST be changeable in the row. The key is `dateBuckets`, not `groupBy`, because Shillinq's manifests already use `config.groupBy` as a plain string.
 
 #### Scenario: Rows sit under date buckets
-- **GIVEN** an index with `groupBy` buckets such as Overdue, This week and Later on a date field
+- **GIVEN** an index with `dateBuckets` such as Overdue, This week and Later on a date field
 - **WHEN** it renders
 - **THEN** rows sit under their bucket headings, and a field marked `inlineEdit` can be changed in the row
 
