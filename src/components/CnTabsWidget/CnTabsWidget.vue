@@ -4,7 +4,7 @@
 -->
 
 <template>
-	<div class="cn-tabs-widget" :class="{ 'cn-tabs-widget--strip-in-header': stripInHeader }">
+	<div class="cn-tabs-widget" :class="{ 'cn-tabs-widget--strip-in-header': stripInHeader, 'cn-tabs-widget--bleed': activeBleeds }">
 		<CnTabs
 			:aria-label="stripLabel"
 			:moreLabel="moreLabel"
@@ -203,6 +203,7 @@
 				<div
 					v-else-if="entry.widget && entry.fill"
 					class="cn-tabs-widget__fill"
+					:class="{ 'cn-tabs-widget__fill--bleed': entry.bleed }"
 					data-testid="cn-tabs-widget-fill">
 					<CnDetailWidgetHost
 						:widget="entry.widget"
@@ -914,7 +915,9 @@ export default {
 					opensFirst: Boolean(tab && typeof tab === 'object' && tab.default === true),
 					showTitle: Boolean(tab && typeof tab === 'object' && tab.showTitle === true),
 					// `fill: true`: one component over the whole panel.
-					fill: Boolean(tab && typeof tab === 'object' && tab.fill === true),
+					fill: Boolean(tab && typeof tab === 'object' && (tab.fill === true || tab.bleed === true)),
+					// `bleed: true`: a fill tab whose component may use the whole content area.
+					bleed: Boolean(tab && typeof tab === 'object' && tab.bleed === true),
 					// `path`: the segment that names this tab when the page puts its tabs in the path (`tabRoutes`).
 					path: tab && typeof tab === 'object' && typeof tab.path === 'string' ? tab.path : '',
 				})
@@ -1019,6 +1022,16 @@ export default {
 		 */
 		activeTab() {
 			return this.resolvedTabs[this.activeIndex] || null
+		},
+
+		/**
+		 * Whether the open tab bleeds: its component may use the whole content area.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/page-shell-custom-widget/specs/page-shell/spec.md#requirement-a-tool-or-tab-can-bleed-to-the-full-content-area
+		 */
+		activeBleeds() {
+			return this.activeTab?.bleed === true
 		},
 
 		/**
@@ -2162,6 +2175,15 @@ export default {
 </script>
 
 <style scoped>
+/* `bleed: true`: the strip gives up its own padding so the component may use the whole content area. */
+.cn-tabs-widget--bleed {
+	padding: 0;
+}
+
+.cn-tabs-widget__fill--bleed {
+	overflow: visible;
+}
+
 /* `fill: true`: one registered component over the panel's full size. */
 .cn-tabs-widget__fill {
 	display: flex;
