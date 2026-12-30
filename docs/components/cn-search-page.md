@@ -74,6 +74,8 @@ async function onSearch({ query, facets }) {
 | `sources` | `Array<object>` | `[]` | Lists the page searches itself (see [Searching lists from the manifest](#searching-lists-from-the-manifest)). Empty keeps the page controlled. |
 | `searchRefusal` | `Object` | `null` | The words of a refused search (manifest `config.searchRefusal`): `{ title?, after? }`, the title with `{position}`. A `sources` search the server refuses for its grammar keeps the results it had and says so under the search field. |
 | `typeLabel` | String | `'Type'` | The Type filter's heading when the page searches `sources`. |
+| `searchOnOpen` | Boolean | `false` | Search the `sources` with an empty query when the page opens (manifest `config.searchOnOpen`). |
+| `paged` | Boolean | `false` | Page through a single `sources` list with `_page` and a pager instead of the "Showing X of Y" footer (manifest `config.paged`). |
 
 ## Events
 
@@ -131,3 +133,5 @@ A source with `url` instead of `register` and `schema` searches an endpoint of t
 ```
 
 `titleField`, `snippetField` and `subtitleField` read the found row by dot-path. `route` is a page name (the row's id goes in as `id`) or a route object: `name`, or `nameField` with `nameMap` to pick the page by a value of the row (`*` for every other value; an entry may be a `{ name, params?, query? }` with its own params and query), and `params` and `query` filled from the row with `{path}` placeholders (`{id}` is the row's id). A param without a value leaves the result without a route; a query value without one is dropped. The `result-click` event carries the found row as `row`.
+
+With `"searchOnOpen": true` the page shows the first results when it opens, and with `"paged": true` a single list pages through its results with `_page` (the source's `limit` per page).

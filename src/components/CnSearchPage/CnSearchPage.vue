@@ -93,7 +93,17 @@
 					{{ idleLabel }}
 				</p>
 
-				<div v-if="shownTotal > 0 && shownTotal > shownResults.length" class="cn-search-page__more">
+				<CnPagination
+					v-if="pagesSource"
+					class="cn-search-page__pages"
+					:currentPage="sourcePage"
+					:totalPages="sourcePageCount"
+					:totalItems="shownTotal"
+					:currentPageSize="sourcePageSize"
+					:pageSizeOptions="[]"
+					data-testid="cn-search-page-pages"
+					@pageChanged="onSourcePage" />
+				<div v-else-if="shownTotal > 0 && shownTotal > shownResults.length" class="cn-search-page__more">
 					{{ totalCountLabel(shownTotal, shownResults.length) }}
 				</div>
 			</section>
@@ -102,6 +112,7 @@
 </template>
 
 <script>
+import CnPagination from '../CnPagination/CnPagination.vue'
 import { parseAxiosError } from '../../utils/errors.js'
 import { labelLang } from '../../utils/manifestTranslate.js'
 import { readPath } from '../../utils/readPath.js'
@@ -134,7 +145,7 @@ import { CnCardNotices } from '../CnCardNotices/index.js'
 export default {
 	name: 'CnSearchPage',
 
-	components: { CnCardNotices },
+	components: { CnCardNotices, CnPagination },
 
 	inject: {
 		/** The label lookup from CnAppRoot, so manifest labels show in the user's language. */
@@ -238,6 +249,19 @@ export default {
 		sources: { type: Array, default: () => [] },
 		/** The Type filter's heading when the page searches `sources`. */
 		typeLabel: { type: String, default: 'Type' },
+		/**
+		 * Search the `sources` with an empty query when the page opens, so it
+		 * shows the first results before anyone types (manifest
+		 * `config.searchOnOpen`).
+		 */
+		searchOnOpen: { type: Boolean, default: false },
+		/**
+		 * Page through the results of a single `sources` list with
+		 * `_page` instead of showing only its first `limit` rows (manifest
+		 * `config.paged`). With more lists in the Type filter the page keeps
+		 * its "Showing X of Y" footer.
+		 */
+		paged: { type: Boolean, default: false },
 	},
 
 	emits: ['facets-change', 'query-change', 'result-click', 'search', 'update:query'],
@@ -251,6 +275,7 @@ export default {
 			sourceFacets: {},
 			sourceLoading: false,
 			sourceRun: 0,
+			sourcePage: 1,
 			// The latest `sources` search the server refused for its grammar.
 			refusal: null,
 		}
@@ -320,6 +345,22 @@ export default {
 			return this.activeSources.reduce((sum, source) => sum + (this.sourceTotals[source.key] || 0), 0)
 		},
 
+		/** @return {boolean} Whether the results page through one list. */
+		pagesSource() {
+			return this.paged && this.searchesSources && this.activeSources.length === 1 && this.sourcePageCount > 1
+		},
+
+		/** @return {number} The rows one page of the single list holds. */
+		sourcePageSize() {
+			const source = this.activeSources[0]
+			return source && Number(source.limit) > 0 ? Math.floor(Number(source.limit)) : 10
+		},
+
+		/** @return {number} The pages the single list's total fills. */
+		sourcePageCount() {
+			return Math.max(1, Math.ceil(this.shownTotal / this.sourcePageSize))
+		},
+
 		/** @return {boolean} Whether a search is running. */
 		shownLoading() {
 			return this.searchesSources ? this.sourceLoading : this.loading
@@ -354,7 +395,25 @@ export default {
 		},
 	},
 
+	mounted() {
+		if (this.searchOnOpen && this.searchesSources) {
+			this.hasSearched = true
+			this.searchSources()
+		}
+	},
+
 	methods: {
+		/**
+		 * Open another page of the single list's results.
+		 *
+		 * @param {number} page The 1-based page.
+		 * @return {void}
+		 */
+		onSourcePage(page) {
+			this.sourcePage = page
+			this.searchSources()
+		},
+
 		/**
 		 * A manifest label through the injected lookup, or as written.
 		 *
@@ -466,6 +525,7 @@ export default {
 
 		emitSearch() {
 			this.hasSearched = true
+			this.sourcePage = 1
 			/**
 			 * @event search Emitted on Submit or facet change.
 			 *   Combines query + active facets.
@@ -498,7 +558,11 @@ export default {
 					: generateUrl('/apps/openregister/api/objects/{register}/{schema}', { register: source.register, schema: source.schema })
 				const limit = Number(source.limit) > 0 ? Math.floor(Number(source.limit)) : 10
 				try {
-					const response = await axios.get(url, { params: { _search: this.localQuery, _limit: limit } })
+					const params = { _search: this.localQuery, _limit: limit }
+					if (this.paged && this.sourcePage > 1) {
+						params._page = this.sourcePage
+					}
+					const response = await axios.get(url, { params })
 					const data = response && response.data ? response.data : {}
 					const rows = Array.isArray(data.results) ? data.results : []
 					return { source, rows, total: this.totalOf(data, rows) }

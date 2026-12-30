@@ -108,4 +108,38 @@ describe('CnSearchPage url source', () => {
 		await wrapper.findAll('.cn-search-page__result')[1].trigger('click')
 		expect(wrapper.emitted('result-click')[0][0].row.id).toBe('p-2')
 	})
+
+	it('searches with an empty query when the page opens with searchOnOpen', async () => {
+		const wrapper = mount(CnSearchPage, { props: { sources: [FEDERATION], searchOnOpen: true }, global: { mocks: { $router: { push: jest.fn() } } } })
+		await flush()
+		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/opencatalogi/api/federation/publications', { params: { _search: '', _limit: 20 } })
+		expect(wrapper.findAll('.cn-search-page__result')).toHaveLength(2)
+	})
+
+	it('does not search on open without searchOnOpen', async () => {
+		mount(CnSearchPage, { props: { sources: [FEDERATION] } })
+		await flush()
+		expect(axios.get).not.toHaveBeenCalled()
+	})
+
+	it('pages through a single list with _page when paged', async () => {
+		const wrapper = mount(CnSearchPage, { props: { sources: [FEDERATION], paged: true } })
+		await wrapper.find('form').trigger('submit')
+		await flush()
+		const pages = wrapper.findComponent({ name: 'CnPagination' })
+		expect(pages.exists()).toBe(true)
+		expect(pages.props('totalPages')).toBe(3)
+		pages.vm.$emit('page-changed', 2)
+		await flush()
+		expect(axios.get).toHaveBeenLastCalledWith('/index.php/apps/opencatalogi/api/federation/publications', { params: { _search: '', _limit: 20, _page: 2 } })
+		expect(wrapper.vm.sourcePage).toBe(2)
+		await wrapper.find('form').trigger('submit')
+		await flush()
+		expect(wrapper.vm.sourcePage).toBe(1)
+	})
+
+	it('keeps the Showing footer without paged', async () => {
+		const { wrapper } = await searched()
+		expect(wrapper.findComponent({ name: 'CnPagination' }).exists()).toBe(false)
+	})
 })

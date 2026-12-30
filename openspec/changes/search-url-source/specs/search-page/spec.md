@@ -20,3 +20,14 @@ A source's `route` SHALL be a page name that opens with the row's id, or a route
 - **THEN** the page SHALL open PublicationDetail with its id and `catalog=woo`
 - **WHEN** the user clicks a result from `peer.example.nl` without a catalog
 - **THEN** the page SHALL open FederatedPublication with its id and no query
+
+### Requirement: A search page can open with results and page through one list
+
+With `searchOnOpen` a search page with `sources` SHALL search with an empty query when it opens. With `paged` and a single list in view it SHALL show a pager and request the chosen page with `_page`; a new search SHALL start again at page 1.
+
+#### Scenario: OpenCatalogi's search page opens and pages
+- **GIVEN** the federation source with `limit` 20, `searchOnOpen` and `paged`
+- **WHEN** the page opens
+- **THEN** it SHALL show the first 20 publications without a query
+- **WHEN** the endpoint reports 42 and the user picks page 2
+- **THEN** the page SHALL request `_page=2`
