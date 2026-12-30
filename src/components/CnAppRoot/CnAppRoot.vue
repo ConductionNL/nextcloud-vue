@@ -908,7 +908,7 @@ function readFeatureState(appId) {
 }
 
 /**
- * The app config the server provisions as `app_config` initial state, for
+ * The app config the server provisions as `config` initial state, for
  * `@config.<key>` tokens on pages that are given no config of their own.
  * Anything but a plain object reads as none.
  *
@@ -920,7 +920,7 @@ function readAppConfigState(appId) {
 		return {}
 	}
 	try {
-		const value = loadState(appId, 'app_config', {})
+		const value = loadState(appId, 'config', {})
 		return value && typeof value === 'object' && !Array.isArray(value) ? value : {}
 	} catch {
 		return {}
@@ -1197,7 +1197,7 @@ export default {
 			/**
 			 * The app config `@config.<key>` tokens resolve against on pages
 			 * that set none (an index page's quick filters, footer note and
-			 * default filters), read once from the app's `app_config` initial
+			 * default filters), read once from the app's `config` initial
 			 * state. A dashboard or detail page providing its own wins below it.
 			 *
 			 * @spec openspec/specs/index-page/spec.md#requirement-an-index-page-reads-the-app-config-the-server-provisions

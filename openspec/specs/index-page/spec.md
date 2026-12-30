@@ -3541,14 +3541,14 @@ Every reader of Nextcloud user statuses in the library (the `team-workload` widg
 
 ### Requirement: An index page reads the app config the server provisions
 
-CnAppRoot SHALL provide `cnAppConfig` from the object its app provisions as `app_config` initial state, so an index page
+CnAppRoot SHALL provide `cnAppConfig` from the object its app provisions as `config` initial state, so an index page
 declared in the manifest resolves `@config.<key>` tokens in its quick filters, footer note and default filters without a
 host component. A value that is not a plain object SHALL read as an empty config. A page's own `appConfig` SHALL still
 win key by key.
 
 #### Scenario: A provisioned default pipeline
 
-- **GIVEN** pipelinq provisions `app_config` as `{ "defaultPipeline": "12" }`
+- **GIVEN** pipelinq provisions `config` as `{ "defaultPipeline": "12" }`
 - **AND** its Leads index page declares `defaultFilters: { "pipeline": "@config.defaultPipeline?" }`
 - **WHEN** the page opens
 - **THEN** the list is filtered on pipeline `12`

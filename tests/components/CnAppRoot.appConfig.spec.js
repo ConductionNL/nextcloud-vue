@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
- * CnAppRoot provides the app config the server provisions as `app_config`
+ * CnAppRoot provides the app config the server provisions as `config`
  * initial state on `cnAppConfig`, so an index page resolves its
  * `@config.<key>` tokens without the app wrapping the page.
  */
@@ -66,9 +66,9 @@ describe('CnAppRoot and the provisioned app config', () => {
 		}
 	})
 
-	it('provides the app_config initial state of its own app', () => {
-		provisioned['pipelinq/app_config'] = { defaultPipeline: '12', lead_stale_threshold_days: 14 }
-		provisioned['other/app_config'] = { defaultPipeline: 'wrong' }
+	it('provides the config initial state of its own app', () => {
+		provisioned['pipelinq/config'] = { defaultPipeline: '12', lead_stale_threshold_days: 14 }
+		provisioned['other/config'] = { defaultPipeline: 'wrong' }
 		expect(injectedConfig()).toStrictEqual({ defaultPipeline: '12', lead_stale_threshold_days: 14 })
 	})
 
@@ -77,7 +77,7 @@ describe('CnAppRoot and the provisioned app config', () => {
 	})
 
 	it('provides an empty config for a value that is not a plain object', () => {
-		provisioned['pipelinq/app_config'] = ['defaultPipeline']
+		provisioned['pipelinq/config'] = ['defaultPipeline']
 		expect(injectedConfig()).toStrictEqual({})
 	})
 })
