@@ -29,4 +29,16 @@ When the component emits `dirty` (`true` or `false`), the page asks before the u
 
 ## Props
 
-See the generated reference below for every prop, event and slot.
+| Prop | Description |
+| --- | --- |
+| `title` | The page heading. Run through your app's translate function. |
+| `description` | One line under the heading. |
+| `icon` | An MDI icon name drawn by the header. |
+| `breadcrumb` | One crumb or a list of `{ label, route?, href? }`. |
+| `component` | The registered component to mount: its registry name, or the component. |
+| `componentProps` | Props passed on to the component. |
+| `headerActions` | Header buttons as `{ id, label, primary? }`. A click emits `action` with the id. |
+| `bleed` | Lets the component use the whole content area. |
+| `routeParams` | The route params, forwarded to the component. |
+
+The page emits `action` when a header action is clicked.
