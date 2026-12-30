@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  *
- * The in-product "Report a bug" link must produce an ENGLISH issue title,
+ * The in-product "Report a bug" report must produce an ENGLISH issue title,
  * whatever language the reporter's UI is in.
  *
  * Reported from a French instance: clicking Report a bug in the "Activité
@@ -24,7 +24,7 @@
  * place for the translation to creep back in.
  */
 
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import CnWidgetWrapper from '../../src/components/CnWidgetWrapper/CnWidgetWrapper.vue'
 
 const FRENCH = { 'Recent activity': 'Activité récente' }
@@ -64,38 +64,37 @@ function mountWidget({ catalogue, withSource = true }) {
 }
 
 /**
- * The report-bug link's parsed URL.
+ * The prefilled link the issue report dialog builds, after choosing Report a bug.
  *
  * @param {object} wrapper Mounted wrapper.
- * @return {URL} The parsed href.
+ * @return {Promise<URL>} The parsed link.
  */
-function reportUrl(wrapper) {
-	const link = wrapper.find('[data-testid="cn-widget-wrapper-action-report-bug"]')
-	return new URL(link.attributes('href'))
+async function reportUrl(wrapper) {
+	await wrapper.find('[data-testid="cn-widget-wrapper-action-report-bug"]').trigger('click')
+	await flushPromises()
+	return new URL(wrapper.findComponent({ name: 'CnIssueReportDialog' }).vm.report.url)
 }
 
 describe('Report a bug — issue language', () => {
-	it('titles the issue in English while the widget header stays French', () => {
+	it('titles the issue in English while the widget header stays French', async () => {
 		const wrapper = mountWidget({ catalogue: FRENCH })
 
 		// The UI itself must stay localized — this is not a regression on l10n.
 		expect(wrapper.find('.cn-widget-wrapper__title').text()).toBe('Activité récente')
-		expect(reportUrl(wrapper).searchParams.get('title')).toBe('[BUG] Recent activity')
+		expect((await reportUrl(wrapper)).searchParams.get('title')).toBe('[BUG] Recent activity')
 	})
 
-	it('titles the issue in English for a non-Latin UI language', () => {
+	it('titles the issue in English for a non-Latin UI language', async () => {
 		const wrapper = mountWidget({ catalogue: RUSSIAN })
 
 		expect(wrapper.find('.cn-widget-wrapper__title').text()).toBe('Недавняя активность')
-		expect(reportUrl(wrapper).searchParams.get('title')).toBe('[BUG] Recent activity')
+		expect((await reportUrl(wrapper)).searchParams.get('title')).toBe('[BUG] Recent activity')
 	})
 
 	// The exact URL from the French bug report, as a string, so a regression
 	// is recognisable against what was pasted in the issue.
-	it('produces the expected href for the reported French case', () => {
-		const href = mountWidget({ catalogue: FRENCH })
-			.find('[data-testid="cn-widget-wrapper-action-report-bug"]')
-			.attributes('href')
+	it('produces the expected href for the reported French case', async () => {
+		const href = (await reportUrl(mountWidget({ catalogue: FRENCH }))).href
 
 		expect(href.startsWith('https://github.com/ConductionNL/keepiq/issues/new'
 			+ '?template=bug-report.yml&title=%5BBUG%5D+Recent+activity')).toBe(true)
@@ -103,29 +102,27 @@ describe('Report a bug — issue language', () => {
 		expect(href).not.toContain('Activit')
 	})
 
-	// The link is handed to a human and sits in their address bar. An earlier
-	// cut prefilled the form's `environment` field with app/route/surface/
-	// language/localized-title and hit ~400 characters of percent-encoding,
-	// all of it implied by the headline or by reading the report.
-	it('carries the template and title and nothing else', () => {
-		const u = reportUrl(mountWidget({ catalogue: FRENCH }))
+	// The report text the dialog generates names the widget by its AUTHORED
+	// title as well, so the localized title appears nowhere in the link.
+	it('keeps the localized title out of the generated report', async () => {
+		const u = await reportUrl(mountWidget({ catalogue: FRENCH }))
 
-		expect([...u.searchParams.keys()].sort()).toEqual(['template', 'title'])
-		expect(u.href.length).toBeLessThan(150)
+		expect(u.searchParams.get('environment')).toContain('"Recent activity"')
+		expect(u.href).not.toContain('Activit%C3%A9')
 	})
 
 	// A widget outside a dashboard (detail page, standalone mount) has no
 	// resolver. The slug is English by construction, so it beats falling back
 	// to the translated prop.
-	it('falls back to the surface slug, never the translated title', () => {
-		const u = reportUrl(mountWidget({ catalogue: RUSSIAN, withSource: false }))
+	it('falls back to the surface slug, never the translated title', async () => {
+		const u = await reportUrl(mountWidget({ catalogue: RUSSIAN, withSource: false }))
 
 		expect(u.searchParams.get('title')).toBe('[BUG] widget:recent-activity-feed')
 		expect(u.searchParams.get('title')).not.toContain('Недавняя')
 	})
 
 	// A resolver that throws must not take the menu down with it.
-	it('survives a host resolver that throws', () => {
+	it('survives a host resolver that throws', async () => {
 		const wrapper = mount(CnWidgetWrapper, {
 			propsData: {
 				title: 'Activité récente',
@@ -143,7 +140,7 @@ describe('Report a bug — issue language', () => {
 			},
 		})
 
-		expect(reportUrl(wrapper).searchParams.get('title'))
+		expect((await reportUrl(wrapper)).searchParams.get('title'))
 			.toBe('[BUG] widget:recent-activity-feed')
 	})
 })
