@@ -62,6 +62,24 @@ export function pageHasSplitView(page) {
 }
 
 /**
+ * The path pattern of a page's own route.
+ *
+ * A detail page that declares `tabRoutes` gets an optional `:tab?` segment,
+ * so `/projects/12/board` opens the Board tab and `/projects/12` still opens
+ * the record. A route that already binds `tab` is left as written.
+ *
+ * @param {object} page The manifest page.
+ * @return {string} The path pattern, e.g. `/projects/:id/:tab?`.
+ * @spec openspec/changes/page-shell-custom-widget/specs/page-shell/spec.md#requirement-tabs-can-be-addressed-by-path
+ */
+export function tabRoutePath(page) {
+	if (page?.type !== 'detail' || page?.tabRoutes !== true || routeParamNames(page.route).includes('tab')) {
+		return page.route
+	}
+	return `${stripTrailingSlashes(page.route)}/:tab?`
+}
+
+/**
  * The path pattern for a page's split route.
  *
  * The param is named `id` unless the page's own path already binds `id`, in
@@ -122,7 +140,7 @@ export function buildManifestRoutes(manifest, options = {}) {
 
 		records.push(finish(page, {
 			name: page.id,
-			path: page.route,
+			path: tabRoutePath(page),
 			component,
 			...(props === undefined ? {} : { props }),
 			meta: { cnPageId: page.id },

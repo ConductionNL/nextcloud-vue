@@ -88,6 +88,19 @@ describe('buildManifestRoutes', () => {
 		expect(buildManifestRoutes({ pages: [tabbed] }).map((r) => r.path)).toEqual(['/cases/:id'])
 	})
 
+	it('gives a detail page with tabRoutes an optional :tab segment', () => {
+		const tabbed = { ...CASE_DETAIL, tabRoutes: true }
+
+		expect(buildManifestRoutes({ pages: [tabbed] }).map((r) => r.path)).toEqual(['/cases/:id/:tab?'])
+	})
+
+	it('leaves a tabRoutes path alone when it already binds tab, and ignores tabRoutes off a detail page', () => {
+		const bound = { ...CASE_DETAIL, route: '/cases/:id/:tab', tabRoutes: true }
+		const list = { ...PLAIN_LIST, tabRoutes: true }
+
+		expect(buildManifestRoutes({ pages: [bound, list] }).map((r) => r.path)).toEqual(['/cases/:id/:tab', '/tasks'])
+	})
+
 	it('passes props through untouched and omits the key when none were given', () => {
 		const props = { manifest: {}, customComponents: {} }
 
