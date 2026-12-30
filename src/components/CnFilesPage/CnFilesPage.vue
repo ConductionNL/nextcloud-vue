@@ -121,13 +121,6 @@
 			@closing="shownField = null">
 			<pre class="cn-files-page__field-text">{{ shownField.text }}</pre>
 		</NcDialog>
-
-		<component
-			:is="openedDialog.component"
-			v-if="openedDialog"
-			v-bind="{ [openedDialog.prop]: openedDialog.row }"
-			data-testid="cn-files-page-row-dialog"
-			@close="openedDialog = null" />
 	</div>
 </template>
 
@@ -193,7 +186,7 @@ export default {
 	},
 
 	inject: {
-		cnCustomComponents: { default: null },
+		cnOpenModal: { default: null },
 	},
 
 	props: {
@@ -339,10 +332,9 @@ export default {
 		 * route the action calls. An action with `show` instead of `url`
 		 * opens the named field of the row in a dialog, for example
 		 * `show: 'extractionError'` for a "View error". An action with
-		 * `dialog` instead opens the registered component of that name
-		 * (from the app's custom components) with the row as the prop named
-		 * by `dialogProp` (default `row`); it closes on the component's
-		 * `close` event. `whenPresent` lists row fields that must be filled
+		 * `dialog` instead opens the `kind: 'modal'` registry entry of that
+		 * name through CnAppRoot, with the row as the prop named by
+		 * `dialogProp` (default `row`). `whenPresent` lists row fields that must be filled
 		 * for the action to show.
 		 *
 		 * @type {Array<{id: string, label: string, url?: string, show?: string, dialog?: string, dialogProp?: string, whenPresent?: string[], method?: string, when?: object}>}
@@ -386,7 +378,6 @@ export default {
 			searchTerm: '',
 			searchTimer: null,
 			shownField: null,
-			openedDialog: null,
 		}
 	},
 
@@ -514,9 +505,8 @@ export default {
 		 */
 		async runAction(action, row) {
 			if (action.dialog) {
-				const component = this.cnCustomComponents && this.cnCustomComponents[action.dialog]
-				if (component && typeof component === 'object') {
-					this.openedDialog = { component, prop: action.dialogProp || 'row', row }
+				if (typeof this.cnOpenModal === 'function') {
+					this.cnOpenModal(action.dialog, { [action.dialogProp || 'row']: row })
 				}
 				return
 			}
