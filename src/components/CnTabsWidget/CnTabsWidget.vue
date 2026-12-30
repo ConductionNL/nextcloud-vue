@@ -457,6 +457,12 @@ export default {
 	},
 
 	inject: {
+		/**
+		 * The page's unsaved-changes guard: `(context) => Promise<boolean>`,
+		 * asked before the reader leaves a tab whose component reported
+		 * `dirty`. Null when no page provides one: the tab then switches.
+		 */
+		cnLeaveGuard: { default: null },
 		/** The app's look, provided by CnAppRoot or CnPageRenderer (`nextcloud` or `board`). */
 		cnLook: { default: 'nextcloud' },
 		/** The tab list's name under the board look, provided by CnDetailPage (`config.tabsLabel`). */
@@ -694,6 +700,8 @@ export default {
 	data() {
 		return {
 			activeIndex: 0,
+			/** Ids of the tabs whose component reported unsaved changes (`dirty`). */
+			dirtyTabs: {},
 			/** Whether CnDetailPage draws this widget's strip in its header (`tabsInHeader`). */
 			stripInHeader: false,
 			// Key of the tab showing, so it stays the active one when a tab
@@ -2100,15 +2108,46 @@ export default {
 
 		/**
 		 * Follow the strip's own selection, so keyboard navigation moves the
-		 * hoisted Actions menu too.
+		 * hoisted Actions menu too. Leaving a tab whose component reported
+		 * `dirty` asks the page's leave guard first, when there is one.
 		 *
 		 * @param {number} index The newly selected tab index.
-		 * @return {void}
+		 * @return {Promise<void>}
 		 */
-		onTabChange(index) {
-			if (typeof index === 'number' && index >= 0) {
-				this.chooseTab(index)
+		async onTabChange(index) {
+			if (typeof index !== 'number' || index < 0) {
+				return
 			}
+			const leaving = this.activeTab?.id
+			if (index !== this.activeIndex && leaving && this.dirtyTabs[leaving] === true && typeof this.cnLeaveGuard === 'function') {
+				const mayLeave = await this.cnLeaveGuard({ tabId: leaving })
+				if (mayLeave !== true) {
+					return
+				}
+				this.onTabDirty(leaving, false)
+			}
+			this.chooseTab(index)
+		},
+
+		/**
+		 * Record whether a tab's component has unsaved changes, from its `dirty` event.
+		 *
+		 * @param {string} tabId The tab's id.
+		 * @param {boolean} dirty Whether it has unsaved changes.
+		 * @return {void}
+		 * @spec openspec/changes/page-shell-custom-widget/specs/page-shell/spec.md#requirement-a-dirty-component-is-guarded-on-leave
+		 */
+		onTabDirty(tabId, dirty) {
+			if (typeof tabId !== 'string' || tabId === '') {
+				return
+			}
+			const next = { ...this.dirtyTabs }
+			if (dirty === true) {
+				next[tabId] = true
+			} else {
+				delete next[tabId]
+			}
+			this.dirtyTabs = next
 		},
 
 		/**
