@@ -1012,7 +1012,7 @@
 					:rowIndicatorCap="rowIndicatorCap"
 					:rows="displayObjects"
 					:rowGroups="rowGroups"
-					:dateBuckets="groupBy"
+					:dateBuckets="dateBuckets"
 					:sortKey="effectiveSortKey"
 					:sortOrder="effectiveSortOrder"
 					:sortKeys="effectiveSortKeys"
@@ -3467,12 +3467,12 @@ export default {
 		 * Show the table rows under date bucket headings (CnDataTable
 		 * `dateBuckets`): `{ field, buckets: [{ key, label, before? }],
 		 * noDateLabel? }`, e.g. Overdue, This week and Later. Manifest:
-		 * `config.groupBy`.
+		 * `config.dateBuckets`.
 		 *
 		 * @spec openspec/changes/computed-fields-and-buckets/specs/computed-fields/spec.md#requirement-an-index-can-group-rows-into-buckets
 		 * @type {{field: string, buckets: Array<{key: string, label: string, before: number}>, noDateLabel: string}|null}
 		 */
-		groupBy: {
+		dateBuckets: {
 			type: Object,
 			default: null,
 		},

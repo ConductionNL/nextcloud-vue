@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * An index page with `groupBy` hands its date buckets to the table
+ * An index page with `dateBuckets` hands its date buckets to the table
  * (nextcloud-vue#3782).
  *
  * @spec openspec/changes/computed-fields-and-buckets/specs/computed-fields/spec.md#requirement-an-index-can-group-rows-into-buckets
@@ -25,9 +25,9 @@ function mountPage(props = {}) {
 	})
 }
 
-describe('CnIndexPage groupBy', () => {
-	it('forwards groupBy to the table as dateBuckets', async () => {
-		const w = mountPage({ groupBy: GROUP_BY })
+describe('CnIndexPage dateBuckets', () => {
+	it('forwards dateBuckets to the table', async () => {
+		const w = mountPage({ dateBuckets: GROUP_BY })
 		await flush()
 		expect(w.findComponent(CnDataTable).props('dateBuckets')).toEqual(GROUP_BY)
 	})

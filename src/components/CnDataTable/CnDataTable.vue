@@ -1305,7 +1305,7 @@ export default {
 		},
 
 		/**
-		 * Show the rows in date buckets (`groupBy` on an index page):
+		 * Show the rows in date buckets (`config.dateBuckets` on an index page):
 		 * `{ field, buckets: [{ key, label, before? }], noDateLabel? }`. A
 		 * bucket ends `before` days after the start of today (0: before today,
 		 * 7: before the same day next week); one without `before` takes the
