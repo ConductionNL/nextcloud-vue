@@ -7,7 +7,7 @@
  * A navigate row action with row tokens is a per-row link
  * (DqZaakGerelateerd: each object row's "Alle zaken op dit object").
  *
- * @spec openspec/changes/object-list-row-tokens/specs/object-list/spec.md#requirement-a-row-action-can-read-its-row
+ * @spec openspec/specs/object-list/spec.md#requirement-a-row-action-can-read-its-row
  */
 import { shallowMount } from '@vue/test-utils'
 import CnObjectListWidget from '../../src/components/CnObjectListWidget/CnObjectListWidget.vue'

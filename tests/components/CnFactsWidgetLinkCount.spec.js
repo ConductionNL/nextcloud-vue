@@ -5,7 +5,7 @@
  * A facts link can name a count of a related list: board PqContactmoment's
  * client card ends with "Klantpagina, 4 eerdere contacten".
  *
- * @spec openspec/changes/facts-link-count/specs/facts-widget/spec.md#requirement-a-facts-link-can-name-a-count
+ * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-link-can-name-a-count
  */
 jest.mock('../../src/utils/fetchFilterCounts.js', () => ({
 	__esModule: true,
@@ -62,7 +62,7 @@ describe('CnFactsWidget: a link with a count', () => {
 })
 
 /**
- * @spec openspec/changes/facts-link-count/specs/facts-widget/spec.md#requirement-a-fact-can-read-as-a-long-date-with-its-time
+ * @spec openspec/specs/facts-widget/spec.md#requirement-a-fact-can-read-as-a-long-date-with-its-time
  */
 describe('CnFactsWidget: longdatetime', () => {
 	it('writes the month out, with the year and the time', () => {

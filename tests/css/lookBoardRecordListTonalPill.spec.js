@@ -6,7 +6,7 @@
  * (DqZaakGerelateerd "Vervolg plannen"; r31 drew it grey in the body ink).
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-record-list-tonal-pill/specs/record-list/spec.md
+ * @spec openspec/specs/record-list/spec.md
  */
 const fs = require('fs')
 const path = require('path')

@@ -50,7 +50,7 @@ import { normalizeStages } from '../CnStagesWidget/stagesModel.js'
  * off the record. The record's `config.currentField` (default `status`) names
  * the current step.
  *
- * @spec openspec/changes/step-progress/specs/step-progress/spec.md#requirement-a-list-column-can-show-the-step-progress
+ * @spec openspec/specs/step-progress/spec.md#requirement-a-list-column-can-show-the-step-progress
  */
 export default {
 	name: 'CnStepProgress',
@@ -69,7 +69,9 @@ export default {
 		/**
 		 * The configuration: `stepsSource`, `currentField`, `missedWhenSkipped`
 		 * (`true`, or a dot path into the steps response whose value is true),
-		 * `label` (`position`, the default; `name`; `both`; `none`) and `dots`
+		 * `label` (`position`, the default; `name`; `both`; `none`), `text` (a
+		 * template with `{current}`, `{total}` and `{name}` that replaces the
+		 * visible label, e.g. "stap {current} van {total}") and `dots`
 		 * (default true).
 		 *
 		 * @type {object}
@@ -136,6 +138,10 @@ export default {
 
 		/** @return {string} The visible label, per `config.label`, with the missed count. */
 		visibleText() {
+			if (typeof this.config.text === 'string' && this.config.text !== '') {
+				const values = { current: this.summary.position, total: this.summary.count, name: this.summary.current ? this.summary.current.label : '' }
+				return this.config.text.replace(/\{(current|total|name)\}/g, (match, key) => String(values[key]))
+			}
 			const mode = this.config.label || 'position'
 			const name = this.summary.current ? this.summary.current.label : ''
 			let text = ''
@@ -270,7 +276,7 @@ export default {
 }
 
 .cn-step-progress__dot--missed {
-	background: var(--cn-step-progress-missed, var(--color-error));
+	background: var(--cn-step-progress-missed, var(--color-element-error, var(--color-error)));
 }
 
 .cn-step-progress__dash {

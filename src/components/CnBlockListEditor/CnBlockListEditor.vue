@@ -207,7 +207,7 @@ let lastId = 0
  * @event keep-draft The user kept a draft: `{ block, index }`.
  * @event discard-draft The user discarded a draft: `{ block, index }`.
  * @event pending-drafts The 1-based positions of the blocks still in draft, on mount and on every change. A host holds its save back while the list is not empty.
- * @spec openspec/changes/block-list-editor/specs/block-list-editor/spec.md
+ * @spec openspec/specs/block-list-editor/spec.md
  */
 export default {
 	name: 'CnBlockListEditor',

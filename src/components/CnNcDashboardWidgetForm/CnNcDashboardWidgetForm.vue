@@ -5,6 +5,21 @@
 
 <template>
 	<div class="cn-nc-dashboard-widget-form">
+		<!-- Display mode first: under the long widget grid it fell below the dialog's edge (nextcloud-vue#3258). -->
+		<label class="cn-nc-dashboard-widget-form__field">
+			<span class="cn-nc-dashboard-widget-form__label">{{ t('nextcloud-vue', 'Display mode') }}</span>
+			<select
+				v-model="displayMode"
+				class="cn-nc-dashboard-widget-form__select"
+				@change="emitContent">
+				<option value="vertical">
+					{{ t('nextcloud-vue', 'Vertical (list)') }}
+				</option>
+				<option value="horizontal">
+					{{ t('nextcloud-vue', 'Horizontal (cards)') }}
+				</option>
+			</select>
+		</label>
 		<div class="cn-nc-dashboard-widget-form__field">
 			<span class="cn-nc-dashboard-widget-form__label">{{ t('nextcloud-vue', 'Pick a widget') }}</span>
 			<input
@@ -32,21 +47,6 @@
 				</p>
 			</div>
 		</div>
-
-		<label class="cn-nc-dashboard-widget-form__field">
-			<span class="cn-nc-dashboard-widget-form__label">{{ t('nextcloud-vue', 'Display mode') }}</span>
-			<select
-				v-model="displayMode"
-				class="cn-nc-dashboard-widget-form__select"
-				@change="emitContent">
-				<option value="vertical">
-					{{ t('nextcloud-vue', 'Vertical (list)') }}
-				</option>
-				<option value="horizontal">
-					{{ t('nextcloud-vue', 'Horizontal (cards)') }}
-				</option>
-			</select>
-		</label>
 	</div>
 </template>
 
@@ -214,11 +214,9 @@ export default {
 	color: var(--color-main-text);
 }
 
-/* Cap the picker height so the long widget catalog scrolls within the modal
-   instead of making it thousands of pixels tall. */
+/* No scroll box of its own: the dialog's form already scrolls, and a second
+   scrolling area inside it hid what came after the grid (nextcloud-vue#3258). */
 .cn-nc-dashboard-widget-form__picker {
-	max-height: 320px;
-	overflow-y: auto;
 	border: 1px solid var(--color-border);
 	border-radius: var(--border-radius);
 	padding: 4px;

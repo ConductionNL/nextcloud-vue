@@ -56,3 +56,14 @@ describe('CnQuicklinksWidgetForm URL errors', () => {
 		expect(wrapper.vm.validate()).toEqual(['Invalid URL in one or more links'])
 	})
 })
+
+describe('CnQuicklinksWidgetForm without links (#2813)', () => {
+	it('says there are no links instead of a bare table header, and draws the table once a link is added', async () => {
+		const wrapper = mount(CnQuicklinksWidgetForm, { propsData: { value: { links: [] } } })
+		expect(wrapper.find('[data-testid="cn-quicklinks-form-empty"]').exists()).toBe(true)
+		expect(wrapper.find('.cn-quicklinks-widget-form__table').exists()).toBe(false)
+		await wrapper.find('.cn-quicklinks-widget-form__add').trigger('click')
+		expect(wrapper.find('[data-testid="cn-quicklinks-form-empty"]').exists()).toBe(false)
+		expect(wrapper.findAll('.cn-quicklinks-widget-form__row')).toHaveLength(1)
+	})
+})

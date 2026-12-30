@@ -6,7 +6,7 @@
  * the boards draw their facts (PqMailinglijst "Openbare aanmelding: Ja" and
  * the full "Omschrijving"; the Dq boards' "Nee").
  *
- * @spec openspec/changes/data-facts-yes-no-and-whole-text/specs/data-facts-yes-no-and-whole-text/spec.md
+ * @spec openspec/specs/data-facts-yes-no-and-whole-text/spec.md
  */
 
 import { mount } from '@vue/test-utils'

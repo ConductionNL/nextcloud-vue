@@ -5,7 +5,7 @@
  * A host that names its own view path (`viewUrl`) is the only way a file of
  * the files card and the files tab opens.
  *
- * @spec openspec/changes/files-open-through-the-hosts-view-path/specs/files-browser/spec.md#requirement-a-host-can-name-the-only-path-a-file-opens-through
+ * @spec openspec/specs/files-browser/spec.md#requirement-a-host-can-name-the-only-path-a-file-opens-through
  */
 import { mount, shallowMount } from '@vue/test-utils'
 import CnFilesCard from '../../src/components/CnFilesCard/CnFilesCard.vue'

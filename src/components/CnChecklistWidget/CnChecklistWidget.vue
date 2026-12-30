@@ -161,7 +161,7 @@ export default {
 		 * With `summaryInHeader`, the card around the list shows "2 of 4 done"
 		 * under its title.
 		 *
-		 * @spec openspec/changes/widget-header-subtitle-counts/specs/widget-header-subtitle-counts/spec.md#requirement-a-list-can-say-its-counts-under-its-card-title
+		 * @spec openspec/specs/widget-header-subtitle-counts/spec.md#requirement-a-list-can-say-its-counts-under-its-card-title
 		 */
 		summary: {
 			immediate: true,

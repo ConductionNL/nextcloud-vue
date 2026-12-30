@@ -7,7 +7,7 @@
  * `notice.placement: 'page'` puts it there; without it the notice stays under
  * the rows, inside the list, as before.
  *
- * @spec openspec/changes/index-notice-below-card/specs/index-page/spec.md#requirement-an-index-page-notice-can-sit-under-the-list-card
+ * @spec openspec/changes/archive/2026-12-05-index-notice-below-card/specs/index-page/spec.md#requirement-an-index-page-notice-can-sit-under-the-list-card
  */
 import { mount } from '@vue/test-utils'
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'

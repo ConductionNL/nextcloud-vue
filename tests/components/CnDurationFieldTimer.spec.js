@@ -4,7 +4,7 @@
  *
  * CnDurationField as a clock: running, typing over it, starting by itself, a norm.
  *
- * @spec openspec/changes/duration-field-timer/specs/duration-field-timer/spec.md
+ * @spec openspec/specs/duration-field-timer/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnDurationField from '../../src/components/CnDurationField/CnDurationField.vue'

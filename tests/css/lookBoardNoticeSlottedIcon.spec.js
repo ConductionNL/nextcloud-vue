@@ -5,7 +5,7 @@
  * DqSociaalDomein: a side notice's slotted material icon takes the board's
  * 18px box. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-notice-slotted-icon/specs/board-notice-slotted-icon/spec.md#requirement-a-side-notices-slotted-icon-is-18px
+ * @spec openspec/specs/board-notice-slotted-icon/spec.md#requirement-a-side-notices-slotted-icon-is-18px
  */
 const fs = require('fs')
 const path = require('path')

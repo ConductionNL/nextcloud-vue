@@ -5,7 +5,7 @@
  * Pure helpers for the detail-page header field chips
  * (manifest `config.headerFields`).
  *
- * @spec openspec/changes/detail-header-field-chips/specs/detail-page-header/spec.md
+ * @spec openspec/specs/detail-page-header/spec.md
  */
 
 /** The renderers a header chip can use. */
@@ -71,6 +71,7 @@ export function normalizeHeaderFields(fields) {
 			colorField: typeof raw.colorField === 'string' ? raw.colorField : '',
 			warnWhenPast: raw.warnWhenPast === true,
 			widgetProps: raw.widgetProps && typeof raw.widgetProps === 'object' ? raw.widgetProps : {},
+			text: typeof raw.text === 'string' ? raw.text : '',
 			visibleWhen: raw.visibleWhen && typeof raw.visibleWhen === 'object' ? raw.visibleWhen : null,
 		})
 	}

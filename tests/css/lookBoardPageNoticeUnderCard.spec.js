@@ -6,7 +6,7 @@
  * the card's height instead of the column's, and the notecard drops its own
  * top margin. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-page-notice-under-card/specs/board-page-notice-under-card/spec.md
+ * @spec openspec/specs/board-page-notice-under-card/spec.md
  */
 const fs = require('fs')
 const path = require('path')

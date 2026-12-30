@@ -6,7 +6,7 @@
  * its `eyebrow` alias, the title as an h2 that names the dialog, the header
  * in both looks and the `titleId` slot prop of a replaced header.
  *
- * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line
+ * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-023-the-header-kicker-left-aligned-title-close-in-line
  */
 
 import { mount } from '@vue/test-utils'

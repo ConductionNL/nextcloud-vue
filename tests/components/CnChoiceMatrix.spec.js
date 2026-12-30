@@ -4,7 +4,7 @@
  *
  * CnChoiceMatrix: rows against columns, every cell one choice from a closed set.
  *
- * @spec openspec/changes/choice-matrix/specs/choice-matrix/spec.md
+ * @spec openspec/specs/choice-matrix/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnChoiceMatrix from '../../src/components/CnChoiceMatrix/CnChoiceMatrix.vue'

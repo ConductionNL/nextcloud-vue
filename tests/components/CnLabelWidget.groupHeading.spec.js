@@ -4,7 +4,7 @@
  *
  * A label can be the heading of a group of app tiles ("Mijn apps").
  *
- * @spec openspec/changes/app-tile/specs/app-tile/spec.md
+ * @spec openspec/specs/app-tile/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnLabelWidget from '../../src/components/CnLabelWidget/CnLabelWidget.vue'

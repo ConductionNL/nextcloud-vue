@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 // SPDX-License-Identifier: EUPL-1.2
 //
-// @spec openspec/changes/enrich-icon-picker-and-markdown-wysiwyg/specs/markdown-editor/spec.md
+// @spec openspec/specs/markdown-editor/spec.md
 //   Covers scenarios: Opt-in WYSIWYG mode, Lazy-loaded editor dependency,
 //   Preserved v-model contract.
 

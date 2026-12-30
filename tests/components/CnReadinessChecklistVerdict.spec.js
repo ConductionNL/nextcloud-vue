@@ -5,7 +5,7 @@
  * A readiness list gives a count, a verdict and a confirm that waits until
  * every item is met (board DqZaakDocumenten "Volledigheid van de aanvraag").
  *
- * @spec openspec/changes/readiness-verdict/specs/readiness-verdict/spec.md
+ * @spec openspec/specs/readiness-verdict/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnReadinessChecklist from '../../src/components/CnReadinessChecklist/CnReadinessChecklist.vue'

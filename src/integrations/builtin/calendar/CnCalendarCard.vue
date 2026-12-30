@@ -502,7 +502,7 @@ export default {
 }
 
 .cn-calendar-card__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	padding: 8px 0;
 	font-size: 13px;
 }
@@ -603,11 +603,11 @@ export default {
 	background: var(--color-background-darker);
 }
 
-.cn-calendar-card__chip-status--confirmed { background: var(--color-success); color: var(--color-main-background); }
+.cn-calendar-card__chip-status--confirmed { background: var(--color-element-success, var(--color-success)); color: var(--color-main-background); }
 
-.cn-calendar-card__chip-status--tentative { background: var(--color-warning, #e9a40f); color: var(--color-main-background); }
+.cn-calendar-card__chip-status--tentative { background: var(--color-element-warning, var(--color-warning, #e9a40f)); color: var(--color-main-background); }
 
-.cn-calendar-card__chip-status--cancelled { background: var(--color-error); color: var(--color-main-background); }
+.cn-calendar-card__chip-status--cancelled { background: var(--color-element-error, var(--color-error)); color: var(--color-main-background); }
 
 .cn-calendar-card__cta,
 .cn-calendar-card__show-all {

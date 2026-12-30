@@ -19,8 +19,8 @@
 			<strong :id="`${uid}-title-${card.id}`" class="cn-conflict-resolve__title">{{ titleText }}</strong>
 			<template v-for="field in card.fields" :key="field.path">
 				<span v-if="card.fields.length > 1" class="cn-conflict-resolve__field">{{ fieldLabel(field.path) }}</span>
-				<span class="cn-conflict-resolve__line" data-testid="cn-conflict-resolve-local">{{ line(content.localText, t('nextcloud-vue', 'On this device: "{value}"'), field.local) }}</span>
-				<span class="cn-conflict-resolve__line" data-testid="cn-conflict-resolve-office">{{ line(content.officeText, t('nextcloud-vue', 'On the server: "{value}"'), field.office) }}</span>
+				<span class="cn-conflict-resolve__line" data-testid="cn-conflict-resolve-local">{{ line(content.localText, t('nextcloud-vue', 'On this device: "{value}"'), field.local, card.localContext) }}</span>
+				<span class="cn-conflict-resolve__line" data-testid="cn-conflict-resolve-office">{{ line(content.officeText, t('nextcloud-vue', 'On the server: "{value}"'), field.office, card.officeContext) }}</span>
 			</template>
 			<div class="cn-conflict-resolve__actions">
 				<NcButton v-for="choice in choices"
@@ -105,6 +105,12 @@ function refusalText(failure) {
  * - `fieldsPath` (default `conflictFields`) or `fields`: the field paths to compare.
  * - `fieldLabels`: `{ path: label }`, shown above a field when several differ.
  * - `title`, `localText`, `officeText` (`{value}` is the value), `keepLocalLabel`, `keepOfficeLabel`, `unavailableText`, `errorText`: texts.
+ * - `localContext` / `officeContext`: who and when of that version, a template
+ *   filled from its snapshot (`"({answeredBy|user}, {answeredAt|time})"`). It
+ *   stands, after a space, where `localText` / `officeText` writes `{context}`
+ *   (`"At the office{context}: {value}"`), so the author
+ *   and the moment read as context, never as a value to choose; a missing
+ *   value leaves it out whole.
  * - `resolve`: `{ url, method?, capability?, resolutions? }`. `url` is a template
  *   filled from the record (`{id}`); the body is `{ resolution }`, from
  *   `resolutions` (default `{ local: "client_wins", office: "server_wins" }`).
@@ -144,7 +150,7 @@ export default {
 
 	computed: {
 		/**
-		 * @spec openspec/changes/conflict-resolve-card/specs/conflict-resolve-card/spec.md#requirement-choosing-a-version-sends-it-and-the-card-leaves
+		 * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-choosing-a-version-sends-it-and-the-card-leaves
 		 * @return {object} The resolve config.
 		 */
 		resolveConfig() {
@@ -154,7 +160,7 @@ export default {
 		/**
 		 * Whether a choice can be sent: an endpoint, and its capability when one is named.
 		 *
-		 * @spec openspec/changes/conflict-resolve-card/specs/conflict-resolve-card/spec.md#requirement-choosing-stays-off-until-the-server-offers-it
+		 * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-choosing-stays-off-until-the-server-offers-it
 		 * @return {boolean}
 		 */
 		available() {
@@ -173,7 +179,7 @@ export default {
 		},
 
 		/**
-		 * @spec openspec/changes/conflict-resolve-card/specs/conflict-resolve-card/spec.md#requirement-choosing-a-version-sends-it-and-the-card-leaves
+		 * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-choosing-a-version-sends-it-and-the-card-leaves
 		 * @return {Array<{key: string, label: string, resolution: string}>} The two buttons.
 		 */
 		choices() {
@@ -187,18 +193,24 @@ export default {
 		/**
 		 * One card per record that still has a differing field.
 		 *
-		 * @spec openspec/changes/conflict-resolve-card/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
-		 * @return {Array<{id: string, record: object, fields: Array<object>}>}
+		 * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
+		 * @return {Array<{id: string, record: object, fields: Array<object>, localContext: string, officeContext: string}>}
 		 */
 		cards() {
 			const options = { localPath: this.content.localPath, officePath: this.content.officePath, fieldsPath: this.content.fieldsPath, fields: this.content.fields }
 			return this.records
-				.map((record) => ({ id: String(readPath(record, 'id') ?? readPath(record, '@self.id') ?? ''), record, fields: conflictFields(record, options) }))
+				.map((record) => ({
+					id: String(readPath(record, 'id') ?? readPath(record, '@self.id') ?? ''),
+					record,
+					fields: conflictFields(record, options),
+					localContext: this.versionContext(this.content.localContext, readPath(record, options.localPath || 'clientVersion')),
+					officeContext: this.versionContext(this.content.officeContext, readPath(record, options.officePath || 'serverVersion')),
+				}))
 				.filter((card) => card.id !== '' && card.fields.length > 0)
 		},
 
 		/**
-		 * @spec openspec/changes/conflict-resolve-card/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
+		 * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
 		 * @return {string} The card title.
 		 */
 		titleText() {
@@ -206,7 +218,7 @@ export default {
 		},
 
 		/**
-		 * @spec openspec/changes/conflict-resolve-card/specs/conflict-resolve-card/spec.md#requirement-choosing-stays-off-until-the-server-offers-it
+		 * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-choosing-stays-off-until-the-server-offers-it
 		 * @return {string} Why the buttons are off.
 		 */
 		unavailableText() {
@@ -223,7 +235,7 @@ export default {
 		/**
 		 * A config text through the host translate.
 		 *
-		 * @spec openspec/changes/conflict-resolve-card/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
+		 * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
 		 * @param {unknown} value The text.
 		 * @return {string}
 		 */
@@ -234,18 +246,35 @@ export default {
 		/**
 		 * One version's line.
 		 *
-		 * @spec openspec/changes/conflict-resolve-card/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
+		 * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
 		 * @param {unknown} template The configured template.
 		 * @param {string} fallback The library's translated template.
 		 * @param {string} value The value.
+		 * @param {string} [context] The version's filled `localContext` / `officeContext`.
 		 * @return {string}
 		 */
-		line(template, fallback, value) {
-			return (this.text(template) || fallback).replace('{value}', value)
+		line(template, fallback, value, context = '') {
+			return (this.text(template) || fallback).replace('{context}', context ? ` ${context}` : '').replace('{value}', value)
 		},
 
 		/**
-		 * @spec openspec/changes/conflict-resolve-card/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
+		 * Who and when of one version, filled from its snapshot.
+		 *
+		 * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
+		 * @param {unknown} template The configured context template.
+		 * @param {unknown} snapshot The version's snapshot.
+		 * @return {string} The context, or '' without a template or a value.
+		 */
+		versionContext(template, snapshot) {
+			const text = this.text(template)
+			if (text === '' || snapshot === null || typeof snapshot !== 'object') {
+				return ''
+			}
+			return fillTemplate(text, snapshot)
+		},
+
+		/**
+		 * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
 		 * @param {string} path The field path.
 		 * @return {string} The field's label, or its path.
 		 */
@@ -257,7 +286,7 @@ export default {
 		/**
 		 * Read the open conflict records; a failure is said, never an empty card.
 		 *
-		 * @spec openspec/changes/conflict-resolve-card/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
+		 * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-a-card-shows-both-versions-of-each-differing-field
 		 * @return {Promise<void>}
 		 */
 		async load() {
@@ -279,7 +308,7 @@ export default {
 		/**
 		 * Send one choice; the card leaves once the server took it.
 		 *
-		 * @spec openspec/changes/conflict-resolve-card/specs/conflict-resolve-card/spec.md#requirement-choosing-a-version-sends-it-and-the-card-leaves
+		 * @spec openspec/specs/conflict-resolve-card/spec.md#requirement-choosing-a-version-sends-it-and-the-card-leaves
 		 * @param {{id: string, record: object}} card The card.
 		 * @param {{resolution: string}} choice The chosen version.
 		 * @return {Promise<void>}

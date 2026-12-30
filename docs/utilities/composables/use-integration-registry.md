@@ -34,7 +34,7 @@ const { integrations, getById, resolveTab, resolveWidget, resolveBaseWidget, reg
 
 ## Local resolution (lib-owned ids)
 
-`@conduction/nextcloud-vue` ships built-in tab/widget components for the canonical built-ins (`files`, `notes`, `tags`, `tasks`, `audit-trail`) and the 19 bespoke leaf integrations (`calendar`, `contacts`, `email`, `talk`, `bookmarks`, `collectives`, `maps`, `photos`, `deck`, `polls`, `shares`, `activity`, `analytics`, `cospend`, `flow`, `forms`, `time-tracker`, `openproject`, `xwiki`). `registerBuiltinIntegrations` and `registerLeafIntegrations` mark their entries with `__libOwned: true`.
+`@conduction/nextcloud-vue` ships built-in tab/widget components for the canonical built-ins (`files`, `notes`, `tags`, `tasks`, `audit-trail`) and the 21 bespoke leaf integrations (`calendar`, `contacts`, `email`, `talk`, `bookmarks`, `collectives`, `maps`, `photos`, `deck`, `polls`, `shares`, `activity`, `analytics`, `cospend`, `flow`, `forms`, `time-tracker`, `openproject`, `kvk`, `opencorporates`, `xwiki`). `registerBuiltinIntegrations` and `registerLeafIntegrations` mark their entries with `__libOwned: true`.
 
 For lib-owned ids, `resolveTab` and `resolveWidget` return the component imported by THIS composable's module — i.e. the **rendering bundle's** copy of the component. That keeps the composition-API `setup()` (and any nested `inject()` like `NcButton`'s `useNcFormBox`) bound to the rendering bundle's Vue runtime, sidestepping the dual-runtime trap that occurs when one app loads multiple webpack entries with their own `vue` + `@nextcloud/vue` copies on the same page (e.g. OpenRegister's `main` + `integration-global`).
 

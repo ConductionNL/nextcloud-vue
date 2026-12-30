@@ -5,7 +5,7 @@
  * CnAssignDialog with a selection: the bulk band's "Assign to" (board
  * PqTicketsSelectie "Toewijzen aan") starts OpenRegister's assign job.
  *
- * @spec openspec/changes/assign-dialog-bulk-job/specs/assign-dialog/spec.md#requirement-an-assign-dialog-can-hand-a-selection-over-as-a-bulk-job
+ * @spec openspec/specs/assign-dialog/spec.md#requirement-an-assign-dialog-can-hand-a-selection-over-as-a-bulk-job
  */
 import axios from '@nextcloud/axios'
 import { emit } from '@nextcloud/event-bus'

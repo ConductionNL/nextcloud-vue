@@ -5,8 +5,9 @@
 
 <template>
 	<div class="cn-spend-analytics-widget">
+		<!-- #3224: the card that holds the widget already names it, so the
+		     header holds only the period. -->
 		<header class="cn-spend-analytics-widget__header">
-			<span class="cn-spend-analytics-widget__title">{{ t('nextcloud-vue', 'Spend analytics') }}</span>
 			<select
 				class="cn-spend-analytics-widget__period"
 				:value="period"
@@ -30,7 +31,7 @@
 
 			<!-- financeq absent → empty-state naming the source. -->
 			<div v-else-if="financeMissing" class="cn-spend-analytics-widget__state">
-				{{ t('nextcloud-vue', 'No spend data — financeq is not installed') }}
+				{{ t('nextcloud-vue', 'No spend data: financeq is not installed') }}
 			</div>
 
 			<!-- financeq present but no data in window. -->
@@ -87,7 +88,7 @@
 						{{ t('nextcloud-vue', 'Top vendors') }}
 					</h3>
 					<div v-if="vendorMissing" class="cn-spend-analytics-widget__inline-empty">
-						{{ t('nextcloud-vue', 'No vendor data — procest is not installed') }}
+						{{ t('nextcloud-vue', 'No vendor data: procest is not installed') }}
 					</div>
 					<div v-else-if="vendorEmpty" class="cn-spend-analytics-widget__inline-empty">
 						{{ t('nextcloud-vue', 'No vendor commitments for the selected period') }}
@@ -111,7 +112,7 @@
 						{{ t('nextcloud-vue', 'AI insight') }}
 					</h3>
 					<div v-if="aiUnavailable" class="cn-spend-analytics-widget__inline-empty">
-						{{ t('nextcloud-vue', 'AI insight unavailable — the source is not configured') }}
+						{{ t('nextcloud-vue', 'AI insight unavailable: the source is not configured') }}
 					</div>
 					<p v-else-if="aiNarrative" class="cn-spend-analytics-widget__ai-text">
 						{{ aiNarrative }}
@@ -158,7 +159,7 @@ const DEBOUNCE_MS = 200
  * `{ available, empty }` envelopes so a partial fleet still renders
  * ("financeq is not installed" / "procest is not installed").
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnSpendAnalyticsWidget',
@@ -503,11 +504,7 @@ export default {
 .cn-spend-analytics-widget__header {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-}
-
-.cn-spend-analytics-widget__title {
-	font-weight: bold;
+	justify-content: flex-end;
 }
 
 .cn-spend-analytics-widget__period {

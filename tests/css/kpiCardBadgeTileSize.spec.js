@@ -8,7 +8,7 @@
  * where live drew 140 (18px 20px, 6px, the theme's line height 1). Tiles
  * without the end badge keep their own board sizes. Read from the stylesheet.
  *
- * @spec openspec/changes/board-kpi-badge-tile-size/specs/stat-tile-board-look/spec.md
+ * @spec openspec/specs/stat-tile-board-look/spec.md
  */
 const fs = require('fs')
 const path = require('path')

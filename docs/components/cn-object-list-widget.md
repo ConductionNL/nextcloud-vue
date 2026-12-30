@@ -115,6 +115,21 @@ the trailing actions column is only painted when the slot is supplied.
 Actions carry **intent, not authority**: OpenRegister RBAC decides what a write
 may actually do.
 
+An action with `inline: true` is drawn as a pill beside the row's menu instead
+of inside it, filled with `variant: "primary"` and tonal otherwise, and the
+inline ones come first. `visibleWhen` (`{ field, value }`) decides per row
+whether an action shows, so each row draws only the pills that hold for it. A
+`patch` action (`set: { field: value }`, `@user` is the signed-in user) saves
+those keys on the row's object; the row then shows its new values. Board
+conduction/WidgetChrome, Klanttickets:
+
+```json
+"rowActions": [
+  { "label": "Oppakken", "inline": true, "variant": "primary", "visibleWhen": { "field": "status", "value": "new" }, "type": "patch", "set": { "status": "in_progress", "assignee": "@user" } },
+  { "label": "Beantwoorden", "inline": true, "visibleWhen": { "field": "status", "value": "in_progress" }, "type": "navigate", "target": "/index.php/apps/pipelinq/tickets/{id}" }
+]
+```
+
 ### Row tokens
 
 A row action reads the row it runs on: `@row.<field>` and `{field}` (dot paths) in its `target`, `url`, `payload`, `params`, `props`, `query` or `filename` fill from the row; `{objectId}` and the page's `@`-tokens still read the page. A `navigate` action whose target holds a row token is a link per row:
@@ -152,6 +167,8 @@ ignored and falls through to the browser.
 `createDefaults` values resolve the same tokens as `filter`: `{ "caseType": "@objectId" }` starts a new row on the page's object. When the server refuses the create, the dialog shows the server's own message.
 
 ### Edit in place: `editable`
+
+`formTitle` names the list's create/edit dialog instead of "Create \{schema\}" / "Edit \{schema\}": a string for both, or `{ create, edit }` per mode, through the host `cnTranslate`.
 
 `editable: true` gives every row an Edit action that opens the list's own form (the one Add opens, with `formFieldOverrides`, `formIncludeFields` and the rest) filled with the row. The save is a PATCH of the keys the form changed, so the keys it does not show keep their stored value, and nothing is written when nothing changed. A refusal shows the server's message in the dialog. The widget emits `updated` with `{ id, changes }`.
 
@@ -207,6 +224,13 @@ FK-scoped list creates pre-linked children (a task added on a case detail
 already carries the case). Opt out with `content.allowCreate: false`; rename
 with `content.addLabel`. Emits `created` with the sent payload.
 
+`content.addPlacement` moves the Add: `"header"` draws it as a button in the
+card's title row, `"menu"` hands it to the card's ⋯ menu (after the widget's
+`menuActions`, icon from `content.addIcon`, default Plus) and draws no Add
+button at all. `"menu"` only applies inside a card that takes menu actions
+(CnWidgetWrapper's `cnWidgetMenuActions` registrar); elsewhere the Add stays
+below the rows (widget-chrome REQ-WCH-001).
+
 The form opens in the list's context: it receives the list's `register` (so a `$ref` field is a picker, not a text box) and `initialData` derived from the resolved filter. Only scalar filter keys the schema declares are used, after `@objectId`, `@me` and `@workspace.*` tokens resolve; operator keys such as `deadline[lt]` and unknown keys are dropped. Those prefilled parent fields render read-only with their label unless `content.lockFilterFields` is `false` (default `true`). `content.createDefaults` (an object of schema keys) merges over the filter-derived data for values a filter cannot express, for example `{ "direction": "outbound" }`; defaults are never locked.
 
 #### A create that goes through the app: `createAction`
@@ -245,6 +269,19 @@ through the app's translate.
 The action's own work, including refreshing the list after it saved, is the
 action's: a modal emits the page refresh (`cn:page:refresh`) when it is done.
 
+#### A list locked by its record: `editableWhen`
+
+`content.editableWhen` is a condition on the record of the page the list sits
+on, in the `visibleWhen` grammar. While it fails the list is read-only: no Add
+(also no `addActions` or `createAction`), no Edit or Delete row action, no
+reorder. While the record is still loading the list stays locked. `lockedNote`
+is shown in the Add's place to say why, through the app's translate.
+
+```json
+"editableWhen": { "field": "status", "op": "eq", "value": "draft" },
+"lockedNote": "This quote is sent and cannot be edited. Create a new version to make changes."
+```
+
 #### A roll-up line: `summary`
 
 `content.summary` is one line under the rows. `{total}` is the number of
@@ -264,14 +301,16 @@ its placeholders. Nothing is drawn over an empty list.
 
 `content.hideHeader: true` drops the table's column header row (CnDataTable's `hideHeader`), for a short list that reads as rows rather than as a table.
 
-`content.tableBleed: true` runs the table edge to edge in its card. In the board look the table goes under the detail card's 22px side padding and its outer cells take that padding, so the column text lines up with the card title (DqZaakContact "Contactmomenten op deze zaak"). Without it the table stays inside the card's padding (DqTenant "Mandaten"). `content.tableFrame: true` draws the table in a frame inside the card's padding, as the Pipelinq POS and lead boards do (PqKassabon "Regels"): in the board look a 1px frame with an 8px radius, a white head with a rule under it, 18px outer insets and a rule under every row but the last. Off by default. `content.headerSubtitle` is the muted line under the card title with the list's counts: `{total}` (the list's total) and `{count:<field>=<value>}` (the loaded rows whose field reads that value), through the host translate (DqZaakContact "4 vastgelegd").
+`content.tableBleed: true` runs the table edge to edge in its card. In the board look the table goes under the detail card's 22px side padding and its outer cells take that padding, so the column text lines up with the card title (DqZaakContact "Contactmomenten op deze zaak"). Without it the table stays inside the card's padding (DqTenant "Mandaten"). `content.tableFrame: true` draws the table in a frame inside the card's padding, as the Pipelinq POS and lead boards do (PqKassabon "Regels"): in the board look a 1px frame with an 8px radius, a white head with a rule under it, 18px outer insets and a rule under every row but the last. Off by default. `content.headerSubtitle` is the muted line under the card title with the list's counts: `{total}` (the list's total), `{count:<field>=<value>}` (the loaded rows whose field reads that value) and `{sum:<field>}` (that numeric field added up over the loaded rows), through the host translate (DqZaakContact "4 vastgelegd"). A token followed by word forms, `{total|zaak|zaken}` (one, other) or `{total|geen zaken|zaak|zaken}` (zero, one, other), reads the form for its number instead of the number.
 `content.headerNote` takes the same counts beside the card title instead of under it, as a record list's `headerNote` ("4 vastgelegd" at the right of DqZaakContact's "Contactmomenten op deze zaak").
 
 `content.rowTitle` sets how the table draws its title column, as CnDataTable's `rowTitle`: `link` (the default), `plain` or `text`. `text` is an ordinary cell for a log table whose first column is a date (DqZaakContact's contact moments, with a `date` column `widgetProps: { short: true, showTime: true }` and the channel as `iconLabel` with `widgetProps.icons`).
 
 `content.showUnreadRows: false` draws an unread record (`@self.unread`) like any other row: no unread dot before the title and no bold row. Unset or true keeps the marking, as CnDataTable's `showUnread`. A team overview whose reader is not the record's handler sets it off.
 
-`content.rowMark` marks each row with a 4px bar at its start in the colour of a date's due state, as CnDataTable's `rowMark`: a due rule `{ field, soonDays?, variantWhen? }` (the shape of the board views' due rules). Overdue rows draw the error colour, rows due within `soonDays` (default 3) or matching a `warning` rule the warning colour, the rest the primary colour; a row without a readable date draws none. Example: `"rowMark": { "field": "slaDeadline", "variantWhen": [{ "op": "lt", "value": 0, "variant": "error" }, { "op": "lte", "value": 7, "variant": "warning" }] }`.
+`content.rowMark` marks each row with a 4px bar at its start in the colour of a date's due state, as CnDataTable's `rowMark`: a due rule `{ field, soonDays?, variantWhen? }` (the shape of the board views' due rules). Overdue rows draw the error colour, rows due within `soonDays` (default 3) or matching a `warning` rule the warning colour, the rest the primary colour; a row without a readable date draws none. Example: `"rowMark": { "field": "slaDeadline", "variantWhen": [{ "op": "lt", "value": 0, "variant": "error" }, { "op": "lte", "value": 7, "variant": "warning" }] }`. Add `mutedWhen` (a condition `{ field, op?, value? }` or a list of them, the `rowClass` `when` shape) to draw the muted bar (`--cn-row-mark-muted`, default the max-contrast text grey) on a row that is paused rather than late, whatever its date: `"mutedWhen": { "field": "pauseWaitingOn", "op": "notEmpty" }`. Without `mutedWhen` nothing changes.
+
+A column with `countFrom: { register, schema, filter? }` shows, per row, the total of that related list as a pill ("None" for 0), as on the index page. `@row.<field>` in `filter` takes the row's value, for example `{ "roleType": "@row.id" }`; the shown rows are counted in one batch, and a row whose token is empty, or whose count fails, shows nothing (dossiq role types 'In gebruik').
 
 A column's `cellClass` reaches the table: `"cn-cell--wrap"` wraps a column of prose instead of cutting it off (DqZaakContact's Samenvatting). Add `"cn-cell--leading-normal"` next to it for a short value that wraps, so it keeps the table's normal line height (DqZaakAssistent's AI log).
 
@@ -320,6 +359,7 @@ A relationship points at a contact or at an organisation. Three keys handle a li
 |-----|---------|
 | `rowRouteField` + `rowRouteMap` | The row opens the page its field names: `{ "toType": ... }` with `{ "client": "ClientDetail", "contact": "ContactDetail" }`. Falls back to `rowRoute`. |
 | `rowRouteIdField` | The row field whose value is the id the page opens (`toContact`), instead of the row's own id. |
+| `attentionWhen` | A row condition, or a list of them, in the row-indicator grammar (`{ "field": "dueDate", "before": "now" }`, `{ "field": "status", "equals": "new" }`; date bounds take `now`, `now+30m`, `now-1d` or an ISO date). When any loaded row meets any condition, the `header` event carries `attention: true`, which a host passes to `CnWidgetWrapper`'s `needsAction`. |
 | `groupOrder` | With `groupBy`: the group keys listed first, in this order (`["Organisatie", "Professioneel", "Familie"]`); other groups follow as the rows came. |
 | `createEndpoint` | `{ url, bodyKey?, extra? }`: a new row is posted to this app endpoint instead of OpenRegister. With `bodyKey` the form values (plus the filter values) go under that key, beside `extra`: `{ "objectType": "contact", "object": { ... } }`. |
 
@@ -340,3 +380,11 @@ A list without `register`/`schema` can read all its rows from an app endpoint: `
 ## Read-only rows from an endpoint (`readOnlyRows`)
 
 `"readOnlyRows": { "url": "/apps/dossiq/api/case-types/@objectId/blueprint", "responsePath": "propertyDefinitions", "where": { "origin": ["inherited", "shared"] } }` adds, after the list's own rows, the rows an app endpoint answers that the list does not own (DqZaaktypeVelden: the fields a case type inherits from its parent). `where` keeps the rows whose field equals the value, or one of the values. Each added row is tagged `_readOnly`: it carries no row actions and a click on it opens nothing. A list that owns no rows but adds some shows them instead of its empty state; a failed read adds nothing. A cell formatter reads the row's own origin fields (`origin`, `originCaseTypeTitle`) to say where it came from.
+
+## Completing rows from the list (`content.rowCheck`)
+
+`content.rowCheck: { field, doneValue, undoneValue?, undo?, titleKey?, endpoint? }` adds a leading check column (CnDataTable's `rowCheck`), apart from the selection column. Checking a row saves `field` as `doneValue` with a PATCH through OpenRegister; the row keeps its done state for 600 ms, leaves the list, and an undo toast ("Taak afgerond", 6 seconds) saves the value it had before and puts the row back at its place. Unchecking a done row saves `undoneValue` and the row stays. A refused save keeps the row as it was and shows the error. `undo: false` leaves the toast out (board conduction/WidgetChrome, widget-chrome REQ-WCH-005). `endpoint` sends the save somewhere else: an app URL with `{id}` (it must start with `/apps/`), PATCHed with `{ [field]: value }`. Use it for a read-only projection such as `nc-task`, whose own object PATCH OpenRegister refuses: `"endpoint": "/apps/openregister/api/tasks/{id}"` writes on the user's own VTODO.
+
+```json
+{ "rowCheck": { "field": "status", "doneValue": "completed", "undoneValue": "needs-action" } }
+```

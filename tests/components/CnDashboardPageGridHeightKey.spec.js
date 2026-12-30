@@ -5,7 +5,7 @@
  * CnDashboardPage gives each grid section a key to remember its cell heights
  * by: the reader, the app, the page and the section; none while editing.
  *
- * @spec openspec/changes/dashboard-cells-keep-their-height/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
+ * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-size-to-content-cell-starts-at-its-remembered-height
  */
 import { getCurrentUser } from '@nextcloud/auth'
 import CnDashboardPage from '../../src/components/CnDashboardPage/CnDashboardPage.vue'

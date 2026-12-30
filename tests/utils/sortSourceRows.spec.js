@@ -5,7 +5,7 @@
  * The rows of a sort option with an endpoint `source`, and the search,
  * filters and paging the index page runs over them in the browser.
  *
- * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
+ * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
  */
 
 import { annotateRows, filterSourceRows, pageSourceRows, rowsFromSourceBody } from '../../src/utils/sortSourceRows.js'

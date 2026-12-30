@@ -95,6 +95,15 @@ describe('CnIndexPage — self-fetch mass export', () => {
 		expect(clickSpy).toHaveBeenCalled()
 	})
 
+	it('asks OpenRegister to leave out personal data when the dialog says so (dossiq#5323)', async () => {
+		const wrapper = mountPage({ title: 'Decisions', register: 'decidesk', schema: 'decision' })
+		await wrapper.vm.onMassExportConfirm({ format: 'csv', excludePersonal: true })
+		expect(fetchMock.mock.calls[0][0]).toContain('_excludePersonal=true')
+		fetchMock.mockClear()
+		await wrapper.vm.onMassExportConfirm({ format: 'csv', excludePersonal: false })
+		expect(fetchMock.mock.calls[0][0]).not.toContain('_excludePersonal')
+	})
+
 	it('self-handles instead of emitting mass-export in self-fetch mode', async () => {
 		const wrapper = mountPage({ title: 'Decisions', register: 'decidesk', schema: 'decision' })
 		await wrapper.vm.onMassExportConfirm({ format: 'excel' })

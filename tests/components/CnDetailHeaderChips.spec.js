@@ -37,8 +37,8 @@ describe('headerFields helpers', () => {
 	it('normalises strings and objects, dropping unusable entries', () => {
 		expect(normalizeHeaderFields(['identifier', { key: 'status', format: 'badge' }, '', { format: 'text' }, { key: 'x', format: 'nope' }, 'identifier']))
 			.toEqual([
-				{ key: 'identifier', format: 'text', labelField: '', colorField: '', warnWhenPast: false, widgetProps: {}, visibleWhen: null },
-				{ key: 'status', format: 'badge', labelField: '', colorField: '', warnWhenPast: false, widgetProps: {}, visibleWhen: null },
+				{ key: 'identifier', format: 'text', labelField: '', colorField: '', warnWhenPast: false, widgetProps: {}, visibleWhen: null, text: '' },
+				{ key: 'status', format: 'badge', labelField: '', colorField: '', warnWhenPast: false, widgetProps: {}, visibleWhen: null, text: '' },
 			])
 	})
 

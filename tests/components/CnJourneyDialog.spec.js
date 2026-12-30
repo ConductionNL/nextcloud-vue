@@ -40,6 +40,13 @@ describe('CnJourneyDialog', () => {
 		expect(w.findComponent({ name: 'CnFormPage' }).vm.formData.name).toBe('Jan')
 	})
 
+	it('hands its run headers to the store it creates', async () => {
+		const w = mount(CnJourneyDialog, { props: { journey, open: true, runHeaders: { Authorization: 'Bearer portal-session' } }, global: { stubs } })
+		await flush()
+		await fillAndNext(w, { name: 'Jan' })
+		expect(server.calls[0].headers.Authorization).toBe('Bearer portal-session')
+	})
+
 	it('emits close when dismissed', async () => {
 		const w = mount(CnJourneyDialog, { props: { journey }, global: { stubs: { ...stubs, NcDialog: { template: '<div><button class="x" @click="$emit(\'closing\')" /><slot /></div>', emits: ['closing'] } } } })
 		await w.get('.x').trigger('click')

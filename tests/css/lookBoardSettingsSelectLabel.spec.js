@@ -10,7 +10,7 @@
  * now leave a select's inner field alone, and the select itself makes the room
  * and raises its label. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-settings-select-label/specs/settings-board-look/spec.md
+ * @spec openspec/specs/settings-board-look/spec.md
  */
 const fs = require('fs')
 const path = require('path')

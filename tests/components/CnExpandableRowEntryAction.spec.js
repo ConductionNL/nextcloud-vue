@@ -6,7 +6,7 @@
  * (board PqPipelines: a pencil "Fase bewerken Nieuw" after each stage). It
  * names the entry and emits the row's `action` with the entry.
  *
- * @spec openspec/changes/expandable-row-entry-action/specs/expandable-row-entry-action/spec.md
+ * @spec openspec/specs/expandable-row-entry-action/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnExpandableRow from '../../src/components/CnExpandableRow/CnExpandableRow.vue'

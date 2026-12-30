@@ -6,7 +6,7 @@
  * until the visible-column set names it, which the person does from the
  * Columns tab (screens-column-hidden-by-default).
  *
- * @spec openspec/changes/screens-column-hidden-by-default/specs/index-page/spec.md
+ * @spec openspec/changes/archive/2026-12-05-screens-column-hidden-by-default/specs/index-page/spec.md
  */
 
 const mockStore = {

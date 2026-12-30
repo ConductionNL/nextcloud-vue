@@ -6,7 +6,7 @@
  * what a check found, above the canvas, errors first; a finding on a step
  * brings that step into view.
  *
- * @spec openspec/changes/graph-canvas-check-strip/specs/graph-canvas-check-strip/spec.md#requirement-a-graph-canvas-shows-what-a-check-found
+ * @spec openspec/changes/archive/2026-12-05-graph-canvas-check-strip/specs/graph-canvas-check-strip/spec.md#requirement-a-graph-canvas-shows-what-a-check-found
  */
 import { shallowMount } from '@vue/test-utils'
 import CnGraphCanvas from '../../src/components/CnGraphCanvas/CnGraphCanvas.vue'

@@ -6,7 +6,7 @@
  * with its own step labels (board DqFlow: four groups, nine steps). The rest
  * of the catalogue stays one click away behind "More steps".
  *
- * @spec openspec/changes/flow-board-palette-groups/specs/flow-board/spec.md#requirement-a-flow-page-can-curate-its-palette
+ * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-curate-its-palette
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

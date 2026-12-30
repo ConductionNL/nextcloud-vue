@@ -14,6 +14,7 @@ run it asks the page to refresh (`cn:page:refresh`). The last run is read from t
 |---|---|---|
 | `description` | `string` | The line under the title, translated. |
 | `emptyText` | `string` | Shown when the schema declares no macros, translated. |
+| `actionsFrom` | `string` | `"openregister"`: read the macros from the record's own action list (`GET /api/objects/{register}/{schema}/{id}/actions`, its `flow` actions) instead of the schema. A listed action that is not available shows disabled with the server's reason. |
 
 ## Example
 

@@ -6,7 +6,7 @@
  * only the current page at 600 (DqZaken). The links are buttons, which
  * Nextcloud's `button` rule sets bold. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-pagination-weight/specs/board-pagination-weight/spec.md#requirement-board-page-links-are-regular-weight
+ * @spec openspec/specs/board-pagination-weight/spec.md#requirement-board-page-links-are-regular-weight
  */
 const fs = require('fs')
 const path = require('path')

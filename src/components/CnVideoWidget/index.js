@@ -27,6 +27,8 @@ registerDashboardWidget('video', {
 		aspectRatio: '16:9',
 		posterUrl: '',
 	},
+	// A miniature draws a still frame with this caption; no embed loads.
+	sampleContent: { sourceType: 'youtube', videoUrl: '', aspectRatio: '16:9', sampleTitle: 'Welcome to the town hall' },
 	displayName: 'Video',
 	icon: 'Video',
 })

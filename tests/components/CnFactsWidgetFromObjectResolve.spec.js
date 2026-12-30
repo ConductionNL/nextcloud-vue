@@ -7,7 +7,7 @@
  * the case's Zaaktype on a card whose source is the family plan), also while
  * the source finds nothing.
  *
- * @spec openspec/changes/facts-from-object-resolve/specs/facts-widget/spec.md#requirement-a-from-object-entry-resolves-its-reference-from-the-page-object
+ * @spec openspec/specs/facts-widget/spec.md#requirement-a-from-object-entry-resolves-its-reference-from-the-page-object
  */
 var mockResolve = jest.fn()
 var mockGet = jest.fn()

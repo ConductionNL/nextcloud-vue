@@ -184,7 +184,7 @@ export default {
 	 * the library's own catalogue.
 	 *
 	 * @return {object} The provided values.
-	 * @spec openspec/changes/ai-companion-library-labels/specs/ai-chat-companion/spec.md#requirement-the-companion-reads-in-the-users-language-on-any-page
+	 * @spec openspec/specs/ai-chat-companion/spec.md#requirement-the-companion-reads-in-the-users-language-on-any-page
 	 */
 	provide() {
 		ensureTranslations()
@@ -368,7 +368,7 @@ export default {
 		 * backend answered, when the companion opts in; '' otherwise.
 		 *
 		 * @return {string} The record's uuid or ''.
-		 * @spec openspec/changes/ai-chat-opens-the-subject-session/specs/ai-companion/spec.md#requirement-an-embedded-chat-may-open-the-users-session-about-the-pages-record
+		 * @spec openspec/specs/ai-companion/spec.md#requirement-an-embedded-chat-may-open-the-users-session-about-the-pages-record
 		 */
 		subjectUuid() {
 			const uuid = this.effectiveContext && this.effectiveContext.objectUuid
@@ -381,7 +381,7 @@ export default {
 		 * Open the session about the record once it is known, once per record.
 		 *
 		 * @param {string} uuid The record's uuid or ''.
-		 * @spec openspec/changes/ai-chat-opens-the-subject-session/specs/ai-companion/spec.md#requirement-an-embedded-chat-may-open-the-users-session-about-the-pages-record
+		 * @spec openspec/specs/ai-companion/spec.md#requirement-an-embedded-chat-may-open-the-users-session-about-the-pages-record
 		 */
 		subjectUuid(uuid) {
 			if (uuid !== '' && uuid !== this.openedSubjectUuid) {
@@ -548,7 +548,7 @@ export default {
 		 * this user.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/no-calls-to-missing-apps-and-presence-beacon/specs/ai-companion/spec.md#requirement-the-companion-does-not-probe-a-backend-that-is-not-installed
+		 * @spec openspec/specs/ai-companion/spec.md#requirement-the-companion-does-not-probe-a-backend-that-is-not-installed
 		 */
 		async runHealthProbe() {
 			// RETRY before hiding. A single probe makes the whole companion

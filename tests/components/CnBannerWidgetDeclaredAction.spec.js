@@ -8,7 +8,7 @@
  * none is granted: "Add yourself as handler" on a case the reader may read but
  * not change.
  *
- * @spec openspec/changes/detail-page-record-rights/specs/detail-page-record-rights/spec.md#requirement-a-banner-action-can-run-a-declared-action-on-the-record
+ * @spec openspec/specs/detail-page-record-rights/spec.md#requirement-a-banner-action-can-run-a-declared-action-on-the-record
  */
 import { mount } from '@vue/test-utils'
 import CnBannerWidget from '../../src/components/CnBannerWidget/CnBannerWidget.vue'

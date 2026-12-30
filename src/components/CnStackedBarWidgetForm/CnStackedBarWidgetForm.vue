@@ -25,7 +25,7 @@
 		<NcTextField
 			:modelValue="orderText"
 			:label="t('nextcloud-vue', 'Order of the segments (values, comma separated)')"
-			placeholder="received, in_progress, decision"
+			:placeholder="t('nextcloud-vue', 'For example: new, in progress, done')"
 			@update:modelValue="updateField('orderText', $event)" />
 
 		<NcTextField
@@ -102,7 +102,7 @@ export default {
 		 * segments, labels) are carried over from the initial content.
 		 *
 		 * @return {object}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
 		 */
 		assembledContent() {
 			return {
@@ -136,7 +136,7 @@ export default {
 		 * Load the schema's field names for the picker.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
 		 */
 		async loadFields() {
 			this.availableFields = await fetchSchemaProperties(this.source.register, this.source.schema)
@@ -148,7 +148,7 @@ export default {
 		 * @param {string} field The data key to write.
 		 * @param {string} value The new value.
 		 * @return {void}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
 		 */
 		updateField(field, value) {
 			this[field] = value
@@ -161,7 +161,7 @@ export default {
 		 * @param {'register'|'schema'} field The source key to write.
 		 * @param {string} value The chosen slug.
 		 * @return {void}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
 		 */
 		updateSource(field, value) {
 			this.source[field] = value
@@ -173,7 +173,7 @@ export default {
 		 *
 		 * @param {Array<{key: string, op: string, value: string}>} rows The rows.
 		 * @return {void}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
 		 */
 		onFilterRows(rows) {
 			this.filterRows = rows
@@ -184,7 +184,7 @@ export default {
 		 * Validate the form; an empty array means valid.
 		 *
 		 * @return {string[]} The validation errors.
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
 		 */
 		validate() {
 			const hasStatic = Array.isArray(this.initial.segments) && this.initial.segments.length > 0
@@ -215,6 +215,12 @@ export default {
 	display: flex;
 	gap: 12px;
 	align-items: flex-end;
+}
+
+/* A text field's box ends 4 px lower than a select's in a bottom-aligned row: NcSelect keeps a
+   4 px margin under its box, NcTextField none. Give it the same (nextcloud-vue#3223). */
+.cn-stacked-bar-form__row2 > .input-field {
+	margin-block-end: var(--default-grid-baseline, 4px);
 }
 
 .cn-stacked-bar-form__row2 > * {

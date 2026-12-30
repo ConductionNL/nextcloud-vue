@@ -5,7 +5,7 @@
  * The manage timeline's visibility filter without a visible label
  * (board DqZaakHistorie), its accessible name kept.
  *
- * @spec openspec/changes/timeline-visibility-filter-unlabelled/specs/timeline/spec.md
+ * @spec openspec/changes/archive/2026-12-05-timeline-visibility-filter-unlabelled/specs/timeline/spec.md
  */
 
 jest.mock('@nextcloud/axios', () => ({

@@ -6,7 +6,7 @@
  * settings as fields that edit the step, its type as "Beslistabel van
  * OpenRegister", and where it goes next ("Ja  Deelzaak welstandsadvies").
  *
- * @spec openspec/changes/flow-board-inspector-fields/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
+ * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

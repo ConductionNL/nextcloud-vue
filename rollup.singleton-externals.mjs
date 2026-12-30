@@ -90,8 +90,10 @@
  * consumer's bundler resolves the single copy it already has. No consumer code
  * changes; consumers must, however, declare the peer themselves.
  *
- * `@nextcloud/dialogs` and `@nextcloud/password-confirmation` are deliberately
- * NOT here — both configs force them bundled on purpose.
+ * `@nextcloud/dialogs` and `@nextcloud/password-confirmation` are external
+ * through the configs' general `@nextcloud/*` rule and declared as peers, so
+ * the consumer's single copy serves both the app and the library (one toast
+ * container, one file picker; perf-dialogs-alias-1222).
  *
  * @module rollup.singleton-externals
  */

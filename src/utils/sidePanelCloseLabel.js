@@ -15,7 +15,7 @@ import { translate as t } from '@nextcloud/l10n'
  *
  * @param {object|null|undefined} sidebar The NcAppSidebar instance (a ref).
  * @return {void}
- * @spec openspec/changes/side-panel-close-label/specs/side-panel-close-label/spec.md
+ * @spec openspec/specs/side-panel-close-label/spec.md
  */
 export function labelSidePanelClose(sidebar) {
 	if (sidebar && typeof sidebar === 'object' && 'closeTranslated' in sidebar) {

@@ -5,7 +5,7 @@
  * PtMededelingenActies: the leading icon and its tile tone follow a field of the
  * row, a warning triangle on a warning notice and an info circle on the rest.
  *
- * @spec openspec/changes/notice-list-in-a-tab/specs/data-table/spec.md#requirement-a-row-icon-can-follow-a-field-of-the-row
+ * @spec openspec/specs/data-table/spec.md#requirement-a-row-icon-can-follow-a-field-of-the-row
  */
 jest.mock('@nextcloud/router', () => ({ generateUrl: (p) => `/index.php${p}` }))
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))

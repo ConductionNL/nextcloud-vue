@@ -6,7 +6,7 @@
  * accepted role kinds through the identity shapes both name, not by comparing
  * "person" with "aanvrager".
  *
- * @spec openspec/changes/parties-accepted-kinds-by-shape/specs/object-parties/spec.md#requirement-a-party-is-checked-against-the-accepted-kinds-in-one-vocabulary
+ * @spec openspec/specs/object-parties/spec.md#requirement-a-party-is-checked-against-the-accepted-kinds-in-one-vocabulary
  */
 import { partyKindAccepted } from '../../src/utils/objectParties.js'
 

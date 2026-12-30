@@ -6,7 +6,7 @@
  * "Ideaal klantprofiel"), and its collapse button is named and reports its
  * state.
  *
- * @spec openspec/changes/detail-card-leading-chevron/specs/detail-card/spec.md
+ * @spec openspec/specs/detail-card/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnDetailCard from '../../src/components/CnDetailCard/CnDetailCard.vue'

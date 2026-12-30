@@ -4,14 +4,16 @@
  *
  * rowAggregate: one row's figure over its related OpenRegister objects, as
  * a table's `aggregate` column and a record list's `aggregates` read it.
- * `op: "count"` asks `_limit=0` for the total; `op: "max"` asks for the one
+ * `op: "count"` asks one row (`_limit=1`) and keeps the total OpenRegister
+ * counts beside it (`_limit=0` means every row in OpenRegister, so it would
+ * read and serialise all related objects only to count them); `op: "max"` asks for the one
  * object with the highest `field` (`_limit=1`, sorted descending) and keeps
  * that value, null when there is none; `op: "list"` keeps the `field` of every
  * related object, in `sort` order, joined by `separator` (a case type's
  * steps, "Received, Check, Decision"), null when there is none.
  *
  * @module utils/rowAggregate
- * @spec openspec/changes/record-list-row-aggregates/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
+ * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
  */
 
 import axios from '@nextcloud/axios'
@@ -40,7 +42,7 @@ export const LIST_AGGREGATE_LIMIT = 500
  * @param {object} agg The declaration `{ field, sort?, separator? }`.
  * @param {Array<object>} objects The related objects.
  * @return {string|null} The line, or null when there is nothing to show.
- * @spec openspec/changes/aggregate-list-op/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
+ * @spec openspec/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
  */
 export function listLine(agg, objects) {
 	const sorted = [...(Array.isArray(objects) ? objects : [])]
@@ -90,7 +92,7 @@ function listParams(agg, filter) {
  * @param {Array<object>} rows The rows.
  * @param {(row: object, path: string) => unknown} readValue How a path is read off a row.
  * @return {Promise<Array<{value: string|null}|{error: unknown}>>} One outcome per row, in order.
- * @spec openspec/changes/aggregate-list-op/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
+ * @spec openspec/specs/index-page/spec.md#requirement-a-column-aggregate-can-list-the-related-records
  */
 async function fetchRowLists(agg, rows, readValue) {
 	const url = generateUrl(`/apps/openregister/api/objects/${agg.register}/${agg.schema}`)
@@ -180,7 +182,7 @@ export async function fetchRowAggregate(agg, row, readValue = readPath) {
 	const isMax = agg.op === 'max'
 	const params = isMax
 		? { ...where, _limit: 1, [`_order[${agg.field}]`]: 'desc' }
-		: { ...where, _limit: 0 }
+		: { ...where, _limit: 1 }
 	const res = await axios.get(generateUrl(`/apps/openregister/api/objects/${agg.register}/${agg.schema}`), { params })
 	const data = res && res.data
 	if (isMax) {
@@ -203,6 +205,118 @@ function holdsToken(filter) {
 		|| (value && typeof value === 'object' && !Array.isArray(value) && holdsToken(value)))
 }
 
+/** How long a prefetched grouped count waits for its table, in ms. */
+const PREFETCH_TTL_MS = 30000
+
+/** Grouped counts asked ahead of their table, by request key. */
+const prefetchedCounts = new Map()
+
+/**
+ * The link of a `count` aggregate that can be answered for all rows at once:
+ * exactly one `"@self.<path>"` key in `where`, and no token in the rest.
+ *
+ * @param {object} agg The declaration.
+ * @return {{linkKey: string, linkPath: string, fixed: object}|null} The link, or null.
+ */
+function groupableLink(agg) {
+	if (!agg || agg.op !== 'count' || !agg.register || !agg.schema) {
+		return null
+	}
+	const links = Object.entries(agg.where || {}).filter(([, value]) => typeof value === 'string' && value.startsWith('@self.'))
+	if (links.length !== 1) {
+		return null
+	}
+	const [linkKey, linkValue] = links[0]
+	const fixed = Object.fromEntries(Object.entries(agg.where).filter(([key]) => key !== linkKey))
+	if (holdsToken(fixed)) {
+		return null
+	}
+	return { linkKey, linkPath: linkValue.slice('@self.'.length), fixed }
+}
+
+/**
+ * The cache key of a grouped count.
+ *
+ * @param {object} agg The declaration.
+ * @param {object} link Its link (see groupableLink).
+ * @return {string} The key.
+ */
+function groupedKey(agg, link) {
+	return JSON.stringify([agg.register, agg.schema, link.linkKey, countFilterParams(link.fixed)])
+}
+
+/**
+ * Count the related objects per value of the link key in ONE list request: a
+ * terms facet on that key, `_limit=1` (OpenRegister reads 0 as every row). Null when the answer is not complete
+ * (a bucket left out, or the buckets do not add up to the total), so the
+ * caller asks per row instead.
+ *
+ * @param {object} agg The declaration.
+ * @param {object} link Its link.
+ * @return {Promise<Map<string, number>|null>} The count per link value.
+ */
+async function fetchGroupedCount(agg, link) {
+	const params = { ...countFilterParams(link.fixed), _limit: 1, [`_facets[${link.linkKey}][type]`]: 'terms' }
+	const res = await axios.get(generateUrl(`/apps/openregister/api/objects/${agg.register}/${agg.schema}`), { params })
+	const body = (res && res.data) || {}
+	const facet = body.facets && body.facets[link.linkKey]
+	const data = facet && facet.data
+	const buckets = data && Array.isArray(data.buckets) ? data.buckets : null
+	if (!buckets || typeof body.total !== 'number' || data.total_count !== buckets.length) {
+		return null
+	}
+	const missing = data.missing && typeof data.missing.count === 'number' ? data.missing.count : 0
+	const byValue = new Map()
+	let sum = missing
+	for (const bucket of buckets) {
+		if (!bucket || typeof bucket.count !== 'number') {
+			return null
+		}
+		byValue.set(String(bucket.value), bucket.count)
+		sum += bucket.count
+	}
+	return sum === body.total ? byValue : null
+}
+
+/**
+ * Start a `count` aggregate's grouped read before the rows are there, so it
+ * runs beside the list request instead of after it. The next
+ * `fetchRowAggregates` for the same declaration takes the answer once; a
+ * declaration that cannot be grouped is ignored.
+ *
+ * @param {object} agg The declaration.
+ * @return {boolean} True when a read was started.
+ * @spec openspec/changes/row-count-beside-the-list/specs/index-page/spec.md#requirement-a-row-count-column-is-read-beside-the-list
+ */
+export function prefetchRowCounts(agg) {
+	const link = groupableLink(agg)
+	if (!link) {
+		return false
+	}
+	prefetchedCounts.set(groupedKey(agg, link), {
+		at: Date.now(),
+		promise: fetchGroupedCount(agg, link).catch(() => null),
+	})
+	return true
+}
+
+/**
+ * Take a prefetched grouped count for this declaration, once.
+ *
+ * @param {object} agg The declaration.
+ * @param {object} link Its link.
+ * @return {Promise<Map<string, number>|null>|null} The pending answer, or null.
+ */
+function takePrefetched(agg, link) {
+	const key = groupedKey(agg, link)
+	const entry = prefetchedCounts.get(key)
+	if (!entry) {
+		return null
+	}
+	prefetchedCounts.delete(key)
+	return Date.now() - entry.at <= PREFETCH_TTL_MS ? entry.promise : null
+}
+
 /**
  * Ask OpenRegister for one aggregate over many rows.
  *
@@ -217,7 +331,7 @@ function holdsToken(filter) {
  * @param {Array<object>} rows The rows.
  * @param {Function} [readValue] How a path is read off a row.
  * @return {Promise<Array<{value: unknown}|{error: unknown}>>} One outcome per row, in order.
- * @spec openspec/changes/record-list-row-aggregates/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
+ * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
  */
 export async function fetchRowAggregates(agg, rows, readValue = readPath) {
 	const list = Array.isArray(rows) ? rows : []
@@ -225,6 +339,18 @@ export async function fetchRowAggregates(agg, rows, readValue = readPath) {
 		return fetchRowLists(agg, list, readValue)
 	}
 	const one = (row) => fetchRowAggregate(agg, row, readValue).then((value) => ({ value }), (error) => ({ error }))
+	const link = agg.op === 'count' ? groupableLink(agg) : null
+	const pending = link ? takePrefetched(agg, link) : null
+	const grouped = pending ? await pending : null
+	if (grouped) {
+		return Promise.all(list.map((row) => {
+			const value = readValue(row, link.linkPath)
+			if (value === undefined || value === null || value === '') {
+				return one(row)
+			}
+			return { value: grouped.get(String(value)) ?? 0 }
+		}))
+	}
 	if (agg.op !== 'count' || list.length < 2) {
 		return Promise.all(list.map(one))
 	}

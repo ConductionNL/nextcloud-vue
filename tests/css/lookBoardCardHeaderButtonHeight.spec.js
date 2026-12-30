@@ -9,7 +9,7 @@
  * icon-only buttons keep their own size. jsdom draws no layout, so the rule
  * is read from the stylesheet text.
  *
- * @spec openspec/changes/board-card-header-button-height/specs/board-card-header-button-height/spec.md#requirement-a-labelled-card-header-button-is-34px
+ * @spec openspec/specs/board-card-header-button-height/spec.md#requirement-a-labelled-card-header-button-is-34px
  */
 const fs = require('fs')
 const path = require('path')

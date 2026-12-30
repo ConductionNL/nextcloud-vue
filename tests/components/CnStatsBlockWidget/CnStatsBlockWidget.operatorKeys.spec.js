@@ -8,7 +8,7 @@
  * nested form it reads. It went out as `filter[meetingDate[gte]]`, a field the
  * endpoint does not have, and the count answered 0 (decidiq Rapportages).
  *
- * @spec openspec/changes/screens-stats-block-operator-keys/specs/stats-block/spec.md#requirement-a-stats-block-filter-can-spell-its-operator-in-the-key
+ * @spec openspec/specs/stats-block/spec.md#requirement-a-stats-block-filter-can-spell-its-operator-in-the-key
  */
 import { mount } from '@vue/test-utils'
 

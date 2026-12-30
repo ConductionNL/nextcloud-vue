@@ -10,7 +10,7 @@
  * (58px a person; live 66, so the card below it stood 48px low).
  * jsdom draws no layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-queue-rows-as-drawn/specs/board-queue-rows-as-drawn/spec.md
+ * @spec openspec/specs/board-queue-rows-as-drawn/spec.md
  */
 const fs = require('fs')
 const path = require('path')

@@ -5,7 +5,7 @@
  * A row's one action can call an app endpoint for that row (DqZaakBesluiten
  * Adviezen: "Herinneren" on an open advice request only).
  *
- * @spec openspec/changes/record-list-row-action-endpoint/specs/record-list/spec.md#requirement-a-rows-one-action-can-call-an-app-endpoint-for-that-row
+ * @spec openspec/specs/record-list/spec.md#requirement-a-rows-one-action-can-call-an-app-endpoint-for-that-row
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

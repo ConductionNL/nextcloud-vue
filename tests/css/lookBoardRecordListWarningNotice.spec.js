@@ -8,7 +8,7 @@
  * does not have, so it fell to rgba(255, 196, 0, 0.12). Read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-notice-warning-tint/specs/board-notice-warning-tint/spec.md
+ * @spec openspec/specs/board-notice-warning-tint/spec.md
  */
 const fs = require('fs')
 const path = require('path')

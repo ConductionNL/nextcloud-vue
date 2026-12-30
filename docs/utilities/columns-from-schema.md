@@ -23,6 +23,7 @@ const columns = columnsFromSchema(schema, {
 | `options.include` | `string[] \| null` | `null` | Whitelist of keys to include. When provided, every other key is dropped. |
 | `options.overrides` | `object` | `{}` | Keyed by property name; values are merged onto the generated column via `Object.assign`. |
 | `options.translate` | `(text: string) => string` | — | Display-layer translation applied to each column label. Schema property titles are authored in English as the canonical source; pass your bound `t()` (via the injected `cnTranslate`) so the visible header follows the user's language. Omitted leaves the English source string unchanged. |
+| `options.language` | `string` | the reader's | The language whose `titles` entry names each column (`nl`, `nl_BE`); see *Names in the reader's language*. |
 
 ## Returns
 

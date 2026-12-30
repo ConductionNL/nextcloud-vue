@@ -48,7 +48,7 @@ const nodes = [
 | `expandLabel` / `collapseLabel` | String or `(node) => string` | `'Expand'` / `'Collapse'` | A11y labels for the caret button. A function gives every row its own name, such as "Expand HR". |
 | `toggleAttrs` | `(node, depth) => object` | `null` | Extra attributes for each row's caret button, such as a test id per node. |
 | `rowAttrs` | `(node, depth) => object` | `null` | Extra attributes for each row: a class, `data-*` attributes, or a `role` and `aria-label`. `class` and `style` merge with the row's own. |
-| `focusableRows` | Boolean | `false` | Rows get `tabindex="0"`, and Enter or Space on a row selects its node, like a click. Keys pressed on the caret or an action inside the row stay theirs. A focused row shows a focus ring in `--color-primary-element`. |
+| `focusableRows` | Boolean | `false` | Rows get `tabindex="0"` and the tree keys: Enter or Space selects the node, like a click; Right opens a closed branch or moves to its first child; Left closes an open branch or moves to the parent; Up and Down move between visible rows; Home and End go to the first and last. Keys pressed on the caret or an action inside the row stay theirs. A focused row shows a focus ring in `--color-primary-element`. |
 | `reorderable` | Boolean | `false` | Rows move among their siblings: a drag handle, Move up and Move down. See [Reordering](#reordering). |
 | `reorderLabels` | Object | `{}` | Replacement texts: `moveUp`, `moveDown`, `drag`, `controlName` (`{action}`, `{label}`), `moved` (`{label}`, `{position}`, `{total}`). |
 | `moveStatus` | String | `''` | A status you set after saving a move; it replaces the spoken position. |
@@ -129,7 +129,6 @@ You own the tree through `v-model:nodes`, and you save on `move`. When the save 
 
 ## Follow-up
 
-- Keyboard navigation (arrow keys + Space/Enter for select).
 - Lazy-load children (`loadChildren(node) => Promise<children>`).
 
 ## See also

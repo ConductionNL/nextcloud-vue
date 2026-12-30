@@ -7,7 +7,7 @@
  * click does; every click emits header-action. Without buttons the header is
  * unchanged.
  *
- * @spec openspec/changes/screens-reports-header-buttons/specs/reports-page/spec.md#requirement-a-reports-page-carries-header-buttons
+ * @spec openspec/specs/reports-page/spec.md#requirement-a-reports-page-carries-header-buttons
  */
 
 import { mount } from '@vue/test-utils'

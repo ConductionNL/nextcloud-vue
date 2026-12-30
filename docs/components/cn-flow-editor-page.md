@@ -43,7 +43,7 @@ Controls belong in Nextcloud's app sidebar so the canvas keeps the full width â€
 | `pillVariant` | `String` | `'default'` | Board look: the tone of `pill`, a CnStatusBadge variant such as `teal` (DqFlow; `config.pillVariant`). A Draft or Retired pill stays neutral. |
 | `listLabel` | `String` | `''` | Board look: the list's name at the start of the path, such as "Settings / Flows" (`config.listLabel`, translated). Empty reads "Flows". |
 | `breadcrumb` | `Array` | `[]` | Board look: the levels before the flow, each its own link (`config.breadcrumb`, `[{ label, href? }]`, labels translated): `[{ "label": "Settings", "href": "/index.php/settings/admin/dossiq" }, { "label": "Flows" }]` reads "Settings / Flows / the flow". A crumb without an href links to the flow list. Wins over `listLabel`. |
-| `layout` | `String` | `'cards'` | Board look: `canvas` lays the page out as boards PqFlow and PqFlowRun draw it (see below); `cards` keeps the DqFlow grid (`config.layout`). |
+| `layout` | `String` | `'cards'` | Board look: `canvas` lays the page out as boards PqFlow and PqFlowRun draw it (see below); `full` lets the canvas fill the page (see "The full canvas" below); `cards` keeps the DqFlow grid (`config.layout`). |
 | `toggleLabel` | `String` | `'state'` | Board look: `state` names the Active switch Active or Paused after the flow; `fixed` always names it Active and the switch shows the state (DqFlow, `config.toggleLabel`). |
 | `edgeConditions` | `Boolean` | `false` | Write a line's condition on the line when it has no name of its own ("amount is more than 1000", "Otherwise" on the else), in both looks. The JSONLogic stays where the engine reads it, on the node's exit. Manifest key `config.edgeConditions`. |
 | `listMode` | `Boolean` | `false` | Offer the list view beside the canvas, with the Canvas / List switch, in both looks: the trigger, then the steps in run order with the conditions of a branch as text ([`CnFlowStepList`](./cn-flow-step-list.md)). Same flow in the same store, so what changes in one view is there in the other. Manifest key `config.listMode`. |
@@ -64,3 +64,21 @@ The canvas layout also draws a More menu in the header (Show runs and Open the l
 ## The route swap on first save
 
 A newly created flow gets its id from the server. Without the swap the URL stays on `new`, and a reload lands back on an empty canvas having lost the flow that was just saved.
+
+## The full canvas (`layout: "full"`)
+
+Boards OrFlow, OrFlowAddStep, OrFlowDragStep, OrFlowRun and OrFlowTriggerWebhook. The canvas fills the content area and everything else floats over it:
+
+- **Top left:** the breadcrumb, the title, the state badge, the Active switch next to the title, and one meta line.
+- **Top right:** the Canvas / List switch (with `listMode`), Save, and a More menu with Check, Test, Versions (version and lifecycle in the inspector), Copy (opens the copy), Export as JSON (`GET /api/flows/export`), Share (the share panel in the inspector), Delete (after a confirmation, back to the list) and the runs.
+- **Bottom right:** one cluster with undo, redo, arrange, zoom and fit; in a run, the outcome legend.
+- **Bottom left:** the canvas messages as toasts. The page notice is a toast at the foot of the canvas.
+- **Right:** the inspector, only while a step, a test result, the runs or the share panel are open. An issued webhook key is shown in its trigger's panel, and that trigger is selected when the key is issued. A step's settings keep their help lines behind an info toggle, and its recent log lines fold into a `<details>`.
+
+There is no palette column. A step is added where it goes: the "+" on a line or after a step nothing follows yet, the empty-canvas card ("Begin with a trigger"), or by dragging a card out of the docked step picker onto a line, a "+" or an empty spot. The picker opens beside the canvas, says where the step will go, and places the clicked card there; Enter in its search places the first open match and Esc closes it. Every placement is one undoable change, and redo takes back an undo until the next edit.
+
+In a run the summary is a compact strip under the heading and the run-step details float on the right.
+
+```json
+{ "id": "flowDetail", "type": "flow-detail", "config": { "look": "board", "layout": "full", "listMode": true } }
+```

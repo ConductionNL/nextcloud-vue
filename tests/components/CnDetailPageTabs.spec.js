@@ -11,7 +11,7 @@
  * copies the address while on the Documents tab and sends a colleague to the
  * Summary tab instead.
  *
- * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+ * @spec openspec/specs/index-page/spec.md
  */
 
 import { shallowMount } from '@vue/test-utils'

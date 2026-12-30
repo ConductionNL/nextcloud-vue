@@ -145,7 +145,7 @@ export default {
 		 * instance's routing (app-relative resource paths gain the webroot +
 		 * `/index.php`; external/data URLs pass through).
 		 *
-		 * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+		 * @spec openspec/specs/cn-widget-library/spec.md
 		 */
 		imageSrc() {
 			return resolveImageUrl(this.url)

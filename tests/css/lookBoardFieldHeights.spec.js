@@ -9,7 +9,7 @@
  * The field wrapper holds the input and its 2px focus ring, as on a board
  * form. jsdom draws no layout, so the rules are read from the stylesheet.
  *
- * @spec openspec/changes/board-field-heights/specs/board-field-heights/spec.md#requirement-side-panel-fields-and-page-filters-are-as-tall-as-the-boards-draw-them
+ * @spec openspec/specs/board-field-heights/spec.md#requirement-side-panel-fields-and-page-filters-are-as-tall-as-the-boards-draw-them
  */
 const fs = require('fs')
 const path = require('path')

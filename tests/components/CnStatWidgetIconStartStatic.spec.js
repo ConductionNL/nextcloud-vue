@@ -7,7 +7,7 @@
  * `content.iconPlacement: "start"` draws it there. A tile without a source
  * shows its fixed `content.staticValue` instead of a dash.
  *
- * @spec openspec/changes/showcase-widget-looks/specs/stat-tile-board-look/spec.md
+ * @spec openspec/specs/stat-tile-board-look/spec.md
  */
 
 import axios from '@nextcloud/axios'

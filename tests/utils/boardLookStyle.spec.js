@@ -7,7 +7,7 @@ import { mount } from '@vue/test-utils'
  * matching on a page that never draws the board look, and are on before the
  * first render of a component that does.
  *
- * @spec openspec/changes/board-look-sheet-on-demand/specs/library-stylesheet/spec.md#requirement-the-board-look-rules-are-active-only-where-the-board-look-is-used
+ * @spec openspec/specs/library-stylesheet/spec.md#requirement-the-board-look-rules-are-active-only-where-the-board-look-is-used
  */
 import { defineComponent, h, provide } from 'vue'
 import { useLook } from '../../src/composables/useLook.js'

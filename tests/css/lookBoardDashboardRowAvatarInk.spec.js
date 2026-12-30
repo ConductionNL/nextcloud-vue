@@ -7,7 +7,7 @@
  * colour leaves the avatar out, as it does the status pill and the due text.
  * Live drew them in the main text. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-dashboard-row-pill-ink/specs/board-dashboard-row-pill-ink/spec.md#requirement-a-dashboard-rows-pill-keeps-its-tone
+ * @spec openspec/specs/board-dashboard-row-pill-ink/spec.md#requirement-a-dashboard-rows-pill-keeps-its-tone
  */
 const fs = require('fs')
 const path = require('path')

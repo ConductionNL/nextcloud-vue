@@ -8,7 +8,7 @@
  * Nextcloud error colour. jsdom draws no layout, so the rules are read from
  * the stylesheet text.
  *
- * @spec openspec/changes/board-tag-tones/specs/board-tag-tones/spec.md#requirement-a-toned-board-tag-takes-the-themes-status-badge-tokens
+ * @spec openspec/specs/board-tag-tones/spec.md#requirement-a-toned-board-tag-takes-the-themes-status-badge-tokens
  */
 const fs = require('fs')
 const path = require('path')

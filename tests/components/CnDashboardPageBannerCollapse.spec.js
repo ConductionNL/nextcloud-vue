@@ -92,11 +92,14 @@ describe('CnDashboardPage — hidden banners collapse their grid cell', () => {
 		}))
 		const wrapper = mountWith({ banner: { content: { text: 'T', visibleWhen: CONDITION } } })
 		// Predicate pending: the grid is there, the neighbour renders, the
-		// banner's cell shows a loading state.
+		// banner's cell shows its placeholder shape.
 		expect(cells(wrapper)).toEqual([{ wid: 'b', y: '0' }, { wid: 'w', y: '1' }])
 		const pending = wrapper.find('[data-wid="b"] [data-testid="cn-dashboard-widget-pending"]')
 		expect(pending.exists()).toBe(true)
-		expect(pending.attributes('aria-busy')).toBe('true')
+		// The wrapper waits in the banner's shape; the cell has no status of its own.
+		expect(wrapper.find('[data-wid="b"] .ww').attributes('loading')).toBe('true')
+		expect(pending.attributes('role')).toBeUndefined()
+		expect(wrapper.find('[data-wid="b"] .loading').exists()).toBe(false)
 		expect(wrapper.find('[data-wid="w"] .rend').exists()).toBe(true)
 		resolveFetch('in_progress')
 		await flushPromises()
@@ -191,7 +194,7 @@ describe('CnDashboardPage — hidden banners collapse their grid cell', () => {
 		evaluateVisibleWhen.mockResolvedValue(true)
 		const shown = mountWith({ banner: { content: { text: 'T' }, visibleWhen: composed } })
 		await flushPromises()
-		expect(evaluateVisibleWhen).toHaveBeenCalledWith(composed)
+		expect(evaluateVisibleWhen).toHaveBeenCalledWith(composed, expect.objectContaining({ workspace: expect.any(Object) }))
 		expect(readVisibleWhenValue).not.toHaveBeenCalled()
 		expect(cells(shown)).toEqual([{ wid: 'b', y: '0' }, { wid: 'w', y: '1' }])
 		evaluateVisibleWhen.mockResolvedValue(false)
@@ -248,7 +251,7 @@ describe('CnDashboardPage — hidden banners collapse their grid cell', () => {
 		readVisibleWhenValue.mockResolvedValue('none')
 		const wrapper = mountWith({ banner: { props: { text: 'T', visibleWhen: CONDITION } } })
 		await flushPromises()
-		expect(readVisibleWhenValue).toHaveBeenCalledWith(CONDITION, undefined, expect.any(Object))
+		expect(readVisibleWhenValue).toHaveBeenCalledWith(CONDITION, expect.objectContaining({ workspace: expect.any(Object) }), expect.any(Object))
 		expect(cells(wrapper)).toEqual([{ wid: 'w', y: '0' }])
 	})
 

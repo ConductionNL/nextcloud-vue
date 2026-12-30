@@ -21,6 +21,9 @@
  * @module integrations/registry
  */
 
+import { isPublicTransport } from '../utils/cnTransport.js'
+import { leafIdMismatch, readServerLeaves } from './leafParity.js'
+
 /*
  * `process.env.NODE_ENV` is not a runtime global in the browser: every
  * consuming app's bundler substitutes it at build time (webpack's
@@ -429,12 +432,17 @@ export function installIntegrationRegistry(globalRef) {
  * to the module singleton — keeping unit tests that never install a
  * global on the module-singleton path.
  *
+ * On a public host (no Nextcloud, so no OpenRegister bootstrap) the default
+ * global is not read and callers keep the module singleton.
+ *
  * @param {object} [globalRef] Global to read. Defaults to `window`.
  * @return {object|null} The installed shared registry, or null.
+ * @spec openspec/specs/public-manifest-runtime/spec.md#requirement-a-manifest-must-render-with-no-nextcloud-globals-present
  */
 export function sharedRegistryIfInstalled(globalRef) {
 	const target = globalRef || (typeof window !== 'undefined' ? window : null)
-	if (target === null) {
+	// A public host has no OpenRegister bootstrap to share a registry with.
+	if (target === null || (!globalRef && isPublicTransport())) {
 		return null
 	}
 	const g = target.OCA && target.OCA.OpenRegister && target.OCA.OpenRegister.integrations
@@ -490,11 +498,22 @@ export function getSharedRegistry(globalRef) {
  *
  * @param {object} descriptor The integration descriptor (same shape as
  *   `integrations.register()` — id, label, icon, tab, widget, etc.).
+ * A leaf's JS id must equal its server descriptor id (ADR-066): when the
+ * OCS capabilities announce leaves for the descriptor's `requiredApp` and
+ * none carries this id, the call warns and still registers.
+ *
  * @param {object} [globalRef] Global object to attach to. Defaults to
  *   `window`. Injectable for tests / SSR.
  * @return {void}
  */
 export function registerIntegration(descriptor, globalRef) {
+	const mismatch = leafIdMismatch(descriptor, readServerLeaves())
+	if (mismatch !== null) {
+		// Warn, do not refuse: a registration that worked before keeps working.
+		// eslint-disable-next-line no-console
+		console.warn(`[integrations] ${mismatch}`)
+	}
+
 	const target = globalRef || (typeof window !== 'undefined' ? window : null)
 	if (target === null) {
 		// No global (SSR / non-browser) — register on the module singleton

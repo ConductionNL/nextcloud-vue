@@ -4,8 +4,8 @@
  *
  * Every manifest label the library shows passes the injected lookup.
  *
- * @spec openspec/changes/manifest-i18n-labels/tasks.md#task-3
- * @spec openspec/changes/manifest-i18n-labels/tasks.md#task-4
+ * @spec openspec/specs/manifest-i18n/spec.md
+ * @spec openspec/specs/manifest-i18n/spec.md
  */
 import { mount, shallowMount } from '@vue/test-utils'
 import CnActionsBar from '../../src/components/CnActionsBar/CnActionsBar.vue'

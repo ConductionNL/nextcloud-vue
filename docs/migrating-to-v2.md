@@ -47,6 +47,7 @@ npx @conduction/nextcloud-vue manifest-migrate \
 | `--validate-only` | No | false | Validate input against its declared `$schema`; skip transformation |
 | `--report <path>` | No | — | Write the migration report (Markdown) to this path |
 | `--dry-run` | No | false | Print transformed JSON to stdout, report to stderr; write nothing |
+| `--backfill-widget-ids` | No | false | On a v2 manifest, give every `widgets[]` entry without an `id` a stable kebab-case one (see below) |
 | `--help` | No | — | Print usage and exit 0 |
 
 ### `--dry-run` is pipeable
@@ -55,6 +56,21 @@ npx @conduction/nextcloud-vue manifest-migrate \
 npx @conduction/nextcloud-vue manifest-migrate \
   --input src/manifest.json --dry-run \
   | jq '.pages | length'
+```
+
+### `--backfill-widget-ids`: make widgets targetable by a delta
+
+Under the `delta` merge mode (`mergeStrategy: 'delta'`, ADR-036 amendment of 2026-06-17) a page's `widgets[]` merges by `id`, so a stored delta can only patch a widget entry that has one. The flag gives every id-less entry an id on an already-v2 manifest:
+
+- the id is the `widgetKey` in kebab case (`objectList` becomes `object-list`), with the slot in front outside `body` (`sidebar-audit`, `tab-general-form`);
+- a taken id on the same page gets `-2`, `-3`, ...;
+- an existing id is never changed, so the run is idempotent and a delta that already targets an entry keeps working.
+
+Without the flag nothing gets an id. Each page with new ids is listed in the report under "widget ids backfilled".
+
+```bash
+npx @conduction/nextcloud-vue manifest-migrate \
+  --input src/manifest.json --backfill-widget-ids --dry-run
 ```
 
 ## Exit codes

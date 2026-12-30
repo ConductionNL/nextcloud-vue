@@ -6,7 +6,7 @@
  * row of their own under the title, the count line under them. The page marks
  * itself while its side panel is open; the board look lays the header out.
  *
- * @spec openspec/changes/board-header-buttons-under-title-beside-side-panel/specs/board-header-buttons-under-title-beside-side-panel/spec.md#requirement-the-header-buttons-sit-under-the-title-while-the-side-panel-is-open
+ * @spec openspec/specs/board-header-buttons-under-title-beside-side-panel/spec.md#requirement-the-header-buttons-sit-under-the-title-while-the-side-panel-is-open
  */
 const fs = require('fs')
 const path = require('path')

@@ -2,8 +2,8 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/form-child-records-table/tasks.md#task-2
- * @spec openspec/changes/form-child-records-table/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-12-05-form-child-records-table/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-12-05-form-child-records-table/tasks.md#task-4
  */
 import axios from '@nextcloud/axios'
 import { shallowMount } from '@vue/test-utils'
@@ -31,6 +31,17 @@ describe('CnChildRecordsField', () => {
 	it('shows the required child properties as columns, without the parent reference', async () => {
 		const w = await mountField()
 		expect(w.findAll('th').map((th) => th.text()).slice(0, 2)).toEqual(['Product', 'Quantity'])
+	})
+
+	it('names every cell input for a screen reader', async () => {
+		axios.get.mockImplementation((url) => Promise.resolve({ data: url.includes('/schemas/') ? SCHEMA : { results: [], total: 0 } }))
+		const w = shallowMount(CnChildRecordsField, {
+			propsData: { config, register: 'shop', modelValue: [{ product: 'a', qty: 1 }] },
+			stubs: { NcTextField: { inheritAttrs: false, props: ['modelValue', 'label', 'labelOutside'], template: '<input v-bind="$attrs" :value="modelValue" />' }, NcButton: true, NcLoadingIcon: true },
+		})
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		const labels = w.findAll('input').map((i) => i.attributes('aria-label'))
+		expect(labels).toEqual(['Product 1', 'Quantity 1'])
 	})
 
 	it('loads the children of an existing parent and reports them as loaded', async () => {

@@ -8,7 +8,7 @@
  * actions its cases need most. Only declared actions are taken: the record's
  * data never defines an action of its own.
  *
- * @spec openspec/changes/detail-quick-actions-from/specs/detail-page/spec.md#requirement-a-record-can-pick-its-quick-actions
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-record-can-pick-its-quick-actions
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 

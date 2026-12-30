@@ -1,0 +1,2 @@
+- [x] Translate a system marker's reason through `cnTranslate` in CnAttentionFlagWidget
+- [x] Test: a stored source reason renders translated, a person's flag reason as written

@@ -11,7 +11,8 @@
 			{{ error }}
 		</p>
 		<div v-else-if="loading && !calendar" class="cn-working-calendar__loading">
-			<NcLoadingIcon :size="20" :name="loadingLabel" />
+			<CnWidgetPlaceholder shape="tiles" />
+			<span class="hidden-visually">{{ loadingLabel }}</span>
 		</div>
 		<template v-else-if="calendar">
 			<div class="cn-working-calendar__head">
@@ -149,9 +150,10 @@ import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcLoadingIcon } from '@nextcloud/vue'
+import { NcButton } from '@nextcloud/vue'
 import ChevronLeft from 'vue-material-design-icons/ChevronLeft.vue'
 import ChevronRight from 'vue-material-design-icons/ChevronRight.vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import { fetchReferenceObjects } from '../../utils/boardReferenceColumns.js'
 import { hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { userLocale } from '../../utils/userLocale.js'
@@ -215,7 +217,7 @@ function todayIso() {
 export default {
 	name: 'CnWorkingCalendarWidget',
 
-	components: { ChevronLeft, ChevronRight, NcButton, NcLoadingIcon },
+	components: { CnWidgetPlaceholder, ChevronLeft, ChevronRight, NcButton },
 
 	inject: {
 		/** The page's workspace values, for `@workspace.<key>` tokens in the filter. */
@@ -317,7 +319,7 @@ export default {
 		 * preview, the stored exceptions.
 		 *
 		 * @return {Map<string, {name: string, kind: string}>}
-		 * @spec openspec/changes/working-calendar-widget/specs/working-calendar-widget/spec.md#requirement-a-working-calendar-shows-a-month
+		 * @spec openspec/specs/working-calendar-widget/spec.md#requirement-a-working-calendar-shows-a-month
 		 */
 		closures() {
 			const own = new Set(this.exceptions.map((e) => e.date))
@@ -451,7 +453,7 @@ export default {
 		 * once per year.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/working-calendar-widget/specs/working-calendar-widget/spec.md#requirement-a-working-calendar-shows-a-month
+		 * @spec openspec/specs/working-calendar-widget/spec.md#requirement-a-working-calendar-shows-a-month
 		 */
 		async loadPreview() {
 			const year = this.year
@@ -548,7 +550,7 @@ export default {
 		 * under the reader's rights, then read the closures again.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/working-calendar-widget/specs/working-calendar-widget/spec.md#requirement-a-day-can-be-added-to-the-calendar
+		 * @spec openspec/specs/working-calendar-widget/spec.md#requirement-a-day-can-be-added-to-the-calendar
 		 */
 		async saveDay() {
 			if (!/^\d{4}-\d{2}-\d{2}$/.test(this.newDate) || !this.calendar) {
@@ -682,8 +684,8 @@ export default {
 }
 
 .cn-working-calendar__day--closed {
-	background: var(--color-error-light, color-mix(in srgb, var(--color-error) 12%, var(--color-main-background)));
-	border-color: var(--color-error);
+	background: var(--color-error-light, color-mix(in srgb, var(--color-element-error, var(--color-error)) 12%, var(--color-main-background)));
+	border-color: var(--color-element-error, var(--color-error));
 	color: var(--color-error-text, var(--color-main-text));
 	font-weight: 600;
 }
@@ -703,14 +705,14 @@ export default {
 
 /* A theme's paragraph rule sets every p's size and colour with !important
    (thematiq), so the note and the footnote also set its tokens.
-   @spec openspec/changes/calendar-footnote-paragraph-tokens/specs/working-calendar-footnote/spec.md */
+   @spec openspec/specs/working-calendar-footnote/spec.md */
 .cn-working-calendar__note {
 	--nldesign-component-paragraph-color: var(--color-text-maxcontrast);
 	color: var(--color-text-maxcontrast);
 	margin: 0;
 }
 
-/* @spec openspec/changes/working-calendar-footnote/specs/working-calendar-footnote/spec.md */
+/* @spec openspec/specs/working-calendar-footnote/spec.md */
 .cn-working-calendar__footnote {
 	--nldesign-component-paragraph-font-size: 13px;
 	--nldesign-component-paragraph-line-height: 1.3;

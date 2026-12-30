@@ -237,3 +237,29 @@ describe('CnPageRenderer v2 — export action over OpenRegister objects (pl4-exp
 		warnSpy.mockRestore()
 	})
 })
+
+describe('CnPageRenderer v2 — open-form from a card (dossiq#5374)', () => {
+	it('a card open-form dispatch opens the form in the renderer\'s form host', async () => {
+		const openForm = jest.fn()
+		const HOST_STUB = { name: 'CnActionButtons', props: ['display', 'actions'], methods: { openForm }, template: '<div class="form-host" />' }
+		const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+		const wrapper = shallowMount(CnPageRenderer, {
+			propsData: { manifest: v2Manifest },
+			mocks: { $route: { name: 'home', params: {} } },
+			global: { stubs: { CnActionButtons: HOST_STUB } },
+		})
+		expect(wrapper.findComponent({ name: 'CnActionButtons' }).exists()).toBe(false)
+
+		const action = { id: 'add-party', type: 'open-form', register: 'dossiq', schema: 'role' }
+		wrapper.vm.$.provides.cnDispatchAction(action)
+		await flushPromises()
+		await vueNextTick()
+
+		const host = wrapper.findComponent({ name: 'CnActionButtons' })
+		expect(host.exists()).toBe(true)
+		expect(host.props('display')).toBe('menu')
+		expect(openForm).toHaveBeenCalledWith(action)
+		expect(warn.mock.calls.some((c) => String(c[0]).includes('open-form requires context.openForm'))).toBe(false)
+		warn.mockRestore()
+	})
+})

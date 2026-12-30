@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/form-widgets-duration-and-subobject-table/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-form-widgets-duration-and-subobject-table/tasks.md#task-1
  */
 import { durationSeconds, formatDuration, isIsoDuration, parseDuration } from '../../src/utils/isoDuration.js'
 

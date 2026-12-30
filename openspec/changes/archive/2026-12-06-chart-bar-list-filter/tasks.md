@@ -1,0 +1,7 @@
+- [x] barListFilter + barListTotal props, total over every group
+- [x] component CSS
+- [x] CnDashboardPage pass-through
+- [x] docs
+- [x] jest tests/components/CnChartWidgetBarListFilter.spec.js
+- [x] checked live on LpDemoDrilldown (or-x3, 6 Dec 2026, NC 34.0.6 + PostgreSQL 16, launchpad development 61ab472 on nextcloud-vue 2.312.0-dev.24, drilldown showcase, 5000 cwf-perf objects seeded with launchpad's cwfPerfSeed.cli.mts; php -S needs undici keep-alive off or the seeder dies on assert(!this.paused)): four filter lists, "Totaal 5,000 meldingen" over each; Gemeenten 10 rows with the total over every group (after clicking Zuid-Holland: "Totaal 956 meldingen"); labels 150px, bars 18px; the chosen row bold (700), no ring. Rows drew 28px: the board look's `.cn-look-board .cn-chart-widget__bar-line` rule (line-height normal) has the same weight as the filter rule and comes later. Fixed in look-board.css (filter list keeps line-height 22px); with that rule live, rows 32px tall, 36px pitch (4px apart).
+- [x] board look keeps the filter rows 32px (look-board.css rule, jest case fails on the old sheet)

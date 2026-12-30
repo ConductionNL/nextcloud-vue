@@ -6,7 +6,7 @@
  * (DqContact "Contact"), a CnDetailCard too (DqTaak "Notities", DqZaakEmail
  * "E-mail"). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-detail-card-title-icon/specs/board-detail-card-title-icon/spec.md#requirement-a-board-detail-card-is-titled-without-an-icon
+ * @spec openspec/specs/board-detail-card-title-icon/spec.md#requirement-a-board-detail-card-is-titled-without-an-icon
  */
 const fs = require('fs')
 const path = require('path')

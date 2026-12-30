@@ -6,7 +6,7 @@
  * board's short date ("5 okt") under the board look. Without the look a date
  * cell renders exactly as before.
  *
- * @spec openspec/changes/screens-cell-date-parity/specs/cell-date-age/spec.md
+ * @spec openspec/specs/cell-date-age/spec.md
  */
 const { mount } = require('@vue/test-utils')
 const { registerTranslations } = require('../../src/l10n/index.js')

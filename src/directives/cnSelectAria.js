@@ -15,7 +15,7 @@
  * A `null` or `undefined` value does nothing, so a caller can bind it
  * unconditionally.
  *
- * @spec openspec/changes/screens-form-parity/tasks.md
+ * @spec openspec/changes/archive/2026-12-05-screens-form-parity/tasks.md
  */
 
 const ARIA_ATTRIBUTES = ['aria-invalid', 'aria-describedby', 'aria-required']

@@ -5,7 +5,7 @@
  * An ApexCharts plot on a board dashboard card keeps the card's inset, as an
  * HTML chart does (DqDoorlooptijd). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-dashboard-chart-inset/specs/board-dashboard-chart-inset/spec.md#requirement-a-board-dashboard-plot-keeps-the-cards-inset
+ * @spec openspec/specs/board-dashboard-chart-inset/spec.md#requirement-a-board-dashboard-plot-keeps-the-cards-inset
  */
 const fs = require('fs')
 const path = require('path')

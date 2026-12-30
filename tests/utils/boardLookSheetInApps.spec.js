@@ -6,7 +6,7 @@
  * without the board-look block. enableBoardLookStyle() adds the block from the
  * rules the build put in boardLookSheet.js, once, right after the library sheet.
  *
- * @spec openspec/changes/board-look-sheet-in-app-bundles/specs/library-stylesheet/spec.md#requirement-an-app-bundle-carries-the-board-look-rules-switched-off
+ * @spec openspec/specs/library-stylesheet/spec.md#requirement-an-app-bundle-carries-the-board-look-rules-switched-off
  */
 const RULES = '.cn-look-board .x:has(.y){color:red}'
 const BUILT = '2026-11-26T01:00:00.000Z'

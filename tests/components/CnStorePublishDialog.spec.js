@@ -6,7 +6,7 @@
  * pick the local configuration the item carries, name and version it, and
  * publish to the app's store registry.
  *
- * @spec openspec/changes/store-publish-dialog/specs/store-page/spec.md
+ * @spec openspec/specs/store-page/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnStorePage from '../../src/components/CnStorePage/CnStorePage.vue'

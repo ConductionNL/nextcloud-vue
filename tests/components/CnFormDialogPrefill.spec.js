@@ -275,3 +275,67 @@ describe('CnFormDialog two-column layout', () => {
 			.not.toContain('cn-form-dialog__field--wide')
 	})
 })
+
+describe('CnFormDialog prefill over the value a new record opened with', () => {
+	beforeEach(() => useObjectStore.mockReset())
+
+	it('replaces an untouched opening value with the chosen case type\'s answer', async () => {
+		mockStore()
+		const wrapper = mountForm({ initialData: { assignee: '@me' } })
+		await flush()
+		expect(wrapper.vm.formData.assignee).toBe('@me')
+
+		wrapper.vm.formData.caseType = 'ct-subsidie'
+		await flush()
+
+		expect(wrapper.vm.formData.assignee).toBe('jdoe')
+	})
+
+	it('keeps the opening value when the case type names no handler', async () => {
+		mockStore({ 'ct-leeg': { id: 'ct-leeg', title: 'Zonder behandelaar', initialStatus: 'st-x' } })
+		const wrapper = mountForm({ initialData: { assignee: '@me' } })
+		await flush()
+
+		wrapper.vm.formData.caseType = 'ct-leeg'
+		await flush()
+
+		expect(wrapper.vm.formData.assignee).toBe('@me')
+	})
+
+	it('keeps a handler the person picked themselves', async () => {
+		mockStore()
+		const wrapper = mountForm({ initialData: { assignee: '@me' } })
+		await flush()
+
+		wrapper.vm.formData.assignee = 'bvries'
+		wrapper.vm.touchedFields.assignee = true
+		wrapper.vm.formData.caseType = 'ct-subsidie'
+		await flush()
+
+		expect(wrapper.vm.formData.assignee).toBe('bvries')
+	})
+
+	it('keeps the opening value once the person touched the field, even unchanged', async () => {
+		mockStore()
+		const wrapper = mountForm({ initialData: { assignee: '@me' } })
+		await flush()
+
+		wrapper.vm.touchedFields.assignee = true
+		wrapper.vm.formData.caseType = 'ct-subsidie'
+		await flush()
+
+		expect(wrapper.vm.formData.assignee).toBe('@me')
+	})
+
+	it('never replaces a stored value when editing', async () => {
+		mockStore()
+		const wrapper = mountForm({ item: { id: 'case-1', caseType: '', title: 'Bestaand', assignee: 'asmit' } })
+		await flush()
+
+		wrapper.vm.formData.caseType = 'ct-subsidie'
+		await flush()
+
+		expect(wrapper.vm.formData.assignee).toBe('asmit')
+		expect(wrapper.vm.formData.title).toBe('Bestaand')
+	})
+})

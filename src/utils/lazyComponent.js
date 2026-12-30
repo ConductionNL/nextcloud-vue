@@ -4,6 +4,7 @@
  */
 
 import { defineComponent, h, markRaw, shallowRef } from 'vue'
+import { materializeLazyLoader, setLazyMaterializer } from './lazyLoader.js'
 
 /**
  * A component that loads its real definition on first render, for the widget
@@ -22,6 +23,7 @@ import { defineComponent, h, markRaw, shallowRef } from 'vue'
  */
 export function lazyComponent(loader, name = 'Component') {
 	const resolved = shallowRef(null)
+	const failed = shallowRef(false)
 	let pending = null
 
 	const load = () => {
@@ -29,6 +31,7 @@ export function lazyComponent(loader, name = 'Component') {
 			return Promise.resolve(resolved.value)
 		}
 		if (!pending) {
+			failed.value = false
 			pending = Promise.resolve()
 				.then(loader)
 				.then((mod) => {
@@ -38,6 +41,7 @@ export function lazyComponent(loader, name = 'Component') {
 				})
 				.catch((error) => {
 					pending = null
+					failed.value = true
 					// eslint-disable-next-line no-console
 					console.error(`[nextcloud-vue] ${name}: the component could not be loaded`, error)
 					return null
@@ -49,7 +53,7 @@ export function lazyComponent(loader, name = 'Component') {
 	return markRaw(defineComponent({
 		name: `Lazy${name}`,
 		inheritAttrs: false,
-		__cnLazy: { resolved, load },
+		__cnLazy: { resolved, failed, load },
 		setup(props, { attrs, slots, expose }) {
 			const inner = shallowRef(null)
 			expose(new Proxy({}, {
@@ -71,10 +75,24 @@ export function lazyComponent(loader, name = 'Component') {
  * @return {object|null} The definition to inspect.
  */
 export function resolveLazyComponent(component) {
+	component = materializeLazyLoader(component)
 	if (component && component.__cnLazy) {
 		return component.__cnLazy.resolved.value
 	}
 	return component || null
+}
+
+/**
+ * Whether the last load of a {@link lazyComponent} wrapper failed. Reading it
+ * inside a computed makes that computed follow a retry through
+ * {@link loadLazyComponent}.
+ *
+ * @param {object|null} component A component definition.
+ * @return {boolean} true when the module could not be loaded.
+ */
+export function lazyComponentFailed(component) {
+	component = materializeLazyLoader(component)
+	return Boolean(component && component.__cnLazy && component.__cnLazy.failed && component.__cnLazy.failed.value)
 }
 
 /**
@@ -85,8 +103,13 @@ export function resolveLazyComponent(component) {
  * @return {Promise<object|null>} The loaded definition.
  */
 export function loadLazyComponent(component) {
+	component = materializeLazyLoader(component)
 	if (component && component.__cnLazy) {
 		return component.__cnLazy.load()
 	}
 	return Promise.resolve(component || null)
 }
+
+// Registry descriptors name their components as Vue-free lazyLoader markers;
+// a bundle that has this module turns them into lazyComponent wrappers.
+setLazyMaterializer(lazyComponent)

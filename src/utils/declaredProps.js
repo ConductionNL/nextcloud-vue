@@ -45,7 +45,7 @@ function collect(options, names, depth) {
  *  - a functional component without `props`: its attrs are its props;
  *  - an async or lazy component that has not resolved yet.
  *
- * @spec openspec/changes/dashboard-declared-widget-props/specs/dashboard-page/spec.md#requirement-a-dashboard-widget-receives-only-the-content-keys-it-declares
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-widget-receives-only-the-content-keys-it-declares
  * @param {object|((...args: unknown[]) => unknown)|null} component A component definition.
  * @return {Set<string>|null} camelCase prop names, or null for "all".
  */
@@ -86,7 +86,7 @@ export function declaredPropNames(component) {
  * entry. A dropped key is warned about once outside production when the
  * component has no `content` prop either, so the key reaches nothing.
  *
- * @spec openspec/changes/dashboard-declared-widget-props/specs/dashboard-page/spec.md#requirement-a-dashboard-widget-receives-only-the-content-keys-it-declares
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-widget-receives-only-the-content-keys-it-declares
  * @param {object|((...args: unknown[]) => unknown)|null} component The component that will receive the bindings.
  * @param {object} bindings The candidate bindings.
  * @param {string} label Names the component in the warning (for example the widget type).

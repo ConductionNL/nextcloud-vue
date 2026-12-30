@@ -5,7 +5,7 @@
  * A secondary line names an enum field by its label, in the user's language,
  * as an enum cell does (screens-secondary-enum-label).
  *
- * @spec openspec/changes/screens-secondary-enum-label/specs/data-table/spec.md
+ * @spec openspec/specs/data-table/spec.md
  */
 const { mount } = require('@vue/test-utils')
 const CnDataTable = require('../../src/components/CnDataTable/CnDataTable.vue').default

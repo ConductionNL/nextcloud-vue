@@ -30,7 +30,7 @@ export function newValueOf(value) {
  * @param {string} key The recorded key.
  * @param {{[key: string]: {[value: string]: string}}|null} [valueLabels] Words per key and value.
  * @return {string} The value in words.
- * @spec openspec/changes/timeline-worded-history/specs/timeline-widget/spec.md#requirement-a-timeline-says-what-an-audit-entry-changed-in-words
+ * @spec openspec/specs/timeline-widget/spec.md#requirement-a-timeline-says-what-an-audit-entry-changed-in-words
  */
 export function changedValue(entry, key, valueLabels = null) {
 	const changed = entry && typeof entry.changed === 'object' && entry.changed !== null ? entry.changed : {}
@@ -73,7 +73,7 @@ export function changeLabelFor(entry, rules) {
  * @param {object} entry The entry.
  * @param {Array<{action?: string, field: string, to?: unknown, label: string, values?: string, note?: string}>} rules The rules.
  * @return {object|null} The rule, or null.
- * @spec openspec/changes/audit-change-from-to/specs/audit-trail/spec.md#requirement-a-change-label-can-say-from-what-to-what
+ * @spec openspec/specs/audit-trail/spec.md#requirement-a-change-label-can-say-from-what-to-what
  */
 export function changeRuleFor(entry, rules) {
 	const changed = entry && typeof entry.changed === 'object' && entry.changed !== null ? entry.changed : {}
@@ -103,7 +103,7 @@ export function changeRuleFor(entry, rules) {
  * @param {'old'|'new'} side Which side.
  * @param {{valueLabels?: object|null, names?: Function|null}} [context] The words and the name lookup.
  * @return {string} The value in words, '' when the side is empty.
- * @spec openspec/changes/audit-change-from-to/specs/audit-trail/spec.md#requirement-a-change-label-can-say-from-what-to-what
+ * @spec openspec/specs/audit-trail/spec.md#requirement-a-change-label-can-say-from-what-to-what
  */
 export function changeSideValue(entry, rule, side, { valueLabels = null, names = null } = {}) {
 	if (!rule || typeof rule.field !== 'string' || rule.field === '') {
@@ -132,7 +132,7 @@ export function changeSideValue(entry, rule, side, { valueLabels = null, names =
  * @param {object} entry The entry.
  * @param {{note?: string}|null} rule The matched rule.
  * @return {string} The note.
- * @spec openspec/changes/audit-change-from-to/specs/audit-trail/spec.md#requirement-a-change-rule-can-show-a-note-under-its-entry
+ * @spec openspec/specs/audit-trail/spec.md#requirement-a-change-rule-can-show-a-note-under-its-entry
  */
 export function changeNote(entry, rule) {
 	if (!rule || typeof rule.note !== 'string' || rule.note === '') {
@@ -154,8 +154,8 @@ export function changeNote(entry, rule) {
  * @param {{[key: string]: string|Array<{when?: object, text: string}>}|null} labels The labels.
  * @param {object|null} [object] The record a label's condition reads.
  * @return {string|null} The label, or null.
- * @spec openspec/changes/audit-label-when/specs/audit-trail/spec.md#requirement-an-action-label-can-depend-on-the-record
- * @spec openspec/changes/audit-label-action-prefix/specs/audit-trail/spec.md#requirement-an-action-label-can-cover-every-action-under-a-prefix
+ * @spec openspec/specs/audit-trail/spec.md#requirement-an-action-label-can-depend-on-the-record
+ * @spec openspec/specs/audit-trail/spec.md#requirement-an-action-label-can-cover-every-action-under-a-prefix
  */
 export function actionLabelFor(entry, labels, object = null) {
 	const action = entry && (entry.action || entry.event)
@@ -176,7 +176,7 @@ export function actionLabelFor(entry, labels, object = null) {
  * @param {string} action The action.
  * @param {object} labels The labels.
  * @return {unknown} The label, or undefined.
- * @spec openspec/changes/audit-label-action-prefix/specs/audit-trail/spec.md#requirement-an-action-label-can-cover-every-action-under-a-prefix
+ * @spec openspec/specs/audit-trail/spec.md#requirement-an-action-label-can-cover-every-action-under-a-prefix
  */
 function wildcardLabel(action, labels) {
 	const segments = action.split('.')
@@ -216,7 +216,7 @@ function labelForRecord(label, object) {
  * @param {object} entry The entry.
  * @param {{actor?: string, object?: object|null, valueLabels?: object|null, rule?: object|null, names?: Function|null}} [context] What the tokens read.
  * @return {string} The filled label.
- * @spec openspec/changes/audit-label-action-prefix/specs/audit-trail/spec.md#requirement-a-label-can-name-the-tool-an-entry-records
+ * @spec openspec/specs/audit-trail/spec.md#requirement-a-label-can-name-the-tool-an-entry-records
  */
 export function fillAuditLabel(label, entry, { actor = '', object = null, valueLabels = null, rule = null, names = null } = {}) {
 	return label
@@ -240,7 +240,7 @@ export function fillAuditLabel(label, entry, { actor = '', object = null, valueL
  * @param {{changeLabels?: Array<object>, actionLabels?: object|null, valueLabels?: object|null}} rules The labels.
  * @param {{actor?: string, object?: object|null}} [context] What the tokens read.
  * @return {string|null} The words, or null.
- * @spec openspec/changes/timeline-worded-history/specs/timeline-widget/spec.md#requirement-a-timeline-says-what-an-audit-entry-changed-in-words
+ * @spec openspec/specs/timeline-widget/spec.md#requirement-a-timeline-says-what-an-audit-entry-changed-in-words
  */
 export function auditLabel(entry, rules, context = {}) {
 	const rule = changeRuleFor(entry, rules && rules.changeLabels)

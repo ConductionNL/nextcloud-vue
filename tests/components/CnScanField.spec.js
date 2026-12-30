@@ -5,7 +5,7 @@
  * A field can be filled by scanning a code (`type: scan`), the camera opened
  * only on Scan, typing always possible (buildiq pages-qr-and-barcodes D2).
  *
- * @spec openspec/changes/scan-field/specs/scan-field/spec.md
+ * @spec openspec/specs/scan-field/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnScanField from '../../src/components/CnScanField/CnScanField.vue'

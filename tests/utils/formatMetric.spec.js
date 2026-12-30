@@ -133,6 +133,12 @@ describe('normalizeMetricFormat', () => {
 		expect(normalizeMetricFormat({ format: { style: 'percent', decimals: 1 } })).toEqual({ style: 'percent', decimals: 1 })
 	})
 
+	it('reads a sibling decimals beside a style name', () => {
+		expect(normalizeMetricFormat({ format: 'currency', decimals: 2 })).toEqual({ style: 'currency', decimals: 2 })
+		expect(normalizeMetricFormat({ format: { style: 'decimal', decimals: 1 }, decimals: 3 })).toEqual({ style: 'decimal', decimals: 1 })
+		expect(normalizeMetricFormat({ decimals: 2 })).toBeNull()
+	})
+
 	it('lets currency or currencyField on the entry imply a currency format', () => {
 		expect(normalizeMetricFormat({ currencyField: 'currency' })).toEqual({ style: 'currency', currencyField: 'currency' })
 		expect(normalizeMetricFormat({ currency: '@config.currency' })).toEqual({ style: 'currency', currency: '@config.currency' })

@@ -9,7 +9,11 @@
   install `apexcharts` and `vue-apexcharts` in their own package.json.
 -->
 <template>
-	<div class="cn-chart-widget" :class="{ 'cn-chart-widget--fit': fitToContainer }">
+	<CnChartWidget
+		v-if="preview"
+		v-bind="previewChart"
+		data-testid="cn-chart-widget-preview" />
+	<div v-else class="cn-chart-widget" :class="{ 'cn-chart-widget--fit': fitToContainer }">
 		<!-- In-widget view switcher (Wave-4 amendment folded into Wave 3,
 		     #91): a compact pill row that switches which named series /
 		     value format render. Pure display — no series arithmetic.
@@ -51,6 +55,12 @@
 			:refusedText="endpointSource && endpointSource.refusedLabel ? hostTranslate(endpointSource.refusedLabel) : ''" />
 		<div v-else-if="showEmptyState" class="cn-chart-widget__empty" data-testid="cn-chart-widget-empty">
 			{{ hostTranslate(emptyLabel) }}
+			<a
+				v-if="emptyActionHref"
+				class="cn-empty-action"
+				:href="emptyActionHref"
+				data-testid="cn-empty-action"
+				@click="onEmptyAction">{{ hostTranslate(emptyAction.label) }}</a>
 		</div>
 		<!-- Sizing box for the apexcharts mount. apexcharts resolves a
 		     percentage `height` against its element's PARENT (Core.js
@@ -78,14 +88,15 @@
 					:data-over-norm="row.overNorm ? 'true' : null"
 					:data-flagged="row.flagged > 0 ? String(row.flagged) : null">
 					<component
-						:is="row.drill ? 'button' : 'div'"
-						:type="row.drill ? 'button' : null"
+						:is="row.href ? 'a' : (row.drill ? 'button' : 'div')"
+						:href="row.href || null"
+						:type="row.drill && !row.href ? 'button' : null"
 						class="cn-chart-widget__bar-line"
 						:class="{ 'cn-chart-widget__bar-line--drill': row.drill, 'cn-chart-widget__bar-line--selected': row.selected }"
-						:aria-pressed="row.drill ? String(row.selected) : null"
+						:aria-pressed="row.drill && !row.href ? String(row.selected) : null"
 						:data-selected="row.selected ? 'true' : null"
 						data-testid="cn-chart-widget-bar-row"
-						@click="row.drill ? onDataPointSelection(null, null, { dataPointIndex: row.index }) : null">
+						@click="onBarRowClick(row, $event)">
 						<span v-if="barListAvatars" class="cn-chart-widget__bar-who">
 							<span class="cn-chart-widget__bar-avatar" aria-hidden="true" data-testid="cn-chart-widget-bar-avatar">{{ row.initials }}</span>
 							<span class="cn-chart-widget__bar-label">{{ row.label }}</span>
@@ -96,8 +107,13 @@
 							<span class="cn-chart-widget__bar-value">{{ row.text }}</span>
 						</span>
 						<template v-else>
-							<span class="cn-chart-widget__bar-track" aria-hidden="true">
+							<span class="cn-chart-widget__bar-track" :class="{ 'cn-chart-widget__bar-track--weighted': row.weightedShare !== null }" aria-hidden="true">
 								<span class="cn-chart-widget__bar-fill" :style="{ width: `${row.share}%` }" />
+								<span
+									v-if="row.weightedShare !== null"
+									class="cn-chart-widget__bar-fill cn-chart-widget__bar-fill--weighted"
+									data-testid="cn-chart-widget-bar-weighted"
+									:style="{ width: `${row.weightedShare}%` }" />
 								<span
 									v-if="barNormShare !== null"
 									class="cn-chart-widget__bar-norm"
@@ -111,6 +127,10 @@
 									:title="row.flagTitle || null"
 									data-testid="cn-chart-widget-bar-flag-count">{{ row.flagText }}</span>
 								{{ row.text }}
+								<span
+									v-if="row.weightedText"
+									class="cn-chart-widget__bar-weighted-value"
+									data-testid="cn-chart-widget-bar-weighted-value">{{ row.weightedText }}</span>
 							</span>
 						</template>
 					</component>
@@ -127,8 +147,9 @@
 			<div
 				role="table"
 				class="cn-chart-widget__matrix"
+				:class="{ 'cn-chart-widget__matrix--scroll': matrixColumnTrack !== 'minmax(0, 1fr)' }"
 				:aria-label="matrixLabel"
-				:style="{ gridTemplateColumns: `${matrixLabelColumn} repeat(${matrix.columns.length}, minmax(0, 1fr))` }">
+				:style="{ gridTemplateColumns: `${matrixLabelColumn} repeat(${matrix.columns.length}, ${matrixColumnTrack})` }">
 				<div role="row" class="cn-chart-widget__matrix-row">
 					<span role="columnheader" class="cn-chart-widget__matrix-corner" />
 					<span
@@ -171,6 +192,11 @@
 					:series="apexSeries" />
 			</Teleport>
 		</div>
+		<div
+			v-else-if="!apexFailed"
+			class="cn-chart-widget__fallback cn-chart-widget__loading"
+			aria-busy="true"
+			data-testid="cn-chart-widget-loading" />
 		<div v-else class="cn-chart-widget__fallback">
 			<!-- @slot Rendered when the ApexCharts peer dependency is not available (defaults to the unavailableLabel text). -->
 			<slot name="fallback">
@@ -211,10 +237,13 @@ import widgetData, { seriesTotal } from '../../mixins/widgetData.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { useObjectStore } from '../../store/useObjectStore.js'
 import { resolveObjectOpType } from '../../utils/actionsDispatcher.js'
+import { getAggregation } from '../../utils/batchedAggregation.js'
 import { fetchReferenceObjects } from '../../utils/boardReferenceColumns.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { safeCurrencyCode } from '../../utils/formatMetric.js'
+import { followLinkClick, resolveHref } from '../../utils/linkNavigation.js'
 import { cellsFromRecord, pivotCells } from '../../utils/matrixCells.js'
+import { readKeyVocabulary, readRowsByIds, vocabularyCovers } from '../../utils/readRowsByIds.js'
 import { hasUnresolvedTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { resolveNextcloudUser } from '../../utils/userAutocomplete.js'
 import { userLocale } from '../../utils/userLocale.js'
@@ -294,6 +323,42 @@ function parseBucketKey(key) {
 }
 
 /**
+ * An ISO date, date-time or bucket key moved by whole years, keeping the rest
+ * as written; 29 February lands on the 28th in a year without one.
+ *
+ * @param {string} value The date or bucket key.
+ * @param {number} years How many years to move (negative is earlier).
+ * @return {string} The moved value, or the value itself when it starts with no year.
+ */
+export function shiftYears(value, years) {
+	const m = /^(\d{4})(-\d{2}-\d{2})?/.exec(String(value))
+	if (!m) {
+		return value
+	}
+	const year = Number(m[1]) + years
+	let day = m[2] || ''
+	const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
+	if (day === '-02-29' && !leap) {
+		day = '-02-28'
+	}
+	return String(year).padStart(4, '0') + day + String(value).slice(m[0].length)
+}
+
+/**
+ * The values of a query's groups read on another query's bucket keys, in
+ * that order; a key the groups do not have gets `missing`.
+ *
+ * @param {string[]} keys The bucket keys to read on.
+ * @param {Array<{key: string, value: number}>} groups The groups to read.
+ * @param {number|null} missing The value for a key without a group.
+ * @return {Array<number|null>}
+ */
+export function bucketValuesOn(keys, groups, missing) {
+	const byKey = new Map(groups.map((g) => [String(g.key), Number(g.value) || 0]))
+	return keys.map((key) => (byKey.has(key) ? byKey.get(key) : missing))
+}
+
+/**
  * A theme colour by CSS variable name, as a literal: ApexCharts writes colours
  * into SVG attributes, where `var()` does not resolve.
  *
@@ -307,6 +372,64 @@ function themeColor(name, fallback) {
 	}
 	const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 	return value || fallback
+}
+
+/**
+ * The categorical palette of a pie, donut or radial bar (#3220): eight
+ * colours that differ from their neighbours, none of them Nextcloud's error
+ * red or success green, readable on a light and a dark page.
+ */
+export const CATEGORICAL_PALETTE = Object.freeze([
+	'#4e79a7',
+	'#f28e2b',
+	'#76b7b2',
+	'#edc948',
+	'#b07aa1',
+	'#ff9da7',
+	'#9c755f',
+	'#bab0ac',
+])
+
+/**
+ * One palette colour per slice. Past eight slices the palette repeats; on a
+ * ring the last slice touches the first, so when it would get the first
+ * slice's colour (9, 17, … slices, as with Top N 8 plus "Other") it takes the
+ * second colour instead (#3220).
+ *
+ * @param {number} count The number of slices.
+ * @return {string[]} The colours, at least the whole palette.
+ */
+export function categoricalColors(count) {
+	const size = CATEGORICAL_PALETTE.length
+	if (!(count > size)) {
+		return [...CATEGORICAL_PALETTE]
+	}
+	const colors = Array.from({ length: count }, (_, i) => CATEGORICAL_PALETTE[i % size])
+	if (count % size === 1) {
+		colors[count - 1] = CATEGORICAL_PALETTE[1]
+	}
+	return colors
+}
+
+/**
+ * The colour of a label drawn on a slice: black or white, whichever has the
+ * most contrast with the slice; one of the two always reaches 4.5:1 (#3220).
+ * A colour that is not `#rrggbb` keeps the white label.
+ *
+ * @param {string} color The slice colour.
+ * @return {string} `#000000` or `#ffffff`.
+ */
+export function sliceLabelColor(color) {
+	const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(color || '').trim())
+	if (!m) {
+		return '#ffffff'
+	}
+	const [r, g, b] = m.slice(1, 4).map((hex) => {
+		const v = parseInt(hex, 16) / 255
+		return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+	})
+	const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+	return (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? '#000000' : '#ffffff'
 }
 
 /** Event-bus channel CnWidgetWrapper's Refresh action broadcasts on. */
@@ -429,7 +552,7 @@ function formatterFor(vf) {
 		return Number.isFinite(num) ? fmt(num) : v
 	}
 	if (name === 'currency') {
-		return (v) => numeric(v, (num) => new Intl.NumberFormat(undefined, {
+		return (v) => numeric(v, (num) => new Intl.NumberFormat(userLocale(), {
 			style: 'currency',
 			currency,
 			minimumFractionDigits: decimals ?? 0,
@@ -437,7 +560,7 @@ function formatterFor(vf) {
 		}).format(num))
 	}
 	if (name === 'currency-compact') {
-		return (v) => numeric(v, (num) => new Intl.NumberFormat(undefined, {
+		return (v) => numeric(v, (num) => new Intl.NumberFormat(userLocale(), {
 			style: 'currency',
 			currency,
 			notation: 'compact',
@@ -445,19 +568,19 @@ function formatterFor(vf) {
 		}).format(num))
 	}
 	if (name === 'compact') {
-		return (v) => numeric(v, (num) => new Intl.NumberFormat(undefined, {
+		return (v) => numeric(v, (num) => new Intl.NumberFormat(userLocale(), {
 			notation: 'compact',
 			maximumFractionDigits: decimals ?? 0,
 		}).format(num))
 	}
 	if (name === 'number') {
-		return (v) => numeric(v, (num) => new Intl.NumberFormat(undefined, {
+		return (v) => numeric(v, (num) => new Intl.NumberFormat(userLocale(), {
 			minimumFractionDigits: decimals ?? 0,
 			maximumFractionDigits: decimals ?? 0,
 		}).format(num) + suffix)
 	}
 	if (name === 'percent') {
-		return (v) => numeric(v, (num) => new Intl.NumberFormat(undefined, {
+		return (v) => numeric(v, (num) => new Intl.NumberFormat(userLocale(), {
 			minimumFractionDigits: decimals ?? 0,
 			maximumFractionDigits: decimals ?? 0,
 		}).format(num) + '%')
@@ -495,12 +618,33 @@ export default {
 
 	props: {
 		/**
+		 * The widget's stored content. Only read in `preview`: `chartKind`,
+		 * `sampleSeries`, `sampleCategories` and `sampleLabels`.
+		 *
+		 * @type {{chartKind?: string, sampleSeries?: Array, sampleCategories?: string[], sampleLabels?: string[]}|null}
+		 */
+		content: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * The widget is a miniature in a widget picker: it draws
+		 * `content.sampleSeries` as a `content.chartKind` chart (area by
+		 * default), without toolbar or legend, and sends no request.
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
 		 * Let a reader pick a category: a slice, bar or bar-list row click
 		 * emits `select` with the grouped field and the category's raw key,
 		 * so a host can turn it into a filter on other widgets. A drilldown
 		 * still navigates; `select` is emitted on every pick either way.
 		 *
-		 * @spec openspec/changes/chart-widget-select-event/specs/chart-widget-select-event/spec.md#requirement-a-chart-can-say-which-category-the-reader-picked
+		 * @spec openspec/specs/chart-widget-select-event/spec.md#requirement-a-chart-can-say-which-category-the-reader-picked
 		 */
 		selectable: {
 			type: Boolean,
@@ -514,7 +658,7 @@ export default {
 		 * Area and line charts show no selection.
 		 *
 		 * @type {Array<string|number>}
-		 * @spec openspec/changes/chart-widget-selected/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
+		 * @spec openspec/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
 		 */
 		selected: {
 			type: Array,
@@ -528,7 +672,7 @@ export default {
 		 * category per column, each cell tinted by its value).
 		 *
 		 * @type {string}
-		 * @spec openspec/changes/chart-bar-list-and-matrix/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-bar-list
+		 * @spec openspec/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-bar-list
 		 */
 		type: {
 			type: String,
@@ -540,7 +684,7 @@ export default {
 		 * The value a full `bar-list` track stands for (100 for percentages).
 		 * Null, the default, takes the largest value.
 		 *
-		 * @spec openspec/changes/chart-bar-list-and-matrix/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-bar-list
+		 * @spec openspec/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-bar-list
 		 */
 		barMax: {
 			type: Number,
@@ -552,7 +696,7 @@ export default {
 		 * value right after the bar's end (DqProcesanalyse "Doorlooptijd per
 		 * status"). False, the default, keeps the track and the value column.
 		 *
-		 * @spec openspec/changes/chart-bar-list-value-at-end/specs/chart-bar-list-value-at-end/spec.md#requirement-a-bar-list-can-put-each-value-at-its-bars-end
+		 * @spec openspec/specs/chart-bar-list-value-at-end/spec.md#requirement-a-bar-list-can-put-each-value-at-its-bars-end
 		 */
 		barValueAtEnd: {
 			type: Boolean,
@@ -565,7 +709,7 @@ export default {
 		 * beslist per zaaktype"). False, the default, keeps the compact list
 		 * (DqDashboard "Zaken per status").
 		 *
-		 * @spec openspec/changes/chart-bar-list-wide/specs/chart-bar-list-wide/spec.md
+		 * @spec openspec/specs/chart-bar-list-wide/spec.md
 		 */
 		barListWide: {
 			type: Boolean,
@@ -579,7 +723,7 @@ export default {
 		 * first letter of the first word and of the next capitalised word
 		 * ("Lotte de Graaf" reads LG). False, the default, draws labels only.
 		 *
-		 * @spec openspec/changes/chart-bar-list-avatars/specs/chart-bar-list-avatars/spec.md#requirement-a-bar-list-can-show-an-avatar-per-row
+		 * @spec openspec/specs/chart-bar-list-avatars/spec.md#requirement-a-bar-list-can-show-an-avatar-per-row
 		 */
 		barListAvatars: {
 			type: Boolean,
@@ -621,12 +765,34 @@ export default {
 		 * the default, or `error`), and a thin mark on each track shows where
 		 * the norm lies. `valuePath` reads the norm from the endpoint answer,
 		 * as a reference line does. `mark: false` keeps the colouring but
-		 * draws no mark on the tracks. Null, the default, draws no norm.
+		 * draws no mark on the tracks. `comparePath` names a list in the
+		 * endpoint answer, one number per row (a rise in percent beside the
+		 * counts drawn): each row is then judged by that number instead of its
+		 * drawn value, and no mark is drawn. Null, the default, draws no norm.
 		 *
-		 * @type {{value?: number, valuePath?: string, direction?: 'above'|'below', tone?: 'warning'|'error', mark?: boolean}|null}
-		 * @spec openspec/changes/chart-bar-list-norm/specs/chart-bar-list-norm/spec.md#requirement-a-bar-list-can-show-a-norm
+		 * @type {{value?: number, valuePath?: string, comparePath?: string, direction?: 'above'|'below', tone?: 'warning'|'error', mark?: boolean}|null}
+		 * @spec openspec/specs/chart-bar-list-norm/spec.md#requirement-a-bar-list-can-show-a-norm
 		 */
 		barNorm: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * A second, weighted bar in each `bar-list` row, drawn over the first
+		 * on the same scale: a stage's pipeline value and that value times the
+		 * stage's win chance. `factors` maps a row's key (its group key, else
+		 * its label) to its factor, as an object or as a list of
+		 * `{ key|id|name|title, probability|factor }`; `factorsPath` reads
+		 * that map or list from the endpoint answer instead. With `percent`
+		 * (the default) a factor of 30 is 30 %. `label` (translated, `{value}`
+		 * filled) writes the weighted value after the row's value. A row
+		 * without a factor draws no weighted bar; null draws the bar-list as
+		 * before. Not drawn with `barValueAtEnd`.
+		 *
+		 * @type {{factors?: (object|Array<object>), factorsPath?: string, percent?: boolean, label?: string}|null}
+		 */
+		barListWeighted: {
 			type: Object,
 			default: null,
 		},
@@ -636,9 +802,24 @@ export default {
 		 * the column to its longest label (at least 120px); a width wraps a
 		 * long label instead (DqProcesanalyse "Dagen per fase": 240).
 		 *
-		 * @spec openspec/changes/chart-matrix-label-width/specs/chart-matrix-label-width/spec.md#requirement-a-matrix-can-give-its-row-labels-a-fixed-width
+		 * @spec openspec/specs/chart-matrix-label-width/spec.md#requirement-a-matrix-can-give-its-row-labels-a-fixed-width
 		 */
 		matrixLabelWidth: {
+			type: Number,
+			default: null,
+		},
+
+		/**
+		 * A `matrix`'s smallest column width in px. Null, the default, lets
+		 * every column take its share of the width however narrow (a board's
+		 * five phases). With a width a column never gets narrower, and a
+		 * matrix of more columns than fit scrolls sideways instead of breaking
+		 * its heads letter by letter and clipping its cells (DqProcesanalyse
+		 * "Heatmap van doorlooptijd", 28 weeks: 48).
+		 *
+		 * @spec openspec/specs/chart-matrix-column-min-width/spec.md#requirement-a-matrix-can-keep-its-columns-legible
+		 */
+		matrixColumnMinWidth: {
 			type: Number,
 			default: null,
 		},
@@ -654,7 +835,7 @@ export default {
 		 * (default), success, warning or error. Hidden while a value is
 		 * missing, so a half-filled sentence never shows.
 		 *
-		 * @spec openspec/changes/chart-notice/specs/chart-notice/spec.md#requirement-a-chart-can-carry-a-notice-with-record-values
+		 * @spec openspec/specs/chart-notice/spec.md#requirement-a-chart-can-carry-a-notice-with-record-values
 		 */
 		notice: {
 			type: Object,
@@ -666,7 +847,7 @@ export default {
 		 * through the host's translate: under the rows of a `bar-list` or
 		 * `matrix`, and under the plot of an ApexCharts type.
 		 *
-		 * @spec openspec/changes/chart-bar-list-and-matrix/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-bar-list
+		 * @spec openspec/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-bar-list
 		 */
 		footnote: {
 			type: String,
@@ -681,7 +862,14 @@ export default {
 		 * endpoint answer instead, `{value}` in the label writes it, and a
 		 * line without a value is not drawn.
 		 *
-		 * @type {Array<{value?: number, valuePath?: string, label?: string, color?: string}>}
+		 * A target that differs per category (a monthly target) takes
+		 * `values` instead: a list in category order, or a map from category
+		 * key to value; `valuesPath` reads that list or map from the endpoint
+		 * answer. It is drawn as a short line at each category's value on a
+		 * vertical bar, line or area chart; a category without a value gets
+		 * none, and the label sits on the last one.
+		 *
+		 * @type {Array<{value?: number, valuePath?: string, values?: (Array<number>|object), valuesPath?: string, label?: string, color?: string}>}
 		 */
 		referenceLines: {
 			type: Array,
@@ -707,7 +895,7 @@ export default {
 		 * `{ row, column, columnKeys? }`, where `row` and `column` take tokens
 		 * such as `@object.behaviour`.
 		 *
-		 * @spec openspec/changes/chart-bar-list-and-matrix/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-matrix
+		 * @spec openspec/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-matrix
 		 */
 		highlight: {
 			type: Object,
@@ -727,7 +915,7 @@ export default {
 		 * order from `rowOrderPath` / `columnOrderPath` on that record.
 		 * Wins over `series` / `categories`.
 		 *
-		 * @spec openspec/changes/matrix-cell-records/specs/matrix-cell-records/spec.md#requirement-a-matrix-can-read-its-cells-from-records
+		 * @spec openspec/specs/matrix-cell-records/spec.md#requirement-a-matrix-can-read-its-cells-from-records
 		 */
 		cellSource: {
 			type: Object,
@@ -941,10 +1129,22 @@ export default {
 		},
 
 		/**
+		 * A link under the empty state: `{ label, route }`, `route` a URL or a
+		 * vue-router location, `label` through the host's translate ("Add a
+		 * lead"). Null (the default) shows the empty text alone, as before.
+		 *
+		 * @type {{label: string, route: (string|object)}|null}
+		 */
+		emptyAction: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * `matrix`: the text of a cell without a value ("geen"), through the
 		 * host's translate. Empty (the default) leaves the cell blank.
 		 *
-		 * @spec openspec/changes/chart-bar-list-and-matrix/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-matrix
+		 * @spec openspec/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-matrix
 		 */
 		emptyCellLabel: {
 			type: String,
@@ -969,6 +1169,14 @@ export default {
 		 *     injected `cnDashboardDateRange` ref; otherwise they come
 		 *     from `bucket.staticRange`. If neither is available no
 		 *     query is fired and the chart shows its fallback.
+		 *     `bucket.name` names its series (default the metric field).
+		 *     `bucket.sources: [{ name?, register?, schema?, filter?, field?,
+		 *     metric?, metricField? }]` adds a series per further register
+		 *     query over the same interval and window (unset keys come from
+		 *     the first source), read on the first source's buckets, so two
+		 *     registers stack in one chart with `options.chart.stacked`.
+		 *     `bucket.compare: 'previous-year'` adds the same query a year
+		 *     earlier as a dashed "Previous year" line on this year's buckets.
 		 * - Raw GraphQL: `{ graphql: { query, variables?, selectors } }`.
 		 * - Aggregation shorthand (Wave 3, #91): `aggregate` as an OBJECT —
 		 *   `{ groupBy, metric?: 'count'|'sum', sumField?, topN?,
@@ -1004,7 +1212,7 @@ export default {
 		 *   filter?: object,
 		 *   aggregate?: ('count'|{ groupBy: string, metric?: string, sumField?: string, topN?: number, otherBucket?: boolean, mergeByLabel?: boolean, labelResolve?: { register?: string, schema: string, labelField?: string, colorField?: string } }),
 		 *   drilldown?: { route: string, filterParam: string },
-		 *   bucket?: { field: string, interval: string, metric?: string, metricField?: string, fromVar?: string, toVar?: string, staticRange?: { from: string, to: string } },
+		 *   bucket?: { field: string, interval: string, metric?: string, metricField?: string, name?: string, sources?: Array<{ name?: string, register?: string, schema?: string, filter?: object, field?: string, metric?: string, metricField?: string }>, compare?: 'previous-year', fromVar?: string, toVar?: string, staticRange?: { from: string, to: string } },
 		 *   graphql?: { query: string, variables?: object, selectors: object }
 		 * }|null}
 		 */
@@ -1166,6 +1374,8 @@ export default {
 	data() {
 		return {
 			chartComponent: null,
+			// ApexCharts could not be loaded: the fallback shows instead of the loading box.
+			apexFailed: false,
 			// Series/categories resolved from a categorical `dataSource.groupBy`
 			// (REST /grouped) or a time `dataSource.bucket` (REST /timeseries),
 			// kept separate from the raw-GraphQL path (`dsData`). Null until the
@@ -1211,6 +1421,40 @@ export default {
 
 	computed: {
 		/**
+		 * The empty-state link's href, or '' when there is none to show.
+		 *
+		 * @return {string}
+		 */
+		emptyActionHref() {
+			const action = this.emptyAction
+			if (!action || typeof action.label !== 'string' || action.label === '' || !action.route) {
+				return ''
+			}
+			return resolveHref(action.route, this.$router)
+		},
+
+		/**
+		 * The props of the plain chart a preview (gallery miniature) draws in
+		 * place of the widget: its kind and sample data from `content`, no
+		 * data source, so it sends no request.
+		 *
+		 * @return {object}
+		 */
+		previewChart() {
+			const content = this.content || {}
+			const series = Array.isArray(content.sampleSeries) ? content.sampleSeries : []
+			const categories = Array.isArray(content.sampleCategories) ? content.sampleCategories : []
+			return {
+				type: typeof content.chartKind === 'string' && content.chartKind ? content.chartKind : 'area',
+				series,
+				categories,
+				labels: Array.isArray(content.sampleLabels) ? content.sampleLabels : categories,
+				toolbar: false,
+				legend: false,
+			}
+		},
+
+		/**
 		 * Whether the chart's first load is still open: a first REST fetch
 		 * started on mount, the GraphQL `dataSource` or the `endpointSource`.
 		 * The `widgetLoaded` mixin emits `loaded` once, the first time this
@@ -1219,7 +1463,7 @@ export default {
 		 * first render.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/widget-placeholder-shape/specs/widget-renderer/spec.md#requirement-the-renderer-reports-its-first-load
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/specs/widget-renderer/spec.md#requirement-the-renderer-reports-its-first-load
 		 */
 		loading() {
 			return this.restFirstPending > 0 || this.dsLoading === true || this.epLoading === true
@@ -1338,7 +1582,7 @@ export default {
 		 * labels and the total of its first series; null until it has a series.
 		 *
 		 * @return {{series: Array, categories: Array, labels: Array, total: number|null}|null}
-		 * @spec openspec/changes/widget-data-event/specs/widget-data-event/spec.md#requirement-a-self-fetching-widget-tells-its-host-what-it-shows
+		 * @spec openspec/specs/widget-data-event/spec.md#requirement-a-self-fetching-widget-tells-its-host-what-it-shows
 		 */
 		widgetData() {
 			const series = this.resolvedSeries
@@ -1399,7 +1643,7 @@ export default {
 		 * source's `groupBy`, else the drilldown's `filterParam`; '' without one.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/chart-widget-select-event/specs/chart-widget-select-event/spec.md#requirement-a-chart-can-say-which-category-the-reader-picked
+		 * @spec openspec/specs/chart-widget-select-event/spec.md#requirement-a-chart-can-say-which-category-the-reader-picked
 		 */
 		selectionField() {
 			const agg = this.aggregateDef
@@ -1517,6 +1761,11 @@ export default {
 			if (this.colors.length > 0) {
 				return this.colors
 			}
+			// #3220: slices are categories, not states: eight distinct colours.
+			if (['pie', 'donut', 'radialBar'].includes(this.type)) {
+				const labels = this.resolvedLabels
+				return categoricalColors(Array.isArray(labels) ? labels.length : 0)
+			}
 			// Element tokens stay bright in dark mode, where the plain status
 			// tokens are dark background tints. Each falls back for Nextcloud < 32.
 			return [
@@ -1558,7 +1807,7 @@ export default {
 		 * the user's language in the legend and the tooltip. Views still
 		 * filter on the name as written (`displayedSeries`).
 		 *
-		 * @spec openspec/changes/screens-dashboard-i18n/specs/dashboard-page/spec.md#requirement-chart-view-labels-and-series-names-are-translated
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-chart-view-labels-and-series-names-are-translated
 		 * @return {Array} The series handed to ApexCharts.
 		 */
 		plottedSeries() {
@@ -1789,7 +2038,7 @@ export default {
 		 * it changes.
 		 *
 		 * @return {string|null} The key.
-		 * @spec openspec/changes/matrix-cell-records/specs/matrix-cell-records/spec.md#requirement-a-matrix-can-read-its-cells-from-records
+		 * @spec openspec/specs/matrix-cell-records/spec.md#requirement-a-matrix-can-read-its-cells-from-records
 		 */
 		cellSourceKey() {
 			const src = this.cellSource
@@ -1814,12 +2063,24 @@ export default {
 		},
 
 		/**
+		 * The matrix's value column track: its share of the width, at least
+		 * `matrixColumnMinWidth` px when that is a positive number.
+		 *
+		 * @return {string} The grid track.
+		 * @spec openspec/specs/chart-matrix-column-min-width/spec.md#requirement-a-matrix-can-keep-its-columns-legible
+		 */
+		matrixColumnTrack() {
+			const width = Number(this.matrixColumnMinWidth)
+			return this.matrixColumnMinWidth !== null && Number.isFinite(width) && width > 0 ? `minmax(${width}px, 1fr)` : 'minmax(0, 1fr)'
+		},
+
+		/**
 		 * The rows of a `bar-list`: the categories of the first displayed
 		 * series, each with its value's share of `barMax` (or the largest
 		 * value) and the formatted value.
 		 *
 		 * @return {Array<{index: number, label: string, share: number, text: string, drill: boolean}>}
-		 * @spec openspec/changes/chart-bar-list-and-matrix/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-bar-list
+		 * @spec openspec/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-bar-list
 		 */
 		barListRows() {
 			const series = Array.isArray(this.plottedSeries) ? this.plottedSeries[0] : null
@@ -1831,8 +2092,10 @@ export default {
 			const below = this.barNorm && this.barNorm.direction === 'below'
 			const flagged = this.barListFlagged
 			const flagLabel = this.dataSource?.groupBy?.flag?.label
+			const compared = this.barNormCompared
+			const past = (value) => norm !== null && Number.isFinite(value) && (below ? value < norm : value > norm)
 			return values.map((value, index) => ({
-				overNorm: norm !== null && (below ? value < norm : value > norm),
+				overNorm: past(compared ? compared[index] : value),
 				flagged: flagged && flagged.length === values.length ? flagged[index] : 0,
 				flagText: flagged && flagged[index] > 0 ? this.formatPlain(flagged[index]) : '',
 				flagTitle: flagged && flagged[index] > 0 && typeof flagLabel === 'string' && flagLabel !== ''
@@ -1843,9 +2106,50 @@ export default {
 				initials: this.barListAvatars ? barListInitials(labels[index]) : '',
 				share: max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0,
 				text: this.formatPlain(value),
+				...this.barWeightedParts(value, index, max),
 				drill: drill && this.drilldownKeys[index] !== undefined && this.drilldownKeys[index] !== OTHER_BUCKET_KEY,
+				href: drill && !this.selectable && this.drilldownKeys[index] !== undefined && this.drilldownKeys[index] !== OTHER_BUCKET_KEY ? this.drilldownHref(this.drilldownKeys[index]) : null,
 				selected: this.selectedIndices.includes(index),
 			}))
+		},
+
+		/**
+		 * The `barListWeighted` factors as a map from row key to a fraction
+		 * (0.3 for 30 %), or null when no weighted bar is declared.
+		 *
+		 * @return {Map<string, number>|null}
+		 */
+		barWeightFactors() {
+			const def = this.barListWeighted
+			if (!def || typeof def !== 'object' || this.barValueAtEnd) {
+				return null
+			}
+			const raw = typeof def.factorsPath === 'string' && def.factorsPath !== ''
+				? (this.epData ? getByPath(this.epData, def.factorsPath) : null)
+				: def.factors
+			const divisor = def.percent === false ? 1 : 100
+			const map = new Map()
+			const put = (key, factor) => {
+				const n = Number(factor)
+				if (key !== undefined && key !== null && String(key) !== '' && factor !== null && factor !== '' && Number.isFinite(n)) {
+					map.set(String(key), n / divisor)
+				}
+			}
+			if (Array.isArray(raw)) {
+				for (const entry of raw) {
+					if (entry && typeof entry === 'object') {
+						const factor = entry.probability ?? entry.factor
+						for (const key of [entry.key, entry.id, entry.name, entry.title]) {
+							put(key, factor)
+						}
+					}
+				}
+			} else if (raw && typeof raw === 'object') {
+				for (const [key, factor] of Object.entries(raw)) {
+					put(key, factor)
+				}
+			}
+			return map
 		},
 
 		/**
@@ -1861,7 +2165,10 @@ export default {
 			}
 			const series = Array.isArray(this.plottedSeries) ? this.plottedSeries[0] : null
 			const values = Array.isArray(series?.data) ? series.data.map((v) => Number(v) || 0) : []
-			const norm = this.barNormValue
+			// A norm judged against another figure (`comparePath`, a rise in
+			// percent beside a count) is not on this track's scale: it would
+			// shrink every bar to its share of the norm (5 of 50 drew at 10 %).
+			const norm = this.barNormCompared === null ? this.barNormValue : null
 			return Math.max(0, ...values, norm === null ? 0 : norm)
 		},
 
@@ -1870,7 +2177,7 @@ export default {
 		 * `valuePath`; null when there is no usable norm.
 		 *
 		 * @return {number|null}
-		 * @spec openspec/changes/chart-bar-list-norm/specs/chart-bar-list-norm/spec.md#requirement-a-bar-list-can-show-a-norm
+		 * @spec openspec/specs/chart-bar-list-norm/spec.md#requirement-a-bar-list-can-show-a-norm
 		 */
 		barNormValue() {
 			if (!this.barNorm || typeof this.barNorm !== 'object') {
@@ -1889,10 +2196,29 @@ export default {
 		 */
 		barNormShare() {
 			const norm = this.barNormValue
-			if (norm === null || this.barNorm.mark === false || this.barValueAtEnd || this.barListMax <= 0) {
+			if (norm === null || this.barNorm.mark === false || this.barNormCompared || this.barValueAtEnd || this.barListMax <= 0) {
 				return null
 			}
 			return Math.min(100, Math.max(0, (norm / this.barListMax) * 100))
+		},
+
+		/**
+		 * With `barNorm.comparePath`, the number each row is judged by, read
+		 * from the endpoint answer (a missing or empty entry is never past the
+		 * norm); null without it.
+		 *
+		 * @return {number[]|null}
+		 * @spec openspec/specs/chart-bar-list-norm/spec.md#requirement-a-bar-list-row-can-be-judged-by-a-figure-beside-its-value
+		 */
+		barNormCompared() {
+			const path = this.barNorm && typeof this.barNorm === 'object' ? this.barNorm.comparePath : ''
+			if (typeof path !== 'string' || path === '') {
+				return null
+			}
+			const list = this.epData ? getByPath(this.epData, path) : null
+			return Array.isArray(list)
+				? list.map((entry) => (entry === null || entry === undefined || entry === '' ? NaN : Number(entry)))
+				: []
 		},
 
 		/**
@@ -1910,7 +2236,7 @@ export default {
 		 * deadline), index-aligned with the grouped rows; null without a flag.
 		 *
 		 * @return {number[]|null}
-		 * @spec openspec/changes/chart-bar-list-flag/specs/chart-bar-list-flag/spec.md#requirement-a-bar-list-can-flag-rows-by-a-second-filter
+		 * @spec openspec/specs/chart-bar-list-flag/spec.md#requirement-a-bar-list-can-flag-rows-by-a-second-filter
 		 */
 		barListFlagged() {
 			const data = this.groupByData
@@ -1957,7 +2283,7 @@ export default {
 		 * raw keys.
 		 *
 		 * @return {number[]}
-		 * @spec openspec/changes/chart-widget-selected/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
+		 * @spec openspec/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
 		 */
 		selectedIndices() {
 			return selectedIndicesOf(this.drilldownKeys, this.selected, OTHER_BUCKET_KEY)
@@ -1969,7 +2295,7 @@ export default {
 		 * largest value.
 		 *
 		 * @return {{columns: string[], rows: Array<{label: string, cells: Array<{text: string, level: number}>}>}}
-		 * @spec openspec/changes/chart-bar-list-and-matrix/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-matrix
+		 * @spec openspec/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-matrix
 		 */
 		matrix() {
 			const columns = (Array.isArray(this.resolvedCategories) ? this.resolvedCategories : []).map((c) => this.hostTranslate(String(c)))
@@ -2020,7 +2346,7 @@ export default {
 		 * null when there is none or a value is missing.
 		 *
 		 * @return {{lead: string, text: string, type: string}|null} The notice.
-		 * @spec openspec/changes/chart-notice/specs/chart-notice/spec.md#requirement-a-chart-can-carry-a-notice-with-record-values
+		 * @spec openspec/specs/chart-notice/spec.md#requirement-a-chart-can-carry-a-notice-with-record-values
 		 */
 		noticeParts() {
 			const def = this.notice
@@ -2063,7 +2389,7 @@ export default {
 		 * 1-based position. Null when either does not match.
 		 *
 		 * @return {{row: number, column: number}|null} The cell.
-		 * @spec openspec/changes/chart-bar-list-and-matrix/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-matrix
+		 * @spec openspec/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-matrix
 		 */
 		matrixHighlight() {
 			const def = this.highlight
@@ -2154,6 +2480,51 @@ export default {
 		},
 
 		/**
+		 * The per-category `referenceLines` (`values` / `valuesPath`) as
+		 * ApexCharts point annotations: a short line in the line's colour at
+		 * each category's value, the label on the last one. Empty on a pie
+		 * type or a horizontal bar chart.
+		 *
+		 * @return {Array<object>} The point annotations, possibly empty.
+		 * @spec openspec/specs/chart-reference-values-per-category/spec.md#requirement-a-reference-line-can-differ-per-category
+		 */
+		referencePointAnnotations() {
+			if (['pie', 'donut', 'radialBar', 'bar-list', 'matrix'].includes(this.type) || (this.type === 'bar' && this.horizontal)) {
+				return []
+			}
+			const categories = Array.isArray(this.displayCategories) ? this.displayCategories : []
+			const keys = this.drilldownKeys
+			const fallback = themeColor('--color-error', '#e04224')
+			const points = []
+			for (const line of (Array.isArray(this.referenceLines) ? this.referenceLines : [])) {
+				const values = line ? this.referenceValuesPerCategory(line) : null
+				if (!values) {
+					continue
+				}
+				const color = line.color || fallback
+				const drawn = []
+				categories.forEach((category, index) => {
+					const raw = Array.isArray(values) ? values[index] : values[String(keys[index] ?? category)]
+					const value = raw === null || raw === undefined || raw === '' ? NaN : Number(raw)
+					if (Number.isFinite(value)) {
+						drawn.push({
+							x: category,
+							y: value,
+							marker: { size: 12, shape: 'line', strokeColor: color, strokeWidth: 3, fillColor: color },
+							label: { text: '' },
+						})
+					}
+				})
+				if (drawn.length > 0 && line.label) {
+					const last = drawn[drawn.length - 1]
+					last.label = { text: this.hostTranslate(line.label).replace(/\{value\}/g, String(last.y)), borderColor: color, style: { color: '#fff', background: color } }
+				}
+				points.push(...drawn)
+			}
+			return points
+		},
+
+		/**
 		 * The options and series the chart draws, as one value, so a data
 		 * change that moves both reaches the chart as one update.
 		 *
@@ -2167,7 +2538,7 @@ export default {
 		 * The ApexCharts options: the component's defaults deep-merged with `options`.
 		 *
 		 * @return {object}
-		 * @spec openspec/changes/chart-widget-selected/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
+		 * @spec openspec/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
 		 */
 		mergedOptions() {
 			const isPieType = ['pie', 'donut', 'radialBar'].includes(this.type)
@@ -2213,9 +2584,15 @@ export default {
 					},
 				},
 
-				dataLabels: {
-					enabled: isPieType,
-				},
+				dataLabels: isPieType
+					? {
+							enabled: true,
+							// #3220: each slice's label in black or white, whichever
+							// reads on that slice; no shadow to blur it.
+							style: { colors: (this.mappedColors || this.defaultColors).map(sliceLabelColor) },
+							dropShadow: { enabled: false },
+						}
+					: { enabled: false },
 
 				tooltip: {
 					// Nominal: it only decides which class apexcharts stamps on
@@ -2225,6 +2602,14 @@ export default {
 					// `apexcharts-tooltip` block at the bottom of <style>.
 					theme: 'light',
 				},
+			}
+
+			// A previous-year line (`bucket.compare`) is dashed beside the chart's own series.
+			const series = Array.isArray(this.displayedSeries) ? this.displayedSeries : []
+			if (!isPieType && series.some((s) => s && s.cnCompare)) {
+				const width = defaults.stroke.width
+				defaults.stroke.width = series.map((s) => (s && s.cnCompare ? 2 : width))
+				defaults.stroke.dashArray = series.map((s) => (s && s.cnCompare ? 5 : 0))
 			}
 
 			if (isPieType && this.legendValues) {
@@ -2316,6 +2701,10 @@ export default {
 				const axisKey = (this.type === 'bar' && this.horizontal) ? 'xaxis' : 'yaxis'
 				defaults.annotations = { [axisKey]: this.referenceAnnotations }
 			}
+			// A target per category: a short line at each category's value.
+			if (this.referencePointAnnotations.length > 0) {
+				defaults.annotations = { ...(defaults.annotations || {}), points: this.referencePointAnnotations }
+			}
 
 			// Add labels for pie/donut
 			if (isPieType && this.resolvedLabels.length > 0) {
@@ -2375,6 +2764,8 @@ export default {
 			loadApexCharts().then((component) => {
 				if (component) {
 					this.chartComponent = markRaw(component)
+				} else {
+					this.apexFailed = true
 				}
 			})
 		}
@@ -2385,6 +2776,10 @@ export default {
 	},
 
 	mounted() {
+		// A preview's own chart draws the sample; this one reads nothing.
+		if (this.preview) {
+			return
+		}
 		this.trackFirstLoad([
 			this.fetchGroupBy(),
 			this.fetchTimeBucket(),
@@ -2471,6 +2866,17 @@ export default {
 
 	methods: {
 		/**
+		 * Follow the empty-state link in the app's router; a modified click
+		 * or a plain URL is left to the browser.
+		 *
+		 * @param {MouseEvent} event The click.
+		 * @return {void}
+		 */
+		onEmptyAction(event) {
+			followLinkClick(event, this.emptyAction && this.emptyAction.route, this.$router)
+		},
+
+		/**
 		 * An array endpoint answer in the order `endpointSource.sort` asks
 		 * for (by the first series' value), or as answered.
 		 *
@@ -2478,7 +2884,7 @@ export default {
 		 * @param {object} es The endpoint source.
 		 * @param {object|undefined} first The first series definition.
 		 * @return {Array}
-		 * @spec openspec/changes/chart-endpoint-sort-labels/specs/chart-endpoint-sort-labels/spec.md#requirement-an-endpoint-chart-can-sort-its-items
+		 * @spec openspec/specs/chart-endpoint-sort-labels/spec.md#requirement-an-endpoint-chart-can-sort-its-items
 		 */
 		sortedEndpointItems(payload, es, first) {
 			if (!first || (es.sort !== 'asc' && es.sort !== 'desc')) {
@@ -2499,7 +2905,7 @@ export default {
 		 * @param {object} es The endpoint source.
 		 * @param {string} label The answered label.
 		 * @return {string}
-		 * @spec openspec/changes/chart-endpoint-sort-labels/specs/chart-endpoint-sort-labels/spec.md#requirement-an-endpoint-chart-can-rename-its-labels
+		 * @spec openspec/specs/chart-endpoint-sort-labels/spec.md#requirement-an-endpoint-chart-can-rename-its-labels
 		 */
 		endpointLabel(es, label) {
 			const map = es.labels && typeof es.labels === 'object' ? es.labels : null
@@ -2507,6 +2913,52 @@ export default {
 				return label
 			}
 			return this.hostTranslate(map[label])
+		},
+
+		/**
+		 * A per-category reference line's values: its `values`, or the list
+		 * or map at `valuesPath` in the endpoint answer; null when it has
+		 * neither (a single-value line).
+		 *
+		 * @param {{values?: (Array|object), valuesPath?: string}} line The reference line.
+		 * @return {Array|object|null}
+		 */
+		referenceValuesPerCategory(line) {
+			const raw = typeof line.valuesPath === 'string' && line.valuesPath !== ''
+				? (this.epData ? getByPath(this.epData, line.valuesPath) : null)
+				: line.values
+			return raw && typeof raw === 'object' ? raw : null
+		},
+
+		/**
+		 * The weighted bar of one `bar-list` row: its value, its share of the
+		 * track and its text, or nulls when the row has no factor.
+		 *
+		 * @param {number} value The row's value.
+		 * @param {number} index The row's position.
+		 * @param {number} max The value a full track stands for.
+		 * @return {{weighted: number|null, weightedShare: number|null, weightedText: string}}
+		 * @spec openspec/specs/chart-bar-list-weighted/spec.md#requirement-a-bar-list-can-draw-a-weighted-second-bar
+		 */
+		barWeightedParts(value, index, max) {
+			const factors = this.barWeightFactors
+			const none = { weighted: null, weightedShare: null, weightedText: '' }
+			if (!factors) {
+				return none
+			}
+			const keys = [this.drilldownKeys[index], (Array.isArray(this.resolvedCategories) ? this.resolvedCategories : [])[index]]
+			const key = keys.find((candidate) => candidate !== undefined && candidate !== null && factors.has(String(candidate)))
+			if (key === undefined) {
+				return none
+			}
+			const weighted = value * factors.get(String(key))
+			const label = this.barListWeighted.label
+			const formatted = this.formatPlain(weighted)
+			return {
+				weighted,
+				weightedShare: max > 0 ? Math.min(100, Math.max(0, (weighted / max) * 100)) : 0,
+				weightedText: typeof label === 'string' && label !== '' ? this.hostTranslate(label).replace(/\{value\}/g, formatted) : formatted,
+			}
 		},
 
 		/**
@@ -2541,7 +2993,7 @@ export default {
 		/**
 		 * A manifest-authored label through the host translate function.
 		 *
-		 * @spec openspec/changes/screens-dashboard-i18n/specs/dashboard-page/spec.md#requirement-chart-view-labels-and-series-names-are-translated
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-chart-view-labels-and-series-names-are-translated
 		 * @param {string} key The label.
 		 * @return {string} The translated label.
 		 */
@@ -2694,7 +3146,7 @@ export default {
 		 *
 		 * @param {Array<Promise<void>|void>} fetches The first fetches.
 		 * @return {Promise<void>} Resolves once all of them settled.
-		 * @spec openspec/changes/widget-placeholder-shape/specs/widget-renderer/spec.md#requirement-the-renderer-reports-its-first-load
+		 * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/specs/widget-renderer/spec.md#requirement-the-renderer-reports-its-first-load
 		 */
 		trackFirstLoad(fetches) {
 			this.restFirstPending += 1
@@ -2712,7 +3164,7 @@ export default {
 		 * where neither supplies a bound. Replaces the GraphQL bucket path.
 		 * Lazily imports axios/router.
 		 *
-		 * @spec openspec/changes/add-dashboard-date-range-and-chart-bucket/specs/chart-bucket-data-source/spec.md
+		 * @spec openspec/specs/chart-bucket-data-source/spec.md
 		 * @return {Promise<void>}
 		 */
 		async fetchTimeBucket() {
@@ -2751,44 +3203,100 @@ export default {
 					to = to || new Date().toISOString()
 					from = from || new Date(new Date(to).getTime() - (365 * 86400000)).toISOString()
 				}
-				const url = generateUrl(
-					'/apps/openregister/api/objects/aggregations/{register}/{schema}/timeseries',
-					{ register: ds.register, schema: ds.schema },
+				const fetchGroups = (source, bucket, rangeFrom, rangeTo) => this.fetchBucketGroups(
+					{ axios, generateUrl },
+					{ source, bucket, from: rangeFrom, to: rangeTo },
 				)
-				const params = {
-					field: b.field,
-					interval: String(b.interval || 'month').toUpperCase(),
-					metric: b.metric || 'count',
-					from,
-					to,
+				const groups = await fetchGroups(ds, b, from, to)
+				const keys = groups.map((g) => String(g.key))
+				const categories = groups.map((g) => this.formatBucketKey(g.key, b.interval))
+				const series = [{ name: b.name || b.metricField || b.metric || 'count', data: groups.map((g) => Number(g.value) || 0) }]
+				// Further sources share the interval and window; each is read on the first source's keys.
+				for (const extra of (Array.isArray(b.sources) ? b.sources : [])) {
+					const source = {
+						register: extra.register || ds.register,
+						schema: extra.schema || ds.schema,
+						filter: extra.filter || ds.filter,
+					}
+					const bucket = { ...b, field: extra.field || b.field, metric: extra.metric || b.metric, metricField: extra.metricField || b.metricField }
+					const values = bucketValuesOn(keys, await fetchGroups(source, bucket, from, to), 0)
+					series.push({ name: extra.name || bucket.metricField || bucket.metric || 'count', data: values })
 				}
-				if (b.metricField) {
-					params.metricField = b.metricField
-				}
-				const _f = resolveFilterTokens(ds.filter || {}, this.chartTokenCtx())
-				if (_f && typeof _f === 'object') {
-					for (const [k, v] of Object.entries(_f)) {
-						if (v && typeof v === 'object') {
-							for (const [op, ov] of Object.entries(v)) {
-								params[`filter[${k}][${op}]`] = ov
-							}
-						} else if (v !== '' && v !== null && v !== undefined) {
-							params[`filter[${k}]`] = v
-						}
+				if (b.compare === 'previous-year') {
+					const compared = await this.previousYearSeries(fetchGroups, { source: ds, bucket: b, from, to, keys })
+					if (compared) {
+						series.push(compared)
 					}
 				}
-				const res = await axios.get(url, { params })
 				if (requestKey !== this.bucketKey) {
 					return
 				}
-				const groups = (res && res.data && res.data.groups) || []
-				const categories = groups.map((g) => this.formatBucketKey(g.key, b.interval))
-				const values = groups.map((g) => Number(g.value) || 0)
-				this.bucketData = { series: [{ name: b.metricField || b.metric || 'count', data: values }], categories, labels: categories }
+				this.bucketData = { series, categories, labels: categories }
 			} catch {
 				if (requestKey === this.bucketKey) {
 					this.bucketData = null
 				}
+			}
+		},
+
+		/**
+		 * The groups of one time-bucket query on OpenRegister's /timeseries endpoint.
+		 *
+		 * @param {{axios: object, generateUrl: (path: string, params: object) => string}} http The lazily imported http helpers.
+		 * @param {{source: object, bucket: object, from: string, to: string}} query The source, bucket and window.
+		 * @return {Promise<Array<{key: string, value: number}>>}
+		 */
+		async fetchBucketGroups({ axios, generateUrl }, { source, bucket, from, to }) {
+			const url = generateUrl(
+				'/apps/openregister/api/objects/aggregations/{register}/{schema}/timeseries',
+				{ register: source.register, schema: source.schema },
+			)
+			const params = {
+				field: bucket.field,
+				interval: String(bucket.interval || 'month').toUpperCase(),
+				metric: bucket.metric || 'count',
+				from,
+				to,
+			}
+			if (bucket.metricField) {
+				params.metricField = bucket.metricField
+			}
+			const _f = resolveFilterTokens(source.filter || {}, this.chartTokenCtx())
+			if (_f && typeof _f === 'object') {
+				for (const [k, v] of Object.entries(_f)) {
+					if (v && typeof v === 'object') {
+						for (const [op, ov] of Object.entries(v)) {
+							params[`filter[${k}][${op}]`] = ov
+						}
+					} else if (v !== '' && v !== null && v !== undefined) {
+						params[`filter[${k}]`] = v
+					}
+				}
+			}
+			const res = await getAggregation(axios, url, { kind: 'timeseries', register: source.register, schema: source.schema }, params)
+			return (res && res.data && res.data.groups) || []
+		},
+
+		/**
+		 * The same query a year earlier, as a dashed line on this year's buckets;
+		 * null when it cannot be read, so the chart still shows this year.
+		 *
+		 * @param {(source: object, bucket: object, from: string, to: string) => Promise<Array<object>>} fetchGroups Reads the groups of one source, bucket and window.
+		 * @param {{source: object, bucket: object, from: string, to: string, keys: string[]}} query The current query and its bucket keys.
+		 * @return {Promise<object|null>}
+		 */
+		async previousYearSeries(fetchGroups, { source, bucket, from, to, keys }) {
+			try {
+				const groups = await fetchGroups(source, bucket, shiftYears(from, -1), shiftYears(to, -1))
+				const moved = groups.map((g) => ({ ...g, key: shiftYears(String(g.key), 1) }))
+				return {
+					name: t('nextcloud-vue', 'Previous year'),
+					type: 'line',
+					data: bucketValuesOn(keys, moved, null),
+					cnCompare: true,
+				}
+			} catch {
+				return null
 			}
 		},
 
@@ -2838,7 +3346,7 @@ export default {
 		 * value array + labels; other types use one named series + categories).
 		 * No-op for the time-bucket (GraphQL) path. Lazily imports axios/router.
 		 *
-		 * @spec openspec/changes/add-dashboard-date-range-and-chart-bucket/specs/chart-bucket-data-source/spec.md
+		 * @spec openspec/specs/chart-bucket-data-source/spec.md
 		 * @return {Promise<void>}
 		 */
 		async fetchGroupBy() {
@@ -2868,8 +3376,9 @@ export default {
 				if (gb.sort === 'asc' || gb.sort === 'desc') {
 					params.sort = gb.sort
 				}
-				// A total line sums every group, so the list is cut after the read.
-				if (gb.limit && !this.barListTotal) {
+				// A total line sums every group, and an Other slice folds the
+				// groups past the limit, so both cut the list after the read.
+				if (gb.limit && !this.barListTotal && gb.otherBucket !== true) {
 					params.limit = gb.limit
 				}
 				const addFilter = (target, filter) => {
@@ -2900,7 +3409,12 @@ export default {
 						() => null,
 					)
 				}
-				const res = await axios.get(url, { params })
+				// A reference keyed on a code field is a small vocabulary: read it
+				// beside the aggregation, not after it (resolveGroupByLabels).
+				const ref = gb.reference && gb.reference.schema ? gb.reference : null
+				const refKeyField = ref && typeof ref.keyField === 'string' && ref.keyField !== '' && ref.keyField !== 'id' ? ref.keyField : ''
+				const vocabularyRead = refKeyField ? readKeyVocabulary(ref.register || ds.register, ref.schema, refKeyField) : null
+				const res = await getAggregation(axios, url, { kind: 'grouped', register: ds.register, schema: ds.schema }, params)
 				const flagGroups = flagRead ? await flagRead : null
 				if (requestKey !== this.groupByKey) {
 					return
@@ -2928,7 +3442,7 @@ export default {
 				// When the grouped field is a reference (uuid), swap the raw ids for
 				// the referenced objects' display labels (e.g. client name).
 				if (gb.reference && gb.reference.schema) {
-					keys = await this.resolveGroupByLabels(ds.register, gb.reference, groups)
+					keys = await this.resolveGroupByLabels(ds.register, gb.reference, groups, vocabularyRead)
 					if (requestKey !== this.groupByKey) {
 						return
 					}
@@ -2979,8 +3493,8 @@ export default {
 		 * cells; an answer to an older request is dropped.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/matrix-cell-records/specs/matrix-cell-records/spec.md#requirement-a-matrix-can-read-its-cells-from-records
-		 * @spec openspec/changes/matrix-cell-records/specs/matrix-cell-records/spec.md#requirement-a-matrix-can-read-its-cells-from-one-record
+		 * @spec openspec/specs/matrix-cell-records/spec.md#requirement-a-matrix-can-read-its-cells-from-records
+		 * @spec openspec/specs/matrix-cell-records/spec.md#requirement-a-matrix-can-read-its-cells-from-one-record
 		 */
 		async fetchCells() {
 			const key = this.cellSourceKey
@@ -3063,7 +3577,7 @@ export default {
 						}
 					}
 				}
-				const res = await axios.get(url, { params })
+				const res = await getAggregation(axios, url, { kind: 'grouped', register: ds.register, schema: ds.schema }, params)
 				groups = (res && res.data && res.data.groups) || []
 			} catch {
 				// Facet endpoint unavailable → client-side fallback aggregation.
@@ -3314,7 +3828,7 @@ export default {
 		 * @param {string|null} type  The store's object type for the referenced schema.
 		 * @param {string[]}    keys  The raw group keys ('' entries skip).
 		 * @return {Promise<Map<string, object>>} Row by id.
-		 * @spec openspec/changes/ref-labels-batched-per-tick/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-12-06-ref-labels-batched-per-tick/tasks.md#task-3
 		 */
 		async readAggregateRefsBatched(store, type, keys) {
 			const rows = new Map()
@@ -3353,7 +3867,7 @@ export default {
 			if (this.valueFormatterFn) {
 				return String(this.valueFormatterFn(value))
 			}
-			return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value)
+			return new Intl.NumberFormat(userLocale(), { maximumFractionDigits: 2 }).format(value)
 		},
 
 		/**
@@ -3365,7 +3879,7 @@ export default {
 		 * @param {unknown} payload The plucked payload.
 		 * @param {object} es The `endpointSource` block.
 		 * @return {{series: Array, categories: Array<string>, labels: Array<string>}} The chart data.
-		 * @spec openspec/changes/reports-page-widgets-section/specs/reports-page/spec.md#requirement-a-chart-reads-an-object-of-label-value-pairs
+		 * @spec openspec/specs/reports-page/spec.md#requirement-a-chart-reads-an-object-of-label-value-pairs
 		 */
 		endpointEntries(payload, es) {
 			const pairs = payload && typeof payload === 'object' && !Array.isArray(payload) ? Object.entries(payload) : []
@@ -3389,7 +3903,7 @@ export default {
 		 * @param {unknown} payload The plucked payload.
 		 * @param {object} es The `endpointSource` block.
 		 * @return {{series: Array, categories: Array<string>, labels: Array<string>}} The chart data.
-		 * @spec openspec/changes/chart-bar-list-and-matrix/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-matrix
+		 * @spec openspec/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-matrix
 		 */
 		endpointRows(payload, es) {
 			const rows = getByPath(payload, es.rowsPath)
@@ -3422,10 +3936,54 @@ export default {
 		 * `data-cn-selected`, which the chart's shadow rules outline.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/chart-widget-selected/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
+		 * @spec openspec/specs/chart-widget-selected/spec.md#requirement-a-chart-shows-the-categories-a-host-marks-as-selected
 		 */
 		markSelection() {
 			markSelectedMarks(this.chartTarget, this.selectedIndices)
+		},
+
+		/**
+		 * A bar-list row click: drill down or select. A row that is a link
+		 * leaves a modified or middle click to the browser (new tab, window).
+		 *
+		 * @param {object} row The bar-list row.
+		 * @param {MouseEvent} event The click.
+		 * @return {void}
+		 */
+		onBarRowClick(row, event) {
+			if (!row.drill) {
+				return
+			}
+			// A link's modified or middle click is the browser's: a new tab or window.
+			if (row.href && event && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || (typeof event.button === 'number' && event.button !== 0))) {
+				return
+			}
+			if (row.href && event) {
+				event.preventDefault()
+			}
+			this.onDataPointSelection(null, null, { dataPointIndex: row.index })
+		},
+
+		/**
+		 * The href of a drilldown to one category (dossiq#5296: a row that
+		 * navigates is a link), or null when the router cannot resolve one.
+		 *
+		 * @param {string} key The category's raw key.
+		 * @return {string|null}
+		 */
+		drilldownHref(key) {
+			const drill = this.drilldownDef
+			if (!drill || !this.$router || typeof this.$router.resolve !== 'function') {
+				return null
+			}
+			const query = { [drill.filterParam]: key }
+			const location = String(drill.route).startsWith('/') ? { path: drill.route, query } : { name: drill.route, query }
+			try {
+				const resolved = this.$router.resolve(location)
+				return (resolved && typeof resolved.href === 'string' && resolved.href !== '') ? resolved.href : null
+			} catch {
+				return null
+			}
 		},
 
 		/**
@@ -3480,11 +4038,13 @@ export default {
 		 * object can't be loaded, so a chart never regresses to a blank bar.
 		 *
 		 * @param {string} defaultRegister Register to use when the reference omits one.
-		 * @param {{ register?: string, schema: string, labelField?: string }} reference Reference descriptor from `groupBy.reference`.
+		 * @param {{ register?: string, schema: string, labelField?: string, keyField?: string }} reference Reference descriptor from `groupBy.reference` (`keyField`: the field the group keys match, default the id).
 		 * @param {Array<{ key: string|number|null }>} groups Raw grouped rows from OpenRegister.
+		 * @param {Promise<Map<string, object>>|null} [vocabularyRead] A keyed reference's vocabulary, read beside the aggregation; used when it names every group.
 		 * @return {Promise<string[]>} One resolved label per group, in order.
+		 * @spec openspec/specs/chart-widget/spec.md#requirement-a-charts-keyed-reference-labels-are-read-beside-its-aggregation
 		 */
-		async resolveGroupByLabels(defaultRegister, reference, groups) {
+		async resolveGroupByLabels(defaultRegister, reference, groups, vocabularyRead = null) {
 			const register = reference.register || defaultRegister
 			const schema = reference.schema
 			const labelField = reference.labelField || 'name'
@@ -3493,18 +4053,32 @@ export default {
 					import('@nextcloud/axios'),
 					import('@nextcloud/router'),
 				])
+				// Every group's object in one request; one that is missing is read on its own.
+				// A reference keyed on another field than the id (`keyField`) is matched on
+				// that field, and a key the answered read lacks names no object.
+				const keyField = typeof reference.keyField === 'string' && reference.keyField !== '' && reference.keyField !== 'id' ? reference.keyField : ''
+				const vocabulary = keyField && vocabularyRead ? await vocabularyRead : null
+				const batch = vocabularyCovers(vocabulary, groups.map((g) => g.key))
+					? vocabulary
+					: await readRowsByIds(register, schema, groups.map((g) => g.key), keyField || undefined)
 				return await Promise.all(groups.map(async (g) => {
 					const key = g.key
 					if (key === null || key === undefined || key === '') {
 						return '—'
 					}
 					try {
-						const url = generateUrl(
-							'/apps/openregister/api/objects/{register}/{schema}/{id}',
-							{ register, schema, id: key },
-						)
-						const res = await axios.get(url)
-						const obj = (res && res.data) || {}
+						let obj = batch.get(String(key))
+						if (!obj && keyField && batch.answered) {
+							return String(key)
+						}
+						if (!obj) {
+							const url = generateUrl(
+								'/apps/openregister/api/objects/{register}/{schema}/{id}',
+								{ register, schema, id: key },
+							)
+							const res = await axios.get(url)
+							obj = (res && res.data) || {}
+						}
 						let raw = obj[labelField]
 						if (raw === undefined || raw === null || raw === '') {
 							raw = obj['@self'] && obj['@self'].name
@@ -3654,6 +4228,8 @@ export default {
 	background: none;
 	border: 0;
 	color: var(--color-main-text);
+	/* A row that navigates is a link (dossiq#5296); the label underlines on hover only. */
+	text-decoration: none;
 	display: grid;
 	font: inherit;
 	gap: 12px;
@@ -3718,6 +4294,24 @@ export default {
 	position: relative;
 }
 
+/* A weighted second bar over the first: the total fades, the weighted part is solid. */
+.cn-chart-widget__bar-track--weighted .cn-chart-widget__bar-fill {
+	opacity: 0.35;
+}
+
+.cn-chart-widget__bar-track--weighted .cn-chart-widget__bar-fill--weighted {
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	opacity: 1;
+	position: absolute;
+}
+
+.cn-chart-widget__bar-weighted-value {
+	color: var(--color-text-maxcontrast);
+	font-weight: normal;
+	margin-inline-start: 4px;
+}
+
 .cn-chart-widget__bar-norm {
 	background: var(--color-main-text);
 	display: block;
@@ -3747,7 +4341,7 @@ export default {
 /* `groupBy.flag`: a row with flagged records draws its bar in the flag
    tone and the flagged count, muted, before its value. */
 .cn-chart-widget__bar-row--flag-error .cn-chart-widget__bar-fill {
-	background: var(--cn-chart-bar-flag-color, var(--color-error));
+	background: var(--cn-chart-bar-flag-color, var(--color-element-error, var(--color-error)));
 }
 
 .cn-chart-widget__bar-row--flag-warning .cn-chart-widget__bar-fill {
@@ -3925,6 +4519,13 @@ export default {
 	display: contents;
 }
 
+/* `matrixColumnMinWidth`: columns that no longer fit scroll sideways inside
+   the card instead of narrowing below their minimum. */
+.cn-chart-widget__matrix--scroll {
+	overflow-x: auto;
+	padding-bottom: 4px;
+}
+
 /* A column takes its share of the width (minmax(0, 1fr)), so a long phase
    name breaks inside its own column instead of running into the next. */
 .cn-chart-widget__matrix-head {
@@ -3945,20 +4546,34 @@ export default {
 	text-align: center;
 }
 
+/* The tone cells (board DqHandhaving: green remedial action, yellow warning,
+   red order, deeper red enforcement) mix the status colour into the card
+   itself rather than reading Nextcloud's *-light variables, which sit within
+   2% of the card in the light theme and are near-black in the dark one
+   (dossiq#6067). The shares keep the main ink at 4.5:1 or more on every tone
+   in both themes, and danger is the strongest. */
+.cn-chart-widget__matrix-cell--success,
+.cn-chart-widget__matrix-cell--warning,
+.cn-chart-widget__matrix-cell--error,
+.cn-chart-widget__matrix-cell--danger {
+	--nldesign-color-on-surface: var(--color-main-text);
+	color: var(--color-main-text);
+}
+
 .cn-chart-widget__matrix-cell--success {
-	background: var(--color-success-light, color-mix(in srgb, var(--color-success) 15%, var(--color-main-background)));
+	background: color-mix(in srgb, var(--color-success) 35%, var(--color-main-background));
 }
 
 .cn-chart-widget__matrix-cell--warning {
-	background: var(--color-warning-light, color-mix(in srgb, var(--color-warning) 15%, var(--color-main-background)));
+	background: color-mix(in srgb, var(--color-warning) 45%, var(--color-main-background));
 }
 
 .cn-chart-widget__matrix-cell--error {
-	background: var(--color-error-light, color-mix(in srgb, var(--color-error) 12%, var(--color-main-background)));
+	background: color-mix(in srgb, var(--color-element-error, var(--color-error)) 35%, var(--color-main-background));
 }
 
 .cn-chart-widget__matrix-cell--danger {
-	background: color-mix(in srgb, var(--color-error) 25%, var(--color-main-background));
+	background: color-mix(in srgb, var(--color-element-error, var(--color-error)) 60%, var(--color-main-background));
 }
 
 .cn-chart-widget__matrix-cell--current {

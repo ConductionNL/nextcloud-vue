@@ -170,7 +170,7 @@ export default {
 		 * Report `content.headerNote` to the card around the plan, which draws
 		 * it at the right of the title.
 		 *
-		 * @spec openspec/changes/plan-header-note/specs/plan-widget/spec.md#requirement-a-plan-card-can-carry-a-note-beside-its-title
+		 * @spec openspec/specs/plan-widget/spec.md#requirement-a-plan-card-can-carry-a-note-beside-its-title
 		 */
 		reportHeader() {
 			const note = this.text(this.content?.headerNote)
@@ -202,7 +202,7 @@ export default {
 		/**
 		 * Read the plan; 404 is "no plan", anything else an error.
 		 *
-		 * @spec openspec/changes/plan-widget/specs/plan-widget/spec.md#requirement-a-record-shows-its-planned-steps
+		 * @spec openspec/specs/plan-widget/spec.md#requirement-a-record-shows-its-planned-steps
 		 * @return {Promise<void>}
 		 */
 		async load() {
@@ -250,7 +250,7 @@ export default {
 		 * Run one move, then read the plan again: a move can cascade, so the
 		 * next read is the plan, not the write's answer.
 		 *
-		 * @spec openspec/changes/plan-widget/specs/plan-widget/spec.md#requirement-a-record-shows-its-planned-steps
+		 * @spec openspec/specs/plan-widget/spec.md#requirement-a-record-shows-its-planned-steps
 		 * @param {() => Promise<unknown>} write The move.
 		 * @return {Promise<void>}
 		 */

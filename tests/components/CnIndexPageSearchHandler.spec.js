@@ -6,7 +6,7 @@ const { mount } = require('@vue/test-utils')
  * `searchHandler` on CnIndexPage: a registry handler reads the search before
  * it is sent, and its note shows above the list.
  *
- * @spec openspec/changes/index-search-handler/specs/index-page/spec.md#requirement-a-registered-handler-can-read-the-search-before-it-is-sent
+ * @spec openspec/changes/archive/2026-12-05-index-search-handler/specs/index-page/spec.md#requirement-a-registered-handler-can-read-the-search-before-it-is-sent
  */
 const { reactive } = require('vue')
 

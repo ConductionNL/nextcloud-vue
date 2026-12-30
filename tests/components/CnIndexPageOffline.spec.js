@@ -7,7 +7,7 @@
  * sorted on the device; an expired set shows the sentence and no rows; a
  * page whose manifest takes nothing along never opens the offline database.
  *
- * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-index-and-detail-pages-read-from-the-device-when-offline
+ * @spec openspec/specs/manifest-offline/spec.md#requirement-index-and-detail-pages-read-from-the-device-when-offline
  */
 
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(() => Promise.resolve({ data: { results: [] } })) } }))

@@ -17,7 +17,7 @@ jest.mock('@nextcloud/axios', () => ({
 
 describe('CnIndexPage header filters', () => {
 	/**
-	 * @spec openspec/changes/index-table-filter-chips-once/specs/cn-data-table/spec.md#requirement-a-host-that-lists-the-active-filters-itself-turns-the-table-chips-off
+	 * @spec openspec/specs/cn-data-table/spec.md#requirement-a-host-that-lists-the-active-filters-itself-turns-the-table-chips-off
 	 */
 	it('lets the table draw its filter chips only where the Active line does not', () => {
 		const template = require('fs').readFileSync(require('path').resolve(__dirname, '../../src/components/CnIndexPage/CnIndexPage.vue'), 'utf8')

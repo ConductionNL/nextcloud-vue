@@ -136,6 +136,43 @@ describe('CnDetailPage — the edit form takes the lock', () => {
 		expect(mockLockRefs.release).toHaveBeenCalledTimes(1)
 	})
 
+	it('🔴 releases on save the lock it took, even when the saved record no longer reports it', async () => {
+		// A save writes the server's reply into the cache; a reply without
+		// `@self.locked` made `lockedByMe` read false, the release was skipped
+		// and the case stayed locked to its editor after Save.
+		const axios = require('@nextcloud/axios').default
+		axios.put.mockResolvedValueOnce({ data: { id: 'abc-123' } })
+		const wrapper = mountDetail()
+		wrapper.vm.openEditForm()
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		mockLockRefs.lockedByMe.value = false
+
+		const result = await wrapper.vm.onEditFormConfirm({ title: 'Nieuw' })
+
+		expect(result.success).toBe(true)
+		expect(mockLockRefs.release).toHaveBeenCalledTimes(1)
+		expect(wrapper.vm.editLockHeld).toBe(false)
+	})
+
+	it('🔴 finishes the release before it tells the host the edit landed', async () => {
+		const axios = require('@nextcloud/axios').default
+		axios.put.mockResolvedValueOnce({ data: { id: 'abc-123' } })
+		let wrapper = null
+		let editedBeforeRelease = null
+		mockLockRefs.release.mockImplementation(() => new Promise((resolve) => setTimeout(() => {
+			editedBeforeRelease = Boolean(wrapper.emitted('edited'))
+			resolve()
+		}, 5)))
+		wrapper = mountDetail()
+		wrapper.vm.openEditForm()
+		await new Promise((resolve) => setTimeout(resolve, 0))
+
+		await wrapper.vm.onEditFormConfirm({ title: 'Nieuw' })
+
+		expect(editedBeforeRelease).toBe(false)
+		expect(wrapper.emitted('edited')).toHaveLength(1)
+	})
+
 	it('does not release a lock the viewer does not hold', () => {
 		const wrapper = mountDetail()
 		mockLockRefs.lockedByMe.value = false

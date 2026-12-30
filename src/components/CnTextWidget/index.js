@@ -28,6 +28,8 @@ registerDashboardWidget('text', {
 		tableMode: false,
 		tableData: null,
 	},
+	// What the picker's miniature draws with `preview` set (shared-widget-gallery REQ-SWG-014).
+	sampleContent: { text: 'Welcome to your workspace. Pin the things you use every day.', fontSize: '14px', textAlign: 'left', contentMode: 'markdown', tableMode: false, tableData: null },
 	displayName: 'Text',
 	translatable: ['text'],
 	icon: 'FormatText',

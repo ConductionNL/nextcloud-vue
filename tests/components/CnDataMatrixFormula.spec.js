@@ -5,7 +5,7 @@
  * CnDataMatrix `column.formula`, as board LqPrognose draws it: typed percentages
  * and a computed number per row.
  *
- * @spec openspec/changes/data-matrix-formula/specs/data-matrix-formula/spec.md
+ * @spec openspec/specs/data-matrix-formula/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnDataMatrix from '../../src/components/CnDataMatrix/CnDataMatrix.vue'

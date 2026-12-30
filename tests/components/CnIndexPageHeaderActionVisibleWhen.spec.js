@@ -6,7 +6,7 @@
  * endpoint such as `/api/me`, the reader's groups or an installed app
  * (stackiq operations-record-reconciliation, Find duplicates).
  *
- * @spec openspec/changes/index-header-action-visible-when/specs/index-header-action-visible-when/spec.md
+ * @spec openspec/specs/index-header-action-visible-when/spec.md
  */
 const mockEvaluate = jest.fn()
 jest.mock('../../src/utils/visibleWhen.js', () => {

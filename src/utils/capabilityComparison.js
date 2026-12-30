@@ -36,7 +36,7 @@ let deprecationWarned = false
  * CnFeaturesAndRoadmapView and CnCapabilityTable when a comparison is
  * actually given, so an app that passes none hears nothing.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-the-in-app-capability-comparison-is-deprecated
+ * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-the-in-app-capability-comparison-is-deprecated
  * @param {string} source What carried the comparison, for the message.
  * @return {boolean} True when this call printed the warning.
  */

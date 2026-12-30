@@ -5,7 +5,7 @@
  * A `handler` action whose name the manifest's handlers do not answer runs
  * the app's registered handler, called as an index page calls it.
  *
- * @spec openspec/changes/dispatch-registered-handler/specs/dispatch-registered-handler/spec.md#requirement-a-handler-action-falls-back-to-the-registered-handler
+ * @spec openspec/specs/dispatch-registered-handler/spec.md#requirement-a-handler-action-falls-back-to-the-registered-handler
  */
 const { dispatchAction } = require('../../src/utils/actionsDispatcher.js')
 

@@ -8,7 +8,7 @@
  * colour of its own (ADR-003). A component that declared the flag AND painted
  * itself would look correct on the default theme and fight every other one.
  *
- * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+ * @spec openspec/specs/index-page/spec.md
  */
 
 import { shallowMount } from '@vue/test-utils'

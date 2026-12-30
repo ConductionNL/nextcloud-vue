@@ -5,7 +5,7 @@
  * CnFieldListWidget: a row title that links (`row.href`), a lead line filled
  * from the object (`lead`), and a call after every save (`afterSave`).
  *
- * @spec openspec/changes/field-list-links-lead-after-save/specs/field-list/spec.md#requirement-a-field-list-links-its-rows-leads-with-the-object-and-calls-after-a-save
+ * @spec openspec/specs/field-list/spec.md#requirement-a-field-list-links-its-rows-leads-with-the-object-and-calls-after-a-save
  */
 var mockGet = jest.fn()
 var mockPatch = jest.fn()

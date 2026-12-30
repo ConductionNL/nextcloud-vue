@@ -205,7 +205,7 @@
 			     headers. A leading sort icon replaces a visible "Sort by"
 			     label so the control stays on one line; the label is kept as
 			     the combobox's accessible name. -->
-			<div v-if="showSortSelect && sortOptions.length" class="cn-actions-bar__sort">
+			<div v-if="showSortSelect && sortOptions.length && !sortInMenu" class="cn-actions-bar__sort">
 				<SortVariant :size="20" class="cn-actions-bar__sort-icon" :aria-label="sortLabel" />
 				<NcSelect
 					class="cn-actions-bar__sort-select"
@@ -278,7 +278,7 @@
 			<NcActions
 				v-if="showActionsMenu"
 				:forceName="true"
-				:inline="inlineActionCount"
+				:inline="phoneWidth ? 0 : inlineActionCount"
 				:menuName="actionsMenuName"
 				data-testid="cn-actions">
 				<!--
@@ -338,6 +338,22 @@
 					@description Additional NcActionButton-family items rendered inside the overflow menu, between the built-in Refresh entry and the mass-actions separator. Use for app-level page actions.
 				-->
 				<slot name="action-items" />
+
+				<!-- On a phone the sort select folds into this menu as one radio group. -->
+				<template v-if="sortInMenu">
+					<NcActionSeparator />
+					<NcActionCaption :name="sortLabel" />
+					<NcActionRadio
+						v-for="opt in sortOptions"
+						:key="'sort-' + opt.value"
+						:value="opt.value"
+						name="cn-actions-bar-sort"
+						:modelValue="sortValue"
+						class="cn-actions-bar__sort-option"
+						@update:modelValue="onSortChange">
+						{{ opt.label }}
+					</NcActionRadio>
+				</template>
 
 				<!-- Separator between primary and mass actions. Hidden when the
 				     inline-action-count hoists every pre-separator item out of the
@@ -480,6 +496,20 @@
 			<span class="cn-actions-bar__selection-count" aria-hidden="true">
 				{{ selectionCountText }}
 			</span>
+			<NcButton
+				v-if="allMatchingTotal > 0 && !allMatchingSelected"
+				variant="tertiary"
+				data-testid="cn-select-all-matching"
+				@click="onSelectAllMatching">
+				{{ n('nextcloud-vue', 'Select all %n matching', 'Select all %n matching', allMatchingTotal) }}
+			</NcButton>
+			<NcButton
+				v-if="allMatchingSelected"
+				variant="tertiary"
+				data-testid="cn-select-page-only"
+				@click="onSelectPageOnly">
+				{{ n('nextcloud-vue', 'Select only the %n on this page', 'Select only the %n on this page', selectedIds.length) }}
+			</NcButton>
 			<NcButton
 				v-if="showMassCopy"
 				variant="secondary"
@@ -650,13 +680,14 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
-import { NcActionButton, NcActionLink, NcActions, NcActionSeparator, NcButton, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
+import { NcActionButton, NcActionCaption, NcActionLink, NcActionRadio, NcActions, NcActionSeparator, NcButton, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
 import BookOpenVariantOutline from 'vue-material-design-icons/BookOpenVariantOutline.vue'
 import CalendarMonthOutline from 'vue-material-design-icons/CalendarMonthOutline.vue'
 import Close from 'vue-material-design-icons/Close.vue'
 import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
 import Export from 'vue-material-design-icons/Export.vue'
+import FileTreeOutline from 'vue-material-design-icons/FileTreeOutline.vue'
 import FormatListBulleted from 'vue-material-design-icons/FormatListBulleted.vue'
 import FormatListBulletedSquare from 'vue-material-design-icons/FormatListBulletedSquare.vue'
 import Import from 'vue-material-design-icons/Import.vue'
@@ -697,7 +728,9 @@ export default {
 		CnBuildiqEditButton,
 		NcActions,
 		NcActionButton,
+		NcActionCaption,
 		NcActionLink,
+		NcActionRadio,
 		NcActionSeparator,
 		NcButton,
 		NcLoadingIcon,
@@ -717,6 +750,7 @@ export default {
 		ViewColumnOutline,
 		ViewGridOutline,
 		FormatListBulleted,
+		FileTreeOutline,
 		FormatListBulletedSquare,
 		CalendarMonthOutline,
 		MapMarkerOutline,
@@ -747,7 +781,7 @@ export default {
 		 * active filters). Empty follows the `cnLook` the app provides.
 		 *
 		 * @type {('' | 'board' | 'nextcloud')}
-		 * @spec openspec/changes/screens-index-list-parity/specs/index-list-board-look/spec.md#requirement-the-toolbar-sits-on-the-ground-in-two-rows
+		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-toolbar-sits-on-the-ground-in-two-rows
 		 */
 		layout: {
 			type: String,
@@ -772,7 +806,7 @@ export default {
 		 * board and map). Ignored without the board look.
 		 *
 		 * @type {Array<string>}
-		 * @spec openspec/changes/screens-view-switch-parity/specs/view-switch-board-look/spec.md#requirement-the-manifest-can-draw-segments-the-page-cannot-open
+		 * @spec openspec/specs/view-switch-board-look/spec.md#requirement-the-manifest-can-draw-segments-the-page-cannot-open
 		 */
 		disabledViewModes: {
 			type: Array,
@@ -785,7 +819,7 @@ export default {
 		 * listed under More views. Null keeps the fixed order.
 		 *
 		 * @type {Array<string>|null}
-		 * @spec openspec/changes/view-switch-order-and-more/specs/view-switch-board-look/spec.md#requirement-viewswitch-sets-the-segments-and-their-order-the-other-views-go-under-more-views
+		 * @spec openspec/specs/view-switch-board-look/spec.md#requirement-viewswitch-sets-the-segments-and-their-order-the-other-views-go-under-more-views
 		 */
 		viewSwitch: {
 			type: Array,
@@ -800,7 +834,7 @@ export default {
 		 * place stays a button. Ignored without the board look.
 		 *
 		 * @type {{[mode: string]: {href: string, to?: (object|string)}}}
-		 * @spec openspec/changes/screens-view-switch-links/specs/view-switch/spec.md#requirement-a-view-switch-segment-can-open-another-page
+		 * @spec openspec/specs/view-switch/spec.md#requirement-a-view-switch-segment-can-open-another-page
 		 */
 		viewModeLinks: {
 			type: Object,
@@ -886,6 +920,21 @@ export default {
 			default: () => [],
 		},
 
+		/**
+		 * How many rows match the list when "Select all N matching" may be offered: set by
+		 * `CnIndexPage` once every row on the page is ticked and more rows match. `0` offers nothing.
+		 */
+		allMatchingTotal: {
+			type: Number,
+			default: 0,
+		},
+
+		/** Whether the selection is widened to every matching row; the strip then reads "All N matching selected". */
+		allMatchingSelected: {
+			type: Boolean,
+			default: false,
+		},
+
 		/** Label for the Add button */
 		addLabel: {
 			type: String,
@@ -964,7 +1013,7 @@ export default {
 		 * Which view-mode segments to render, in order. Defaults to the
 		 * historical two-segment control; add `'list'` to expose the list view.
 		 *
-		 * @type {Array<'cards' | 'table' | 'list' | 'calendar'>}
+		 * @type {Array<'cards' | 'table' | 'list' | 'calendar' | 'tree'>}
 		 */
 		availableViewModes: {
 			type: Array,
@@ -978,7 +1027,7 @@ export default {
 		 * draws with this label and icon (a CnIcon name; empty draws a grid).
 		 *
 		 * @type {Array<{mode: string, label: string, icon?: string}>}
-		 * @spec openspec/changes/index-page-custom-views/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
+		 * @spec openspec/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
 		 */
 		customViewSegments: {
 			type: Array,
@@ -1143,7 +1192,7 @@ export default {
 		 * is not. `false` drops it, for a page whose title line already says
 		 * how many there are. True by default.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
 		 */
 		showCount: {
 			type: Boolean,
@@ -1156,7 +1205,7 @@ export default {
 		 * offers its actions as buttons elsewhere (CnIndexPage
 		 * `headerButtons`). True by default.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-an-index-page-can-take-the-board-header
 		 */
 		showActionsMenu: {
 			type: Boolean,
@@ -1242,6 +1291,8 @@ export default {
 		'refresh',
 		'remove-filter',
 		'search',
+		'select-all-matching',
+		'select-page-only',
 		'show-copy',
 		'show-delete',
 		'show-export',
@@ -1251,11 +1302,18 @@ export default {
 		'view-mode-change',
 	],
 
+	data() {
+		return {
+			/** True at phone width (640px window or less): every action folds into the one menu. */
+			phoneWidth: false,
+		}
+	},
+
 	computed: {
 		/**
 		 * Whether the search field sits on the board's row 1.
 		 *
-		 * @spec openspec/changes/index-search-on-toolbar/specs/index-page/spec.md#requirement-the-search-field-can-sit-on-the-toolbar-row
+		 * @spec openspec/changes/archive/2026-12-05-index-search-on-toolbar/specs/index-page/spec.md#requirement-the-search-field-can-sit-on-the-toolbar-row
 		 * @return {boolean}
 		 */
 		searchInToolbar() {
@@ -1302,7 +1360,7 @@ export default {
 		/**
 		 * The bulk actions drawn as buttons: every one without `menu: true`.
 		 *
-		 * @spec openspec/changes/bulk-actions-more-menu/specs/bulk-actions-more-menu/spec.md#requirement-a-bulk-action-can-sit-under-more
+		 * @spec openspec/specs/bulk-actions-more-menu/spec.md#requirement-a-bulk-action-can-sit-under-more
 		 * @return {Array<object>}
 		 */
 		inlineBulkActions() {
@@ -1312,7 +1370,7 @@ export default {
 		/**
 		 * The bulk actions gathered under the selection's More menu (`menu: true`).
 		 *
-		 * @spec openspec/changes/bulk-actions-more-menu/specs/bulk-actions-more-menu/spec.md#requirement-a-bulk-action-can-sit-under-more
+		 * @spec openspec/specs/bulk-actions-more-menu/spec.md#requirement-a-bulk-action-can-sit-under-more
 		 * @return {Array<object>}
 		 */
 		menuBulkActions() {
@@ -1355,6 +1413,9 @@ export default {
 		 * @return {string}
 		 */
 		selectionCountText() {
+			if (this.allMatchingSelected && this.allMatchingTotal > 0) {
+				return n('nextcloud-vue', 'All %n matching selected', 'All %n matching selected', this.allMatchingTotal)
+			}
 			return t('nextcloud-vue', '{count} selected', { count: this.selectedIds.length })
 		},
 
@@ -1421,6 +1482,9 @@ export default {
 				list: { label: this.listLabel || t('nextcloud-vue', 'List'), icon: this.listIcon, fallback: ViewListOutline },
 				map: { label: this.mapLabel || t('nextcloud-vue', 'Map'), icon: this.mapIcon, fallback: MapMarkerOutline },
 				calendar: { label: t('nextcloud-vue', 'Calendar'), icon: '', fallback: CalendarMonthOutline },
+				tree: { label: t('nextcloud-vue', 'Tree'), icon: '', fallback: FileTreeOutline },
+				// In both looks: a page that offers its board needs a segment to reach it.
+				board: { label: t('nextcloud-vue', 'Board'), icon: '', fallback: ViewColumnOutline },
 				...this.customSegmentDefs,
 			}
 			const modes = [...this.availableViewModes]
@@ -1431,7 +1495,6 @@ export default {
 				// The board look's fixed order: table, cards, board, map, each
 				// only when the page offers it. A mode the board switch does not
 				// name (list, calendar) follows, so it is never lost.
-				defs.board = { label: t('nextcloud-vue', 'Board'), icon: '', fallback: ViewColumnOutline }
 				// The board's list icon: plain bullets, not the boxed ones.
 				defs.table.boardFallback = FormatListBulleted
 				// A mode that opens another page: a link, unless the page offers it in place.
@@ -1460,7 +1523,7 @@ export default {
 		 * The segment definitions of the page's own views, by mode.
 		 *
 		 * @return {object}
-		 * @spec openspec/changes/index-page-custom-views/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
+		 * @spec openspec/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
 		 */
 		customSegmentDefs() {
 			const defs = {}
@@ -1486,7 +1549,7 @@ export default {
 		 * name, listed under More views after the segments.
 		 *
 		 * @return {Array<{mode: string, label: string, icon: string, fallback: object}>}
-		 * @spec openspec/changes/view-switch-order-and-more/specs/view-switch-board-look/spec.md#requirement-viewswitch-sets-the-segments-and-their-order-the-other-views-go-under-more-views
+		 * @spec openspec/specs/view-switch-board-look/spec.md#requirement-viewswitch-sets-the-segments-and-their-order-the-other-views-go-under-more-views
 		 */
 		viewOverflow() {
 			const named = this.namedViewSwitch
@@ -1504,6 +1567,7 @@ export default {
 				board: { label: t('nextcloud-vue', 'Board'), icon: '', fallback: ViewColumnOutline },
 				map: { label: this.mapLabel || t('nextcloud-vue', 'Map'), icon: this.mapIcon, fallback: MapMarkerOutline },
 				calendar: { label: t('nextcloud-vue', 'Calendar'), icon: '', fallback: CalendarMonthOutline },
+				tree: { label: t('nextcloud-vue', 'Tree'), icon: '', fallback: FileTreeOutline },
 				...this.customSegmentDefs,
 			}
 			return modes.filter((mode) => !named.includes(mode) && labels[mode]).map((mode) => ({ mode, ...labels[mode] }))
@@ -1516,6 +1580,17 @@ export default {
 		 */
 		viewOverflowActive() {
 			return this.viewOverflow.find((entry) => entry.mode === this.viewMode) || null
+		},
+
+		/**
+		 * On a phone the sort select becomes a radio group in the Actions menu, so
+		 * only Add and search stay in the bar. Without a menu it stays a select.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/specs/phone-width-layout/spec.md#requirement-the-index-pages-controls-fit-a-phone
+		 */
+		sortInMenu() {
+			return this.phoneWidth && this.showActionsMenu && this.showSortSelect && this.sortOptions.length > 0
 		},
 
 		/** The full sort option object matching `sortValue` (for NcSelect). */
@@ -1569,12 +1644,40 @@ export default {
 		},
 	},
 
+	mounted() {
+		this.watchPhoneWidth()
+	},
+
+	beforeUnmount() {
+		this._phoneQuery?.removeEventListener?.('change', this._onPhoneQuery)
+	},
+
 	methods: {
+		/**
+		 * Follow the phone breakpoint, so the inline actions fold into the menu on a phone.
+		 *
+		 * @spec openspec/specs/phone-width-layout/spec.md#requirement-the-index-pages-controls-fit-a-phone
+		 */
+		watchPhoneWidth() {
+			const query = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+				? window.matchMedia('(max-width: 640px)')
+				: null
+			if (!query) {
+				return
+			}
+			this._phoneQuery = query
+			this._onPhoneQuery = (event) => {
+				this.phoneWidth = Boolean(event.matches)
+			}
+			this.phoneWidth = Boolean(query.matches)
+			query.addEventListener?.('change', this._onPhoneQuery)
+		},
+
 		/**
 		 * Open a view chosen under More views.
 		 *
 		 * @param {string} mode The view.
-		 * @spec openspec/changes/view-switch-order-and-more/specs/view-switch-board-look/spec.md#requirement-viewswitch-sets-the-segments-and-their-order-the-other-views-go-under-more-views
+		 * @spec openspec/specs/view-switch-board-look/spec.md#requirement-viewswitch-sets-the-segments-and-their-order-the-other-views-go-under-more-views
 		 */
 		onViewOverflowPick(mode) {
 			this.$emit('view-mode-change', mode)
@@ -1627,7 +1730,25 @@ export default {
 			return labelLang(this.cnTranslate, entry.label) || undefined
 		},
 
+		n,
 		t,
+
+		/** Widen the selection to every row matching the list. */
+		onSelectAllMatching() {
+			/**
+			 * @event select-all-matching User widened the selection from the ticked page to every row matching the list (`allMatchingTotal`).
+			 */
+			this.$emit('select-all-matching')
+		},
+
+		/** Narrow a widened selection back to the rows ticked on this page. */
+		onSelectPageOnly() {
+			/**
+			 * @event select-page-only User narrowed a widened selection back to the rows ticked on this page.
+			 */
+			this.$emit('select-page-only')
+		},
+
 		/**
 		 * Forward the inline search field's input to the host.
 		 *

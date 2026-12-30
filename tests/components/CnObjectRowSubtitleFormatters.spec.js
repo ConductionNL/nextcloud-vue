@@ -6,7 +6,7 @@
  * queue writes the status by its name and the priority as a word
  * (DqTeamwachtrij "2026-0076 · Ontvangen · prioriteit hoog").
  *
- * @spec openspec/changes/object-row-subtitle-formatters/specs/object-row/spec.md#requirement-a-list-rows-subtitle-token-can-read-through-a-formatter
+ * @spec openspec/specs/object-row/spec.md#requirement-a-list-rows-subtitle-token-can-read-through-a-formatter
  */
 
 const { shallowMount } = require('@vue/test-utils')

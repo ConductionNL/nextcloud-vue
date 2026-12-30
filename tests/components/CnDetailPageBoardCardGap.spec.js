@@ -6,7 +6,7 @@
  * board draws them: the grid keeps 12px above each card and 8px under it.
  * Without the look the grid keeps its 12px on every side.
  *
- * @spec openspec/changes/board-detail-cards-20-apart/specs/detail-page-board-look/spec.md#requirement-board-detail-cards-stand-20px-apart
+ * @spec openspec/specs/detail-page-board-look/spec.md#requirement-board-detail-cards-stand-20px-apart
  */
 import { mount } from '@vue/test-utils'
 import { GridStack } from 'gridstack'

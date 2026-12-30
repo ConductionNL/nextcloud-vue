@@ -4,7 +4,7 @@
  *
  * The colour of an index map's marker, from a field of its row.
  *
- * @spec openspec/changes/index-map-parity/specs/index-page/spec.md#requirement-a-marker-can-take-its-colour-from-a-field
+ * @spec openspec/changes/archive/2026-12-05-index-map-parity/specs/index-page/spec.md#requirement-a-marker-can-take-its-colour-from-a-field
  */
 import { markerColorOf, normalizeMarkerColor, resolveCssColor } from '../../src/utils/mapMarkerColor.js'
 

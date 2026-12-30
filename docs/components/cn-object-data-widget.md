@@ -18,6 +18,8 @@ A plain-object value shows as a definition list, with one nested list for an obj
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
+| `content` | `Object` | `null` | The widget's stored content; read only in `preview` (`title`, `columns`, `sampleSchema`, `sampleObject`). |
+| `preview` | `Boolean` | `false` | Widget picker miniature: shows `content.sampleObject` through `content.sampleSchema`, read-only and without actions, and reads nothing. |
 | `title` | `String` | `'Data'` | Widget title in the card header |
 | `show-title` | `Boolean` | `true` | Draw the header's title row. Set `false` in a tab panel, where the open tab already names the panel. The header still renders whenever the `actions` slot is filled, so the Save button an inline edit needs does not vanish with the title. Needed because `title` carries a DEFAULT of `'Data'`: a host that wanted no title passed `undefined` and got the default instead. |
 | `show-actions` | `Boolean` | `true` | Draw the overflow Actions menu in the header. Set `false` where the host already offers one within a few pixels, a tab panel being that case: the strip carries its own menu, so a second copy inside the panel bought a header band to hold it and nothing else. Switching it off costs nothing, because the two items it holds travel instead of vanishing. **Metadata** and the full-form **Edit** are published to the host surface and render in its menu, each still opening this widget's own dialog with this widget's `overrides`, `include` and `exclude` applied. That scoping is why they are published rather than left to the page: a detail page carries its own record Edit, but it opens the form the page configures, not the subset declared here. Inline editing never used the menu, because a cell opens its editor when clicked and Save and Discard arrive in the `actions` slot as soon as there is an edit to commit. |
@@ -61,7 +63,7 @@ A plain-object value shows as a definition list, with one nested list for an obj
 | Event | Payload | Description |
 |-------|---------|-------------|
 | `@saved` | result object | Emitted after a successful objectStore save |
-| `@save-error` | error message | Emitted when the objectStore save fails |
+| `@save-error` | error message | Emitted when the objectStore save fails. The widget also shows why: under each shown field the refusal names (`error.fields`), else as one line under the grid; a later good save or Discard clears it. |
 | `@save` | merged data object | Emitted when no `objectType` is set — lets the parent handle the save |
 | `@discard` | — | Emitted when the user clicks the discard button |
 
@@ -135,6 +137,13 @@ The widget auto-detects the editor based on the JSON Schema property type:
 | `group-multiselect` | `array` whose `items` is a group | Searchable list of groups, several at once |
 | `user` | `string` with `referenceType: "nextcloud-user"` (or `format: "user"`) | Searchable list of Nextcloud users |
 | `user-multiselect` | `array` whose `items` is a user | Searchable list of users, several at once |
+
+A property whose `referenceType` names a registered integration (`calendar`,
+`flow`, `contacts`, ... ; AD-18) shows that integration's single-entity widget
+when not editing (AD-19 falls back to its main widget), with the value, the
+field as `item` and the detail-page object context as props. A
+`#display-<key>` slot still wins. An unregistered `referenceType` keeps the
+plain value. Object-typed properties stay hidden unless they name a widget.
 
 A group or user field is picked by display name and stores the group id or
 uid, with the same search the create and edit dialogs use. When not editing, a
@@ -220,6 +229,15 @@ reload on every edit start for the same reason.
 ## A key inside an object
 
 An `overrides` key or an `include` entry can be a dotted path such as `handling.teams`: the widget shows and edits that key inside the `handling` object, and saves `handling` with its other keys kept. See [`CnFormDialog`](./cn-form-dialog.md#a-key-inside-an-object-handlingteams).
+
+## A value as a link
+
+A field override `widget: 'link'` draws an http(s) value as a link that opens in a new tab. The cell is not an inline
+editor (a click follows the link); the full edit dialog edits it. Any other value stays text:
+
+```json
+{ "externalUrl": { "widget": "link" } }
+```
 
 ## A value as a pill
 

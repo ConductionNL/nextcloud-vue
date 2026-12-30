@@ -32,6 +32,9 @@
  *                           date-time field use `lt: '@nextMonthStart'` instead,
  *                           since `lte` a date stops at that day's midnight
  *  - `@nextMonthStart`    → first day of the next month, `YYYY-MM-DD`
+ *  - `@weekStart`         → Monday of the current ISO week, `YYYY-MM-DD` (local time)
+ *  - `@nextWeekStart`     → Monday of the next ISO week, `YYYY-MM-DD`; pair it as
+ *                           `{ gte: '@weekStart', lt: '@nextWeekStart' }` for "this week"
  *  - `@quarterStart`      → first day of the current quarter, `YYYY-MM-DD`
  *  - `@yearStart`         → first day of the current year, `YYYY-MM-DD`
  *  - `@currentFiscalYear` → the current calendar year as a number string, e.g. `2026`
@@ -94,7 +97,7 @@ export const MY_TEAM_TOKEN = '@myTeam'
  * app answers a list (an IN filter); `@myTeam` while it is being read (the
  * caller waits); `@myTeam?` for a user in no team (the caller drops the key).
  *
- * @spec openspec/changes/saved-view-tokens-my-team/specs/schema-utilities/spec.md#requirement-myteam-resolves-to-the-current-users-primary-team
+ * @spec openspec/changes/archive/2026-12-05-saved-view-tokens-my-team/specs/schema-utilities/spec.md#requirement-myteam-resolves-to-the-current-users-primary-team
  * @param {{myTeam?: (string|string[])}} [ctx] Optional context; `ctx.myTeam` wins.
  * @return {string|string[]} The group id(s) or the token.
  */
@@ -111,7 +114,7 @@ function resolveMyTeam(ctx) {
  * they are loading or when there are none (an empty IN list would match every
  * row, so "no team" must mean "wait", never "everything").
  *
- * @spec openspec/changes/nextcloud-group-surfaces/specs/schema-utilities/spec.md#requirement-mygroups-resolves-to-the-current-users-group-ids
+ * @spec openspec/specs/schema-utilities/spec.md
  * @param {{myGroups?: string[]}} [ctx] Optional context; `ctx.myGroups` wins.
  * @return {string[]|string} The group ids, or `'@myGroups'` when unresolved.
  */
@@ -150,7 +153,7 @@ function ymd(d) {
  * @param {string} token The token.
  * @param {object} [ctx] The token context.
  * @return {string} The token with the config values in.
- * @spec openspec/changes/pl4-cell-rules/specs/pl4-cell-rules/spec.md#requirement-a-token-can-take-a-config-value
+ * @spec openspec/specs/pl4-cell-rules/spec.md#requirement-a-token-can-take-a-config-value
  */
 function fillConfigInToken(token, ctx) {
 	const config = (ctx && ctx.config) || {}
@@ -202,7 +205,7 @@ export function resolveFilterValue(v, ctx) {
 		return v
 	}
 	if (v.startsWith('@context.')) {
-		// @spec openspec/changes/files-second-line-fields/specs/files-second-line-fields/spec.md#requirement-widget-props-can-read-the-detail-pages-context-records
+		// @spec openspec/specs/files-second-line-fields/spec.md#requirement-widget-props-can-read-the-detail-pages-context-records
 		const found = ctx && ctx.context ? readPath(ctx.context, v.slice('@context.'.length)) : undefined
 		return found === undefined ? v : found
 	}
@@ -298,6 +301,15 @@ export function resolveFilterValue(v, ctx) {
 	}
 	if (v === '@nextMonthStart') {
 		return ymd(new Date(now.getFullYear(), now.getMonth() + 1, 1))
+	}
+	if (v === '@weekStart' || v === '@nextWeekStart') {
+		// ISO week: Monday is day 1, Sunday day 7 (getDay() answers 0 for it).
+		const offset = (now.getDay() + 6) % 7
+		const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset)
+		if (v === '@nextWeekStart') {
+			monday.setDate(monday.getDate() + 7)
+		}
+		return ymd(monday)
 	}
 	if (v === '@quarterStart') {
 		return ymd(new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1))

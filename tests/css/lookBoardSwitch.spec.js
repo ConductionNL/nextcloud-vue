@@ -5,7 +5,7 @@
  * In the board look a switch is the boards' 38x22 pill with an 18px knob.
  * Read as text: jsdom draws no layout.
  *
- * @spec openspec/changes/board-switch-38x22/specs/settings-board-look/spec.md
+ * @spec openspec/specs/settings-board-look/spec.md
  */
 const fs = require('fs')
 const path = require('path')

@@ -6,7 +6,7 @@
  * tables (r29 DqBeheerGeavanceerd: 15px bold dark heads on a grey ground,
  * 8px 6px cells). jsdom draws no layout, so the rules are read as text.
  *
- * @spec openspec/changes/board-settings-plain-tables/specs/settings-board-look/spec.md
+ * @spec openspec/specs/settings-board-look/spec.md
  */
 const fs = require('fs')
 const path = require('path')

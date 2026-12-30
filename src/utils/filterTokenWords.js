@@ -8,7 +8,7 @@
  * it up as one.
  *
  * @module utils/filterTokenWords
- * @spec openspec/changes/filter-token-chip-words/specs/active-filter-line-board-look/spec.md#requirement-a-token-or-operator-filter-value-is-named-in-words
+ * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-token-or-operator-filter-value-is-named-in-words
  */
 
 import { translate as t } from '@nextcloud/l10n'
@@ -21,7 +21,7 @@ const OPERATOR_RE = /^is\s+(not\s+)?null$/i
  *
  * @param {unknown} value The active filter value.
  * @return {string|null} The words, or null.
- * @spec openspec/changes/filter-token-chip-words/specs/active-filter-line-board-look/spec.md#requirement-a-token-or-operator-filter-value-is-named-in-words
+ * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-token-or-operator-filter-value-is-named-in-words
  */
 export function filterTokenWords(value) {
 	const id = String(value ?? '').trim()
@@ -44,7 +44,7 @@ export function filterTokenWords(value) {
  *
  * @param {unknown} value The active filter value.
  * @return {boolean} True for a token or operator.
- * @spec openspec/changes/filter-token-chip-words/specs/active-filter-line-board-look/spec.md#requirement-a-token-or-operator-filter-value-is-named-in-words
+ * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-token-or-operator-filter-value-is-named-in-words
  */
 export function isFilterToken(value) {
 	const id = String(value ?? '').trim()

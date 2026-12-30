@@ -57,6 +57,53 @@
 					</template>
 				</CnFormPage>
 
+				<div v-else-if="currentStep.type === 'payment'" class="cn-journey__payment" data-testid="cn-journey-payment">
+					<NcNoteCard v-if="paymentProblem" type="error" data-testid="cn-journey-payment-problem">
+						{{ paymentProblem }}
+					</NcNoteCard>
+					<CnLeafMountHost
+						v-else-if="paymentMountProvider"
+						:key="currentStep.id"
+						:provider="paymentMountProvider"
+						:mountProps="paymentMountProps"
+						data-testid="cn-journey-payment-mount" />
+					<component
+						:is="paymentRenderer"
+						v-else
+						:step="currentStep"
+						:subject="paymentSubject"
+						:runId="runStore.state.runId"
+						:previous="answers[currentStep.id] || null"
+						@outcome="onPaymentOutcome" />
+					<p v-if="paymentHeld"
+						class="cn-journey__payment-held"
+						role="status"
+						data-testid="cn-journey-payment-held">
+						{{ t('nextcloud-vue', 'This step is complete once the payment is authorized.') }}
+					</p>
+					<NcNoteCard v-if="paymentError" type="error">
+						{{ paymentError }}
+					</NcNoteCard>
+					<div class="cn-journey__actions">
+						<NcButton
+							v-if="history.length > 0"
+							type="button"
+							variant="secondary"
+							data-testid="cn-journey-back"
+							@click="back">
+							{{ t('nextcloud-vue', 'Back') }}
+						</NcButton>
+						<NcButton
+							v-if="paymentOptional"
+							type="button"
+							variant="primary"
+							data-testid="cn-journey-payment-continue"
+							@click="continuePastPayment">
+							{{ t('nextcloud-vue', 'Continue without paying now') }}
+						</NcButton>
+					</div>
+				</div>
+
 				<div v-else-if="currentStep.type === 'review'" class="cn-journey__review" data-testid="cn-journey-review">
 					<section v-for="group in reviewGroups" :key="group.step.id" class="cn-journey__review-group">
 						<div class="cn-journey__review-head">
@@ -126,11 +173,13 @@
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import { createJourneyRunStore } from '../../store/journeyRun.js'
+import { isJourneyPaymentMountRenderer, journeyPaymentRenderer } from '../../utils/journeyPaymentRenderers.js'
 import { findRepeatingWrite } from '../../utils/journeyRepeatingWrite.js'
 import { CnFormPage } from '../CnFormPage/index.js'
 import { CnJourneyReviewList } from '../CnJourneyReviewList/index.js'
+import { CnLeafMountHost } from '../CnLeafMountHost/index.js'
 import { CnProcessSteps } from '../CnProcessSteps/index.js'
-import { journeyLeaves, journeyShapeErrors } from './journeyModel.js'
+import { journeyLeaves, journeyPaymentLetsThrough, journeyShapeErrors } from './journeyModel.js'
 import { evaluateJourneyCondition, pickBranchTarget } from './useJourneyBranching.js'
 
 /**
@@ -144,6 +193,19 @@ import { evaluateJourneyCondition, pickBranchTarget } from './useJourneyBranchin
  * the group a heading only. A step or sub-step may carry a `condition`
  * (`visibleWhen`); a step may carry `branch: [{ when, goto }]`. Both are
  * evaluated by the shared `visibleWhen` evaluator and nothing else.
+ *
+ * A `payment` step (ADR-085 Decision 8) is `{ id, title, type: 'payment',
+ * provider, subject, gate? }`: `subject` names an earlier step's write (its
+ * `as`), `provider` the app that owns the money. The step mounts the renderer
+ * that provider registered with `registerJourneyPaymentRenderer`, hands it the
+ * written object and what the run recorded for the step before, and applies
+ * `gate` to the outcome it reports: `required` (the default) holds the run
+ * until the outcome is `noFee`, `complete` or `unpriced`; `optional` lets the
+ * filer continue with the request outstanding. Nothing is mounted, so nothing
+ * is charged, before the subject is written. The request id and outcome are
+ * saved to the run under the step's id, so a resumed run reuses its request.
+ * A provider registered from another app's bundle registers a mount pair; the
+ * step hosts it in an element of its own through CnLeafMountHost.
  *
  * Answers are saved to the run as each step completes (through the run store,
  * the only writer), so a run resumes at the recorded step with its answers in
@@ -159,7 +221,7 @@ import { evaluateJourneyCondition, pickBranchTarget } from './useJourneyBranchin
 export default {
 	name: 'CnJourney',
 
-	components: { CnFormPage, CnJourneyReviewList, CnProcessSteps, NcButton, NcLoadingIcon, NcNoteCard },
+	components: { CnFormPage, CnJourneyReviewList, CnLeafMountHost, CnProcessSteps, NcButton, NcLoadingIcon, NcNoteCard },
 
 	props: {
 		/**
@@ -184,10 +246,20 @@ export default {
 			default: null,
 		},
 
-		/** Run API base for the created store. Empty: OpenRegister's journey-run API. */
+		/** Run API base of this journey for the created store. Empty: OpenRegister's `/apps/openregister/api/journeys/{id}/runs`. */
 		endpoint: {
 			type: String,
 			default: '',
+		},
+
+		/**
+		 * Headers every run request of the created store carries, or a function
+		 * answering them per request (a portal host's own session credential to
+		 * its own `endpoint`). Empty: none beyond the store's own.
+		 */
+		runHeaders: {
+			type: [Object, Function],
+			default: null,
 		},
 
 		/** Label of the final Submit button. Empty: "Submit". */
@@ -200,7 +272,7 @@ export default {
 	emits: ['run-started', 'step', 'submitted'],
 
 	data() {
-		const runStore = this.store || createJourneyRunStore({ endpoint: this.endpoint || undefined, journeyId: this.journey.id })
+		const runStore = this.store || createJourneyRunStore({ endpoint: this.endpoint || undefined, journeyId: this.journey.id, journey: this.journey, headers: this.runHeaders || undefined })
 		return {
 			runStore,
 			loading: false,
@@ -211,6 +283,8 @@ export default {
 			submitting: false,
 			submitted: false,
 			submitError: '',
+			paymentHeld: false,
+			paymentError: '',
 		}
 	},
 
@@ -220,7 +294,8 @@ export default {
 		},
 
 		merged() {
-			return Object.assign({}, ...Object.values(this.answers))
+			const payments = new Set(this.allSteps.filter((s) => s.type === 'payment').map((s) => s.id))
+			return Object.assign({}, ...Object.keys(this.answers).filter((id) => !payments.has(id)).map((id) => this.answers[id]))
 		},
 
 		shapeErrors() {
@@ -288,6 +363,71 @@ export default {
 				.map((step) => ({ step, rows: this.rowsFor(step) }))
 		},
 
+		paymentRenderer() {
+			const step = this.currentStep
+			return step && step.type === 'payment' ? journeyPaymentRenderer(step.provider) : null
+		},
+
+		/**
+		 * A renderer registered as a mount pair (from another bundle), as the
+		 * provider CnLeafMountHost hosts; null for a component renderer.
+		 *
+		 * @spec openspec/changes/journey-payment-step/tasks.md#task-7
+		 * @return {object|null}
+		 */
+		paymentMountProvider() {
+			const renderer = this.paymentRenderer
+			if (!isJourneyPaymentMountRenderer(renderer)) {
+				return null
+			}
+			return { id: `journey-payment-${this.currentStep.provider}`, mount: renderer.mount, unmount: renderer.unmount }
+		},
+
+		/**
+		 * What a mount-pair renderer receives: the component renderer's props,
+		 * with `onOutcome` in place of the `outcome` event.
+		 *
+		 * @spec openspec/changes/journey-payment-step/tasks.md#task-7
+		 * @return {object}
+		 */
+		paymentMountProps() {
+			const step = this.currentStep
+			return {
+				step,
+				subject: this.paymentSubject,
+				runId: this.runStore.state.runId,
+				previous: (step && this.answers[step.id]) || null,
+				onOutcome: (report) => this.onPaymentOutcome(report),
+			}
+		},
+
+		paymentSubject() {
+			const step = this.currentStep
+			if (!step || step.type !== 'payment') {
+				return null
+			}
+			return this.runStore.state.written[step.subject] || null
+		},
+
+		paymentProblem() {
+			const step = this.currentStep
+			if (!step || step.type !== 'payment') {
+				return ''
+			}
+			if (!this.paymentRenderer) {
+				return t('nextcloud-vue', 'This payment cannot be taken here: no app for {provider} is available.', { provider: String(step.provider) })
+			}
+			if (!this.paymentSubject) {
+				return t('nextcloud-vue', 'This payment waits until the application it is for has been saved.')
+			}
+			return ''
+		},
+
+		paymentOptional() {
+			const step = this.currentStep
+			return !!step && step.type === 'payment' && step.gate === 'optional'
+		},
+
 		stepHandlers() {
 			return { journeyStep: (payload) => this.onStepDone(payload) }
 		},
@@ -327,7 +467,17 @@ export default {
 		},
 
 		async onStepDone(payload) {
-			const step = this.currentStep
+			await this.advance(this.currentStep, payload)
+		},
+
+		/**
+		 * Save a completed step and move to the next one (its branch target, else the following step).
+		 *
+		 * @param {object} step    The completed step.
+		 * @param {object} payload Its answers.
+		 * @return {Promise<void>}
+		 */
+		async advance(step, payload) {
 			const merged = { ...this.merged, ...payload }
 			await this.refreshVisibility(merged)
 			const target = await pickBranchTarget(step.branch, merged, (error, cond) => this.runStore.report(error, cond))
@@ -336,7 +486,7 @@ export default {
 			const next = branched || this.leaves[here + 1]
 			const hadRun = this.runStore.state.runId !== null
 			await this.runStore.save(step.id, payload, next ? next.id : step.id)
-			if (!hadRun) {
+			if (!hadRun && this.runStore.state.runId !== null) {
 				/**
 				 * @event run-started Emitted when a new journey run starts. Payload: the run id.
 				 * @type {string}
@@ -345,6 +495,51 @@ export default {
 			}
 			this.history.push(step.id)
 			this.goTo(next ? next.id : step.id, null, true)
+		},
+
+		/**
+		 * Record what the provider reported for the payment step, and apply its gate.
+		 *
+		 * @param {{outcome: string, requestId?: string}} report The provider's outcome.
+		 * @return {Promise<void>}
+		 *
+		 * @spec openspec/changes/journey-payment-step/tasks.md#task-3
+		 */
+		async onPaymentOutcome(report) {
+			const step = this.currentStep
+			if (!step || step.type !== 'payment') {
+				return
+			}
+			const previous = this.answers[step.id] || {}
+			const outcome = report && typeof report.outcome === 'string' ? report.outcome : null
+			const record = { outcome, requestId: (report && report.requestId) || previous.requestId || null }
+			this.paymentError = ''
+			try {
+				if (journeyPaymentLetsThrough(step.gate, outcome)) {
+					this.paymentHeld = false
+					await this.advance(step, record)
+					return
+				}
+				this.paymentHeld = true
+				await this.runStore.save(step.id, record, step.id)
+			} catch (error) {
+				this.paymentError = error && error.message ? error.message : t('nextcloud-vue', 'Saving failed. Try again.')
+			}
+		},
+
+		/**
+		 * Leave an optional payment step with its request outstanding.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async continuePastPayment() {
+			const step = this.currentStep
+			if (!this.paymentOptional) {
+				return
+			}
+			const previous = this.answers[step.id] || {}
+			this.paymentHeld = false
+			await this.advance(step, { outcome: previous.outcome || null, requestId: previous.requestId || null })
 		},
 
 		onSelect(id) {
@@ -364,6 +559,8 @@ export default {
 
 		goTo(id, focus, keepHistory = false) {
 			const from = this.currentId
+			this.paymentHeld = false
+			this.paymentError = ''
 			if (!keepHistory && from && from !== id && !this.history.includes(from)) {
 				this.history.push(from)
 			}
@@ -488,6 +685,10 @@ export default {
 
 .cn-journey__review-row dd {
 	margin: 0;
+}
+
+.cn-journey__payment-held {
+	color: var(--color-text-maxcontrast);
 }
 
 .cn-journey__blocked {

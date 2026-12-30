@@ -5,7 +5,7 @@
  * CnFactsWidget `format: "user"`: a user id reads as the display name
  * (board DqZaak, the handler on the Behandeling card).
  *
- * @spec openspec/changes/facts-user-format/specs/facts-widget/spec.md
+ * @spec openspec/specs/facts-widget/spec.md
  */
 var mockUser = jest.fn()
 

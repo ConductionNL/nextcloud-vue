@@ -5,7 +5,7 @@
  * A `rows` record list can rule above its first row and lead each row with
  * its pill, as DqZaakDocumenten draws "Weigeringsgronden tot nu toe".
  *
- * @spec openspec/changes/record-list-rule-above-and-pill-first/specs/record-list/spec.md
+ * @spec openspec/specs/record-list/spec.md
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

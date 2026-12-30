@@ -9,7 +9,7 @@
  * built-in formatter no longer shadows a template format of the same name;
  * an app's own formatter still does.
  *
- * @spec openspec/changes/template-date-not-shadowed/specs/template-date-not-shadowed/spec.md
+ * @spec openspec/specs/template-date-not-shadowed/spec.md
  */
 import { BUILT_IN_FORMATTERS } from '../../src/utils/builtInFormatters.js'
 import { fillTemplate } from '../../src/utils/fillTemplate.js'

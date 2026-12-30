@@ -7,7 +7,7 @@
  * min-height after every move), and a card the grid only moves down is not
  * measured to its content again.
  *
- * @spec openspec/changes/dashboard-growth-keeps-order/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
+ * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
  */
 import { mount } from '@vue/test-utils'
 import { toRaw } from 'vue'

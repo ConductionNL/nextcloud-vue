@@ -4,7 +4,7 @@
  *
  * CnStatusList: items with a status pill and a due date, and counts per status.
  *
- * @spec openspec/changes/status-list/specs/status-list/spec.md
+ * @spec openspec/specs/status-list/spec.md
  */
 import { mount } from '@vue/test-utils'
 import { h } from 'vue'
@@ -78,5 +78,58 @@ describe('CnStatusList', () => {
 		const failed = mountList({ items: ITEMS, error: 'Could not load' })
 		expect(failed.get('[data-testid="cn-status-list-error"]').text()).toBe('Could not load')
 		expect(failed.find('[data-testid="cn-status-list-item"]').exists()).toBe(false)
+	})
+
+	it('waits in bones the shape of its items, not a spinner', async () => {
+		const wrapper = mountList({ items: [], loading: true })
+		const loading = wrapper.get('[data-testid="cn-status-list-loading"]')
+		expect(loading.findAll('.cn-status-list__item--bone')).toHaveLength(3)
+		expect(loading.findAll('.cn-status-list__bone--pill')).toHaveLength(3)
+		expect(loading.get('ul').attributes('aria-hidden')).toBe('true')
+		expect(loading.get('.hidden-visually').text()).toBe('Loading…')
+		expect(wrapper.html()).not.toMatch(/loading-icon/i)
+		await wrapper.setProps({ items: ITEMS, loading: false })
+		expect(wrapper.find('[data-testid="cn-status-list-loading"]').exists()).toBe(false)
+	})
+
+	it('keeps the pill at the end of the row by default', () => {
+		const wrapper = mountList({ items: ITEMS })
+		const row = wrapper.get('[data-testid="cn-status-list-item"]')
+		expect(row.classes()).not.toContain('cn-status-list__item--badge-below')
+		expect(row.find('.cn-status-list__line').exists()).toBe(false)
+	})
+
+	it('draws title and due on the first line, pill and detail on the second with badgePosition below', () => {
+		const wrapper = mountList({ items: ITEMS, badgePosition: 'below' })
+		const row = wrapper.get('[data-testid="cn-status-list-item"]')
+		expect(row.classes()).toContain('cn-status-list__item--badge-below')
+		const [first, second] = row.findAll('.cn-status-list__line')
+		expect(first.get('a').text()).toBe('Bouwvergunning Dorpsstraat 1')
+		expect(first.find('[data-testid="cn-status-list-due"]').exists()).toBe(true)
+		expect(second.text()).toContain('In behandeling')
+		expect(second.text()).toContain('Z-2026-001')
+		expect(second.text().indexOf('In behandeling')).toBeLessThan(second.text().indexOf('Z-2026-001'))
+	})
+
+	it('writes a due date relative to today with dueFormat relative', () => {
+		const items = [
+			{ id: 'today', title: 'Today', due: '2026-11-22' },
+			{ id: 'tomorrow', title: 'Tomorrow', due: '2026-11-23' },
+			{ id: 'week', title: 'Week', due: '2026-11-27' },
+			{ id: 'later', title: 'Later', due: '2026-12-04' },
+			{ id: 'late', title: 'Late', due: '2026-11-20' },
+		]
+		const dues = mountList({ items, dueFormat: 'relative', badgePosition: 'below' }).findAll('[data-testid="cn-status-list-due"]')
+		expect(dues.map((due) => due.text())).toEqual([
+			'today',
+			'tomorrow',
+			new Date(2026, 10, 27).toLocaleDateString('en', { weekday: 'short', day: 'numeric', month: 'short' }),
+			new Date(2026, 11, 4).toLocaleDateString('en', { day: 'numeric', month: 'short' }),
+			expect.stringMatching(/^Overdue since/),
+		])
+		expect(dues[0].classes()).toContain('cn-status-list__due--soon')
+		expect(dues[1].classes()).toContain('cn-status-list__due--soon')
+		expect(dues[2].classes()).not.toContain('cn-status-list__due--soon')
+		expect(dues[4].classes()).toContain('cn-status-list__due--overdue')
 	})
 })

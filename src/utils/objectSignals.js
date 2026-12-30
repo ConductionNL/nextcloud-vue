@@ -39,3 +39,44 @@ export function dispatchObjectsChanged({ register, schema, id } = {}) {
 		return false
 	}
 }
+
+/**
+ * Whether a `cn:objects-changed` detail concerns a source: same register and
+ * schema, where a part the change leaves out matches. A source without a
+ * schema reads nothing a change can name.
+ *
+ * @param {{register?: (string|null), schema?: (string|null)}|null} detail The event's detail.
+ * @param {{register?: (string|number), schema?: (string|number)}|null} source A source the surface reads.
+ * @return {boolean} True when the change concerns the source.
+ */
+export function changeConcerns(detail, source) {
+	if (!source || typeof source !== 'object' || !source.schema) {
+		return false
+	}
+	const change = detail || {}
+	return (!change.register || change.register === String(source.register))
+		&& (!change.schema || change.schema === String(source.schema))
+}
+
+/**
+ * Call `handler` when a `cn:objects-changed` event concerns one of the sources
+ * `sources()` names at that moment.
+ *
+ * @param {function(): Array<object>} sources The register and schema pairs read now.
+ * @param {function(object): void} handler Reads again; gets the event's detail.
+ * @return {function(): void} Stop listening; call it on unmount.
+ */
+export function followObjectChanges(sources, handler) {
+	if (typeof window === 'undefined') {
+		return () => {}
+	}
+	const listener = (event) => {
+		const detail = (event && event.detail) || {}
+		const read = sources()
+		if (Array.isArray(read) && read.some((source) => changeConcerns(detail, source))) {
+			handler(detail)
+		}
+	}
+	window.addEventListener(OBJECTS_CHANGED_EVENT, listener)
+	return () => window.removeEventListener(OBJECTS_CHANGED_EVENT, listener)
+}

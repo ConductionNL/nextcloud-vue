@@ -41,7 +41,7 @@ function referenceId(value) {
  * @param {object} context `{ <name>: { field, register, schema } }`.
  * @param {object|null} record The loaded record.
  * @return {Array<{key: string, register: string, schema: string, id: string}>} One entry per usable name; `id` is '' when the record holds no reference.
- * @spec openspec/changes/detail-widgets-visible-when/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-page-can-load-records-a-condition-names
+ * @spec openspec/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-page-can-load-records-a-condition-names
  */
 export function visibilityContextRefs(context, record) {
 	if (!context || typeof context !== 'object' || !record || typeof record !== 'object') {
@@ -69,8 +69,8 @@ export function visibilityContextRefs(context, record) {
  * @param {Map<string, object|null>} [cache] Rows already read, by `register/schema/id`.
  * @param {function(Promise): void} [track] Told of each read while it runs (the object store's `trackWholeRowRead`).
  * @return {Promise<object>} `{ <name>: row | null }`.
- * @spec openspec/changes/detail-widgets-visible-when/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-page-can-load-records-a-condition-names
- * @spec openspec/changes/related-record-read-once/specs/data-widget/spec.md#requirement-a-related-record-is-read-once-per-page-open
+ * @spec openspec/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-page-can-load-records-a-condition-names
+ * @spec openspec/specs/data-widget/spec.md#requirement-a-related-record-is-read-once-per-page-open
  */
 export async function fetchVisibilityRows(refs, cache, track = null) {
 	const rows = {}
@@ -111,7 +111,7 @@ export async function fetchVisibilityRows(refs, cache, track = null) {
  * @param {object|null} record The loaded record.
  * @param {object} [rows] `{ <name>: row | null }`.
  * @return {object|null} The condition data.
- * @spec openspec/changes/detail-widgets-visible-when/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-grid-widget-shows-only-while-its-visiblewhen-holds-for-the-record
+ * @spec openspec/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-grid-widget-shows-only-while-its-visiblewhen-holds-for-the-record
  */
 export function widgetConditionData(record, rows) {
 	if (!record || typeof record !== 'object') {
@@ -133,7 +133,7 @@ export function widgetConditionData(record, rows) {
  * @param {object|null} data From {@link widgetConditionData}.
  * @param {{pending?: boolean, answers?: object}} [state] Whether named records are still on their way, and the remote answers.
  * @return {boolean} Whether the widget shows.
- * @spec openspec/changes/detail-widgets-visible-when/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-grid-widget-shows-only-while-its-visiblewhen-holds-for-the-record
+ * @spec openspec/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-grid-widget-shows-only-while-its-visiblewhen-holds-for-the-record
  */
 export function detailWidgetVisible(widget, data, state = {}) {
 	const cond = widget && typeof widget === 'object' ? widget.visibleWhen : null

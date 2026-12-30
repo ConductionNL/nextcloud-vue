@@ -7,7 +7,7 @@
  * moment it started (r31: live added a quiet line, an "Earlier runs" heading
  * and "13d").
  *
- * @spec openspec/changes/flow-runs-ruled-with-pills/specs/cn-flow-runs-widget/spec.md
+ * @spec openspec/specs/cn-flow-runs-widget/spec.md
  *
  * The behaviours worth guarding:
  *  - a configured `subject` rides on the ACTIVE request and turns on a second,

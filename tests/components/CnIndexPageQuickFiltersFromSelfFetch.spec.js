@@ -6,7 +6,7 @@
  * fetch by the chip that is lit (DqTeamwachtrij: "Woo-verzoek" narrows the
  * queue to Woo cases).
  *
- * @spec openspec/changes/index-quick-filters-from/specs/index-page/spec.md#requirement-quick-filters-can-come-from-a-field-s-values
+ * @spec openspec/changes/archive/2026-12-05-index-quick-filters-from/specs/index-page/spec.md#requirement-quick-filters-can-come-from-a-field-s-values
  */
 const mockStore = {
 	collections: {},

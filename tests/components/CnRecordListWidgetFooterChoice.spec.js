@@ -7,7 +7,7 @@
  * versie maken" across the card, a draft with "Publiceren"; each version's
  * pill reads Concept, Actief or Vastgezet from two fields.
  *
- * @spec openspec/changes/record-list-pill-cases-footer-choice/specs/record-list/spec.md
+ * @spec openspec/specs/record-list/spec.md
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

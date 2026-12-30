@@ -6,7 +6,7 @@
  * in order, with an idempotency key, dropped only after a 2xx or a 409
  * (pipelinq time-entry-mobile-offline 1.1).
  *
- * @spec openspec/changes/use-offline-queue/specs/use-offline-queue/spec.md
+ * @spec openspec/specs/use-offline-queue/spec.md
  */
 import { IDBFactory } from 'fake-indexeddb'
 import { useOfflineQueue } from '../../src/composables/useOfflineQueue.js'

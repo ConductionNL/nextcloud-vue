@@ -5,7 +5,7 @@
  * A data card under a subtitle keeps the data card's 14px (DqZaakBetrokkenen
  * "Zetels"; r31: 12px, 2.2px high). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-data-card-under-subtitle/specs/board-card/spec.md
+ * @spec openspec/specs/board-card/spec.md
  */
 const fs = require('fs')
 const path = require('path')

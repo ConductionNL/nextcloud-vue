@@ -5,7 +5,7 @@
  * An edit writes only the keys it changed: the store's PATCH, the diff that
  * decides what to send, and the edit save sites that use it.
  *
- * @spec openspec/changes/forms-save-edited-keys/specs/object-store/spec.md#requirement-an-edit-writes-only-the-keys-it-changed
+ * @spec openspec/specs/object-store/spec.md#requirement-an-edit-writes-only-the-keys-it-changed
  */
 import { createPinia, setActivePinia } from 'pinia'
 import { createSelfModeActions } from '../../src/components/CnIndexPage/selfModeActions.js'
@@ -28,6 +28,13 @@ describe('changedKeys', () => {
 	it('sees a cleared value as a change, and null for undefined as none', () => {
 		expect(changedKeys(STATUS, { capacity: null })).toEqual({ capacity: null })
 		expect(changedKeys({ a: null }, { a: undefined })).toEqual({})
+		expect(changedKeys({ a: null }, { a: null })).toEqual({})
+	})
+
+	it('writes an explicit null for a key the loaded object lacks (a write-only secret is cleared)', () => {
+		expect(changedKeys({ id: 'c1', type: 'apiKey' }, { type: 'none', authorizationConfiguration: null }))
+			.toEqual({ type: 'none', authorizationConfiguration: null })
+		expect(changedKeys({ id: 'c1' }, { domains: undefined })).toEqual({})
 	})
 
 	it('reads an id from id, @self.id or uuid', () => {
@@ -46,6 +53,12 @@ describe('saveEdited', () => {
 		expect(store.patchObject).toHaveBeenCalledWith('status', 's1', { name: 'Review' })
 		expect(store.saveObject).not.toHaveBeenCalled()
 		expect(saved.capacity).toBe(5)
+	})
+
+	it('patches a cleared key the loaded object did not carry', async () => {
+		const store = storeWith()
+		await saveEdited(store, 'consumer', { id: 'c1', name: 'A' }, { name: 'A', authorizationConfiguration: null })
+		expect(store.patchObject).toHaveBeenCalledWith('consumer', 'c1', { authorizationConfiguration: null })
 	})
 
 	it('writes nothing when nothing changed', async () => {

@@ -7,7 +7,7 @@
  * square sits beside "Documentatie" as the boards draw it (DqBeheerGeavanceerd).
  * jsdom draws no layout, so the rule is read from the source.
  *
- * @spec openspec/changes/admin-header-buttons-keep-their-width/specs/admin-header-buttons-keep-their-width/spec.md
+ * @spec openspec/specs/admin-header-buttons-keep-their-width/spec.md
  */
 const fs = require('fs')
 const path = require('path')

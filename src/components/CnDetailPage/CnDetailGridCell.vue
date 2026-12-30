@@ -19,7 +19,7 @@
  * Call `reveal` when `event` is a Tab press: a keyboard user is moving
  * through the page and needs every cell's controls in the tab order.
  *
- * @spec openspec/changes/properties-table-by-keyboard/specs/properties-table-by-keyboard/spec.md#requirement-a-detail-page-s-widgets-are-in-the-tab-order
+ * @spec openspec/specs/properties-table-by-keyboard/spec.md#requirement-a-detail-page-s-widgets-are-in-the-tab-order
  * @param {KeyboardEvent} event The key event.
  * @param {() => void} reveal Mounts the cell's content.
  * @return {boolean} Whether the cell was revealed.
@@ -30,6 +30,29 @@ export function revealOnTab(event, reveal) {
 	}
 	reveal()
 	return true
+}
+
+/**
+ * The nearest ancestor of `el` that scrolls vertically, or null for the
+ * viewport. Nextcloud scrolls the app content, not the window, and an
+ * IntersectionObserver on the implicit root clips the cell by that container
+ * before `rootMargin` applies, so a cell just below the fold never counted
+ * as near until it was actually scrolled into view.
+ *
+ * @param {Element} el The cell.
+ * @return {Element|null} The scroll container.
+ */
+export function scrollParent(el) {
+	if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') {
+		return null
+	}
+	for (let node = el?.parentElement; node && node !== document.body && node !== document.documentElement; node = node.parentElement) {
+		const overflowY = window.getComputedStyle(node).overflowY
+		if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') {
+			return node
+		}
+	}
+	return null
 }
 
 /**
@@ -102,7 +125,7 @@ export default {
 			if (entries.some((entry) => entry.isIntersecting)) {
 				this.reveal()
 			}
-		}, { rootMargin: this.rootMargin })
+		}, { root: scrollParent(this.$refs.cell), rootMargin: this.rootMargin })
 		this.observer.observe(this.$refs.cell)
 		this.onBeforePrint = () => this.reveal()
 		window.addEventListener('beforeprint', this.onBeforePrint)

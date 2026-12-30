@@ -131,7 +131,7 @@ export default {
 		 * The objects drawn: `objects` when given, else the endpoint's array.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/endpoint-source-card-grid-record-list/specs/dashboard-page/spec.md#requirement-a-record-list-and-a-card-grid-can-read-an-endpoint
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-record-list-and-a-card-grid-can-read-an-endpoint
 		 */
 		cards() {
 			if (this.objects && this.objects.length > 0) {
@@ -152,7 +152,7 @@ export default {
 
 /* In a dashboard cell that draws the titled card, the cards keep an inset
    from its edge; in a borderless cell they stand flush.
-   @spec openspec/changes/card-grid-dashboard-frame/specs/card-grid-dashboard-frame/spec.md#requirement-a-card-grid-on-a-dashboard-draws-no-frame-of-its-own */
+   @spec openspec/specs/card-grid-dashboard-frame/spec.md#requirement-a-card-grid-on-a-dashboard-draws-no-frame-of-its-own */
 .cn-widget-wrapper:not(.cn-widget-wrapper--borderless) .cn-widget-card-grid--in-cell {
 	box-sizing: border-box;
 	padding: 16px;

@@ -5,7 +5,7 @@
  * A switch or radio in a board settings card starts at the content edge
  * (r29 DqBeheerinstellingen: control 9px in). Read as text: jsdom draws no layout.
  *
- * @spec openspec/changes/board-settings-switch-radio-flush/specs/settings-board-look/spec.md
+ * @spec openspec/specs/settings-board-look/spec.md
  */
 const fs = require('fs')
 const path = require('path')

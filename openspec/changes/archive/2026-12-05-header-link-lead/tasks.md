@@ -1,0 +1,5 @@
+- [x] CnWidgetWrapper headerLinkLead + span + style
+- [x] docs/components/cn-widget-wrapper.md
+- [x] CnWidgetWrapperHeaderLink.spec.js
+- [x] launchpad WidgetWrapper passes `lead` through (launchpad change)
+  - Shipped (5 Dec 2026, app lane launchpad, overflow): src/components/WidgetWrapper.vue:769-771 passes `headerLink.lead`; launchpad development 26e4569f, lock @conduction/nextcloud-vue 2.312.0-dev.21 (carries it).

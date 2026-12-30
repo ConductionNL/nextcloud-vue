@@ -6,7 +6,7 @@
  * look, as DqPersoonlijkeInstellingen draws it; live drew NcButton's 34px with
  * radius 8 (COMPDIFF r24). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-user-settings-close-round/specs/board-user-settings-close-round/spec.md
+ * @spec openspec/specs/board-user-settings-close-round/spec.md
  */
 const fs = require('fs')
 const path = require('path')

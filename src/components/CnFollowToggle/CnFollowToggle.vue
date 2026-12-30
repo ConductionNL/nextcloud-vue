@@ -355,7 +355,7 @@ export default {
 		 * Turn the follow's notifications on or off, optimistically.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/one-follow-control/specs/record-follow/spec.md#requirement-one-follow-control-with-a-notifications-switch
+		 * @spec openspec/specs/record-follow/spec.md#requirement-one-follow-control-with-a-notifications-switch
 		 */
 		async toggleNotify() {
 			if (this.busy || !this.state) {

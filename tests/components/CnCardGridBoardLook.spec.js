@@ -5,7 +5,7 @@
  * The card grid track under the board look: `minmax(var(--cn-card-grid-min,
  * 260px), 1fr)` with `var(--cn-card-grid-gap, 16px)`, and 320px without it.
  *
- * @spec openspec/changes/screens-card-parity/specs/card-board-look/spec.md#requirement-the-card-grid-takes-the-board-track
+ * @spec openspec/specs/card-board-look/spec.md#requirement-the-card-grid-takes-the-board-track
  */
 import { mount } from '@vue/test-utils'
 import CnCardGrid from '../../src/components/CnCardGrid/CnCardGrid.vue'

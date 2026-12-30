@@ -77,6 +77,7 @@ import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import { linkCalendarEvent } from '../../integrations/builtin/calendar/calendarEventLink.js'
 import { eventAttendeeNames, eventStatusLabel, eventStatusVariant } from '../../integrations/builtin/calendar/eventStatus.js'
 import { formatBoardDate, formatTimeOfDay } from '../../utils/boardDate.js'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 import { leafSourceUrl } from '../../utils/leafSourceUrl.js'
 import { userLocale } from '../../utils/userLocale.js'
@@ -95,7 +96,7 @@ import { userLocale } from '../../utils/userLocale.js'
  * { "id": "task-appointments", "type": "events", "title": "Appointments", "content": { "source": { "kind": "flow-task" } } }
  * ```
  *
- * @spec openspec/changes/leaf-cards-read-a-source/specs/leaf-cards-read-a-source/spec.md#requirement-a-leaf-card-reads-a-source-or-an-endpoint
+ * @spec openspec/specs/leaf-cards-read-a-source/spec.md#requirement-a-leaf-card-reads-a-source-or-an-endpoint
  */
 export default {
 	name: 'CnEventsCard',
@@ -270,6 +271,7 @@ export default {
 			try {
 				const response = await fetch(prefixUrl(url), { headers: buildHeaders() })
 				if (!response.ok) {
+					discardResponseBody(response)
 					this.events = []
 					this.failed = true
 					return

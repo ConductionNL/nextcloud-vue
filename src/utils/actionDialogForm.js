@@ -35,7 +35,7 @@ export function isFilled(value) {
  * @param {object} rule The rule.
  * @param {unknown} actual The value it reads.
  * @return {boolean}
- * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-a-field-shows-only-when-another-value-says-so
+ * @spec openspec/specs/action-dialog/spec.md#requirement-a-field-shows-only-when-another-value-says-so
  */
 export function ruleHolds(rule, actual) {
 	if (Array.isArray(rule.in)) {
@@ -57,7 +57,7 @@ export function ruleHolds(rule, actual) {
  * @param {object} part A field or the note.
  * @param {{values: object, record: (object|null)}} state The field values and the record.
  * @return {boolean}
- * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-a-field-shows-only-when-another-value-says-so
+ * @spec openspec/specs/action-dialog/spec.md#requirement-a-field-shows-only-when-another-value-says-so
  */
 export function isShown(part, state) {
 	const rule = (part && part.visibleWhen) || null
@@ -86,7 +86,7 @@ function ruleValue(rule, state) {
  * @param {object|undefined} by The block.
  * @param {object} values The field values.
  * @return {unknown}
- * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-each-act-posts-to-its-own-endpoint
+ * @spec openspec/specs/action-dialog/spec.md#requirement-each-act-posts-to-its-own-endpoint
  */
 export function pickCase(by, values) {
 	const cases = (by && by.cases) || null
@@ -103,7 +103,7 @@ export function pickCase(by, values) {
  * @param {object} confirm The confirm config.
  * @param {object} values The field values.
  * @return {object|null}
- * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-each-act-posts-to-its-own-endpoint
+ * @spec openspec/specs/action-dialog/spec.md#requirement-each-act-posts-to-its-own-endpoint
  */
 export function chosenRequest(confirm, values) {
 	const picked = pickCase(confirm.requestsBy, values)
@@ -133,7 +133,7 @@ export function matchingRows(list, match) {
  * @param {object} source The field's `optionsSource`.
  * @param {string} term What the reader typed.
  * @return {object} An endpointSource block.
- * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-a-field-reads-its-options-from-an-endpoint
+ * @spec openspec/specs/action-dialog/spec.md#requirement-a-field-reads-its-options-from-an-endpoint
  */
 export function optionsRead(source, term) {
 	if (source.search !== true || term === '') {
@@ -169,7 +169,7 @@ export function bodyValue(value, filler) {
  * @param {object} field The field.
  * @param {{ticked: Array<string>, items: Array<{value: string}>}} state The ticked values and the items.
  * @return {Array<string>}
- * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-ticked-can-mean-left-out
+ * @spec openspec/specs/action-dialog/spec.md#requirement-ticked-can-mean-left-out
  */
 export function checksSent(field, state) {
 	if (field.sendUnticked !== true) {
@@ -185,7 +185,7 @@ export function checksSent(field, state) {
  * @param {Array<{field: string}>} columns The columns.
  * @param {object} values The field values.
  * @return {Array<string>}
- * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md#requirement-a-checks-field-can-tick-in-columns-that-exclude-each-other
+ * @spec openspec/specs/action-dialog/spec.md#requirement-a-checks-field-can-tick-in-columns-that-exclude-each-other
  */
 export function tickedTwice(columns, values) {
 	const seen = new Set()

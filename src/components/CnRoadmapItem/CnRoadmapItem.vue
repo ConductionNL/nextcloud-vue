@@ -75,12 +75,14 @@
  *   - `v-html` on the body is intentional AND safe: `cnRenderMarkdown` runs
  *     `marked` then sanitises with SAFE_MARKDOWN_DOMPURIFY_CONFIG (strips
  *     script elements, `on...` handler attributes, `javascript:` URLs, and
- *     iframe + style elements). Never bind raw `item.body`.
+ *     iframe + style elements), then `stripNonRelativeImages` drops every
+ *     image that is not relative (tracking pixels). Never bind raw `item.body`.
  *
  * Spec: features-roadmap-component — Requirement "RoadmapItem".
  */
 import ThumbUpOutline from 'vue-material-design-icons/ThumbUpOutline.vue'
 import { cnRenderMarkdown } from '../../composables/cnRenderMarkdown.js'
+import { stripNonRelativeImages } from '../../utils/roadmapImagePolicy.js'
 import { ROADMAP_LABEL_BLOCKLIST } from '../../utils/roadmapLabelBlocklist.js'
 import { safeHref } from '../../utils/safeHref.js'
 import { userLocale } from '../../utils/userLocale.js'
@@ -107,9 +109,10 @@ export default {
 
 	computed: {
 		sanitizedBody() {
-			// cnRenderMarkdown already sanitises via DOMPurify internally —
-			// no second pass needed (L1: double-sanitisation removed).
-			return cnRenderMarkdown(this.item.body || '')
+			// cnRenderMarkdown already sanitises via DOMPurify internally;
+			// on top of that a roadmap body keeps only relative images, so an
+			// issue author cannot plant a tracking pixel (external or data:).
+			return stripNonRelativeImages(cnRenderMarkdown(this.item.body || ''))
 		},
 
 		thumbsUpCount() {

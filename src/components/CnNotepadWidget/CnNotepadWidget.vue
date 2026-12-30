@@ -12,7 +12,7 @@
   their own note. It saves shortly after the last keystroke and on blur. While
   the card is not focused, the markdown renders.
 
-  @spec openspec/changes/dashboard-notepad-widget/tasks.md
+  @spec openspec/changes/archive/2026-12-05-dashboard-notepad-widget/tasks.md
 -->
 
 <template>

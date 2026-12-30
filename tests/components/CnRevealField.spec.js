@@ -5,7 +5,7 @@
  * CnRevealField: a protected value shown masked until the user asks, fetched
  * on every reveal so each viewing can be logged, with an optional reason.
  *
- * @spec openspec/changes/reveal-field/specs/reveal-field/spec.md
+ * @spec openspec/specs/reveal-field/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnRevealField from '../../src/components/CnRevealField/CnRevealField.vue'

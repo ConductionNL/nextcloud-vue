@@ -8,7 +8,7 @@
 // layout, so it is measured here on the real CnDetailPage
 // (ScreensDetailHarness.vue, ?screensdetail=tabs&header=1).
 //
-// @spec openspec/changes/screens-detail-header-row-parity/specs/detail-header-row/spec.md#requirement-row-2-of-the-detail-header-is-one-line
+// @spec openspec/specs/detail-header-row/spec.md#requirement-row-2-of-the-detail-header-is-one-line
 
 import { expect, test } from '@playwright/test'
 

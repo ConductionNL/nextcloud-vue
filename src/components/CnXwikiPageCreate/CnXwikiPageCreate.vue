@@ -25,7 +25,7 @@
   SPDX-FileCopyrightText: 2026 Conduction B.V.
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="dialogTitle"
 		size="normal"
 		data-testid="cn-xwiki-page-create"
@@ -59,7 +59,7 @@
 		</form>
 
 		<template #actions>
-			<NcButton @click="onClose">
+			<NcButton data-cn-dialog-cancel @click="onClose">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton
@@ -70,7 +70,7 @@
 				{{ t('nextcloud-vue', 'Create page') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
@@ -85,13 +85,14 @@
  * @see ADR-019 (pluggable integrations) and ADR-022 (sidebar tabs)
  */
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcNoteCard, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcNoteCard, NcTextField } from '@nextcloud/vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
+import CnDialog from '../CnDialog/CnDialog.vue'
 
 export default {
 	name: 'CnXwikiPageCreate',
 
-	components: { NcButton, NcDialog, NcNoteCard, NcTextField, AlertCircleOutline },
+	components: { NcButton, CnDialog, NcNoteCard, NcTextField, AlertCircleOutline },
 
 	props: {
 		/**

@@ -5,7 +5,7 @@
  * A header pill can read a value from an endpoint (detail-pill-from-endpoint):
  * the pupil page's state today, which the record cannot store.
  *
- * @spec openspec/changes/detail-pill-from-endpoint/specs/detail-page/spec.md#requirement-a-header-pill-can-read-a-value-from-an-endpoint
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-header-pill-can-read-a-value-from-an-endpoint
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'

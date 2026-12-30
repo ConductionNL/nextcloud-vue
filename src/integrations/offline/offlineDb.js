@@ -260,7 +260,7 @@ export async function getPlanningMeta(register, schema, collection = 'planning')
  * app that deleted the database would also wipe another app's field work
  * that is still waiting to be sent.
  *
- * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-the-offline-core-downloads-reads-and-clears-a-take-along-set
+ * @spec openspec/specs/manifest-offline/spec.md#requirement-the-offline-core-downloads-reads-and-clears-a-take-along-set
  * @param {string} register   Register slug or id.
  * @param {string} schema     Schema slug.
  * @param {string} collection Collection name.

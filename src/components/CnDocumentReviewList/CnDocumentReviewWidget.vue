@@ -59,7 +59,7 @@ export default {
 		 * The documents read off the record.
 		 *
 		 * @return {Array<object>} The documents, or an empty list.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-document-review-list
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-document-review-list
 		 */
 		documents() {
 			const value = readPath(this.objectData || {}, this.content.field || 'documents')
@@ -70,7 +70,7 @@ export default {
 		 * The row action's label. Empty, and so no button, unless the content declares one.
 		 *
 		 * @return {string} The label.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-document-review-list
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-document-review-list
 		 */
 		rowActionLabel() {
 			const label = this.content.rowAction?.label
@@ -84,7 +84,7 @@ export default {
 		 *
 		 * @param {object} document The row's document.
 		 * @return {void}
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-document-review-list
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-document-review-list
 		 */
 		onRowAction(document) {
 			const route = this.content.rowAction?.route

@@ -11,7 +11,7 @@ import { evaluateVisibleWhenLocal } from './visibleWhen.js'
  * @param {string|Array<{when?: object, text: string}>|undefined} spec The text or its entries.
  * @param {object|null} data The record, with `@context` when the page loads it.
  * @return {string} The text, or ''.
- * @spec openspec/changes/widget-subtitle-by-condition/specs/widget-subtitle-by-condition/spec.md#requirement-a-card-subtitle-can-depend-on-the-record
+ * @spec openspec/specs/widget-subtitle-by-condition/spec.md#requirement-a-card-subtitle-can-depend-on-the-record
  */
 export function pickConditionalText(spec, data) {
 	if (typeof spec === 'string') {

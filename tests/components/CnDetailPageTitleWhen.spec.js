@@ -6,7 +6,7 @@
  * widget host, the tab strip (through `availableWidgets`) and the other title
  * readers see the definition.
  *
- * @spec openspec/changes/widget-title-when/specs/widget-title-when/spec.md#requirement-a-widget-title-can-depend-on-the-record
+ * @spec openspec/specs/widget-title-when/spec.md#requirement-a-widget-title-can-depend-on-the-record
  */
 import { mount } from '@vue/test-utils'
 import CnDetailPage from '../../src/components/CnDetailPage/CnDetailPage.vue'

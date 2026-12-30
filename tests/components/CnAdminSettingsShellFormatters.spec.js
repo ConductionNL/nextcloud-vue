@@ -5,7 +5,7 @@
  * An admin page has no CnAppRoot, so the shell provides the cell formatters a
  * column names by id.
  *
- * @spec openspec/changes/admin-shell-formatters/specs/settings-board-look/spec.md#requirement-the-admin-shell-provides-the-cell-formatters
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-provides-the-cell-formatters
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
 jest.mock('@nextcloud/dialogs', () => ({ showSuccess: jest.fn(), showError: jest.fn() }))

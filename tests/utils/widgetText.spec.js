@@ -91,6 +91,21 @@ describe('resolveWidgetContent (REQ-TWT-005)', () => {
 		expect(resolveWidgetContent(content, ['title'], 'en', 'nl')).toBe(content)
 	})
 
+	it('keeps a singular/plural text as two forms, each in the reader\'s language', () => {
+		const content = {
+			caption: {
+				singular: { nl: 'ingeleverd stuk', en: 'handed-in piece' },
+				plural: { nl: 'ingeleverde stukken', en: 'handed-in pieces' },
+			},
+		}
+		expect(resolveWidgetContent(content, ['caption'], 'en', 'nl')).toEqual({
+			caption: { singular: 'handed-in piece', plural: 'handed-in pieces' },
+		})
+		expect(resolveWidgetContent({ caption: { singular: 'les', plural: 'lessen' } }, ['caption'], 'en', 'nl')).toEqual({
+			caption: { singular: 'les', plural: 'lessen' },
+		})
+	})
+
 	it('gives the same object back for the same input', () => {
 		const content = { title: { nl: 'Welkom', en: 'Welcome' } }
 		expect(resolveWidgetContent(content, ['title'], 'en', 'nl')).toBe(resolveWidgetContent(content, ['title'], 'en', 'nl'))

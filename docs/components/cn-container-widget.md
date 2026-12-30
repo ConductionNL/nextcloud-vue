@@ -20,3 +20,4 @@ Part of the dashboard widget library (v2). Registered with the dashboard widget 
 | Name             | Payload | Description                                                     |
 | ---------------- | ------- | --------------------------------------------------------------- |
 | `update:content` | —       | Emitted with the updated content when a child is moved/resized. |
+| `add-child`      | —       | Edit mode: Add widget here was chosen (empty state, or the header once it holds widgets). The host opens its picker for this container. |

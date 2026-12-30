@@ -8,7 +8,7 @@
  * toevoegen", no "Nieuw"). `folderButton: true` puts New folder in the bar
  * as a button, so a bar without the menu still creates folders.
  *
- * @spec openspec/changes/files-browser-toolbar-actions/specs/files-browser/spec.md#requirement-the-host-chooses-whether-the-bar-has-a-new-menu
+ * @spec openspec/specs/files-browser/spec.md#requirement-the-host-chooses-whether-the-bar-has-a-new-menu
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnFilesBrowser from '../../src/components/CnFilesBrowser/CnFilesBrowser.vue'

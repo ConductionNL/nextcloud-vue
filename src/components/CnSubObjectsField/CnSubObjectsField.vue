@@ -178,7 +178,7 @@ export default {
 		 * The most rows the field takes; 0 for no limit. At the limit Add and
 		 * Duplicate are disabled and a line says so.
 		 *
-		 * @spec openspec/changes/form-page-sub-objects/specs/form-page-sub-objects/spec.md#requirement-a-form-page-can-ask-for-a-list-of-objects
+		 * @spec openspec/specs/form-page-sub-objects/spec.md#requirement-a-form-page-can-ask-for-a-list-of-objects
 		 */
 		maxItems: {
 			type: Number,

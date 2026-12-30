@@ -6,7 +6,7 @@
  * `collapsed` draws it folded first (dossiq's case task list served folded
  * beside the tabs). A bare widget and a widget without the key stay open.
  *
- * @spec openspec/changes/detail-card-folds/specs/detail-page/spec.md#requirement-a-detail-card-can-fold-to-its-header
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-card-can-fold-to-its-header
  */
 import { mount } from '@vue/test-utils'
 import CnDetailWidgetHost from '../../src/components/CnDetailWidgetHost/CnDetailWidgetHost.vue'

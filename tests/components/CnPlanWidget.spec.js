@@ -5,7 +5,7 @@
  * CnPlanWidget: the `plan` detail widget over OpenRegister's case layer
  * (dossiq's CasePlanPanel; any app on OpenRegister cases).
  *
- * @spec openspec/changes/plan-widget/specs/plan-widget/spec.md#requirement-a-record-shows-its-planned-steps
+ * @spec openspec/specs/plan-widget/spec.md#requirement-a-record-shows-its-planned-steps
  */
 import axios from '@nextcloud/axios'
 import { emit } from '@nextcloud/event-bus'

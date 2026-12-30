@@ -7,10 +7,10 @@
  * state, a stacked stats block and a greeting kicker prefix. Each first test
  * is today's output without the key.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-list-widget-keeps-a-columns-second-line
- * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-stacked-bar-says-it-is-empty-with-the-designed-empty-state
- * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-stats-block-can-take-the-stacked-board-look
- * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-greeting-kicker-can-carry-a-prefix
+ * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-list-widget-keeps-a-columns-second-line
+ * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-stacked-bar-says-it-is-empty-with-the-designed-empty-state
+ * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-stats-block-can-take-the-stacked-board-look
+ * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-greeting-kicker-can-carry-a-prefix
  */
 import { mount, shallowMount } from '@vue/test-utils'
 import CnHeaderWidget from '../../src/components/CnHeaderWidget/CnHeaderWidget.vue'

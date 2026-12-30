@@ -7,7 +7,7 @@
  * ink and falls back to the same main ink. jsdom draws no cascade, so the rule
  * is read from the source.
  *
- * @spec openspec/changes/next-action-color-board-look/specs/next-action-color-board-look/spec.md
+ * @spec openspec/specs/next-action-color-board-look/spec.md
  */
 const fs = require('fs')
 const path = require('path')

@@ -7,7 +7,7 @@
  * on the main background, the primary button the primary fill. jsdom draws no
  * layout, so the values are read from the stylesheet text.
  *
- * @spec openspec/changes/screens-index-header-buttons-parity/specs/index-list-board-look/spec.md#requirement-the-header-buttons-keep-the-board-button-under-any-theme
+ * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-header-buttons-keep-the-board-button-under-any-theme
  */
 const fs = require('fs')
 const path = require('path')

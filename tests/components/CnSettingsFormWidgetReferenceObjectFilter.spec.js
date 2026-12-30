@@ -6,7 +6,7 @@
  * edits: `@objectId` and `@object.<field>`, so the logo list is the logos of
  * this portal. Until the record has the value the list is not read.
  *
- * @spec openspec/changes/screens-settings-form-reference-object-filter/specs/settings-form/spec.md#requirement-a-reference-fields-filter-can-name-the-record-being-edited
+ * @spec openspec/specs/settings-form/spec.md#requirement-a-reference-fields-filter-can-name-the-record-being-edited
  */
 var mockGet = jest.fn()
 var mockPatch = jest.fn()

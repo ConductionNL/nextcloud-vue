@@ -8,7 +8,7 @@
  * with !important. jsdom draws no layout, so the rule is
  * read from the stylesheet text.
  *
- * @spec openspec/changes/board-chart-footnote/specs/board-chart-footnote/spec.md#requirement-a-board-chart-footnote-under-a-bar-list-or-matrix-is-a-small-muted-line
+ * @spec openspec/specs/board-chart-footnote/spec.md#requirement-a-board-chart-footnote-under-a-bar-list-or-matrix-is-a-small-muted-line
  */
 const fs = require('fs')
 const path = require('path')

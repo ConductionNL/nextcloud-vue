@@ -7,7 +7,7 @@
  * composer that writes an OpenRegister note on the record and reads the
  * timeline again.
  *
- * @spec openspec/changes/timeline-activity-card/specs/timeline-widget/spec.md
+ * @spec openspec/specs/timeline-widget/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: jest.fn((path) => `/index.php${path}`) }))

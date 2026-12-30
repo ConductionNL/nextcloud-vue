@@ -5,7 +5,7 @@
  * A record list with `emptyText: ""` says nothing when it has no rows
  * (DqTermijnen: the quarterly summary line under the table).
  *
- * @spec openspec/changes/record-list-empty-text-none/specs/record-list-empty-text-none/spec.md#requirement-a-record-list-can-say-nothing-when-it-is-empty
+ * @spec openspec/specs/record-list-empty-text-none/spec.md#requirement-a-record-list-can-say-nothing-when-it-is-empty
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

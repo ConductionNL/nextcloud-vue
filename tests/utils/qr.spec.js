@@ -5,7 +5,7 @@
  * The QR encoder, read back by a separate decoder: a code that draws is not a
  * code that says the right thing.
  *
- * @spec openspec/changes/qr-code/specs/qr-code/spec.md
+ * @spec openspec/specs/qr-code/spec.md
  */
 import { TextDecoder, TextEncoder } from 'node:util'
 import { BLOCKS_M, byteCapacity, encodeQr, formatBits, reedSolomon, TOTAL_CODEWORDS, versionBits } from '../../src/utils/qr.js'

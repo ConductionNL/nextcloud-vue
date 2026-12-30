@@ -238,6 +238,8 @@ describe('CnWizardDialog', () => {
 		it('cancellable=false hides Cancel and sets no-close', () => {
 			const wrapper = mountDialog({ cancellable: false })
 			expect(dialogOf(wrapper).props('noClose')).toBe(true)
+			// #2636: and draws no (disabled) close button in the board header.
+			expect(wrapper.findComponent({ name: 'CnDialog' }).props('hideClose')).toBe(true)
 			expect(wrapper.text()).not.toContain('Cancel')
 			// First step: only the primary Next remains.
 			expect(wrapper.findAll('button:not(.cn-dialog-header__close)')).toHaveLength(1)
@@ -246,6 +248,7 @@ describe('CnWizardDialog', () => {
 		it('cancellable=true (default) offers Cancel and leaves no-close off', () => {
 			const wrapper = mountDialog()
 			expect(dialogOf(wrapper).props('noClose')).toBe(false)
+			expect(wrapper.findComponent({ name: 'CnDialog' }).props('hideClose')).toBe(false)
 			expect(wrapper.text()).toContain('Cancel')
 			expect(wrapper.findAll('button:not(.cn-dialog-header__close)')).toHaveLength(2)
 		})

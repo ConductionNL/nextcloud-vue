@@ -7,7 +7,7 @@
  * flush with the card edge. jsdom draws no layout, so the rules are read from
  * the stylesheet text.
  *
- * @spec openspec/changes/board-settings-title-centred-and-link-flush/specs/settings-board-look/spec.md
+ * @spec openspec/specs/settings-board-look/spec.md
  */
 const fs = require('fs')
 const path = require('path')

@@ -12,7 +12,7 @@
  * it mounted (nothing to fetch: no source, no placement) is loaded with its
  * first render. A later load (refresh, paging, a filter) stays silent.
  *
- * @spec openspec/changes/widget-placeholder-shape/tasks.md#task-6
+ * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/tasks.md#task-6
  */
 export const widgetLoaded = {
 	emits: ['loaded'],

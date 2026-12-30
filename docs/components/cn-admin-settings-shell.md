@@ -84,6 +84,7 @@ With a real up-to-date check (when the backend reports a configured version):
 | `updating` | Boolean | `false` | Whether an update is in progress |
 | `showReimport` | Boolean | `true` | Show the "Re-import configuration" action |
 | `reimportUrl` | String | `''` | Override the re-import endpoint. Defaults to `/apps/<appId>/api/settings/load` |
+| `showFeatures` | Boolean | `true` | Show the Features section (`CnFeatureToggles`): one switch per feature toggle the app declares, read from `/apps/<appId>/api/settings`. Renders nothing for an app that declares none. |
 | `showSupport` | Boolean | `true` | Render the default support footer |
 | `supportEmail` | String | `'support@conduction.nl'` | Support contact email |
 | `slaEmail` | String | `'sales@conduction.nl'` | SLA contact email (set `''` to hide the SLA line) |

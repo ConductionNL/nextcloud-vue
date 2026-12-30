@@ -7,8 +7,8 @@
  * so the widget is still folded after a reload (pipelinq My work, REQ-MW-110
  * "Collapsed stays collapsed").
  *
- * @spec openspec/changes/widget-collapsible-section/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
- * @spec openspec/changes/widget-collapsible-section/specs/dashboard-page/spec.md#requirement-a-folded-widget-stays-folded-for-that-user
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-widget-can-fold-to-its-header
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-folded-widget-stays-folded-for-that-user
  */
 
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })

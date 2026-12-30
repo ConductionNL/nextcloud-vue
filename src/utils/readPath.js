@@ -17,7 +17,7 @@
  * @param {object|null} data The source object.
  * @param {string} [path] Dot-path into the object. Empty returns the object itself.
  * @return {unknown} The value at the path, or undefined when a segment is missing.
- * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
+ * @spec openspec/specs/detail-action-model/spec.md#requirement-primary-action-follows-the-stage
  */
 export function readPath(data, path) {
 	if (!path) {

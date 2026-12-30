@@ -5,7 +5,7 @@
  * The board matrix's checkbox is a block box, so the row stays 42px (r29
  * DqPersoonlijkeInstellingen: 44.6 live). Read as text: jsdom draws no layout.
  *
- * @spec openspec/changes/notification-matrix-row-height/specs/notification-matrix/spec.md
+ * @spec openspec/specs/notification-matrix/spec.md
  */
 const fs = require('fs')
 const path = require('path')

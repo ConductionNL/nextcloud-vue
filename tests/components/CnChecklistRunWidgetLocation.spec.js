@@ -5,7 +5,7 @@
  * A checklist run stores where each answer was given (board DqInspectie
  * "Locatie bij elk antwoord").
  *
- * @spec openspec/changes/checklist-run-location/specs/checklist-run-location/spec.md#requirement-an-answer-carries-where-it-was-given
+ * @spec openspec/specs/checklist-run-location/spec.md#requirement-an-answer-carries-where-it-was-given
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

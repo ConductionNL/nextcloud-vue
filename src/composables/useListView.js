@@ -103,7 +103,7 @@ export function useListView(objectTypeOrOptions, options) {
 	// deriving them from `objects`, which is only the current page.
 	const facets = computed(() => objectStore.facets[getType()] || {})
 	// Personal-lens reports of the latest response (`{ recent: { available, reason } }`).
-	// @spec openspec/changes/lens-says-why-it-is-empty/specs/personal-lens-availability/spec.md#requirement-a-list-response-carries-the-report-of-the-lenses-it-was-asked-for
+	// @spec openspec/specs/personal-lens-availability/spec.md#requirement-a-list-response-carries-the-report-of-the-lenses-it-was-asked-for
 	const lenses = computed(() => (objectStore.lenses && objectStore.lenses[getType()]) || {})
 	// Outcome of the latest `refresh()`: the store's error for it, or null once
 	// it succeeded or a later fetch stored new rows. The store keeps the previous
@@ -288,7 +288,7 @@ export function useListView(objectTypeOrOptions, options) {
 	 *
 	 * @param {number} [page] Page to fetch
 	 * @return {Promise<void>}
-	 * @spec openspec/changes/list-waits-for-its-schema/specs/list-waits-for-its-schema/spec.md#requirement-a-list-fetch-waits-for-the-schema-the-mount-is-loading
+	 * @spec openspec/specs/list-waits-for-its-schema/spec.md#requirement-a-list-fetch-waits-for-the-schema-the-mount-is-loading
 	 */
 	async function refresh(page = 1) {
 		return runRefresh(page, null)
@@ -301,7 +301,7 @@ export function useListView(objectTypeOrOptions, options) {
 	 * @param {number} page Page to fetch
 	 * @param {boolean|null} facets The facetable hint, or null to wait for the schema
 	 * @return {Promise<void>}
-	 * @spec openspec/changes/list-waits-for-its-schema/specs/list-waits-for-its-schema/spec.md#requirement-a-list-fetch-waits-for-the-schema-the-mount-is-loading
+	 * @spec openspec/specs/list-waits-for-its-schema/spec.md#requirement-a-list-fetch-waits-for-the-schema-the-mount-is-loading
 	 */
 	async function runRefresh(page, facets) {
 		// The store asks for facets only once it holds the schema, so a refresh

@@ -6,7 +6,7 @@
  * board PqContract reads "per maand, uit € 42.000 per jaar" and "opzegdatum
  * 1 nov" from the contract's figures.
  *
- * @spec openspec/changes/stat-caption-formats/specs/stat-widget/spec.md#requirement-a-stat-caption-token-can-carry-a-format
+ * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-caption-token-can-carry-a-format
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

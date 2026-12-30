@@ -78,6 +78,7 @@
 							:modelValue="cellText(row, col)"
 							:label="`${col.label} ${index + 1}`"
 							:labelOutside="true"
+							:aria-label="`${col.label} ${index + 1}`"
 							:type="col.numeric ? 'number' : 'text'"
 							@update:modelValue="value => setCell(index, col, value)" />
 						<span v-else>{{ cellText(row, col) }}</span>
@@ -138,7 +139,7 @@
 
 <script>
 import axios from '@nextcloud/axios'
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
 import { defineAsyncComponent } from 'vue'
@@ -374,7 +375,7 @@ export default {
 		 * The `addFrom.choices` per row key, or an empty object.
 		 *
 		 * @return {{[key: string]: {path: string, value: string, label?: string}}}
-		 * @spec openspec/changes/child-records-row-choices/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-child-records-row-choices/tasks.md#task-1
 		 */
 		choiceConfig() {
 			const choices = this.addFrom?.choices
@@ -403,7 +404,7 @@ export default {
 		},
 
 		moreLabel() {
-			return t('nextcloud-vue', 'Showing {shown} of {total} rows. Edit the rest on the list page.', { shown: this.list.length, total: this.total })
+			return n('nextcloud-vue', 'Showing {shown} of {total} row. Edit the rest on the list page.', 'Showing {shown} of {total} rows. Edit the rest on the list page.', this.total, { shown: this.list.length, total: this.total })
 		},
 
 		listUrl() {
@@ -428,7 +429,7 @@ export default {
 			/**
 			 * Read the source records rows offer their choices from.
 			 *
-			 * @spec openspec/changes/child-records-row-choices/tasks.md#task-1
+			 * @spec openspec/changes/archive/2026-12-05-child-records-row-choices/tasks.md#task-1
 			 */
 			handler() {
 				this.readMissingSources()
@@ -521,7 +522,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {object} The row.
-		 * @spec openspec/changes/child-records-totals/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-child-records-totals/tasks.md#task-1
 		 */
 		withComputed(row) {
 			return storeComputed(row, this.computedColumns)
@@ -533,7 +534,7 @@ export default {
 		 * @param {object} row The row.
 		 * @param {{key: string, format: object}} col The computed column.
 		 * @return {string} The text.
-		 * @spec openspec/changes/child-records-totals/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-child-records-totals/tasks.md#task-1
 		 */
 		computedText(row, col) {
 			return formatMetricValue(computeRow(row, this.computedColumns)[col.key], col.format)
@@ -544,7 +545,7 @@ export default {
 		 *
 		 * @param {URLSearchParams} params The query.
 		 * @return {string} The URL.
-		 * @spec openspec/changes/child-records-totals/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-12-05-child-records-totals/tasks.md#task-3
 		 */
 		sourceUrl(params) {
 			const register = this.addFrom.register || this.register
@@ -555,7 +556,7 @@ export default {
 		 * Search the add-from source.
 		 *
 		 * @param {string} query The typed text.
-		 * @spec openspec/changes/child-records-totals/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-12-05-child-records-totals/tasks.md#task-3
 		 */
 		async searchSource(query) {
 			if (!query) {
@@ -583,7 +584,7 @@ export default {
 		 * A source record was picked: add a row from it.
 		 *
 		 * @param {string|null} id The picked option's id.
-		 * @spec openspec/changes/child-records-totals/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-12-05-child-records-totals/tasks.md#task-3
 		 */
 		addFromPicked(id) {
 			const option = this.sourceOptions.find((o) => o.id === id)
@@ -595,7 +596,7 @@ export default {
 		/**
 		 * Find the source record with the typed or scanned code and add a row from it.
 		 *
-		 * @spec openspec/changes/child-records-totals/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-12-05-child-records-totals/tasks.md#task-3
 		 */
 		async addByCode() {
 			const code = String(this.code || '').trim()
@@ -623,7 +624,7 @@ export default {
 		 * Append a row made from a source record.
 		 *
 		 * @param {object} source The source record.
-		 * @spec openspec/changes/child-records-totals/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-12-05-child-records-totals/tasks.md#task-3
 		 */
 		addSourceRow(source) {
 			this.addError = ''
@@ -649,7 +650,7 @@ export default {
 		 * @param {object} row The row as it was emitted.
 		 * @param {object|null} [source] The source record, when at hand.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/child-records-resolve/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-child-records-resolve/tasks.md#task-1
 		 */
 		async resolveRow(index, row, source = null) {
 			const resolve = this.addFrom?.resolve
@@ -690,7 +691,7 @@ export default {
 		 * Ask again shortly after the user stops typing into a `when` cell.
 		 *
 		 * @param {number} index The row's index.
-		 * @spec openspec/changes/child-records-resolve/tasks.md#task-2
+		 * @spec openspec/changes/archive/2026-12-05-child-records-resolve/tasks.md#task-2
 		 */
 		resolveLater(index) {
 			this.resolveTimers = this.resolveTimers || {}
@@ -707,7 +708,7 @@ export default {
 		 * @param {object} row The row.
 		 * @param {{key: string}} col The column.
 		 * @return {Array<{id: string, label: string}>}
-		 * @spec openspec/changes/child-records-row-choices/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-child-records-row-choices/tasks.md#task-1
 		 */
 		choicesFor(row, col) {
 			const choice = this.choiceConfig[col.key]
@@ -723,7 +724,7 @@ export default {
 		 * Keep a source record for the rows' choices.
 		 *
 		 * @param {object|null} source The source record.
-		 * @spec openspec/changes/child-records-row-choices/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-child-records-row-choices/tasks.md#task-1
 		 */
 		rememberSource(source) {
 			const id = source ? (source.id ?? source.uuid) : null
@@ -738,7 +739,7 @@ export default {
 		 * hand (rows loaded from the server), so their cells offer the choices.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/child-records-row-choices/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-child-records-row-choices/tasks.md#task-1
 		 */
 		async readMissingSources() {
 			const idKey = sourceIdKey(this.addFrom?.map)
@@ -871,7 +872,7 @@ export default {
 }
 
 .cn-child-records-field__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	margin: 8px 0 0;
 }
 

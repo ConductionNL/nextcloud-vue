@@ -7,7 +7,7 @@
  * build warns once per page load when a comparison is given; an app that
  * gives none hears nothing, and nothing renders differently.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-the-in-app-capability-comparison-is-deprecated
+ * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-the-in-app-capability-comparison-is-deprecated
  */
 import { mount } from '@vue/test-utils'
 

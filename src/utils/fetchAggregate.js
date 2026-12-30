@@ -11,6 +11,7 @@
  * @module utils/fetchAggregate
  */
 
+import { getAggregation } from './batchedAggregation.js'
 import { resolveFilterTokens } from './resolveFilterTokens.js'
 
 /**
@@ -70,13 +71,54 @@ export function aggFieldKey(field) {
  * not as `filter[scheduledDate[gte]]`, a field it does not have, which counted
  * 0. Any other key goes out as `filter[key]`.
  *
- * @spec openspec/changes/screens-stats-block-operator-keys/specs/stats-block/spec.md#requirement-a-stats-block-filter-can-spell-its-operator-in-the-key
+ * @spec openspec/specs/stats-block/spec.md#requirement-a-stats-block-filter-can-spell-its-operator-in-the-key
  * @param {string} key The filter key.
  * @return {string} The query parameter name.
  */
 export function aggFilterParam(key) {
 	const match = OPERATOR_KEY.exec(key)
 	return match ? `filter[${aggFieldKey(match[1])}][${match[2]}]` : `filter[${aggFieldKey(key)}]`
+}
+
+/**
+ * A stats-block count's filter as the shared count batch takes it
+ * (`batchedListCount`), or null when the figure has to come from the
+ * aggregation endpoint: a metric other than count, a numeric field, a
+ * metadata key (`@self…`), a list value, or an operator map holding an empty
+ * or nested operand. Empty and null plain values are left out, as the
+ * aggregation request leaves them out.
+ *
+ * @spec openspec/changes/archive/2026-12-05-list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+ * @param {object} source The entry (`metric`, `field`).
+ * @param {object} filter The resolved filter map.
+ * @return {object|null} The filter for the batch, or null.
+ */
+export function countBatchFilter(source, filter) {
+	const s = source || {}
+	if ((s.metric && s.metric !== 'count') || s.field) {
+		return null
+	}
+	const out = {}
+	for (const [key, value] of Object.entries(filter || {})) {
+		if (key.charAt(0) === '@' || Array.isArray(value)) {
+			return null
+		}
+		if (value === '' || value === null || value === undefined) {
+			continue
+		}
+		if (typeof value === 'object') {
+			const operands = Object.values(value)
+			if (operands.some((operand) => operand === '' || operand === null || operand === undefined || typeof operand === 'object')) {
+				return null
+			}
+			if (operands.length > 0) {
+				out[key] = { ...value }
+			}
+			continue
+		}
+		out[key] = value
+	}
+	return out
 }
 
 /**
@@ -111,7 +153,7 @@ export async function fetchAggregateValue(source, ctx) {
 		params.field = s.field
 	}
 	flattenAggFilter(params, s.filter || {}, ctx)
-	const res = await axios.get(url, { params })
+	const res = await getAggregation(axios, url, { kind: 'value', register: s.register, schema: s.schema }, params)
 	return (res && res.data && res.data.value !== undefined) ? res.data.value : null
 }
 
@@ -127,7 +169,7 @@ export async function fetchAggregateValue(source, ctx) {
  * @param {{objectId?: (string|number), object?: object, workspace?: object}} [ctx] Optional
  *   token-resolution context for the filter.
  * @return {Promise<Array<{key: string, count: number}>>} One entry per group; [] when the source is incomplete.
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-stacked-bar-widget
  */
 export async function fetchGroupedCounts(source, ctx) {
 	const s = source || {}
@@ -144,7 +186,7 @@ export async function fetchGroupedCounts(source, ctx) {
 	)
 	const params = { groupBy: s.groupBy, metric: 'count' }
 	flattenAggFilter(params, s.filter || {}, ctx)
-	const res = await axios.get(url, { params })
+	const res = await getAggregation(axios, url, { kind: 'grouped', register: s.register, schema: s.schema }, params)
 	const groups = (res && res.data && Array.isArray(res.data.groups)) ? res.data.groups : []
 	return groups
 		.filter((g) => g && g.key !== null && g.key !== undefined && g.key !== '')

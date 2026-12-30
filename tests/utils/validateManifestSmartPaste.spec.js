@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/form-smart-paste/tasks.md#task-1
+ * @spec openspec/specs/manifest-form-logic/spec.md
  */
 import { validateManifest } from '../../src/utils/validateManifest.js'
 

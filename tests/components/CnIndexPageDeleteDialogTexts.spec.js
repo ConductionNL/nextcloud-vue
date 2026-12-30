@@ -6,7 +6,7 @@
  * the dialog can say what else the delete removes (`description`), as a
  * publication's delete says its attachments leave the public page too.
  *
- * @spec openspec/changes/index-delete-dialog-texts/specs/index-delete-dialog-texts/spec.md
+ * @spec openspec/specs/index-delete-dialog-texts/spec.md
  */
 import { mount, shallowMount } from '@vue/test-utils'
 import CnDeleteDialog from '../../src/components/CnDeleteDialog/CnDeleteDialog.vue'

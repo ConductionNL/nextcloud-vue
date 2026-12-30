@@ -167,6 +167,8 @@ offer to overrule the thing that exists to overrule the person.
 | `digest-change` | `{ channelId, mode, timeOfDay }` | A channel's digest was set. Both fields are always sent, so changing one never silently clears the other. |
 | `test-send` | `{ channelId }` | A test was asked for. |
 
+The bundling controls are drawn only when the host listens for `digest-change`, and "Send a test" only when it listens for `test-send`. A control nobody handles is not offered.
+
 ## What a cell says
 
 | Level | The cell says |
@@ -177,6 +179,8 @@ offer to overrule the thing that exists to overrule the person.
 | `forced` | Set by *who*: *why*, and cannot be changed here |
 
 A scoped cell nobody has answered says **Follows the row above** instead.
+
+Under **Your choice** a second line (`data-testid="cn-nm-underneath"`) names the layer the person's own value overrules: **Your group: on/off** when the group set a value, otherwise **Default: on/off**. Handing the value back gives exactly that, so it is never a surprise. A locked cell and a scoped row that follows the row above draw no second line. In the board look it is read out (the checkbox's `aria-describedby`) and kept off screen, like the source line.
 
 ## See also
 

@@ -105,6 +105,7 @@ import CnJsonViewer from '../components/CnJsonViewer/CnJsonViewer.vue'
 import CnScanField from '../components/CnScanField/CnScanField.vue'
 import CnSignatureCapture from '../components/CnSignatureCapture/CnSignatureCapture.vue'
 import CnSubObjectsField from '../components/CnSubObjectsField/CnSubObjectsField.vue'
+import { typedSignatureImage } from '../utils/signatureImage.js'
 
 /**
  * Whether the installed `@nextcloud/vue` actually provided `NcTextArea`.
@@ -133,6 +134,25 @@ const DEFAULT_COMPONENT_MAP = Object.freeze({
 	scan: CnScanField,
 	'sub-objects': CnSubObjectsField,
 })
+
+/**
+ * The value a signature field stores for a capture payload: the drawn PNG,
+ * or the typed name drawn onto a PNG; null when there is nothing to store.
+ *
+ * @param {object|null} payload CnSignatureCapture's `change` payload.
+ * @param {string} [font] The typed-signature font.
+ * @return {string|null} A `data:image/png` URL or null.
+ * @spec openspec/changes/form-signature-audio-location-fields/specs/manifest-form-logic/spec.md#requirement-a-signature-is-sent-as-a-png-image
+ */
+export function signatureValue(payload, font) {
+	if (!payload || !payload.value) {
+		return null
+	}
+	if (payload.mode === 'typed') {
+		return typedSignatureImage(payload.value, font ? { font } : {})
+	}
+	return payload.value
+}
 
 const KNOWN_TYPES = ['boolean', 'number', 'password', 'string', 'enum', 'json', 'file', 'signature', 'audio', 'location', 'scan']
 
@@ -165,7 +185,7 @@ function locationValue(field, value, values) {
  * @param {object} field The location field.
  * @param {object|null} place The captured place.
  * @return {object} Field key to value.
- * @spec openspec/changes/form-device-fields/specs/form-device-fields/spec.md#requirement-a-form-can-ask-for-a-signature-a-spoken-note-and-a-position
+ * @spec openspec/specs/form-device-fields/spec.md#requirement-a-form-can-ask-for-a-signature-a-spoken-note-and-a-position
  */
 export function locationWrites(field, place) {
 	if (!field.latField || !field.lngField) {
@@ -319,7 +339,9 @@ export function cnRenderFormField({ field, value, values, onInput, t, error, com
 			kind: 'json',
 			tag: map.json,
 			props: {
-				value: value ?? null,
+				// CnJsonViewer takes text: a structured answer (a list, an
+				// object) is shown as its JSON, not passed through raw.
+				value: value === null || value === undefined || typeof value === 'string' ? (value ?? null) : JSON.stringify(value, null, 2),
 				label,
 			},
 			listeners: {},
@@ -349,8 +371,9 @@ export function cnRenderFormField({ field, value, values, onInput, t, error, com
 			},
 		}
 	} else if (field.type === 'signature') {
-		// A drawn signature is a PNG `data:` URL, the content a file property
-		// takes; a typed one (allowTyped) is the typed name.
+		// A signature is always a PNG `data:` URL, the content a file
+		// property takes: a typed name is drawn in the signature font first.
+		const typedFont = typeof field.typedFont === 'string' && field.typedFont !== '' ? field.typedFont : undefined
 		result = {
 			kind: 'signature',
 			tag: map.signature,
@@ -358,9 +381,11 @@ export function cnRenderFormField({ field, value, values, onInput, t, error, com
 				allowTyped: field.allowTyped === true,
 				allowDrawn: field.allowDrawn !== false,
 				...(field.allowTyped === true && field.allowDrawn === false ? { initialMode: 'typed' } : {}),
+				...(typedFont ? { typedFont } : {}),
+				...(typeof value === 'string' && value !== '' ? { value } : {}),
 			},
 			listeners: {
-				change: (payload) => onInput(payload && payload.value ? payload.value : null),
+				change: (payload) => onInput(signatureValue(payload, typedFont)),
 			},
 			labelText: label,
 		}
@@ -388,6 +413,8 @@ export function cnRenderFormField({ field, value, values, onInput, t, error, com
 			props: {
 				modelValue: locationValue(field, value, values || {}),
 				auto: field.auto === true,
+				coordinates: true,
+				mapPick: field.allowMapPick !== false,
 			},
 			listeners: {
 				'update:modelValue': (next) => onInput(next),

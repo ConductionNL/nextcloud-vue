@@ -7,7 +7,7 @@
 // WHY PLAYWRIGHT: what reaches the root is the rendered DOM of the real
 // CnDashboardPage grid, and the warning is the browser console's.
 //
-// @spec openspec/changes/dashboard-declared-widget-props/specs/dashboard-page/spec.md
+// @spec openspec/specs/dashboard-page/spec.md
 
 import { expect, test } from '@playwright/test'
 

@@ -72,6 +72,14 @@ function mountNode(props = {}) {
 }
 
 describe('CnGraphCanvas', () => {
+	it('leaves Vue Flow\'s node wrapper out of the tab order (#1383)', () => {
+		// CnFlowNode is the step's one focusable control and owns its keys;
+		// the wrapper around it was a second, unnamed tab stop.
+		const flow = mountCanvas().findComponent({ name: 'VueFlow' })
+
+		expect(flow.props('nodesFocusable')).toBe(false)
+	})
+
 	describe('read-only refuses every interaction', () => {
 		it('turns OFF drag, connect and selection together', () => {
 			const flow = mountCanvas({ readOnly: true }).findComponent({ name: 'VueFlow' })

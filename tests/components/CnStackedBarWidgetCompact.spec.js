@@ -5,7 +5,7 @@
  * `content.compact: true` draws the stacked bar as the board's summary box
  * (DqZaakDocumenten "4 van 7 beoordeeld").
  *
- * @spec openspec/changes/stacked-bar-compact/specs/stacked-bar-compact/spec.md
+ * @spec openspec/specs/stacked-bar-compact/spec.md
  */
 import { mount } from '@vue/test-utils'
 import fs from 'fs'

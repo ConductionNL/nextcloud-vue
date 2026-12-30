@@ -11,6 +11,13 @@ import { nextTick } from 'vue'
 import CnTabsWidget from '../../src/components/CnTabsWidget/CnTabsWidget.vue'
 import { fetchListTotal } from '../../src/utils/fetchFilterCounts.js'
 
+// The tabs join the shared count batch; here they count through the fetchListTotals mock below.
+jest.mock('../../src/utils/batchedListCount.js', () => ({
+	__esModule: true,
+	...jest.requireActual('../../src/utils/batchedListCount.js'),
+	sharedListTotals: jest.fn((lists, ctx) => jest.requireMock('../../src/utils/fetchFilterCounts.js').fetchListTotals(lists, ctx)),
+}))
+
 jest.mock('../../src/utils/fetchFilterCounts.js', () => {
 	const fetchListTotal = jest.fn()
 	return {
@@ -79,7 +86,7 @@ describe('CnTabsWidget widgetIds (a stack)', () => {
 		expect(w.findAll('.host').map((h) => h.text())).toEqual(['w-card|bare'])
 	})
 
-	// @spec openspec/changes/tab-stack-keeps-cards/specs/tab-stack-keeps-cards/spec.md#requirement-a-stack-stays-cards-when-one-of-its-widgets-shows
+	// @spec openspec/specs/tab-stack-keeps-cards/spec.md#requirement-a-stack-stays-cards-when-one-of-its-widgets-shows
 	it('keeps a stack of titled cards when the record hides all but one of its widgets', async () => {
 		const widgets = [
 			{ id: 'w-request', type: 'facts', title: 'The request', visibleWhen: { field: 'kind', op: 'eq', value: 'general' } },

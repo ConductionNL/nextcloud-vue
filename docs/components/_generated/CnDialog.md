@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 0 direct references, 12 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 0 direct references, 16 files reached through imports.
 
 Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnIndexPage`.
 
@@ -15,6 +15,7 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | `name`              | `string`        | ✓        | —           | Dialog title; also the accessible name.                                                                                                                                                                  |
 | `size`              | `string`        |          | `'small'`   | NcDialog size, used in the Nextcloud look only.                                                                                                                                                          |
 | `noClose`           | `boolean`       |          | `false`     | Block closing while an operation runs.                                                                                                                                                                   |
+| `hideClose`         | `boolean`       |          | `false`     | Draw no close button in the board header: the dialog cannot be closed at all, rather than for a moment (#2636). Use with noClose.                                                                        |
 | `look`              | `string`        |          | `undefined` | The look; unset follows the injected `cnLook`.                                                                                                                                                           |
 | `width`             | `string`        |          | `''`        | Width role in the board look (`confirm`, `form`, `wizard`).                                                                                                                                              |
 | `defaultWidth`      | `string`        |          | `'form'`    | The component's own default width role.                                                                                                                                                                  |

@@ -153,7 +153,7 @@ describe('CnFilesWidget tree mode', () => {
 	it('draws no thumbnails in tree mode, even with showThumbnails on', async () => {
 		const wrapper = await mountWidget({ viewMode: 'tree', showThumbnails: true })
 		expect(wrapper.find('.cn-files-widget__row-thumb').exists()).toBe(false)
-		expect(wrapper.find('.cn-files-widget__row-icon').text()).toBe('📄')
+		expect(wrapper.find('.cn-files-widget__row-icon .file-document-outline-icon').exists()).toBe(true)
 	})
 
 	it('still draws them in list mode', async () => {

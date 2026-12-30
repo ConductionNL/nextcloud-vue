@@ -9,7 +9,7 @@
  * notifications off (OpenRegister `merge-follow-and-favourites`), so
  * `favourite` is an alias of `watching` and asking for both gives one tab.
  *
- * @spec openspec/changes/one-follow-control/specs/record-follow/spec.md#requirement-index-pages-offer-one-following-lens-and-a-follow-column
+ * @spec openspec/specs/record-follow/spec.md#requirement-index-pages-offer-one-following-lens-and-a-follow-column
  */
 import { translate as t } from '@nextcloud/l10n'
 

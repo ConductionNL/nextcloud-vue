@@ -5,7 +5,7 @@
  * CnFilesCard `related`: the files of related records listed after the
  * object's own (an expense claim's receipt images).
  *
- * @spec openspec/changes/files-card-lists-related-records-files/specs/files-browser/spec.md
+ * @spec openspec/specs/files-browser/spec.md
  */
 
 import { shallowMount } from '@vue/test-utils'

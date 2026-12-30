@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/screens-switch-value-map/specs/switch-rows/spec.md#requirement-a-switch-can-read-and-write-a-value-map
+ * @spec openspec/specs/switch-rows/spec.md#requirement-a-switch-can-read-and-write-a-value-map
  */
 import { switchIsOn, switchStoredValue, switchValueMap } from '../../src/utils/switchValues.js'
 

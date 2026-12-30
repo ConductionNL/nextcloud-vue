@@ -5,7 +5,7 @@
  * A header link's route params and query read the record the page shows, so a
  * card can link to the page its record names (DqZaaktype "Bekijken als flow").
  *
- * @spec openspec/changes/header-link-param-tokens/specs/header-link-param-tokens/spec.md#requirement-a-header-links-route-params-read-the-record
+ * @spec openspec/specs/header-link-param-tokens/spec.md#requirement-a-header-links-route-params-read-the-record
  */
 import { resolveHeaderLink } from '../../src/utils/contentHeaderLink.js'
 

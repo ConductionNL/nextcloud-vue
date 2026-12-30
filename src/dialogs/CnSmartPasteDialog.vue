@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="t('nextcloud-vue', 'Paste to fill')"
 		size="normal"
 		:noClose="busy"
@@ -30,7 +30,7 @@
 			</NcNoteCard>
 		</div>
 		<template #actions>
-			<NcButton :disabled="busy" @click="$emit('close')">
+			<NcButton data-cn-dialog-cancel :disabled="busy" @click="$emit('close')">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton
@@ -44,12 +44,13 @@
 				{{ t('nextcloud-vue', 'Fill') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 
 let uid = 0
 
@@ -64,7 +65,7 @@ let uid = 0
 export default {
 	name: 'CnSmartPasteDialog',
 
-	components: { NcButton, NcCheckboxRadioSwitch, NcDialog, NcLoadingIcon, NcNoteCard },
+	components: { NcButton, NcCheckboxRadioSwitch, CnDialog, NcLoadingIcon, NcNoteCard },
 
 	props: {
 		/** The maker's hint, shown above the text area. */

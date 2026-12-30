@@ -13,7 +13,7 @@
  *
  * These mount the real CnStatsBlock, so the text asserted is what a user sees.
  *
- * @spec openspec/changes/stat-currency-from-object/specs/dashboard-page/spec.md
+ * @spec openspec/specs/dashboard-page/spec.md
  */
 import { mount } from '@vue/test-utils'
 

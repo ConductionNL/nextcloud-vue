@@ -183,11 +183,13 @@
 						class="cn-form-page__step"
 						:class="{
 							'cn-form-page__step--current': index === currentStepIndex,
-							'cn-form-page__step--done': index < currentStepIndex,
+							'cn-form-page__step--done': isStepDone(index),
+							'cn-form-page__step--skipped': isStepSkipped(index),
 						}"
 						:aria-current="index === currentStepIndex ? 'step' : null">
-						<span v-if="index < currentStepIndex" class="cn-form-page__step-check" aria-hidden="true">✓</span>
+						<span v-if="isStepDone(index)" class="cn-form-page__step-check" aria-hidden="true">✓</span>
 						{{ resolveLabel(step.title) }}
+						<span v-if="isStepSkipped(index)" class="cn-form-page__step-sr">{{ ', ' + t('nextcloud-vue', 'Skipped') }}</span>
 					</li>
 				</ol>
 			</nav>
@@ -418,6 +420,7 @@
 </template>
 
 <script>
+import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
@@ -434,6 +437,7 @@ import { clearAnonymousDrafts, draftIndicatorText, draftKey, formDraftMixin, rea
 import { normalizeLook } from '../../composables/useLook.js'
 import { cnSelectAria } from '../../directives/cnSelectAria.js'
 import { loadCurrentUserProfile } from '../../utils/currentUserProfile.js'
+import { conditionHolds } from '../../utils/fieldCondition.js'
 import { computeAssignments, resolveFieldDefaults } from '../../utils/formAssign.js'
 import { validateFieldValue } from '../../utils/formValidation.js'
 import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
@@ -495,6 +499,9 @@ export default {
 	mixins: [formDraftMixin()],
 
 	inject: {
+		/** The page's expression evaluator (sandboxed-code-frame D9), provided by CnPageRenderer. */
+		cnExpressionEvaluator: { default: null },
+
 		/**
 		 * Custom-component registry from CnAppRoot. Used to resolve the
 		 * `submitHandler` name to a concrete function. Defaults to an
@@ -606,6 +613,17 @@ export default {
 
 		/** Form fields. Each MUST conform to the `formField` $def. */
 		fields: {
+			type: Array,
+			default: () => [],
+		},
+
+		/**
+		 * Extra required field keys from the host, merged with each field's own
+		 * `validation.required` for marking and checking.
+		 *
+		 * @type {string[]}
+		 */
+		requiredFields: {
 			type: Array,
 			default: () => [],
 		},
@@ -833,13 +851,37 @@ export default {
 			 * hidden, mirroring CnBannerWidget's fail-safe/pending posture.
 			 */
 			remoteVisibility: {},
+			/**
+			 * Answers of `visibleWhen.expression` from the page's evaluator, by
+			 * field key. Not yet answered or failed reads as hidden.
+			 */
+			expressionVisibility: {},
 		}
 	},
 
 	computed: {
+		/**
+		 * A signature of the controlling values every dependent-values table
+		 * reads; a change clears values the new row does not allow.
+		 *
+		 * @return {string} The signature.
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
+		 */
+		dependentValuesToken() {
+			return this.fields
+				.map((field) => this.dependentValuesOf(field))
+				.filter(Boolean)
+				.map((decl) => `${decl.controlledBy}=${String(this.formData[decl.controlledBy] ?? '')}`)
+				.join('|')
+		},
+
 		/** @return {Array<{id: string, label: string}>} The steps in the stepper's shape. */
 		boardSteps() {
-			return this.steps.map((step) => ({ id: step.id, label: this.resolveLabel(step.title) }))
+			return this.steps.map((step) => ({
+				id: step.id,
+				label: this.resolveLabel(step.title),
+				skipped: this.isStepHidden(step),
+			}))
 		},
 
 		/** @return {boolean} Whether the page has somewhere to cancel to. */
@@ -941,7 +983,9 @@ export default {
 				}
 				const cond = field.visibleWhen
 				let visible = true
-				if (cond && (cond.endpoint || cond.source)) {
+				if (cond && typeof cond.expression === 'string' && cond.expression !== '') {
+					visible = this.expressionVisibility[field.key] === true
+				} else if (cond && (cond.endpoint || cond.source)) {
 					visible = this.remoteVisibility[field.key] === true
 				} else if (cond) {
 					visible = evaluateVisibleWhenLocal(cond, effectiveData)
@@ -1012,7 +1056,7 @@ export default {
 		 * Whether this form queues its submission while offline: listed as an
 		 * offline form and writing to a register and schema.
 		 *
-		 * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
+		 * @spec openspec/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
 		 * @return {boolean}
 		 */
 		offlineForm() {
@@ -1045,7 +1089,7 @@ export default {
 		 * Who the draft belongs to: `draftUserId`, else the signed-in user.
 		 *
 		 * @return {string} The user id, or '' when nobody is signed in.
-		 * @spec openspec/changes/form-draft-on-change-and-help-text-spacing/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-belongs-to-the-signed-in-user
+		 * @spec openspec/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-belongs-to-the-signed-in-user
 		 */
 		draftUserOwner() {
 			return resolveDraftUserId(this.draftUserId)
@@ -1057,7 +1101,7 @@ export default {
 		 * so it cannot be read as the server save that just failed.
 		 *
 		 * @return {string} The text, or '' before anything is typed.
-		 * @spec openspec/changes/cell-labels-and-draft-indicator/specs/cell-labels-and-draft-indicator/spec.md#requirement-the-draft-indicator-never-reads-as-a-server-save-after-a-failed-save
+		 * @spec openspec/specs/cell-labels-and-draft-indicator/spec.md#requirement-the-draft-indicator-never-reads-as-a-server-save-after-a-failed-save
 		 */
 		draftIndicatorLabel() {
 			return draftIndicatorText(this.draftState, this.draftSavedAt, Date.now(), { saveFailed: Boolean(this.lastError) })
@@ -1065,12 +1109,17 @@ export default {
 	},
 
 	watch: {
+		dependentValuesToken() {
+			this.clearDisallowedDependentValues()
+		},
+
 		// Keep the local draft in step with what is typed. Only a form that differs
 		// from its initial values counts as typed-in, and nothing is written while
 		// an earlier draft is being offered (the user has not chosen yet).
 		formData: {
 			deep: true,
 			handler(values) {
+				this.runExpressions()
 				if (!this.formDraftKey || this.draftOffer !== null || !this.dirty) {
 					return
 				}
@@ -1108,6 +1157,7 @@ export default {
 
 	mounted() {
 		this.resolveRemoteVisibility()
+		this.runExpressions()
 		this.resolveSmartPaste()
 		this.runAssignments(null)
 		this.loadProfileDefaults()
@@ -1347,7 +1397,48 @@ export default {
 		 * @return {boolean} True for a required field.
 		 */
 		isFieldRequired(field) {
-			return !!(field && ((field.validation && field.validation.required) || field.required === true))
+			return !!(field && ((field.validation && field.validation.required) || field.required === true || this.requiredWhenHolds(field)))
+		},
+
+		/**
+		 * Whether the host requires the field (`requiredFields`).
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {boolean} True when its key is listed.
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-host-adds-required-fields-at-runtime
+		 */
+		hostRequires(field) {
+			return !!(field && Array.isArray(this.requiredFields) && this.requiredFields.includes(field.key))
+		},
+
+		/**
+		 * Whether a field is required beyond its own `validation.required`: the
+		 * host lists it in `requiredFields`, or its `requiredWhen` holds.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {boolean} True while the field is required by the host or another field's value.
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-property-is-required-by-another-fields-value
+		 */
+		requiredWhenHolds(field) {
+			if (this.hostRequires(field)) {
+				return true
+			}
+			return !!(field && field.requiredWhen && conditionHolds(field.requiredWhen, this.formData, field.key))
+		},
+
+		/**
+		 * The field as validation sees it: `validation.required` set while its
+		 * `requiredWhen` holds, so the check refuses an empty value.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {object} The field, or a copy carrying the required flag.
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-property-is-required-by-another-fields-value
+		 */
+		withConditionalRequired(field) {
+			if (!this.requiredWhenHolds(field)) {
+				return field
+			}
+			return { ...field, validation: { ...(field.validation || {}), required: true } }
 		},
 
 		/**
@@ -1477,6 +1568,90 @@ export default {
 		},
 
 		/**
+		 * A field's dependent-values table (`dependentValues`, or the schema's
+		 * `x-openregister-dependent-values`): `{ controlledBy, allowed }`.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {{controlledBy: string, allowed: object}|null} The table, or null.
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
+		 */
+		dependentValuesOf(field) {
+			const decl = field && (field.dependentValues || field['x-openregister-dependent-values'])
+			if (!decl || typeof decl !== 'object' || typeof decl.controlledBy !== 'string' || !decl.allowed || typeof decl.allowed !== 'object') {
+				return null
+			}
+			return decl
+		},
+
+		/**
+		 * The values a dependent field may take now: the table's row for the
+		 * controlling field's value, or null (every value) when the table has
+		 * no row for it, which is OpenRegister's own rule.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {string[]|null} The allowed values, or null for no narrowing.
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
+		 */
+		allowedDependentValues(field) {
+			const decl = this.dependentValuesOf(field)
+			if (!decl) {
+				return null
+			}
+			const controlling = this.formData[decl.controlledBy]
+			if (controlling === undefined || controlling === null || controlling === '' || !Object.hasOwn(decl.allowed, String(controlling))) {
+				return null
+			}
+			const row = decl.allowed[String(controlling)]
+			return Array.isArray(row) ? row.map(String) : []
+		},
+
+		/**
+		 * The field with its options narrowed to the allowed values.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {object} The field, or a copy with narrowed `enum` / `options`.
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
+		 */
+		withDependentValues(field) {
+			const allowed = this.allowedDependentValues(field)
+			if (allowed === null) {
+				return field
+			}
+			const keep = (o) => allowed.includes(String(o && typeof o === 'object' ? o.value : o))
+			const narrowed = { ...field }
+			if (Array.isArray(field.enum)) {
+				narrowed.enum = field.enum.filter(keep)
+			}
+			if (Array.isArray(field.options)) {
+				narrowed.options = field.options.filter(keep)
+			}
+			return narrowed
+		},
+
+		/**
+		 * Clear a dependent field whose value the new row does not allow.
+		 *
+		 * @spec openspec/specs/dialog-system/spec.md#requirement-a-dependent-property-offers-only-the-allowed-values
+		 */
+		clearDisallowedDependentValues() {
+			for (const field of this.fields) {
+				const allowed = this.allowedDependentValues(field)
+				const value = field ? this.formData[field.key] : undefined
+				if (allowed === null || value === undefined || value === null || value === '') {
+					continue
+				}
+				if (Array.isArray(value)) {
+					const kept = value.filter((v) => allowed.includes(String(v)))
+					if (kept.length !== value.length) {
+						this.formData = { ...this.formData, [field.key]: kept }
+					}
+				} else if (!allowed.includes(String(value))) {
+					this.formData = { ...this.formData, [field.key]: null }
+				}
+			}
+		},
+
+		/**
 		 * Resolve render bindings for a field by delegating to the
 		 * shared `cnRenderFormField` helper. Memoised inline so the
 		 * template can call it once per field per render without
@@ -1487,7 +1662,7 @@ export default {
 		 */
 		resolveFieldRender(field) {
 			const rendered = cnRenderFormField({
-				field,
+				field: this.withDependentValues(field),
 				value: this.formData[field.key],
 				values: this.formData,
 				onInput: field.type === 'location'
@@ -1562,6 +1737,28 @@ export default {
 		},
 
 		/**
+		 * Whether the step at `index` is skipped by its conditions and is not
+		 * the current step: the indicator shows it without a check.
+		 *
+		 * @param {number} index The step index.
+		 * @return {boolean}
+		 */
+		isStepSkipped(index) {
+			return index !== this.currentStepIndex && this.isStepHidden(this.steps[index])
+		},
+
+		/**
+		 * Whether the step at `index` is finished: before the current one and
+		 * not skipped.
+		 *
+		 * @param {number} index The step index.
+		 * @return {boolean}
+		 */
+		isStepDone(index) {
+			return index < this.currentStepIndex && !this.isStepSkipped(index)
+		},
+
+		/**
 		 * Whether `key`'s field is currently visible per the
 		 * `effectiveVisibility` cascade.
 		 *
@@ -1611,7 +1808,7 @@ export default {
 				const value = field.type === 'location' && field.latField && field.lngField
 					? (typeof this.formData[field.latField] === 'number' && typeof this.formData[field.lngField] === 'number' ? { lat: this.formData[field.latField], lng: this.formData[field.lngField] } : null)
 					: this.formData[field.key]
-				const message = validateFieldValue(field, value, this.resolveLabel)
+				const message = validateFieldValue(this.withConditionalRequired(field), value, this.resolveLabel)
 				if (message) {
 					this.fieldErrors[field.key] = message
 					invalidKeys.push(field.key)
@@ -1725,6 +1922,61 @@ export default {
 				 */
 				this.$emit('step', { from, to: targetIndex })
 			}
+		},
+
+		/**
+		 * Compute the form's expressions in one batch through the page's
+		 * evaluator, over `values`, `user` and `route`: each `expressionDefault`
+		 * of a field the person has not typed in, and each
+		 * `visibleWhen.expression`. A failed visibility hides the field; a
+		 * failed default leaves the value alone. No expression runs in the
+		 * page, and a form without expressions sends nothing.
+		 *
+		 * @spec openspec/specs/code-frame/spec.md#requirement-expressions-run-in-one-sandboxed-frame-per-page
+		 * @return {Promise<void>}
+		 */
+		async runExpressions() {
+			const items = []
+			for (const field of this.fields || []) {
+				if (!field || typeof field.key !== 'string') {
+					continue
+				}
+				if (typeof field.expressionDefault === 'string' && field.expressionDefault !== '' && !this.handEdited[field.key]) {
+					items.push({ key: 'default:' + field.key, field: field.key, kind: 'default', expression: field.expressionDefault })
+				}
+				const cond = field.visibleWhen
+				if (cond && typeof cond.expression === 'string' && cond.expression !== '') {
+					items.push({ key: 'visible:' + field.key, field: field.key, kind: 'visible', expression: cond.expression })
+				}
+			}
+			if (items.length === 0) {
+				return
+			}
+			const user = getCurrentUser()
+			const scope = JSON.parse(JSON.stringify({
+				values: this.formData,
+				user: user ? { uid: user.uid, displayName: user.displayName } : null,
+				route: { ...(this.$route?.params || {}) },
+			}))
+			const seq = (this.expressionSeq = (this.expressionSeq || 0) + 1)
+			const evaluator = this.cnExpressionEvaluator
+			const answers = evaluator && typeof evaluator.evaluate === 'function'
+				? await evaluator.evaluate(items.map(({ key, expression }) => ({ key, expression, scope })))
+				: {}
+			if (seq !== this.expressionSeq) {
+				return
+			}
+			const visibility = { ...this.expressionVisibility }
+			for (const item of items) {
+				const answer = answers[item.key]
+				const ok = Boolean(answer && Object.hasOwn(answer, 'value') && !Object.hasOwn(answer, 'error'))
+				if (item.kind === 'visible') {
+					visibility[item.field] = ok && Boolean(answer.value)
+				} else if (ok && !this.handEdited[item.field] && JSON.stringify(this.formData[item.field]) !== JSON.stringify(answer.value)) {
+					this.formData[item.field] = answer.value
+				}
+			}
+			this.expressionVisibility = visibility
 		},
 
 		updateField(key, value) {
@@ -1984,7 +2236,7 @@ export default {
 		 * offline form without a connection, queue it on the device. A send
 		 * that fails without any answer (status 0) counts as offline too.
 		 *
-		 * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
+		 * @spec openspec/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
 		 * @return {Promise<boolean>} True when the submission was queued.
 		 */
 		async dispatchSubmit() {
@@ -2030,7 +2282,7 @@ export default {
 		 * register and schema: `create`, or `update` of the route's record in
 		 * edit mode.
 		 *
-		 * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
+		 * @spec openspec/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
 		 * @return {Promise<void>}
 		 */
 		async queueSubmission() {
@@ -2157,6 +2409,20 @@ export default {
 	margin-right: 0.25rem;
 }
 
+.cn-form-page__step--skipped {
+	color: var(--color-text-maxcontrast);
+}
+
+.cn-form-page__step-sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
 .cn-form-page__step-description {
 	color: var(--color-text-maxcontrast);
 	margin: 0;
@@ -2174,13 +2440,13 @@ export default {
 }
 
 .cn-form-page__field-error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	font-size: 0.85em;
 	margin: 0;
 }
 
 .cn-form-page__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	background: var(--color-error-hover, transparent);
 	padding: 0.5rem 0.75rem;
 	border-radius: var(--border-radius);

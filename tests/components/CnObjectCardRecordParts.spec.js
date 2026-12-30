@@ -6,7 +6,7 @@
  * description line cut at a length, chips read through a formatter, and the
  * footer date in the error tone once it has passed.
  *
- * @spec openspec/changes/saved-view-overrides/specs/saved-views-ui/spec.md#requirement-a-board-card-can-draw-a-description-chips-and-an-overdue-date
+ * @spec openspec/specs/saved-views-ui/spec.md#requirement-a-board-card-can-draw-a-description-chips-and-an-overdue-date
  */
 import { mount } from '@vue/test-utils'
 import CnObjectCard from '../../src/components/CnObjectCard/CnObjectCard.vue'

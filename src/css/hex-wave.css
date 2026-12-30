@@ -1,0 +1,106 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * The hex grid with a heartbeat (src/utils/hexWave.js, CnHexWaveBackground).
+ * Every cell waits its distance to the origin divided by --cn-hex-wave-speed
+ * (px per second), so each front is a circle. One beat per period: a strong
+ * pulse at 7 %, a softer one at 33 %, then rest (lub-dub, 60 bpm at 1 s).
+ * Colours are tokens; the fallbacks are the approved Conduction design
+ * (peak #dce3f0 at 14 % over cobalt keeps white text at AA on every frame).
+ * prefers-reduced-motion shows the static grid.
+ *
+ * The pulse can fade with the distance d from the origin:
+ * --cn-hex-wave-fade-radius (unitless px) on the host sets the radius R, and
+ * every stage of the beat is multiplied by f = 1 - smoothstep(d / R), so a
+ * cell at R or further no longer lights up. Unset, R is huge and f stays 1:
+ * no fade. The lines between cells do not fade. The token is read from the
+ * host and never declared on .cn-hw itself, which would shadow it.
+ */
+.cn-hw {
+	position: absolute;
+	z-index: -1;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+	--hw-speed: var(--cn-hex-wave-speed, 700);
+	--hw-period: var(--cn-hex-wave-period, 1s);
+	--hw-gap: var(--cn-hex-wave-gap, 1.5px);
+}
+
+.cn-hw svg {
+	position: absolute;
+	inset: 0 auto auto 0;
+	display: block;
+}
+
+.cn-hw use {
+	fill: var(--cn-hex-wave-light, #dce3f0);
+	fill-opacity: 0;
+	stroke: var(--cn-hex-wave-line, #1b3a75);
+	stroke-width: var(--hw-gap);
+	animation: cn-hw-beat var(--hw-period) ease-in-out infinite both;
+	animation-delay: calc(var(--hw-d) * 1s / var(--hw-speed));
+	--hw-t: clamp(0, var(--hw-d) / var(--cn-hex-wave-fade-radius, 1000000000), 1);
+	--hw-f: calc(1 - var(--hw-t) * var(--hw-t) * (3 - 2 * var(--hw-t)));
+}
+
+@keyframes cn-hw-beat {
+	0% { fill-opacity: 0; }
+	7% { fill-opacity: calc(var(--cn-hex-wave-peak, 0.14) * var(--hw-f, 1)); }
+	20% { fill-opacity: calc(0.02 * var(--hw-f, 1)); }
+	26% { fill-opacity: calc(0.02 * var(--hw-f, 1)); }
+	33% { fill-opacity: calc(var(--cn-hex-wave-peak, 0.14) * 0.57 * var(--hw-f, 1)); }
+	48% { fill-opacity: 0; }
+	100% { fill-opacity: 0; }
+}
+
+.cn-hw--paused use {
+	animation-play-state: paused;
+}
+
+/* The emblem is one cell, inset by the grid's gap on all six sides. */
+.cn-hw-logo,
+.cn-hw-glow {
+	position: absolute;
+	/* Physical on purpose: the origin is measured in px from the top left. */
+	inset: var(--hw-oy) auto auto var(--hw-ox);
+	transform: translate(-50%, -50%);
+	width: calc(var(--hw-cell-w) - 2 * var(--hw-gap));
+	height: calc(var(--hw-cell-h) - 2.3094 * var(--hw-gap));
+}
+
+.cn-hw-logo {
+	display: block;
+}
+
+.cn-hw-logo img {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.cn-hw-glow {
+	display: none;
+	clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+	background: var(--cn-hex-wave-light, #dce3f0);
+	opacity: 0.1;
+}
+
+.cn-hw--off use {
+	animation: none;
+}
+
+.cn-hw--off .cn-hw-glow {
+	display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cn-hw use {
+		animation: none;
+	}
+
+	.cn-hw-glow {
+		display: block;
+	}
+}

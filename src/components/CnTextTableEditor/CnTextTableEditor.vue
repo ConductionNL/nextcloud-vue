@@ -151,7 +151,7 @@ import {
  * rectangular region so the user can merge cells. The Merge / Split / Delete
  * buttons enable / disable themselves based on the current selection.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnTextTableEditor',

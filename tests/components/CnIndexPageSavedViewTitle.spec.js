@@ -5,7 +5,7 @@
  * With `savedViewTitle` on, an applied saved view names the page and its side
  * panel (DqFilterInMenu "Termijn deze week").
  *
- * @spec openspec/changes/saved-view-names-the-page/specs/saved-view-names-the-page/spec.md#requirement-an-applied-saved-view-can-name-the-page
+ * @spec openspec/specs/saved-view-names-the-page/spec.md#requirement-an-applied-saved-view-can-name-the-page
  */
 const CnIndexPage = require('../../src/components/CnIndexPage/CnIndexPage.vue').default
 

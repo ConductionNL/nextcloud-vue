@@ -79,6 +79,49 @@ describe('the flows source reads its run figures from the summary', () => {
 		expect(calls[0][1].params).toEqual({ flowIds: 'f1,f2,f3', since: startOfWeek() })
 	})
 
+	it('asks the list to carry the summary since Monday', async () => {
+		const source = indexSources.flows()
+		await source.load({ app: 'pipelinq' })
+
+		const list = mockGet.mock.calls.find(([url]) => url.endsWith('/api/flows'))
+		expect(list[1].params).toEqual({ app: 'pipelinq', runSummarySince: startOfWeek() })
+	})
+
+	it('🔴 skips the chained summary read when the list carried it', async () => {
+		mockGet.mockImplementation((url) => (url.endsWith('/api/flows')
+			? Promise.resolve({ data: { results: FLOWS, runSummary: SUMMARY, runSummarySince: '2026-10-12T00:00:00+00:00' } })
+			: answer(url)))
+		const source = indexSources.flows()
+		await source.load({ app: 'pipelinq' })
+		await flushPromises()
+
+		expect(mockGet.mock.calls.filter(([url]) => url.includes('/api/flow-runs/summary'))).toHaveLength(0)
+		expect(source.rows().map((row) => row.runsThisWeek)).toEqual([31, 7, 0])
+		expect(source.store.runSummaryCarriedSince).toBe(startOfWeek())
+	})
+
+	it('reads the summary when an older OpenRegister answers the plain list', async () => {
+		const source = indexSources.flows()
+		await source.load({ app: 'pipelinq' })
+
+		expect(source.store.runSummaryCarriedSince).toBe(null)
+		expect(mockGet.mock.calls.filter(([url]) => url.includes('/api/flow-runs/summary'))).toHaveLength(1)
+	})
+
+	it('the runs page skips the summary read when the list carried it, and asks per flow otherwise', async () => {
+		mockGet.mockImplementation((url) => (url.endsWith('/api/flows')
+			? Promise.resolve({ data: { results: FLOWS, runSummary: SUMMARY } })
+			: answer(url)))
+		await indexSources.flowRuns().load({ app: 'pipelinq' })
+		expect(mockGet.mock.calls.filter(([url]) => url.includes('/api/flow-runs/summary'))).toHaveLength(0)
+
+		mockGet.mockClear()
+		await indexSources.flowRuns({ flowId: 'f2' }).load({ app: 'pipelinq', flowId: 'f2' })
+		const list = mockGet.mock.calls.find(([url]) => url.endsWith('/api/flows'))
+		expect(list[1].params).toEqual({ app: 'pipelinq' })
+		expect(mockGet.mock.calls.filter(([url]) => url.includes('/api/flow-runs/summary'))).toHaveLength(1)
+	})
+
 	it('reads a last run that reached its End step as succeeded and healthy', async () => {
 		const source = indexSources.flows()
 		await source.load({ app: 'pipelinq' })
@@ -102,6 +145,22 @@ describe('the flows source reads its run figures from the summary', () => {
 		expect(rows[0].triggerLabel).toBe('Object created')
 		expect(rows[0].triggerDetail).toBe('ticket')
 		expect(rows[1].triggerDetail).toBe('0 7 * * *')
+	})
+
+	it('a flow refused to run reads Cannot run with the reason, and counts as an error (REQ-FS-011)', async () => {
+		const source = indexSources.flows()
+		await source.load({ app: 'pipelinq' })
+		await flushPromises()
+		source.store.flows = [{ ...FLOWS[2], enabled: true, status: 'error', statusMessage: 'Step review does not continue anywhere.' }]
+		source.store.runSummary = {}
+
+		const row = source.rows()[0]
+		expect(row).toMatchObject({ lastRunLabel: 'Cannot run', lastRunAt: 'Step review does not continue anywhere.', lastRunFailed: true })
+		const lastRun = source.columns.find((column) => column.key === 'lastRunLabel')
+		expect(lastRun.widgetProps.colorMap['Cannot run']).toBe('error')
+		await source.load({ app: 'pipelinq', state: 'errors' })
+		source.store.flows = [{ ...FLOWS[2], enabled: true, status: 'error', statusMessage: 'x' }]
+		expect(source.rows().map((r) => r.id)).toEqual(['f3'])
 	})
 
 	it('narrows to the active tab and counts every tab from the loaded list', async () => {

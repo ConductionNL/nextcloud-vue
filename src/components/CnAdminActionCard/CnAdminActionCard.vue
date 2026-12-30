@@ -58,7 +58,7 @@ import CnConfigurationCard from '../CnConfigurationCard/CnConfigurationCard.vue'
  *   :button-label="t('pipelinq', 'Repair')" />
  * ```
  *
- * @spec openspec/changes/setup-wizard-card-load-and-dependency-gate/specs/cn-setup-wizard/spec.md#requirement-an-admin-action-card-runs-one-server-action
+ * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-an-admin-action-card-runs-one-server-action
  */
 export default {
 	name: 'CnAdminActionCard',
@@ -172,7 +172,7 @@ export default {
 		 * Run the action: POST, spin while it runs, show the result.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/setup-wizard-card-load-and-dependency-gate/specs/cn-setup-wizard/spec.md#requirement-an-admin-action-card-runs-one-server-action
+		 * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-an-admin-action-card-runs-one-server-action
 		 */
 		async run() {
 			if (this.running) {

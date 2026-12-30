@@ -6,7 +6,7 @@
  * so it fits its dashboard cell (launchpad's activity widget drew a 411px list
  * in a 172px body), with a "Show all" link to the rest.
  *
- * @spec openspec/changes/screens-nc-widget-limit/specs/nc-widget/spec.md#requirement-a-nextcloud-widget-shows-at-most-its-limit
+ * @spec openspec/specs/nc-widget/spec.md#requirement-a-nextcloud-widget-shows-at-most-its-limit
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -65,7 +65,7 @@ describe('CnNcWidgetWidget limit', () => {
 		expect(noLimit.find('[data-testid="nc-widget-show-all"]').exists()).toBe(false)
 	})
 
-	// @spec openspec/changes/nc-widget-show-all-off/specs/nc-widget/spec.md#requirement-a-limited-nextcloud-widget-can-leave-out-its-show-all-link
+	// @spec openspec/specs/nc-widget/spec.md#requirement-a-limited-nextcloud-widget-can-leave-out-its-show-all-link
 	it('keeps the limit but draws no "Show all" link with showAll: false', async () => {
 		answer()
 		global.window.OCA = { Dashboard: { widgets: { activity: { title: 'Activity', url: '/apps/activity' } } } }

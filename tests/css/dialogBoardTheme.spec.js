@@ -6,7 +6,7 @@
  * under the nldesign theme and NcDialog's own container padding. jsdom draws
  * no layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-dialog-theme/specs/board-dialog-theme/spec.md#requirement-a-board-dialog-keeps-its-frame-and-inset-under-a-theme
+ * @spec openspec/specs/board-dialog-theme/spec.md#requirement-a-board-dialog-keeps-its-frame-and-inset-under-a-theme
  */
 const fs = require('fs')
 const path = require('path')
@@ -19,7 +19,7 @@ describe('dialog.css: the board dialog under the nldesign theme', () => {
 	})
 
 	it('keeps the shadow against the theme\'s !important none', () => {
-		expect(css).toMatch(/box-shadow:\s*0 12px 40px color-mix\(in srgb, var\(--color-main-text\) 28%, transparent\) !important;/)
+		expect(css).toMatch(/box-shadow:\s*0 12px 40px color-mix\(in srgb, var\(--cn-backdrop-ink, rgb\(0, 0, 0\)\) 28%, transparent\) !important;/)
 	})
 
 	it('drops NcDialog\'s container padding', () => {

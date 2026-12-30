@@ -6,7 +6,7 @@
  * inside the card, after its own content (DqZaak Zaakplan: the case's goals
  * under the plan).
  *
- * @spec openspec/changes/widget-trail-widgets-in-card/specs/widget-lead-widgets/spec.md#requirement-a-card-can-end-with-other-widgets
+ * @spec openspec/specs/widget-lead-widgets/spec.md#requirement-a-card-can-end-with-other-widgets
  */
 import { mount } from '@vue/test-utils'
 import CnDetailWidgetHost from '../../src/components/CnDetailWidgetHost/CnDetailWidgetHost.vue'

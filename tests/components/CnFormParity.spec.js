@@ -7,7 +7,7 @@
  * summary, half-width fields and the public sentence. The Nextcloud look is
  * asserted unchanged next to each.
  *
- * @spec openspec/changes/screens-form-parity/tasks.md
+ * @spec openspec/changes/archive/2026-12-05-screens-form-parity/tasks.md
  */
 import { mount } from '@vue/test-utils'
 import CnFormDialog from '../../src/components/CnFormDialog/CnFormDialog.vue'

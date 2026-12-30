@@ -5,8 +5,8 @@ const { mount } = require('@vue/test-utils')
  *
  * Personal lenses and the star column on CnIndexPage.
  *
- * @spec openspec/changes/record-favourite-and-follow/tasks.md#task-3
- * @spec openspec/changes/one-follow-control/specs/record-follow/spec.md#requirement-index-pages-offer-one-following-lens-and-a-follow-column
+ * @spec openspec/changes/archive/2026-12-05-record-favourite-and-follow/tasks.md#task-3
+ * @spec openspec/specs/record-follow/spec.md#requirement-index-pages-offer-one-following-lens-and-a-follow-column
  */
 const { reactive } = require('vue')
 

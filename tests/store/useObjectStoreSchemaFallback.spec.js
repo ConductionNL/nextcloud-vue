@@ -11,7 +11,7 @@
  * it, and every type registered any other way, makes the one request it
  * always made.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-schema-title-falls-back-to-its-written-form
+ * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-schema-title-falls-back-to-its-written-form
  */
 import { createPinia, setActivePinia } from 'pinia'
 import { createObjectStore } from '../../src/store/useObjectStore.js'

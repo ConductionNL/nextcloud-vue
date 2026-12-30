@@ -1,0 +1,6 @@
+- [x] CnLinksWidget `text-card` layout, badge, chevron, CSS variables
+- [x] CnLinksWidgetForm option + nl string
+- [x] jest CnLinksWidgetTextCard
+- [x] docs/components/cn-links-widget.md
+- [x] launchpad kvk registratie Werkinstructies uses it after the release
+  - Shipped (5 Dec 2026, app lane launchpad, overflow): data/demo-seed/kvk-boards.json:745 Werkinstructies `linkLayout: "text-card"`; launchpad development 26e4569f, lock @conduction/nextcloud-vue 2.312.0-dev.21 (carries it).

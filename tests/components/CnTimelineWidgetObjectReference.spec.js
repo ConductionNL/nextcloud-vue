@@ -6,7 +6,7 @@
  * The event holds its campaign as an id; `resolve` names the record a
  * reference points at, so a label's `{object.campaign}` reads its title.
  *
- * @spec openspec/changes/timeline-label-reads-a-reference/specs/timeline-widget/spec.md#requirement-a-label-can-name-the-record-a-reference-points-at
+ * @spec openspec/specs/timeline-widget/spec.md#requirement-a-label-can-name-the-record-a-reference-points-at
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

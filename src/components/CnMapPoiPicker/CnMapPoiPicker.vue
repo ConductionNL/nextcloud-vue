@@ -26,7 +26,7 @@
   SPDX-FileCopyrightText: 2026 Conduction B.V.
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="dialogTitle"
 		size="normal"
 		data-testid="cn-map-poi-picker"
@@ -43,7 +43,7 @@
 				class="cn-map-poi-picker__search"
 				@update:modelValue="onSearch" />
 
-			<NcLoadingIcon v-if="loading" />
+			<NcLoadingIcon v-if="loading" :name="t('nextcloud-vue', 'Loading …')" />
 			<NcEmptyContent
 				v-else-if="visiblePois.length === 0"
 				:name="t('nextcloud-vue', 'No locations available')"
@@ -71,7 +71,7 @@
 		</div>
 
 		<template #actions>
-			<NcButton @click="onClose">
+			<NcButton data-cn-dialog-cancel @click="onClose">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton
@@ -81,7 +81,7 @@
 				{{ t('nextcloud-vue', 'Link location') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
@@ -95,14 +95,15 @@
  * @see ADR-019 (pluggable integrations) and ADR-022 (sidebar tabs)
  */
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
 import MapMarker from 'vue-material-design-icons/MapMarker.vue'
+import CnDialog from '../CnDialog/CnDialog.vue'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 
 export default {
 	name: 'CnMapPoiPicker',
 
-	components: { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField, MapMarker },
+	components: { NcButton, CnDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField, MapMarker },
 
 	props: {
 		/** Base API URL for OR. */

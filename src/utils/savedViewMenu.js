@@ -18,7 +18,7 @@ import { translate as t } from '@nextcloud/l10n'
  * A menu entry links to its page with `?savedView=<id>`; the page applies
  * that view. The entries form the "My views" group at the bottom of the menu.
  *
- * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-7
+ * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-7
  */
 
 /** The preference key the list is stored under. */
@@ -209,7 +209,7 @@ export const SAVED_VIEW_MENU_EMPTY = 'saved-views-empty'
  * @param {Array<object>} entries The user's list.
  * @param {{showEmpty?: boolean}} [options] Options.
  * @return {Array<object>} A new menu, in manifest order; the given one when there is nothing to add.
- * @spec openspec/changes/my-views-menu-section/specs/app-nav/spec.md#requirement-every-app-menu-ends-with-my-views
+ * @spec openspec/specs/app-nav/spec.md#requirement-every-app-menu-ends-with-my-views
  */
 export function withSavedViewMenu(menu, entries, options = {}) {
 	const list = normalizeSavedViewMenu(entries)

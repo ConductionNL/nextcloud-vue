@@ -16,6 +16,7 @@ const { valid, errors } = validateManifest(manifest, options)
 |----------|------|-------------|
 | `manifest` | `object` | The manifest object to validate. |
 | `options.allowedTypes` | `Array<string>` | Optional. When provided, restricts allowed `pages[].type` values to this list (plus `'custom'`, which is always allowed). Useful in CI / build-time checks where the consumer's full `pageTypes` registry is known up front. When omitted, any non-empty string is accepted; the runtime renderer logs a warning for unknown types. |
+| `options.schemas` | `object` | Optional, v2 manifests only. The object schemas the pages read, keyed by schema slug or `register/schema` (that key wins). When a page's schema is supplied, a local-mode `visibleWhen` on a `tabs` widget tab must name a property of it (the first segment of a dotted path; `@`-names and `source` / `endpoint` conditions are not checked), else the error names the tab and the field. Pages whose schema is not supplied are not checked, since the manifest does not carry the object schema. |
 
 ## Return value
 
@@ -23,7 +24,7 @@ const { valid, errors } = validateManifest(manifest, options)
 |-----|------|-------------|
 | `valid` | `boolean` | `true` when `errors` is empty. |
 | `errors` | `string[]` | JSON-pointer-style messages, e.g. `'/pages/2/id "settings" must be unique within pages[]'`. |
-| `warnings` | `string[]` | v2 manifests only. Non-fatal findings that never affect `valid`, e.g. `'pages[0]/config/actions: "builtin:delete" is not the last row action …'` when an index page places the built-in Delete before other row actions. Absent for a v1 manifest, so read it as `result.warnings ?? []`. |
+| `warnings` | `string[]` | v2 manifests only. Non-fatal findings that never affect `valid`, e.g. `'pages[0]/config/actions: "builtin:delete" is not the last row action …'` when an index page places the built-in Delete before other row actions. Also `'pages[0]/config/layout: id "11" is used by more than one item …'` when two grid items of one page `layout` or `band` share an id, which makes the grid swap their places. Absent for a v1 manifest, so read it as `result.warnings ?? []`. |
 
 ## Rules enforced
 

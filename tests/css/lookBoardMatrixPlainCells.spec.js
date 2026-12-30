@@ -6,7 +6,7 @@
  * fase") sits on the page ground in the muted ink. Read from the stylesheet
  * text.
  *
- * @spec openspec/changes/board-matrix-plain-cells/specs/board-matrix-plain-cells/spec.md#requirement-a-board-matrix-cell-without-a-tone-sits-on-the-ground-in-the-muted-ink
+ * @spec openspec/specs/board-matrix-plain-cells/spec.md#requirement-a-board-matrix-cell-without-a-tone-sits-on-the-ground-in-the-muted-ink
  */
 const fs = require('fs')
 const path = require('path')

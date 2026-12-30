@@ -8,7 +8,7 @@
  * task the engine answers with, a refusal is shown as-is, and a finished task
  * is read-only.
  *
- * @spec openspec/changes/record-checklist-widget/specs/record-checklist-widget/spec.md#requirement-a-checklist-widget-ticks-items-through-the-record-source
+ * @spec openspec/specs/record-checklist-widget/spec.md#requirement-a-checklist-widget-ticks-items-through-the-record-source
  */
 const mockGet = jest.fn()
 const mockPatch = jest.fn()

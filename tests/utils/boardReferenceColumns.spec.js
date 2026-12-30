@@ -6,7 +6,7 @@
  * referenced rows, ordered, narrowed to one parent and merged by name; a drop
  * resolves the row of the card's own parent.
  *
- * @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md
+ * @spec openspec/specs/board-view/spec.md
  */
 
 import { buildBoardColumns } from '../../src/utils/boardColumns.js'

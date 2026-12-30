@@ -8,11 +8,12 @@
  * marks who has not started yet with the weekday, and says so when no start
  * date field exists.
  *
- * @spec openspec/changes/people-new-colleagues/specs/people-widget/spec.md
+ * @spec openspec/specs/people-widget/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnPeopleWidget from '@/components/CnPeopleWidget/CnPeopleWidget.vue'
 import CnPeopleWidgetForm from '@/components/CnPeopleWidgetForm/CnPeopleWidgetForm.vue'
+import { NcCheckboxRadioSwitchStub, NcTextFieldStub } from '../helpers/ncFieldStubs.js'
 
 jest.mock('@nextcloud/l10n', () => ({
 	getLanguage: () => 'en',
@@ -22,6 +23,8 @@ jest.mock('@nextcloud/l10n', () => ({
 const nl = require('../../l10n/nl.json').translations
 
 const stubs = {
+	NcTextField: NcTextFieldStub,
+	NcCheckboxRadioSwitch: NcCheckboxRadioSwitchStub,
 	NcSelect: {
 		name: 'NcSelect',
 		props: ['modelValue', 'options', 'inputLabel'],

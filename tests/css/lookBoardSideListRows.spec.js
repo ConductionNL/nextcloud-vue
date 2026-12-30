@@ -6,7 +6,7 @@
  * titles without an underline at rest; a 13px muted footer note through the
  * theme's paragraph tokens (DqZaaktypeStatussen, DqZaaktypeRegels "Versies").
  *
- * @spec openspec/changes/board-side-list-rows/specs/board-side-list-rows/spec.md#requirement-a-board-side-cards-list-draws-its-rows-as-the-boards-do
+ * @spec openspec/specs/board-side-list-rows/spec.md#requirement-a-board-side-cards-list-draws-its-rows-as-the-boards-do
  */
 const fs = require('fs')
 const path = require('path')

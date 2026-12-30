@@ -12,7 +12,7 @@
  * `upcoming` says the moment lies after `now`.
  *
  * @module utils/timelineEvents
- * @spec openspec/changes/timeline-widget/specs/timeline-widget/spec.md
+ * @spec openspec/specs/timeline-widget/spec.md
  */
 
 import { fillTemplate } from './fillTemplate.js'
@@ -123,7 +123,7 @@ function textAt(row, path) {
  * @param {string} value The stored value.
  * @param {object|undefined} valueLabels Words per value.
  * @return {string} The words.
- * @spec openspec/changes/timeline-list-value-labels/specs/timeline-widget/spec.md#requirement-a-list-entry-s-value-reads-in-words
+ * @spec openspec/specs/timeline-widget/spec.md#requirement-a-list-entry-s-value-reads-in-words
  */
 function wordedValue(value, valueLabels) {
 	if (value !== '' && valueLabels && typeof valueLabels === 'object' && typeof valueLabels[value] === 'string') {
@@ -144,8 +144,8 @@ function wordedValue(value, valueLabels) {
  * @param {Array<object>} lists The list configs.
  * @param {Date} now The moment that separates past from upcoming.
  * @return {Array<object>} The events.
- * @spec openspec/changes/timeline-audit-trails-url/specs/timeline-widget/spec.md#requirement-a-list-on-the-object-becomes-dated-events
- * @spec openspec/changes/timeline-list-value-labels/specs/timeline-widget/spec.md#requirement-a-list-entry-s-value-reads-in-words
+ * @spec openspec/specs/timeline-widget/spec.md#requirement-a-list-on-the-object-becomes-dated-events
+ * @spec openspec/specs/timeline-widget/spec.md#requirement-a-list-entry-s-value-reads-in-words
  */
 export function listEvents(object, lists, now = new Date()) {
 	return (Array.isArray(lists) ? lists : [])
@@ -176,7 +176,7 @@ export function listEvents(object, lists, now = new Date()) {
  * @param {Date} [now] The reference moment.
  * @param {(text: string) => string} [translate] The host translate, for a label with tokens.
  * @return {Array<object>} The events.
- * @spec openspec/changes/timeline-worded-history/specs/timeline-widget/spec.md#requirement-a-related-records-event-can-name-the-record
+ * @spec openspec/specs/timeline-widget/spec.md#requirement-a-related-records-event-can-name-the-record
  */
 export function relatedEvents(rows, config, now = new Date(), translate = (text) => text) {
 	const cfg = config || {}

@@ -7,7 +7,7 @@
  * address (DqContact "Woonadres", DqOrganisatie "KvK en adres"). Anything that
  * is not a Dutch postcode is written as it is.
  *
- * @spec openspec/changes/facts-postcode-format/specs/facts-postcode-format/spec.md#requirement-a-facts-part-can-write-a-dutch-postcode-with-its-space
+ * @spec openspec/specs/facts-postcode-format/spec.md#requirement-a-facts-part-can-write-a-dutch-postcode-with-its-space
  */
 import { mount } from '@vue/test-utils'
 import CnFactsWidget from '../../src/components/CnFactsWidget/CnFactsWidget.vue'

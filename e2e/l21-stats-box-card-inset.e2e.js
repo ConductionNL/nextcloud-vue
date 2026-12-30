@@ -9,7 +9,7 @@
 // WHY PLAYWRIGHT: the inset is the sum of the cell, wrapper and grid boxes in
 // the real dashboard grid.
 //
-// @spec openspec/changes/stats-box-card-inset/specs/stats-box-card-inset/spec.md
+// @spec openspec/specs/stats-box-card-inset/spec.md
 
 import { expect, test } from '@playwright/test'
 

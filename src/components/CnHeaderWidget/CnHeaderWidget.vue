@@ -106,6 +106,7 @@ import { defineAsyncComponent } from 'vue'
 import CnSegmentedControl from '../CnSegmentedControl/CnSegmentedControl.vue'
 import { sharedListTotal } from '../../utils/batchedListCount.js'
 import { resolveImageUrl } from '../../utils/resolveImageUrl.js'
+import { userLocale } from '../../utils/userLocale.js'
 
 // Loaded only when a header carries figures, so a plain greeting does not
 // pull the stat widget (and its data layer) into every header.
@@ -336,7 +337,7 @@ export default {
 		 * else its `other` form (both translated, `{n}` the number), else the
 		 * number. '' until every count is read.
 		 *
-		 * @spec openspec/changes/header-widget-summary-counts/specs/header-widget-summary-counts/spec.md#requirement-a-greeting-header-can-say-a-sentence-with-live-counts
+		 * @spec openspec/specs/header-widget-summary-counts/spec.md#requirement-a-greeting-header-can-say-a-sentence-with-live-counts
 		 * @return {string}
 		 */
 		summaryText() {
@@ -366,7 +367,7 @@ export default {
 		 * The moment the greeting and date line are computed for.
 		 *
 		 * @return {Date}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
 		 */
 		reference() {
 			return this.now instanceof Date ? this.now : new Date()
@@ -379,7 +380,7 @@ export default {
 		 * through the host translate function). Empty without a router, so
 		 * the switch cannot offer routes it cannot follow.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-greeting-header-switches-views
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-greeting-header-switches-views
 		 * @return {Array<{value: string, label: string}>}
 		 */
 		/**
@@ -421,7 +422,7 @@ export default {
 		/**
 		 * The ids of the page's views, empty outside a page with views.
 		 *
-		 * @spec openspec/changes/view-switch-containers/specs/view-switch-containers/spec.md#requirement-a-greeting-header-can-switch-the-pages-views
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-greeting-header-can-switch-the-pages-views
 		 * @return {string[]}
 		 */
 		pageViewIds() {
@@ -433,7 +434,7 @@ export default {
 		 * The id of the page's view region when an option selects a view,
 		 * for the options' `aria-controls`; '' otherwise.
 		 *
-		 * @spec openspec/changes/view-switch-containers/specs/view-switch-containers/spec.md#requirement-the-view-switch-is-accessible
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-the-view-switch-is-accessible
 		 * @return {string}
 		 */
 		viewsRegionId() {
@@ -445,7 +446,7 @@ export default {
 		 * The checked view: the option whose route is the current route, else
 		 * the first option (a switch always has one checked option).
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-greeting-header-switches-views
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-greeting-header-switches-views
 		 * @return {string|null}
 		 */
 		activeView() {
@@ -467,7 +468,7 @@ export default {
 		 * Accessible name of the view switch: `content.views.ariaLabel`
 		 * through the host translate function, else "View".
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-greeting-header-switches-views
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-greeting-header-switches-views
 		 * @return {string}
 		 */
 		viewsLabel() {
@@ -490,7 +491,7 @@ export default {
 		 * heading align with the page edge as the board draws them. Off by
 		 * default.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-greeting-can-sit-on-the-page-ground
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-greeting-can-sit-on-the-page-ground
 		 * @return {boolean}
 		 */
 		isGround() {
@@ -503,7 +504,7 @@ export default {
 		 * heading (LpDemoKcc "Klantcontactcentrum"). Not on the page ground,
 		 * not over an image, not on a background colour of its own.
 		 *
-		 * @spec openspec/changes/header-gradient-band/specs/header-gradient-band/spec.md#requirement-a-header-band-can-run-as-a-gradient
+		 * @spec openspec/specs/header-gradient-band/spec.md#requirement-a-header-band-can-run-as-a-gradient
 		 * @return {boolean}
 		 */
 		isGradient() {
@@ -516,7 +517,7 @@ export default {
 		 * the whole display name for `greeting: "full"`. '' when unknown.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
 		 */
 		greetingName() {
 			let user
@@ -537,7 +538,7 @@ export default {
 		 * or '' when the greeting is off.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
 		 */
 		greetingText() {
 			const greeting = this.content && this.content.greeting
@@ -559,7 +560,7 @@ export default {
 		 * The heading: the greeting when it is on, else the title.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
 		 */
 		headingText() {
 			if (this.isGreetingLine) {
@@ -574,7 +575,7 @@ export default {
 		 * greeting, date and week, as "Good afternoon, Pieter · Monday 5
 		 * October 2026 · week 41".
 		 *
-		 * @spec openspec/changes/lpvandaag-start-page/specs/lpvandaag-start-page/spec.md#requirement-a-header-can-carry-the-greeting-under-its-title
+		 * @spec openspec/specs/lpvandaag-start-page/spec.md#requirement-a-header-can-carry-the-greeting-under-its-title
 		 * @return {boolean}
 		 */
 		isGreetingLine() {
@@ -585,7 +586,7 @@ export default {
 		 * The line under the title in greeting-line mode: the greeting, the
 		 * date (`showDate`) and the ISO week (`showWeek`), joined by " · ".
 		 *
-		 * @spec openspec/changes/lpvandaag-start-page/specs/lpvandaag-start-page/spec.md#requirement-a-header-can-carry-the-greeting-under-its-title
+		 * @spec openspec/specs/lpvandaag-start-page/spec.md#requirement-a-header-can-carry-the-greeting-under-its-title
 		 * @return {string}
 		 */
 		greetingLineText() {
@@ -603,7 +604,7 @@ export default {
 		 * line as before.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
 		 */
 		dateLine() {
 			const kicker = this.content && typeof this.content.kicker === 'string' && this.content.kicker !== ''
@@ -616,7 +617,7 @@ export default {
 		/**
 		 * Today's date written out, or '' when `showDate` is off.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-greeting-kicker-can-carry-a-prefix
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-greeting-kicker-can-carry-a-prefix
 		 * @return {string}
 		 */
 		dateText() {
@@ -633,7 +634,7 @@ export default {
 			try {
 				return new Intl.DateTimeFormat(locale || undefined, options).format(this.reference)
 			} catch {
-				return new Intl.DateTimeFormat(undefined, options).format(this.reference)
+				return new Intl.DateTimeFormat(userLocale(), options).format(this.reference)
 			}
 		},
 
@@ -642,7 +643,7 @@ export default {
 		 * text colour on a plain header.
 		 *
 		 * @return {object}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
 		 */
 		dateStyle() {
 			return {
@@ -655,7 +656,7 @@ export default {
 		 * The emblem beside the greeting: the URL `content.emblem` names,
 		 * `true` for the theme's emblem, or null without the key.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-greeting-can-carry-the-emblem
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-greeting-can-carry-the-emblem
 		 * @return {string|true|null}
 		 */
 		emblem() {
@@ -698,7 +699,7 @@ export default {
 		/**
 		 * Resolved background colour (default theme primary).
 		 *
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
 		 */
 		backgroundColor() {
 			const value = this.content && this.content.backgroundColor
@@ -768,7 +769,7 @@ export default {
 		/**
 		 * Resolved text alignment (default `center`).
 		 *
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
 		 */
 		textAlign() {
 			const declared = this.content && this.content.textAlign
@@ -790,7 +791,7 @@ export default {
 		/**
 		 * Resolved text colour with an auto-contrast fallback.
 		 *
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
 		 */
 		textColor() {
 			const value = this.content && this.content.textColor
@@ -809,7 +810,7 @@ export default {
 		/**
 		 * Inline style for the banner wrapper.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-ground-greeting-lines-its-switch-up-with-the-heading
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-ground-greeting-lines-its-switch-up-with-the-heading
 		 * @return {object}
 		 */
 		wrapperStyle() {
@@ -859,8 +860,8 @@ export default {
 		/**
 		 * Inline style for the content flex container.
 		 *
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-ground-greeting-lines-its-switch-up-with-the-heading
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-ground-greeting-lines-its-switch-up-with-the-heading
 		 */
 		contentStyle() {
 			return {
@@ -1012,7 +1013,7 @@ export default {
 		 * filter }`, filter tokens such as `@me` and `@today+7d` resolved). A
 		 * failed or missing count leaves the sentence out.
 		 *
-		 * @spec openspec/changes/header-widget-summary-counts/specs/header-widget-summary-counts/spec.md#requirement-a-greeting-header-can-say-a-sentence-with-live-counts
+		 * @spec openspec/specs/header-widget-summary-counts/spec.md#requirement-a-greeting-header-can-say-a-sentence-with-live-counts
 		 * @return {Promise<void>}
 		 */
 		async loadSummaryCounts() {
@@ -1037,7 +1038,7 @@ export default {
 		 * Follow the chosen view: push its route (with the option's `params`
 		 * when declared). Nothing happens for the route already shown.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-greeting-header-switches-views
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-greeting-header-switches-views
 		 * @param {string} route The chosen option's route name.
 		 * @return {void}
 		 */

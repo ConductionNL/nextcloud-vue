@@ -5,7 +5,7 @@
  * In a plain log table (rowTitle "text") an icon-and-name cell is regular,
  * as DqZaakContact draws Kanaal; live drew it 600. Read from the stylesheet.
  *
- * @spec openspec/changes/board-log-table-icon-label-regular/specs/board-log-table-icon-label-regular/spec.md
+ * @spec openspec/specs/board-log-table-icon-label-regular/spec.md
  */
 const fs = require('fs')
 const path = require('path')

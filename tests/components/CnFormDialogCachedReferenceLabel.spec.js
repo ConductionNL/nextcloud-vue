@@ -6,7 +6,7 @@
  * the caller already read the object (dossiq's New case from a mail reads the
  * case type before the dialog opens), so the dialog does not read it again.
  *
- * @spec openspec/changes/reference-label-from-the-store-cache/specs/reference-label-from-the-store-cache/spec.md#requirement-a-reference-label-comes-from-the-stores-cached-object-first
+ * @spec openspec/specs/reference-label-from-the-store-cache/spec.md#requirement-a-reference-label-comes-from-the-stores-cached-object-first
  */
 
 import { mount } from '@vue/test-utils'

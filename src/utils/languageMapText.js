@@ -26,7 +26,7 @@ function userLanguage() {
  *
  * @param {(string|number|object|null|undefined)} value The value.
  * @return {string} The text.
- * @spec openspec/changes/grouped-cards-widget/specs/grouped-cards-widget/spec.md#requirement-a-widget-draws-groups-of-cards-from-an-endpoint
+ * @spec openspec/specs/grouped-cards-widget/spec.md#requirement-a-widget-draws-groups-of-cards-from-an-endpoint
  */
 export function languageMapText(value) {
 	if (typeof value === 'string' || typeof value === 'number') {

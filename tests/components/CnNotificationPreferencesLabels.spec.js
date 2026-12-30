@@ -9,7 +9,7 @@
  * "substitutionRegisteredForSubstitute" (cloud check, 8 October 2026, pipelinq
  * and dossiq). The key is an identifier for a developer.
  *
- * @spec openspec/changes/notification-rule-labels-and-runtime-version/specs/notification-preferences/spec.md
+ * @spec openspec/specs/notification-preferences/spec.md
  */
 
 jest.mock('@nextcloud/l10n', () => ({

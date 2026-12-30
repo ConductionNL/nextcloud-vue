@@ -6,7 +6,7 @@
  * `component`: it renders that widget's renderer with its `content` and the
  * page's record, in the same placement and card as any other section.
  *
- * @spec openspec/changes/handoff-action/specs/handoff-action/spec.md#requirement-a-body-section-can-be-a-library-widget
+ * @spec openspec/specs/handoff-action/spec.md#requirement-a-body-section-can-be-a-library-widget
  */
 
 import { mount } from '@vue/test-utils'

@@ -3,7 +3,7 @@
   SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcDialog size="normal"
+	<CnDialog size="normal"
 		:name="typeLabel"
 		@closing="cancel">
 		<div class="cn-flow-node-edit">
@@ -15,11 +15,70 @@
 				{{ node.type }}
 			</p>
 
+			<!-- An incoming-webhook trigger the last save gave a new key: its
+			     address and the key, shown once (OrFlowTriggerWebhook board). -->
+			<NcNoteCard v-if="issuedHook"
+				type="warning"
+				data-testid="flow-node-webhook-secret">
+				<p>{{ t('nextcloud-vue', 'Save the key now. After you close this, it is not shown again; it is stored encrypted.') }}</p>
+				<dl class="cn-flow-node-edit__webhook">
+					<dt>{{ t('nextcloud-vue', 'Address') }}</dt>
+					<dd><code>{{ issuedHook.address }}</code></dd>
+					<dt>{{ t('nextcloud-vue', 'Key') }}</dt>
+					<dd><code>{{ issuedHook.secret }}</code></dd>
+				</dl>
+			</NcNoteCard>
+
 			<NcTextField :modelValue="draft.name"
 				:label="t('nextcloud-vue', 'Step name')"
 				:placeholder="typeLabel"
 				:helperText="t('nextcloud-vue', 'Shown on the card. Leave empty to show the step type.')"
 				@update:modelValue="draft.name = $event" />
+
+			<!-- Two or more paths come in: the author says whether the step
+			     waits for all of them (`join: true`) or goes on with the first. -->
+			<div v-if="incomingCount >= 2" class="cn-flow-node-edit__field" data-testid="flow-node-join">
+				<NcCheckboxRadioSwitch :modelValue="draft.join"
+					type="switch"
+					@update:modelValue="draft.join = $event === true">
+					{{ t('nextcloud-vue', 'Wait for all paths') }}
+				</NcCheckboxRadioSwitch>
+				<p class="cn-flow-node-edit__field-help">
+					{{ draft.join
+						? t('nextcloud-vue', 'This step runs once every incoming path has reached it.')
+						: t('nextcloud-vue', 'This step runs as soon as one incoming path reaches it.') }}
+				</p>
+			</div>
+
+			<!-- Which items the step acts on: a step-level condition beside
+			     onError, applied by the engine for every step type
+			     (openregister#14528). The run log counts the items left out. -->
+			<fieldset class="cn-flow-node-edit__field cn-flow-node-edit__condition" data-testid="flow-node-condition">
+				<legend class="cn-flow-node-edit__legend">
+					{{ t('nextcloud-vue', 'Which items') }}
+				</legend>
+				<NcCheckboxRadioSwitch v-for="option in conditionModes"
+					:key="option.value"
+					:modelValue="draft.conditionMode"
+					:value="option.value"
+					type="radio"
+					name="cn-flow-node-condition-mode"
+					@update:modelValue="draft.conditionMode = $event">
+					{{ option.label }}
+				</NcCheckboxRadioSwitch>
+				<template v-if="draft.conditionMode !== ''">
+					<NcTextArea :modelValue="draft.conditionText"
+						:label="t('nextcloud-vue', 'Condition (JSON)')"
+						:error="conditionError !== null"
+						:helperText="conditionError || t('nextcloud-vue', 'A flow expression, checked for each item. The run log counts the items it leaves out.')"
+						rows="4"
+						data-testid="flow-node-condition-text"
+						@update:modelValue="draft.conditionText = $event" />
+					<p class="cn-flow-node-edit__field-help">
+						{{ t('nextcloud-vue', 'For example:') }} <code>{"==": [{"var": "json.status"}, "new"]}</code>
+					</p>
+				</template>
+			</fieldset>
 
 			<!-- One field per option the ENGINE declares for this step
 			     (`configKeys`), plus any key already set on the node. The
@@ -83,6 +142,28 @@
 					rows="4"
 					@update:modelValue="setJsonKey(key, $event)" />
 
+				<!-- A `list` field is a list of names: type one, press Enter,
+				     and it becomes a chip. Removing the last one removes the
+				     key, because an empty list and a missing one mean
+				     different things to the engine. -->
+				<template v-else-if="widgetFor(key) === 'list'">
+					<NcSelect :modelValue="listValue(key)"
+						class="cn-flow-node-edit__select"
+						:options="[]"
+						:inputLabel="labelFor(key)"
+						:multiple="true"
+						:taggable="true"
+						:noDrop="true"
+						:placeholder="t('nextcloud-vue', 'Type a name and press Enter…')"
+						:data-testid="`flow-node-list-${key}`"
+						@update:modelValue="setListKey(key, $event)" />
+					<p v-if="hintFor(key)"
+						class="cn-flow-node-edit__field-help"
+						:data-testid="`flow-node-help-${key}`">
+						{{ hintFor(key) }}
+					</p>
+				</template>
+
 				<CnCronField v-else-if="widgetFor(key) === 'cron'"
 					:modelValue="String(draft.config[key] ?? '')"
 					:label="labelFor(key)"
@@ -101,7 +182,7 @@
 				     nothing has to guess later. -->
 				<NcSelect v-else-if="widgetFor(key) === 'principal'"
 					:modelValue="principalOptions(key)"
-					:options="principalChoices"
+					:options="principalChoicesFor(key)"
 					:inputLabel="labelFor(key)"
 					:loading="principalsLoading"
 					:multiple="true"
@@ -154,32 +235,36 @@
 		</div>
 
 		<template #actions>
-			<NcButton variant="error" @click="removeStep">
-				{{ t('nextcloud-vue', 'Remove step') }}
-			</NcButton>
-			<NcButton @click="cancel">
+			<!-- Shell footer order (REQ-DG-025): the destructive action is tertiary, at the start. -->
+			<div class="cn-dialog__tertiary">
+				<NcButton variant="error" @click="removeStep">
+					{{ t('nextcloud-vue', 'Remove step') }}
+				</NcButton>
+			</div>
+			<NcButton data-cn-dialog-cancel @click="cancel">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton variant="primary" :disabled="hasErrors" @click="done">
 				{{ t('nextcloud-vue', 'Done') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
-import { generateUrl } from '@nextcloud/router'
+import { generateOcsUrl, generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcDialog,
+	NcNoteCard,
 	NcSelect,
 	NcTextArea,
 	NcTextField,
 } from '@nextcloud/vue'
 import CnCronField from '../components/CnCronField/CnCronField.vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 import { useFlowStore } from '../composables/useFlowStore.js'
 import { hasStaticOptions, normaliseSelectOptions } from '../utils/selectOptions.js'
 
@@ -224,7 +309,8 @@ export default {
 		CnCronField,
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcDialog,
+		NcNoteCard,
+		CnDialog,
 		NcSelect,
 		NcTextArea,
 		NcTextField,
@@ -245,6 +331,7 @@ export default {
 			// still shows, because it is synthesised rather than looked up.
 			principals: [],
 			principalsLoading: false,
+			principalQuery: '',
 
 			// Users for a `runAs`-shaped field, and whether that request is in
 			// flight. Empty is a legitimate resting state: the picker still
@@ -255,7 +342,10 @@ export default {
 
 			// The draft the form edits. Committed on Done, discarded on Cancel.
 			draft: {
+				join: node.join === true,
 				name: node.name || node.label || '',
+				conditionMode: ['skip', 'drop'].includes(node.conditionMode) ? node.conditionMode : '',
+				conditionText: node.condition === undefined || node.condition === null ? '' : JSON.stringify(node.condition, null, 2),
 				config: JSON.parse(JSON.stringify(node.config || {})),
 			},
 
@@ -276,6 +366,18 @@ export default {
 
 	computed: {
 		/**
+		 * The address and key the last save issued for this step, when it is
+		 * an incoming-webhook trigger that got a new key; else null.
+		 *
+		 * @spec openspec/changes/flow-calendar-and-webhook-triggers/specs/flow-engine/spec.md#requirement-an-incoming-webhook-trigger-starts-a-flow-from-a-signed-call-by-another-system
+		 * @return {{address: string, secret: string}|null} The issued hook.
+		 */
+		issuedHook() {
+			const hook = (this.store.issuedWebhookSecrets || {})[this.store.editingNodeId]
+			return hook && typeof hook.secret === 'string' ? hook : null
+		},
+
+		/**
 		 * @return {object} The node being edited. Falls back to an empty shape
 		 *   so a dialog outliving its node cannot throw mid-render.
 		 */
@@ -288,6 +390,18 @@ export default {
 		 */
 		entry() {
 			return this.store.catalogEntry(this.node.type)
+		},
+
+		/**
+		 * @return {number} How many connections end at this step.
+		 */
+		incomingCount() {
+			const id = this.node.id
+			if (id === undefined || id === null) {
+				return 0
+			}
+
+			return (this.store.edges || []).filter((edge) => (edge.target ?? edge.to) === id).length
 		},
 
 		/**
@@ -403,7 +517,45 @@ export default {
 		 * @return {boolean} Whether any field holds unparseable JSON.
 		 */
 		hasErrors() {
-			return this.advancedError !== null || Object.keys(this.jsonErrors).length > 0
+			return this.advancedError !== null || Object.keys(this.jsonErrors).length > 0 || this.conditionError !== null
+		},
+
+		/**
+		 * @return {Array<{value: string, label: string}>} The three answers to "which items".
+		 */
+		conditionModes() {
+			return [
+				{ value: '', label: this.t('nextcloud-vue', 'Every item') },
+				{ value: 'skip', label: this.t('nextcloud-vue', 'Only items that match, the others pass on unchanged') },
+				{ value: 'drop', label: this.t('nextcloud-vue', 'Only items that match, the others are dropped') },
+			]
+		},
+
+		/**
+		 * @return {string|null} Why the condition cannot be saved, or null.
+		 */
+		conditionError() {
+			if (this.draft.conditionMode === '') {
+				return null
+			}
+
+			const text = this.draft.conditionText.trim()
+			if (text === '') {
+				return this.t('nextcloud-vue', 'Write the condition the items must meet.')
+			}
+
+			let parsed
+			try {
+				parsed = JSON.parse(text)
+			} catch {
+				return this.t('nextcloud-vue', 'The condition is not valid JSON.')
+			}
+
+			if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+				return this.t('nextcloud-vue', 'The condition must be an expression object, not a list or a single value.')
+			}
+
+			return null
 		},
 	},
 
@@ -457,6 +609,51 @@ export default {
 		 * @param {string} key The config key.
 		 * @return {Array<object>} The selected options.
 		 */
+		/**
+		 * The principal types the server declares for a field
+		 * (`principalTypes`, the resolver registry's types). A field that
+		 * declares none keeps people and groups.
+		 *
+		 * @param {string} key The config key.
+		 * @return {string[]} The types.
+		 * @spec openspec/changes/flow-typed-principals/tasks.md#task-5.3
+		 */
+		principalTypesFor(key) {
+			const declared = this.fieldSpecs[key]?.principalTypes
+			if (!Array.isArray(declared)) {
+				return ['user', 'group']
+			}
+
+			return declared.map((type) => String(type)).filter((type) => type !== '')
+		},
+
+		/**
+		 * What the picker offers for one field: the people and groups the
+		 * lookup found, kept to the types the server declares for the field,
+		 * and for every other declared type (a position, a function, a case
+		 * role, contributed by an app) the typed text as a reference of that
+		 * type. The server's resolver registry is the option source; this
+		 * editor does not keep its own list of types.
+		 *
+		 * @param {string} key The config key.
+		 * @return {Array<object>} The options.
+		 * @spec openspec/changes/flow-typed-principals/tasks.md#task-5.3
+		 */
+		principalChoicesFor(key) {
+			const types = this.principalTypesFor(key)
+			const found = this.principalChoices.filter((option) => types.includes(option.type))
+			const query = String(this.principalQuery || '').trim()
+			if (query === '') {
+				return found
+			}
+
+			const typed = types
+				.filter((type) => type !== 'user' && type !== 'group')
+				.map((type) => ({ id: `${type}:${query}`, type, value: query, label: `${query} (${type})` }))
+
+			return [...found, ...typed]
+		},
+
 		principalOptions(key) {
 			return this.storedPrincipals(key).map((reference) => {
 				const id = `${reference.type}:${reference.id}`
@@ -551,10 +748,11 @@ export default {
 		 * @return {Promise<void>} When the lookup has settled.
 		 */
 		async searchPrincipals(query) {
+			this.principalQuery = String(query || '')
 			this.principalsLoading = true
 			try {
 				const response = await axios.get(
-					generateUrl('/ocs/v2.php/core/autocomplete/get'),
+					generateOcsUrl('core/autocomplete/get'),
 					{
 						params: {
 							search: String(query || ''),
@@ -601,7 +799,7 @@ export default {
 				// users, keeping groups and circles out of a field that takes a
 				// single uid.
 				const response = await axios.get(
-					generateUrl('/ocs/v2.php/core/autocomplete/get'),
+					generateOcsUrl('core/autocomplete/get'),
 					{
 						params: { search: '', itemType: '', itemId: '', 'shareTypes[]': 0, limit: 50 },
 						headers: { 'OCS-APIRequest': 'true', Accept: 'application/json' },
@@ -644,7 +842,7 @@ export default {
 		 * second, the key's name last.
 		 *
 		 * @param {string} key The config key.
-		 * @return {string} 'select' | 'switch' | 'number' | 'textarea' | 'json' | 'method' | 'text'
+		 * @return {string} 'select' | 'switch' | 'number' | 'textarea' | 'list' | 'json' | 'method' | 'text'
 		 */
 		widgetFor(key) {
 			const spec = this.fieldSpecs[key]
@@ -659,6 +857,15 @@ export default {
 			}
 			if (spec?.type === 'textarea') {
 				return 'textarea'
+			}
+			// A list of names and a keyed structure: declared by the owner so
+			// an UNSET key gets the right widget, not a text box whose string
+			// the engine then refuses.
+			if (spec?.type === 'list') {
+				return 'list'
+			}
+			if (spec?.type === 'object') {
+				return 'json'
 			}
 
 			// Keyed on the engine's own declaration where it makes one, and on
@@ -795,7 +1002,7 @@ export default {
 				return this.t('nextcloud-vue', 'Required.')
 			}
 			if (key === 'cron') {
-				return this.t('nextcloud-vue', 'For example 0 9 * * 1 — 09:00 every Monday.')
+				return this.t('nextcloud-vue', 'For example 0 9 * * 1: 09:00 every Monday.')
 			}
 
 			return undefined
@@ -810,6 +1017,54 @@ export default {
 			this.draft.config = { ...this.draft.config, [key]: value }
 			this.advancedDraft = null
 			this.advancedError = null
+		},
+
+		/**
+		 * Remove a key from the step's config, for a field emptied on purpose.
+		 *
+		 * @param {string} key The config key.
+		 * @return {void}
+		 */
+		unsetKey(key) {
+			const rest = { ...this.draft.config }
+			delete rest[key]
+			this.draft.config = rest
+			this.advancedDraft = null
+			this.advancedError = null
+		},
+
+		/**
+		 * A list field's stored names, whatever shape the value has today.
+		 *
+		 * @param {string} key The config key.
+		 * @return {string[]} The names.
+		 */
+		listValue(key) {
+			const value = this.draft.config[key]
+			if (Array.isArray(value)) {
+				return value.map((name) => String(name))
+			}
+
+			return value === undefined || value === null || value === '' ? [] : [String(value)]
+		},
+
+		/**
+		 * Store a list field's names; an empty list removes the key.
+		 *
+		 * @param {string} key    The config key.
+		 * @param {Array} picked The chips, as strings or `{ label }` options.
+		 * @return {void}
+		 */
+		setListKey(key, picked) {
+			const names = (picked || [])
+				.map((entry) => String(entry && typeof entry === 'object' ? (entry.label ?? entry.id ?? '') : entry).trim())
+				.filter((name, index, all) => name !== '' && all.indexOf(name) === index)
+			if (names.length === 0) {
+				this.unsetKey(key)
+				return
+			}
+
+			this.setKey(key, names)
 		},
 
 		/**
@@ -843,6 +1098,13 @@ export default {
 		 */
 		setJsonKey(key, text) {
 			this.jsonDrafts = { ...this.jsonDrafts, [key]: text }
+			if (this.fieldSpecs[key]?.type === 'object' && String(text ?? '').trim() === '') {
+				const rest = { ...this.jsonErrors }
+				delete rest[key]
+				this.jsonErrors = rest
+				this.unsetKey(key)
+				return
+			}
 			try {
 				const parsed = JSON.parse(text)
 				const rest = { ...this.jsonErrors }
@@ -876,8 +1138,9 @@ export default {
 				this.draft.config = parsed
 				this.jsonDrafts = {}
 				this.jsonErrors = {}
-			} catch {
-				this.advancedError = this.t('nextcloud-vue', 'Not valid JSON, so the configuration keeps its previous value.')
+			} catch (error) {
+				// Name the parse error, so the author can find the broken spot.
+				this.advancedError = this.t('nextcloud-vue', 'Not valid JSON ({error}), so the configuration keeps its previous value.', { error: error.message })
 			}
 		},
 
@@ -891,6 +1154,14 @@ export default {
 			if (id !== null) {
 				this.store.setNodeConfigById(id, this.draft.config)
 				this.store.setNodeName(id, this.draft.name)
+				this.store.setNodeCondition(
+					id,
+					this.draft.conditionMode === '' ? null : JSON.parse(this.draft.conditionText),
+					this.draft.conditionMode === '' ? null : this.draft.conditionMode,
+				)
+				if (this.incomingCount >= 2) {
+					this.store.setNodeJoin(id, this.draft.join)
+				}
 			}
 			this.store.editingNodeId = null
 		},
@@ -921,6 +1192,18 @@ export default {
 </script>
 
 <style scoped>
+.cn-flow-node-edit__webhook {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 2px 12px;
+	margin: 8px 0 0;
+}
+
+.cn-flow-node-edit__webhook dd {
+	margin: 0;
+	word-break: break-all;
+}
+
 .cn-flow-node-edit {
 	display: flex;
 	flex-direction: column;
@@ -942,6 +1225,17 @@ export default {
    picker cut every option label in half. */
 .cn-flow-node-edit__select {
 	width: 100%;
+}
+
+.cn-flow-node-edit__condition {
+	border: none;
+	padding: 0;
+	margin-inline: 0;
+}
+
+.cn-flow-node-edit__legend {
+	font-weight: bold;
+	padding: 0;
 }
 
 .cn-flow-node-edit__field-help {

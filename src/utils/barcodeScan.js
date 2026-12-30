@@ -7,7 +7,7 @@
  * it, or a refused camera, leaves typing as the way in.
  *
  * @module utils/barcodeScan
- * @spec openspec/changes/scan-field/specs/scan-field/spec.md
+ * @spec openspec/specs/scan-field/spec.md
  */
 
 /** Manifest format names to the BarcodeDetector's. */

@@ -51,9 +51,9 @@ export const WIDGET_BODY_ACTIONS = 'cnWidgetBodyActions'
  *   dashboard resolves `@workspace.<key>` tokens from.
  * @param {string} [key] The list to read: `headerActions` (default) or `bodyActions`.
  * @return {WidgetHeaderAction[]} The buttons, in manifest order.
- * @spec openspec/changes/widget-header-actions/specs/widget-header-actions/spec.md#requirement-a-widget-declares-buttons-for-its-card-header
- * @spec openspec/changes/widget-header-action-tonal/specs/widget-header-action-tonal/spec.md#requirement-a-dashboard-card-header-action-reads-the-page-filters
- * @spec openspec/changes/widget-header-open-sidebar-tab/specs/widget-header-actions/spec.md#requirement-a-widget-header-button-can-open-a-sidebar-tab
+ * @spec openspec/specs/widget-header-actions/spec.md#requirement-a-widget-declares-buttons-for-its-card-header
+ * @spec openspec/specs/widget-header-action-tonal/spec.md#requirement-a-dashboard-card-header-action-reads-the-page-filters
+ * @spec openspec/specs/widget-header-actions/spec.md#requirement-a-widget-header-button-can-open-a-sidebar-tab
  */
 export function resolveWidgetHeaderActions(widget, context = {}, key = 'headerActions') {
 	const list = widget && Array.isArray(widget[key]) ? widget[key] : []

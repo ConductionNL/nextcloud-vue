@@ -41,7 +41,7 @@ export function isOn(value) {
  * @param {object} workspace The plain workspace bag.
  * @param {{field: string, dir?: string}|null} own The list's own sort.
  * @return {{field: string, dir?: string}|null} The sort to use.
- * @spec openspec/changes/screens-page-controls/specs/page-controls/spec.md#requirement-a-list-listens-to-the-pages-controls
+ * @spec openspec/specs/page-controls/spec.md#requirement-a-list-listens-to-the-pages-controls
  */
 export function pageSort(pageControls, workspace, own) {
 	const listen = pageControls && typeof pageControls === 'object' ? pageControls.sort : null
@@ -61,7 +61,7 @@ export function pageSort(pageControls, workspace, own) {
  * @param {object} workspace The plain workspace bag.
  * @param {object} filter The list's own filter (before token resolution).
  * @return {object} The filter to use (the same object when nothing is removed).
- * @spec openspec/changes/screens-page-controls/specs/page-controls/spec.md#requirement-a-list-listens-to-the-pages-controls
+ * @spec openspec/specs/page-controls/spec.md#requirement-a-list-listens-to-the-pages-controls
  */
 export function pageFilter(pageControls, workspace, filter) {
 	const listen = pageControls && typeof pageControls === 'object' ? pageControls.toggle : null

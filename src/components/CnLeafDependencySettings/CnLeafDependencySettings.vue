@@ -399,8 +399,8 @@ export default {
 }
 
 .cn-leaf-dependency-settings__icon--required {
-	color: var(--color-error);
-	background: color-mix(in srgb, var(--color-error) 12%, transparent);
+	color: var(--color-error-text, var(--color-error));
+	background: color-mix(in srgb, var(--color-element-error, var(--color-error)) 12%, transparent);
 }
 
 .cn-leaf-dependency-settings__icon--optional {
@@ -442,7 +442,7 @@ export default {
 .cn-leaf-dependency-settings__error {
 	margin: 4px 0 0;
 	font-size: 13px;
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-leaf-dependency-settings__actions {

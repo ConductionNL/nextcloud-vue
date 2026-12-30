@@ -5,7 +5,7 @@
  * A tab stack whose first widget renders nothing (DqZaakEmail) starts with
  * the next card, joined to the open tab. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-tab-stack-empty-first/specs/board-tab-stack-empty-first/spec.md#requirement-a-board-tab-stack-skips-a-first-widget-that-renders-nothing
+ * @spec openspec/specs/board-tab-stack-empty-first/spec.md#requirement-a-board-tab-stack-skips-a-first-widget-that-renders-nothing
  */
 const fs = require('fs')
 const path = require('path')
@@ -39,7 +39,7 @@ describe('look-board-detail.css: a tab stack with an empty first widget', () => 
 
 	it.each(['.cn-widget-wrapper', '.cn-detail-card'])('joins the next %s to the open tab', (card) => {
 		const rule = rulesFor(`${emptyFirst} + .cn-tabs-widget__stack-item ${card}`)
-		expect(rule).toContain('border-top: 1px solid var(--color-border)')
+		expect(rule).toContain('border-top: 1px solid var(--cn-board-hairline)')
 		expect(rule).toContain('border-radius: 0 var(--cn-board-card-radius) var(--cn-board-card-radius) var(--cn-board-card-radius)')
 	})
 })

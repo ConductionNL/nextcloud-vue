@@ -8,7 +8,7 @@
  * turns it on. The widths themselves are measured in a browser
  * (`e2e/narrow-object-table.e2e.js`).
  *
- * @spec openspec/changes/narrow-object-table-widgets/specs/narrow-object-table-widgets/spec.md#requirement-a-narrow-object-table-keeps-its-trailing-columns-in-view
+ * @spec openspec/specs/narrow-object-table-widgets/spec.md#requirement-a-narrow-object-table-keeps-its-trailing-columns-in-view
  */
 
 jest.mock('@nextcloud/router', () => ({ generateUrl: (p) => `/index.php${p}` }))

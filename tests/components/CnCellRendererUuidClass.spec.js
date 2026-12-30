@@ -6,7 +6,7 @@
  * format alone. A case type column is `format: "uuid"` in the schema, but a
  * formatter resolves it to the type's name; that name was drawn as code.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-resolved-reference-is-not-drawn-as-a-uuid
+ * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-resolved-reference-is-not-drawn-as-a-uuid
  */
 import { mount } from '@vue/test-utils'
 

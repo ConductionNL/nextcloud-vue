@@ -6,7 +6,7 @@
  * chevron; the other headers keep the secondary text colour (boards DqZaken,
  * DqContacten, DqOrganisaties, DqFilterInMenu). Read from the stylesheet text.
  *
- * @spec openspec/changes/table-sorted-column-label-ink/specs/table-sorted-column-label-ink/spec.md
+ * @spec openspec/specs/table-sorted-column-label-ink/spec.md
  */
 const fs = require('fs')
 const path = require('path')

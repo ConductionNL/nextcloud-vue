@@ -11,7 +11,7 @@
  * was also read as a record filter on load, so the first write of the view's
  * own filters deleted it.
  *
- * @spec openspec/changes/saved-view-kept-in-route/specs/saved-view-kept-in-route/spec.md#requirement-the-address-keeps-naming-the-applied-view
+ * @spec openspec/specs/saved-view-kept-in-route/spec.md#requirement-the-address-keeps-naming-the-applied-view
  */
 
 const mockStore = {

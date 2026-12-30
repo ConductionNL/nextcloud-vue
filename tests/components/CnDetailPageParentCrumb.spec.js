@@ -6,7 +6,7 @@
  * names a `visibilityContext` entry, shows the parent's label and links to
  * the parent's page. A record without a parent drops the crumb.
  *
- * @spec openspec/changes/detail-parent-crumb/specs/detail-page/spec.md#requirement-a-sub-record-trail-can-show-its-parent-record
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-sub-record-trail-can-show-its-parent-record
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnBreadcrumbs from '../../src/components/CnBreadcrumbs/CnBreadcrumbs.vue'

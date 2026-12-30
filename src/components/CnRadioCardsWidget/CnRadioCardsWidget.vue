@@ -55,7 +55,7 @@ let uid = 0
  * underneath, so the choice is perceivable without colour and works from the
  * keyboard.
  *
- * @spec openspec/changes/abstract-radio-cards/specs/abstract-radio-cards/spec.md
+ * @spec openspec/changes/archive/2026-12-05-abstract-radio-cards/specs/abstract-radio-cards/spec.md
  */
 export default {
 	name: 'CnRadioCardsWidget',
@@ -141,7 +141,7 @@ export default {
 		 * Whether the options draw as a compact list (`variant: "list"`).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/screens-radio-cards-list/specs/radio-cards/spec.md#requirement-radio-cards-can-draw-as-a-compact-list
+		 * @spec openspec/specs/radio-cards/spec.md#requirement-radio-cards-can-draw-as-a-compact-list
 		 */
 		isList() {
 			return this.content.variant === 'list'
@@ -202,7 +202,7 @@ export default {
 		 *
 		 * @param {object} option The chosen option.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/abstract-radio-cards/specs/abstract-radio-cards/spec.md#requirement-choosing-a-card-saves-that-one-field
+		 * @spec openspec/changes/archive/2026-12-05-abstract-radio-cards/specs/abstract-radio-cards/spec.md#requirement-choosing-a-card-saves-that-one-field
 		 */
 		async choose(option) {
 			if ((!this.objectUrl && !this.hasSave) || !this.content.field) {

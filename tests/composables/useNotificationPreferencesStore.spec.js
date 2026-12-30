@@ -12,7 +12,7 @@
  * undone by the screen that exists to show it. And a test send that reported
  * nothing, which reads as proof a channel works.
  *
- * @spec openspec/changes/notification-preferences-ui/specs/notification-preferences/spec.md
+ * @spec openspec/specs/notification-preferences/spec.md
  */
 
 import axios from '@nextcloud/axios'

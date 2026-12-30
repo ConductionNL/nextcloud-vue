@@ -6,7 +6,7 @@
  * the last row, choices 49px apart, selects and text fields 79px apart, a
  * sub-heading on one 1.3 line. Read as text: jsdom draws no layout.
  *
- * @spec openspec/changes/board-settings-card-rhythm/specs/settings-board-look/spec.md
+ * @spec openspec/specs/settings-board-look/spec.md
  */
 const fs = require('fs')
 const path = require('path')

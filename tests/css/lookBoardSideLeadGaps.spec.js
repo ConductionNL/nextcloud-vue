@@ -6,7 +6,7 @@
  * hairline or row padding, a main contact 12px under it at normal line
  * height. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-side-lead-gaps/specs/board-side-lead-gaps/spec.md#requirement-a-board-side-card-starts-a-stacked-list-or-main-contact-as-drawn
+ * @spec openspec/specs/board-side-lead-gaps/spec.md#requirement-a-board-side-card-starts-a-stacked-list-or-main-contact-as-drawn
  */
 const fs = require('fs')
 const path = require('path')

@@ -5,7 +5,7 @@
  * CnSavedViewsWidget `workspace` mode: a dashboard page's own saved views,
  * stored and applied as page workspace values (PqMijnWerk).
  *
- * @spec openspec/changes/dashboard-page-saved-views/specs/dashboard-page-saved-views/spec.md
+ * @spec openspec/specs/dashboard-page-saved-views/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { ref } from 'vue'

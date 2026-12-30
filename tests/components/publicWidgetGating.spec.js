@@ -2,8 +2,8 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/widget-registry-public-flag/tasks.md#task-1
- * @spec openspec/changes/widget-registry-public-flag/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-12-05-widget-registry-public-flag/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-widget-registry-public-flag/tasks.md#task-2
  */
 import { mount } from '@vue/test-utils'
 import CnWidgetGrid from '../../src/components/CnWidgetGrid/CnWidgetGrid.vue'

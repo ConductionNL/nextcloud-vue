@@ -7,7 +7,7 @@
  * is that count, `captionVariantWhen` tests it, and at zero the caption is
  * left out (or reads `zeroText`).
  *
- * @spec openspec/changes/screens-stat-caption-source/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-carry-its-own-count
+ * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-tiles-caption-can-carry-its-own-count
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

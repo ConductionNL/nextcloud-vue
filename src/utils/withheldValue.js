@@ -17,7 +17,7 @@
  *
  * @param {unknown} value The cell value.
  * @return {boolean} True for `{ "@withheld": true }`.
- * @spec openspec/changes/cell-config-growth/specs/cell-config-growth/spec.md#requirement-a-withheld-value-reads-as-withheld
+ * @spec openspec/specs/cell-config-growth/spec.md#requirement-a-withheld-value-reads-as-withheld
  */
 export function isWithheld(value) {
 	return typeof value === 'object' && value !== null && !Array.isArray(value) && value['@withheld'] === true
@@ -28,7 +28,7 @@ export function isWithheld(value) {
  *
  * @param {unknown} value The cell value.
  * @return {string} The reason, such as `access`.
- * @spec openspec/changes/cell-config-growth/specs/cell-config-growth/spec.md#requirement-a-withheld-value-reads-as-withheld
+ * @spec openspec/specs/cell-config-growth/spec.md#requirement-a-withheld-value-reads-as-withheld
  */
 export function withheldReason(value) {
 	return isWithheld(value) && typeof value.reason === 'string' ? value.reason : ''

@@ -7,7 +7,7 @@
  * them over the page while the view is active and restores the page when it
  * is left.
  *
- * @spec openspec/changes/saved-view-overrides/specs/saved-views-ui/spec.md#requirement-a-view-can-override-the-page-config-while-it-is-active
+ * @spec openspec/specs/saved-views-ui/spec.md#requirement-a-view-can-override-the-page-config-while-it-is-active
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

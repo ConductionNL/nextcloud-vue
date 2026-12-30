@@ -5,7 +5,7 @@
  * A manifest column's `cellClass` reaches the table (DqZaakContact's summary
  * wraps with `cn-cell--wrap`).
  *
- * @spec openspec/changes/object-list-column-cell-class/specs/object-list-column-cell-class/spec.md
+ * @spec openspec/specs/object-list-column-cell-class/spec.md
  */
 import { shallowMount } from '@vue/test-utils'
 import CnObjectListWidget from '../../src/components/CnObjectListWidget/CnObjectListWidget.vue'

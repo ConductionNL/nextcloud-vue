@@ -15,9 +15,11 @@
  * date is one hover, one focus or one screen reader away, always. That costs
  * nothing and removes the hazard.
  *
- * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+ * @spec openspec/specs/index-page/spec.md
  * @module utils/dateDisplay
  */
+
+import { dateTimeFormat, relativeTimeFormat } from './intlCache.js'
 
 /** Seconds in each unit, largest first, so the first match is the one to use. */
 const UNITS = [
@@ -44,7 +46,7 @@ const UNITS = [
  * @param {Date|number} [options.now] What counts as now, for tests.
  * @param {object} [options.dateOptions] `Intl.DateTimeFormat` options for the absolute form.
  * @return {{ text: string, title: string, accessibleName: string, iso: string }|null} The three renderings, or null when the value is not a date.
- * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+ * @spec openspec/specs/index-page/spec.md
  */
 export function formatDateForDisplay(value, options = {}) {
 	const date = toDate(value)
@@ -95,7 +97,7 @@ function toDate(value) {
  */
 function formatAbsolute(date, locale, dateOptions) {
 	try {
-		return new Intl.DateTimeFormat(locale, dateOptions || { dateStyle: 'medium', timeStyle: 'short' }).format(date)
+		return dateTimeFormat(locale, dateOptions || { dateStyle: 'medium', timeStyle: 'short' }).format(date)
 	} catch {
 		// An unknown locale or an environment without full ICU. An ISO date is
 		// unambiguous and readable, which is what matters against a term.
@@ -134,7 +136,7 @@ function formatRelative(date, locale, now) {
  */
 function relativeFormat(amount, unit, locale) {
 	try {
-		return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(amount, unit)
+		return relativeTimeFormat(locale, { numeric: 'auto' }).format(amount, unit)
 	} catch {
 		if (amount === 0) {
 			return 'now'

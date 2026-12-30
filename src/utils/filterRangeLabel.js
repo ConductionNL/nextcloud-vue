@@ -5,8 +5,10 @@
  * The text of one range filter on the Active line ("1 tot en met 31 oktober")
  * and of several values of one filter ("actief en verlopend").
  *
- * @spec openspec/changes/index-filter-labels/specs/active-filter-line-board-look/spec.md#requirement-a-range-is-one-chip
+ * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-range-is-one-chip
  */
+
+import { dateTimeFormat, listFormat } from './intlCache.js'
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}(?:$|T)/
 
@@ -58,7 +60,7 @@ function asDate(value) {
  */
 function formatEnd(date, locale, options) {
 	try {
-		return new Intl.DateTimeFormat(locale, options).format(date)
+		return dateTimeFormat(locale, options).format(date)
 	} catch {
 		return date.toISOString().slice(0, 10)
 	}
@@ -78,7 +80,7 @@ function formatEnd(date, locale, options) {
  * @param {string} [options.locale] BCP 47 locale; the environment's when omitted.
  * @param {Date} [options.now] What counts as now, for the current year.
  * @return {string} The text.
- * @spec openspec/changes/range-chip-reads-today-tokens/specs/range-chip-reads-today-tokens/spec.md#requirement-a-range-chip-writes-today-tokens-as-dates
+ * @spec openspec/specs/range-chip-reads-today-tokens/spec.md#requirement-a-range-chip-writes-today-tokens-as-dates
  */
 export function rangeChipText(from, to, { translate, locale, now = new Date() }) {
 	const fromDate = endDay(from, now)
@@ -113,14 +115,14 @@ export function rangeChipText(from, to, { translate, locale, now = new Date() })
  * @param {string[]} names The value names.
  * @param {string} [locale] BCP 47 locale; the environment's when omitted.
  * @return {string} The text.
- * @spec openspec/changes/index-filter-labels/specs/active-filter-line-board-look/spec.md#requirement-several-values-read-as-a-list
+ * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-several-values-read-as-a-list
  */
 export function listText(names, locale) {
 	if (names.length < 2 || typeof Intl.ListFormat !== 'function') {
 		return names.join(', ')
 	}
 	try {
-		return new Intl.ListFormat(locale, { type: 'conjunction' }).format(names)
+		return listFormat(locale, { type: 'conjunction' }).format(names)
 	} catch {
 		return names.join(', ')
 	}
@@ -170,7 +172,7 @@ function daysBetween(a, b) {
  * @param {(one: string, many: string, count: number) => string} options.translatePlural Translate with a count.
  * @param {Date} [options.now] What counts as now.
  * @return {string|null} The words, or null.
- * @spec openspec/changes/index-filter-labels/specs/active-filter-line-board-look/spec.md#requirement-a-range-from-today-is-named-in-words
+ * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-range-from-today-is-named-in-words
  */
 export function relativeRangeText(from, to, { translate, translatePlural, now = new Date() }) {
 	const start = endDay(from, now)

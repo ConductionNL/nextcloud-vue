@@ -5,7 +5,7 @@
  * A board card's title-row buttons stand 8px apart (DqZaakContact "Live
  * gesprek"). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-card-header-actions-gap/specs/board-card-header-actions-gap/spec.md
+ * @spec openspec/specs/board-card-header-actions-gap/spec.md
  */
 const fs = require('fs')
 const path = require('path')

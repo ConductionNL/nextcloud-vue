@@ -15,7 +15,7 @@
  * was checked to fail when the attribute it names is removed.
  *
  * @spec openspec/specs/wcag-a11y-anchor/spec.md
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md
  */
 
 const { expectAccessible } = require('../../src/testing/a11y.js')

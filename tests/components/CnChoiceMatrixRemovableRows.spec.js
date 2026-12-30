@@ -5,7 +5,7 @@
  * CnChoiceMatrix `removableRows`, as board PqIntakeFormulier draws it: a row
  * whose question is gone carries an error and can be removed.
  *
- * @spec openspec/changes/choice-matrix-removable-rows/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-choice-matrix-removable-rows/tasks.md#task-1
  */
 import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'

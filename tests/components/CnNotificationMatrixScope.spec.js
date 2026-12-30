@@ -12,7 +12,7 @@
  * could not wait. And a test send that reported nothing would read as proof
  * the channel works.
  *
- * @spec openspec/changes/notification-preferences-ui/specs/notification-preferences/spec.md
+ * @spec openspec/specs/notification-preferences/spec.md
  */
 
 jest.mock('@nextcloud/l10n', () => ({
@@ -44,7 +44,8 @@ const SCOPE_CHOICES = [
  */
 function mountScreen(props = {}) {
 	return mount(CnNotificationMatrix, {
-		props: { events: EVENTS, channels: CHANNELS, scopeChoices: SCOPE_CHOICES, ...props },
+		// The host handles both, so the bundling and test-send controls are drawn.
+		props: { events: EVENTS, channels: CHANNELS, scopeChoices: SCOPE_CHOICES, onDigestChange: () => {}, onTestSend: () => {}, ...props },
 	})
 }
 

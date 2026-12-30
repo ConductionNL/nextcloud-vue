@@ -6,7 +6,7 @@
  * column that opts out of the head filter draws no funnel (DqZaaktypeVelden
  * "In de lijst").
  *
- * @spec openspec/changes/object-list-column-filterable/specs/object-list-column-filterable/spec.md
+ * @spec openspec/specs/object-list-column-filterable/spec.md
  */
 import { shallowMount } from '@vue/test-utils'
 import CnObjectListWidget from '../../src/components/CnObjectListWidget/CnObjectListWidget.vue'

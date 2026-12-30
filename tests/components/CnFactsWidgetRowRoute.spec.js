@@ -7,7 +7,7 @@
  * params filled from the record (`@source.<path>`). A param that does not
  * fill leaves the value plain.
  *
- * @spec openspec/changes/facts-row-route/specs/facts-widget/spec.md#requirement-a-facts-row-can-link-its-value-to-a-route
+ * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-row-can-link-its-value-to-a-route
  */
 import { mount } from '@vue/test-utils'
 

@@ -7,7 +7,7 @@
  * 40px secondary rule reached them through CnActionButtons (PqKassabon
  * "Terugboeken" 40 vs 34). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-facts-card-actions-34/specs/board-facts-card-actions-34/spec.md#requirement-a-facts-cards-action-buttons-are-34px-in-every-card
+ * @spec openspec/specs/board-facts-card-actions-34/spec.md#requirement-a-facts-cards-action-buttons-are-34px-in-every-card
  */
 const fs = require('fs')
 const path = require('path')

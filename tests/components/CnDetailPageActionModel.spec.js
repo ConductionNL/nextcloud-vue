@@ -230,6 +230,22 @@ describe('CnDetailPage quick actions', () => {
 		expect(quick(wrapper).map((button) => button.text())).toEqual(['Message', 'Document', 'Hand over'])
 	})
 
+	it('caps after visibleWhen, so a fourth action that shows only while another is hidden takes its place', async () => {
+		const actions = [
+			{ id: 'won', type: 'open-modal', label: 'Close as won', target: 'Won', visibleWhen: { field: 'status', op: 'eq', value: 'open' } },
+			{ id: 'lost', type: 'open-modal', label: 'Close as lost', target: 'Lost', visibleWhen: { field: 'status', op: 'eq', value: 'open' } },
+			{ id: 'message', type: 'open-modal', label: 'Message', target: 'Message' },
+			{ id: 'reopen', type: 'open-modal', label: 'Reopen', target: 'Reopen', visibleWhen: { field: 'status', op: 'eq', value: 'closed' } },
+		]
+		const quickActions = ['won', 'lost', 'message', 'reopen']
+		const closed = await mountPage({ headerActions: actions, quickActions }, { object: { id: 'o1', status: 'closed' } })
+		expect(quick(closed.wrapper).map((button) => button.text())).toEqual(['Message', 'Reopen'])
+		expect(menuIds(closed.wrapper)).toEqual([])
+		const open = await mountPage({ headerActions: actions, quickActions }, { object: { id: 'o1', status: 'open' } })
+		expect(quick(open.wrapper).map((button) => button.text())).toEqual(['Close as won', 'Close as lost', 'Message'])
+		expect(menuIds(open.wrapper)).toEqual([])
+	})
+
 	it('takes a quick action out of the menu', async () => {
 		const { wrapper } = await mountPage({ headerActions: HEADER_ACTIONS, quickActions: ['message', 'document'] })
 		expect(menuIds(wrapper)).toEqual(['hand-over', 'withdraw', 'extend', 'raw'])

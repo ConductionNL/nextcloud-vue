@@ -11,7 +11,7 @@
  * now register it themselves, once per page. Runs the real @nextcloud/l10n and
  * never calls `registerTranslations()` before mounting.
  *
- * @spec openspec/changes/admin-shell-registers-catalogue/specs/settings-board-look/spec.md#requirement-an-admin-page-reads-in-the-users-language-without-the-app-registering
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-an-admin-page-reads-in-the-users-language-without-the-app-registering
  */
 
 import { translate as t } from '@nextcloud/l10n'

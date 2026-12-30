@@ -6,7 +6,7 @@
  * title (DqZaak "Zaakgegevens", DqContact "Contact"), other body cards 12px.
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-data-card-gap/specs/board-data-card-gap/spec.md#requirement-a-board-data-cards-body-starts-14px-below-its-title
+ * @spec openspec/specs/board-data-card-gap/spec.md#requirement-a-board-data-cards-body-starts-14px-below-its-title
  */
 const fs = require('fs')
 const path = require('path')

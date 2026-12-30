@@ -7,7 +7,7 @@
  * the banner's subject (DqMijnWerk "Vandaag eerst": Termijn opschorten opens
  * the lifecycle dialog on the case the card names).
  *
- * @spec openspec/changes/banner-action-dispatch/specs/banner-action-dispatch/spec.md
+ * @spec openspec/specs/banner-action-dispatch/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnBannerWidget from '../../src/components/CnBannerWidget/CnBannerWidget.vue'

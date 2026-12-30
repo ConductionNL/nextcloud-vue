@@ -7,7 +7,7 @@
  * "Afspraken: Uit de agenda, gekoppeld aan deze zaak", "Kaarten: Coördinatie
  * in Deck, ..."; r25b drew them without).
  *
- * @spec openspec/changes/integration-card-subtitle/specs/detail-card/spec.md
+ * @spec openspec/specs/detail-card/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnDetailCard from '../../src/components/CnDetailCard/CnDetailCard.vue'

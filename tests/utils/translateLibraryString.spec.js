@@ -5,7 +5,7 @@
  * A library string an app's catalogue lacks reads in the library's own
  * translation (r31: the AI button read "Open AI chat" in dossiq in Dutch).
  *
- * @spec openspec/changes/library-string-host-fallback/specs/i18n/spec.md
+ * @spec openspec/specs/i18n/spec.md
  */
 jest.mock('@nextcloud/l10n', () => ({
 	translate: (app, text) => (app === 'nextcloud-vue' && text === 'Open AI chat' ? 'AI-chat openen' : text),

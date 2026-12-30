@@ -9,7 +9,7 @@
  * it is the board's 44px round button. jsdom draws no layout, so the rules are
  * read from the source text.
  *
- * @spec openspec/changes/user-settings-close-button/specs/user-settings-close-button/spec.md#requirement-the-user-settings-close-button-sits-in-the-corner
+ * @spec openspec/specs/user-settings-close-button/spec.md#requirement-the-user-settings-close-button-sits-in-the-corner
  */
 const fs = require('fs')
 const path = require('path')

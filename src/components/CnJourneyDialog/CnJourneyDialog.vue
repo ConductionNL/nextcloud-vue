@@ -3,8 +3,8 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcDialog
-		v-if="open"
+	<CnDialog v-if="open"
+		defaultWidth="browse"
 		:name="journey.title || t('nextcloud-vue', 'Journey')"
 		size="large"
 		@closing="onClosing">
@@ -16,12 +16,12 @@
 			@runStarted="$emit('run-started', $event)"
 			@step="$emit('step', $event)"
 			@submitted="onSubmitted" />
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcDialog } from '@nextcloud/vue'
+import CnDialog from '../CnDialog/CnDialog.vue'
 import CnJourney from '../CnJourney/CnJourney.vue'
 import { createJourneyRunStore } from '../../store/journeyRun.js'
 
@@ -42,7 +42,7 @@ import { createJourneyRunStore } from '../../store/journeyRun.js'
 export default {
 	name: 'CnJourneyDialog',
 
-	components: { CnJourney, NcDialog },
+	components: { CnJourney, CnDialog },
 
 	props: {
 		/**
@@ -67,10 +67,20 @@ export default {
 			default: '',
 		},
 
-		/** Run API base. Empty: OpenRegister's journey-run API. */
+		/** Run API base of this journey for the created store. Empty: OpenRegister's `/apps/openregister/api/journeys/{id}/runs`. */
 		endpoint: {
 			type: String,
 			default: '',
+		},
+
+		/**
+		 * Headers every run request of the created store carries, or a function
+		 * answering them per request (a portal host's own session credential to
+		 * its own `endpoint`). Empty: none beyond the store's own.
+		 */
+		runHeaders: {
+			type: [Object, Function],
+			default: null,
 		},
 
 		/** Label of the final Submit button. Empty: "Submit". */
@@ -93,7 +103,7 @@ export default {
 
 	data() {
 		return {
-			runStore: createJourneyRunStore({ endpoint: this.endpoint || undefined, journeyId: this.journey.id }),
+			runStore: createJourneyRunStore({ endpoint: this.endpoint || undefined, journeyId: this.journey.id, journey: this.journey, headers: this.runHeaders || undefined }),
 		}
 	},
 

@@ -22,17 +22,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnEmailCard = lazyComponent(() => import('./email/CnEmailCard.vue'), 'CnEmailCard')
-const CnEmailTab = lazyComponent(() => import('./email/CnEmailTab.vue'), 'CnEmailTab')
+const CnEmailCard = lazyLoader(() => import('./email/CnEmailCard.vue'), 'CnEmailCard')
+const CnEmailTab = lazyLoader(() => import('./email/CnEmailTab.vue'), 'CnEmailTab')
 
 /**
  * `email` integration descriptor.
  *
  * @type {object}
  */
-export const emailIntegration = {
+export const emailIntegration = withLazyComponents({
 	id: 'email',
 	label: t('nextcloud-vue', 'Emails'),
 	appName: t('nextcloud-vue', 'Mail'),
@@ -46,6 +46,6 @@ export const emailIntegration = {
 	tab: CnEmailTab,
 	widget: CnEmailCard,
 	defaultSize: { w: 3, h: 3 },
-}
+})
 
 export default emailIntegration

@@ -6,7 +6,7 @@
  * from dossiq's CaseStatusDeclarationPanel specs (caseDerivedStatusReasons,
  * transitionWithheldReason, caseFieldRulesPanel).
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-can-explain-its-status
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-can-explain-its-status
  */
 var mockGet = jest.fn()
 

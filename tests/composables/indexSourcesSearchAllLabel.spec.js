@@ -5,7 +5,7 @@
  * The search page's All tab reads as the app's other lists read it: "Alles" in
  * dossiq (DqZoekresultaten), where the library alone says "Alle".
  *
- * @spec openspec/changes/index-search-source/specs/index-page/spec.md#requirement-an-index-page-can-search-several-schemas-and-files
+ * @spec openspec/changes/archive/2026-12-05-index-search-source/specs/index-page/spec.md#requirement-an-index-page-can-search-several-schemas-and-files
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (url) => url, generateOcsUrl: (url) => url }))

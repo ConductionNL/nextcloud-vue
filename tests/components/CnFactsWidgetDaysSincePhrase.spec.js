@@ -7,7 +7,7 @@
  * toegewezen". A part's `days-since` format counts whole days, `phrase` writes
  * the count in words, and `empty` names a value that is not there.
  *
- * @spec openspec/changes/facts-days-since-phrase/specs/facts-days-since-phrase/spec.md#requirement-a-facts-part-can-say-how-many-days-ago-and-name-an-empty-value
+ * @spec openspec/specs/facts-days-since-phrase/spec.md#requirement-a-facts-part-can-say-how-many-days-ago-and-name-an-empty-value
  */
 import { mount } from '@vue/test-utils'
 

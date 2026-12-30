@@ -7,9 +7,9 @@
 // cut off, and the lens reason was cut to one line with an ellipsis. Widths
 // only exist in a real browser; jsdom lays nothing out.
 //
-// @spec openspec/changes/narrow-object-table-widgets/specs/narrow-object-table-widgets/spec.md#requirement-a-narrow-object-table-keeps-its-trailing-columns-in-view
-// @spec openspec/changes/narrow-object-table-widgets/specs/narrow-object-table-widgets/spec.md#requirement-the-empty-text-of-a-table-wraps
-// @spec openspec/changes/dashboard-tile-text-fits/specs/dashboard-tile-text-fits/spec.md#requirement-the-secondary-line-of-a-narrow-tables-growing-column-sits-under-the-value
+// @spec openspec/specs/narrow-object-table-widgets/spec.md#requirement-a-narrow-object-table-keeps-its-trailing-columns-in-view
+// @spec openspec/specs/narrow-object-table-widgets/spec.md#requirement-the-empty-text-of-a-table-wraps
+// @spec openspec/specs/dashboard-tile-text-fits/spec.md#requirement-the-secondary-line-of-a-narrow-tables-growing-column-sits-under-the-value
 
 import { expect, test } from '@playwright/test'
 
@@ -40,10 +40,12 @@ async function measureRows(page) {
 }
 
 test.describe('a narrow object-table tile', () => {
-	test('control: without fitWidth the table runs past the tile', async ({ page }) => {
+	test('control: without fitWidth the narrow tile draws cards instead (stackOnNarrow)', async ({ page }) => {
 		await page.goto('/?narrowtable=1&plain=1')
+		const table = page.locator('[data-testid="narrow-table-rows"] table')
+		await expect(table).toHaveClass(/cn-data-table--narrow/)
 		const m = await measureRows(page)
-		expect(m.tableWidth).toBeGreaterThan(m.tileWidth + 1)
+		expect(m.tableWidth).toBeLessThanOrEqual(m.tileWidth + 0.5)
 	})
 
 	test('keeps the date in view and cuts the title instead', async ({ page }) => {

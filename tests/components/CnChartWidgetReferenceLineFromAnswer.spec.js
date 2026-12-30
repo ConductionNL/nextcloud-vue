@@ -5,7 +5,7 @@
  * A reference line that reads its value from the endpoint answer, and a year
  * bucket under a month format (DqDoorlooptijd "norm 28 dagen", "Jaar").
  *
- * @spec openspec/changes/chart-reference-line-from-answer/specs/chart-reference-line-from-answer/spec.md
+ * @spec openspec/specs/chart-reference-line-from-answer/spec.md
  */
 
 jest.mock('../../src/composables/useDataSource.js', () => ({

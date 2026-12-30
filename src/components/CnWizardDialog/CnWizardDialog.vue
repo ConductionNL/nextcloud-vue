@@ -9,6 +9,7 @@
 		size="large"
 		:open="dialogOpen"
 		:noClose="loading || !cancellable"
+		:hideClose="!cancellable"
 		data-testid="cn-modal"
 		data-testid-modal="cn-wizard-dialog"
 		@update:open="dialogOpen = $event"
@@ -116,7 +117,20 @@
 					</template>
 					{{ backLabel }}
 				</NcButton>
-				<NcButton variant="primary"
+				<!-- A step that must act before the wizard goes on (a dataset
+				     step's Load) puts its action in Next's place. -->
+				<NcButton v-if="nextAction"
+					variant="primary"
+					data-testid="cn-wizard-next-action"
+					:disabled="loading || nextAction.busy === true || nextAction.disabled === true"
+					@click="runNextAction">
+					<template v-if="nextAction.busy === true" #icon>
+						<NcLoadingIcon :size="20" />
+					</template>
+					{{ nextAction.label }}
+				</NcButton>
+				<NcButton v-else
+					variant="primary"
 					data-testid="cn-wizard-next"
 					:alignment="isBoardLook && !isLast ? 'center-reverse' : 'center'"
 					:disabled="loading || nextDisabled"
@@ -340,11 +354,26 @@ export default {
 		 * `CnSetupWizard` while a required app is missing.
 		 *
 		 * @type {boolean}
-		 * @spec openspec/changes/setup-wizard-card-load-and-dependency-gate/specs/cn-setup-wizard/spec.md#requirement-the-wizard-checks-dependencies-before-any-step
+		 * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-the-wizard-checks-dependencies-before-any-step
 		 */
 		nextDisabled: {
 			type: Boolean,
 			default: false,
+		},
+
+		/**
+		 * A primary action that takes the place of Next (or Submit) on the
+		 * current step: `{ label, run, busy?, disabled? }`. Clicking it calls
+		 * `run()` instead of moving on; `busy` draws a loading icon and
+		 * disables it. `CnSetupWizard` sets it on a dataset step while a
+		 * checked dataset is not loaded yet, so the reader loads before going
+		 * on. `null` (the default) draws Next as usual.
+		 *
+		 * @type {{label: string, run: function(): (void|Promise<void>), busy?: boolean, disabled?: boolean}|null}
+		 */
+		nextAction: {
+			type: Object,
+			default: null,
 		},
 	},
 
@@ -490,6 +519,19 @@ export default {
 		},
 
 		/**
+		 * Run the step's `nextAction` in place of Next.
+		 *
+		 * @return {unknown} What `run()` returns.
+		 */
+		runNextAction() {
+			const action = this.nextAction
+			if (!action || typeof action.run !== 'function' || action.busy === true || action.disabled === true || this.loading) {
+				return undefined
+			}
+			return action.run()
+		},
+
+		/**
 		 * Advance to the next step after validation. Emits
 		 * `@step-change` with the new step id.
 		 *
@@ -524,7 +566,7 @@ export default {
 		 * of it is saved.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/setup-wizard-optional-skip/specs/setup-wizard/spec.md#requirement-a-setup-step-can-be-skipped
+		 * @spec openspec/specs/setup-wizard/spec.md#requirement-a-setup-step-can-be-skipped
 		 */
 		skip() {
 			if (this.isLast || this.currentStep?.skippable !== true) {
@@ -659,10 +701,6 @@ export default {
 </script>
 
 <style scoped>
-.cn-wizard-dialog__step-body {
-	min-height: 200px;
-}
-
 .cn-wizard-dialog__result {
 	display: flex;
 	flex-direction: column;

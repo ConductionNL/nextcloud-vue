@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/index-column-order-and-pinning/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-12-05-index-column-order-and-pinning/tasks.md#task-4
  */
 import { shallowMount } from '@vue/test-utils'
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'

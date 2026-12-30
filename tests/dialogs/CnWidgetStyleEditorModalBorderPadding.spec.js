@@ -3,7 +3,7 @@
  * (four sides) and header colour controls the widget style editor requirement
  * names, and how Save writes them into `styleConfig`.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 
 import { mount } from '@vue/test-utils'

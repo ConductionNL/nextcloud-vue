@@ -1,0 +1,4 @@
+- [x] CnCalendarWidget: start-time list reads `--cn-calendar-start-*` with today's values as fallbacks
+- [x] docs/components/cn-calendar-widget.md
+- [x] launchpad: kvk start pages set the variables on their Agenda placements after the release
+  - Shipped (5 Dec 2026, app lane launchpad, overflow): data/demo-seed/kvk-boards.json:555-557 `--cn-calendar-start-*`; launchpad development 26e4569f, lock @conduction/nextcloud-vue 2.312.0-dev.21 (carries it).

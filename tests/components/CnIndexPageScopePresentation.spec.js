@@ -8,9 +8,9 @@
  * config a preset produced. The query pairs that chose a preset show no
  * removable filter chip.
  *
- * @spec openspec/changes/index-scope-presentation/specs/index-page/spec.md#requirement-a-preset-or-a-scope-sets-the-list-s-presentation
- * @spec openspec/changes/index-scope-presentation/specs/index-page/spec.md#requirement-an-index-page-can-draw-widgets-after-its-list
- * @spec openspec/changes/index-scope-presentation/specs/index-page/spec.md#requirement-the-query-that-chose-a-preset-is-not-a-removable-filter
+ * @spec openspec/changes/archive/2026-12-05-index-scope-presentation/specs/index-page/spec.md#requirement-a-preset-or-a-scope-sets-the-list-s-presentation
+ * @spec openspec/changes/archive/2026-12-05-index-scope-presentation/specs/index-page/spec.md#requirement-an-index-page-can-draw-widgets-after-its-list
+ * @spec openspec/changes/archive/2026-12-05-index-scope-presentation/specs/index-page/spec.md#requirement-the-query-that-chose-a-preset-is-not-a-removable-filter
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'

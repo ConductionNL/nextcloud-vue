@@ -7,7 +7,7 @@
  * the hover ground and the main text, and the button carries the 1px control
  * border. jsdom draws no layout, so the rule is read from the stylesheet text.
  *
- * @spec openspec/changes/board-secondary-neutral/specs/board-secondary-neutral/spec.md#requirement-a-board-secondary-button-is-neutral
+ * @spec openspec/specs/board-secondary-neutral/spec.md#requirement-a-board-secondary-button-is-neutral
  */
 const fs = require('fs')
 const path = require('path')

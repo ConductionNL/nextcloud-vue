@@ -122,6 +122,7 @@
 				v-else-if="appName"
 				:provider="absentProvider"
 				reason="missing-app"
+				quiet
 				data-testid="cn-integration-widget-absent" />
 			<NcEmptyContent v-else :name="unknownLeafLabel" />
 		</template>
@@ -181,6 +182,12 @@
 						v-if="!isAvailable(activeProvider)"
 						:provider="activeProvider"
 						:reason="unavailableReason(activeProvider)" />
+					<!-- Keyed by leaf, so moving between two mount-mode tabs unmounts one and mounts the other. -->
+					<CnLeafMountHost
+						v-else-if="isMountLeaf(activeProvider)"
+						:key="activeProvider.id"
+						:provider="activeProvider"
+						:mountProps="leafMountProps(activeProvider)" />
 					<component
 						:is="leafComponent(activeProvider)"
 						v-else
@@ -200,6 +207,7 @@ import CnIntegrationWidgetEmpty from './CnIntegrationWidgetEmpty.vue'
 import { useIntegrationRegistry } from '../../composables/useIntegrationRegistry.js'
 import { registerIntegrationIcons } from '../../integrations/icons.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
+import { materializeLazyLoader } from '../../utils/lazyLoader.js'
 import { CnActionsMenu } from '../CnActionsMenu/index.js'
 import { resolveProviderAvailability } from './availability.js'
 
@@ -449,7 +457,7 @@ export default {
 		 * that is not registered.
 		 *
 		 * @return {{id: string, appName: string, icon: string}}
-		 * @spec openspec/changes/integration-widget-mounts-leaves/specs/integration-widget-mounts-leaves/spec.md#requirement-a-single-integration-widget-mounts-a-mount-mode-leaf
+		 * @spec openspec/specs/integration-widget-mounts-leaves/spec.md#requirement-a-single-integration-widget-mounts-a-mount-mode-leaf
 		 */
 		absentProvider() {
 			return { id: this.only, appName: this.appName, icon: this.appIcon }
@@ -577,7 +585,8 @@ export default {
 			const local = typeof this.resolveRegistryTab === 'function'
 				? this.resolveRegistryTab(provider.id)
 				: null
-			return local || provider.tab || null
+			// A lazyLoader marker stored by a registering bundle becomes this bundle's component.
+			return local || materializeLazyLoader(provider.tab) || null
 		},
 
 		/**
@@ -610,7 +619,7 @@ export default {
 		 *
 		 * @param {object} provider The descriptor.
 		 * @return {boolean}
-		 * @spec openspec/changes/integration-widget-mounts-leaves/specs/integration-widget-mounts-leaves/spec.md#requirement-a-single-integration-widget-mounts-a-mount-mode-leaf
+		 * @spec openspec/specs/integration-widget-mounts-leaves/spec.md#requirement-a-single-integration-widget-mounts-a-mount-mode-leaf
 		 */
 		isMountLeaf(provider) {
 			return Boolean(provider)

@@ -6,7 +6,7 @@
  * an open CnDialog in both looks, and the dialog's accessible name is its
  * visible title, announced once.
  *
- * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-015-accessibility-focus-trap-aria-and-dismissal-prevention-during-loading
+ * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-015-accessibility-focus-trap-aria-and-dismissal-prevention-during-loading
  */
 
 const { h, nextTick } = require('vue')

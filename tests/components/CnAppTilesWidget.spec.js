@@ -6,7 +6,7 @@
  * apps they use most, a pin for pinned apps and a status per app (LpVandaag
  * "Apps").
  *
- * @spec openspec/changes/lpvandaag-start-page/specs/lpvandaag-start-page/spec.md#requirement-the-apps-a-person-can-open-are-tiles
+ * @spec openspec/specs/lpvandaag-start-page/spec.md#requirement-the-apps-a-person-can-open-are-tiles
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

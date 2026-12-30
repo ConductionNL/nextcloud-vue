@@ -7,7 +7,7 @@
  * the row whose value the record already holds, one PATCH of that field, the
  * saved record handed back to the page, and the list read again.
  *
- * @spec openspec/changes/record-list-set-field/specs/record-list/spec.md#requirement-a-row-can-set-a-field-of-the-page-record
+ * @spec openspec/specs/record-list/spec.md#requirement-a-row-can-set-a-field-of-the-page-record
  */
 var mockGet = jest.fn()
 var mockPatch = jest.fn()

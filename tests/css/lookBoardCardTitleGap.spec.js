@@ -5,7 +5,7 @@
  * In the board look a card's body starts as far below its title as the boards
  * draw it. jsdom draws no layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-card-title-gap/specs/board-card-title-gap/spec.md#requirement-a-board-cards-body-starts-the-boards-gap-below-its-title
+ * @spec openspec/specs/board-card-title-gap/spec.md#requirement-a-board-cards-body-starts-the-boards-gap-below-its-title
  */
 const fs = require('fs')
 const path = require('path')
@@ -71,7 +71,7 @@ describe('look-board: a card body starts the board\'s gap below its title', () =
 })
 
 /**
- * @spec openspec/changes/board-card-title-gap/specs/board-card-title-gap/spec.md#requirement-the-data-cards-grid-keeps-the-boards-gap-and-cell-padding
+ * @spec openspec/specs/board-card-title-gap/spec.md#requirement-the-data-cards-grid-keeps-the-boards-gap-and-cell-padding
  */
 describe('look-board-detail.css: the data card outranks the component\'s scoped rules', () => {
 	it('keeps the grid\'s 12px 24px gap', () => {

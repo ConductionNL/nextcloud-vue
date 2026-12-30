@@ -46,7 +46,7 @@ describe('manifest walkthrough validation', () => {
 		expect(valid).toBe(true)
 	})
 
-	// @spec openspec/changes/a-tour-starts-on-the-pages-it-names/specs/walkthrough/spec.md
+	// @spec openspec/specs/walkthrough/spec.md
 	it('accepts startOn as a list of route names, and refuses an empty one', () => {
 		const named = JSON.parse(JSON.stringify(validBlock))
 		named.tours[0].startOn = ['Home']

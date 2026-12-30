@@ -1,0 +1,3 @@
+- [x] CnLinksWidget text-card description reads `--cn-links-widget-text-card-description-line-height` (default 1.4)
+- [x] docs/components/cn-links-widget.md lists it
+- [x] CnLinksWidgetTextCard.spec.js asserts the declaration and default

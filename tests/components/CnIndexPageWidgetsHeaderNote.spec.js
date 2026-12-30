@@ -4,7 +4,7 @@
  *
  * A side panel card draws the note its widget reports ("4 van 5 aanwezig").
  *
- * @spec openspec/changes/side-panel-header-note/specs/side-panel-header-note/spec.md#requirement-a-side-panel-card-shows-the-note-its-widget-reports
+ * @spec openspec/specs/side-panel-header-note/spec.md#requirement-a-side-panel-card-shows-the-note-its-widget-reports
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'

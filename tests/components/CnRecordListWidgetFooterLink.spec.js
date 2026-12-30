@@ -5,7 +5,7 @@
  * A record list can end with a text link under its rows
  * (DqDagAfsluiten "Naar Mijn werk", DqDashboard "Alles bekijken").
  *
- * @spec openspec/changes/record-list-footer-link/specs/record-list-footer-link/spec.md#requirement-a-record-list-can-end-with-a-text-link
+ * @spec openspec/specs/record-list-footer-link/spec.md#requirement-a-record-list-can-end-with-a-text-link
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

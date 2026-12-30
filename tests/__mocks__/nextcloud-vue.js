@@ -108,6 +108,7 @@ export const NcNoteCard = createStub('NcNoteCard')
 export const NcProgressBar = createStub('NcProgressBar')
 export const NcLoadingIcon = createStub('NcLoadingIcon')
 export const NcTextField = createStub('NcTextField')
+export const NcPasswordField = createStub('NcPasswordField')
 export const NcTextArea = createStub('NcTextArea')
 export const NcCheckboxRadioSwitch = createStub('NcCheckboxRadioSwitch')
 export const NcColorPicker = createStub('NcColorPicker')
@@ -362,12 +363,31 @@ export const NcDateTimePickerNative = createStub('NcDateTimePickerNative')
 export const NcIconSvgWrapper = createStub('NcIconSvgWrapper')
 export const NcSelectTags = createStub('NcSelectTags')
 
+/**
+ * NcAppNavigationSearch: a real input on `modelValue` / `update:modelValue`,
+ * labelled by its `label`, as the library's own (a search field).
+ */
+export const NcAppNavigationSearch = {
+	name: 'NcAppNavigationSearch',
+	props: { modelValue: { type: String, default: '' }, label: { type: String, default: '' } },
+	emits: ['update:modelValue'],
+	render() {
+		return h('input', {
+			type: 'search',
+			'aria-label': this.label,
+			value: this.modelValue,
+			onInput: (event) => this.$emit('update:modelValue', event.target.value),
+		})
+	},
+}
+
 export default {
 	NcActionLink,
 	NcActionText,
 	NcAppNavigationCaption,
 	NcAppNavigationList,
 	NcAppNavigationNew,
+	NcAppNavigationSearch,
 	NcAppNavigationSettings,
 	NcAppSettingsDialog,
 	NcAppSettingsSection,
@@ -382,6 +402,7 @@ export default {
 	NcNoteCard,
 	NcLoadingIcon,
 	NcTextField,
+	NcPasswordField,
 	NcTextArea,
 	NcCheckboxRadioSwitch,
 	NcColorPicker,

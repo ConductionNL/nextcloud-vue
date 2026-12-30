@@ -9,7 +9,7 @@
 //
 // WHY PLAYWRIGHT: the claims are computed colours and boxes.
 //
-// @spec openspec/changes/side-notice-card/specs/notice-widget/spec.md#requirement-a-notice-card-for-the-side-column
+// @spec openspec/specs/notice-widget/spec.md#requirement-a-notice-card-for-the-side-column
 
 import { expect, test } from '@playwright/test'
 

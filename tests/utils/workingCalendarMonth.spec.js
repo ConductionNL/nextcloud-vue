@@ -4,7 +4,7 @@
  *
  * The weeks of a month, Monday first, with the working weekdays and closures.
  *
- * @spec openspec/changes/working-calendar-widget/specs/working-calendar-widget/spec.md
+ * @spec openspec/specs/working-calendar-widget/spec.md
  */
 import { buildMonth, normaliseExceptions } from '../../src/utils/workingCalendarMonth.js'
 

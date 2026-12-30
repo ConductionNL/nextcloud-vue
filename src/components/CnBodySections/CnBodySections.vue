@@ -235,7 +235,7 @@ export default {
 		 *
 		 * @param {string} title The title as written in the manifest.
 		 * @return {string} The translated title, or '' when there is none.
-		 * @spec openspec/changes/detail-page-strings-dutch/specs/detail-page-strings-dutch/spec.md#requirement-the-detail-page-speaks-the-readers-language
+		 * @spec openspec/specs/detail-page-strings-dutch/spec.md#requirement-the-detail-page-speaks-the-readers-language
 		 */
 		translateTitle(title) {
 			if (title === '' || typeof this.cnTranslate !== 'function') {

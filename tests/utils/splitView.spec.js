@@ -5,7 +5,7 @@
  * The split view's three decisions: which layout, how wide the pane, and
  * what the rows look like after a save in the pane.
  *
- * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+ * @spec openspec/specs/index-page/spec.md
  */
 
 import {

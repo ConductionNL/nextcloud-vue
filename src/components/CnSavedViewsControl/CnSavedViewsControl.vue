@@ -123,7 +123,7 @@ export default {
 		 * The open saved view the toolbar offers to share, or null for no
 		 * share button. The page passes it only for the reader's own view.
 		 *
-		 * @spec openspec/changes/saved-view-share-from-toolbar/specs/saved-views/spec.md#requirement-an-index-page-can-share-the-open-view-from-the-toolbar
+		 * @spec openspec/specs/saved-views/spec.md#requirement-an-index-page-can-share-the-open-view-from-the-toolbar
 		 */
 		shareView: {
 			type: Object,

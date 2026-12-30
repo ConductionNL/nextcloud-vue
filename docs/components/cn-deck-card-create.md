@@ -33,3 +33,4 @@ anything. Close it yourself from `@close`.
 |------|------|---------|-------------|
 | `apiBase` | String | — | Base path for the Deck integration API. |
 | `dialogTitle` | String | — | Override for the dialog title. |
+| `schema` | String | `''` | Schema of the record (slug or id, as in its URL). When set, the board and stack saved for this schema (`GET /api/integrations/deck/default/{schema}`, stored by OpenRegister after each create) are pre-selected, if that board is still visible. |

@@ -6,7 +6,7 @@
  * search field sits on row 1, before the Filter button and the view switch,
  * instead of opening row 2. CnIndexPage passes `config.searchPlacement` on.
  *
- * @spec openspec/changes/index-search-on-toolbar/specs/index-page/spec.md#requirement-the-search-field-can-sit-on-the-toolbar-row
+ * @spec openspec/changes/archive/2026-12-05-index-search-on-toolbar/specs/index-page/spec.md#requirement-the-search-field-can-sit-on-the-toolbar-row
  */
 import { mount } from '@vue/test-utils'
 const fs = require('fs')

@@ -7,7 +7,7 @@
  * headers, in the browser, without a host keeping the state. Boards
  * PqBeheerKassa and PqBeheerMarketing draw "Actief ▾" / "Standaard ▾".
  *
- * @spec openspec/changes/data-table-local-headers/specs/cn-data-table/spec.md#requirement-a-table-can-sort-and-filter-the-rows-it-holds
+ * @spec openspec/specs/cn-data-table/spec.md#requirement-a-table-can-sort-and-filter-the-rows-it-holds
  */
 
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))

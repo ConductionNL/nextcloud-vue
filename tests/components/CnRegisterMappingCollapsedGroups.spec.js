@@ -7,7 +7,7 @@
  * click (pipelinq's six groups were one ~2,700px card). One group stays open,
  * as before; `collapseGroups` forces either way.
  *
- * @spec openspec/changes/register-mapping-collapsed-groups/specs/register-mapping/spec.md#requirement-register-groups-start-closed-with-their-count
+ * @spec openspec/specs/register-mapping/spec.md#requirement-register-groups-start-closed-with-their-count
  */
 jest.mock('@nextcloud/l10n', () => ({
 	translate: (app, text, params = {}) => text.replace(/\{(\w+)\}/g, (_, k) => params[k] ?? `{${k}}`),
@@ -70,7 +70,7 @@ describe('CnRegisterMapping collapsed groups', () => {
 	})
 
 	/**
-	 * @spec openspec/changes/stat-value-fits/specs/register-mapping/spec.md#requirement-the-register-select-has-one-label
+	 * @spec openspec/specs/register-mapping/spec.md#requirement-the-register-select-has-one-label
 	 */
 	it('labels the register select once, through NcSelect', async () => {
 		const wrapper = await make({ groups: [GROUPS[0]] })

@@ -6,7 +6,7 @@
  * board's inset. Without it both run from card edge to card edge as before.
  * The geometry is measured in e2e/pixel-gaps-3.e2e.js.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-strip-and-a-stacked-bar-can-take-the-board-inset
+ * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-strip-and-a-stacked-bar-can-take-the-board-inset
  */
 import { mount } from '@vue/test-utils'
 import CnStackedBarWidget from '../../src/components/CnStackedBarWidget/CnStackedBarWidget.vue'

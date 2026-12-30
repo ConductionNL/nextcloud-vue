@@ -9,7 +9,7 @@
  * `visibleWhen.feature` read it through {@link featureEnabled}.
  *
  * @module utils/featureFlags
- * @spec openspec/changes/feature-toggles/specs/feature-toggles/spec.md
+ * @spec openspec/specs/feature-toggles/spec.md
  */
 
 import { reactive } from 'vue'
@@ -39,7 +39,7 @@ export function setFeatureFlags({ declarations = [], values = null } = {}) {
  *
  * @param {string} key The feature key.
  * @return {boolean}
- * @spec openspec/changes/feature-toggles/specs/feature-toggles/spec.md#requirement-a-page-widget-or-action-can-follow-a-feature-toggle
+ * @spec openspec/specs/feature-toggles/spec.md#requirement-a-page-widget-or-action-can-follow-a-feature-toggle
  */
 export function featureEnabled(key) {
 	const declared = state.declared[key]

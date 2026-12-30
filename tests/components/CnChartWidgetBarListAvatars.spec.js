@@ -6,7 +6,7 @@
  * label, rows 42px apart (LpTeamLead "Werkvoorraad per medewerker"). The
  * default bar list is untouched.
  *
- * @spec openspec/changes/chart-bar-list-avatars/specs/chart-bar-list-avatars/spec.md
+ * @spec openspec/specs/chart-bar-list-avatars/spec.md
  */
 import { mount } from '@vue/test-utils'
 import fs from 'fs'

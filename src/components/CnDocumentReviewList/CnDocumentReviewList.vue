@@ -206,7 +206,7 @@ export default {
 		 * The statuses in effect: the configured ones, or the built-in three.
 		 *
 		 * @return {Array<{value: string, label: string, variant: string, reviewed: boolean}>} The statuses.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-document-review-list
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-document-review-list
 		 */
 		effectiveStatuses() {
 			const configured = (Array.isArray(this.statuses) ? this.statuses : [])
@@ -231,7 +231,7 @@ export default {
 		 * The status a document without a known one falls back to.
 		 *
 		 * @return {{value: string, label: string, variant: string, reviewed: boolean}} The fallback status.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-document-review-list
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-document-review-list
 		 */
 		fallbackStatus() {
 			const statuses = this.effectiveStatuses
@@ -244,7 +244,7 @@ export default {
 		 * The rows, with everything the template needs resolved.
 		 *
 		 * @return {Array<{key: string, name: string, meta: string, href: string, status: object, document: object}>} The rows.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-document-review-list
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-document-review-list
 		 */
 		rows() {
 			return (Array.isArray(this.documents) ? this.documents : [])
@@ -273,7 +273,7 @@ export default {
 		 * How many rows carry a reviewed status.
 		 *
 		 * @return {number} The count.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-document-review-list
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-document-review-list
 		 */
 		reviewedCount() {
 			return this.rows.filter((row) => row.status.reviewed).length
@@ -283,7 +283,7 @@ export default {
 		 * The progress line, for example "2 of 5 reviewed".
 		 *
 		 * @return {string} The summary.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-document-review-list
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-document-review-list
 		 */
 		summary() {
 			return t('nextcloud-vue', '{reviewed} of {total} reviewed', {
@@ -296,7 +296,7 @@ export default {
 		 * Accessible name for a list without a title.
 		 *
 		 * @return {string} The label.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-document-review-list
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-document-review-list
 		 */
 		fallbackLabel() {
 			return t('nextcloud-vue', 'Documents to review')

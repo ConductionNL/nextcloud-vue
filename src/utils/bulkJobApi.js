@@ -120,3 +120,46 @@ export function bulkJobReportUrl(jobId) {
 export function isBulkJobFinished(job) {
 	return BULK_JOB_FINAL_STATES.includes(String((job && job.state) || ''))
 }
+
+/**
+ * OpenRegister's numeric id of a register or schema, read by slug when a page
+ * or manifest names one: a bulk job takes ids only.
+ *
+ * @param {string} kind `registers` or `schemas`.
+ * @param {string|number} ref The id or slug.
+ * @param {string} [scope] The register a schema slug belongs to.
+ * @return {Promise<number>} The id.
+ */
+export async function resolveOpenRegisterId(kind, ref, scope = '') {
+	if (/^\d+$/.test(String(ref))) {
+		return Number(ref)
+	}
+	const query = scope ? `?register=${encodeURIComponent(scope)}` : ''
+	const { data } = await axios.get(generateUrl(`/apps/openregister/api/${kind}/${encodeURIComponent(ref)}`) + query)
+	return Number(data && data.id)
+}
+
+/**
+ * Create a job. OpenRegister rehearses it and writes nothing until a commit.
+ *
+ * @param {object} body `{ action, parameters, selection, register, schema, justification? }`.
+ * @return {Promise<object>} The previewed job.
+ */
+export async function createBulkJob(body) {
+	const { data } = await axios.post(generateUrl('/apps/openregister/api/bulk-jobs'), body)
+	return data
+}
+
+/**
+ * The bulk actions this instance can run, with the job ceiling.
+ *
+ * @return {Promise<{results: Array<object>, ceiling: number|null, undoCeiling: number|null}>} The catalogue.
+ */
+export async function fetchBulkActions() {
+	const { data } = await axios.get(generateUrl('/apps/openregister/api/bulk-actions'))
+	return {
+		results: Array.isArray(data && data.results) ? data.results : [],
+		ceiling: typeof (data && data.ceiling) === 'number' ? data.ceiling : null,
+		undoCeiling: typeof (data && data.undoCeiling) === 'number' ? data.undoCeiling : null,
+	}
+}

@@ -32,17 +32,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnOpenprojectCard = lazyComponent(() => import('./openproject/CnOpenprojectCard.vue'), 'CnOpenprojectCard')
-const CnOpenprojectTab = lazyComponent(() => import('./openproject/CnOpenprojectTab.vue'), 'CnOpenprojectTab')
+const CnOpenprojectCard = lazyLoader(() => import('./openproject/CnOpenprojectCard.vue'), 'CnOpenprojectCard')
+const CnOpenprojectTab = lazyLoader(() => import('./openproject/CnOpenprojectTab.vue'), 'CnOpenprojectTab')
 
 /**
  * `openproject` integration descriptor.
  *
  * @type {object}
  */
-export const openprojectIntegration = {
+export const openprojectIntegration = withLazyComponents({
 	id: 'openproject',
 	label: t('nextcloud-vue', 'Projects'),
 	appName: t('nextcloud-vue', 'OpenProject'),
@@ -57,6 +57,6 @@ export const openprojectIntegration = {
 	tab: CnOpenprojectTab,
 	widget: CnOpenprojectCard,
 	defaultSize: { w: 4, h: 4 },
-}
+})
 
 export default openprojectIntegration

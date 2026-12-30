@@ -8,7 +8,7 @@
 // WHY PLAYWRIGHT: "one frame" is the rendered border and title count in the
 // real CnDashboardPage grid under the board look.
 //
-// @spec openspec/changes/card-grid-dashboard-frame/specs/card-grid-dashboard-frame/spec.md
+// @spec openspec/specs/card-grid-dashboard-frame/spec.md
 
 import { expect, test } from '@playwright/test'
 

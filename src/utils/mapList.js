@@ -33,8 +33,8 @@ import { readPath } from './readPath.js'
  * @param {object} [options.formatters] The app's named formatters, for pills and template tokens.
  * @param {object} [options.looks] The referenced records' looks by field and id (`{ [path]: { [id]: { color, icon } } }`).
  * @return {{items: Array<{key: string, n: number, row: object, title: string, sub: string, due: string, pills: Array<{label: string, variant: string}>}>, missing: Array<object>}}
- * @spec openspec/changes/map-list-formatters/specs/map-list-formatters/spec.md#requirement-a-map-list-reads-display-names-through-the-apps-formatters
- * @spec openspec/changes/map-list-formatters/specs/map-list-formatters/spec.md#requirement-a-map-list-pill-takes-its-tone-and-icon-from-the-referenced-record
+ * @spec openspec/specs/map-list-formatters/spec.md#requirement-a-map-list-reads-display-names-through-the-apps-formatters
+ * @spec openspec/specs/map-list-formatters/spec.md#requirement-a-map-list-pill-takes-its-tone-and-icon-from-the-referenced-record
  */
 export function mapListItems(rows, spec, { rowKey, located, translate = (text) => text, formatters = null, looks = null }) {
 	const context = formatters ? { formatters } : null
@@ -95,7 +95,7 @@ export function mapListItems(rows, spec, { rowKey, located, translate = (text) =
  * @param {(text: string) => string} [options.translate] The app's translate.
  * @param {string} [options.appId] The app id, for its plural forms.
  * @return {string} The title.
- * @spec openspec/changes/map-missing-title-names-the-rows/specs/map-missing-title-names-the-rows/spec.md
+ * @spec openspec/specs/map-missing-title-names-the-rows/spec.md
  */
 export function mapMissingTitleText(declared, count, options = {}) {
 	const own = declared && typeof declared === 'object' ? countLine(declared, count, options) : ''

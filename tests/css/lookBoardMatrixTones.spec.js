@@ -5,7 +5,7 @@
  * A board matrix's toned cells take the theme's status badge grounds
  * (DqHandhaving). jsdom draws no layout, so the rules are read from the text.
  *
- * @spec openspec/changes/board-matrix-tones/specs/board-matrix-tones/spec.md#requirement-a-board-matrix-cell-takes-the-themes-status-grounds
+ * @spec openspec/specs/board-matrix-tones/spec.md#requirement-a-board-matrix-cell-takes-the-themes-status-grounds
  */
 const fs = require('fs')
 const path = require('path')

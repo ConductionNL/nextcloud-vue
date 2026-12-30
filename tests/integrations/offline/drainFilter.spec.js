@@ -5,7 +5,7 @@
  * `drainQueue`'s `filter` option (manifest-offline-block task 5): only the
  * rows it keeps are replayed, in the same order; the rest stay queued.
  *
- * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
+ * @spec openspec/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
  */
 
 /* eslint-disable perfectionist/sort-imports -- `fake-indexeddb/auto` is a

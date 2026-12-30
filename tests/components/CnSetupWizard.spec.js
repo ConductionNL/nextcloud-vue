@@ -547,56 +547,119 @@ describe('CnSetupWizard — a dataset card loads itself (loadAction)', () => {
 		return wrapper
 	}
 
-	it('gives every card except "none" its own Load button', async () => {
+	const datasets2 = [
+		...datasets,
+		{ id: 'crm', label: 'CRM data', description: 'Leads and contacts.' },
+	]
+	const footer = (wrapper) => ({
+		load: wrapper.find('[data-testid="cn-wizard-next-action"]'),
+		next: wrapper.find('[data-testid="cn-wizard-next"]'),
+	})
+	const check = async (wrapper, index) => {
+		await wrapper.findAll('.cn-choice-cards__input')[index].trigger('change')
+		await flushPromises()
+	}
+
+	it('offers the datasets as checkboxes and drops the per-card Load button', async () => {
 		const wrapper = await mountWizard()
-		const cells = wrapper.findAll('.cn-choice-cards__cell')
-		expect(cells).toHaveLength(2)
-		expect(cells[0].find('[data-testid="cn-setup-load-dataset"]').exists()).toBe(false)
-		expect(cells[1].find('[data-testid="cn-setup-load-dataset"]').exists()).toBe(true)
-	})
-
-	it('renders no Load button for a cards step without loadAction', async () => {
-		const wrapper = await mountWizard({ ...loadStep, loadAction: undefined })
+		const inputs = wrapper.findAll('.cn-choice-cards__input')
+		expect(inputs).toHaveLength(2)
+		expect(inputs.every((input) => input.attributes('type') === 'checkbox')).toBe(true)
 		expect(wrapper.find('[data-testid="cn-setup-load-dataset"]').exists()).toBe(false)
-		expect(wrapper.find('.cn-choice-cards__actions').exists()).toBe(false)
 	})
 
-	it('posts the card\'s dataset, spins while it runs, then shows the result on that card', async () => {
-		let settle
+	it('shows Next while nothing or only "none" is checked', async () => {
+		const wrapper = await mountWizard()
+		expect(footer(wrapper).next.exists()).toBe(true)
+		expect(footer(wrapper).load.exists()).toBe(false)
+		await check(wrapper, 0)
+		expect(footer(wrapper).next.exists()).toBe(true)
+		expect(footer(wrapper).load.exists()).toBe(false)
+	})
+
+	it('puts a primary Load in Next\'s place while a checked dataset is not loaded', async () => {
+		const wrapper = await mountWizard()
+		await check(wrapper, 1)
+		const { load, next } = footer(wrapper)
+		expect(next.exists()).toBe(false)
+		expect(load.exists()).toBe(true)
+		expect(load.text()).toBe('Load')
+		expect(load.attributes('variant')).toBe('primary')
+	})
+
+	it('keeps "none" exclusive: a dataset unchecks it, and it clears the datasets', async () => {
+		axios.get.mockResolvedValue({ data: { version: 1, completed: true, datasets: datasets2, steps: {} } })
+		const wrapper = await mountWizard()
+		await check(wrapper, 0)
+		expect(wrapper.vm.cardModel(loadStep)).toEqual(['none'])
+		await check(wrapper, 1)
+		await check(wrapper, 2)
+		expect(wrapper.vm.cardModel(loadStep)).toEqual(['demo', 'crm'])
+		await check(wrapper, 0)
+		expect(wrapper.vm.cardModel(loadStep)).toEqual(['none'])
+	})
+
+	it('loads every checked set from the footer, one after the other, then shows Next', async () => {
+		axios.get.mockResolvedValue({ data: { version: 1, completed: true, datasets: datasets2, steps: {} } })
+		const settles = []
 		axios.post.mockImplementation(() => new Promise((resolve) => {
-			settle = resolve
+			settles.push(resolve)
 		}))
 		const wrapper = await mountWizard()
-		const cell = () => wrapper.findAll('.cn-choice-cards__cell')[1]
-		await cell().find('[data-testid="cn-setup-load-dataset"]').trigger('click')
+		await check(wrapper, 1)
+		await check(wrapper, 2)
+		await footer(wrapper).load.trigger('click')
 		await flushPromises()
 
-		expect(axios.post).toHaveBeenCalledWith(
-			'/index.php/apps/pipelinq/api/setup/action/load-demo-data',
-			{ dataset: 'demo' },
-		)
-		expect(wrapper.vm.isDatasetLoading(loadStep, { value: 'demo' })).toBe(true)
-		expect(cell().find('[data-testid="cn-setup-load-dataset"]').attributes('disabled')).toBeDefined()
+		expect(axios.post).toHaveBeenCalledTimes(1)
+		expect(axios.post).toHaveBeenLastCalledWith('/index.php/apps/pipelinq/api/setup/action/load-demo-data', { dataset: 'demo' })
+		const cell = (i) => wrapper.findAll('.cn-choice-cards__cell')[i]
+		expect(cell(1).find('[data-testid="cn-setup-load-running"]').exists()).toBe(true)
+		expect(footer(wrapper).load.attributes('disabled')).toBeDefined()
 
-		settle({ data: { success: true, message: 'Seeded 262 objects.' } })
+		settles[0]({ data: { success: true, message: 'Seeded 262 objects.' } })
 		await flushPromises()
+		expect(axios.post).toHaveBeenLastCalledWith('/index.php/apps/pipelinq/api/setup/action/load-demo-data', { dataset: 'crm' })
+		expect(cell(1).find('[data-testid="cn-setup-load-result"]').text()).toBe('Seeded 262 objects.')
 
-		expect(wrapper.vm.isDatasetLoading(loadStep, { value: 'demo' })).toBe(false)
-		expect(cell().find('[data-testid="cn-setup-load-result"]').text()).toBe('Seeded 262 objects.')
-		expect(wrapper.vm.scalarChoice(loadStep)).toBe('demo')
-		const evt = wrapper.emitted('action-result')[0][0]
-		expect(evt).toMatchObject({ stepId: 'demo-data', action: 'load-demo-data', dataset: 'demo', success: true })
+		settles[1]({ data: { success: true, message: 'Seeded 40 objects.' } })
+		await flushPromises()
+		expect(cell(2).find('[data-testid="cn-setup-load-result"]').text()).toBe('Seeded 40 objects.')
+		expect(footer(wrapper).load.exists()).toBe(false)
+		expect(footer(wrapper).next.exists()).toBe(true)
+		const events = wrapper.emitted('action-result').map(([e]) => e)
+		expect(events).toEqual([
+			expect.objectContaining({ stepId: 'demo-data', action: 'load-demo-data', dataset: 'demo', success: true }),
+			expect.objectContaining({ dataset: 'crm', success: true }),
+		])
 	})
 
-	it('shows a failed load as an error on the card and does not select it', async () => {
-		axios.post.mockRejectedValue({ response: { data: { message: 'No dataset is called "demo".' } } })
+	it('keeps a failed set\'s error on its card and Load available for a retry', async () => {
+		axios.post.mockRejectedValueOnce({ response: { data: { message: 'No dataset is called "demo".' } } })
 		const wrapper = await mountWizard()
-		await wrapper.findAll('.cn-choice-cards__cell')[1].find('[data-testid="cn-setup-load-dataset"]').trigger('click')
+		await check(wrapper, 1)
+		await footer(wrapper).load.trigger('click')
 		await flushPromises()
 		const result = wrapper.findAll('.cn-choice-cards__cell')[1].find('[data-testid="cn-setup-load-result"]')
 		expect(result.text()).toBe('No dataset is called "demo".')
 		expect(result.classes()).toContain('cn-setup-load-result--error')
-		expect(wrapper.vm.hasChoice(loadStep)).toBe(false)
+		expect(footer(wrapper).load.exists()).toBe(true)
+		expect(footer(wrapper).load.attributes('disabled')).toBeUndefined()
+
+		axios.post.mockResolvedValueOnce({ data: { success: true, message: 'Loaded.' } })
+		await footer(wrapper).load.trigger('click')
+		await flushPromises()
+		expect(axios.post).toHaveBeenCalledTimes(2)
+		expect(footer(wrapper).next.exists()).toBe(true)
+	})
+
+	it('stores the checked datasets as one string on a step not declared multiple', async () => {
+		axios.get.mockResolvedValue({ data: { version: 1, completed: true, datasets: datasets2, steps: {} } })
+		axios.post.mockResolvedValue({ data: { success: true } })
+		const wrapper = await mountWizard()
+		await check(wrapper, 1)
+		await check(wrapper, 2)
+		expect(wrapper.vm.storedChoice(loadStep)).toBe('demo,crm')
 	})
 
 	it('records "None" through the choice, never through the load action', async () => {

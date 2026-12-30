@@ -97,7 +97,7 @@ export function browserTimeZone() {
  * Rendered by `CnNotificationPreferences` when the app turns it on (CnAppRoot
  * `quietHours`, or the pane's own `quietHours` prop).
  *
- * @spec openspec/changes/notification-quiet-hours-block/specs/notification-preferences/spec.md#requirement-the-notification-pane-can-show-quiet-hours-from-openregisters-delivery-window
+ * @spec openspec/specs/notification-preferences/spec.md#requirement-the-notification-pane-can-show-quiet-hours-from-openregisters-delivery-window
  */
 export default {
 	name: 'CnQuietHours',
@@ -137,7 +137,7 @@ export default {
 		 * Read the current user's window. A 404 means the endpoint is absent.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/notification-quiet-hours-block/specs/notification-preferences/spec.md#requirement-the-notification-pane-can-show-quiet-hours-from-openregisters-delivery-window
+		 * @spec openspec/specs/notification-preferences/spec.md#requirement-the-notification-pane-can-show-quiet-hours-from-openregisters-delivery-window
 		 */
 		async load() {
 			this.loading = true
@@ -172,7 +172,7 @@ export default {
 		 * `{enabled: false}` when quiet hours are off.
 		 *
 		 * @return {object} The PUT body.
-		 * @spec openspec/changes/notification-quiet-hours-block/specs/notification-preferences/spec.md#requirement-the-notification-pane-can-show-quiet-hours-from-openregisters-delivery-window
+		 * @spec openspec/specs/notification-preferences/spec.md#requirement-the-notification-pane-can-show-quiet-hours-from-openregisters-delivery-window
 		 */
 		body() {
 			if (!this.enabled) {
@@ -190,7 +190,7 @@ export default {
 		 * Save the window and show what the answer means.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/notification-quiet-hours-block/specs/notification-preferences/spec.md#requirement-the-notification-pane-can-show-quiet-hours-from-openregisters-delivery-window
+		 * @spec openspec/specs/notification-preferences/spec.md#requirement-the-notification-pane-can-show-quiet-hours-from-openregisters-delivery-window
 		 */
 		async save() {
 			this.saving = true

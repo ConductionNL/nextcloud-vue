@@ -92,7 +92,9 @@ describe('CnDashboardGrid: a card moved up stops under the cards above it', () =
 		})
 		await wrapper.setProps({ layout: [greeting, { ...counter, gridY: 1 }] })
 		await wrapper.vm.$nextTick()
-		expect(grid.update).not.toHaveBeenCalled()
+		// The layout's move is not made. (The held overlap itself, which a real
+		// grid never holds, is repaired by the row-order pass: dashboard-shown-card-under-grown-cells.)
+		expect(grid.update).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ x: 0, w: 3, h: 2 }))
 	})
 })
 

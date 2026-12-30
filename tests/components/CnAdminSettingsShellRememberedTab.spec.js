@@ -6,7 +6,7 @@
  * `tabStorageKey` (launchpad's BeheerTabs did this), so the page opens on it
  * again. The address still wins, and without a key nothing is remembered.
  *
- * @spec openspec/changes/admin-shell-remembers-tab/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-remember-the-last-tab
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-remember-the-last-tab
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
 jest.mock('@nextcloud/dialogs', () => ({ showSuccess: jest.fn(), showError: jest.fn() }))

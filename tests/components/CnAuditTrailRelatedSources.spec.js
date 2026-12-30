@@ -6,7 +6,7 @@
  * (`relatedSources`): DqSociaalDomein's Historie shows "Toestemming
  * vastgelegd", written on the consent's trail, beside the case's own events.
  *
- * @spec openspec/changes/audit-trail-related-sources/specs/audit-trail/spec.md
+ * @spec openspec/specs/audit-trail/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnAuditTrailCard from '../../src/components/CnAuditTrailCard/CnAuditTrailCard.vue'

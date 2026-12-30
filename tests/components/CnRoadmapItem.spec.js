@@ -7,7 +7,7 @@
  * cnRenderMarkdown → DOMPurify with SAFE_MARKDOWN_DOMPURIFY_CONFIG) and (b) hydra
  * pipeline labels are filtered out by ROADMAP_LABEL_BLOCKLIST.
  *
- * @spec openspec/changes/add-features-roadmap-menu/specs/features-roadmap-component/spec.md
+ * @spec openspec/specs/features-roadmap-component/spec.md
  *       (requirement "CnRoadmapItem")
  */
 
@@ -77,6 +77,25 @@ describe('CnRoadmapItem', () => {
 		const html = wrapper.html()
 		expect(html).not.toContain('onerror')
 		expect(html).not.toContain('alert(1)')
+	})
+
+	it('drops an external tracking-pixel image from the body', () => {
+		const wrapper = mount(CnRoadmapItem, { ...mountOpts, propsData: { item: { ...baseItem, body: 'before <img src="https://tracker.example/pixel.gif"> after' } } })
+		const body = wrapper.find('.cn-roadmap-item__body')
+		expect(body.text()).toContain('before')
+		expect(body.findAll('img')).toHaveLength(0)
+	})
+
+	it('drops a data: image and a protocol-relative image from the body', () => {
+		const wrapper = mount(CnRoadmapItem, { ...mountOpts, propsData: { item: { ...baseItem, body: 'a <img src="data:image/png;base64,iVBORw0KGgo="> b <img src="//cdn.example/x.png"> c' } } })
+		expect(wrapper.find('.cn-roadmap-item__body').findAll('img')).toHaveLength(0)
+	})
+
+	it('keeps a relative image in the body verbatim', () => {
+		const wrapper = mount(CnRoadmapItem, { ...mountOpts, propsData: { item: { ...baseItem, body: 'see <img src="./assets/diagram.png" alt="diagram">' } } })
+		const img = wrapper.find('.cn-roadmap-item__body img')
+		expect(img.exists()).toBe(true)
+		expect(img.attributes('src')).toBe('./assets/diagram.png')
 	})
 
 	it('renders markdown formatting (bold) from the body', () => {

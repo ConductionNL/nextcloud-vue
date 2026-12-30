@@ -4,7 +4,7 @@
  *
  * CnCellRenderer: the built-in `avatar` and `date` cell widgets.
  *
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-avatar-and-date-cells
  */
 
 jest.mock('@nextcloud/l10n', () => ({

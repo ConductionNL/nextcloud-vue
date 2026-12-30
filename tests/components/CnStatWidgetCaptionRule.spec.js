@@ -8,7 +8,7 @@
  * `{value}` in a caption is the tile's own number. Without these keys the
  * caption renders uncoloured, as before.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-stat-tile-colours-its-caption-by-rule
+ * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-stat-tile-colours-its-caption-by-rule
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

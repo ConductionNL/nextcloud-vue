@@ -5,7 +5,7 @@
  * CnChoiceMatrix heads sort and filter the rows, and read-only cells can be
  * pills (board DqZaaktypeVelden).
  *
- * @spec openspec/changes/choice-matrix-sort-filter-pills/specs/choice-matrix/spec.md
+ * @spec openspec/specs/choice-matrix/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnChoiceMatrix from '../../src/components/CnChoiceMatrix/CnChoiceMatrix.vue'

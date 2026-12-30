@@ -6,7 +6,7 @@
  * `cn:dashboard:description-refresh` on the event bus: PqDashboard's header
  * says "je bent beschikbaar ..." and follows the Beschikbaar toggle.
  *
- * @spec openspec/changes/dashboard-description-source/specs/dashboard-description-source/spec.md#requirement-a-dashboards-description-can-come-from-an-endpoint
+ * @spec openspec/specs/dashboard-description-source/spec.md#requirement-a-dashboards-description-can-come-from-an-endpoint
  */
 import { emit } from '@nextcloud/event-bus'
 import { flushPromises, mount } from '@vue/test-utils'

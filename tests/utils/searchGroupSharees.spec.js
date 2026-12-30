@@ -4,7 +4,7 @@
  *
  * The sharee search behind the saved-view share picker.
  *
- * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-5
+ * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-5
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ generateOcsUrl: (path) => `/ocs/v2.php/${path}` }))

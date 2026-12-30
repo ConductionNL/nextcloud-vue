@@ -9,7 +9,7 @@
  * one bulk save for every new and changed row, one bulk delete for every
  * removed row. They are never nested in the parent's payload.
  *
- * @spec openspec/changes/form-child-records-table/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-12-05-form-child-records-table/tasks.md#task-3
  */
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'

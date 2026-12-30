@@ -6,7 +6,7 @@
  * `export` action names the table's `exportId` and the table answers
  * (board DqCatalogus "Downloaden" over the object types).
  *
- * @spec openspec/changes/header-download-table-csv/specs/header-download-table-csv/spec.md#requirement-a-header-action-can-download-a-table-on-the-page
+ * @spec openspec/specs/header-download-table-csv/spec.md#requirement-a-header-action-can-download-a-table-on-the-page
  */
 
 import axios from '@nextcloud/axios'

@@ -51,4 +51,25 @@ export default {
 .cn-markdown-widget :deep(img) {
 	max-width: 100%;
 }
+
+/* #3239: lists keep their bullets and numbers, and links read as links,
+   whatever the page's reset takes away. */
+.cn-markdown-widget :deep(ul),
+.cn-markdown-widget :deep(ol) {
+	padding-inline-start: 1.5em;
+	margin: 0.5em 0;
+}
+
+.cn-markdown-widget :deep(ul) {
+	list-style: disc;
+}
+
+.cn-markdown-widget :deep(ol) {
+	list-style: decimal;
+}
+
+.cn-markdown-widget :deep(a) {
+	color: var(--color-primary-element);
+	text-decoration: underline;
+}
 </style>

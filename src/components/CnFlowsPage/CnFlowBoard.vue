@@ -12,16 +12,28 @@
   SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<div class="cn-flow-board" :class="{ 'cn-flow-board--with-palette': showPalette, 'cn-flow-board--canvas': canvasLayout, 'cn-flow-board--run': store.inRunView, 'cn-flow-board--list': inList, 'cn-flow-board--list-panel': inList && inspectorShown }" data-testid="flow-board">
+	<div class="cn-flow-board" :class="{ 'cn-flow-board--with-palette': showPalette, 'cn-flow-board--canvas': canvasLayout, 'cn-flow-board--full': fullLayout, 'cn-flow-board--run': store.inRunView, 'cn-flow-board--list': inList, 'cn-flow-board--list-panel': inList && inspectorShown }" data-testid="flow-board">
 		<header class="cn-flow-board__header">
 			<div class="cn-flow-board__heading">
 				<h1 class="cn-flow-board__title" data-testid="flow-board-title">
 					{{ titleText }}
 				</h1>
+				<span v-if="store.flow.id && fullLayout && !store.inRunView" class="cn-flow-board__toggle-row" data-testid="flow-board-enabled">
+					<button type="button"
+						role="switch"
+						class="cn-flow-board__toggle"
+						:aria-checked="store.flow.enabled !== false ? 'true' : 'false'"
+						:aria-labelledby="toggleLabelId"
+						data-testid="flow-board-enabled-switch"
+						@click="onEnabledChange(store.flow.enabled === false)" />
+					<span :id="toggleLabelId" class="cn-flow-board__toggle-label">
+						{{ toggleLabel === 'fixed' || store.flow.enabled !== false ? t('nextcloud-vue', 'Active') : t('nextcloud-vue', 'Paused') }}
+					</span>
+				</span>
 			</div>
 			<div v-if="!store.inRunView || canvasLayout" class="cn-flow-board__actions">
 				<template v-if="!store.inRunView">
-					<NcButton v-if="testReady"
+					<NcButton v-if="testReady && !fullLayout"
 						:disabled="store.dryRunning || !store.flow.id"
 						data-testid="flow-board-test"
 						@click="testOpen = true">
@@ -30,7 +42,7 @@
 						</template>
 						{{ testLabel }}
 					</NcButton>
-					<span v-if="store.flow.id" class="cn-flow-board__toggle-row" data-testid="flow-board-enabled">
+					<span v-if="store.flow.id && !fullLayout" class="cn-flow-board__toggle-row" data-testid="flow-board-enabled">
 						<button type="button"
 							role="switch"
 							class="cn-flow-board__toggle"
@@ -42,7 +54,8 @@
 							{{ toggleLabel === 'fixed' || store.flow.enabled !== false ? t('nextcloud-vue', 'Active') : t('nextcloud-vue', 'Paused') }}
 						</span>
 					</span>
-					<NcButton :disabled="store.checking || !store.nodes.length"
+					<NcButton v-if="!fullLayout"
+						:disabled="store.checking || !store.nodes.length"
 						data-testid="flow-board-check"
 						@click="store.check()">
 						<template v-if="canvasLayout" #icon>
@@ -60,6 +73,9 @@
 						{{ t('nextcloud-vue', 'Run') }}
 					</NcButton>
 				</template>
+				<CnFlowViewSwitch v-if="listMode && fullLayout && !store.inRunView"
+					v-model="activeView"
+					class="cn-flow-board__views" />
 				<CnBuildiqEditButton />
 				<NcActions v-if="canvasLayout"
 					class="cn-flow-board__more"
@@ -84,6 +100,53 @@
 						</NcActionButton>
 					</template>
 					<template v-else>
+						<template v-if="fullLayout">
+							<NcActionButton :disabled="store.checking || !store.nodes.length" data-testid="flow-board-more-check" @click="store.check()">
+								<template #icon>
+									<CheckCircleOutline :size="20" />
+								</template>
+								{{ t('nextcloud-vue', 'Check') }}
+							</NcActionButton>
+							<NcActionButton v-if="testReady"
+								:disabled="store.dryRunning || !store.flow.id"
+								data-testid="flow-board-more-test"
+								@click="testOpen = true">
+								<template #icon>
+									<Autorenew :size="20" />
+								</template>
+								{{ testLabel }}
+							</NcActionButton>
+							<NcActionButton :disabled="!store.flow.id || exporting" data-testid="flow-board-more-export" @click="exportJson">
+								<template #icon>
+									<Download :size="20" />
+								</template>
+								{{ t('nextcloud-vue', 'Export as JSON') }}
+							</NcActionButton>
+							<NcActionButton :disabled="!store.flow.id" data-testid="flow-board-more-share" @click="openShare">
+								<template #icon>
+									<ShareVariant :size="20" />
+								</template>
+								{{ t('nextcloud-vue', 'Share') }}
+							</NcActionButton>
+							<NcActionButton :disabled="!store.flow.id" data-testid="flow-board-more-versions" @click="openVersions">
+								<template #icon>
+									<History :size="20" />
+								</template>
+								{{ t('nextcloud-vue', 'Versions') }}
+							</NcActionButton>
+							<NcActionButton :disabled="!store.flow.id || copying" data-testid="flow-board-more-copy" @click="onCopy">
+								<template #icon>
+									<ContentCopy :size="20" />
+								</template>
+								{{ t('nextcloud-vue', 'Copy') }}
+							</NcActionButton>
+							<NcActionButton :disabled="!store.flow.id" data-testid="flow-board-more-delete" @click="deleteOpen = true">
+								<template #icon>
+									<TrashCanOutline :size="20" />
+								</template>
+								{{ t('nextcloud-vue', 'Delete') }}
+							</NcActionButton>
+						</template>
 						<NcActionButton data-testid="flow-board-more-runs" @click="showRuns = true">
 							<template #icon>
 								<History :size="20" />
@@ -147,6 +210,24 @@
 			</template>
 		</CnDialog>
 
+		<CnDialog v-if="deleteOpen"
+			:name="t('nextcloud-vue', 'Delete this flow?')"
+			data-testid="flow-board-delete-dialog"
+			@closing="deleteOpen = false">
+			<p>{{ t('nextcloud-vue', 'Delete {name}? This cannot be undone here.', { name: flowName }) }}</p>
+			<template #actions>
+				<NcButton data-testid="flow-board-delete-cancel" @click="deleteOpen = false">
+					{{ t('nextcloud-vue', 'Cancel') }}
+				</NcButton>
+				<NcButton variant="error"
+					:disabled="deleting"
+					data-testid="flow-board-delete-confirm"
+					@click="confirmDelete">
+					{{ t('nextcloud-vue', 'Delete') }}
+				</NcButton>
+			</template>
+		</CnDialog>
+
 		<p v-if="canvasLayout && store.inRunView && runRecord"
 			class="cn-flow-board__run-pills"
 			data-testid="flow-board-run-pills">
@@ -177,7 +258,7 @@
 			<span v-if="metaText" class="cn-flow-board__meta"> · {{ metaText }}</span>
 		</p>
 
-		<CnFlowViewSwitch v-if="listMode"
+		<CnFlowViewSwitch v-if="listMode && !fullLayout"
 			v-model="activeView"
 			class="cn-flow-board__views"
 			note />
@@ -191,6 +272,25 @@
 				{{ noticeText }}
 			</NcNoteCard>
 		</slot>
+
+		<NcNoteCard v-if="issuedWebhooks.length > 0 && !fullLayout"
+			type="warning"
+			class="cn-flow-board__notice"
+			data-testid="flow-board-webhook-secrets">
+			<p>{{ t('nextcloud-vue', 'Save the key now. After you close this, it is not shown again; it is stored encrypted.') }}</p>
+			<dl v-for="hook in issuedWebhooks"
+				:key="hook.node"
+				class="cn-flow-board__webhook"
+				:data-testid="`flow-board-webhook-${hook.node}`">
+				<dt>{{ t('nextcloud-vue', 'Address') }}</dt>
+				<dd><code>{{ hook.address }}</code></dd>
+				<dt>{{ t('nextcloud-vue', 'Key') }}</dt>
+				<dd><code data-testid="flow-board-webhook-secret">{{ hook.secret }}</code></dd>
+			</dl>
+			<NcButton variant="secondary" data-testid="flow-board-webhook-secrets-close" @click="store.dismissWebhookSecrets()">
+				{{ t('nextcloud-vue', 'Close') }}
+			</NcButton>
+		</NcNoteCard>
 
 		<div class="cn-flow-board__body">
 			<aside v-if="showPalette"
@@ -234,7 +334,7 @@
 					:app="app"
 					:run="run"
 					:layoutDirection="flowDirection === 'down' ? 'down' : 'right'"
-					:fitMaxZoom="flowDirection === 'down' ? 1 : 0"
+					:fitMaxZoom="flowDirection === 'down' || fullLayout ? 1 : 0"
 					:fitInset="canvasLayout ? canvasChromeInset : null"
 					:nodeBadge="nodeLook === 'card' ? nodeBadge : null"
 					:toolbarActions="false"
@@ -242,6 +342,7 @@
 					:edgeConditions="edgeConditions"
 					:view="activeView"
 					:readonlySteps="readonlyStepIds"
+					:floating="fullLayout"
 					stepPanel
 					quietRun
 					@save="$emit('save')"
@@ -277,7 +378,8 @@
 							:variant="validityVariant"
 							:title="validity.text"
 							data-testid="flow-board-validity-pill" />
-						<NcButton variant="tertiary"
+						<NcButton v-if="!fullLayout"
+							variant="tertiary"
 							class="cn-flow-board__panel-toggle"
 							:aria-label="t('nextcloud-vue', 'Side panel')"
 							:aria-pressed="inspectorShown ? 'true' : 'false'"
@@ -399,6 +501,17 @@
 								{{ stepName }}
 							</h3>
 						</div>
+						<NcButton v-if="fullLayout"
+							variant="tertiary"
+							:aria-label="t('nextcloud-vue', 'Show help')"
+							:aria-pressed="helpShown ? 'true' : 'false'"
+							:title="t('nextcloud-vue', 'Show help')"
+							data-testid="flow-board-help-toggle"
+							@click="helpShown = !helpShown">
+							<template #icon>
+								<InformationOutline :size="20" />
+							</template>
+						</NcButton>
 						<NcButton variant="tertiary"
 							:aria-label="t('nextcloud-vue', 'Close the side panel')"
 							:title="t('nextcloud-vue', 'Close the side panel')"
@@ -409,6 +522,12 @@
 							</template>
 						</NcButton>
 					</div>
+					<CnFlowWebhookPanel v-if="fullLayout && selectedIsWebhook"
+						:node="store.selectedNode"
+						:issued="selectedWebhooks[0] || null"
+						:locked="stepLocked"
+						@rotate="onNewWebhookKey"
+						@dismiss="store.dismissWebhookSecrets()" />
 					<!-- @slot step-notice A notice on the selected step, `{ node }`. Replaces the admin only note. -->
 					<slot name="step-notice" :node="store.selectedNode">
 						<NcNoteCard v-if="selectedAdminStep" type="warning" data-testid="flow-board-admin-step">
@@ -439,7 +558,7 @@
 							data-testid="flow-board-step-setting">
 							<div v-if="canvasLayout && field.widget === 'switch' && field.description" class="cn-flow-board__setting-text">
 								<span :id="`${toggleLabelId}-${field.key}`" class="cn-flow-board__setting-label">{{ field.label }}</span>
-								<span class="cn-flow-board__setting-help">{{ field.description }}</span>
+								<span v-if="helpVisible" class="cn-flow-board__setting-help" data-testid="flow-board-setting-help">{{ field.description }}</span>
 							</div>
 							<NcCheckboxRadioSwitch v-if="canvasLayout && field.widget === 'switch' && field.description"
 								type="switch"
@@ -476,7 +595,7 @@
 								@update:modelValue="drafts[field.key] = $event"
 								@blur="commitStepField(field)"
 								@keydown.enter="commitStepField(field)" />
-							<span v-if="canvasLayout && field.description && field.widget !== 'switch'" class="cn-flow-board__setting-help">{{ field.description }}</span>
+							<span v-if="canvasLayout && helpVisible && field.description && field.widget !== 'switch'" class="cn-flow-board__setting-help" data-testid="flow-board-setting-help">{{ field.description }}</span>
 						</div>
 					</div>
 					<dl v-if="stepOutcomes.length > 0" class="cn-flow-board__outcomes" data-testid="flow-board-step-outcomes">
@@ -498,7 +617,36 @@
 							{{ t('nextcloud-vue', 'Open the last run on the canvas') }}
 						</NcButton>
 					</div>
-					<section v-if="canvasLayout" class="cn-flow-board__step-log cn-flow-board__step-log--open" data-testid="flow-board-step-log">
+					<section v-if="store.flow.id" class="cn-flow-board__step-pin" data-testid="flow-board-step-pin">
+						<h4 class="cn-flow-board__subtitle">
+							{{ t('nextcloud-vue', 'Pinned output for tests') }}
+						</h4>
+						<span class="cn-flow-board__setting-help">{{ t('nextcloud-vue', 'A test uses this output instead of running the step. A live run always runs the step.') }}</span>
+						<NcTextArea :modelValue="pinText"
+							:label="t('nextcloud-vue', 'Output as JSON')"
+							:disabled="stepLocked || store.pinning"
+							resize="vertical"
+							data-testid="flow-board-step-pin-field"
+							@update:modelValue="pinDraft = $event" />
+						<NcNoteCard v-if="pinError" type="error" data-testid="flow-board-step-pin-error">
+							{{ pinError }}
+						</NcNoteCard>
+						<div class="cn-flow-board__step-actions">
+							<NcButton :disabled="stepLocked || store.pinning || pinText.trim() === ''"
+								data-testid="flow-board-step-pin-save"
+								@click="savePin">
+								{{ t('nextcloud-vue', 'Pin output') }}
+							</NcButton>
+							<NcButton v-if="selectedPin !== null"
+								variant="tertiary"
+								:disabled="stepLocked || store.pinning"
+								data-testid="flow-board-step-pin-remove"
+								@click="removePin">
+								{{ t('nextcloud-vue', 'Remove pin') }}
+							</NcButton>
+						</div>
+					</section>
+					<section v-if="canvasLayout && !fullLayout" class="cn-flow-board__step-log cn-flow-board__step-log--open" data-testid="flow-board-step-log">
 						<h4 class="cn-flow-board__subtitle">
 							{{ t('nextcloud-vue', 'Recent log lines of this step') }}
 						</h4>
@@ -520,6 +668,13 @@
 						<CnFlowStepLog :lines="recentStepLines"
 							withDay
 							:emptyText="t('nextcloud-vue', 'This step has not run yet.')" />
+						<a v-if="fullLayout && lastRunUuid"
+							:href="hrefOf(flowPath) + '?run=' + encodeURIComponent(lastRunUuid)"
+							class="cn-flow-board__step-log-link"
+							data-testid="flow-board-open-last-run"
+							@click.prevent="openRun(lastRunUuid)">
+							{{ t('nextcloud-vue', 'Open the last run on the canvas') }}
+						</a>
 					</details>
 					<div class="cn-flow-board__step-footer">
 						<NcButton variant="tertiary"
@@ -533,6 +688,30 @@
 							{{ t('nextcloud-vue', 'Done') }}
 						</NcButton>
 					</div>
+				</template>
+				<template v-else-if="fullLayout && versionsOpen">
+					<NcButton variant="tertiary"
+						:aria-label="t('nextcloud-vue', 'Close the side panel')"
+						:title="t('nextcloud-vue', 'Close the side panel')"
+						data-testid="flow-board-versions-close"
+						@click="versionsOpen = false">
+						<template #icon>
+							<Close :size="20" />
+						</template>
+					</NcButton>
+					<CnFlowLifecycleControls :showName="false" data-testid="flow-board-versions" />
+				</template>
+				<template v-else-if="fullLayout && shareOpen">
+					<NcButton variant="tertiary"
+						:aria-label="t('nextcloud-vue', 'Close the side panel')"
+						:title="t('nextcloud-vue', 'Close the side panel')"
+						data-testid="flow-board-share-close"
+						@click="shareOpen = false">
+						<template #icon>
+							<Close :size="20" />
+						</template>
+					</NcButton>
+					<CnFlowSharePanel data-testid="flow-board-share" />
 				</template>
 				<template v-else-if="showRuns">
 					<NcButton variant="tertiary"
@@ -558,7 +737,7 @@
 
 <script>
 import { getCurrentUser } from '@nextcloud/auth'
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { NcActionButton, NcActions, NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcSelect, NcTextArea, NcTextField } from '@nextcloud/vue'
 import ArrowLeft from 'vue-material-design-icons/ArrowLeft.vue'
 import Autorenew from 'vue-material-design-icons/Autorenew.vue'
@@ -566,29 +745,40 @@ import Check from 'vue-material-design-icons/Check.vue'
 import CheckCircleOutline from 'vue-material-design-icons/CheckCircleOutline.vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
 import Close from 'vue-material-design-icons/Close.vue'
+import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
 import DockRight from 'vue-material-design-icons/DockRight.vue'
+import Download from 'vue-material-design-icons/Download.vue'
 import History from 'vue-material-design-icons/History.vue'
 import InformationOutline from 'vue-material-design-icons/InformationOutline.vue'
 import Play from 'vue-material-design-icons/Play.vue'
 import Replay from 'vue-material-design-icons/Replay.vue'
+import ShareVariant from 'vue-material-design-icons/ShareVariant.vue'
+import TrashCanOutline from 'vue-material-design-icons/TrashCanOutline.vue'
 import CnFlowStepPickerModal from '../../dialogs/CnFlowStepPickerModal.vue'
 import CnBuildiqEditButton from '../CnBuildiqEditButton/CnBuildiqEditButton.vue'
 import CnDialog from '../CnDialog/CnDialog.vue'
 import CnFlowDetail from '../CnFlowDetail/CnFlowDetail.vue'
 import CnFlowDryRunResult from '../CnFlowDetail/CnFlowDryRunResult.vue'
+import CnFlowLifecycleControls from '../CnFlowDetail/CnFlowLifecycleControls.vue'
 import CnFlowRunSummary from '../CnFlowDetail/CnFlowRunSummary.vue'
+import CnFlowSharePanel from '../CnFlowDetail/CnFlowSharePanel.vue'
 import CnFlowSidebar from '../CnFlowDetail/CnFlowSidebar.vue'
 import CnFlowStepLog from '../CnFlowDetail/CnFlowStepLog.vue'
 import CnFlowViewSwitch from '../CnFlowDetail/CnFlowViewSwitch.vue'
+import CnFlowWebhookPanel from '../CnFlowDetail/CnFlowWebhookPanel.vue'
 import CnResourceSelect from '../CnResourceSelect/CnResourceSelect.vue'
 import { FLOW_RUN_ACTIVE_STATUSES, useFlowStore } from '../../composables/useFlowStore.js'
 import { formatRelativeDate } from '../../utils/boardDate.js'
+import { downloadJson } from '../../utils/downloadJson.js'
 import { flowOutcomeLevels, flowRunBadge, flowRunDurationMs, flowRunLogLines, flowRunName, flowRunSteps, formatFlowDuration } from '../../utils/flowRunLog.js'
 import { flowRunOutcome } from '../../utils/flowRunStatus.js'
 import { appDisplayNames } from '../../utils/nextcloudApps.js'
 import { overlayInset } from '../../utils/overlayInset.js'
 import { normaliseSelectOptions } from '../../utils/selectOptions.js'
 import { CnStatusBadge } from '../CnStatusBadge/index.js'
+
+/** The node type of an incoming-webhook trigger. */
+const WEBHOOK_TRIGGER_TYPE = 'openregister.trigger-webhook'
 
 /**
  * The board-look flow editor and run view. CnFlowEditorPage renders it when
@@ -598,7 +788,7 @@ import { CnStatusBadge } from '../CnStatusBadge/index.js'
 export default {
 	name: 'CnFlowBoard',
 
-	components: { ArrowLeft, Autorenew, Check, CheckCircleOutline, ChevronDown, Close, DockRight, History, InformationOutline, Play, Replay, NcActionButton, NcActions, CnBuildiqEditButton, CnDialog, CnFlowDetail, CnFlowDryRunResult, CnResourceSelect, CnFlowRunSummary, CnFlowSidebar, CnFlowStepLog, CnFlowStepPickerModal, CnFlowViewSwitch, CnStatusBadge, NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcSelect, NcTextArea, NcTextField },
+	components: { ArrowLeft, Autorenew, Check, CheckCircleOutline, ChevronDown, Close, DockRight, Download, History, InformationOutline, Play, Replay, ShareVariant, ContentCopy, TrashCanOutline, CnFlowSharePanel, CnFlowLifecycleControls, NcActionButton, NcActions, CnBuildiqEditButton, CnDialog, CnFlowDetail, CnFlowDryRunResult, CnResourceSelect, CnFlowRunSummary, CnFlowSidebar, CnFlowStepLog, CnFlowStepPickerModal, CnFlowViewSwitch, CnFlowWebhookPanel, CnStatusBadge, NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcSelect, NcTextArea, NcTextField },
 
 	props: {
 		/** The flow uuid, or `new`. */
@@ -692,7 +882,12 @@ export default {
 		 * under the title, the canvas without a frame, the validity and a side
 		 * panel toggle in the canvas toolbar, the inspector as a closable
 		 * floating panel and, in a run, its pills in the header and its card
-		 * over the canvas. `cards` (default) keeps the DqFlow grid.
+		 * over the canvas. `full` builds on it: the canvas fills the page and
+		 * floats (a "+" on every line, the bottom-right cluster), the heading
+		 * floats top left with the Active switch, the view switch, Save and a
+		 * More menu (Check, Test, Export as JSON, Share, runs) top right, and
+		 * the inspector floats right only while something is open. `cards`
+		 * (default) keeps the DqFlow grid.
 		 */
 		layout: { type: String, default: 'cards' },
 
@@ -711,16 +906,57 @@ export default {
 	},
 
 	data() {
-		return { payloadText: typeof this.testPayload === 'string' ? this.testPayload : '', activeView: this.listMode && this.view === 'list' ? 'list' : 'canvas', nameDraft: null, legendTitleId: `cn-flow-board-legend-${Math.random().toString(36).slice(2)}`, panelOpen: false, runPanelClosed: false, runTab: 'step', testOpen: false, testRecord: null, appNames: {}, showRuns: false, stepPickerOpen: false, drafts: {}, loadedOptions: {}, toggleLabelId: `cn-flow-board-toggle-${Math.random().toString(36).slice(2)}` }
+		return { payloadText: typeof this.testPayload === 'string' ? this.testPayload : '', activeView: this.listMode && this.view === 'list' ? 'list' : 'canvas', nameDraft: null, pinDraft: null, pinError: '', legendTitleId: `cn-flow-board-legend-${Math.random().toString(36).slice(2)}`, panelOpen: false, runPanelClosed: false, runTab: 'step', testOpen: false, testRecord: null, appNames: {}, showRuns: false, shareOpen: false, versionsOpen: false, helpShown: false, exporting: false, copying: false, deleteOpen: false, deleting: false, stepPickerOpen: false, drafts: {}, loadedOptions: {}, toggleLabelId: `cn-flow-board-toggle-${Math.random().toString(36).slice(2)}` }
 	},
 
 	computed: {
 		/**
-		 * @spec openspec/changes/flow-board-canvas-layout/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
+		 * The incoming-webhook triggers the last save gave a new key, with
+		 * their address; shown once, the server never returns the key again.
+		 *
+		 * @spec openspec/changes/flow-calendar-and-webhook-triggers/specs/flow-engine/spec.md#requirement-an-incoming-webhook-trigger-starts-a-flow-from-a-signed-call-by-another-system
+		 * @return {Array<{node: string, address: string, secret: string}>} The issued hooks
+		 */
+		issuedWebhooks() {
+			const issued = this.store?.issuedWebhookSecrets || {}
+			return Object.entries(issued)
+				.filter(([, hook]) => hook && typeof hook.secret === 'string')
+				.map(([node, hook]) => ({ node, address: String(hook.address || ''), secret: hook.secret }))
+		},
+
+		/**
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
 		 * @return {boolean} Whether the page is laid out as a canvas page.
 		 */
 		canvasLayout() {
-			return this.layout === 'canvas'
+			return this.layout === 'canvas' || this.fullLayout
+		},
+
+		/**
+		 * The full canvas: the canvas fills the page, the header floats top
+		 * left, the actions top right, and the inspector floats right only
+		 * while something is open. It builds on the canvas layout.
+		 *
+		 * @spec openspec/changes/flow-full-canvas/specs/flow-board/spec.md
+		 * @return {boolean} Whether the page is laid out as a full canvas.
+		 */
+		fullLayout() {
+			return this.layout === 'full'
+		},
+
+		/** @return {boolean} Whether the settings' help lines show: always, except on a full canvas until the info toggle opens them. */
+		helpVisible() {
+			return !this.fullLayout || this.helpShown
+		},
+
+		/** @return {boolean} Whether the selected step is an incoming-webhook trigger. */
+		selectedIsWebhook() {
+			return this.store.selectedNode?.type === WEBHOOK_TRIGGER_TYPE
+		},
+
+		/** @return {Array<object>} The issued webhook keys of the selected step. */
+		selectedWebhooks() {
+			return this.issuedWebhooks.filter((hook) => hook.node === this.store.selectedNodeId)
 		},
 
 		/**
@@ -728,7 +964,7 @@ export default {
 		 * page while a run is open (until closed), or while a step, a test
 		 * result or the runs are shown, or the toggle opened it.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-layout/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
 		 * @return {boolean}
 		 */
 		inspectorShown() {
@@ -737,6 +973,9 @@ export default {
 			}
 			if (this.store.inRunView) {
 				return !this.runPanelClosed
+			}
+			if (this.fullLayout) {
+				return Boolean(this.store.selectedNode) || Boolean(this.store.dryRunResult) || this.showRuns || this.shareOpen || this.versionsOpen
 			}
 			return this.panelOpen || Boolean(this.store.selectedNode) || Boolean(this.store.dryRunResult) || this.showRuns
 		},
@@ -823,7 +1062,7 @@ export default {
 
 		/** @return {boolean} Whether the palette card is drawn. */
 		showPalette() {
-			return this.palette === 'column' && !this.store.inRunView && !this.inList
+			return this.palette === 'column' && !this.store.inRunView && !this.inList && !this.fullLayout
 		},
 
 		/** @return {Array<string>} The ids of the steps this viewer can only read. */
@@ -879,7 +1118,7 @@ export default {
 		 * The path's links before the flow: the declared trail, else the one
 		 * list link.
 		 *
-		 * @spec openspec/changes/flow-board-trail/specs/flow-board/spec.md#requirement-the-flow-board-path-names-every-level-and-carries-the-pill
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-path-names-every-level-and-carries-the-pill
 		 * @return {Array<{label: string, href: string, path: string}>} The crumbs.
 		 */
 		trailCrumbs() {
@@ -895,7 +1134,7 @@ export default {
 		/**
 		 * The notice with `{name}` filled with the flow's name.
 		 *
-		 * @spec openspec/changes/flow-board-trail/specs/flow-board/spec.md#requirement-the-flow-board-notice-can-name-the-flow
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-notice-can-name-the-flow
 		 * @return {string} The notice text.
 		 */
 		noticeText() {
@@ -997,7 +1236,7 @@ export default {
 				return { tone: 'error', text: result.message || this.t('nextcloud-vue', 'The flow cannot run as it is. See the messages on the canvas.') }
 			}
 			if (warnings > 0) {
-				return { tone: 'warning', text: this.t('nextcloud-vue', 'The flow is valid, with {count} warnings.', { count: warnings }) }
+				return { tone: 'warning', text: this.n('nextcloud-vue', 'The flow is valid, with {count} warning.', 'The flow is valid, with {count} warnings.', warnings, { count: warnings }) }
 			}
 			return { tone: 'success', text: this.t('nextcloud-vue', 'The flow is valid.') }
 		},
@@ -1013,7 +1252,7 @@ export default {
 		 * app's display name (its id when Nextcloud names none), the app that
 		 * owns this flow first.
 		 *
-		 * @spec openspec/changes/flow-board-palette-groups/specs/flow-board/spec.md#requirement-a-flow-page-can-curate-its-palette
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-curate-its-palette
 		 * @return {Array<{app: string, name: string, entries: Array<object>}>} The groups.
 		 */
 		paletteSections() {
@@ -1113,7 +1352,7 @@ export default {
 		 * textarea or an object value a text area; the rest a text field.
 		 * Every other setting stays behind Edit step.
 		 *
-		 * @spec openspec/changes/flow-board-inspector-fields/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
 		 * @return {Array<object>} The fields.
 		 */
 		stepFields() {
@@ -1159,7 +1398,7 @@ export default {
 		 * ("Ja", "Nee"), else by the exit it leaves by (its label, else its id
 		 * with a capital), else "Next", with the step it leads to.
 		 *
-		 * @spec openspec/changes/flow-board-inspector-fields/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
 		 * @return {Array<{id: string, label: string, target: string}>} The outcomes.
 		 */
 		stepOutcomes() {
@@ -1230,7 +1469,7 @@ export default {
 		 * The newest run as the path line's first pill on a canvas page: "Last
 		 * run today 08:41 done".
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-a-canvas-flow-page-has-a-more-menu-and-names-its-last-run
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {string} The pill text, or '' when there is none to show.
 		 */
 		lastRunPill() {
@@ -1251,7 +1490,7 @@ export default {
 		 * The outcomes the canvas legend card names; a step that did not run
 		 * reads from the "Not taken" route instead.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-a-canvas-run-shows-its-legend-as-one-card-with-the-zoom
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {Array<object>} The levels.
 		 */
 		canvasLegend() {
@@ -1262,7 +1501,7 @@ export default {
 		/**
 		 * The selected step's kind and type: "Action · Send an e-mail".
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-the-canvas-inspector-and-run-panel-read-as-the-boards-draw-them
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {string} The line.
 		 */
 		stepKindText() {
@@ -1278,7 +1517,7 @@ export default {
 		 * The selected step in the run on screen: its outcome pill, its timing
 		 * and whether the run went on after it failed.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-the-canvas-inspector-and-run-panel-read-as-the-boards-draw-them
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {{label: string, variant: string, timing: string, wentOn: boolean}|null} The step, or null.
 		 */
 		selectedRunStep() {
@@ -1299,15 +1538,52 @@ export default {
 		lastRunUuid() {
 			return (this.store.runs && this.store.runs[0] && this.store.runs[0].uuid) || ''
 		},
+
+		/** @return {Array|object|null} The output pinned on the selected step, or null. */
+		selectedPin() {
+			const pins = this.store.flow?.pins
+			const id = this.store.selectedNodeId
+			if (!id || !pins || typeof pins !== 'object' || !Object.hasOwn(pins, id)) {
+				return null
+			}
+
+			return pins[id]
+		},
+
+		/** @return {string} The pinned output as the author is typing it, or as stored. */
+		pinText() {
+			if (this.pinDraft !== null) {
+				return this.pinDraft
+			}
+
+			return this.selectedPin === null ? '' : JSON.stringify(this.selectedPin, null, 2)
+		},
 	},
 
 	watch: {
+		// On a full canvas the issued key is shown in its trigger's panel, so
+		// that trigger is selected the moment a key is issued.
+		issuedWebhooks(hooks, before) {
+			if (this.fullLayout && hooks.length > (before || []).length) {
+				this.store.selectedNodeId = hooks[hooks.length - 1].node
+			}
+		},
+
 		// A field's typing belongs to the step it was typed for.
+		// A selected step takes the panel back from the run history. (One
+		// watcher: a second key of the same name would silently replace this one.)
 		'store.selectedNodeId': {
-			handler() {
+			handler(id) {
 				this.drafts = {}
 				this.nameDraft = null
+				this.pinDraft = null
+				this.pinError = ''
 				this.loadStepOptions()
+				if (id) {
+					this.showRuns = false
+					this.shareOpen = false
+					this.versionsOpen = false
+				}
 			},
 		},
 
@@ -1316,13 +1592,6 @@ export default {
 			handler(on) {
 				this.store.savesAsVersion = on === true
 			},
-		},
-
-		// A selected step takes the panel back from the run history.
-		'store.selectedNodeId': function(id) {
-			if (id) {
-				this.showRuns = false
-			}
 		},
 	},
 
@@ -1353,7 +1622,10 @@ export default {
 			if (!frame) {
 				return overlayInset(null, [])
 			}
-			const chrome = root.querySelectorAll('.cn-flow-detail__toolbar, .cn-flow-board__run-card, .cn-flow-board__inspector')
+			// The full layout's floating heading, path line and cluster lie over
+			// the canvas too, so a fit keeps the steps clear of them.
+			const floating = this.fullLayout ? ', .cn-flow-board__heading, .cn-flow-board__actions, .cn-flow-board__path, .cn-flow-detail__cluster' : ''
+			const chrome = root.querySelectorAll('.cn-flow-detail__toolbar, .cn-flow-board__run-card, .cn-flow-board__inspector' + floating)
 			return overlayInset(frame.getBoundingClientRect(), Array.from(chrome, (el) => el.getBoundingClientRect()))
 		},
 
@@ -1361,7 +1633,7 @@ export default {
 		 * Load the choices of the selected step's select fields that name a
 		 * url (`optionsFrom`), once per url. A row's `key` stays on its option.
 		 *
-		 * @spec openspec/changes/flow-board-inspector-fields/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
 		 * @return {Promise<void>}
 		 */
 		async loadStepOptions() {
@@ -1433,7 +1705,7 @@ export default {
 		/**
 		 * Write one setting of the selected step, as one undoable edit.
 		 *
-		 * @spec openspec/changes/flow-board-inspector-fields/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
+		 * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-inspector-edits-the-selected-steps-settings-and-names-its-outcomes
 		 * @param {object} field A step field.
 		 * @param {string|boolean|object} value The new value.
 		 * @return {void}
@@ -1451,7 +1723,7 @@ export default {
 		 * type when it gives one, in the palette group's tone (the app that owns
 		 * the flow in the primary tone); "Start" on a start step.
 		 *
-		 * @spec openspec/changes/flow-board-node-card/specs/flow-board/spec.md#requirement-a-flow-step-on-the-board-canvas-is-a-card-with-its-app-pill
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-step-on-the-board-canvas-is-a-card-with-its-app-pill
 		 * @param {object} node A flow node.
 		 * @return {{label: string, variant: string}} The pill.
 		 */
@@ -1470,10 +1742,92 @@ export default {
 		},
 
 		/**
+		 * Open the share panel in the floating inspector.
+		 *
+		 * @return {void}
+		 */
+		openShare() {
+			this.store.selectedNodeId = null
+			this.showRuns = false
+			this.versionsOpen = false
+			this.shareOpen = true
+		},
+
+		/**
+		 * Open the versions panel in the floating inspector.
+		 *
+		 * @return {void}
+		 */
+		openVersions() {
+			this.store.selectedNodeId = null
+			this.showRuns = false
+			this.shareOpen = false
+			this.versionsOpen = true
+		},
+
+		/**
+		 * Copy the saved flow under a new name and open the copy.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async onCopy() {
+			this.copying = true
+			try {
+				const created = await this.store.duplicate(this.store.flow.id, t('nextcloud-vue', 'Copy of {name}', { name: this.flowName }), { app: this.app || null })
+				const id = created?.uuid || created?.id
+				if (id && this.$router) {
+					this.$router.push({ path: `${this.detailRoute}/${id}` }).catch(() => {})
+				}
+			} catch (error) {
+				this.store.error = error
+			} finally {
+				this.copying = false
+			}
+		},
+
+		/**
+		 * Delete the flow after the confirmation and return to the list.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async confirmDelete() {
+			this.deleting = true
+			try {
+				await this.store.remove(this.store.flow.id, { app: this.app || null })
+				this.deleteOpen = false
+				if (this.$router) {
+					this.$router.push({ path: this.detailRoute }).catch(() => {})
+				}
+			} catch (error) {
+				this.store.error = error
+			} finally {
+				this.deleting = false
+			}
+		},
+
+		/**
+		 * Download the flow as the portable JSON document the export API
+		 * writes, named after the flow.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async exportJson() {
+			this.exporting = true
+			try {
+				const document = await this.store.exportFlow()
+				if (document !== null) {
+					downloadJson(document, this.flowName || 'flow')
+				}
+			} finally {
+				this.exporting = false
+			}
+		},
+
+		/**
 		 * Close the canvas page's side panel: in a run it hides the logs, in
 		 * the editor it clears the selected step, the test result and the runs.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-layout/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
 		 */
 		closePanel() {
 			if (this.store.inRunView) {
@@ -1482,6 +1836,8 @@ export default {
 			}
 			this.panelOpen = false
 			this.showRuns = false
+			this.shareOpen = false
+			this.versionsOpen = false
 			this.store.selectedNodeId = null
 			if (this.store.dryRunResult) {
 				this.store.clearDryRun()
@@ -1491,7 +1847,7 @@ export default {
 		/**
 		 * The canvas toolbar's side panel toggle.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-layout/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
+		 * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-be-laid-out-as-a-canvas-page
 		 */
 		togglePanel() {
 			if (this.store.inRunView) {
@@ -1521,7 +1877,7 @@ export default {
 		 * per-step result shows beside the canvas.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/flow-test-with-a-record/specs/flow-test-with-a-record/spec.md#requirement-testing-a-flow-with-a-record-changes-nothing
+		 * @spec openspec/specs/flow-test-with-a-record/spec.md#requirement-testing-a-flow-with-a-record-changes-nothing
 		 */
 		async runTest() {
 			const subject = this.testRunSubject()
@@ -1556,6 +1912,7 @@ export default {
 			await this.store.dryRun(this.store.dryRunResult.subject)
 		},
 
+		n,
 		t,
 
 		/**
@@ -1619,10 +1976,75 @@ export default {
 		},
 
 		/**
+		 * Pin the typed JSON as the selected step's output for tests.
+		 *
+		 * A test (OpenRegister's dry-run) then uses it instead of running the
+		 * step; a live run always runs the step.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async savePin() {
+			const id = this.store.selectedNodeId
+			let items
+			try {
+				items = JSON.parse(this.pinText)
+			} catch {
+				this.pinError = t('nextcloud-vue', 'This is not valid JSON.')
+				return
+			}
+			if (items === null || typeof items !== 'object') {
+				this.pinError = t('nextcloud-vue', 'Enter a list of items or one record.')
+				return
+			}
+			this.pinError = ''
+			if (await this.store.pinStep(id, items)) {
+				this.pinDraft = null
+			} else {
+				this.pinError = this.store.pinError || t('nextcloud-vue', 'The pin could not be saved.')
+			}
+		},
+
+		/**
+		 * Remove the selected step's pinned output.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async removePin() {
+			this.pinError = ''
+			if (await this.store.unpinStep(this.store.selectedNodeId)) {
+				this.pinDraft = null
+			} else {
+				this.pinError = this.store.pinError || t('nextcloud-vue', 'The pin could not be removed.')
+			}
+		},
+
+		/**
+		 * Ask the server for a new webhook key: mark the trigger with
+		 * `rotateSecret` and save. The save answers the new key once, and the
+		 * server takes the mark off the stored flow.
+		 *
+		 * @spec openspec/changes/flow-full-canvas/specs/flow-board/spec.md
+		 * @param {string} id The trigger node's id.
+		 * @return {void}
+		 */
+		onNewWebhookKey(id) {
+			const node = this.store.nodes.find((n) => n.id === id)
+			if (!node || this.store.graphLocked) {
+				return
+			}
+
+			this.store.setNodeConfigById(id, { ...(node.config || {}), rotateSecret: true })
+			/**
+			 * @event save Emitted when the Save button is pressed, or a new webhook key is asked for.
+			 */
+			this.$emit('save')
+		},
+
+		/**
 		 * Write the step name field's typing to the selected step when the
 		 * field is left.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-the-canvas-inspector-and-run-panel-read-as-the-boards-draw-them
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {void}
 		 */
 		commitStepName() {
@@ -1638,7 +2060,7 @@ export default {
 		/**
 		 * Leave the run for the flow with the step of the run tab selected.
 		 *
-		 * @spec openspec/changes/flow-board-canvas-chrome/specs/flow-board/spec.md#requirement-the-canvas-inspector-and-run-panel-read-as-the-boards-draw-them
+		 * @spec openspec/specs/flow-board/spec.md
 		 * @return {void}
 		 */
 		onEditRunStep() {
@@ -1678,6 +2100,18 @@ export default {
 </script>
 
 <style scoped>
+.cn-flow-board__webhook {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 2px 12px;
+	margin: 8px 0;
+}
+
+.cn-flow-board__webhook dd {
+	margin: 0;
+	word-break: break-all;
+}
+
 /* The board page's padding, so the title stands where every board page puts it (DqFlow). */
 .cn-flow-board {
 	display: flex;
@@ -2037,6 +2471,12 @@ export default {
 
 .cn-flow-board__inspector-empty p {
 	margin: 0;
+}
+
+.cn-flow-board__step-pin {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
 }
 
 .cn-flow-board__step-actions,
@@ -2453,5 +2893,126 @@ export default {
 	.cn-flow-board--with-palette .cn-flow-board__body {
 		grid-template-columns: minmax(0, 1fr);
 	}
+}
+/* ---- The full canvas (layout: full) ------------------------------------ */
+/* The canvas fills the content area. The heading floats top left, the
+   actions top right, the inspector floats right only while a step, a test
+   result, the runs or the share panel are open, and the cluster sits bottom
+   right on the canvas itself. Every floating card opts back into pointer
+   events, so the gaps between them belong to the graph. */
+.cn-flow-board--full {
+	position: relative;
+	display: block;
+	block-size: 100%;
+	min-block-size: 480px;
+	padding: 0;
+	overflow: hidden;
+}
+
+.cn-flow-board--full .cn-flow-board__header {
+	position: absolute;
+	inset-block-start: 12px;
+	inset-inline: 12px;
+	/* Clear Nextcloud's navigation toggle, which sits over the top left of
+	   the content area and otherwise covers the title's first letter. */
+	inset-inline-start: calc(var(--default-clickable-area, 34px) + 16px);
+	z-index: 12;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 8px;
+	pointer-events: none;
+}
+
+.cn-flow-board--full .cn-flow-board__heading,
+.cn-flow-board--full .cn-flow-board__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	padding: 6px 10px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large);
+	background: var(--color-main-background);
+	box-shadow: 0 1px 4px var(--color-box-shadow);
+	pointer-events: auto;
+}
+
+.cn-flow-board--full .cn-flow-board__title {
+	margin: 0;
+	font-size: var(--font-size-large, 18px);
+}
+
+.cn-flow-board--full .cn-flow-board__path,
+.cn-flow-board--full .cn-flow-board__run-pills {
+	position: absolute;
+	inset-block-start: 66px;
+	inset-inline-start: 12px;
+	z-index: 12;
+	max-inline-size: calc(100% - 24px);
+	margin: 0;
+	padding: 4px 10px;
+	border-radius: var(--border-radius-large);
+	background: var(--color-main-background);
+	color: var(--color-text-maxcontrast);
+	pointer-events: auto;
+}
+
+.cn-flow-board--full.cn-flow-board--run .cn-flow-board__run-pills {
+	inset-block-start: 104px;
+}
+
+.cn-flow-board--full .cn-flow-board__body {
+	position: absolute;
+	inset: 0;
+	min-height: 0;
+}
+
+/* The list has no canvas to float over: it starts under the heading and the
+   path line, and scrolls on its own. */
+.cn-flow-board--full.cn-flow-board--list .cn-flow-board__canvas {
+	inset-block-start: 104px;
+	overflow-y: auto;
+}
+
+/* The notice is a toast at the foot of the canvas, clear of the canvas
+   messages (bottom left) and the cluster (bottom right). */
+.cn-flow-board--full .cn-flow-board__notice {
+	position: absolute;
+	inset-block-end: 12px;
+	inset-inline-start: 50%;
+	z-index: 12;
+	max-inline-size: min(480px, calc(100% - 24px));
+	margin: 0;
+	transform: translateX(-50%);
+}
+
+[dir='rtl'] .cn-flow-board--full .cn-flow-board__notice {
+	transform: translateX(50%);
+}
+
+.cn-flow-board--full .cn-flow-board__inspector {
+	inset-block-start: 72px;
+	inset-inline-end: 12px;
+	max-height: calc(100% - 144px);
+	border-radius: var(--border-radius-large);
+}
+
+/* The run summary as a compact strip under the heading. */
+.cn-flow-board--full .cn-flow-board__run-card {
+	inset-block-start: 104px;
+	inset-inline-start: 12px;
+	width: min(520px, calc(100% - 24px));
+	padding: 8px 14px 8px 18px;
+}
+
+.cn-flow-board--full .cn-flow-board__views {
+	margin: 0;
+}
+
+/* Log lines and help fold away in the floating inspector. */
+.cn-flow-board--full .cn-flow-board__inspector :deep(details > summary) {
+	cursor: pointer;
 }
 </style>

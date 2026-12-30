@@ -7,7 +7,7 @@
  * "Contactpersoon": the radio sat 7px in and the row was 34px). Read from the
  * stylesheet.
  *
- * @spec openspec/changes/board-dialog-radio-flush/specs/board-dialog-radio-flush/spec.md
+ * @spec openspec/specs/board-dialog-radio-flush/spec.md
  */
 const fs = require('fs')
 const path = require('path')

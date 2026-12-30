@@ -7,7 +7,7 @@
  * the end (DqZaak Zaakplan: "Doelen nog geen doelen: wat wil de verzoeker dat
  * er verandert?" with "Doel toevoegen").
  *
- * @spec openspec/changes/record-list-footer-prompt/specs/record-list/spec.md#requirement-a-record-lists-footer-can-be-a-row-with-a-lead-and-a-prompt-from-the-answer
+ * @spec openspec/specs/record-list/spec.md#requirement-a-record-lists-footer-can-be-a-row-with-a-lead-and-a-prompt-from-the-answer
  */
 var mockGet = jest.fn()
 

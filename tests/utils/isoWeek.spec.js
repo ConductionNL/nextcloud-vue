@@ -4,7 +4,7 @@
  *
  * A date's ISO 8601 week, for `{path|week}` (DqTermijnen "Week 41").
  *
- * @spec openspec/changes/description-today-week/specs/description-today-week/spec.md#requirement-a-template-can-name-a-dates-week-and-a-dashboard-description-can-read-today
+ * @spec openspec/specs/description-today-week/spec.md#requirement-a-template-can-name-a-dates-week-and-a-dashboard-description-can-read-today
  */
 const { isoWeek } = require('../../src/utils/boardDate.js')
 const { fillTemplate } = require('../../src/utils/fillTemplate.js')

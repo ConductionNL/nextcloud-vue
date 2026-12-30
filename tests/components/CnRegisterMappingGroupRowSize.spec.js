@@ -7,7 +7,7 @@
  * rule under it, not a 44px button with the 8px corners Nextcloud gives
  * every button. Read from the component's stylesheet.
  *
- * @spec openspec/changes/register-group-row-size/specs/register-mapping/spec.md#requirement-a-closed-group-row-is-a-40px-list-row
+ * @spec openspec/specs/register-mapping/spec.md#requirement-a-closed-group-row-is-a-40px-list-row
  */
 const fs = require('fs')
 const path = require('path')

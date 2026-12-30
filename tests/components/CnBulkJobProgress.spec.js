@@ -9,7 +9,7 @@
  * tests open an outcome and read its rows rather than checking that a number
  * rendered. SKIPPED AND REFUSED STAY APART, in words and in what is fetched.
  *
- * @spec openspec/changes/dq-abstract-forms/specs/bulk-job-progress/spec.md
+ * @spec openspec/specs/bulk-job-progress/spec.md
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -73,6 +73,29 @@ describe('CnBulkJobProgress over an OpenRegister job', () => {
 		expect(rows).toContain('The term has not expired')
 		expect(rows).toContain('case-b')
 		expect(axios.get).toHaveBeenCalledWith('/nc/apps/openregister/api/bulk-jobs/7/members', { params: { outcome: 'skipped', limit: 25, offset: 0 } })
+	})
+
+	// @spec openspec/specs/index-page/spec.md#requirement-one-outcome-panel-renders-every-bulk-job
+	it('names a refused row as refused, with the server reason and a link to it', async () => {
+		axios.get.mockResolvedValue({ data: { results: [{ id: 1, objectUuid: 'case-a', outcome: 'refused', reason: 'You may not write this case' }], total: 1 } })
+		const wrapper = await mountPanel(FINISHED, { rowHref: (row) => `/apps/dossiq/cases/${row.objectUuid}` })
+		await wrapper.get('[data-testid="bulk-job-count-refused"]').trigger('click')
+		await flushPromises()
+
+		const link = wrapper.get('[data-testid="bulk-job-row-link"]')
+		expect(link.attributes('href')).toBe('/apps/dossiq/cases/case-a')
+		expect(link.text()).toBe('case-a')
+		expect(wrapper.get('[data-testid="bulk-job-rows"]').text()).toContain('You may not write this case')
+		expect(wrapper.get('[data-testid="bulk-job-count-refused"]').text()).toBe('3 you may not write')
+	})
+
+	it('shows the row name as text when no rowHref is given', async () => {
+		axios.get.mockResolvedValue({ data: { results: [{ id: 1, objectUuid: 'case-a', reason: 'x' }], total: 1 } })
+		const wrapper = await mountPanel(FINISHED)
+		await wrapper.get('[data-testid="bulk-job-count-skipped"]').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.find('[data-testid="bulk-job-row-link"]').exists()).toBe(false)
 	})
 
 	it('a row with no reason says so rather than rendering an empty line', async () => {

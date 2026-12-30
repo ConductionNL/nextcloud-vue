@@ -9,8 +9,8 @@
 		:lang="lang"
 		data-testid="cn-week-strip">
 		<div v-if="loading" class="cn-week-strip__state" role="status">
-			<NcLoadingIcon :size="20" />
-			<span class="cn-week-strip__state-text">{{ loadingLabel }}</span>
+			<CnWidgetPlaceholder shape="tiles" />
+			<span class="cn-week-strip__state-text hidden-visually">{{ loadingLabel }}</span>
 		</div>
 		<p v-else-if="error" class="cn-week-strip__state" role="status">
 			{{ errorLabel }}
@@ -76,13 +76,14 @@
 
 <script>
 import { getCanonicalLocale, translate as t } from '@nextcloud/l10n'
-import { NcLoadingIcon } from '@nextcloud/vue'
+import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { dayKey, daysUntil, parseDateValue } from '../../utils/dateVariant.js'
 import { followLinkClick, resolveHref } from '../../utils/linkNavigation.js'
 import { objectDisplayName, objectFieldValue } from '../../utils/objectName.js'
 import { resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { safeHref } from '../../utils/safeHref.js'
+import { userLocale } from '../../utils/userLocale.js'
 import { compareVisibleWhen } from '../../utils/visibleWhen.js'
 
 const DEFAULT_LIMIT = 100
@@ -119,7 +120,7 @@ const DEFAULT_LIMIT = 100
 export default {
 	name: 'CnWeekStripWidget',
 
-	components: { NcLoadingIcon },
+	components: { CnWidgetPlaceholder },
 
 	mixins: [widgetLoaded],
 
@@ -201,7 +202,7 @@ export default {
 		 * Whether the widget draws the board's inset (`content.inset`). Off
 		 * by default, which keeps it edge to edge as before.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-strip-and-a-stacked-bar-can-take-the-board-inset
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-strip-and-a-stacked-bar-can-take-the-board-inset
 		 * @return {boolean}
 		 */
 		inset() {
@@ -212,7 +213,7 @@ export default {
 		 * The language of the item texts (`content.lang`), or null to follow
 		 * the page. Only a language tag is taken.
 		 *
-		 * @spec openspec/changes/week-strip-titles-hyphenate/specs/week-strip-titles-hyphenate/spec.md#requirement-a-week-strip-item-hyphenates-its-words
+		 * @spec openspec/specs/week-strip-titles-hyphenate/spec.md#requirement-a-week-strip-item-hyphenates-its-words
 		 * @return {string|null}
 		 */
 		lang() {
@@ -224,7 +225,7 @@ export default {
 		 * The translate function in use.
 		 *
 		 * @return {(key: string) => string}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		effectiveTranslate() {
 			return this.translate ?? this.cnTranslate
@@ -234,7 +235,7 @@ export default {
 		 * The reference moment.
 		 *
 		 * @return {Date}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		reference() {
 			return this.now instanceof Date ? this.now : new Date()
@@ -244,7 +245,7 @@ export default {
 		 * How many day columns render: 7, or 5 for anything else.
 		 *
 		 * @return {number}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		dayCount() {
 			return Number(this.content.days) === 7 ? 7 : 5
@@ -254,7 +255,7 @@ export default {
 		 * The days of the strip, Monday first.
 		 *
 		 * @return {Array<Date>}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		weekDays() {
 			const ref = this.reference
@@ -271,7 +272,7 @@ export default {
 		 * The field the items are bucketed by.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		dateField() {
 			return typeof this.content.dateField === 'string' ? this.content.dateField : ''
@@ -281,7 +282,7 @@ export default {
 		 * Whether the items come from OpenRegister.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		hasSource() {
 			const s = this.content.source || {}
@@ -292,7 +293,7 @@ export default {
 		 * Every item, from the source rows or the static list, in one shape.
 		 *
 		 * @return {Array<{key: string, title: string, meta: string, date: (Date|null), late: boolean, href: string, target: (object|string|null)}>}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		normalizedItems() {
 			if (this.hasSource) {
@@ -308,7 +309,7 @@ export default {
 		 * The columns: one per day, each with its items.
 		 *
 		 * @return {Array<{key: string, label: string, today: boolean, items: Array<object>}>}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		dayColumns() {
 			const todayKey = dayKey(this.reference)
@@ -342,7 +343,7 @@ export default {
 		 * The most items a day shows (`content.maxPerDay`), or 0 for no cap.
 		 *
 		 * @return {number}
-		 * @spec openspec/changes/screens-week-strip-max-per-day/specs/week-strip-max-per-day/spec.md#requirement-a-day-shows-at-most-maxperday-items
+		 * @spec openspec/specs/week-strip-max-per-day/spec.md#requirement-a-day-shows-at-most-maxperday-items
 		 */
 		maxPerDay() {
 			const value = Number(this.content.maxPerDay)
@@ -353,7 +354,7 @@ export default {
 		 * Where "+N more" leads (`content.moreRoute`), or null to open the day in place.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/screens-week-strip-max-per-day/specs/week-strip-max-per-day/spec.md#requirement-a-day-shows-at-most-maxperday-items
+		 * @spec openspec/specs/week-strip-max-per-day/spec.md#requirement-a-day-shows-at-most-maxperday-items
 		 */
 		moreTarget() {
 			const route = this.content.moreRoute
@@ -366,7 +367,7 @@ export default {
 		/**
 		 * @return {string} The href of the "+N more" link, '' without a target.
 		 *
-		 * @spec openspec/changes/screens-week-strip-max-per-day/specs/week-strip-max-per-day/spec.md#requirement-a-day-shows-at-most-maxperday-items
+		 * @spec openspec/specs/week-strip-max-per-day/spec.md#requirement-a-day-shows-at-most-maxperday-items
 		 */
 		moreHref() {
 			return this.moreTarget ? (resolveHref(this.moreTarget, this.$router) || '') : ''
@@ -375,7 +376,7 @@ export default {
 		/**
 		 * @return {string} The text that closes an opened day.
 		 *
-		 * @spec openspec/changes/screens-week-strip-max-per-day/specs/week-strip-max-per-day/spec.md#requirement-a-day-shows-at-most-maxperday-items
+		 * @spec openspec/specs/week-strip-max-per-day/spec.md#requirement-a-day-shows-at-most-maxperday-items
 		 */
 		lessLabel() {
 			return t('nextcloud-vue', 'Show less')
@@ -385,7 +386,7 @@ export default {
 		 * Formats a day as a short weekday and a day number ("Mon 5").
 		 *
 		 * @return {Intl.DateTimeFormat}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		dayFormatter() {
 			let locale
@@ -397,7 +398,7 @@ export default {
 			try {
 				return new Intl.DateTimeFormat(locale || undefined, { weekday: 'short', day: 'numeric' })
 			} catch {
-				return new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric' })
+				return new Intl.DateTimeFormat(userLocale(), { weekday: 'short', day: 'numeric' })
 			}
 		},
 
@@ -405,7 +406,7 @@ export default {
 		 * The text of a day without items.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		emptyLabel() {
 			const text = this.content.emptyText
@@ -417,7 +418,7 @@ export default {
 		/**
 		 * @return {string} The badge on today's column.
 		 *
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		todayLabel() {
 			return t('nextcloud-vue', 'today')
@@ -426,7 +427,7 @@ export default {
 		/**
 		 * @return {string} The marker on a late item.
 		 *
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		lateLabel() {
 			return t('nextcloud-vue', 'Late')
@@ -435,7 +436,7 @@ export default {
 		/**
 		 * @return {string} The accessible name of the scrolling region.
 		 *
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		regionLabel() {
 			return t('nextcloud-vue', 'This week, day by day')
@@ -444,7 +445,7 @@ export default {
 		/**
 		 * @return {string} The loading text.
 		 *
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		loadingLabel() {
 			return t('nextcloud-vue', 'Loading…')
@@ -453,7 +454,7 @@ export default {
 		/**
 		 * @return {string} The text shown when the items could not be loaded.
 		 *
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		errorLabel() {
 			return t('nextcloud-vue', 'The items for this week could not be loaded.')
@@ -463,7 +464,7 @@ export default {
 		 * Changes whenever a new fetch is needed.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		sourceKey() {
 			return JSON.stringify({
@@ -475,7 +476,7 @@ export default {
 	},
 
 	watch: {
-		/** @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget */
+		/** @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget */
 		sourceKey() {
 			this.fetchItems()
 		},
@@ -492,7 +493,7 @@ export default {
 		 *
 		 * @param {Date|null} date The item's date.
 		 * @return {boolean}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		isLateDate(date) {
 			if (date === null) {
@@ -510,7 +511,7 @@ export default {
 		 * @param {object} row The record.
 		 * @param {number} index Its position, used as a key of last resort.
 		 * @return {object} The item.
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		itemFromRow(row, index) {
 			const c = this.content
@@ -545,7 +546,7 @@ export default {
 		 * @param {object} row The record.
 		 * @param {string|Array<string>} field A field path, or alternatives in order.
 		 * @return {string}
-		 * @spec openspec/changes/week-strip-meta-through-relation/specs/week-strip-meta-through-relation/spec.md#requirement-a-week-strip-item-can-name-a-field-of-a-related-record
+		 * @spec openspec/specs/week-strip-meta-through-relation/spec.md#requirement-a-week-strip-item-can-name-a-field-of-a-related-record
 		 */
 		metaValue(row, field) {
 			const fields = Array.isArray(field) ? field : [field]
@@ -564,7 +565,7 @@ export default {
 		 * @param {object} item The entry.
 		 * @param {number} index Its position.
 		 * @return {object} The item.
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		itemFromStatic(item, index) {
 			const date = parseDateValue(item.date)
@@ -592,7 +593,7 @@ export default {
 		 * Load the week's records in one request.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		async fetchItems() {
 			if (!this.hasSource) {
@@ -659,7 +660,7 @@ export default {
 		 *
 		 * @param {number} count The number of hidden items.
 		 * @return {string}
-		 * @spec openspec/changes/screens-week-strip-max-per-day/specs/week-strip-max-per-day/spec.md#requirement-a-day-shows-at-most-maxperday-items
+		 * @spec openspec/specs/week-strip-max-per-day/spec.md#requirement-a-day-shows-at-most-maxperday-items
 		 */
 		moreLabel(count) {
 			const own = this.content.moreLabel
@@ -674,7 +675,7 @@ export default {
 		 *
 		 * @param {string} key The day key.
 		 * @return {void}
-		 * @spec openspec/changes/screens-week-strip-max-per-day/specs/week-strip-max-per-day/spec.md#requirement-a-day-shows-at-most-maxperday-items
+		 * @spec openspec/specs/week-strip-max-per-day/spec.md#requirement-a-day-shows-at-most-maxperday-items
 		 */
 		toggleDay(key) {
 			this.expandedDays = { ...this.expandedDays, [key]: this.expandedDays[key] !== true }
@@ -685,7 +686,7 @@ export default {
 		 *
 		 * @param {MouseEvent} event The click.
 		 * @return {void}
-		 * @spec openspec/changes/screens-week-strip-max-per-day/specs/week-strip-max-per-day/spec.md#requirement-a-day-shows-at-most-maxperday-items
+		 * @spec openspec/specs/week-strip-max-per-day/spec.md#requirement-a-day-shows-at-most-maxperday-items
 		 */
 		onMoreClick(event) {
 			if (this.moreTarget) {
@@ -699,7 +700,7 @@ export default {
 		 * @param {MouseEvent} event The click.
 		 * @param {object} item The clicked item.
 		 * @return {void}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-week-strip-widget
 		 */
 		onItemClick(event, item) {
 			if (item.target) {

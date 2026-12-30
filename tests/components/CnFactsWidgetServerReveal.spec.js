@@ -5,7 +5,7 @@
  * DqContact: the BSN arrives masked; Tonen asks the server for it, uncached,
  * so the server can check and record every look.
  *
- * @spec openspec/changes/facts-reveal-from-server/specs/facts-widget/spec.md#requirement-a-masked-fact-can-be-revealed-by-the-server
+ * @spec openspec/changes/archive/2026-12-05-facts-reveal-from-server/specs/facts-widget/spec.md#requirement-a-masked-fact-can-be-revealed-by-the-server
  */
 var mockGet = jest.fn()
 

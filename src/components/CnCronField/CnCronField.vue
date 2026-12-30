@@ -263,7 +263,7 @@ export default {
 		 * @return {string} The expression in plain language.
 		 */
 		summary() {
-			return describeCron(this.modelValue) || t('nextcloud-vue', 'For example 0 9 * * 1 — 09:00 every Monday.')
+			return describeCron(this.modelValue) || t('nextcloud-vue', 'For example 0 9 * * 1: 09:00 every Monday.')
 		},
 	},
 

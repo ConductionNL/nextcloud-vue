@@ -9,7 +9,7 @@ import { organisationDetailTemplate } from './organisationDetail.js'
  * a manifest template with the same id wins (utils/expandPageTemplates).
  *
  * @type {Readonly<Record<string, object>>}
- * @spec openspec/changes/organisation-page-template/specs/page-templates/spec.md#requirement-an-instantiation-may-name-a-library-template
+ * @spec openspec/specs/page-templates/spec.md
  */
 export const LIBRARY_PAGE_TEMPLATES = Object.freeze({
 	[organisationDetailTemplate.id]: organisationDetailTemplate,

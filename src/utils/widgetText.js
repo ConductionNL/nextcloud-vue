@@ -65,6 +65,28 @@ export function isLanguageMap(value) {
 }
 
 /**
+ * The keys of a singular/plural text (a stat caption's `{ singular, plural }`).
+ *
+ * @type {string[]}
+ */
+const PLURAL_FORM_KEYS = ['singular', 'plural']
+
+/**
+ * Whether a value is a singular/plural text `{ singular, plural }`, each form a
+ * plain string or a language map, rather than a language map itself.
+ *
+ * @param {unknown} value The value.
+ * @return {boolean}
+ */
+function isPluralForms(value) {
+	if (!isLanguageMap(value)) {
+		return false
+	}
+	const keys = Object.keys(value)
+	return keys.length > 0 && keys.every((key) => PLURAL_FORM_KEYS.includes(key))
+}
+
+/**
  * The non-empty string entry of a map for a base language, keys normalised.
  *
  * @param {object} map The language map.
@@ -336,6 +358,26 @@ export function mapWidgetTexts(content, paths, fn) {
 const resolvedCache = new WeakMap()
 
 /**
+ * One text leaf resolved for the reader. A singular/plural text keeps its two
+ * forms, each resolved, so the widget still picks the form by its count.
+ *
+ * @param {unknown} leaf The leaf.
+ * @param {string} [language] The reader's language.
+ * @param {string} [primaryLanguage] The primary language.
+ * @return {unknown}
+ */
+function resolveWidgetLeaf(leaf, language, primaryLanguage) {
+	if (isPluralForms(leaf)) {
+		const forms = {}
+		for (const [key, form] of Object.entries(leaf)) {
+			forms[key] = isLanguageMap(form) ? resolveWidgetText(form, language, primaryLanguage) : form
+		}
+		return forms
+	}
+	return isLanguageMap(leaf) ? resolveWidgetText(leaf, language, primaryLanguage) : leaf
+}
+
+/**
  * A copy of the content with every declared path resolved to a plain string
  * for the reader. Content without a language map is returned as it is, and the
  * same content, paths and languages give the same object back.
@@ -355,7 +397,7 @@ export function resolveWidgetContent(content, paths, language, primaryLanguage) 
 	if (cached && cached.key === key) {
 		return cached.value
 	}
-	const value = mapWidgetTexts(content, paths, (leaf) => (isLanguageMap(leaf) ? resolveWidgetText(leaf, language, primaryLanguage) : leaf))
+	const value = mapWidgetTexts(content, paths, (leaf) => resolveWidgetLeaf(leaf, language, primaryLanguage))
 	resolvedCache.set(content, { key, value })
 	return value
 }

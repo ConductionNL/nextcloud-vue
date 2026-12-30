@@ -4,7 +4,7 @@
  *
  * CnHeaderWidget: the optional greeting, date line and plain presentation.
  *
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-greeting-header
  */
 
 import { getCurrentUser } from '@nextcloud/auth'

@@ -17,26 +17,37 @@
 				class="cn-team-workload__member"
 				data-testid="cn-team-workload-member">
 				<component
-					:is="content.rowRoute ? 'button' : 'div'"
-					:type="content.rowRoute ? 'button' : null"
+					:is="content.rowRoute && !member.unassigned ? 'button' : 'div'"
+					:type="content.rowRoute && !member.unassigned ? 'button' : null"
 					class="cn-team-workload__row"
-					:class="{ 'cn-team-workload__row--link': content.rowRoute }"
+					:class="{ 'cn-team-workload__row--link': content.rowRoute && !member.unassigned, 'cn-team-workload__row--unassigned': member.unassigned }"
 					data-testid="cn-team-workload-row"
-					@click="content.rowRoute ? openMember(member.id) : null">
+					@click="content.rowRoute && !member.unassigned ? openMember(member.id) : null">
 					<span class="cn-team-workload__avatar" aria-hidden="true">{{ member.initials }}</span>
 					<span class="cn-team-workload__who">
 						<strong class="cn-team-workload__name">{{ member.name }}</strong>
 						<span
+							v-if="!member.unassigned"
 							class="cn-team-workload__state"
 							:class="{ 'cn-team-workload__state--away': !member.available }">{{ member.line }}</span>
 					</span>
-					<span class="cn-team-workload__count">{{ member.countText }}</span>
+					<span class="cn-team-workload__count">
+						{{ member.countText }}<span
+							v-if="member.overdueText"
+							class="cn-team-workload__overdue"
+							data-testid="cn-team-workload-overdue"> · {{ member.overdueText }}</span>
+					</span>
 				</component>
 				<span class="cn-team-workload__bar" aria-hidden="true">
 					<span
 						class="cn-team-workload__bar-fill"
 						:class="{ 'cn-team-workload__bar-fill--hot': member.hot }"
 						:style="{ width: member.percent + '%' }" />
+					<span
+						v-if="member.overduePercent > 0"
+						class="cn-team-workload__bar-fill cn-team-workload__bar-fill--overdue"
+						data-testid="cn-team-workload-bar-overdue"
+						:style="{ width: member.overduePercent + '%' }" />
 				</span>
 			</li>
 		</ul>
@@ -69,14 +80,24 @@ const HOT_PERCENT = 90
  * offline.
  *
  * `content`:
- * - `source`: `{ url, responsePath?, userField?, nameField?, countField? }`;
- *   the url goes through `generateUrl`, the rows are read at `responsePath`
- *   (else the body), each with the user id at `userField` (default
- *   `userId`), the name at `nameField` (default `displayName`) and the count
- *   at `countField` (default `count`).
+ * - `source`: `{ url, responsePath?, userField?, nameField?, countField?,
+ *   overdueField?, unassignedPath? }`; the url goes through `generateUrl`,
+ *   the rows are read at `responsePath` (else the body), each with the user
+ *   id at `userField` (default `userId`), the name at `nameField` (default
+ *   `displayName`) and the count at `countField` (default `count`). With
+ *   `overdueField` the part of a row's count that is overdue is drawn as a
+ *   separate stretch of the bar. With `unassignedPath` the object at that
+ *   path of the body (its count at `countField`, its overdue at
+ *   `overdueField`) is listed last as one more row, named `unassignedLabel`,
+ *   without a status, when its count is above 0.
  * - `capacity`: the count at a full bar; without it the highest count is.
  * - `countLabel`: `{ one, other }` with `{count}`, through the app's
  *   translate; without it the count reads "{count} open".
+ * - `overdueLabel`: `{ one, other }` with `{count}`, through the app's
+ *   translate, after the count ("8 cases · 3 overdue"); without it the bar
+ *   still splits but no words are added.
+ * - `unassignedLabel`: the name of the unassigned row, through the app's
+ *   translate; the row is not drawn without it.
  * - `emptyText`: shown without anyone to list.
  */
 export default {
@@ -89,7 +110,7 @@ export default {
 	},
 
 	props: {
-		/** The widget's content: `source`, `capacity`, `countLabel`, `emptyText`. */
+		/** The widget's content: `source`, `capacity`, `countLabel`, `overdueLabel`, `unassignedLabel`, `emptyText`. */
 		content: {
 			type: Object,
 			default: () => ({}),
@@ -102,6 +123,8 @@ export default {
 		return {
 			/** The rows the source answered. */
 			rows: [],
+			/** The unassigned object the source answered at `unassignedPath`, or null. */
+			unassignedRow: null,
 			/** The user statuses by user id. */
 			statuses: {},
 			/** Whether the source is being read. */
@@ -126,21 +149,30 @@ export default {
 			const userField = source.userField || 'userId'
 			const nameField = source.nameField || 'displayName'
 			const countField = source.countField || 'count'
+			const overdueOf = (row) => (source.overdueField ? Math.max(0, Number(readPath(row, source.overdueField)) || 0) : 0)
 			const people = this.rows
 				.filter((row) => row && typeof row === 'object' && readPath(row, userField))
 				.map((row) => {
 					const id = String(readPath(row, userField))
 					const name = String(readPath(row, nameField) || id)
-					return { id, name, count: Number(readPath(row, countField)) || 0 }
+					return { id, name, count: Number(readPath(row, countField)) || 0, overdue: overdueOf(row) }
 				})
+			const unassigned = this.unassignedRow
+				? { count: Number(readPath(this.unassignedRow, countField)) || 0, overdue: overdueOf(this.unassignedRow) }
+				: null
+			const showUnassigned = !!unassigned && unassigned.count > 0 && !!this.content?.unassignedLabel
 			const capacity = Number(this.content?.capacity) > 0
 				? Number(this.content.capacity)
-				: Math.max(1, ...people.map((p) => p.count))
-			return people
+				: Math.max(1, ...people.map((p) => p.count), showUnassigned ? unassigned.count : 0)
+			const bar = (count, overdue) => {
+				const percent = Math.min(100, Math.round((count / capacity) * 100))
+				const overduePercent = Math.min(percent, Math.round((Math.min(overdue, count) / capacity) * 100))
+				return { percent: percent - overduePercent, overduePercent, hot: percent >= HOT_PERCENT }
+			}
+			const members = people
 				.sort((a, b) => (Number(b.id === this.viewerId) - Number(a.id === this.viewerId)) || a.name.localeCompare(b.name))
 				.map((person) => {
 					const status = this.statuses[person.id] || null
-					const percent = Math.min(100, Math.round((person.count / capacity) * 100))
 					return {
 						...person,
 						name: person.id === this.viewerId ? t('nextcloud-vue', '{name} (you)', { name: person.name }) : person.name,
@@ -149,15 +181,39 @@ export default {
 						available: !!status && status.status === 'online',
 						present: isPresent(status),
 						countText: this.countText(person.count),
-						percent,
-						hot: percent >= HOT_PERCENT,
+						overdueText: this.overdueText(person.overdue),
+						unassigned: false,
+						...bar(person.count, person.overdue),
 					}
 				})
+			if (showUnassigned) {
+				const name = this.cnTranslate(this.content.unassignedLabel)
+				members.push({
+					id: '',
+					name,
+					count: unassigned.count,
+					overdue: unassigned.overdue,
+					initials: '–',
+					line: '',
+					available: false,
+					present: false,
+					countText: this.countText(unassigned.count),
+					overdueText: this.overdueText(unassigned.overdue),
+					unassigned: true,
+					...bar(unassigned.count, unassigned.overdue),
+				})
+			}
+			return members
+		},
+
+		/** @return {number} How many of the members are people, the unassigned row left out. */
+		peopleCount() {
+			return this.members.filter((member) => !member.unassigned).length
 		},
 
 		/** @return {string} The header note: how many of the team are present. */
 		headerNote() {
-			const total = this.members.length
+			const total = this.peopleCount
 			if (total === 0) {
 				return ''
 			}
@@ -210,6 +266,7 @@ export default {
 			const source = this.content?.source
 			if (!source || typeof source.url !== 'string' || source.url === '') {
 				this.rows = []
+				this.unassignedRow = null
 				return
 			}
 			this.loading = true
@@ -222,6 +279,8 @@ export default {
 				const body = answer && answer.data
 				const rows = source.responsePath ? readPath(body, source.responsePath) : body
 				this.rows = Array.isArray(rows) ? rows : []
+				const unassigned = source.unassignedPath ? readPath(body, source.unassignedPath) : null
+				this.unassignedRow = unassigned && typeof unassigned === 'object' ? unassigned : null
 				// The list answers nothing when user enumeration is limited:
 				// then read the listed people one by one.
 				const userField = source.userField || 'userId'
@@ -230,6 +289,7 @@ export default {
 					: await fetchStatusesOf(axios, this.rows.map((row) => (row && typeof row === 'object' ? String(readPath(row, userField) || '') : '')))
 			} catch {
 				this.rows = []
+				this.unassignedRow = null
 			} finally {
 				this.loading = false
 			}
@@ -295,6 +355,21 @@ export default {
 				return this.cnTranslate(count === 1 ? label.one : label.other).replace('{count}', String(count))
 			}
 			return n('nextcloud-vue', '{count} open', '{count} open', count, { count })
+		},
+
+		/**
+		 * The overdue part as words, from the content's `overdueLabel`; empty
+		 * without overdue cases or without a label.
+		 *
+		 * @param {number} count The overdue count.
+		 * @return {string} The text.
+		 */
+		overdueText(count) {
+			const label = this.content?.overdueLabel
+			if (!(count > 0) || !label || typeof label !== 'object' || typeof label.one !== 'string' || typeof label.other !== 'string') {
+				return ''
+			}
+			return this.cnTranslate(count === 1 ? label.one : label.other).replace('{count}', String(count))
 		},
 	},
 }
@@ -429,7 +504,7 @@ function isPresent(status) {
 }
 
 .cn-team-workload__bar {
-	display: block;
+	display: flex;
 	height: 6px;
 	overflow: hidden;
 	border-radius: 3px;
@@ -438,12 +513,21 @@ function isPresent(status) {
 
 .cn-team-workload__bar-fill {
 	display: block;
+	flex: none;
 	height: 100%;
 	background: var(--color-primary-element);
 }
 
 .cn-team-workload__bar-fill--hot {
-	background: var(--color-error);
+	background: var(--color-element-error, var(--color-error));
+}
+
+.cn-team-workload__bar-fill--overdue {
+	background: var(--color-element-error, var(--color-error));
+}
+
+.cn-team-workload__overdue {
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-team-workload__state-line {

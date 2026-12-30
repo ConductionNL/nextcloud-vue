@@ -5,7 +5,7 @@
  * An appointment without a status shows where its invitees stand
  * (DqZaakTaken Afspraken "Uitgenodigd"; r31 drew no pill).
  *
- * @spec openspec/changes/calendar-invitee-answer/specs/calendar-integration/spec.md
+ * @spec openspec/specs/calendar-integration/spec.md
  */
 import { eventAttendeeNames, eventStatusLabel, eventStatusVariant, inviteeAnswer } from '../../src/integrations/builtin/calendar/eventStatus.js'
 

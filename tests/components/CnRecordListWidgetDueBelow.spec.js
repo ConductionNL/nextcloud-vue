@@ -5,7 +5,7 @@
  * A rows record list can draw its due text under the title
  * (DqDagAfsluiten "Morgen eerst": "3 dagen te laat" under the task).
  *
- * @spec openspec/changes/record-list-due-below/specs/record-list-due-below/spec.md#requirement-a-rows-due-text-can-sit-under-its-title
+ * @spec openspec/specs/record-list-due-below/spec.md#requirement-a-rows-due-text-can-sit-under-its-title
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

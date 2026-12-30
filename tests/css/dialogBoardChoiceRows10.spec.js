@@ -4,7 +4,7 @@
  *
  * A board dialog's choice rows stand 10px apart (every dialog board; r32 DqDocumentGenereren). Read from the stylesheet.
  *
- * @spec openspec/changes/board-dialog-choice-rows-10/specs/board-dialog-choice-rows-10/spec.md
+ * @spec openspec/specs/board-dialog-choice-rows-10/spec.md
  */
 const fs = require('fs')
 const path = require('path')

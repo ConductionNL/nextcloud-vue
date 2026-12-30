@@ -5,7 +5,7 @@
  * A dashboard hands its grid the column weights of the page, or of the
  * `layoutWhen` entry that draws the page now (PqWerkplekKlant in a call).
  *
- * @spec openspec/changes/dashboard-column-weights/specs/dashboard-column-weights/spec.md#requirement-a-dashboard-can-weigh-its-column-groups
+ * @spec openspec/specs/dashboard-column-weights/spec.md#requirement-a-dashboard-can-weigh-its-column-groups
  */
 import { mount } from '@vue/test-utils'
 import CnDashboardPage from '@/components/CnDashboardPage/CnDashboardPage.vue'

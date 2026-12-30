@@ -8,7 +8,7 @@
  * channel on one card). Without the flag an entry reads the source, as before.
  * A source that finds nothing leaves the from-object entries standing.
  *
- * @spec openspec/changes/facts-from-object/specs/facts-widget/spec.md#requirement-an-entry-can-read-the-page-object-on-a-sourced-card
+ * @spec openspec/specs/facts-widget/spec.md#requirement-an-entry-can-read-the-page-object-on-a-sourced-card
  */
 var mockGet = jest.fn()
 

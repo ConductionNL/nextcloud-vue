@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/board-files-row-button/specs/board-files-row-button/spec.md#requirement-the-row-button-is-the-boards-compact-control
+ * @spec openspec/specs/board-files-row-button/spec.md#requirement-the-row-button-is-the-boards-compact-control
  */
 import fs from 'fs'
 import path from 'path'

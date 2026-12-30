@@ -175,3 +175,7 @@ an `aria-live` region. Targets are scrolled into view before spotlighting.
 `nav-item` / `page` (route name), `widget` (widgetKey), `action` (action id),
 `element` (`data-walkthrough-id`, falling back to `data-testid`), `selector` (raw CSS).
 The resolver prefers stable manifest identities over CSS.
+
+## More props
+
+- `showSkip` (`boolean`): draws a Skip button on every stop but the last, which ends the tour for good (`dismiss` + `complete`). Off by default: the corner close button pauses the tour instead (ADR-062).

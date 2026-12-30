@@ -6,7 +6,7 @@
  * from the file's row data (DqZaakDocumenten "Deels openbaar" over
  * "grond 5.1.2.e"), left out when it names no value.
  *
- * @spec openspec/changes/files-column-subline/specs/files-column-subline/spec.md
+ * @spec openspec/specs/files-column-subline/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnFilesBrowser from '../../src/components/CnFilesBrowser/CnFilesBrowser.vue'

@@ -151,6 +151,19 @@ describe('CnChartWidget — display passthrough', () => {
 			expect(wrapper.findComponent({ name: 'vue-apexcharts-stub' }).exists()).toBe(false)
 		})
 
+		it('puts the emptyAction link under the empty message (option 8)', () => {
+			const wrapper = mountChart({ type: 'bar', series: [], emptyLabel: 'No revenue yet', emptyAction: { label: 'Add an invoice', route: '/apps/shillinq/invoices/new' } })
+			const link = wrapper.find('[data-testid="cn-chart-widget-empty"] [data-testid="cn-empty-action"]')
+			expect(link.exists()).toBe(true)
+			expect(link.attributes('href')).toBe('/apps/shillinq/invoices/new')
+			expect(link.text()).toBe('Add an invoice')
+		})
+
+		it('shows no empty-state link without emptyAction', () => {
+			const wrapper = mountChart({ type: 'bar', series: [], emptyLabel: 'No revenue yet' })
+			expect(wrapper.find('[data-testid="cn-empty-action"]').exists()).toBe(false)
+		})
+
 		it('treats cartesian series with empty data arrays as empty', () => {
 			const wrapper = mountChart({ type: 'line', series: [{ name: 'x', data: [] }], emptyLabel: 'Nothing' })
 			expect(wrapper.find('[data-testid="cn-chart-widget-empty"]').exists()).toBe(true)

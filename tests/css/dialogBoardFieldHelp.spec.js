@@ -5,7 +5,7 @@
  * A board dialog field's help line is 13px muted under the control
  * (PtUitnodigen). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-dialog-field-help/specs/board-dialog-field-help/spec.md#requirement-a-board-dialog-fields-help-line-is-13px-muted-under-the-control
+ * @spec openspec/specs/board-dialog-field-help/spec.md#requirement-a-board-dialog-fields-help-line-is-13px-muted-under-the-control
  */
 const fs = require('fs')
 const path = require('path')

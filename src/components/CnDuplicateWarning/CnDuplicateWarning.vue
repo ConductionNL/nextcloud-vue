@@ -19,7 +19,15 @@
 					:key="row.uuid"
 					class="cn-duplicate-warning__match"
 					data-testid="cn-duplicate-warning-match">
-					<a v-if="row.href" :href="row.href" class="cn-duplicate-warning__title">{{ row.title }}</a>
+					<a v-if="row.href"
+						:href="row.href"
+						target="_blank"
+						rel="noopener noreferrer"
+						:aria-label="t('nextcloud-vue', '{title} (opens in a new tab)', { title: row.title })"
+						class="cn-duplicate-warning__title cn-duplicate-warning__link">{{ row.title }}<CnIcon name="OpenInNew"
+							:size="14"
+							class="cn-duplicate-warning__new-tab"
+							aria-hidden="true" /></a>
 					<span v-else class="cn-duplicate-warning__title">{{ row.title }}</span>
 					<span v-if="row.meta" class="cn-duplicate-warning__meta">{{ row.meta }}</span>
 					<span class="cn-duplicate-warning__meta">{{ row.matched }}</span>
@@ -245,7 +253,7 @@ export default {
 		/**
 		 * What to draw and offer.
 		 *
-		 * @spec openspec/changes/duplicate-warning/specs/duplicate-warning/spec.md#requirement-a-generic-duplicate-warning
+		 * @spec openspec/specs/duplicate-warning/spec.md#requirement-a-generic-duplicate-warning
 		 * @return {{show: boolean, blocked: boolean, mayContinue: boolean, needsReason: boolean}}
 		 */
 		affordances() {
@@ -270,7 +278,7 @@ export default {
 		 * One row per match: the readable record's title and meta and link, or
 		 * a neutral name for one the user may not read.
 		 *
-		 * @spec openspec/changes/duplicate-warning/specs/duplicate-warning/spec.md#requirement-a-generic-duplicate-warning
+		 * @spec openspec/specs/duplicate-warning/spec.md#requirement-a-generic-duplicate-warning
 		 * @return {Array<object>}
 		 */
 		rows() {
@@ -373,6 +381,21 @@ export default {
 
 .cn-duplicate-warning__title {
 	font-weight: 600;
+}
+
+/* A link to the record reads as a link: the primary colour, underlined. */
+.cn-duplicate-warning__link {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	color: var(--color-primary-element);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.cn-duplicate-warning__link:hover,
+.cn-duplicate-warning__link:focus-visible {
+	text-decoration-thickness: 2px;
 }
 
 .cn-duplicate-warning__meta,

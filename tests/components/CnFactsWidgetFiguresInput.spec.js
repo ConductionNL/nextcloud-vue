@@ -8,7 +8,7 @@
  * actions send as `@input.<key>`, and a source sorted on "@self.created"
  * that is still read.
  *
- * @spec openspec/changes/facts-figures-and-input/specs/facts-widget/spec.md#requirement-tiles-can-show-figures-with-a-note-and-a-tone
+ * @spec openspec/specs/facts-widget/spec.md#requirement-tiles-can-show-figures-with-a-note-and-a-tone
  */
 
 var mockGet = jest.fn()

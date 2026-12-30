@@ -4,7 +4,7 @@
  *
  * The state of OpenRegister's search indexes, read live and never copied.
  *
- * @spec openspec/changes/search-index-status/specs/search-index-status/spec.md
+ * @spec openspec/specs/search-index-status/spec.md
  */
 var mockGet = jest.fn()
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a) } }))

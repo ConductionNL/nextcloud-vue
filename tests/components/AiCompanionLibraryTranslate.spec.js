@@ -10,7 +10,7 @@
  * `cnTranslate` the companion's parts now use the library's own strings, and
  * the companion registers the library catalogue if the page never did.
  *
- * @spec openspec/changes/ai-companion-library-translate/specs/ai-companion-library-translate/spec.md
+ * @spec openspec/specs/ai-companion-library-translate/spec.md
  */
 
 const mockRegister = jest.fn()

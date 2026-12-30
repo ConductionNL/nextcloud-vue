@@ -7,7 +7,7 @@
  * 31.5px under a theme that colours every th. jsdom draws no layout, so the
  * rules are read from the component sources.
  *
- * @spec openspec/changes/user-settings-dialog-board-sections/specs/user-settings-dialog-board-sections/spec.md#requirement-the-dialogs-sections-read-as-the-board-draws-them
+ * @spec openspec/specs/user-settings-dialog-board-sections/spec.md#requirement-the-dialogs-sections-read-as-the-board-draws-them
  */
 const fs = require('fs')
 const path = require('path')

@@ -5,7 +5,7 @@
  * DqOrganisatie: a side row's pill and its date stand 8px apart. Read from
  * the stylesheet text.
  *
- * @spec openspec/changes/record-list-pill-variant-when/specs/record-list/spec.md#requirement-a-side-rows-pill-and-date-stand-8px-apart
+ * @spec openspec/specs/record-list/spec.md#requirement-a-side-rows-pill-and-date-stand-8px-apart
  */
 const fs = require('fs')
 const path = require('path')

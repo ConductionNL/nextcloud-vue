@@ -7,7 +7,7 @@
  * excludeActions }` counts the record's audit entries the History card would
  * show.
  *
- * @spec openspec/changes/tab-count-audit-trail/specs/tab-counts/spec.md#requirement-a-history-tab-can-count-the-records-changes
+ * @spec openspec/specs/tab-counts/spec.md#requirement-a-history-tab-can-count-the-records-changes
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'

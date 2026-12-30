@@ -6,7 +6,7 @@
  * title sits on the card's side inset. jsdom draws no layout, so the rules
  * are read from the stylesheet text.
  *
- * @spec openspec/changes/board-dashboard-card-header/specs/board-dashboard-card-header/spec.md#requirement-a-board-dashboard-card-draws-no-header-rule
+ * @spec openspec/specs/board-dashboard-card-header/spec.md#requirement-a-board-dashboard-card-draws-no-header-rule
  */
 const fs = require('fs')
 const path = require('path')

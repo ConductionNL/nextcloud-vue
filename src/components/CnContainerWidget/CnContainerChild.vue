@@ -29,7 +29,7 @@ import { getWidgetTypeEntry } from '../CnWidgetGrid/dashboardWidgetRegistry.js'
  * naturally recursive — it renders whatever depth it is handed; any nesting cap
  * is the consumer/server's concern, not this component's.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnContainerChild',

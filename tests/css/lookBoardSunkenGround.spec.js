@@ -6,7 +6,7 @@
  * device frames, DqZaakContact's other side's bubbles) sit on the page's own
  * ground. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-sunken-ground/specs/board-sunken-ground/spec.md#requirement-sunken-blocks-take-the-boards-sunken-ground
+ * @spec openspec/specs/board-sunken-ground/spec.md#requirement-sunken-blocks-take-the-boards-sunken-ground
  */
 const fs = require('fs')
 const path = require('path')

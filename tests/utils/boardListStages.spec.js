@@ -6,7 +6,7 @@
  * row (a pipeline's `stages`), narrowed to the parent the page filters on,
  * with a closed stage collapsed until the reader opens it.
  *
- * @spec openspec/changes/pl4-board-list-stages/specs/pl4-board-list-stages/spec.md#requirement-columns-can-be-a-list-on-a-parent-row
+ * @spec openspec/specs/pl4-board-list-stages/spec.md#requirement-columns-can-be-a-list-on-a-parent-row
  */
 
 import { buildBoardColumns } from '../../src/utils/boardColumns.js'

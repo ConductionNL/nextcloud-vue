@@ -13,6 +13,26 @@
 	--cn-status-teal-text: var(--nl-color-teal-text, #1d5e66);
 }
 
+/* #3259: the two tones in a dark theme, a deep tint with light ink, so they
+   do not stay light pills on a dark page. A theme's NL Design System hue
+   tokens still come first. */
+body[data-themes*="dark"],
+body[data-theme-dark] {
+	--cn-status-purple-bg: var(--nl-color-purple-light, #3a3460);
+	--cn-status-purple-text: var(--nl-color-purple-text, #d4cdfb);
+	--cn-status-teal-bg: var(--nl-color-teal-light, #1f3e42);
+	--cn-status-teal-text: var(--nl-color-teal-text, #bfe8ed);
+}
+
+@media (prefers-color-scheme: dark) {
+	body[data-themes*="default"] {
+		--cn-status-purple-bg: var(--nl-color-purple-light, #3a3460);
+		--cn-status-purple-text: var(--nl-color-purple-text, #d4cdfb);
+		--cn-status-teal-bg: var(--nl-color-teal-light, #1f3e42);
+		--cn-status-teal-text: var(--nl-color-teal-text, #bfe8ed);
+	}
+}
+
 .cn-status-badge {
 	display: inline-flex;
 	align-items: center;
@@ -97,19 +117,19 @@
 
 .cn-status-badge--solid.cn-status-badge--success {
 	--cn-status-badge-ink: white;
-	background-color: var(--color-success);
+	background-color: var(--color-element-success, var(--color-success));
 	color: var(--cn-status-badge-ink);
 }
 
 .cn-status-badge--solid.cn-status-badge--warning {
 	--cn-status-badge-ink: var(--color-primary-text);
-	background-color: var(--color-warning);
+	background-color: var(--color-element-warning, var(--color-warning));
 	color: var(--cn-status-badge-ink);
 }
 
 .cn-status-badge--solid.cn-status-badge--error {
 	--cn-status-badge-ink: white;
-	background-color: var(--color-error);
+	background-color: var(--color-element-error, var(--color-error));
 	color: var(--cn-status-badge-ink);
 }
 

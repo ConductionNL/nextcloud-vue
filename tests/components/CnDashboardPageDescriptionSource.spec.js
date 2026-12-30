@@ -6,7 +6,7 @@
  * "Dinsdag 7 oktober 2026 · negen items liggen bij jou: ...", the date from
  * `greeting: "date"` and the summary from the app.
  *
- * @spec openspec/changes/dashboard-description-source/specs/dashboard-description-source/spec.md#requirement-a-dashboards-description-can-come-from-an-endpoint
+ * @spec openspec/specs/dashboard-description-source/spec.md#requirement-a-dashboards-description-can-come-from-an-endpoint
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnDashboardPage from '@/components/CnDashboardPage/CnDashboardPage.vue'

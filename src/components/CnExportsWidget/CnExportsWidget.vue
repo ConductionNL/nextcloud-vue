@@ -10,7 +10,7 @@
 		<p v-else-if="failed" class="cn-exports-widget__muted" data-testid="cn-exports-error">
 			{{ t('nextcloud-vue', 'Your exports could not be loaded.') }}
 		</p>
-		<p v-else-if="runs.length === 0" class="cn-exports-widget__muted" data-testid="cn-exports-empty">
+		<p v-else-if="shownRuns.length === 0" class="cn-exports-widget__muted" data-testid="cn-exports-empty">
 			{{ emptyText }}
 		</p>
 		<ul v-else class="cn-exports-widget__list">

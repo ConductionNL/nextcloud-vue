@@ -4,8 +4,8 @@
  *
  * Tests for the `calendar` view mode on CnIndexPage (index-calendar-view-mode).
  *
- * @spec openspec/changes/index-calendar-view-mode/tasks.md#task-1
- * @spec openspec/changes/index-calendar-view-mode/tasks.md#task-2
+ * @spec openspec/specs/index-page/spec.md#requirement-the-index-page-offers-a-calendar-view-mode
+ * @spec openspec/specs/index-page/spec.md#requirement-the-calendar-fetches-only-the-visible-month
  */
 
 // `mock`-prefixed so jest.mock()'s hoisted factory can reference the var.

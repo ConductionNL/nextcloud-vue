@@ -14,7 +14,7 @@ import { getCanonicalLocale } from '@nextcloud/l10n'
  *
  * @return {string|undefined} The tag, or undefined for the runtime default
  *   when Nextcloud names none or Intl does not accept it.
- * @spec openspec/changes/dates-in-the-users-locale/specs/data-display/spec.md#requirement-a-date-reads-in-the-users-nextcloud-locale
+ * @spec openspec/specs/data-display/spec.md#requirement-a-date-reads-in-the-users-nextcloud-locale
  */
 export function userLocale() {
 	try {

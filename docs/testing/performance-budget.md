@@ -49,14 +49,26 @@ import { definePerformanceSpec } from '@conduction/nextcloud-vue/testing/perform
 definePerformanceSpec(test)
 ```
 
-The spec creates one test per page. Before the first page, it measures the floor page once per worker: one priming load, then `PERF_PAGE_RUNS` warm loads, median. Each page test then loads its page once to warm the caches, loads it `PERF_PAGE_RUNS` times (default 3) and judges the medians.
+The spec creates one test per page. Before the first page, it measures the floor page once per worker: two priming loads, then `PERF_PAGE_RUNS` warm loads, median. Each page test then loads its page twice to warm the caches, loads it `PERF_PAGE_RUNS` times (default 10) and judges the medians. Two primes and ten loads is the ADR-124 method since 20 December 2026: with one prime and three loads, the loads were still warming up and read 150 to 330 ms higher than the first-paint specs on the same page, floor and runner.
 
 | Variable | Default | Effect |
 |---|---|---|
 | `PERF_FLOOR_PATH` | `/index.php/apps/dashboard/` | The floor page. |
+| `PERF_PAGE_RUNS` | `10` | Measured warm loads per page and floor page; the verdict is their median. |
 | `PERF_FLOOR_MS` | unset | Use this floor (ms) instead of measuring one, e.g. a Dashboard measured on the same stack with every Conduction app disabled. |
+| `PERF_RECHECK` | `1` | `0` judges a page on its first reading alone (see below). |
 
 Each test reports per page: floor, total, total minus floor, and first useful content, for example `Workspace: floor 566 ms, total 790 ms, total - floor +224 ms (limit +150), first useful content 420 ms (limit 300)`.
+
+### A page over its budget is measured twice
+
+One over-budget reading is not a verdict (Ruben, 22 December 2026). The same launchpad code passed the Workspace budget at one commit and failed it at the next with no app change: the reading followed the runner's load, not the page. So when a page is over its limits, the spec measures the floor page and the page again, with the same primes and the same median of `PERF_PAGE_RUNS`, and the test fails only when **both** readings are over. The limits, the allowance and the floor rule do not change.
+
+- The re-measured floor is fresh: it does not reuse, and does not replace, the floor shared by the other page tests of the run.
+- A page that never became usable fails at once; there is nothing to re-measure.
+- A failure names both readings, each with its own floor, for example `Over its budget on both measurements. First: Workspace: floor 452 ms, total ... Re-measured (floor and page again): Workspace (/index.php/apps/launchpad/) showed its first useful content at ...`.
+- A pass on the second reading is annotated with the first one too, and the attached JSON carries it as `firstReading`.
+- The test timeout doubles to leave room for the second reading. `PERF_RECHECK=0` turns the re-measurement off.
 
 ## What "usable" means
 
@@ -68,6 +80,8 @@ The clock starts at navigation. It stops when all of these hold for 100 ms:
 - no loading indicator (`aria-busy="true"`, `.loading-icon`, `.icon-loading`) is visible in the viewport. An indicator below the fold, such as a lazy widget that waits to mount on scroll or idle, does not hold the page up (speed rule of 27 November 2026: widgets show a loading state at once and load asynchronously).
 
 Presence heartbeats and push channels do not count as pending. This is the page's **total**.
+
+The page times this itself. A small recorder, installed before every document of the floor and the measured page alike, checks the conditions on the page's own clock (`performance.now()`, ms from navigation start): DOM changes are dated when they happen, the check runs once per frame, and fetch and XHR are counted where the page makes them. The test waits for the recorder's answer in one call and does not poll while the page loads. Until 13 December 2026 the test polled the page every 10 ms from Playwright, and that polling (a round trip plus a layout on the page's main thread each time) cost a heavy page about 110 ms of its own measured time (launchpad Workspace, lane WSP3). Budgets and allowances did not change with it. A page without `addInitScript` (a test double) is still measured by polling; the JSON says which with `usableSource: "page"` or `"poll"`.
 
 ## What "first useful content" means
 

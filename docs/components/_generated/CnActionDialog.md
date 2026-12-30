@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 1 direct reference, 11 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 1 direct reference, 15 files reached through imports.
 
 Through: `CnAssignDialog`, `CnBulkJobProgress`, `CnIndexPage`.
 
@@ -10,11 +10,12 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name       | Type                 | Required | Default | Description                                                      |
-| ---------- | -------------------- | -------- | ------- | ---------------------------------------------------------------- |
-| `config`   | `object`             |          | `\{\}`  | The dialog's configuration (see the component docs).             |
-| `objectId` | `string&#124;number` |          | `''`    | The record's id, for the `@objectId` token.                      |
-| `object`   | `union`              |          | `null`  | The record, when the host has it: the summary and facts read it. |
+| Name       | Type                 | Required | Default | Description                                                                                                                                                                                                        |
+| ---------- | -------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `config`   | `object`             |          | `\{\}`  | The dialog's configuration (see the component docs).                                                                                                                                                               |
+| `objectId` | `string&#124;number` |          | `''`    | The record's id, for the `@objectId` token.                                                                                                                                                                        |
+| `object`   | `union`              |          | `null`  | The record, when the host has it: the summary and facts read it.                                                                                                                                                   |
+| `row`      | `union`              |          | `null`  | The list row the dialog was opened from, when a record list's row action opens it (`type: "open-modal"`): the record, and its `uuid` (else `id`) as the record's id, wherever `object` or `objectId` is not given. |
 
 ### Events
 

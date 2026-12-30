@@ -6,7 +6,7 @@
  * header also has a count line (DqZaaktypen). jsdom draws no layout, so the
  * rules are read from the stylesheet text.
  *
- * @spec openspec/changes/index-count-subtitle-keeps-crumb-row/specs/index-count-subtitle-keeps-crumb-row/spec.md#requirement-the-breadcrumb-row-stays-under-the-title
+ * @spec openspec/specs/index-count-subtitle-keeps-crumb-row/spec.md#requirement-the-breadcrumb-row-stays-under-the-title
  */
 const fs = require('fs')
 const path = require('path')

@@ -8,7 +8,7 @@
  * object; without one the band says its empty sentence and offers the empty
  * actions; the quick actions are action descriptors drawn by CnActionButtons.
  *
- * @spec openspec/changes/party-actions-widget/specs/party-actions-widget/spec.md#requirement-a-party-page-draws-one-band-of-indicators-and-quick-actions
+ * @spec openspec/specs/party-actions-widget/spec.md#requirement-a-party-page-draws-one-band-of-indicators-and-quick-actions
  */
 import { mount } from '@vue/test-utils'
 import { getWidgetTypeEntry } from '../../src/components/CnWidgetGrid/dashboardWidgetRegistry.js'

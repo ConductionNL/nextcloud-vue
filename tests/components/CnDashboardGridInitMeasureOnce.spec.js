@@ -6,7 +6,7 @@
  * style recalculation per cell. The grid adds them unsized and then sizes
  * them together, every measure before any write, with their mark back.
  *
- * @spec openspec/changes/dashboard-growth-keeps-order/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
+ * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
  */
 import { mount } from '@vue/test-utils'
 import { GridStack } from 'gridstack'

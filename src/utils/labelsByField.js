@@ -34,7 +34,7 @@ function readPath(row, path) {
  * @param {string} [source.labelField] The field holding the label; else title, then name.
  * @param {(url: string, config: object) => Promise<{data: object}>} [get] HTTP GET; defaults to @nextcloud/axios.
  * @return {Promise<Object<string, string>>} Label by value.
- * @spec openspec/changes/quick-filters-from-value-field/specs/index-page/spec.md#requirement-quick-filter-tabs-can-name-a-record-matched-on-another-field
+ * @spec openspec/specs/index-page/spec.md
  */
 export async function labelsByField(source, get) {
 	const s = source || {}

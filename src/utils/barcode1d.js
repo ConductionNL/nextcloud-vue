@@ -8,7 +8,7 @@
  * encoded. Drawing is the caller's (CnCodeWidget draws an SVG).
  *
  * @module utils/barcode1d
- * @spec openspec/changes/code-widget/specs/code-widget/spec.md
+ * @spec openspec/specs/code-widget/spec.md
  */
 
 /** Code 128 bar/space widths per symbol value 0..106 (106 is the stop). */
@@ -71,7 +71,7 @@ export function code128Values(text) {
  *
  * @param {string} text Printable ASCII.
  * @return {string|null} The modules, or null.
- * @spec openspec/changes/code-widget/specs/code-widget/spec.md#requirement-a-detail-page-can-show-a-record-as-a-code
+ * @spec openspec/specs/code-widget/spec.md#requirement-a-detail-page-can-show-a-record-as-a-code
  */
 export function encodeCode128(text) {
 	const values = code128Values(text)
@@ -98,7 +98,7 @@ export function eanCheckDigit(twelve) {
  *
  * @param {string} digits The number.
  * @return {{modules: string, digits: string}|null} The modules and the full number, or null.
- * @spec openspec/changes/code-widget/specs/code-widget/spec.md#requirement-a-detail-page-can-show-a-record-as-a-code
+ * @spec openspec/specs/code-widget/spec.md#requirement-a-detail-page-can-show-a-record-as-a-code
  */
 export function encodeEan13(digits) {
 	const value = String(digits ?? '').trim()

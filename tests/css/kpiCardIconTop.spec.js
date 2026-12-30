@@ -6,7 +6,7 @@
  * 22px glyph, 10px over the label (LqTlVandaag). jsdom draws no layout, so the
  * rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-stat-tile-icon-top/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-can-carry-its-icon-in-a-circle-above-the-label
+ * @spec openspec/specs/stat-tile-board-look/spec.md#requirement-a-board-stat-tile-can-carry-its-icon-in-a-circle-above-the-label
  */
 const fs = require('fs')
 const path = require('path')

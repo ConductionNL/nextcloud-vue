@@ -6,7 +6,7 @@
  * timeline: an action label or a change label, filled with the actor and the
  * values the entry recorded, old and new ("Places raised from 60 to 80").
  *
- * @spec openspec/changes/timeline-worded-history/specs/timeline-widget/spec.md#requirement-a-timeline-says-what-an-audit-entry-changed-in-words
+ * @spec openspec/specs/timeline-widget/spec.md#requirement-a-timeline-says-what-an-audit-entry-changed-in-words
  */
 import { auditLabel, changedValue } from '../../src/utils/auditLabels.js'
 
@@ -65,8 +65,8 @@ describe('auditLabel with a label that depends on the record', () => {
 })
 
 /**
- * @spec openspec/changes/audit-label-action-prefix/specs/audit-trail/spec.md#requirement-an-action-label-can-cover-every-action-under-a-prefix
- * @spec openspec/changes/audit-label-action-prefix/specs/audit-trail/spec.md#requirement-a-label-can-name-the-tool-an-entry-records
+ * @spec openspec/specs/audit-trail/spec.md#requirement-an-action-label-can-cover-every-action-under-a-prefix
+ * @spec openspec/specs/audit-trail/spec.md#requirement-a-label-can-name-the-tool-an-entry-records
  */
 describe('auditLabel with a label for every action under a prefix', () => {
 	const rules = { actionLabels: { 'mcp.*': 'Assistant: {toolId}', 'mcp.lead.*': 'Assistant on leads', 'mcp.close': 'Closed by the assistant' } }

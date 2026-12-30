@@ -19,7 +19,7 @@
  * mutation helpers (`addRow`, `addColumn`, `mergeCells`, `splitCell`) keep the
  * matrix rectangular.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 
 import { translate as t } from '@nextcloud/l10n'

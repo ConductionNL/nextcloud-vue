@@ -6,7 +6,7 @@
  * today ("13:00"), "morgen", the weekday later this week ("woensdag"), then
  * the board's short date.
  *
- * @spec openspec/changes/soon-date-format/specs/soon-date-format/spec.md#requirement-a-template-reads-a-coming-moment-as-when-it-is-due
+ * @spec openspec/specs/soon-date-format/spec.md#requirement-a-template-reads-a-coming-moment-as-when-it-is-due
  */
 const { registerTranslations } = require('../../src/l10n/index.js')
 const { formatSoon } = require('../../src/utils/boardDate.js')

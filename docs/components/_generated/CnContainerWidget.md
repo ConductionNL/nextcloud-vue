@@ -15,6 +15,7 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Events
 
-| Name             | Payload | Description                                                     |
-| ---------------- | ------- | --------------------------------------------------------------- |
-| `update:content` | —       | Emitted with the updated content when a child is moved/resized. |
+| Name             | Payload | Description                                                                                                                                                                                         |
+| ---------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `update:content` | —       | Emitted with the updated content when a child is moved/resized.                                                                                                                                     |
+| `add-child`      | —       | Edit mode: Add widget here was chosen (the empty state, or the header once the container holds widgets). The host knows which placement it rendered and opens its widget picker for this container. |

@@ -6,7 +6,7 @@
  * `addButton: false` the calendar leaves its button out and the host opens
  * the form through `openAdd()` (DqInstellingenAlgemeen "Dag toevoegen").
  *
- * @spec openspec/changes/settings-section-title-actions/specs/settings-section-title-actions/spec.md#requirement-a-working-calendar-can-leave-add-day-to-its-host
+ * @spec openspec/specs/settings-section-title-actions/spec.md#requirement-a-working-calendar-can-leave-add-day-to-its-host
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn(() => Promise.resolve({ data: { dates: [] } })), patch: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))

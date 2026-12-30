@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/a-saved-view-drives-a-widget/tasks.md#task-1.2
+ * @spec openspec/specs/saved-views-ui/spec.md#requirement-a-saved-view-drives-a-dashboard-widget
  */
 import { shallowMount } from '@vue/test-utils'
 import CnSavedViewWidget from '../../src/components/CnSavedViewWidget/CnSavedViewWidget.vue'

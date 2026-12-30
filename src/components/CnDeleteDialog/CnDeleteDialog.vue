@@ -3,6 +3,7 @@
 		:look="look"
 		:width="width"
 		defaultWidth="confirm"
+		variant="danger"
 		:eyebrow="eyebrow"
 		:subtitle="subtitle"
 		:name="dialogTitle"
@@ -61,7 +62,7 @@
 		</div>
 
 		<template #actions>
-			<NcButton @click="$emit('close')">
+			<NcButton data-cn-dialog-cancel @click="$emit('close')">
 				{{ result !== null ? closeLabel : cancelLabel }}
 			</NcButton>
 			<NcButton

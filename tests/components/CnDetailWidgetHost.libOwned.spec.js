@@ -98,7 +98,7 @@ describe('CnDetailWidgetHost — lib-owned leaves resolve to this bundle', () =>
 	afterEach(() => integrations.__resetForTests())
 
 	it('sanity: the lib ships its own notes, contacts and files components', async () => {
-		expect(LIB_INTEGRATION_COMPONENTS.notes.widget.name).toBe('CnNotesCardAdapter')
+		expect((await loadLazyComponent(LIB_INTEGRATION_COMPONENTS.notes.widget)).name).toBe('CnNotesCardAdapter')
 		expect((await loadLazyComponent(LIB_INTEGRATION_COMPONENTS.contacts.tab)).name).toBe('CnContactsTab')
 		expect((await loadLazyComponent(LIB_INTEGRATION_COMPONENTS.files.tab)).name).toBe('CnFilesTab')
 	})
@@ -106,7 +106,8 @@ describe('CnDetailWidgetHost — lib-owned leaves resolve to this bundle', () =>
 	it('bareWidget provider (notes): renders the lib widget, not the foreign one', () => {
 		registerForeign('notes', { bareWidget: true })
 		const w = mountHost('notes')
-		expect(w.findComponent({ name: 'CnNotesCardAdapter' }).exists()).toBe(true)
+		// The registry holds the adapter behind a lazy wrapper (utils/lazyLoader.js).
+		expect(w.findComponent({ name: 'LazyCnNotesCardAdapter' }).exists()).toBe(true)
 		expect(w.find('.foreign-leaf').exists()).toBe(false)
 		expect(w.html()).not.toMatch(/<ncbutton/i)
 		w.unmount()
@@ -134,7 +135,8 @@ describe('CnDetailWidgetHost — lib-owned leaves resolve to this bundle', () =>
 	it('card chrome keeps resolving through the surface-aware resolver', () => {
 		registerForeign('notes', { bareWidget: true })
 		const w = mountHost('notes', { chrome: 'card' })
-		expect(w.findComponent({ name: 'CnNotesCardAdapter' }).exists()).toBe(true)
+		// The registry holds the adapter behind a lazy wrapper (utils/lazyLoader.js).
+		expect(w.findComponent({ name: 'LazyCnNotesCardAdapter' }).exists()).toBe(true)
 		expect(w.html()).not.toMatch(/<ncbutton/i)
 		w.unmount()
 	})

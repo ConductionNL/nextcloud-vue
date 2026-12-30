@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/widget-placeholder-shape/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/tasks.md#task-3
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -55,6 +55,22 @@ describe('CnWidgetPlaceholder', () => {
 		expect(lines[0].classes()).not.toContain('cn-widget-placeholder__line--short')
 	})
 
+	it.each([
+		['dated', 'cn-widget-placeholder__date', 2],
+		['marked', 'cn-widget-placeholder__mark', 2],
+		['timed', 'cn-widget-placeholder__time', 1],
+	])('%s rows lead with the list\'s own column, at the rows pitch', async (shape, lead, lines) => {
+		const wrapper = mountSized({ shape }, 300, 220)
+		await wrapper.vm.$nextTick()
+		const rows = wrapper.findAll('.cn-widget-placeholder__row')
+		expect(rows).toHaveLength(5)
+		expect(rows[0].element.firstElementChild.classList.contains(lead)).toBe(true)
+		expect(rows[0].findAll('.cn-widget-placeholder__line')).toHaveLength(lines)
+		expect(rows[0].findAll('.cn-widget-placeholder__icon')).toHaveLength(0)
+		expect(wrapper.attributes('data-shape')).toBe(shape)
+		expect(wrapper.classes()).toContain(`cn-widget-placeholder--${shape}`)
+	})
+
 	it('heading renders nothing', () => {
 		const wrapper = mount(CnWidgetPlaceholder, { props: { shape: 'heading' } })
 		expect(wrapper.find('.cn-widget-placeholder').exists()).toBe(false)
@@ -67,6 +83,9 @@ describe('CnWidgetPlaceholder', () => {
 
 	it.each([
 		['rows', 2],
+		['dated', 2],
+		['marked', 2],
+		['timed', 2],
 		['lines', 4],
 		['block', 1],
 		['tiles', 3],

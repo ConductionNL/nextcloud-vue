@@ -7,7 +7,7 @@
  * row is 56px (DqZaakAssistent "Macro's": live 65px at weight 600). Read
  * from the stylesheet text.
  *
- * @spec openspec/changes/board-macros-rows/specs/board-macros-rows/spec.md#requirement-a-board-macros-row-is-a-board-list-row
+ * @spec openspec/specs/board-macros-rows/spec.md#requirement-a-board-macros-row-is-a-board-list-row
  */
 const fs = require('fs')
 const path = require('path')

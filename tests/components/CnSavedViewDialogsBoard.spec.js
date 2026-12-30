@@ -7,7 +7,7 @@
  * header with its 36px round close button (DqFilterBewerken, DqFilterDelen),
  * where they drew NcDialog's own 64x49 text close button.
  *
- * @spec openspec/changes/saved-view-dialogs-board-header/specs/saved-views/spec.md#requirement-the-saved-view-dialogs-are-board-dialogs
+ * @spec openspec/specs/saved-views/spec.md#requirement-the-saved-view-dialogs-are-board-dialogs
  */
 import { mount } from '@vue/test-utils'
 import CnSavedViewEditDialog from '../../src/components/CnSavedViewEditDialog/CnSavedViewEditDialog.vue'

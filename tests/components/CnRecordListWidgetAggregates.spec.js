@@ -7,7 +7,7 @@
  * `aggregates` asks it per row, as a table's `aggregate` column does, and
  * offers it to the row's templates under its key.
  *
- * @spec openspec/changes/record-list-row-aggregates/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
+ * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-row-can-carry-a-figure-over-its-related-objects
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'
@@ -59,8 +59,8 @@ describe('CnRecordListWidget aggregates', () => {
 		await flush()
 		const asked = axios.get.mock.calls.filter(([url]) => url.endsWith('/case')).map(([, config]) => config.params)
 		expect(asked).toEqual([
-			{ caseType: 'v-4', isFinalStatus: false, _limit: 0 },
-			{ caseType: 'v-3', isFinalStatus: false, _limit: 0 },
+			{ caseType: 'v-4', isFinalStatus: false, _limit: 1 },
+			{ caseType: 'v-3', isFinalStatus: false, _limit: 1 },
 		])
 	})
 

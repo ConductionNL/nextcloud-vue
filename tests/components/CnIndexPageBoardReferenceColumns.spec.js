@@ -8,7 +8,7 @@
  * app's named handler), selects cards for bulk actions, and marks the columns
  * a card cannot reach.
  *
- * @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md
+ * @spec openspec/specs/board-view/spec.md
  */
 var mockRefs = jest.fn()
 var mockPatch = jest.fn()

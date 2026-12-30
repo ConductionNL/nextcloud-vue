@@ -6,7 +6,7 @@
  * disabled until the figures are read and saves them as
  * `<downloadName>-<yyyy-mm-dd>.csv` (dashboard-download-csv).
  *
- * @spec openspec/changes/dashboard-download-csv/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
+ * @spec openspec/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
  */
 
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })

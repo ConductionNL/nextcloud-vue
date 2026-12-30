@@ -6,7 +6,7 @@
  * url: a filter gated by `visibleWhen: { endpoint: '/team' }` that lists its
  * options from `endpointSource: { url: '/team' }` read /team twice per load.
  *
- * @spec openspec/changes/condition-reads-shared-with-endpoint-sources/specs/visible-when-reads/spec.md#requirement-a-condition-read-serves-the-same-endpoint-source-read
+ * @spec openspec/specs/visible-when-reads/spec.md#requirement-a-condition-read-serves-the-same-endpoint-source-read
  */
 
 const mockGet = jest.fn()
@@ -56,5 +56,64 @@ describe('condition reads serve endpoint sources', () => {
 		expect(await fetchEndpointSource({ url: '/apps/x/api/v', responsePath: 'v' }, {})).toBe('widget')
 		rememberEndpointResponse('', { v: 'x' })
 		expect(mockGet).toHaveBeenCalledTimes(1)
+	})
+})
+
+describe('a condition read and an endpoint-source read of one url share one GET while it runs', () => {
+	beforeEach(() => {
+		invalidateEndpointSourceCache()
+		mockGet.mockReset()
+	})
+
+	afterEach(() => {
+		delete global.fetch
+	})
+
+	it('an endpoint source started while the condition reads joins the condition read', async () => {
+		let settle
+		global.fetch = jest.fn(() => new Promise((resolve) => {
+			settle = resolve
+		}))
+		const condition = evaluateVisibleWhen({ endpoint: '/apps/or/api/overview', field: 'heldOffLists', op: 'gt', value: 0 }, {})
+		const lists = fetchEndpointSource({ url: '/apps/or/api/overview', responsePath: 'destructionLists' }, {})
+		await Promise.resolve()
+		settle({ ok: true, status: 200, json: () => Promise.resolve({ heldOffLists: 2, destructionLists: [{ id: 'l-1' }] }) })
+		expect(await condition).toBe(true)
+		expect(await lists).toEqual([{ id: 'l-1' }])
+		expect(global.fetch).toHaveBeenCalledTimes(1)
+		expect(mockGet).not.toHaveBeenCalled()
+	})
+
+	it('a condition evaluated while the endpoint source reads joins the endpoint source read', async () => {
+		global.fetch = jest.fn()
+		let settle
+		mockGet.mockImplementation(() => new Promise((resolve) => {
+			settle = resolve
+		}))
+		const lists = fetchEndpointSource({ url: '/apps/or/api/overview2', responsePath: 'legalHolds' }, {})
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		const condition = evaluateVisibleWhen({ endpoint: '/apps/or/api/overview2', field: 'heldOffLists', op: 'gt', value: 0 }, {})
+		settle({ data: { heldOffLists: 0, legalHolds: [] } })
+		expect(await condition).toBe(false)
+		expect(await lists).toEqual([])
+		expect(mockGet).toHaveBeenCalledTimes(1)
+		expect(global.fetch).not.toHaveBeenCalled()
+	})
+
+	it('a refused joined read hides the condition and is asked again next time', async () => {
+		global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve({ heldOffLists: 1 }) })
+		let refuse
+		mockGet.mockImplementation(() => new Promise((resolve, reject) => {
+			refuse = reject
+		}))
+		const lists = fetchEndpointSource({ url: '/apps/or/api/overview3' }, {}).catch(() => 'refused')
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		const condition = evaluateVisibleWhen({ endpoint: '/apps/or/api/overview3', field: 'heldOffLists', op: 'gt', value: 0 }, {})
+		refuse(Object.assign(new Error('Request failed'), { response: { status: 403 } }))
+		expect(await condition).toBe(false)
+		expect(await lists).toBe('refused')
+		expect(global.fetch).not.toHaveBeenCalled()
+		expect(await evaluateVisibleWhen({ endpoint: '/apps/or/api/overview3', field: 'heldOffLists', op: 'gt', value: 0 }, {})).toBe(true)
+		expect(global.fetch).toHaveBeenCalledTimes(1)
 	})
 })

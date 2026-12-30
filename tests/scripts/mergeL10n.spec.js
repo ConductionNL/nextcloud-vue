@@ -8,7 +8,7 @@
  * is a conflict with markers. Also drives a real `git merge` with the driver
  * registered, the way a lane runs it.
  *
- * @spec openspec/changes/l10n-merge-driver/specs/l10n-merge-driver/spec.md#requirement-catalogues-merge-key-by-key
+ * @spec openspec/specs/l10n-merge-driver/spec.md#requirement-catalogues-merge-key-by-key
  */
 const { execFileSync } = require('child_process')
 const fs = require('fs')

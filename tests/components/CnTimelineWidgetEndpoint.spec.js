@@ -6,7 +6,7 @@
  * (`endpointSource`): its items become events with their type and author,
  * a page at a time with "Load more", and type chips narrow it on the server.
  *
- * @spec openspec/changes/timeline-endpoint-source/specs/timeline-widget/spec.md#requirement-a-timeline-can-read-an-app-endpoint-with-type-chips
+ * @spec openspec/specs/timeline-widget/spec.md#requirement-a-timeline-can-read-an-app-endpoint-with-type-chips
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: jest.fn((path) => `/index.php${path}`) }))

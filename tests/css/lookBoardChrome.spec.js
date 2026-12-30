@@ -7,10 +7,10 @@
  * carry the pixel values of the spec. jsdom draws no layout, so the values are
  * read from the stylesheet text.
  *
- * @spec openspec/changes/screens-chrome-parity/specs/app-look/spec.md#requirement-the-content-spans-the-content-area
- * @spec openspec/changes/screens-chrome-parity/specs/app-look/spec.md#requirement-header-buttons-share-one-board-button
- * @spec openspec/changes/screens-one-scroller-parity/specs/app-look/spec.md#requirement-the-content-spans-the-content-area
- * @spec openspec/changes/screens-one-scroller-parity/specs/app-look/spec.md#requirement-one-scrollbar-at-the-window-edge
+ * @spec openspec/specs/app-look/spec.md#requirement-the-content-spans-the-content-area
+ * @spec openspec/specs/app-look/spec.md#requirement-header-buttons-share-one-board-button
+ * @spec openspec/specs/app-look/spec.md#requirement-the-content-spans-the-content-area
+ * @spec openspec/specs/app-look/spec.md#requirement-one-scrollbar-at-the-window-edge
  */
 const fs = require('fs')
 const path = require('path')
@@ -102,7 +102,7 @@ describe('look-board.css: the page frame', () => {
 
 	it('keeps the 56px header inset only while the navigation is closed', () => {
 		expect(rulesFor('.cn-look-board .cn-page-header:not')).toContain('padding-inline-start: 0')
-		const closed = rulesFor(':has(.app-navigation--closed) .cn-page-header')
+		const closed = rulesFor('.app-navigation--closed ~ .app-content .cn-page-header')
 		expect(closed).toContain('padding-inline-start: 56px')
 	})
 

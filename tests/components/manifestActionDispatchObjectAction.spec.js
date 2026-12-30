@@ -6,7 +6,7 @@
  * on the row it was picked on, then reads the list again; it never fires while
  * the menu is drawn.
  *
- * @spec openspec/changes/object-actions/specs/object-actions/spec.md#requirement-a-row-can-run-an-action-openregister-declares
+ * @spec openspec/specs/object-actions/spec.md#requirement-a-row-can-run-an-action-openregister-declares
  */
 
 import axios from '@nextcloud/axios'

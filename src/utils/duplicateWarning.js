@@ -17,7 +17,7 @@
  * false` means the check never answered: nothing is shown, because the write
  * still refuses a real duplicate.
  *
- * @spec openspec/changes/duplicate-warning/specs/duplicate-warning/spec.md#requirement-a-generic-duplicate-warning
+ * @spec openspec/specs/duplicate-warning/spec.md#requirement-a-generic-duplicate-warning
  * @param {object} state The state to decide from.
  * @param {Array<object>} [state.matches] The scored matches.
  * @param {boolean} [state.checked] Whether the check ran (default true).
@@ -45,7 +45,7 @@ export function duplicateAffordances(state) {
  * OpenRegister scores two empty strings as a match, and a form sends `''`
  * for every field nobody filled in, so blanks would match almost everything.
  *
- * @spec openspec/changes/duplicate-warning/specs/duplicate-warning/spec.md#requirement-a-generic-duplicate-warning
+ * @spec openspec/specs/duplicate-warning/spec.md#requirement-a-generic-duplicate-warning
  * @param {object} payload The form's values.
  * @return {object} The candidate.
  */

@@ -6,7 +6,7 @@
  * values instead of true/false, so an app config flag stored as "1"/"0" or
  * "true"/"false" can be a switch: in switch-rows and in a settings-form.
  *
- * @spec openspec/changes/screens-switch-value-map/specs/switch-rows/spec.md#requirement-a-switch-can-read-and-write-a-value-map
+ * @spec openspec/specs/switch-rows/spec.md#requirement-a-switch-can-read-and-write-a-value-map
  */
 var mockPatch = jest.fn()
 

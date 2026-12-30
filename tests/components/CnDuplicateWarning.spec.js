@@ -5,7 +5,7 @@
  * CnDuplicateWarning: "this may already exist", from OpenRegister's scored
  * matches (dossiq's DuplicateWarningModal at case intake; pipelinq contacts).
  *
- * @spec openspec/changes/duplicate-warning/specs/duplicate-warning/spec.md#requirement-a-generic-duplicate-warning
+ * @spec openspec/specs/duplicate-warning/spec.md#requirement-a-generic-duplicate-warning
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnDuplicateWarning from '../../src/components/CnDuplicateWarning/CnDuplicateWarning.vue'

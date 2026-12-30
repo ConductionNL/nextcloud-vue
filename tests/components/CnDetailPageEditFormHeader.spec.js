@@ -6,7 +6,7 @@
  * title and subtitle can name the record: PqTicketBewerken draws "Bewerken ·
  * PQ-2026-0417" over "Ticket bewerken" and "PQ-2026-0417 · Verzoek" under it.
  *
- * @spec openspec/changes/detail-edit-form-header-from-record/specs/detail-page/spec.md#requirement-the-edit-forms-header-can-name-the-record
+ * @spec openspec/specs/detail-page/spec.md#requirement-the-edit-forms-header-can-name-the-record
  */
 const { mount } = require('@vue/test-utils')
 

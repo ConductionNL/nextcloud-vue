@@ -6,8 +6,8 @@
  * draw them, the ones the page cannot open drawn disabled when the manifest
  * asks for them, 18px icons, and the group named "View mode".
  *
- * @spec openspec/changes/screens-view-switch-parity/specs/view-switch-board-look/spec.md#requirement-the-manifest-can-draw-segments-the-page-cannot-open
- * @spec openspec/changes/screens-view-switch-parity/specs/view-switch-board-look/spec.md#requirement-the-segments-carry-the-boards-icons
+ * @spec openspec/specs/view-switch-board-look/spec.md#requirement-the-manifest-can-draw-segments-the-page-cannot-open
+ * @spec openspec/specs/view-switch-board-look/spec.md#requirement-the-segments-carry-the-boards-icons
  */
 import { mount } from '@vue/test-utils'
 import CnActionsBar from '../../src/components/CnActionsBar/CnActionsBar.vue'

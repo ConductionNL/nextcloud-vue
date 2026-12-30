@@ -2,8 +2,8 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/form-child-records-table/tasks.md#task-3
- * @spec openspec/changes/form-child-records-table/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-12-05-form-child-records-table/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-12-05-form-child-records-table/tasks.md#task-4
  */
 import axios from '@nextcloud/axios'
 import { shallowMount } from '@vue/test-utils'
@@ -63,5 +63,23 @@ describe('CnFormDialog child records', () => {
 		await w.vm.setResult({ success: true, id: 'o-9' })
 		expect(w.vm.result.success).toBe(true)
 		expect(w.vm.result.error).toContain('You may not write these rows.')
+	})
+	it('saves an edited row of a record that carries its id in @self only', async () => {
+		const w = shallowMount(CnFormDialog, { propsData: { schema, register: 'shop', item: { '@self': { id: 'o-9' }, name: 'Order 1' } }, stubs: { NcDialog: { template: '<div><slot /><slot name="actions" /></div>' }, CnChildRecordsField: true } })
+		expect(w.findComponent({ name: 'CnChildRecordsField' }).attributes('parentid')).toBe('o-9')
+		w.vm.childOriginals = { lines: [{ id: 1, product: 'x', unitPrice: 10 }] }
+		w.vm.updateField('lines', [{ id: 1, product: 'x', unitPrice: 12 }])
+		await w.vm.setResult({ success: true })
+		expect(axios.post).toHaveBeenCalledTimes(1)
+		expect(axios.post.mock.calls[0][1].objects).toEqual([{ id: 1, product: 'x', unitPrice: 12, order: 'o-9' }])
+	})
+
+	it('names changed rows it cannot save for want of a parent id', async () => {
+		const w = mountForm()
+		w.vm.updateField('lines', [{ product: 'new' }])
+		await w.vm.setResult({ success: true })
+		expect(axios.post).not.toHaveBeenCalled()
+		expect(w.vm.result.success).toBe(true)
+		expect(w.vm.result.error).toBe('Saved, but the rows were not saved: the record has no id.')
 	})
 })

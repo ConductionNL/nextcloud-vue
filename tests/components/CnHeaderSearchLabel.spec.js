@@ -5,7 +5,7 @@
  * The app's own line on the search field in Nextcloud's header under the
  * board look (screens-board-top-bar-search).
  *
- * @spec openspec/changes/screens-board-top-bar-search/tasks.md
+ * @spec openspec/changes/archive/2026-12-05-screens-board-top-bar-search/tasks.md
  */
 import { mount } from '@vue/test-utils'
 import CnAppRoot from '../../src/components/CnAppRoot/CnAppRoot.vue'

@@ -4,7 +4,8 @@
  *
  * Covers:
  *  - empty-state with "Open Knowledge" CTA when the provider returns no rows;
- *  - row rendering: title, emoji, content snippet, collective group header;
+ *  - row rendering: title, emoji, collective group header;
+ *  - markdown preview (safe subset) that folds when long (Show more / Show less);
  *  - the `[or:{uuid}]` marker is stripped from a slug-as-title fallback;
  *  - graceful degradation when the provider returns 503;
  *  - generic-error path when fetch throws.
@@ -249,5 +250,91 @@ describe('CnCollectivesTab', () => {
 		expect(wrapper.find('.cn-collectives-tab__row').attributes('name')).toBe('Runbook')
 		expect(wrapper.text()).toContain('Ops')
 		wrapper.unmount()
+	})
+
+	describe('markdown preview with collapsible overflow (integration-collectives: Markdown Preview in Tab)', () => {
+		function mockPages(pages) {
+			global.fetch = jest.fn().mockResolvedValueOnce({ ok: true, status: 200, json: () => Promise.resolve({ results: pages }) })
+		}
+
+		it('renders the page content as markdown, not as plain text', async () => {
+			mockPages([makePage({ content: '## Steps\n\n- **Badge** at the desk\n- Laptop' })])
+			const wrapper = mount(CnCollectivesTab, { propsData: { ...DEFAULT_PROPS } })
+			await flushPromises()
+			const preview = wrapper.find('[data-testid="cn-collectives-tab-preview"]')
+			expect(preview.exists()).toBe(true)
+			expect(preview.find('h2').text()).toBe('Steps')
+			expect(preview.findAll('li')).toHaveLength(2)
+			expect(preview.find('strong').text()).toBe('Badge')
+			expect(preview.text()).not.toContain('**')
+			wrapper.unmount()
+		})
+
+		it('renders a safe subset: script and event handlers are stripped', async () => {
+			mockPages([makePage({ content: 'Hello <img src="x" onerror="alert(1)"><script>alert(2)</script>' })])
+			const wrapper = mount(CnCollectivesTab, { propsData: { ...DEFAULT_PROPS } })
+			await flushPromises()
+			const html = wrapper.find('[data-testid="cn-collectives-tab-preview"]').html()
+			expect(html).not.toContain('onerror')
+			expect(html).not.toContain('<script')
+			wrapper.unmount()
+		})
+
+		it('a short page shows in full, with no Show more', async () => {
+			mockPages([makePage({ content: 'One short line.' })])
+			const wrapper = mount(CnCollectivesTab, { propsData: { ...DEFAULT_PROPS } })
+			await flushPromises()
+			const preview = wrapper.find('[data-testid="cn-collectives-tab-preview"]')
+			expect(preview.classes()).not.toContain('cn-collectives-tab__preview--collapsed')
+			expect(wrapper.find('[data-testid="cn-collectives-tab-toggle"]').exists()).toBe(false)
+			wrapper.unmount()
+		})
+
+		it('a long page starts folded; Show more unfolds it and Show less folds it again', async () => {
+			const long = Array.from({ length: 8 }, (_, i) => `Paragraph ${i + 1} of the handbook.`).join('\n\n')
+			mockPages([makePage({ content: long })])
+			const wrapper = mount(CnCollectivesTab, { propsData: { ...DEFAULT_PROPS } })
+			await flushPromises()
+			const preview = () => wrapper.find('[data-testid="cn-collectives-tab-preview"]')
+			const toggle = () => wrapper.find('[data-testid="cn-collectives-tab-toggle"]')
+			expect(preview().classes()).toContain('cn-collectives-tab__preview--collapsed')
+			expect(toggle().text()).toBe('Show more')
+			expect(toggle().attributes('aria-expanded')).toBe('false')
+			expect(toggle().attributes('aria-controls')).toBe(preview().attributes('id'))
+			// The whole page is in the preview; folding only clips it.
+			expect(preview().text()).toContain('Paragraph 8 of the handbook.')
+
+			await toggle().trigger('click')
+			expect(preview().classes()).not.toContain('cn-collectives-tab__preview--collapsed')
+			expect(toggle().text()).toBe('Show less')
+			expect(toggle().attributes('aria-expanded')).toBe('true')
+
+			await toggle().trigger('click')
+			expect(preview().classes()).toContain('cn-collectives-tab__preview--collapsed')
+			wrapper.unmount()
+		})
+
+		it('folding is per page', async () => {
+			const long = 'x '.repeat(200)
+			mockPages([
+				makePage({ id: 1, content: long, data: { id: 1, slug: 'a' } }),
+				makePage({ id: 2, content: long, data: { id: 2, slug: 'b' } }),
+			])
+			const wrapper = mount(CnCollectivesTab, { propsData: { ...DEFAULT_PROPS } })
+			await flushPromises()
+			await wrapper.findAll('[data-testid="cn-collectives-tab-toggle"]')[0].trigger('click')
+			const previews = wrapper.findAll('[data-testid="cn-collectives-tab-preview"]')
+			expect(previews[0].classes()).not.toContain('cn-collectives-tab__preview--collapsed')
+			expect(previews[1].classes()).toContain('cn-collectives-tab__preview--collapsed')
+			wrapper.unmount()
+		})
+
+		it('a page without content shows no preview', async () => {
+			mockPages([makePage()])
+			const wrapper = mount(CnCollectivesTab, { propsData: { ...DEFAULT_PROPS } })
+			await flushPromises()
+			expect(wrapper.find('[data-testid="cn-collectives-tab-preview"]').exists()).toBe(false)
+			wrapper.unmount()
+		})
 	})
 })

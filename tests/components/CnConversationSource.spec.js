@@ -9,7 +9,7 @@
  * action instead of posting to an endpoint. Each message names its direction
  * for a screen reader.
  *
- * @spec openspec/changes/conversation-source/specs/conversation-source/spec.md
+ * @spec openspec/specs/conversation-source/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnConversationThread from '../../src/components/CnConversationThread/CnConversationThread.vue'
@@ -70,7 +70,7 @@ describe('CnConversationWidget: messages from a list', () => {
 		expect(w.find('[data-testid="cn-conversation-loading"]').exists()).toBe(false)
 	})
 
-	// @spec openspec/changes/conversation-channel-icons/specs/conversation-channel-icons/spec.md#requirement-a-messages-channel-can-carry-its-icon
+	// @spec openspec/specs/conversation-channel-icons/spec.md#requirement-a-messages-channel-can-carry-its-icon
 	it('draws the channel icon before its name when channelIcons names one', async () => {
 		global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ results: ROWS }) }))
 		const w = mountWidget({ ...CONTENT, channelIcons: { phone: 'PhoneOutline', email: 'EmailOutline' } })
@@ -80,7 +80,7 @@ describe('CnConversationWidget: messages from a list', () => {
 		expect(chips[1].text()).toBe('E-mail')
 	})
 
-	// @spec openspec/changes/conversation-subject-attachments/specs/conversation-subject-attachments/spec.md#requirement-a-message-can-show-its-subject-note-and-attachment-count
+	// @spec openspec/specs/conversation-subject-attachments/spec.md#requirement-a-message-can-show-its-subject-note-and-attachment-count
 	it('shows a subject line above the text and the note with the attachment count under it', async () => {
 		const rows = [
 			{ id: 'e1', direction: 'in', medium: 'email', from: 'Sanne de Vries', sentAt: '2026-10-05T09:15:00', body: 'Please add the quotes.', subject: 'Addition to request 2026-0110', remark: 'Arrived in the Woo mailbox', files: 1 },
@@ -96,7 +96,7 @@ describe('CnConversationWidget: messages from a list', () => {
 		expect(items[1].find('[data-testid="cn-conversation-note"]').exists()).toBe(false)
 	})
 
-	// @spec openspec/changes/conversation-body-field-fallback/specs/conversation-body-field-fallback/spec.md#requirement-a-messages-text-can-fall-back-across-fields
+	// @spec openspec/specs/conversation-body-field-fallback/spec.md#requirement-a-messages-text-can-fall-back-across-fields
 	it('reads the first field of a bodyField list that holds text', async () => {
 		const rows = [
 			{ id: 'f1', direction: 'in', medium: 'email', from: 'Sanne de Vries', sentAt: '2026-10-05T09:15:00', message: 'Goedemorgen, the full mail.', body: 'Adds the quotes.' },

@@ -9,7 +9,7 @@
  * DqZaakContact ("Datum", "Kanaal"); live drew a plain label. A header sort or
  * filter goes out with the widget's own fetch.
  *
- * @spec openspec/changes/table-widget-header-controls/specs/table-widget-header-controls/spec.md
+ * @spec openspec/specs/table-widget-header-controls/spec.md
  */
 
 import { flushPromises, shallowMount } from '@vue/test-utils'

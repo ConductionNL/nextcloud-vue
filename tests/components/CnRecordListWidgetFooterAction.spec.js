@@ -6,7 +6,7 @@
  * disabled (DqBezwaar Beroep: "Beroep registreren", "Kan zodra de beslissing
  * is verzonden").
  *
- * @spec openspec/changes/record-list-footer-action/specs/record-list/spec.md#requirement-a-record-list-can-end-with-an-action-that-says-why-it-is-disabled
+ * @spec openspec/specs/record-list/spec.md#requirement-a-record-list-can-end-with-an-action-that-says-why-it-is-disabled
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

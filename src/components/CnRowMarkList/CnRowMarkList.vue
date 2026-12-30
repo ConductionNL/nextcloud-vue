@@ -237,7 +237,7 @@ let uid = 0
  * }
  * ```
  *
- * @spec openspec/changes/row-mark-list/specs/row-mark-list/spec.md#requirement-a-list-of-rows-is-marked-and-saved-in-one-request
+ * @spec openspec/specs/row-mark-list/spec.md#requirement-a-list-of-rows-is-marked-and-saved-in-one-request
  */
 export default {
 	name: 'CnRowMarkList',
@@ -541,7 +541,7 @@ export default {
 		 * Read the list with the controls' values.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/row-mark-list/specs/row-mark-list/spec.md#requirement-a-list-of-rows-is-marked-and-saved-in-one-request
+		 * @spec openspec/specs/row-mark-list/spec.md#requirement-a-list-of-rows-is-marked-and-saved-in-one-request
 		 */
 		async load() {
 			const load = this.content.load || {}
@@ -653,7 +653,7 @@ export default {
 		 * @param {number} index The row.
 		 * @param {string} state The mark.
 		 * @return {void}
-		 * @spec openspec/changes/row-mark-list/specs/row-mark-list/spec.md#requirement-a-list-of-rows-is-marked-and-saved-in-one-request
+		 * @spec openspec/specs/row-mark-list/spec.md#requirement-a-list-of-rows-is-marked-and-saved-in-one-request
 		 */
 		mark(index, state) {
 			if (!this.editable) {
@@ -804,7 +804,7 @@ export default {
 		 * Save every row in one request.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/row-mark-list/specs/row-mark-list/spec.md#requirement-a-list-of-rows-is-marked-and-saved-in-one-request
+		 * @spec openspec/specs/row-mark-list/spec.md#requirement-a-list-of-rows-is-marked-and-saved-in-one-request
 		 */
 		async save() {
 			this.saveError = ''

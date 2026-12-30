@@ -8,7 +8,7 @@
  * returns they are saved, and a finish asked for meanwhile follows. A reload
  * restores the kept answers. Without the option an offline save is an error.
  *
- * @spec openspec/changes/checklist-run-keeps-answers-offline/specs/checklist-run-widget/spec.md
+ * @spec openspec/specs/checklist-run-widget/spec.md
  */
 /* eslint-disable perfectionist/sort-imports -- `fake-indexeddb/auto` installs IndexedDB before the widget's photo store is used. */
 import 'fake-indexeddb/auto'

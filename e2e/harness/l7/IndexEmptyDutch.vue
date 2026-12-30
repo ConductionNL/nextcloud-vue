@@ -9,6 +9,7 @@
 <template>
 	<div style="width: 1100px" data-testid="index-empty-dutch">
 		<CnIndexPage
+			v-if="translated"
 			title="Facturen"
 			:objects="[]"
 			:columns="columns"
@@ -25,7 +26,9 @@ import { registerTranslations } from '../../../src/l10n/index.js'
 import '../../../src/css/index.css'
 
 globalThis._nc_l10n_language = 'nl'
-registerTranslations()
+// The Dutch catalogue loads as its own chunk: render once it is registered,
+// as an app mounts after registerTranslations() settles.
+const translationsReady = registerTranslations()
 
 export default {
 	name: 'IndexEmptyDutch',
@@ -34,8 +37,15 @@ export default {
 
 	data() {
 		return {
+			translated: !translationsReady,
 			columns: [{ key: 'number', label: 'Factuurnummer' }],
 		}
+	},
+
+	created() {
+		translationsReady?.then(() => {
+			this.translated = true
+		})
 	},
 }
 </script>

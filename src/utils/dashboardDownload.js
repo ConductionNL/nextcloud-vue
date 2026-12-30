@@ -24,7 +24,7 @@
  * or a line break.
  *
  * @module utils/dashboardDownload
- * @spec openspec/changes/dashboard-download-csv/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
+ * @spec openspec/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
  */
 
 import { fetchAggregateValue, fetchGroupedCounts } from './fetchAggregate.js'
@@ -54,7 +54,7 @@ function isObject(value) {
  * @param {string} title The title the card shows.
  * @param {function(string): string} [translate] Translates manifest strings.
  * @return {{id: string, title: string, kind: string, label: string, source: object}|null} The plan entry.
- * @spec openspec/changes/dashboard-download-csv/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
+ * @spec openspec/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
  */
 export function downloadPlanEntry(def, title, translate = (s) => s) {
 	if (!isObject(def)) {
@@ -162,7 +162,7 @@ const DEFAULT_READERS = {
  * @param {Array<object>} plan Entries from `downloadPlanEntry()`.
  * @param {object} [readers] `{ value, grouped, rows }` readers.
  * @return {Promise<Array<Array<string|number>>>} The data rows (no header).
- * @spec openspec/changes/dashboard-download-csv/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
+ * @spec openspec/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
  */
 export async function readDownloadRows(plan, readers = DEFAULT_READERS) {
 	const parts = await Promise.all((Array.isArray(plan) ? plan : []).map(async (entry) => {
@@ -203,7 +203,7 @@ export function csvCell(value) {
  *
  * @param {Array<Array<string|number>>} rows The data rows.
  * @return {string}
- * @spec openspec/changes/dashboard-download-csv/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
+ * @spec openspec/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
  */
 export function toCsv(rows) {
 	const lines = [DOWNLOAD_HEADER, ...(Array.isArray(rows) ? rows : [])].map((row) => row.map(csvCell).join(','))

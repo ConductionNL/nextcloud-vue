@@ -7,7 +7,7 @@
  * sentence without asking the host, by drag, menu and select alike. A column
  * without a limit reads as before.
  *
- * @spec openspec/changes/board-column-capacity/specs/board-view/spec.md
+ * @spec openspec/specs/board-view/spec.md
  */
 var mockRefs = jest.fn()
 var mockPatch = jest.fn()

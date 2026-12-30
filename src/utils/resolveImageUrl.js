@@ -41,7 +41,7 @@ import { generateUrl, imagePath } from '@nextcloud/router'
  *   `app:<app>/<file>` reference, to be resolved).
  * @return {string} the URL to use as an image source.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export function resolveImageUrl(url) {
 	// Only the two documented shapes are resolved; see the docblock for why

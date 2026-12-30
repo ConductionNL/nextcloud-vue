@@ -7,7 +7,7 @@
  * products): a 1px frame with an 8px radius, a white head with a rule under
  * it, 18px outer insets and a rule under every row but the last.
  *
- * @spec openspec/changes/object-list-table-frame/specs/object-list-table-frame/spec.md#requirement-an-object-list-can-frame-its-table-in-its-card
+ * @spec openspec/specs/object-list-table-frame/spec.md#requirement-an-object-list-can-frame-its-table-in-its-card
  */
 const { shallowMount } = require('@vue/test-utils')
 const fs = require('fs')

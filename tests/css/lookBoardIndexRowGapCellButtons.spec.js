@@ -6,7 +6,7 @@
  * zaak") 34px tall; live drew NcButton's small 24px one. Read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-index-row-gap-and-cell-buttons/specs/board-index-row-gap-and-cell-buttons/spec.md
+ * @spec openspec/specs/board-index-row-gap-and-cell-buttons/spec.md
  */
 const fs = require('fs')
 const path = require('path')

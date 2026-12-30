@@ -7,7 +7,7 @@
  * out by that margin so the cards line up with the KPI row. The alignment
  * itself is measured in e2e/dashboard-grid-flush.e2e.js.
  *
- * @spec openspec/changes/dashboard-grid-flush/specs/dashboard-page/spec.md#requirement-board-cards-line-up-with-the-page-edge
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-board-cards-line-up-with-the-page-edge
  */
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })
 jest.mock('gridstack/dist/gridstack.min.css', () => ({}), { virtual: true })

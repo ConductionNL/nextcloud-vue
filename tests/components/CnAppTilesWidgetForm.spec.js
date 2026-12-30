@@ -5,7 +5,7 @@
  * CnAppTilesWidgetForm: title, pinned apps and the two switches of an
  * `app-tiles` placement, keeping the keys it does not edit.
  *
- * @spec openspec/changes/lpvandaag-start-page/specs/lpvandaag-start-page/spec.md#requirement-the-apps-a-person-can-open-are-tiles
+ * @spec openspec/specs/lpvandaag-start-page/spec.md#requirement-the-apps-a-person-can-open-are-tiles
  */
 import { mount } from '@vue/test-utils'
 import CnAppTilesWidgetForm from '../../src/components/CnAppTilesWidgetForm/CnAppTilesWidgetForm.vue'

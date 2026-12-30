@@ -4,7 +4,7 @@
  *
  * A data card's label and value sit 3px apart on the normal line height, as the boards draw their facts (DqZaakContact Ontvangstbevestiging r29). Read from the stylesheet.
  *
- * @spec openspec/changes/board-data-cell-rhythm/specs/board-data-cell-rhythm/spec.md
+ * @spec openspec/specs/board-data-cell-rhythm/spec.md
  */
 const fs = require('fs')
 const path = require('path')

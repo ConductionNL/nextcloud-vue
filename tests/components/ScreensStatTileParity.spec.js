@@ -7,7 +7,7 @@
  * icon in a tinted circle right of the label, and the value keeps its state
  * colour. Without the board look nothing changes.
  *
- * @spec openspec/changes/screens-stat-tile-parity/specs/dashboard-page/spec.md
+ * @spec openspec/specs/dashboard-page/spec.md
  */
 
 import axios from '@nextcloud/axios'

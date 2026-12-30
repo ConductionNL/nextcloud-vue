@@ -7,7 +7,7 @@
  * the button, so the pill reads the tint the body hands down.
  * jsdom draws no layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/store-card-tonal-action/specs/store-page/spec.md
+ * @spec openspec/specs/store-page/spec.md
  */
 const fs = require('fs')
 const path = require('path')

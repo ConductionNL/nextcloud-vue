@@ -7,7 +7,7 @@
  * inset once, by the card around it, and starts 14px under the card title.
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-nested-data-card-single-inset/specs/board-card/spec.md
+ * @spec openspec/specs/board-card/spec.md
  */
 const fs = require('fs')
 const path = require('path')

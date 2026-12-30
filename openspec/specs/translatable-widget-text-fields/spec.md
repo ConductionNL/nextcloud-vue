@@ -125,6 +125,12 @@ to `getLanguage()` of `@nextcloud/l10n`; a host MAY override it (kiosk, public s
 - **GIVEN** a placement with `customTitle: { nl: 'Wachttijd KCC', en: 'KCC waiting time' }` and a reader in English
 - **THEN** the wrapper header MUST read "KCC waiting time"
 
+#### Scenario: A singular/plural text keeps both forms
+
+- **GIVEN** a stat placement with `caption: { singular: { nl: 'ingeleverd stuk', en: 'handed-in piece' }, plural: { nl: 'ingeleverde stukken', en: 'handed-in pieces' } }` and a reader in English
+- **THEN** `resolveWidgetContent` MUST hand the widget `caption: { singular: 'handed-in piece', plural: 'handed-in pieces' }`, so the
+  tile still picks the form by its count; a value whose only keys are `singular` and `plural` is never read as a language map
+
 #### Scenario: Host override
 
 - **GIVEN** a public share page that provides `cnWidgetReaderLanguage` as `de` for a dashboard with Dutch and English

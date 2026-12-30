@@ -6,8 +6,8 @@
  * (`supportPosition: "end"`, board PqBeheer) instead of the version card's
  * footer, and the board version card always draws its "Configured version" row.
  *
- * @spec openspec/changes/admin-shell-support-end/specs/settings-board-look/spec.md#requirement-support-can-be-its-own-card-at-the-end
- * @spec openspec/changes/admin-shell-support-end/specs/settings-board-look/spec.md#requirement-the-board-version-card-draws-the-configured-version
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-support-can-be-its-own-card-at-the-end
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-the-board-version-card-draws-the-configured-version
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
 jest.mock('@nextcloud/dialogs', () => ({ showSuccess: jest.fn(), showError: jest.fn() }))

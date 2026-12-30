@@ -6,7 +6,7 @@
  * follows the record's deadline, the saved line, and a button that finishes from
  * any page.
  *
- * @spec openspec/changes/checklist-run-deadline/specs/checklist-run-deadline/spec.md
+ * @spec openspec/specs/checklist-run-deadline/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn(), patch: jest.fn(), put: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))

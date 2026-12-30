@@ -33,7 +33,7 @@ import { translatePlural as n, translate as t } from '@nextcloud/l10n'
  * of a board look form (screens-form-parity). It is an alert, takes focus when
  * the form shows it, and each entry is a link that moves focus to its control.
  *
- * @spec openspec/changes/screens-form-parity/specs/form-field-anatomy/spec.md#requirement-a-failed-submit-shows-an-error-summary
+ * @spec openspec/specs/form-field-anatomy/spec.md#requirement-a-failed-submit-shows-an-error-summary
  * @event focus-field Emitted with the field key when a link is followed.
  *
  * @event focus-field Emitted with the field key when an error link is followed.

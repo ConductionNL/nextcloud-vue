@@ -5,7 +5,7 @@
  * An event's shipped default can differ per channel: e-mail is an opt-in
  * channel, off until a person switches it on (DqPersoonlijkeInstellingen).
  *
- * @spec openspec/changes/notification-matrix-default-per-channel/specs/notification-matrix/spec.md
+ * @spec openspec/specs/notification-matrix/spec.md
  */
 
 jest.mock('@nextcloud/l10n', () => ({

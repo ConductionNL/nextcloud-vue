@@ -8,8 +8,8 @@
  * out that way, and a row with `parts` joins them like a line. Without the key
  * the rows stay label beside value, as before.
  *
- * @spec openspec/changes/facts-columns/specs/facts-widget/spec.md#requirement-facts-rows-can-sit-in-two-columns
- * @spec openspec/changes/facts-columns/specs/facts-widget/spec.md#requirement-facts-rows-can-sit-in-three-columns
+ * @spec openspec/specs/facts-widget/spec.md#requirement-facts-rows-can-sit-in-two-columns
+ * @spec openspec/specs/facts-widget/spec.md#requirement-facts-rows-can-sit-in-three-columns
  */
 import { mount } from '@vue/test-utils'
 import CnFactsWidget from '../../src/components/CnFactsWidget/CnFactsWidget.vue'

@@ -2,8 +2,9 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * A resolved manifest that passed validation is not validated again on the
- * next load while it is the same manifest (same delta, same library build).
+ * A resolved manifest that passed, or failed, validation is not validated
+ * again on the next load while it is the same manifest (same delta, same
+ * library build).
  */
 import { nextTick } from 'vue'
 
@@ -19,7 +20,7 @@ jest.mock('@nextcloud/router', () => ({
 jest.mock('../../src/utils/validateManifest.js', () => ({ validateManifest: (...args) => mockValidate(...args) }))
 
 const { useAppManifest } = require('../../src/composables/useAppManifest.js')
-const { forgetPass, manifestFingerprint, passedBefore } = require('../../src/utils/manifestVerdict.js')
+const { failedBefore, forgetFailure, forgetPass, manifestFingerprint, passedBefore } = require('../../src/utils/manifestVerdict.js')
 
 const bundled = {
 	version: '1.0.0',
@@ -53,6 +54,7 @@ describe('useAppManifest validation verdict memo', () => {
 		mockValidate.mockClear()
 		mockValidate.mockImplementation(() => ({ valid: true, errors: [] }))
 		forgetPass('memo-app')
+		forgetFailure('memo-app')
 	})
 
 	it('validates the first load, then publishes the same manifest without validating', async () => {
@@ -72,21 +74,51 @@ describe('useAppManifest validation verdict memo', () => {
 		expect(mockValidate).toHaveBeenCalledTimes(2)
 	})
 
-	it('remembers no failure: an invalid manifest is checked every time and never published', async () => {
+	it('remembers a failure: the same invalid manifest is not validated again, never published, and still reported', async () => {
 		mockValidate.mockImplementation(() => ({ valid: false, errors: ['bad'] }))
+		const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
 		const first = await load('app.start')
 		const second = await load('app.start')
-		expect(mockValidate).toHaveBeenCalledTimes(2)
-		expect(second.manifest.value).toBe(bundled)
-		expect(second.validationErrors.value).toEqual(['bad'])
+		expect(mockValidate).toHaveBeenCalledTimes(1)
 		expect(first.manifest.value).toBe(bundled)
+		expect(second.manifest.value).toBe(bundled)
+		expect(first.validationErrors.value).toEqual(['bad'])
+		expect(second.validationErrors.value).toEqual(['bad'])
+		expect(second.isLoading.value).toBe(false)
+		expect(warn).toHaveBeenCalledTimes(2)
+		warn.mockRestore()
+	})
+
+	it('validates a failed app again when the delta changes, and a pass replaces the failure', async () => {
+		const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+		mockValidate.mockImplementation(() => ({ valid: false, errors: ['bad'] }))
+		await load('app.start')
+		mockValidate.mockImplementation(() => ({ valid: true, errors: [] }))
+		const fixed = await load('app.begin')
+		expect(mockValidate).toHaveBeenCalledTimes(2)
+		expect(fixed.manifest.value.menu[0].label).toBe('app.begin')
+		expect(failedBefore('memo-app', manifestFingerprint({ ...bundled, menu: [{ id: 'home', label: 'app.start' }] }))).toBeNull()
+		warn.mockRestore()
+	})
+
+	it('does not load the validator chunk before the fingerprint is known when a failure is remembered', async () => {
+		const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+		mockValidate.mockImplementation(() => ({ valid: false, errors: ['bad'] }))
+		await load('app.start')
+		const { hasRememberedVerdict } = require('../../src/utils/manifestVerdict.js')
+		expect(hasRememberedVerdict('memo-app')).toBe(true)
+		forgetFailure('memo-app')
+		expect(hasRememberedVerdict('memo-app')).toBe(false)
+		warn.mockRestore()
 	})
 
 	it('drops a remembered pass when the same app later fails', async () => {
+		const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
 		await load('app.start')
 		mockValidate.mockImplementation(() => ({ valid: false, errors: ['bad'] }))
 		await load('app.begin')
 		expect(passedBefore('memo-app', manifestFingerprint({ ...bundled, menu: [{ id: 'home', label: 'app.start' }] }))).toBe(false)
+		warn.mockRestore()
 	})
 })
 

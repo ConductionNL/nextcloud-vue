@@ -5,7 +5,7 @@
  * CnFilesCard passes its `actions` slot to the card header, scoped with
  * `refresh` (opencatalogi OcBijlageToevoegen: "Add attachment").
  *
- * @spec openspec/changes/files-card-header-actions/specs/files-card-header-actions/spec.md#requirement-a-files-card-carries-header-actions
+ * @spec openspec/specs/files-card-header-actions/spec.md#requirement-a-files-card-carries-header-actions
  */
 const { flushPromises, mount } = require('@vue/test-utils')
 const { h } = require('vue')

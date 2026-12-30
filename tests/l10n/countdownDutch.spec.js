@@ -7,7 +7,7 @@
  * The countdown tile's headline in Dutch (dossiq's Termijn tile read
  * "56 days left" on 10 October 2026). Runs the real @nextcloud/l10n.
  *
- * @spec openspec/changes/walkthrough-autostart-and-countdown-dutch/specs/walkthrough-autostart-and-countdown-dutch/spec.md#requirement-the-countdown-tile-speaks-dutch
+ * @spec openspec/specs/walkthrough-autostart-and-countdown-dutch/spec.md#requirement-the-countdown-tile-speaks-dutch
  */
 
 import { translate as t } from '@nextcloud/l10n'

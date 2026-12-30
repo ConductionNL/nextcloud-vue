@@ -7,7 +7,7 @@
  * header filters, makes its columns sortable and orders the rows it holds;
  * the page sorts a named source's rows when the source asks for it.
  *
- * @spec openspec/changes/search-header-sort-filter/specs/search-header-sort-filter/spec.md
+ * @spec openspec/specs/search-header-sort-filter/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (url) => url, generateOcsUrl: (url) => url }))

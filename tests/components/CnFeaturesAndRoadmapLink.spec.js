@@ -5,7 +5,7 @@
  * Tests for CnFeaturesAndRoadmapLink — the NcAppNavigationItem entry mounted in
  * consuming apps' settings nav, navigating to the configured route.
  *
- * @spec openspec/changes/add-features-roadmap-menu/specs/features-roadmap-component/spec.md
+ * @spec openspec/specs/features-roadmap-component/spec.md
  *       (requirement "CnFeaturesAndRoadmapLink")
  */
 

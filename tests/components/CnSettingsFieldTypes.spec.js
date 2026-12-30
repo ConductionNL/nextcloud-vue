@@ -5,7 +5,7 @@
  * CnSettingsField `date`, `datetime-local`, `email` and `url`: text fields of
  * that input type (dossiq's RebindPropertyField, one field per kind).
  *
- * @spec openspec/changes/settings-fields-section/specs/settings-fields-section/spec.md
+ * @spec openspec/specs/settings-fields-section/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnSettingsField from '../../src/components/CnSettingsField/CnSettingsField.vue'
@@ -55,7 +55,7 @@ describe('CnSettingsField input types', () => {
  * A decimal setting (DqBeheerGeavanceerd "Identificatiescoredrempel", 0.8)
  * was invalid to the browser, whose number input steps by 1, and drew red.
  *
- * @spec openspec/changes/settings-number-decimal-step/specs/settings-fields/spec.md#requirement-a-number-setting-steps-as-it-is-declared
+ * @spec openspec/specs/settings-fields/spec.md#requirement-a-number-setting-steps-as-it-is-declared
  */
 describe('CnSettingsField number step', () => {
 	it('lets a decimal number take any step, and a whole number step by 1', () => {

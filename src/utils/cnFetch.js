@@ -29,16 +29,12 @@
  * @module utils/cnFetch
  */
 
+import { CN_HOSTS, cnTransport, currentCredential, setCnTransport } from './cnTransport.js'
 import { trackedFetch } from './diagnostics.js'
 import { buildHeaders, buildQueryString, prefixUrl } from './headers.js'
 import { stripTrailingSlashes } from './trailingSlashes.js'
 
-export { stripTrailingSlashes }
-
-/** The hosts the runtime can boot under. */
-export const CN_HOSTS = ['nextcloud', 'public']
-
-let transport = { host: 'nextcloud', baseUrl: '', credential: null }
+export { CN_HOSTS, stripTrailingSlashes }
 
 /**
  * Choose where `cnFetch` runs. The default, `'nextcloud'`, is today's behaviour:
@@ -48,7 +44,7 @@ let transport = { host: 'nextcloud', baseUrl: '', credential: null }
  * `requesttoken`, and the credential is stripped from any error `cnFetchJson`
  * throws. An unrecognised host throws; it never falls back to either mode.
  *
- * @spec openspec/changes/public-manifest-runtime/tasks.md#task-2
+ * @spec openspec/specs/public-manifest-runtime/spec.md#requirement-public-transport-must-use-a-bearer-credential-and-must-not-leak-it
  * @param {object} [config]                 The transport.
  * @param {string} [config.host]            `'nextcloud'` (default) or `'public'`.
  * @param {string} [config.baseUrl]         Public mode: the API base, e.g. `https://portal.example/api`.
@@ -60,22 +56,11 @@ export function configureCnFetch(config = {}) {
 	if (!CN_HOSTS.includes(host)) {
 		throw new Error(`cnFetch: unknown host "${String(host)}". Accepted values: ${CN_HOSTS.join(', ')}.`)
 	}
-	transport = {
+	setCnTransport({
 		host,
 		baseUrl: typeof config.baseUrl === 'string' ? stripTrailingSlashes(config.baseUrl) : '',
 		credential: config.credential || null,
-	}
-}
-
-/**
- * The bearer credential, resolved.
- *
- * @return {string} The credential, or ''.
- */
-function currentCredential() {
-	const c = transport.credential
-	const value = typeof c === 'function' ? c() : c
-	return typeof value === 'string' ? value : ''
+	})
 }
 
 /**
@@ -145,6 +130,7 @@ export async function cnFetch(url, options = {}) {
 	// Caller-supplied headers win, so a one-off Content-Type or Accept does not
 	// require bypassing this helper entirely — bypassing is how apps end up
 	// hand-setting requesttoken again.
+	const transport = cnTransport()
 	if (transport.host === 'public') {
 		// No Nextcloud here: bearer auth, the configured base, no requesttoken.
 		const contentType = (headerOptions && typeof headerOptions === 'object' && Object.hasOwn(headerOptions, 'contentType'))

@@ -6,7 +6,7 @@
  * The board rule must outrank the component's scoped rule, which sets the
  * muted grey at (0,2,0): it names the thread too. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-thread-channel-pill/specs/board-thread-channel-pill/spec.md
+ * @spec openspec/specs/board-thread-channel-pill/spec.md
  */
 const fs = require('fs')
 const path = require('path')

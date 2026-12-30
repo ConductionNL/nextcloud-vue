@@ -6,7 +6,7 @@
  * mistaken for production.
  *
  * @module utils/environment
- * @spec openspec/changes/environment-banner/tasks.md#task-2
+ * @spec openspec/specs/environment-banner/spec.md
  */
 
 /** The environments an instance can declare. */

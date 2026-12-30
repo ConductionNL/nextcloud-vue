@@ -6,7 +6,7 @@
  * input, because NcSelect forwards no attributes there (screens-form-parity
  * task 3). CnFormPage and CnFormDialog use it for their select fields.
  *
- * @spec openspec/changes/screens-form-parity/tasks.md
+ * @spec openspec/changes/archive/2026-12-05-screens-form-parity/tasks.md
  */
 import { mount } from '@vue/test-utils'
 import CnFormDialog from '../../src/components/CnFormDialog/CnFormDialog.vue'

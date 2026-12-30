@@ -5,7 +5,7 @@
  * The bordered next-action button reads its label colour from
  * --cn-next-action-color, with today's main text colour as the fallback.
  *
- * @spec openspec/changes/next-action-color/specs/next-action-color/spec.md
+ * @spec openspec/specs/next-action-color/spec.md
  */
 const fs = require('fs')
 const path = require('path')

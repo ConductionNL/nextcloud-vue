@@ -6,7 +6,7 @@
  * :8080 when the head also held the checkbox, a pill and the menu
  * (DqAanMijToegewezen). It stays on one line.
  *
- * @spec openspec/changes/board-record-card-number-one-line/specs/board-record-card-number-one-line/spec.md#requirement-the-record-cards-number-stays-on-one-line
+ * @spec openspec/specs/board-record-card-number-one-line/spec.md#requirement-the-record-cards-number-stays-on-one-line
  */
 const fs = require('fs')
 const path = require('path')

@@ -5,7 +5,7 @@
  * CnFactsWidget `emptyValue`: an entry without a value reads its declared
  * words and stays drawn (board DqZaak, "Overschreven: Nee" on the Prioriteit card).
  *
- * @spec openspec/changes/facts-entry-empty-value/specs/facts-widget/spec.md
+ * @spec openspec/specs/facts-widget/spec.md
  */
 import { mount } from '@vue/test-utils'
 

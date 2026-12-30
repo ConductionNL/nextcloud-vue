@@ -8,8 +8,9 @@
  * while that move is blocked, and asks for a reason (and the move's own
  * inputs) before it moves.
  *
- * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md
+ * @spec openspec/specs/transition-header-action/spec.md
  */
+import { showError } from '@nextcloud/dialogs'
 import { mount } from '@vue/test-utils'
 import { ref } from 'vue'
 import CnActionButtons from '../../src/components/CnActionButtons/CnActionButtons.vue'
@@ -20,6 +21,7 @@ jest.mock('../../src/composables/useLifecycleTransitions.js', () => {
 	return { ...actual, readAvailableActions: jest.fn(), performTransition: jest.fn() }
 })
 
+let seq = 0
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 const REFUSE = { id: 'refuse', type: 'transition', label: 'Weigeren', to: 'refused', reason: { label: 'Waarom?', required: true } }
@@ -35,7 +37,8 @@ const CONFIRM = { id: 'confirm', type: 'transition', label: 'Inschrijving bevest
  */
 async function mountWith(moves, actions = [REFUSE, ASK, CONFIRM]) {
 	readAvailableActions.mockResolvedValue({ actions: moves, failed: false })
-	const ctx = ref({ objectId: 'c-1', object: { id: 'c-1', '@self': { id: 'c-1' } }, register: 'dossiq', schema: 'case' })
+	const id = `c-${++seq}`
+	const ctx = ref({ objectId: id, object: { id, '@self': { id } }, register: 'dossiq', schema: 'case' })
 	const wrapper = mount(CnActionButtons, {
 		propsData: { actions },
 		provide: { cnObjectContext: ctx },
@@ -71,6 +74,17 @@ describe('CnActionButtons: transition actions', () => {
 		expect(performTransition).not.toHaveBeenCalled()
 	})
 
+	it('🔴 a press on a blocked move says why instead of doing nothing', async () => {
+		showError.mockClear?.()
+		const wrapper = await mountWith([{ action: 'register', to: 'registered', blocked: true, description: 'Het identiteitsbewijs ontbreekt.' }], [CONFIRM])
+
+		const result = await wrapper.vm.startTransition(CONFIRM)
+
+		expect(result).toEqual({ ok: false })
+		expect(showError).toHaveBeenCalledWith('Het identiteitsbewijs ontbreekt.')
+		expect(performTransition).not.toHaveBeenCalled()
+	})
+
 	it('moves at once through the transition endpoint when nothing is asked', async () => {
 		performTransition.mockResolvedValue({})
 		const wrapper = await mountWith([{ action: 't-ask', to: 'waiting' }], [ASK])
@@ -78,7 +92,7 @@ describe('CnActionButtons: transition actions', () => {
 		const result = await wrapper.vm.runAction(ASK)
 
 		expect(result).toEqual({ ok: true })
-		expect(performTransition).toHaveBeenCalledWith('c-1', 't-ask', undefined)
+		expect(performTransition).toHaveBeenCalledWith(`c-${seq}`, 't-ask', undefined)
 	})
 
 	it('asks for the reason and the move\'s own inputs first, then sends them', async () => {
@@ -92,7 +106,7 @@ describe('CnActionButtons: transition actions', () => {
 
 		await wrapper.vm.onTransitionConfirm({ resultTypeId: 'r-1', comment: 'Geen bevoegdheid' })
 
-		expect(performTransition).toHaveBeenCalledWith('c-1', 't-refuse', { resultTypeId: 'r-1', comment: 'Geen bevoegdheid' })
+		expect(performTransition).toHaveBeenCalledWith(`c-${seq}`, 't-refuse', { resultTypeId: 'r-1', comment: 'Geen bevoegdheid' })
 		expect(wrapper.vm.transitionEntry).toBeNull()
 	})
 

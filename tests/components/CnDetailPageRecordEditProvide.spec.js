@@ -6,7 +6,7 @@
  * (`cnRecordEdit`), so a card's `edit-record` header button opens the same
  * form as the page's Edit, and only where the page may edit.
  *
- * @spec openspec/changes/widget-header-page-actions/specs/widget-header-page-actions/spec.md#requirement-a-widget-header-button-can-open-the-pages-edit-form-or-another-tab
+ * @spec openspec/specs/widget-header-page-actions/spec.md#requirement-a-widget-header-button-can-open-the-pages-edit-form-or-another-tab
  */
 const { shallowMount } = require('@vue/test-utils')
 const CnDetailPage = require('../../src/components/CnDetailPage/CnDetailPage.vue').default

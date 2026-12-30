@@ -6,7 +6,7 @@
  * holds a uuid, the name is resolved through the object store and drawn with
  * its initials (screens-avatar-cell-resolve).
  *
- * @spec openspec/changes/screens-avatar-cell-resolve/specs/data-table/spec.md
+ * @spec openspec/specs/data-table/spec.md
  */
 
 import { mount } from '@vue/test-utils'

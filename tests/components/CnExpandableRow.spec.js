@@ -6,7 +6,7 @@
  * the title, a badge, the description, a list as chips joined by a separator
  * and a meta line; open it shows the list as a table and a footer action.
  *
- * @spec openspec/changes/index-expandable-rows/specs/index-expandable-rows/spec.md
+ * @spec openspec/specs/index-expandable-rows/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnExpandableRow from '../../src/components/CnExpandableRow/CnExpandableRow.vue'

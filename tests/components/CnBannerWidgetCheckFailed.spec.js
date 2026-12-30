@@ -10,7 +10,7 @@
  * meet the condition renders nothing, and a plain banner stays hidden when
  * its request fails.
  *
- * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-an-attention-card-says-when-it-could-not-check
+ * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-an-attention-card-says-when-it-could-not-check
  */
 
 // Apexcharts is stubbed globally via jest.config.js moduleNameMapper.

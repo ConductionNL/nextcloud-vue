@@ -6,7 +6,7 @@
  * Copy selected, Delete selected) to the tab strip's menu, beside the tabs, and
  * draws none of its own. Outside a tab it keeps its own menu.
  *
- * @spec openspec/changes/notice-list-in-a-tab/specs/index-list-widget/spec.md#requirement-a-list-in-a-tab-hands-its-actions-menu-to-the-tab-strip
+ * @spec openspec/specs/index-list-widget/spec.md#requirement-a-list-in-a-tab-hands-its-actions-menu-to-the-tab-strip
  */
 const { mount } = require('@vue/test-utils')
 const { nextTick } = require('vue')

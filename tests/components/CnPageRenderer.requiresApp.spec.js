@@ -113,3 +113,36 @@ describe('CnPageRenderer requiresApp', () => {
 		expect(screen.props('intro')).toContain('Tickets')
 	})
 })
+
+describe('CnPageRenderer requiresApp, in the user\'s language', () => {
+	beforeEach(() => {
+		global.OC = { ...(global.OC || {}), appswebroots: {} }
+		__resetAppInstalledCacheForTests()
+	})
+
+	/**
+	 * Mount a gated page with an app translate that knows only the given keys.
+	 *
+	 * @param {object} known English key to translation.
+	 * @return {object} The wrapper.
+	 */
+	function mountTranslated(known) {
+		return shallowMount(CnPageRenderer, {
+			props: { manifest, translate: (key) => known[key] ?? key },
+			global: { mocks: { $route: { name: 'tickets', params: {} } } },
+		})
+	}
+
+	it('names the page by its translated title', () => {
+		const screen = mountTranslated({ Tickets: 'Vragen' }).findComponent({ name: 'CnDependencyMissing' })
+
+		expect(screen.props('intro')).toContain('"Vragen"')
+		expect(screen.props('intro')).not.toContain('Tickets')
+	})
+
+	it('keeps the app\'s own translation of the gate copy when it has one', () => {
+		const screen = mountTranslated({ 'This feature needs another app': 'Eigen kop' }).findComponent({ name: 'CnDependencyMissing' })
+
+		expect(screen.props('heading')).toBe('Eigen kop')
+	})
+})

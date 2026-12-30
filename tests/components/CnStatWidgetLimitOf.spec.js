@@ -6,7 +6,7 @@
  * `limitStyle: "of"` draws value and limit as one headline (board PqWachtrij
  * "Binnen de termijn 9 van 12").
  *
- * @spec openspec/changes/stat-limit-of-a-count/specs/stat-widget/spec.md#requirement-a-stat-tile-can-read-its-limit-as-a-count-and-show-value-of-limit
+ * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-tile-can-read-its-limit-as-a-count-and-show-value-of-limit
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

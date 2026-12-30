@@ -4,7 +4,7 @@
  *
  * The report cards in one titled panel under the board look (board DqRapportages).
  *
- * @spec openspec/changes/reports-page-panel/specs/reports-page-panel/spec.md
+ * @spec openspec/specs/reports-page-panel/spec.md
  */
 
 import { mount } from '@vue/test-utils'

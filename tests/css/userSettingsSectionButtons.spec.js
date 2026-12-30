@@ -8,7 +8,7 @@
  * 34px with an icon. jsdom draws no layout, so the rules are read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-user-settings-section-buttons/specs/board-user-settings-section-buttons/spec.md#requirement-a-user-settings-section-button-is-a-40px-text-button
+ * @spec openspec/specs/board-user-settings-section-buttons/spec.md#requirement-a-user-settings-section-button-is-a-40px-text-button
  */
 const fs = require('fs')
 const path = require('path')

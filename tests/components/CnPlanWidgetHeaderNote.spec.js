@@ -5,7 +5,7 @@
  * CnPlanWidget `content.headerNote`: the card's note at the right of its
  * title (DqZaak "Zaakplan ... Mijlpalen en onderdelen van dit Woo-verzoek").
  *
- * @spec openspec/changes/plan-header-note/specs/plan-widget/spec.md#requirement-a-plan-card-can-carry-a-note-beside-its-title
+ * @spec openspec/specs/plan-widget/spec.md#requirement-a-plan-card-can-carry-a-note-beside-its-title
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

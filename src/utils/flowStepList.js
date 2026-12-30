@@ -379,3 +379,40 @@ export function flowStepBridge(graph, id) {
 
 	return single ? { ...edge, ['to' in edge ? 'to' : 'target']: out[0].target } : null
 }
+
+/**
+ * Put a new step on the line from `source` to `target`.
+ *
+ * The stored record keeps its own spelling and fields: on a plain line or a
+ * split the first half keeps the exit, label and condition and points at the
+ * new step, and the new step leads on to `target`. On a join (several `from`)
+ * the new step takes `source`'s place in the join and `source` leads into it.
+ *
+ * @param {Array<object>} edges The stored edges.
+ * @param {object} line `{ source, target, id }`: the line and the new step.
+ * @param {string} line.source The step the line leaves.
+ * @param {string} line.target The step the line enters.
+ * @param {string} line.id The new step.
+ * @return {Array<object>} The new edges; unchanged when no record draws the line.
+ */
+export function splitStepEdge(edges, { source, target, id }) {
+	const fromKey = (edge) => ('from' in edge ? 'from' : 'source')
+	const toKey = (edge) => ('to' in edge ? 'to' : 'target')
+	const has = (value, wanted) => [].concat(value ?? []).includes(wanted)
+	const index = edges.findIndex((edge) => has(edge[fromKey(edge)], source) && has(edge[toKey(edge)], target))
+	if (index === -1) {
+		return edges
+	}
+
+	const edge = edges[index]
+	const join = Array.isArray(edge[fromKey(edge)]) && edge[fromKey(edge)].length > 1
+	const swap = (wanted) => (value) => (value === wanted ? id : value)
+	const kept = join
+		? { ...edge, [fromKey(edge)]: mapEndpoint(edge[fromKey(edge)], swap(source)) }
+		: { ...edge, [toKey(edge)]: mapEndpoint(edge[toKey(edge)], swap(target)) }
+	const added = join
+		? { from: source, to: id, ...(edge.fromExit ? { fromExit: edge.fromExit } : {}) }
+		: { from: id, to: target }
+
+	return [...edges.slice(0, index), kept, ...edges.slice(index + 1), added]
+}

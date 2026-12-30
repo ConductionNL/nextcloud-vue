@@ -230,7 +230,10 @@ export default {
 		renderedActions() {
 			return this.visibleActions.map((action) => ({
 				action,
-				link: this.resolveDisabled(action) ? null : resolveItemActionLink(action, this.targetItem, this.$router),
+				// No row targeted yet (the menu is mounted before any right-click):
+				// a per-row link cannot be resolved, and a href function reading
+				// `row.id` would throw and blank the page (#2187).
+				link: this.targetItem === null || this.targetItem === undefined || this.resolveDisabled(action) ? null : resolveItemActionLink(action, this.targetItem, this.$router),
 			}))
 		},
 	},

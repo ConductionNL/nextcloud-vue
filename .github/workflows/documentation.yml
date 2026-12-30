@@ -10,10 +10,20 @@ on:
     branches:
       - main
       - beta
+  # The deploy job only runs on push; the PR trigger stays for docs-affecting
+  # changes only and never starts on a draft.
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
     branches:
       - main
       - beta
+    paths:
+      - 'docs/**'
+      - 'src/**'
+      - 'docusaurus/**'
+      - 'styleguide/**'
+      - 'package.json'
+      - 'package-lock.json'
   # Allow manual deploy from the Actions UI or `gh workflow run`. Useful
   # when a previous run was cancelled by GitHub's pending-cancel logic.
   workflow_dispatch:

@@ -6,7 +6,7 @@
  * (board DqInspectie), answers saved one record per question through the
  * object API or an app action, photos through the object's file upload.
  *
- * @spec openspec/changes/checklist-run-widget/specs/checklist-run-widget/spec.md
+ * @spec openspec/specs/checklist-run-widget/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn(), patch: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))

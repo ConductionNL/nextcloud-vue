@@ -6,7 +6,7 @@
  * objects (masked-formatter-max-aggregate): DqOrganisaties' "Laatste contact"
  * is the latest contact moment's date per organisation.
  *
- * @spec openspec/changes/masked-formatter-max-aggregate/specs/index-page/spec.md#requirement-a-column-aggregate-can-take-the-highest-value
+ * @spec openspec/specs/index-page/spec.md
  */
 jest.mock('@nextcloud/router', () => ({ generateUrl: (p) => `/index.php${p}` }))
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
@@ -43,7 +43,8 @@ describe('CnDataTable aggregate op max', () => {
 		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/openregister/api/objects/dossiq/contactmoment', { params: { organisation: 'org1', _limit: 1, '_order[meta.at]': 'desc' } })
 		const cells = w.findAll('.cell').map((cell) => cell.text())
 		expect(cells).toContain('2026-10-02')
-		expect(cells).toContain('—')
+		expect(cells).toContain('')
+		expect(cells).not.toContain('—')
 	})
 
 	it('names an empty one with zeroLabel', async () => {

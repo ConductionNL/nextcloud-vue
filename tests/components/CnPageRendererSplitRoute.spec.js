@@ -10,7 +10,7 @@
  * CnIndexPage renders the pane. Each half can be green while the join is
  * broken, and the join is where a blank screen at a valid address comes from.
  *
- * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+ * @spec openspec/specs/index-page/spec.md
  */
 
 import { mount, shallowMount } from '@vue/test-utils'

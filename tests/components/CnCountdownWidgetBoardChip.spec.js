@@ -6,7 +6,7 @@
  * 13px text and a 17px radius (DqZaak "Termijn opschorten"). jsdom draws no
  * layout, so the rule is read from the component's style.
  *
- * @spec openspec/changes/countdown-board-look/specs/countdown-board-look/spec.md#requirement-the-countdown-draws-the-boards-term-card
+ * @spec openspec/specs/countdown-board-look/spec.md#requirement-the-countdown-draws-the-boards-term-card
  */
 const fs = require('fs')
 const path = require('path')

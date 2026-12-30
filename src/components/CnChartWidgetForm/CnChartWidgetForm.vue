@@ -16,7 +16,14 @@
 				:options="chartKindOptions"
 				:inputLabel="t('nextcloud-vue', 'Chart type')"
 				:clearable="false"
-				@update:modelValue="updateField('chartKind', $event)" />
+				@update:modelValue="updateField('chartKind', $event)">
+				<template #option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+				<template #selected-option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+			</NcSelect>
 			<NcSelect
 				:modelValue="mode"
 				:options="modeOptions"
@@ -37,6 +44,9 @@
 			{{ t('nextcloud-vue', 'Data source') }}
 		</h4>
 
+		<!-- @slot The host's own source choice (a register query or entered values), inside this one Data source section. -->
+		<slot name="source" />
+
 		<div class="cn-chart-widget-form__row2">
 			<CnRegisterSchemaSelect
 				:register="source.register"
@@ -50,15 +60,22 @@
 			<CnFieldPicker
 				:value="bucket.field"
 				:label="t('nextcloud-vue', 'Date field')"
-				:options="availableFields"
-				placeholder="expectedCloseDate"
+				:options="dateFields"
+				:placeholder="t('nextcloud-vue', 'Name of a date property')"
 				@update="updateBucket('field', $event)" />
 			<NcSelect
 				:modelValue="bucket.interval"
 				:options="intervalOptions"
 				:inputLabel="t('nextcloud-vue', 'Interval')"
 				:clearable="false"
-				@update:modelValue="updateBucket('interval', $event)" />
+				@update:modelValue="updateBucket('interval', $event)">
+				<template #option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+				<template #selected-option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+			</NcSelect>
 		</div>
 
 		<!-- Category breakdown. -->
@@ -74,7 +91,14 @@
 				:options="sortOptions"
 				:inputLabel="t('nextcloud-vue', 'Sort')"
 				:clearable="false"
-				@update:modelValue="updateGroup('sort', $event)" />
+				@update:modelValue="updateGroup('sort', $event)">
+				<template #option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+				<template #selected-option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+			</NcSelect>
 			<NcTextField
 				:modelValue="String(group.limit)"
 				type="number"
@@ -89,7 +113,14 @@
 				:options="metricOptions"
 				:inputLabel="t('nextcloud-vue', 'Aggregation')"
 				:clearable="false"
-				@update:modelValue="updateField('metric', $event)" />
+				@update:modelValue="updateField('metric', $event)">
+				<template #option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+				<template #selected-option="{ label: id }">
+					{{ optionLabel(id) }}
+				</template>
+			</NcSelect>
 			<CnFieldPicker
 				v-if="metric && metric !== 'count'"
 				:value="metricField"
@@ -101,8 +132,8 @@
 
 		<CnFilterRowsEditor :value="filterRows" :fields="availableFields" @input="onFilterRows" />
 
-		<p v-if="mode === 'timeseries'" class="cn-chart-widget-form__hint">
-			{{ t('nextcloud-vue', 'The time range follows the dashboard date chip.') }}
+		<p v-if="mode === 'timeseries' && timeRangeHint" class="cn-chart-widget-form__hint">
+			{{ timeRangeHint }}
 		</p>
 	</div>
 </template>
@@ -113,7 +144,8 @@ import { NcSelect, NcTextField } from '@nextcloud/vue'
 import CnFieldPicker from '../CnFieldPicker/CnFieldPicker.vue'
 import CnFilterRowsEditor from '../CnFilterRowsEditor/CnFilterRowsEditor.vue'
 import CnRegisterSchemaSelect from '../CnRegisterSchemaSelect/CnRegisterSchemaSelect.vue'
-import { fetchSchemaProperties } from '../../utils/fetchSchemaProperties.js'
+import { fetchSchemaPropertyDetails } from '../../utils/fetchSchemaProperties.js'
+import { widgetOptionLabel } from '../../utils/widgetOptionLabels.js'
 import { filterToRows, rowsToFilter } from '../CnFilterRowsEditor/filterRows.js'
 
 const DEFAULT_CONTENT = Object.freeze({
@@ -170,6 +202,19 @@ export default {
 			type: Object,
 			default: () => ({ ...DEFAULT_CONTENT }),
 		},
+
+		/**
+		 * The line under an Over time breakdown about where its time range
+		 * comes from. `null` keeps the built-in text; `''` hides it, for a
+		 * host that explains its own period choice (a period field that
+		 * starts on None, where the built-in text would not hold).
+		 *
+		 * @type {string|null}
+		 */
+		periodHint: {
+			type: String,
+			default: null,
+		},
 	},
 
 	emits: [
@@ -200,10 +245,22 @@ export default {
 			group: { field: group.field ?? '', sort: group.sort ?? 'desc', limit: Number.isFinite(group.limit) ? group.limit : 8 },
 			filterRows: filterToRows(filter),
 			availableFields: [],
+			/** The schema's date and date-time properties (#3222); every property when the schema gives no formats. */
+			dateFields: [],
 		}
 	},
 
 	computed: {
+		/**
+		 * The time-range line under an Over time breakdown: the host's
+		 * `periodHint`, else the built-in text.
+		 *
+		 * @return {string}
+		 */
+		timeRangeHint() {
+			return this.periodHint ?? t('nextcloud-vue', 'The time range follows the dashboard date chip.')
+		},
+
 		/** Chart-type options understood by CnChartWidget / ApexCharts. */
 		chartKindOptions() {
 			return ['area', 'line', 'bar', 'pie', 'donut']
@@ -268,9 +325,31 @@ export default {
 	methods: {
 		t,
 
-		/** Resolve the schema's field names for the dropdowns. */
+		/**
+		 * The words a dropdown shows for a stored option value (#3221).
+		 *
+		 * @param {string} id The stored value.
+		 * @return {string} The label.
+		 */
+		optionLabel(id) {
+			return widgetOptionLabel(id)
+		},
+
+		/**
+		 * Resolve the schema's properties for the dropdowns: all of them, and
+		 * for the Date field only those with a date or date-time format (#3222).
+		 * A schema that gives no formats (its properties sampled from an
+		 * object) offers every property there too.
+		 *
+		 * @return {Promise<void>}
+		 */
 		async loadFields() {
-			this.availableFields = await fetchSchemaProperties(this.source.register, this.source.schema)
+			const details = await fetchSchemaPropertyDetails(this.source.register, this.source.schema)
+			this.availableFields = details.map((p) => p.key)
+			const typed = details.some((p) => p.format !== null || p.type !== null)
+			this.dateFields = typed
+				? details.filter((p) => p.format === 'date' || p.format === 'date-time').map((p) => p.key)
+				: this.availableFields
 		},
 
 		/**
@@ -399,6 +478,12 @@ export default {
 	display: flex;
 	gap: 12px;
 	align-items: flex-end;
+}
+
+/* A text field's box ends 4 px lower than a select's in a bottom-aligned row: NcSelect keeps a
+   4 px margin under its box, NcTextField none. Give it the same (nextcloud-vue#3223). */
+.cn-chart-widget-form__row2 > .input-field {
+	margin-block-end: var(--default-grid-baseline, 4px);
 }
 
 .cn-chart-widget-form__row2 > * {

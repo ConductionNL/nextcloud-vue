@@ -4,7 +4,7 @@
  *
  * The reply box's buttons are the board's 40px control (DqZaakContact r29). Read from the stylesheet.
  *
- * @spec openspec/changes/board-conversation-reply-buttons-40/specs/board-conversation-reply-buttons-40/spec.md
+ * @spec openspec/specs/board-conversation-reply-buttons-40/spec.md
  */
 const fs = require('fs')
 const path = require('path')

@@ -6,7 +6,7 @@
  * columns) to the named view modes, so the board view keeps the page's
  * generic look (DqWerkbord) while the scope still filters it.
  *
- * @spec openspec/changes/index-scope-views/specs/index-page/spec.md#requirement-a-scope-look-can-be-limited-to-view-modes
+ * @spec openspec/changes/archive/2026-12-05-index-scope-views/specs/index-page/spec.md#requirement-a-scope-look-can-be-limited-to-view-modes
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'

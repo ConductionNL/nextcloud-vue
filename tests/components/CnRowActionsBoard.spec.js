@@ -6,7 +6,7 @@
  * named after the row, a visually hidden "Actions" column header, the title
  * column marked, and the table container carrying the card class.
  *
- * @spec openspec/changes/screens-index-list-parity/specs/index-list-board-look/spec.md#requirement-the-table-is-a-white-card-with-one-row-menu
+ * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-table-is-a-white-card-with-one-row-menu
  */
 import { mount } from '@vue/test-utils'
 import CnDataTable from '../../src/components/CnDataTable/CnDataTable.vue'

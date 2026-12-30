@@ -5,7 +5,7 @@
  * The board version card title follows the app's board: 17px by default, the
  * size `versionTitleSize` names otherwise.
  *
- * @spec openspec/changes/board-version-title-size/specs/board-settings-card-controls/spec.md#requirement-the-version-card-title-follows-its-board
+ * @spec openspec/specs/board-settings-card-controls/spec.md#requirement-the-version-card-title-follows-its-board
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
 jest.mock('@nextcloud/dialogs', () => ({ showSuccess: jest.fn(), showError: jest.fn() }))
@@ -42,7 +42,7 @@ describe('CnAdminSettingsShell versionTitleSize', () => {
 })
 
 /**
- * @spec openspec/changes/board-settings-desc-spacing/specs/settings-board-look/spec.md
+ * @spec openspec/specs/settings-board-look/spec.md
  */
 describe('CnAdminSettingsShell descGap', () => {
 	it('sets no description gap of its own by default (4px)', () => {

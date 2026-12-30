@@ -21,6 +21,7 @@
 <script>
 import { useObjectStore } from '../../store/useObjectStore.js'
 import { resolveObjectOpType } from '../../utils/actionsDispatcher.js'
+import { readRefBatched } from '../../utils/batchedRefReads.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { findByMatch } from '../../utils/fkMatchLookup.js'
 import { readPath } from '../../utils/readPath.js'
@@ -138,7 +139,7 @@ export default {
 		 * A muted line under the label, filled from the referenced object
 		 * (`"{type}"`): a destination's kind under its name.
 		 *
-		 * @spec openspec/changes/fk-resolve-secondary-line/specs/fk-resolve-secondary-line/spec.md#requirement-a-reference-cell-can-carry-a-muted-line-from-the-record-it-resolves
+		 * @spec openspec/specs/fk-resolve-secondary-line/spec.md#requirement-a-reference-cell-can-carry-a-muted-line-from-the-record-it-resolves
 		 */
 		secondaryTemplate: {
 			type: String,
@@ -195,7 +196,7 @@ export default {
 		 * `matchField` to find the record by, and `key` its label slot.
 		 *
 		 * @return {Array<{key: string, ref: string, match: string}>}
-		 * @spec openspec/changes/fk-resolve-lookup/specs/fk-resolve-lookup/spec.md#requirement-a-reference-cell-can-look-its-record-up-by-a-property
+		 * @spec openspec/specs/fk-resolve-lookup/spec.md#requirement-a-reference-cell-can-look-its-record-up-by-a-property
 		 */
 		lookups() {
 			const values = asIds(this.value)
@@ -305,16 +306,18 @@ export default {
 
 		/**
 		 * Fetch one referenced object; null on any failure so the raw id
-		 * stays visible.
+		 * stays visible. Misses of every cell in the same tick share one
+		 * `_ids` read per store and type (utils/batchedRefReads).
 		 *
 		 * @param {object} store The object store instance.
 		 * @param {string} type The `<register>/<schema>` type slug.
 		 * @param {string} id The object id.
 		 * @return {Promise<object|null>}
+		 * @spec openspec/changes/fk-resolve-batched-per-tick/specs/fk-resolve-batched-per-tick/spec.md#requirement-reference-cells-that-miss-the-cache-in-the-same-tick-share-one-read-per-schema
 		 */
 		async fetchOne(store, type, id) {
 			try {
-				return await store.fetchObject(type, id)
+				return await readRefBatched(store, type, id)
 			} catch {
 				return null
 			}
@@ -326,7 +329,7 @@ export default {
 		 *
 		 * @param {object|null} obj The referenced object.
 		 * @return {string} The line, or ''.
-		 * @spec openspec/changes/fk-resolve-secondary-line/specs/fk-resolve-secondary-line/spec.md#requirement-a-reference-cell-can-carry-a-muted-line-from-the-record-it-resolves
+		 * @spec openspec/specs/fk-resolve-secondary-line/spec.md#requirement-a-reference-cell-can-carry-a-muted-line-from-the-record-it-resolves
 		 */
 		pickSecondary(obj) {
 			if (!this.secondaryTemplate || !obj || typeof obj !== 'object') {

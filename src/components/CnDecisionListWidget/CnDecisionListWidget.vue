@@ -178,7 +178,7 @@ export default {
 		/**
 		 * The rows: id, title and meta filled from each item.
 		 *
-		 * @spec openspec/changes/decision-list-widget/specs/decision-list-widget/spec.md#requirement-a-worklist-of-per-row-decisions
+		 * @spec openspec/specs/decision-list-widget/spec.md#requirement-a-worklist-of-per-row-decisions
 		 * @return {Array<{id: string, title: string, meta: string, item: object}>}
 		 */
 		rows() {
@@ -215,7 +215,7 @@ export default {
 		/**
 		 * Read the rows; a failure is an error with a retry, never an empty list.
 		 *
-		 * @spec openspec/changes/decision-list-widget/specs/decision-list-widget/spec.md#requirement-a-worklist-of-per-row-decisions
+		 * @spec openspec/specs/decision-list-widget/spec.md#requirement-a-worklist-of-per-row-decisions
 		 * @return {Promise<void>}
 		 */
 		async load() {
@@ -286,7 +286,7 @@ export default {
 		/**
 		 * Whether a row may be sent: an answer, a needed reason, its required fields.
 		 *
-		 * @spec openspec/changes/decision-list-widget/specs/decision-list-widget/spec.md#requirement-a-worklist-of-per-row-decisions
+		 * @spec openspec/specs/decision-list-widget/spec.md#requirement-a-worklist-of-per-row-decisions
 		 * @param {string} id The row id.
 		 * @return {boolean}
 		 */
@@ -304,7 +304,7 @@ export default {
 		/**
 		 * Record one row's decision and take it off the list.
 		 *
-		 * @spec openspec/changes/decision-list-widget/specs/decision-list-widget/spec.md#requirement-a-worklist-of-per-row-decisions
+		 * @spec openspec/specs/decision-list-widget/spec.md#requirement-a-worklist-of-per-row-decisions
 		 * @param {{id: string, item: object}} row The row.
 		 * @return {Promise<void>}
 		 */

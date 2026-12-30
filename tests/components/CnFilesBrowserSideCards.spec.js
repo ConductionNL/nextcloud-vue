@@ -8,9 +8,9 @@
  * its values in tones (a badge per scan verdict, a restricted level in the
  * warning colour).
  *
- * @spec openspec/changes/files-browser-side-cards/specs/files-browser/spec.md#requirement-the-bulk-bar-names-what-is-selected
- * @spec openspec/changes/files-browser-side-cards/specs/files-browser/spec.md#requirement-cards-beside-the-list-describe-the-selected-file
- * @spec openspec/changes/files-browser-side-cards/specs/files-browser/spec.md#requirement-a-row-column-can-draw-its-values-in-tones
+ * @spec openspec/specs/files-browser/spec.md#requirement-the-bulk-bar-names-what-is-selected
+ * @spec openspec/specs/files-browser/spec.md#requirement-cards-beside-the-list-describe-the-selected-file
+ * @spec openspec/specs/files-browser/spec.md#requirement-a-row-column-can-draw-its-values-in-tones
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnFilesBrowser from '../../src/components/CnFilesBrowser/CnFilesBrowser.vue'

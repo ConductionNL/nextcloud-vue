@@ -7,7 +7,7 @@
  * and no icon circle (the sizes live in src/css/kpi-card.css). Without the
  * key the tile renders the canonical horizontal card as before.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-stat-tile-can-take-the-stacked-board-look
+ * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-stat-tile-can-take-the-stacked-board-look
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

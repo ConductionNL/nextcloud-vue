@@ -6,7 +6,7 @@
  * least one listed Nextcloud group (dossiq's advice request actions, shown to
  * bezwaarcommissie members and administrators only).
  *
- * @spec openspec/changes/visible-when-reader-groups/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-require-the-reader-to-be-in-a-group
+ * @spec openspec/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-require-the-reader-to-be-in-a-group
  */
 import axios from '@nextcloud/axios'
 import { computed } from 'vue'

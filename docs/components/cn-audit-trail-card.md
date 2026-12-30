@@ -59,6 +59,7 @@ Pass pre-translated labels when your app handles i18n:
 | `changeLabels` | Array | `[]` | Words for an entry by what it changed: `[{ action?, field, to?, label, values?, note? }]`, the first whose `field` the entry changed (to `to`, when given) wins over `actionLabels`. A label fills the same tokens, plus `{object.<path>}` from `object` ("Version \{object.version\} published" for `isDraft` set to false). |
 | `valueLabels` | Object | `null` | Words for the values a label quotes as `{changed.<key>}`: `{ "purpose": { "handling": "Handling" } }`. A value without words shows as written. |
 | `relatedSources` | Array | `[]` | Records beside the object whose events join its history: `[{ as, register, schema, filter, limit? }]`. The card lists the objects matching `filter` (`@objectId` is this object, at most `limit`, default 5), reads their trails and merges the entries with the object's own, newest first; a related entry is labelled by `actionLabels["<as>.<action>"]` first. A related read that fails leaves only its entries out. DqSociaalDomein: `{ as: "consent", schema: "toestemming", filter: { caseId: "@objectId" } }`. |
+| `sampleEntries` (`sample-entries`) | Array | `null` | Entries shown in place of a read (a gallery miniature): the card reads nothing. Give each an `actorDisplayName` so no user lookup runs. |
 | `endpoint` | String | `''` | A trail URL of its own; `{id}` is filled with the source's id or `objectId`. |
 | `order` | String | `''` | `newest` or `oldest` first. Empty reads a source oldest first and an object newest first. |
 

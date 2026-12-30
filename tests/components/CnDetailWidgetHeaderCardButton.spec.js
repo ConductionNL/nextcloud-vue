@@ -8,7 +8,7 @@ const { mount } = require('@vue/test-utils')
  * "Toevoegen", as DqTaak "Notitie toevoegen"); with `items` it opens a menu of
  * those items. The side column shows such a button.
  *
- * @spec openspec/changes/header-item-card-button/specs/header-item-card-button/spec.md
+ * @spec openspec/specs/header-item-card-button/spec.md
  */
 const fs = require('fs')
 const path = require('path')

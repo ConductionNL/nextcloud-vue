@@ -8,7 +8,7 @@
  * their widget types like a dashboard. Without the keys the page renders as
  * before.
  *
- * @spec openspec/changes/screens-index-stat-row/specs/index-page/spec.md
+ * @spec openspec/specs/index-page/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'

@@ -5,7 +5,7 @@
  * In the board look a tree menu draws the board's folder rows (DqCatalogus).
  * jsdom draws no layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-menu-tree-rows/specs/board-menu-tree-rows/spec.md#requirement-a-board-tree-menu-draws-the-boards-folder-rows
+ * @spec openspec/specs/board-menu-tree-rows/spec.md#requirement-a-board-tree-menu-draws-the-boards-folder-rows
  */
 const fs = require('fs')
 const path = require('path')

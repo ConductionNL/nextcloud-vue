@@ -6,7 +6,7 @@
  * tallest one (a min-height on the widget), so GridStack sizes their cells
  * alike and the next row starts level.
  *
- * @spec openspec/changes/dashboard-row-same-height/specs/dashboard-grid/spec.md
+ * @spec openspec/specs/dashboard-grid/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnDashboardGrid from '../../src/components/CnDashboardGrid/CnDashboardGrid.vue'

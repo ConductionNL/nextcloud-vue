@@ -4,17 +4,19 @@
  *
  * The wire shape of OpenRegister's merged activity feed, in one place.
  *
- * ASSUMED, NOT MEASURED. The task that builds this (the-activity-tab-reads-the-merged-feed
- * 1.1) is to measure the endpoint on openregister `parity/round2` first; that
- * repository is not here. Every name below is the one the engine's contract
- * implies (`kinds`, `from`, `until`, a time cursor, a count per kind, reads
- * excluded by default). When the measured shape differs, change THIS file; the
- * tab and the tests read the shape only through it. A server that answers 404,
- * 405 or 501 makes the tab fall back to the single-source Activity endpoint it
- * read before, so a wrong guess degrades to today's tab rather than a blank one.
+ * MEASURED against openregister main (#12130, 5 Dec 2026): `GET
+ * {apiBase}/objects/{register}/{schema}/{id}/activity-feed` takes `limit`,
+ * `kinds` (comma list), `from` / `until` (ISO or epoch seconds), `reads=1`,
+ * `actor`, `visibility` and `cursor` (the epoch of the last row shown), and
+ * answers `{results, nextCursor, cursor, counts, degraded, visibility,
+ * canSetVisibility}`; `POST .../activity-feed/export` with `{rows, filters}`
+ * answers the rows as `text/csv`. When the shape changes, change THIS file;
+ * the tab and the tests read the shape only through it. A server that answers
+ * 404, 405 or 501 makes the tab fall back to the single-source Activity
+ * endpoint, so an older OpenRegister degrades to that tab rather than a blank one.
  *
  * @module integrations/builtin/activity/activityFeedWire
- * @spec openspec/changes/the-activity-tab-reads-the-merged-feed/tasks.md#task-1
+ * @spec openspec/specs/activity-leaf-surface/spec.md
  */
 
 /** The kinds of row the merged feed holds. */

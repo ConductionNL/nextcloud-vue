@@ -8,8 +8,8 @@
  * SLA address on one line, then secondary buttons. And `sectionColumns` fixes
  * the admin page's card columns in the board look.
  *
- * @spec openspec/changes/version-card-board-compact/specs/settings-board-look/spec.md#requirement-the-board-version-card-is-compact
- * @spec openspec/changes/version-card-board-compact/specs/settings-board-look/spec.md#requirement-the-admin-page-can-fix-its-columns
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-the-board-version-card-is-compact
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-page-can-fix-its-columns
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
 jest.mock('@nextcloud/dialogs', () => ({ showSuccess: jest.fn(), showError: jest.fn() }))

@@ -6,7 +6,7 @@
  * doorlooptijd per maand"): the line under the plot that bar-list and matrix
  * already draw under their rows.
  *
- * @spec openspec/changes/chart-bar-list-and-matrix/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-bar-list
+ * @spec openspec/specs/chart-bar-list-and-matrix/spec.md#requirement-a-chart-can-draw-a-bar-list
  */
 
 jest.mock('../../src/composables/useDataSource.js', () => ({

@@ -7,8 +7,8 @@
  * own link, and a notice that names the case type ("Deze flow is de werkwijze
  * van het zaaktype Omgevingsvergunning regulier.").
  *
- * @spec openspec/changes/flow-board-trail/specs/flow-board/spec.md#requirement-the-flow-board-path-names-every-level-and-carries-the-pill
- * @spec openspec/changes/flow-board-trail/specs/flow-board/spec.md#requirement-the-flow-board-notice-can-name-the-flow
+ * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-path-names-every-level-and-carries-the-pill
+ * @spec openspec/specs/flow-board/spec.md#requirement-the-flow-board-notice-can-name-the-flow
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

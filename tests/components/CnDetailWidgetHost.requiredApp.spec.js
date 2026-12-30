@@ -105,6 +105,16 @@ describe('CnDetailWidgetHost — requiredApp', () => {
 			expect(setupState(w).description).toBe('Hours booked needs the Humaniq app. Install and enable it to see this.')
 		})
 
+		it('names the widget in the reader\'s language, as its chrome does', () => {
+			// Seen live on dossiq (6 Dec 2026): "What the assistant did on this
+			// case heeft de app Hermiq nodig" under a Dutch card title.
+			const w = mount(CnDetailWidgetHost, {
+				props: { widget: guarded, schemaObject: SCHEMA, object: { title: 'A case' }, objectId: 'case-1' },
+				global: { stubs: { CnIcon: true }, provide: { cnTranslate: (k) => (k === 'Hours booked' ? 'Geboekte uren' : k) } },
+			})
+			expect(setupState(w).description).toBe('Geboekte uren needs the Humaniq app. Install and enable it to see this.')
+		})
+
 		it('reads requiredApp from `content` as well as the definition', () => {
 			const w = mountHost({
 				id: 'case-hours',

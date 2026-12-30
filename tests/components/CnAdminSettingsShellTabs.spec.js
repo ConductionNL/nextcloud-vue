@@ -7,7 +7,7 @@
  * `tab-<id>` slot, the shell's own content on the first tab only, and the
  * open tab in the address.
  *
- * @spec openspec/changes/admin-settings-tabs/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-a-tab-strip
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-a-tab-strip
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
 jest.mock('@nextcloud/dialogs', () => ({ showSuccess: jest.fn(), showError: jest.fn() }))

@@ -5,7 +5,7 @@
  * The record layout's `note` is a toned line under the meta line: the cover
  * line "Voor Anouk Bakker, tot 10 okt" on the DqAanMijToegewezen cards.
  *
- * @spec openspec/changes/card-layout-note/specs/card-layout-note/spec.md#requirement-a-record-card-can-draw-a-toned-note-under-its-meta-line
+ * @spec openspec/specs/card-layout-note/spec.md#requirement-a-record-card-can-draw-a-toned-note-under-its-meta-line
  */
 import { mount } from '@vue/test-utils'
 import fs from 'fs'

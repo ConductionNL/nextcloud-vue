@@ -1,0 +1,3 @@
+- [x] Override keys showEditAction, showCopyAction, showDeleteAction, headerFilters
+- [x] Column chooser first under the board look
+- [x] tests/utils/savedViewOverrides.spec.js and tests/components/CnIndexPageHeaderTertiaryColumns.spec.js

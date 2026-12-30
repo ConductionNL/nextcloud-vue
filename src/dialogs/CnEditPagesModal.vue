@@ -11,7 +11,7 @@
   ADR-004.
 -->
 <template>
-	<NcDialog size="normal" :name="t('nextcloud-vue', 'Edit pages')" @closing="$emit('close')">
+	<CnDialog size="normal" :name="t('nextcloud-vue', 'Edit pages')" @closing="$emit('close')">
 		<NcEmptyContent
 			v-if="!pages.length"
 			:name="t('nextcloud-vue', 'No pages yet')"
@@ -23,35 +23,39 @@
 			:maxDepth="1" />
 
 		<template #actions>
-			<NcButton variant="secondary" @click="add">
-				<template #icon>
-					<Plus :size="20" />
-				</template>
-				{{ t('nextcloud-vue', 'Add page') }}
-			</NcButton>
+			<!-- Shell footer order (REQ-DG-025): the add action is tertiary, at the start. -->
+			<div class="cn-dialog__tertiary">
+				<NcButton variant="secondary" @click="add">
+					<template #icon>
+						<Plus :size="20" />
+					</template>
+					{{ t('nextcloud-vue', 'Add page') }}
+				</NcButton>
+			</div>
 			<NcButton variant="primary" :disabled="saving" @click="onDone">
 				<template #icon>
-					<NcLoadingIcon v-if="saving" :size="20" />
+					<NcLoadingIcon v-if="saving" :size="20" :name="t('nextcloud-vue', 'Loading …')" />
 					<ContentSaveOutline v-else :size="20" />
 				</template>
 				{{ saving ? t('nextcloud-vue', 'Saving…') : t('nextcloud-vue', 'Done') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon } from '@nextcloud/vue'
+import { NcButton, NcEmptyContent, NcLoadingIcon } from '@nextcloud/vue'
 import ContentSaveOutline from 'vue-material-design-icons/ContentSaveOutline.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 import CnPageTreeNode from '../components/CnPageTreeNode/CnPageTreeNode.vue'
 import manifestModalDoneMixin from '../mixins/manifestModalDoneMixin.js'
 
 export default {
 	name: 'CnEditPagesModal',
 
-	components: { NcDialog, NcButton, NcEmptyContent, NcLoadingIcon, Plus, ContentSaveOutline, CnPageTreeNode },
+	components: { CnDialog, NcButton, NcEmptyContent, NcLoadingIcon, Plus, ContentSaveOutline, CnPageTreeNode },
 
 	mixins: [manifestModalDoneMixin],
 
@@ -76,14 +80,33 @@ export default {
 	emits: ['close'],
 
 	computed: {
-		/** The working manifest's pages array (always an array). */
+		/**
+		 * The working manifest's pages array (always an array). Reading it
+		 * changes nothing: the `working` watcher gives the working copy its
+		 * array first (nextcloud-vue#597).
+		 *
+		 * @return {Array<object>} The pages.
+		 */
 		pages() {
-			if (this.working && !Array.isArray(this.working.pages)) {
-				// The working manifest is ours to mutate by design — never the base.
-				// eslint-disable-next-line vue/no-mutating-props, vue/no-side-effects-in-computed-properties
-				this.working.pages = []
-			}
-			return this.working ? this.working.pages : []
+			return this.working && Array.isArray(this.working.pages) ? this.working.pages : []
+		},
+	},
+
+	watch: {
+		/**
+		 * Give the working copy a `pages` array before the editor reads it, so
+		 * the tree edits one list in place. The working manifest is ours to
+		 * mutate by design, never the base; this used to happen inside the
+		 * `pages` computed, a side effect in a getter (nextcloud-vue#597).
+		 */
+		working: {
+			immediate: true,
+			handler() {
+				if (this.working && !Array.isArray(this.working.pages)) {
+					// eslint-disable-next-line vue/no-mutating-props
+					this.working.pages = []
+				}
+			},
 		},
 	},
 

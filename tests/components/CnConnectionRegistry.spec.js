@@ -7,9 +7,9 @@
  * three aside cards. The app comes from the config, so the route opened
  * without `?app=` still lists that app only.
  *
- * @spec openspec/changes/connection-registry-page/specs/connection-registry-page/spec.md#requirement-the-page-lists-one-apps-connections
- * @spec openspec/changes/connection-registry-page/specs/connection-registry-page/spec.md#requirement-status-chips-count-and-filter-the-cards
- * @spec openspec/changes/connection-registry-page/specs/connection-registry-page/spec.md#requirement-a-connection-is-a-status-card
+ * @spec openspec/specs/connection-registry-page/spec.md#requirement-the-page-lists-one-apps-connections
+ * @spec openspec/specs/connection-registry-page/spec.md#requirement-status-chips-count-and-filter-the-cards
+ * @spec openspec/specs/connection-registry-page/spec.md#requirement-a-connection-is-a-status-card
  */
 jest.mock('@nextcloud/l10n', () => {
 	const fill = (text, params = {}) => text.replace(/\{(\w+)\}/g, (_, k) => params[k] ?? `{${k}}`)

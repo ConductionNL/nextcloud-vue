@@ -105,6 +105,8 @@ In the deprecated list mode, relation and file sections only render when the sto
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
+| `content` | `Object` | `null` | The widget's stored content; read only in `preview` (`title`, `sampleSections`). |
+| `preview` | `Boolean` | `false` | Widget picker miniature: draws `content.sampleSections` as handed-in sections under `content.title`, and sends no request. |
 | `title` | `String` | `'Related'` | Widget title shown in the header |
 | `bare` | `Boolean` | `false` | Drop the card chrome: no header, no border. For a surface that already supplies both, such as a `CnTabsWidget` panel. The Actions menu lives in the header, so a bare widget has none and the surface hoists it. |
 | `object-type` | `String` | `''` | Registered object type slug (used for legacy store fetches) |
@@ -122,7 +124,7 @@ In the deprecated list mode, relation and file sections only render when the sto
 | `show-integrations` | `Boolean` | `true` | Show the leaf-integration entry-point section |
 | `hide-single-tab-title` | `Boolean` | `true` | Suppress the tab strip when only one group is visible. A lone tab repeats the widget title verbatim (a "Files" card carrying a "Files" tab), so hide it and let the card header stand alone. |
 | `show-total-count` | `Boolean` | `false` | Render a count pill beside the widget title totalling every visible group. Keeps the count reachable once `hide-single-tab-title` has taken the sole tab — and its pill — away. |
-| `include-groups` | `Array` | `[]` | Whitelist of relation-group keys to display (tabbed path). When non-empty, ONLY these render (e.g. `['objects', 'files', 'mails']`); empty shows every non-empty group. Lets a detail page carry several Related widgets scoped to different relations. Keys: `objects`, `files`, and the leaf groups (mails, events, contacts, notes, tasks, deck, talk, forms, maps, polls, …). Configurable in-app via the widget's cog. |
+| `include-groups` | `Array` | `[]` | Whitelist of relation-group keys to display (tabbed path). When non-empty, ONLY these render (e.g. `['objects', 'files', 'mails']`); empty shows every non-empty group. Lets a detail page carry several Related widgets scoped to different relations. Keys: `objects`, `files`, and the leaf groups (mails, events, contacts, notes, tasks, deck, talk, forms, maps, polls, …). An entry may also be `{ key, label, icon? }` naming a relation property of the record (`{ key: 'skills', label: 'Skills' }`): the Objects rows then split into one group per such entry, in declared order, and rows no entry names are left out. Configurable in-app via the widget's cog (plain keys only). |
 | `exclude-integrations` | `Array` | `[]` | Integration ids to omit from "Linked apps" (on top of the always-omitted core tabs) |
 | `extra-sections` | `Array` | `[]` | Extra related sections the store can't resolve generically. Each: `{ key, label, icon?, items: [] }` |
 | `extra-sources` | `Array` | `[]` | Extra sections the widget reads itself from app endpoints (`extraSources`). See "Sections read from an app endpoint" below |

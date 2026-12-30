@@ -16,17 +16,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnContactmomentCard = lazyComponent(() => import('./contactmoment/CnContactmomentCard.vue'), 'CnContactmomentCard')
-const CnContactmomentTab = lazyComponent(() => import('./contactmoment/CnContactmomentTab.vue'), 'CnContactmomentTab')
+const CnContactmomentCard = lazyLoader(() => import('./contactmoment/CnContactmomentCard.vue'), 'CnContactmomentCard')
+const CnContactmomentTab = lazyLoader(() => import('./contactmoment/CnContactmomentTab.vue'), 'CnContactmomentTab')
 
 /**
  * `contactmoment` integration descriptor.
  *
  * @type {object}
  */
-export const contactmomentIntegration = {
+export const contactmomentIntegration = withLazyComponents({
 	id: 'contactmoment',
 	label: t('nextcloud-vue', 'Contact moments'),
 	icon: 'PhoneOutline',
@@ -39,6 +39,6 @@ export const contactmomentIntegration = {
 	bareWidget: true,
 	defaultSize: { w: 3, h: 3 },
 	appName: 'Pipelinq',
-}
+})
 
 export default contactmomentIntegration

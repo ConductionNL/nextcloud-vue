@@ -79,6 +79,49 @@ describe('CnWalkthrough — a step that asks for a click', () => {
 		expect(clicked).not.toContain('unrelated-actions')
 	})
 
+	it('opens a Settings foldout whose entries are not built yet, then finds the target in it', async () => {
+		// CnAppNav builds the foldout's entries on its first open: before that
+		// the target is not in the DOM at all.
+		document.body.innerHTML = `
+			<div class="app-navigation">
+				<nav>
+					<div data-testid="cn-nav-settings">
+						<button id="settings-toggle" aria-expanded="false">Settings</button>
+						<div id="settings-content" style="display: none"></div>
+					</div>
+				</nav>
+			</div>`
+		const toggle = document.getElementById('settings-toggle')
+		const clicks = []
+		toggle.addEventListener('click', () => {
+			clicks.push('settings-toggle')
+			toggle.setAttribute('aria-expanded', 'true')
+			const content = document.getElementById('settings-content')
+			content.style.display = ''
+			if (!content.firstChild) {
+				content.innerHTML = '<ul class="cn-app-nav__settings-list"><li><a data-cn-route="Flows" data-testid="nav-flows">Flows</a></li></ul>'
+			}
+		})
+		const steps = [{
+			id: 'go-flows',
+			sinceVersion: '1.0.0',
+			placement: 'right',
+			task: 'Open Settings, then Flows',
+			target: { kind: 'nav-item', ref: 'Flows' },
+			advanceOn: { type: 'route-match', route: 'Flows' },
+		}]
+		const w = mount(CnWalkthrough, { propsData: { appId: 'unbuilt-app', manifest: manifest(steps) } })
+		await w.vm.$nextTick()
+		await w.vm.$nextTick()
+		await w.vm.$nextTick()
+
+		// (jsdom measures every box as zero, so revealTarget() presses it again afterwards.)
+		expect(clicks[0]).toBe('settings-toggle')
+		expect(w.vm.targetEl && w.vm.targetEl.getAttribute('data-testid')).toBe('nav-flows')
+		// Built now: the next look does not press the toggle again.
+		expect(w.vm.openUnbuiltSettings()).toBe(false)
+	})
+
 	it('does not dismiss the tour when the passthrough dim is clicked', async () => {
 		// The passthrough dim is `pointer-events: none`, so a click on the greyed
 		// area reaches the app underneath — by design (the step's own task asks

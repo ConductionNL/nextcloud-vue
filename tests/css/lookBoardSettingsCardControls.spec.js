@@ -6,7 +6,7 @@
  * buttons are 40px (DqInstellingenAlgemeen, DqBeheerinstellingen). jsdom
  * draws no layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-settings-card-controls/specs/board-settings-card-controls/spec.md#requirement-a-board-settings-cards-fields-and-save-buttons-are-40px
+ * @spec openspec/specs/board-settings-card-controls/spec.md#requirement-a-board-settings-cards-fields-and-save-buttons-are-40px
  */
 const fs = require('fs')
 const path = require('path')

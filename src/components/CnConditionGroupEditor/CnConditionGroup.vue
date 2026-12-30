@@ -392,7 +392,7 @@ export default {
 }
 
 .cn-condition-group--error {
-	border-color: var(--color-border-error, var(--color-error));
+	border-color: var(--color-border-error, var(--color-element-error, var(--color-error)));
 }
 
 .cn-condition-group__header {
@@ -427,7 +427,7 @@ export default {
 }
 
 .cn-condition-group__remove-group {
-	color: var(--color-text-error, var(--color-error));
+	color: var(--color-text-error, var(--color-error-text, var(--color-error)));
 }
 
 .cn-condition-group__rows {
@@ -501,7 +501,7 @@ export default {
 
 .cn-condition-group__error {
 	margin: 0;
-	color: var(--color-text-error, var(--color-error));
+	color: var(--color-text-error, var(--color-error-text, var(--color-error)));
 	font-size: 0.9em;
 }
 

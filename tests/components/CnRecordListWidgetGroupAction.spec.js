@@ -5,7 +5,7 @@
  * A record list's action can end a group heading, drawn as a tonal pill
  * (DqZaakGerelateerd: "Gepland vervolg" with "Vervolg plannen").
  *
- * @spec openspec/changes/record-list-group-action/specs/record-list/spec.md#requirement-a-record-lists-action-can-end-a-group-heading-as-a-tonal-pill
+ * @spec openspec/specs/record-list/spec.md#requirement-a-record-lists-action-can-end-a-group-heading-as-a-tonal-pill
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

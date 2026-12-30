@@ -6,7 +6,7 @@
  * filter (`facetNote`) and an on/off filter as a switch with its own words
  * (`inputControl: "switch"`, "Ook concepten van anderen tonen").
  *
- * @spec openspec/changes/index-sidebar-filter-notes/specs/index-sidebar-filter-notes/spec.md#requirement-a-filter-can-carry-a-note-and-be-a-switch
+ * @spec openspec/changes/archive/2026-12-05-index-sidebar-filter-notes/specs/index-sidebar-filter-notes/spec.md#requirement-a-filter-can-carry-a-note-and-be-a-switch
  */
 import { mount } from '@vue/test-utils'
 import CnIndexSidebar from '../../src/components/CnIndexSidebar/CnIndexSidebar.vue'

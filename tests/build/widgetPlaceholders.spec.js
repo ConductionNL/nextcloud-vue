@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/widget-placeholder-shape/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-12-05-widget-placeholder-shape/tasks.md#task-4
  */
 import fs from 'fs'
 import os from 'os'
@@ -31,6 +31,13 @@ describe('widget-placeholders.json', () => {
 		expect(collectWidgetPlaceholders().tile).toEqual({ shape: 'block' })
 		expect(collectWidgetPlaceholders()['app-tile']).toEqual({ shape: 'block' })
 		expect(collectWidgetPlaceholders()['app-tiles']).toEqual({ shape: 'tiles' })
+	})
+
+	it('reads a placeholder that follows a comment and a scalar property', () => {
+		const placeholders = collectWidgetPlaceholders()
+		expect(placeholders.stat).toEqual({ shape: 'counter' })
+		expect(placeholders.delta).toEqual({ shape: 'counter' })
+		expect(placeholders['stats-block']).toEqual({ shape: 'counter' })
 	})
 
 	it('reads a shape with a count and refuses an unknown shape', () => {

@@ -7,7 +7,7 @@
  * inspector, the validity as a toolbar pill and, in a run, the status pills in
  * the header and the run card over the canvas.
  *
- * @spec openspec/changes/flow-board-canvas-layout/specs/flow-board/spec.md
+ * @spec openspec/specs/flow-board/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

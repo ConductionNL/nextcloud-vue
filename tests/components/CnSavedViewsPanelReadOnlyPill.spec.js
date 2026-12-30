@@ -6,7 +6,7 @@
  * says where the views come from (board DqFilterBeheren, DqFilterInMenu:
  * "Standaardweergaven" with "Alleen lezen", then "Geleverd door ...").
  *
- * @spec openspec/changes/saved-views-default-read-only-pill/specs/saved-views-default-read-only-pill/spec.md#requirement-the-default-views-caption-says-read-only-as-a-pill
+ * @spec openspec/specs/saved-views-default-read-only-pill/spec.md#requirement-the-default-views-caption-says-read-only-as-a-pill
  */
 
 import { mount } from '@vue/test-utils'

@@ -8,8 +8,8 @@
  * beoordelen document."). Both lines go through the host translate, and the
  * files tab (the case files leaf) forwards them.
  *
- * @spec openspec/changes/files-drop-panel/specs/files-browser/spec.md
- * @spec openspec/changes/files-drop-detail-values/specs/files-drop-detail-values/spec.md#requirement-the-drop-state-fills-the-panel-and-says-where-the-files-go
+ * @spec openspec/specs/files-browser/spec.md
+ * @spec openspec/specs/files-drop-detail-values/spec.md#requirement-the-drop-state-fills-the-panel-and-says-where-the-files-go
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnFilesBrowser from '../../src/components/CnFilesBrowser/CnFilesBrowser.vue'

@@ -6,7 +6,7 @@
  * the "SV" tile 40px/16px for 32px/12px, rows 45px for 60-75px, the subject
  * an underlined primary link). Read from the stylesheet.
  *
- * @spec openspec/changes/board-linked-mail-rows/specs/board-linked-mail-rows/spec.md
+ * @spec openspec/specs/board-linked-mail-rows/spec.md
  */
 const fs = require('fs')
 const path = require('path')
@@ -60,7 +60,7 @@ describe('the board look\'s linked mail rows', () => {
 		expect(initials).toMatch(/font-weight:\s*700/)
 	})
 
-	// @spec openspec/changes/board-mail-row-initials-size/specs/board-mail-row-initials-size/spec.md
+	// @spec openspec/specs/board-mail-row-initials-size/spec.md
 	it('sizes the tile inside NcAvatar to 32px too, on a 32px line', () => {
 		const tile = bodyOf(`.cn-look-board .cn-email-tab__avatar${G}`)
 		expect(tile).toMatch(/--avatar-size:\s*32px\s*!important/)

@@ -6,7 +6,7 @@
  * in the bulk band (opencatalogi OcMassaActies: Lock, Unlock, Validate under
  * More), and emits the same payload as a button.
  *
- * @spec openspec/changes/bulk-actions-more-menu/specs/bulk-actions-more-menu/spec.md#requirement-a-bulk-action-can-sit-under-more
+ * @spec openspec/specs/bulk-actions-more-menu/spec.md#requirement-a-bulk-action-can-sit-under-more
  */
 import { mount } from '@vue/test-utils'
 import CnActionsBar from '../../src/components/CnActionsBar/CnActionsBar.vue'

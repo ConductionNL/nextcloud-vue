@@ -18,7 +18,7 @@ import { compareVisibleWhen, readVisibleWhenPath } from './visibleWhen.js'
  *
  * @param {((row: object) => string)|Array<{when: (object|Array<object>), class: string}>|null} rowClass The declaration.
  * @return {?(row: object) => string} The row-class function, or null.
- * @spec openspec/changes/pl4-cell-rules/specs/pl4-cell-rules/spec.md#requirement-a-row-class-rule-can-require-several-conditions
+ * @spec openspec/specs/pl4-cell-rules/spec.md#requirement-a-row-class-rule-can-require-several-conditions
  */
 export function compileRowClass(rowClass) {
 	if (typeof rowClass === 'function') {
@@ -45,7 +45,7 @@ export function compileRowClass(rowClass) {
  * @param {object|Array<object>} when The condition or conditions.
  * @param {object} row The row.
  * @return {boolean} True when it holds.
- * @spec openspec/changes/notice-list-in-a-tab/specs/data-table/spec.md#requirement-a-column-can-name-its-value-by-the-rows-fields
+ * @spec openspec/specs/data-table/spec.md#requirement-a-column-can-name-its-value-by-the-rows-fields
  */
 export function ruleHolds(when, row) {
 	const conditions = Array.isArray(when) ? when : [when || {}]

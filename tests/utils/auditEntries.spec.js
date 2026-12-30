@@ -6,7 +6,7 @@
  * out, and not an update that changed nothing. The History card and a tab
  * that counts the history agree because both read this.
  *
- * @spec openspec/changes/tab-count-audit-trail/specs/tab-counts/spec.md#requirement-a-history-tab-can-count-the-records-changes
+ * @spec openspec/specs/tab-counts/spec.md#requirement-a-history-tab-can-count-the-records-changes
  */
 import { keepAuditEntries } from '../../src/utils/auditEntries.js'
 
