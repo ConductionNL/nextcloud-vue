@@ -6,7 +6,7 @@ Buildiq's Templates page becomes a store page with sections (ConductionNL/buildi
 
 ## What changes
 
-- `notes` (`[{ when, unless?, text, type? }]`) on a section. After each read, a note shows above the cards when the answer's `when` path is truthy and its `unless` path is not. `type` is `info` (default), `warning`, `error` or `success`.
+- `notes` (`[{ when, equals?, unless?, text, type? }]`) on a section. After each read, a note shows above the cards when the answer's `when` path is truthy (or, with `equals`, holds exactly that value) and its `unless` path is not. `type` is `info` (default), `warning`, `error` or `success`.
 - No note shows while the section loads, after a failed read, or when the route answers with a bare list.
 
 Builds on `store-section-availability` (ConductionNL/nextcloud-vue#3849).

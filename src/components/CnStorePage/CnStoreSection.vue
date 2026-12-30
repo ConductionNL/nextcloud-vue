@@ -135,9 +135,10 @@ export default {
 		 * (`{ text, linkLabel?, linkRoute? }`) is drawn in place of a section
 		 * that `hideWhenEmpty` leaves out, with a button to `linkRoute`; the app
 		 * sets it only for a reader who may do that setup. `notes`
-		 * (`[{ when, unless?, text, type? }]`) are drawn above the cards after a
-		 * read: each shows when the response's `when` path is truthy and its
-		 * `unless` path is not, for example a rate-limit hint on `rateLimited`.
+		 * (`[{ when, equals?, unless?, text, type? }]`) are drawn above the cards
+		 * after a read: each shows when the response's `when` path is truthy (or
+		 * equals `equals`) and its `unless` path is not, for example a rate-limit
+		 * hint on `rateLimited`.
 		 */
 		section: { type: Object, required: true },
 		/** Whether this reader sees the card action. The app's route still decides. */
@@ -211,8 +212,7 @@ export default {
 			return notes
 				.map((note, index) => ({ note, index }))
 				.filter(({ note }) => note && typeof note.text === 'string' && note.text !== ''
-					&& Boolean(readPath(this.answer, note.when))
-					&& !(typeof note.unless === 'string' && Boolean(readPath(this.answer, note.unless))))
+					&& this.noteMet(note))
 				.map(({ note, index }) => ({
 					key: `note-${index}`,
 					text: this.tr(note.text),
@@ -352,6 +352,20 @@ export default {
 					failed: this.failed,
 				})
 			}
+		},
+
+		/**
+		 * Whether the last answer meets a note's condition: its `when` path is
+		 * truthy, or equals `equals` when the note gives one, and its `unless`
+		 * path is not truthy.
+		 *
+		 * @param {object} note The note.
+		 * @return {boolean} Whether the note shows.
+		 */
+		noteMet(note) {
+			const value = readPath(this.answer, note.when)
+			const met = Object.hasOwn(note, 'equals') ? value === note.equals : Boolean(value)
+			return met && !(typeof note.unless === 'string' && Boolean(readPath(this.answer, note.unless)))
 		},
 
 		/**

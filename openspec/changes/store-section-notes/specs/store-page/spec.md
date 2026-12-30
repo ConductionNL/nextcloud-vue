@@ -2,7 +2,7 @@
 
 ### Requirement: A store section shows the notes its answer asks for
 
-A section MAY declare `notes`, each `{ when, unless?, text, type? }`. After a successful read whose answer is an object, the section MUST draw, above its cards and in declared order, every note whose `when` path in the answer is truthy and whose `unless` path, when given, is not. The text MUST go through the app's translate function. The section MUST NOT draw a note while it loads, after a failed read, or when its route answers with a bare list.
+A section MAY declare `notes`, each `{ when, equals?, unless?, text, type? }`. After a successful read whose answer is an object, the section MUST draw, above its cards and in declared order, every note whose `when` path in the answer is truthy (or, when `equals` is given, holds exactly that value) and whose `unless` path, when given, is not. The text MUST go through the app's translate function. The section MUST NOT draw a note while it loads, after a failed read, or when its route answers with a bare list.
 
 #### Scenario: a rate-limited search says so
 
@@ -21,3 +21,9 @@ A section MAY declare `notes`, each `{ when, unless?, text, type? }`. After a su
 - GIVEN the same section
 - WHEN its route answers with `rateLimited: false`, fails, or answers with a bare list
 - THEN no note is drawn
+
+#### Scenario: a note on one value of a path
+
+- GIVEN the same section with a note "GitHub could not be reached right now." on `outcome` equal to `unreachable`
+- WHEN its route answers with `outcome: "unreachable"`
+- THEN that note is drawn, and it is not drawn when the route answers with `outcome: "ok"`

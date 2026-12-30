@@ -18,6 +18,7 @@ const section = {
 	notes: [
 		{ when: 'rateLimited', text: 'GitHub is rate-limiting anonymous browsing right now.', type: 'warning' },
 		{ when: 'rateLimited', unless: 'credentialUsed', text: 'Add a GitHub credential to raise the rate limit.' },
+		{ when: 'outcome', equals: 'unreachable', text: 'GitHub could not be reached right now.', type: 'warning' },
 	],
 }
 
@@ -72,6 +73,18 @@ describe('CnStoreSection notes', () => {
 		const bare = await factory()
 		expect(bare.find('[data-testid="store-section-github-note"]').exists()).toBe(false)
 		expect(bare.findAll('[data-testid="store-section-card"]')).toHaveLength(1)
+	})
+
+	it('shows a note with equals only when the path holds that value', async () => {
+		answer({ outcome: 'unreachable', rateLimited: false, cards: [] })
+		const wrapper = await factory()
+		const notes = wrapper.findAll('[data-testid="store-section-github-note"]')
+		expect(notes).toHaveLength(1)
+		expect(notes[0].text()).toBe('GitHub could not be reached right now.')
+
+		answer({ outcome: 'ok', rateLimited: false, cards: [] })
+		const ok = await factory()
+		expect(ok.find('[data-testid="store-section-github-note"]').exists()).toBe(false)
 	})
 
 	it('translates the note text with the app function and falls back to the info type', async () => {
