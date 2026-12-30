@@ -342,6 +342,7 @@ export {
 	CnRoadmapTab,
 	CnRowActions,
 	CnRowMarkList,
+	CnFilePair,
 	CnSavedViewAlertWidget,
 	CnSavedViewEditDialog,
 	CnSavedViewMenuSettings,

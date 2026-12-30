@@ -2153,6 +2153,13 @@
 			"via": [],
 			"page": "cn-file-manager"
 		},
+		"CnFilePair": {
+			"direct": 0,
+			"transitive": 0,
+			"tier": "none",
+			"via": [],
+			"page": "cn-file-pair"
+		},
 		"CnFilePreview": {
 			"direct": 0,
 			"transitive": 13,
