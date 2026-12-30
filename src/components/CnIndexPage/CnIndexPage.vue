@@ -928,7 +928,7 @@
 					class="cn-index-page__rank-hint"
 					role="status"
 					data-testid="cn-index-page-rank-hint">
-					{{ t('nextcloud-vue', 'Sort by rank and clear the filters to reorder rows.') }}
+					{{ t('nextcloud-vue', 'Sort by rank, clear the filters and show the whole list on one page to reorder rows.') }}
 				</p>
 
 				<!-- Loading state — initial fetch only; a background refresh keeps the table visible -->
@@ -6904,6 +6904,19 @@ export default {
 			return this.rankOrderActive
 				&& Object.keys(this.effectiveActiveFilters || {}).length === 0
 				&& !this.searchTermForRank
+				&& this.rankListFitsOnePage
+		},
+
+		/**
+		 * Whether the whole list is loaded: a rank is only computed from rows
+		 * that include both neighbours, so a list over several pages is not reorderable.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/index-rank-field/specs/index-page/spec.md
+		 */
+		rankListFitsOnePage() {
+			const pg = this.effectivePagination
+			return !pg || !(Number(pg.pages) > 1)
 		},
 
 		/**
@@ -13268,6 +13281,7 @@ export default {
 			}
 			const earlier = this.rankPatches
 			this.rankPatches = { ...earlier, ...changes }
+			const stored = {}
 			try {
 				for (const changedId of ids) {
 					const row = rows.find((r) => String(r[this.rowKey] ?? r.id) === changedId)
@@ -13275,6 +13289,7 @@ export default {
 					if (!saved) {
 						throw new Error('refused')
 					}
+					stored[changedId] = changes[changedId]
 				}
 				/**
 				 * @event rank-change Emitted when a move was saved. Payload is `{ id, ranks }`.
@@ -13282,7 +13297,8 @@ export default {
 				 */
 				this.$emit('rank-change', { id, ranks: changes })
 			} catch (err) {
-				this.rankPatches = earlier
+				// Ranks already stored stay on screen, so the list matches what a reload shows.
+				this.rankPatches = { ...earlier, ...stored }
 				const message = this.store.getError?.(this.objectType)?.message || (err && err.message !== 'refused' && err.message) || t('nextcloud-vue', 'Save failed')
 				const { showError } = await import('@nextcloud/dialogs')
 				showError(message)

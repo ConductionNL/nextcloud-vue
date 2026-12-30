@@ -63,6 +63,7 @@ function page(over = {}) {
 		effectiveSortKey: null,
 		effectiveActiveFilters: {},
 		searchTermForRank: '',
+		rankListFitsOnePage: true,
 		isSelfFetchMode: false,
 		searchValue: '',
 		displayObjects: rows,
@@ -71,6 +72,7 @@ function page(over = {}) {
 		...over,
 	}
 	ctx.rankOrderActive = CnIndexPage.computed.rankOrderActive.call(ctx)
+	ctx.rankListFitsOnePage = over.rankListFitsOnePage ?? CnIndexPage.computed.rankListFitsOnePage.call(ctx)
 	ctx.rankOrderReady = CnIndexPage.computed.rankOrderReady.call(ctx)
 	return ctx
 }
@@ -138,5 +140,23 @@ describe('CnIndexPage Move up and Move down', () => {
 		const down = CnIndexPage.methods.rankMoveActionsFor.call(bound, rows[0]).find((a) => a.id === 'rank-move-down')
 		await down.handler()
 		expect(ctx.store.saveObject).toHaveBeenCalledWith('task', { id: 'a', rank: 2.5 })
+	})
+})
+
+describe('CnIndexPage rankField over several pages', () => {
+	it('is not reorderable when the list has more than one page, so no page-local rank is written', async () => {
+		const ctx = page({ effectivePagination: { page: 2, pages: 3 } })
+		expect(ctx.rankOrderReady).toBe(false)
+		expect(CnIndexPage.computed.rankHintVisible.call(ctx)).toBe(true)
+		await CnIndexPage.methods.moveRowByRank.call(ctx, 'd', 1)
+		expect(ctx.store.saveObject).not.toHaveBeenCalled()
+	})
+
+	it('keeps the ranks already stored when a later save in a renumber is refused', async () => {
+		const tied = [{ id: 'a', rank: 1 }, { id: 'b', rank: 1 }, { id: 'c', rank: 1 }]
+		const saveObject = jest.fn().mockResolvedValueOnce({}).mockResolvedValue(null)
+		const ctx = page({ displayObjects: tied, store: { saveObject, getError: () => null } })
+		await CnIndexPage.methods.moveRowByRank.call(ctx, 'c', 1)
+		expect(Object.keys(ctx.rankPatches)).toEqual(['c'])
 	})
 })
