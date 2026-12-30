@@ -142,4 +142,13 @@ describe('CnSearchPage url source', () => {
 		const { wrapper } = await searched()
 		expect(wrapper.findComponent({ name: 'CnPagination' }).exists()).toBe(false)
 	})
+
+	it('shows its manifest labels through the injected translation', async () => {
+		const wrapper = mount(CnSearchPage, {
+			props: { sources: [FEDERATION], placeholder: 'Search across the federated network…', idleLabel: 'Start typing' },
+			global: { provide: { cnTranslate: (text) => '[nl] ' + text } },
+		})
+		expect(wrapper.find('[data-testid="cn-search-page-input"]').attributes('placeholder')).toBe('[nl] Search across the federated network…')
+		expect(wrapper.find('.cn-search-page__idle').text()).toBe('[nl] Start typing')
+	})
 })

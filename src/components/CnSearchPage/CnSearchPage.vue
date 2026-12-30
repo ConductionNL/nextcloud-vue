@@ -8,13 +8,13 @@
 				<input
 					v-model="localQuery"
 					type="search"
-					:placeholder="placeholder"
+					:placeholder="shown(placeholder)"
 					:aria-label="ariaLabel"
 					class="cn-search-page__input"
 					data-testid="cn-search-page-input"
 					@input="onQueryInput">
 				<button type="submit" class="cn-search-page__submit">
-					{{ searchLabel }}
+					{{ shown(searchLabel) }}
 				</button>
 			</form>
 			<!-- A term the server could not read: said under the field, the
@@ -63,7 +63,7 @@
 			<!-- Results pane. -->
 			<section class="cn-search-page__results" data-testid="cn-search-page-results">
 				<div v-if="shownLoading" class="cn-search-page__loading">
-					{{ loadingLabel }}
+					{{ shown(loadingLabel) }}
 				</div>
 				<ol v-else-if="shownResults.length > 0" class="cn-search-page__list">
 					<li v-for="result in shownResults"
@@ -87,10 +87,10 @@
 					</li>
 				</ol>
 				<p v-else-if="hasSearched" class="cn-search-page__empty">
-					{{ emptyLabel }}
+					{{ shown(emptyLabel) }}
 				</p>
 				<p v-else-if="idleLabel" class="cn-search-page__idle">
-					{{ idleLabel }}
+					{{ shown(idleLabel) }}
 				</p>
 
 				<CnPagination
