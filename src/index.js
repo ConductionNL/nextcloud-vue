@@ -486,7 +486,7 @@ export { CnWeekGrid } from './components/index.js'
 // here resolves to `undefined` in a host that mounts it by hand, and renders
 // nothing without an error. tests/packaging/page-types-are-exported.spec.js
 // keeps the two lists together.
-export { CnConnectionRegistry, CnFormPage, CnLinkCardsPage, CnMapPage, CnReportsPage, CnStorePage, CnWikiPage } from './components/index.js'
+export { CnConnectionRegistry, CnFormPage, CnLinkCardsPage, CnMapPage, CnReportsPage, CnStorePage, CnToolPage, CnWikiPage } from './components/index.js'
 
 // AI Chat Companion component family
 export {

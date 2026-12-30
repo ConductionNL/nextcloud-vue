@@ -6452,6 +6452,13 @@
 			"via": [],
 			"page": "cn-toggle-table-widget"
 		},
+		"CnToolPage": {
+			"direct": 0,
+			"transitive": 0,
+			"tier": "none",
+			"via": [],
+			"page": "cn-tool-page"
+		},
 		"CnTransferCard": {
 			"direct": 0,
 			"transitive": 0,
