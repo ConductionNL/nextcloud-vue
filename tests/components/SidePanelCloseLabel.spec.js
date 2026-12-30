@@ -8,7 +8,7 @@
  * the name in its `closeTranslated` data, which drives both the button's
  * aria-label and its title.
  *
- * @spec openspec/changes/side-panel-close-label/specs/side-panel-close-label/spec.md
+ * @spec openspec/specs/side-panel-close-label/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnIndexSidebar from '../../src/components/CnIndexSidebar/CnIndexSidebar.vue'

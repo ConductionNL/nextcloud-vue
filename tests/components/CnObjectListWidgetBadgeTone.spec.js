@@ -5,7 +5,7 @@
  * A badge column's `widgetProps.resolve` colour reaches the cell in an object
  * list too (DqZaakGerelateerd Deelzaken: "In behandeling" in its status type's purple).
  *
- * @spec openspec/changes/object-list-badge-tone-from-record/specs/object-list-badge-tone-from-record/spec.md
+ * @spec openspec/specs/object-list-badge-tone-from-record/spec.md
  */
 import { shallowMount } from '@vue/test-utils'
 import CnObjectListWidget from '../../src/components/CnObjectListWidget/CnObjectListWidget.vue'

@@ -6,7 +6,7 @@
  * documented degraded states (PAT-not-configured, rate-limited, network error,
  * empty list) plus the happy path.
  *
- * @spec openspec/changes/add-features-roadmap-menu/specs/features-roadmap-component/spec.md
+ * @spec openspec/specs/features-roadmap-component/spec.md
  *       (requirement "CnRoadmapTab")
  */
 

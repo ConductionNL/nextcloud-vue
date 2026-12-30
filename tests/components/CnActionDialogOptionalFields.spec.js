@@ -6,7 +6,7 @@
  * inplannen" reads "Sjabloon (niet verplicht)" over a select that asks "Kies een
  * sjabloon (optioneel)". A required field keeps its own label.
  *
- * @spec openspec/changes/action-dialog-optional-fields/specs/action-dialog/spec.md#requirement-an-optional-field-says-so-beside-its-label
+ * @spec openspec/specs/action-dialog/spec.md#requirement-an-optional-field-says-so-beside-its-label
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnActionDialog from '../../src/components/CnActionDialog/CnActionDialog.vue'

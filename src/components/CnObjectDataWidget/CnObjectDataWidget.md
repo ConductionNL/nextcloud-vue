@@ -144,3 +144,10 @@ export default {
 | `footnote` | String | `''` | A muted line under the fields, through the host translate (DqZaakContact "Ontvangstbevestiging"). |
 | `fixedColumns` | Boolean | `false` | Keep `columns` under the board look too, instead of fitting 200px columns (manifest `content.fixedColumns`). |
 | `fieldLook` | String | `''` | `input` draws each value as an input box under its label; a click still edits it in place. Empty draws plain values. |
+
+## Gallery preview
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `content` | `Object` | `null` | The widget's stored content; read only in `preview` (`title`, `columns`, `sampleSchema`, `sampleObject`). |
+| `preview` | `Boolean` | `false` | Widget picker miniature: shows `content.sampleObject` through `content.sampleSchema`, read-only and without actions, and reads nothing. |

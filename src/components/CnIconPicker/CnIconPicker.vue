@@ -103,7 +103,7 @@
 						</button>
 					</div>
 					<p v-if="searchable && !query && hasMore" class="cn-icon-picker__hint">
-						{{ t('nextcloud-vue', 'Showing {shown} of {total} — scroll for more, or type to search.', { shown: filteredEntries.length, total: activeCatalogue.length }) }}
+						{{ t('nextcloud-vue', 'Showing {shown} of {total}. Scroll for more, or type to search.', { shown: filteredEntries.length, total: activeCatalogue.length }) }}
 					</p>
 
 					<!-- Placement selector (opt-in: shown only when :placement is bound). -->
@@ -1036,7 +1036,7 @@ export default {
 	margin: 0;
 	padding: 4px 8px;
 	font-size: 12px;
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	background-color: var(--color-background-hover);
 	border-radius: 2px;
 }

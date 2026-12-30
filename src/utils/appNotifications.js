@@ -14,7 +14,7 @@ import { formatRelativeTime } from './builtInFormatters.js'
  * The entries of a notifications OCS answer that belong to one app, newest
  * first, with what the badge draws.
  *
- * @spec openspec/changes/dashboard-notifications-badge/specs/dashboard-page/spec.md#requirement-a-dashboard-header-counts-the-users-unread-notifications-of-the-app
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-header-counts-the-users-unread-notifications-of-the-app
  * @param {object} answer The axios response body (`{ ocs: { data: [] } }`).
  * @param {string} appId The app whose notifications count.
  * @return {Array<{id: number, subject: string, link: string, icon: string, datetime: string, when: string}>}

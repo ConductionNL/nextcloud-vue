@@ -9,7 +9,7 @@
  * theme's table-header background drew a grey band behind it.
  * jsdom draws no layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-queue-inks/specs/board-queue-inks/spec.md
+ * @spec openspec/specs/board-queue-inks/spec.md
  */
 const fs = require('fs')
 const path = require('path')

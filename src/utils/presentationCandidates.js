@@ -6,7 +6,7 @@
  * (OpenRegister `View.presentation`): the board's group field and card fields,
  * the calendar's date fields.
  *
- * @spec openspec/changes/view-presentation-picker/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-view-presentation-picker/tasks.md#task-1
  */
 import { translate as t } from '@nextcloud/l10n'
 import { propertyTitle } from './propertyTitle.js'
@@ -32,7 +32,7 @@ export const MAX_CARD_FIELDS = 4
  *
  * @param {object|null} schema A JSON Schema with `properties`.
  * @return {{group: Array<{key: string, label: string, values: (string[]|null)}>, card: Array<{key: string, label: string}>, date: Array<{key: string, label: string}>, cover: Array<{key: string, label: string}>, title: Array<{key: string, label: string}>, reasons: {kanban: string, calendar: string, gallery: string}}} The candidates.
- * @spec openspec/changes/presentation-picker-gallery/specs/presentation-picker-gallery/spec.md#requirement-a-saved-view-can-be-chosen-to-show-as-a-gallery
+ * @spec openspec/specs/presentation-picker-gallery/spec.md#requirement-a-saved-view-can-be-chosen-to-show-as-a-gallery
  */
 export function presentationCandidates(schema) {
 	const properties = (schema && typeof schema === 'object' && schema.properties && typeof schema.properties === 'object') ? schema.properties : {}

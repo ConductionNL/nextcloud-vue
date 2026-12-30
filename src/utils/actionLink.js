@@ -43,7 +43,7 @@ const warnedHandlers = new Set()
  * `/ocs/`) under `getRootUrl()` (as written when it already starts with the
  * root), any other instance path (leading `/`) through `generateUrl()`.
  *
- * @spec openspec/changes/header-action-href/specs/header-action-href/spec.md#requirement-a-header-action-href-resolves-to-a-url-on-this-instance-or-an-allowed-scheme
+ * @spec openspec/specs/header-action-href/spec.md#requirement-a-header-action-href-resolves-to-a-url-on-this-instance-or-an-allowed-scheme
  * @param {unknown} href The manifest `href`.
  * @return {string} The URL, or '' for anything else (a relative path, another scheme).
  */
@@ -80,7 +80,7 @@ export function resolveManifestHref(href) {
  * `href` included, is returned as is. When the `href` does resolve, a
  * function `handler` is dropped like any other, with a one-time warning.
  *
- * @spec openspec/changes/header-action-href/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
+ * @spec openspec/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
  * With `tokenCtx` the `href` first resolves its `@object.<field>`,
  * `@objectId`, `@page.<key>` and `@config.<key>` tokens, so a detail page can
  * link to a URL built from its record (PtPortal "Website bekijken").

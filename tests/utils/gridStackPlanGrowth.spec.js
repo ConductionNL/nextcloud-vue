@@ -7,7 +7,7 @@
  * simple dashboard, where the full-width "client in focus" card landed below
  * the lists when the banner grew.
  *
- * @spec openspec/changes/dashboard-growth-keeps-order/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
+ * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
  */
 import { planGrowth } from '../../src/utils/gridStack.js'
 

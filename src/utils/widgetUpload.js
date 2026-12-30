@@ -29,7 +29,7 @@ export const FALLBACK_MAX_BYTES = (1024 * 1024)
  * @return {string} the validated URL.
  * @throws {Error} when the response has no URL or an unsafe scheme.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export function extractTransportUrl(response) {
 	if (!response || typeof response.url !== 'string' || response.url === '') {
@@ -49,7 +49,7 @@ export function extractTransportUrl(response) {
  * @param {File} file the file to read.
  * @return {Promise<string>} resolves to a `data:<mime>;base64,…` URL.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export function readFileAsDataUrl(file) {
 	return new Promise((resolve, reject) => {
@@ -75,7 +75,7 @@ export function readFileAsDataUrl(file) {
  * @param {File} file the pending file.
  * @return {Promise<string>} resolves to a `data:<mime>;base64,…` URL.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export function embedAsDataUrl(file) {
 	if (file.size > FALLBACK_MAX_BYTES) {
@@ -95,7 +95,7 @@ const warnedComponents = new Set()
  * @param {string} componentName the calling component's name, for the log prefix.
  * @return {void}
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export function warnUploadFnDeprecated(componentName) {
 	if (warnedComponents.has(componentName)) {

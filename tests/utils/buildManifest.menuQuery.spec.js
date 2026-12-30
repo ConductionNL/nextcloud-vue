@@ -7,7 +7,7 @@
  * a menu entry that opens a pre-filtered list, or a list in its board view,
  * keeps doing so (screens-board-reference-columns).
  *
- * @spec openspec/changes/screens-board-reference-columns/specs/board-view/spec.md#requirement-the-address-can-open-a-list-in-a-view-mode
+ * @spec openspec/specs/board-view/spec.md#requirement-the-address-can-open-a-list-in-a-view-mode
  */
 
 import { mergeMenuItems } from '../../src/utils/buildManifest.js'

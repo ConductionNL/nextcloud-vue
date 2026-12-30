@@ -14,8 +14,8 @@
 //
 // WHY PLAYWRIGHT: the claims are rendered positions.
 //
-// @spec openspec/changes/dashboard-board-termijnen/specs/dashboard-page/spec.md#requirement-the-board-dashboard-header-keeps-its-actions-on-the-title-row
-// @spec openspec/changes/dashboard-board-termijnen/specs/dashboard-page/spec.md#requirement-a-board-kpi-row-tile-has-the-boards-inset
+// @spec openspec/specs/dashboard-page/spec.md#requirement-the-board-dashboard-header-keeps-its-actions-on-the-title-row
+// @spec openspec/specs/dashboard-page/spec.md#requirement-a-board-kpi-row-tile-has-the-boards-inset
 
 import { expect, test } from '@playwright/test'
 

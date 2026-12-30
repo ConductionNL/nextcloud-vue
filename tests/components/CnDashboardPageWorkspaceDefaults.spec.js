@@ -5,7 +5,7 @@
  * The dashboard page's workspace starts with the values its filters will hold,
  * so a widget reading a key fetches with it the first time.
  *
- * @spec openspec/changes/workspace-defaults-before-widgets/specs/dashboard-page/spec.md#requirement-a-pages-workspace-filters-hold-their-values-before-its-widgets-read
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-pages-workspace-filters-hold-their-values-before-its-widgets-read
  */
 
 import { mount } from '@vue/test-utils'

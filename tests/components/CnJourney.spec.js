@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * @spec openspec/changes/journey-runtime/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-07-journey-run-store-host-headers/tasks.md#task-2
  */
 import { mount } from '@vue/test-utils'
 import CnFormPage from '../../src/components/CnFormPage/CnFormPage.vue'
@@ -36,7 +37,13 @@ describe('CnJourney steps', () => {
 
 		await fillAndNext(w, { name: 'Jan' })
 		expect(currentTitle(w)).toBe('Kind')
-		expect(server.calls[0]).toMatchObject({ method: 'POST', body: { answers: { who: { name: 'Jan' } }, position: 'kind' } })
+		expect(server.calls[0]).toMatchObject({ method: 'POST', url: '/apps/openregister/api/journeys/permit/runs/save', body: { step: 'who', answers: { name: 'Jan' } } })
+	})
+
+	it('sends a host\'s run headers to the host\'s run endpoint', async () => {
+		const w = await mountJourney({ endpoint: '/apps/portaliq/portal/api/journeys/permit/runs', runHeaders: () => ({ Authorization: 'Bearer portal-session' }) })
+		await fillAndNext(w, { name: 'Jan' })
+		expect(server.calls[0]).toMatchObject({ method: 'POST', url: '/apps/portaliq/portal/api/journeys/permit/runs/save', headers: { Authorization: 'Bearer portal-session' } })
 	})
 
 	it('shows the same message as CnFormPage and does not advance on invalid input', async () => {
@@ -112,7 +119,7 @@ describe('CnJourney branching, review and resume', () => {
 		await fillAndNext(w, { kind: 'big' })
 		global.fetch = original
 		expect(currentTitle(w)).toBe('Small') // the default: next step in order
-		expect(server.calls.some((c) => /failures$/.test(c.url))).toBe(true)
+		expect(w.vm.runStore.state.failures.length).toBeGreaterThan(0)
 	})
 
 	it('reviews answers grouped by step and Change returns with values intact', async () => {
@@ -144,7 +151,7 @@ describe('CnJourney branching, review and resume', () => {
 	})
 
 	it('resumes a recorded run at its step with its answers', async () => {
-		server.runs['run-9'] = { id: 'run-9', journey: 'permit', answers: { who: { name: 'Jan' } }, position: 'kind', status: 'active' }
+		server.runs['run-9'] = { id: 'run-9', journey: 'permit', answers: { name: 'Jan' } }
 		const w = await mountJourney({ runId: 'run-9' })
 		expect(currentTitle(w)).toBe('Kind')
 		await w.get('[data-testid="cn-journey-back"]').trigger('click')
@@ -153,7 +160,7 @@ describe('CnJourney branching, review and resume', () => {
 	})
 
 	it('shares a store with another host', async () => {
-		const store = createJourneyRunStore({ journeyId: 'permit' })
+		const store = createJourneyRunStore({ journeyId: 'permit', journey })
 		const w = await mountJourney({ store })
 		await fillAndNext(w, { name: 'Jan' })
 		expect(store.state.answers.who).toEqual({ name: 'Jan' })

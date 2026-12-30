@@ -6,7 +6,7 @@
  * dialogs, and its My views menu entry shows the icon, the description as
  * its tooltip and the number of objects it matches (Ruben, 23 Oct).
  *
- * @spec openspec/changes/saved-view-icon-description-count/specs/saved-view-icon-description-count/spec.md
+ * @spec openspec/specs/saved-view-icon-description-count/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,
@@ -129,6 +129,28 @@ describe('CnIndexPage keeps the icon and description and counts every view', () 
 		const body = axios.post.mock.calls[0][1]
 		expect(body.description).toBe('What it shows')
 		expect(body.query.icon).toBe('BellOutline')
+	})
+
+	it('applies the view it just saved (#2196) and keeps the pressed quick-filter chip in it (#2205)', async () => {
+		axios.post.mockResolvedValue({ data: { view: { id: 5, name: 'Mine open', owner: 'alice' } } })
+		const w = mount(CnIndexPage, {
+			propsData: {
+				title: 'Cases',
+				register: 'procest',
+				schema: { slug: 'case', properties: {} },
+				objects: [],
+				allowSavedViews: true,
+				quickFilters: [{ label: 'All', default: true }, { label: 'Mine', filter: { assignee: '@me' } }],
+			},
+			stubs: { CnDataTable: true, CnCardGrid: true, CnPagination: true, CnPageHeader: true, CnIcon: true },
+			mocks: { $route: { name: 'Cases', params: {}, query: {} }, $router: { push: jest.fn(), replace: jest.fn().mockReturnValue(Promise.resolve()) } },
+		})
+		await flush()
+		w.vm.activeQuickFilterIndex = 1
+		await w.vm.onSaveViewConfirm({ name: 'Mine open', isPublic: false, sharedWith: [] })
+		const body = axios.post.mock.calls[0][1]
+		expect(body.query.filters).toEqual(expect.objectContaining({ assignee: '@me' }))
+		expect(w.vm.appliedSavedViewId).toBe('5')
 	})
 
 	it('patches a changed icon into the query and a changed description', async () => {

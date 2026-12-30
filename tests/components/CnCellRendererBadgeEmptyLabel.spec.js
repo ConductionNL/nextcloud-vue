@@ -6,7 +6,7 @@
  * as a grey pill, not a dash. `widgetProps.emptyLabel` names an empty value of
  * the `badge` widget, through the host translate.
  *
- * @spec openspec/changes/badge-cell-empty-label/specs/badge-cell-empty-label/spec.md#requirement-a-badge-cell-can-name-an-empty-value
+ * @spec openspec/specs/badge-cell-empty-label/spec.md#requirement-a-badge-cell-can-name-an-empty-value
  */
 import { mount } from '@vue/test-utils'
 

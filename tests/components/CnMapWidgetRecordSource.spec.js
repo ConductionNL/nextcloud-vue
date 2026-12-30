@@ -6,7 +6,7 @@
  * the filter names the record, an empty answer and a failed one each say so,
  * (0, 0) is not a place, and a save elsewhere reads the markers again.
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-map-can-plot-the-objects-that-point-at-a-record
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-map-can-plot-the-objects-that-point-at-a-record
  */
 
 import { mount } from '@vue/test-utils'

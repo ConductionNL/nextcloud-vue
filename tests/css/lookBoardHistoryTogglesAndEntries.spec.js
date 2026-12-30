@@ -7,7 +7,7 @@
  * row, 15px/500), and an entry's message comes before its head in the markup
  * (r31 read the head first: 13px muted).
  *
- * @spec openspec/changes/board-history-toggles-and-entries/specs/timeline/spec.md
+ * @spec openspec/specs/timeline/spec.md
  */
 const fs = require('fs')
 const path = require('path')

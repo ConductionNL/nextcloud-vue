@@ -92,3 +92,13 @@ middle dot:
   :breadcrumb="{ label: 'Instellingen', href: '#instellingen' }"
   meta="14 zaaktypen" />
 ```
+
+Eyebrow: `eyebrow` draws a short line over the title, such as the app and team a list belongs to. It looks like the
+detail page's type eyebrow unless a theme sets `--cn-page-header-eyebrow-font-family`, `-font-size`, `-font-weight`,
+`-letter-spacing`, `-text-transform` and `-color`. An index page takes it from manifest `config.eyebrow`.
+
+```vue
+<CnPageHeader
+  title="Mijn zaken"
+  eyebrow="Dossiq · Dienstverlening" />
+```

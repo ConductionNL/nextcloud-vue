@@ -6,7 +6,7 @@
  * cycle": the programme's open cycle) and the action's url and payload read
  * it as `@resolved.<field>`.
  *
- * @spec openspec/changes/screens-action-resolve/specs/manifest-actions/spec.md#requirement-an-action-can-name-a-looked-up-record
+ * @spec openspec/specs/manifest-actions/spec.md#requirement-an-action-can-name-a-looked-up-record
  */
 jest.mock('../../src/utils/boardReferenceColumns.js', () => ({ fetchReferenceObjects: jest.fn() }))
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn(() => Promise.resolve({ data: {} })), put: jest.fn() } }))

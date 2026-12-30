@@ -6,7 +6,7 @@
  * the Keuzelijst card shows the options of the field selected in the Velden
  * table, or of the first field that has a choice list).
  *
- * @spec openspec/changes/side-card-follows-row/specs/side-card-follows-row/spec.md
+ * @spec openspec/specs/side-card-follows-row/spec.md
  */
 import { createWidgetSelection, followedRow } from '../../src/utils/widgetSelection.js'
 
@@ -47,5 +47,16 @@ describe('widget selection', () => {
 		expect(followedRow({ rows: ROWS, selected: ROWS[0] }, { when: WHEN })).toBeNull()
 		expect(followedRow({ rows: [], selected: null }, { when: WHEN })).toBeNull()
 		expect(followedRow(null, { when: WHEN })).toBeNull()
+	})
+
+	it('matches a row when any condition of a list holds', () => {
+		const rows = [
+			{ id: 'a', name: 'Bouwkosten', enumValues: [] },
+			{ id: 'd', name: 'Soort bouwwerk', enumValues: [], conceptScheme: 'https://example.org/bouwwerken' },
+		]
+		const any = [WHEN, { field: 'conceptScheme', op: 'notEmpty' }]
+		expect(followedRow({ rows, selected: null }, { when: any })).toBe(rows[1])
+		expect(followedRow({ rows: ROWS, selected: ROWS[2] }, { when: any })).toBe(ROWS[2])
+		expect(followedRow({ rows, selected: rows[0] }, { when: any })).toBeNull()
 	})
 })

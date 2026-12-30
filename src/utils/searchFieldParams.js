@@ -137,3 +137,67 @@ export function searchFieldParams(searchFields, activeFilters, sourceName = '') 
 
 	return out
 }
+
+/**
+ * A bound's value as a moment to compare, or null when it is not one.
+ *
+ * @param {unknown} value A resolved bound (`2026-11-10`, an ISO timestamp, a number).
+ * @return {number|null} Milliseconds, or null.
+ */
+function boundMoment(value) {
+	if (typeof value === 'number' && Number.isFinite(value)) {
+		return value
+	}
+	if (typeof value !== 'string' || value === '') {
+		return null
+	}
+	const parsed = Date.parse(value)
+	return Number.isNaN(parsed) ? null : parsed
+}
+
+/**
+ * Narrow a field's range WITHIN the active lens instead of over it.
+ *
+ * A lens ("Due this week": `dueAfter` today, `dueBefore` today + 7 days) and
+ * a field with a declared `range` (`dueAt: { range: ['dueAfter',
+ * 'dueBefore'] }`, set by the page's default "Due by" window) write the same
+ * two arguments. Merged one over the other, the field's month replaced the
+ * lens's week, so the lens counted 5 and listed 8 (dossiq#5393). Where both
+ * set a declared range bound, the result is their intersection: the later
+ * lower bound and the earlier upper bound. A bound that does not read as a
+ * moment keeps the old rule, the field wins.
+ *
+ * @param {object} lens The active lens's filter, tokens resolved.
+ * @param {object} fields The field arguments from `searchFieldParams`, tokens resolved.
+ * @param {object|null} searchFields The source's `searchFields` declaration.
+ * @return {object} The field arguments, with each colliding range bound narrowed.
+ * @spec openspec/specs/pl4-board-card-actions/spec.md#requirement-an-endpoint-source-takes-declared-filters
+ */
+export function narrowRangesWithinLens(lens, fields, searchFields) {
+	if (!lens || !fields || !searchFields || typeof searchFields !== 'object') {
+		return fields || {}
+	}
+	const out = { ...fields }
+	for (const declaration of Object.values(searchFields)) {
+		const range = declaration && Array.isArray(declaration.range) ? declaration.range : null
+		if (!range) {
+			continue
+		}
+		range.forEach((param, index) => {
+			if (!(param in lens) || !(param in out)) {
+				return
+			}
+			const lensAt = boundMoment(lens[param])
+			const fieldAt = boundMoment(out[param])
+			if (lensAt === null || fieldAt === null) {
+				return
+			}
+			// index 0 is the lower bound (keep the later), 1 the upper (keep the earlier).
+			const keepLens = index === 0 ? lensAt > fieldAt : lensAt < fieldAt
+			if (keepLens) {
+				out[param] = lens[param]
+			}
+		})
+	}
+	return out
+}

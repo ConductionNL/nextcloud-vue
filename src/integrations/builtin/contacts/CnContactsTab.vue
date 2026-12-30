@@ -219,6 +219,7 @@ import CnStatusBadge from '../../../components/CnStatusBadge/CnStatusBadge.vue'
 import CnWidgetHeaderActionButtons from '../../../components/CnWidgetWrapper/CnWidgetHeaderActionButtons.vue'
 import { normalizeLook } from '../../../composables/useLook.js'
 import { formatBoardDate } from '../../../utils/boardDate.js'
+import { discardResponseBody } from '../../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../../utils/index.js'
 import { WIDGET_BODY_ACTIONS } from '../../../utils/widgetHeaderActions.js'
 
@@ -572,6 +573,7 @@ export default {
 			try {
 				const response = await fetch(prefixUrl(this.baseUrl), { headers: buildHeaders() })
 				if (!response.ok) {
+					discardResponseBody(response)
 					this.error = `${response.status} ${response.statusText}`
 					this.contacts = []
 					return
@@ -652,7 +654,7 @@ export default {
 		 *
 		 * @param {object} contact The contact link.
 		 * @return {string}
-		 * @spec openspec/changes/parties-role-line-from-the-role-record/specs/record-widgets/spec.md#requirement-a-board-contact-row-can-lead-with-the-word-for-its-kind
+		 * @spec openspec/specs/record-widgets/spec.md#requirement-a-board-contact-row-can-lead-with-the-word-for-its-kind
 		 */
 		boardMetaOf(contact) {
 			const words = this.kindLabels || {}
@@ -744,6 +746,7 @@ export default {
 					body: JSON.stringify(payload),
 				})
 				if (!response.ok) {
+					discardResponseBody(response)
 					// eslint-disable-next-line no-console -- the failure is already handled; the console is the only channel a host app can read the detail on
 					console.error('CnContactsTab: Failed to link picked contact', response.status)
 					return
@@ -776,6 +779,7 @@ export default {
 					body: JSON.stringify(payload),
 				})
 				if (!response.ok) {
+					discardResponseBody(response)
 					// eslint-disable-next-line no-console -- the failure is already handled; the console is the only channel a host app can read the detail on
 					console.error('CnContactsTab: Failed to create+link contact', response.status)
 					return
@@ -927,6 +931,6 @@ export default {
 .cn-contacts-tab__unlink:hover,
 .cn-contacts-tab__unlink:focus {
 	background-color: var(--color-background-dark);
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 </style>

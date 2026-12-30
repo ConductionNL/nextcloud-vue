@@ -6,7 +6,7 @@
  * underline, as drawn. A theme's `a { color; text-decoration }` carries
  * `!important`, and NcListItem draws its row as an anchor.
  *
- * @spec openspec/changes/notes-tab-authored-rows/specs/notes-tab-authored-rows/spec.md#requirement-the-notes-tab-can-draw-a-note-as-an-authored-row
+ * @spec openspec/specs/notes-tab-authored-rows/spec.md#requirement-the-notes-tab-can-draw-a-note-as-an-authored-row
  */
 import fs from 'fs'
 import path from 'path'

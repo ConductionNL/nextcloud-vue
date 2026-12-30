@@ -7,7 +7,7 @@
  * never runs twice at the same time, and without the option nothing saves
  * until the user moves on.
  *
- * @spec openspec/changes/checklist-run-save-each-answer/specs/checklist-run-widget/spec.md#requirement-a-run-can-save-each-answer-as-it-is-given
+ * @spec openspec/specs/checklist-run-widget/spec.md#requirement-a-run-can-save-each-answer-as-it-is-given
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn(), patch: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))

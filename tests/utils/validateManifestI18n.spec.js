@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/manifest-i18n-labels/tasks.md#task-1
+ * @spec openspec/specs/manifest-i18n/spec.md
  */
 import { validateManifestV2 } from '../../src/utils/validateManifest.js'
 

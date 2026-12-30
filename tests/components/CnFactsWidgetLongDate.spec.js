@@ -5,7 +5,7 @@
  * DqContact: "Laatst gewijzigd op 3 oktober" spells the month out, the year
  * only outside the current one.
  *
- * @spec openspec/changes/facts-longdate-format/specs/facts-widget/spec.md#requirement-a-facts-entry-can-write-a-date-with-the-month-spelled-out
+ * @spec openspec/changes/archive/2026-12-05-facts-longdate-format/specs/facts-widget/spec.md#requirement-a-facts-entry-can-write-a-date-with-the-month-spelled-out
  */
 import { mount } from '@vue/test-utils'
 

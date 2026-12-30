@@ -7,7 +7,7 @@
  * that is not a register object: pipelinq's cash register audit entry,
  * dossiq's StUF audit row.
  *
- * @spec openspec/changes/detail-endpoint-source/specs/detail-page/spec.md#requirement-a-detail-page-can-read-its-record-from-an-app-endpoint
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-can-read-its-record-from-an-app-endpoint
  */
 const mockGet = jest.fn()
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a) } }))

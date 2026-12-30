@@ -2,7 +2,7 @@
  * Caller-side proof: a schema's `x-help` reaches a real form. Mounts
  * CnIndexPage, opens its create dialog and opens the help.
  *
- * @spec openspec/changes/field-help-in-place/tasks.md#task-3
+ * @spec openspec/specs/field-help-in-place/spec.md
  */
 const schema = {
 	title: 'Item',

@@ -11,7 +11,7 @@
  * Dutch reader of pipelinq's werkplek saw "Save contact moment" while the
  * channel labels beside it were Dutch.
  *
- * @spec openspec/changes/interaction-form-fits-and-reads-dutch/specs/interaction-form-widget/spec.md#requirement-the-interaction-form-fits-its-card-and-reads-in-the-readers-language
+ * @spec openspec/specs/interaction-form-widget/spec.md#requirement-the-interaction-form-fits-its-card-and-reads-in-the-readers-language
  */
 
 const mockStore = {

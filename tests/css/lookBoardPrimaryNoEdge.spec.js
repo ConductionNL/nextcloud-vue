@@ -8,7 +8,7 @@
  * button a 1px border. jsdom draws no layout, so the rule is read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-primary-no-edge/specs/board-primary-no-edge/spec.md#requirement-a-board-primary-button-draws-no-edge
+ * @spec openspec/specs/board-primary-no-edge/spec.md#requirement-a-board-primary-button-draws-no-edge
  */
 const fs = require('fs')
 const path = require('path')

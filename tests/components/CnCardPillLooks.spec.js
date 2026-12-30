@@ -7,7 +7,7 @@
  * card's pill (`board.card`), each with `resolve`. CnIndexPage reads the looks
  * once and hands them down.
  *
- * @spec openspec/changes/pill-color-field/specs/pill-color-field/spec.md#requirement-a-card-pill-takes-its-tone-and-icon-from-the-referenced-record
+ * @spec openspec/specs/pill-color-field/spec.md#requirement-a-card-pill-takes-its-tone-and-icon-from-the-referenced-record
  */
 import { mount } from '@vue/test-utils'
 import CnBoardView from '../../src/components/CnBoardView/CnBoardView.vue'

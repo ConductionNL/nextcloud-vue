@@ -54,8 +54,8 @@ const { manifest, unresolved } = await resolveManifestSentinels(merged, appId, o
 
 For each unique `(appId, key)` the resolver consults sources in order, stopping on the first non-null hit:
 
-1. **`@nextcloud/initial-state` slot `app-{appId}-{key}`** — zero-network. Use this when the server-side renderer provisions the value via `IInitialState::provideInitialState()`.
-2. **`GET /index.php/apps/{appId}/api/configs/{key}`** — runtime fetch. The response body may be a raw scalar or `{ value: ... }`; both shapes are handled.
+1. **`@nextcloud/initial-state` slot `app-{appId}-{key}`** — zero-network. Use this when the server-side renderer provisions the value via `IInitialState::provideInitialState()`. A slot provisioned with `''` or `null` is the server saying the key is unset: the sentinel resolves to `null` and no fetch follows.
+2. **`GET /index.php/apps/{appId}/api/configs/{key}`** — runtime fetch, only for a key with no initial-state slot. The response body may be a raw scalar or `{ value: ... }`; both shapes are handled.
 3. **`null`** — unresolved. The sentinel substitutes `null` (NOT empty string) so downstream renderers can short-circuit to a "not configured" empty state cleanly.
 
 Each `(appId, key)` is fetched at most once per page lifetime (the cache is process-wide; admin changes to IAppConfig do not auto-propagate, consistent with the manifest's load-once model).

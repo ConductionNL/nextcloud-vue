@@ -8,7 +8,7 @@
  * gemeente@". `{value}` is the cell's own label; `{field|mailbox}` keeps the
  * part of an address before the @.
  *
- * @spec openspec/changes/cell-text-template/specs/cell-text-template/spec.md
+ * @spec openspec/specs/cell-text-template/spec.md
  */
 
 jest.mock('@nextcloud/l10n', () => ({

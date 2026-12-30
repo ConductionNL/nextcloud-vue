@@ -8,7 +8,7 @@
  * note saved in the form card reloads the list. The form card titles
  * itself, since a self-titled widget's host card draws no title.
  *
- * @spec openspec/changes/timeline-composer-card/specs/timeline/spec.md
+ * @spec openspec/specs/timeline/spec.md
  */
 
 jest.mock('@nextcloud/axios', () => ({

@@ -578,7 +578,7 @@ a.cn-forms-card__title:hover {
 }
 
 .cn-forms-card__status--open {
-	background: var(--color-success, #46ba61);
+	background: var(--color-element-success, var(--color-success, #46ba61));
 	color: var(--color-primary-element-text, #ffffff);
 }
 
@@ -588,7 +588,7 @@ a.cn-forms-card__title:hover {
 }
 
 .cn-forms-card__status--draft {
-	background: var(--color-warning, #e9a40f);
+	background: var(--color-element-warning, var(--color-warning, #e9a40f));
 	color: var(--color-main-background);
 }
 

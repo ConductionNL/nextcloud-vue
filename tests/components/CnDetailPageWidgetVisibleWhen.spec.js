@@ -6,7 +6,7 @@
  * the records `visibilityContext` names (a case's case type), so a manifest
  * can keep the family plan off a Woo request.
  *
- * @spec openspec/changes/detail-widgets-visible-when/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-grid-widget-shows-only-while-its-visiblewhen-holds-for-the-record
+ * @spec openspec/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-grid-widget-shows-only-while-its-visiblewhen-holds-for-the-record
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 
@@ -129,6 +129,21 @@ describe('CnDetailPage: a grid widget follows its visibleWhen on the record', ()
 		expect(ids(w)).toEqual(['case-data', 'remote'])
 		expect(mockEvaluate).toHaveBeenCalledTimes(1)
 		expect(mockEvaluate.mock.calls[0][1].object['@context'].caseType).toEqual(CASE_TYPES['ct-woo'])
+		w.unmount()
+	})
+
+	it('shares its condition reads with the tab stacks, per record version', async () => {
+		mockEvaluate.mockResolvedValue(true)
+		const w = mountPage({ id: 'case-1', caseType: 'ct-woo', status: 'closed', '@self': { updated: 'v1' } })
+		await flushPromises()
+		const memo = mockEvaluate.mock.calls[0][1].remoteReads
+		expect(memo).toBeInstanceOf(Map)
+		expect(w.vm.recordConditionReads('case-1')).toBe(memo)
+		expect(w.vm.recordConditionReads('case-2')).toBeNull()
+		expect(w.vm._conditionReads.key).toBe('dossiq|case|case-1|v1')
+		// A read of another version (the record was saved) starts a new map.
+		w.vm._conditionReads = { key: 'dossiq|case|case-1|v0', memo }
+		expect(w.vm.recordConditionReads('case-1')).not.toBe(memo)
 		w.unmount()
 	})
 

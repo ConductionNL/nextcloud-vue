@@ -8,10 +8,10 @@
  * JSON-valued setting (`path`), and a scope field whose value fills the
  * section's url (`{key}` tokens) and reloads it.
  *
- * @spec openspec/changes/settings-fields-lists/specs/settings-fields-section/spec.md#requirement-a-field-can-hold-several-values
- * @spec openspec/changes/settings-fields-lists/specs/settings-fields-section/spec.md#requirement-a-field-can-hold-key-to-value-rows
- * @spec openspec/changes/settings-fields-lists/specs/settings-fields-section/spec.md#requirement-a-field-can-edit-one-key-of-a-json-setting
- * @spec openspec/changes/settings-fields-lists/specs/settings-fields-section/spec.md#requirement-a-scope-field-fills-the-url
+ * @spec openspec/specs/settings-fields-section/spec.md#requirement-a-field-can-hold-several-values
+ * @spec openspec/specs/settings-fields-section/spec.md#requirement-a-field-can-hold-key-to-value-rows
+ * @spec openspec/specs/settings-fields-section/spec.md#requirement-a-field-can-edit-one-key-of-a-json-setting
+ * @spec openspec/specs/settings-fields-section/spec.md#requirement-a-scope-field-fills-the-url
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

@@ -6,7 +6,7 @@
  * regular, and a list's empty sentence is 14px muted on the normal line.
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/facts-line-joins-previous/specs/facts-widget/spec.md#requirement-a-line-can-join-the-line-before-it
+ * @spec openspec/changes/archive/2026-12-05-facts-line-joins-previous/specs/facts-widget/spec.md#requirement-a-line-can-join-the-line-before-it
  */
 const fs = require('fs')
 const path = require('path')
@@ -35,7 +35,7 @@ describe('look-board-detail.css: joined line, icon value, empty sentence', () =>
 		expect(rule('.cn-look-board .cn-detail-page__side .cn-facts-widget__label--icon:not(.cn-look-nextcloud *) + .cn-facts-widget__value')).toContain('font-weight: 400;')
 	})
 
-	/** @spec openspec/changes/facts-line-joins-previous/specs/facts-widget/spec.md#requirement-a-board-lists-empty-sentence-is-14px-muted */
+	/** @spec openspec/changes/archive/2026-12-05-facts-line-joins-previous/specs/facts-widget/spec.md#requirement-a-board-lists-empty-sentence-is-14px-muted */
 	it('writes a list\'s empty sentence 14px muted on the normal line', () => {
 		const body = rule('.cn-look-board .cn-detail-page .cn-record-list__empty:not(.cn-look-nextcloud *)')
 		expect(body).toContain('font-size: 14px;')

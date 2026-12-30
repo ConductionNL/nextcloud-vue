@@ -6,7 +6,7 @@
  * (index-header-meta-from-endpoint): learniq's groups list reads
  * "Bijgewerkt uit Magister om 07.00, 3 wijzigingen", a line no list count gives.
  *
- * @spec openspec/changes/index-header-meta-from-endpoint/specs/index-page/spec.md#requirement-the-header-note-can-read-a-value-from-an-endpoint
+ * @spec openspec/changes/archive/2026-12-05-index-header-meta-from-endpoint/specs/index-page/spec.md#requirement-the-header-note-can-read-a-value-from-an-endpoint
  */
 jest.mock('../../src/composables/useEndpointSource.js', () => {
 	const actual = jest.requireActual('../../src/composables/useEndpointSource.js')

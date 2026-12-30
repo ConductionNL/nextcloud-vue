@@ -4,7 +4,7 @@
  *
  * A task form, inline.
  *
- * @spec openspec/changes/task-widget-on-the-record/specs/task-widget-on-the-record/spec.md#requirement-a-task-form-renders-inline
+ * @spec openspec/specs/task-widget-on-the-record/spec.md#requirement-a-task-form-renders-inline
  */
 import { mount } from '@vue/test-utils'
 import CnTaskFormFields from '../../src/components/CnTaskFormFields/CnTaskFormFields.vue'

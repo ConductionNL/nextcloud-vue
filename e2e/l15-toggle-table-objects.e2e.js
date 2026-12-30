@@ -8,7 +8,7 @@
 // WHY PLAYWRIGHT: the real NcCheckboxRadioSwitch, a real click, and the real
 // list request and PATCH.
 //
-// @spec openspec/changes/toggle-table-objects-and-map/specs/toggle-table/spec.md
+// @spec openspec/specs/toggle-table/spec.md
 
 import { expect, test } from '@playwright/test'
 

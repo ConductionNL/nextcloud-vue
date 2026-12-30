@@ -345,7 +345,7 @@ export default {
 }
 
 .cn-federation-status__dot--down {
-	--cn-kpi-accent: var(--color-error);
+	--cn-kpi-accent: var(--color-element-error, var(--color-error));
 }
 
 .cn-federation-status__dot--unknown {

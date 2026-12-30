@@ -4,7 +4,7 @@
  *
  * fetchFilterCounts: counts per filter, in as few requests as possible.
  *
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
  */
 
 import { fetchAggregateValue, fetchGroupedCounts } from '../../src/utils/fetchAggregate.js'

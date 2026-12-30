@@ -8,7 +8,7 @@
  * `breadcrumb` declares a label sets it, unless the breadcrumb declares an
  * `icon`. The real NcBreadcrumbs is measured in e2e/pixel-gaps-2.e2e.js.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-declared-breadcrumb-label-shows-as-text
+ * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-declared-breadcrumb-label-shows-as-text
  */
 import { mount } from '@vue/test-utils'
 import CnBreadcrumbs from '../../src/components/CnBreadcrumbs/CnBreadcrumbs.vue'

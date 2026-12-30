@@ -8,7 +8,7 @@
 //
 // WHY PLAYWRIGHT: computed borders and heights, and real keyboard focus.
 //
-// @spec openspec/changes/admin-settings-underline-tabs/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-an-underline-tab-strip
+// @spec openspec/specs/settings-board-look/spec.md#requirement-the-admin-shell-can-draw-an-underline-tab-strip
 
 import { expect, test } from '@playwright/test'
 

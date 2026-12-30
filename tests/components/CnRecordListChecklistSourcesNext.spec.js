@@ -7,7 +7,7 @@
  * answer; two buttons sit side by side under the list. DqTenant "Inrichten":
  * the next step spans the row with a "Volgende stap" pill and its action.
  *
- * @spec openspec/changes/record-list-checklist-sources-and-next-step/specs/record-list/spec.md
+ * @spec openspec/specs/record-list/spec.md
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

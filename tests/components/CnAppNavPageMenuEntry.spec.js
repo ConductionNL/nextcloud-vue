@@ -7,7 +7,7 @@
  * marked only while no entry matches the route by the usual rules, and only
  * that one.
  *
- * @spec openspec/changes/page-names-its-menu-entry/specs/page-names-its-menu-entry/spec.md#requirement-a-page-without-a-menu-entry-marks-the-entry-it-names
+ * @spec openspec/specs/page-names-its-menu-entry/spec.md#requirement-a-page-without-a-menu-entry-marks-the-entry-it-names
  */
 import { mount } from '@vue/test-utils'
 import { reactive } from 'vue'

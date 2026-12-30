@@ -9,7 +9,7 @@
  * An audit row's action is set at 500 too (DqHandhaving "Historie"). The
  * dashboard keeps its own row rules. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-list-row-titles/specs/board-list-row-titles/spec.md#requirement-a-board-list-row-is-titled-at-500-over-a-13px-line
+ * @spec openspec/specs/board-list-row-titles/spec.md#requirement-a-board-list-row-is-titled-at-500-over-a-13px-line
  */
 const fs = require('fs')
 const path = require('path')

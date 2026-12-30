@@ -36,7 +36,18 @@ function atPath(row, path) {
  * @return {Date|null} The moment, or null when the bound is not one.
  */
 function boundMoment(bound, now) {
-	return bound === 'now' ? now : parseDateValue(bound)
+	if (bound === 'now') {
+		return now
+	}
+	// "now+30m", "now-2h", "now+1d": a moment relative to now, so a
+	// condition can say "starts within half an hour".
+	const relative = typeof bound === 'string' ? /^now([+-])(\d+)([mhd])$/.exec(bound) : null
+	if (relative) {
+		const unit = { m: 60000, h: 3600000, d: 86400000 }[relative[3]]
+		const sign = relative[1] === '-' ? -1 : 1
+		return new Date(now.getTime() + sign * Number(relative[2]) * unit)
+	}
+	return parseDateValue(bound)
 }
 
 /**
@@ -65,7 +76,7 @@ function numberWithin(value, bounds) {
  * Whether one declared indicator applies to a row.
  *
  * The grammar is deliberately small: `equals`, `in`, a date `after` or
- * `before` a moment (`"now"` or an ISO date), a number `lt` or `gt` a bound,
+ * `before` a moment (`"now"`, `"now+30m"`/`"now-1d"` or an ISO date), a number `lt` or `gt` a bound,
  * and truthiness when none is given. A condition a reader cannot evaluate in their head is a condition
  * nobody can check against the icon it draws. A date bound applies only to a
  * field holding a readable date.
@@ -74,8 +85,8 @@ function numberWithin(value, bounds) {
  * @param {object} row The row.
  * @param {Date} [now] The current moment, for `"now"`.
  * @return {boolean} True when the indicator applies.
- * @spec openspec/changes/cell-config-growth/specs/cell-config-growth/spec.md#requirement-a-row-indicator-can-compare-a-date
- * @spec openspec/changes/pl4-cell-rules/specs/pl4-cell-rules/spec.md#requirement-a-row-condition-can-compare-a-number
+ * @spec openspec/specs/cell-config-growth/spec.md#requirement-a-row-indicator-can-compare-a-date
+ * @spec openspec/specs/pl4-cell-rules/spec.md#requirement-a-row-condition-can-compare-a-number
  */
 export function indicatorApplies(indicator, row, now = new Date()) {
 	if (!indicator || typeof indicator !== 'object' || typeof indicator.field !== 'string') {

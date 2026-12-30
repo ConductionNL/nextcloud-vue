@@ -144,7 +144,7 @@ export default {
   }
 
 .notecard--error {
-    --note-background: var(--color-error);
+    --note-background: var(--color-element-error, var(--color-error));
     --note-theme: var(--color-error-text);
   }
 

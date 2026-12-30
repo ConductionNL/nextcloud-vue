@@ -6,7 +6,7 @@
  * group by display name (`values`), and show a note under its entry (`note`):
  * a ticket's handover history, "Passed to Samira Haddou by Lotte".
  *
- * @spec openspec/changes/audit-change-from-to/specs/audit-trail/spec.md
+ * @spec openspec/specs/audit-trail/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 

@@ -5,7 +5,7 @@
  * `visibleWhen` on a tab of CnTabsWidget: a tab whose condition is false is
  * absent from the strip, and the active tab is always a visible one.
  *
- * @spec openspec/changes/tabs-widget-visible-if/tasks.md#task-2
+ * @spec openspec/specs/tabs-widget/spec.md#requirement-a-hidden-tab-is-absent-not-empty
  */
 import { emit } from '@nextcloud/event-bus'
 import { flushPromises, mount } from '@vue/test-utils'

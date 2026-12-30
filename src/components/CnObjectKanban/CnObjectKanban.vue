@@ -346,7 +346,7 @@ export default {
 		 *
 		 * @param {object} card The card's row.
 		 * @return {'overdue'|'soon'|'ok'|null} The state, or null when no rule applies.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-late-marking-on-board-cards
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-late-marking-on-board-cards
 		 */
 		dueState(card) {
 			return dueStateForRow(card, this.dueRule, this.today)
@@ -358,7 +358,7 @@ export default {
 		 *
 		 * @param {object} card The card's row.
 		 * @return {string} "Overdue", "Due soon", or '' for a card that is fine.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-late-marking-on-board-cards
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-late-marking-on-board-cards
 		 */
 		dueLabel(card) {
 			const state = this.dueState(card)
@@ -781,7 +781,7 @@ export default {
    find it. It is straight and stops where the corner curve starts. */
 .cn-object-kanban__card--overdue {
 	position: relative;
-	border-color: var(--color-error);
+	border-color: var(--color-element-error, var(--color-error));
 }
 
 .cn-object-kanban__card--overdue::before {
@@ -789,7 +789,7 @@ export default {
 	position: absolute;
 	inset-inline-start: 0;
 	inset-block: var(--border-radius, 8px);
-	border-inline-start: 3px solid var(--color-error);
+	border-inline-start: 3px solid var(--color-element-error, var(--color-error));
 	pointer-events: none;
 }
 

@@ -8,7 +8,7 @@
  * that path, and the files card and tab open the file only through it.
  *
  * @module utils/fileViewUrl
- * @spec openspec/changes/files-open-through-the-hosts-view-path/specs/files-browser/spec.md#requirement-a-host-can-name-the-only-path-a-file-opens-through
+ * @spec openspec/specs/files-browser/spec.md#requirement-a-host-can-name-the-only-path-a-file-opens-through
  */
 
 import { generateUrl } from '@nextcloud/router'

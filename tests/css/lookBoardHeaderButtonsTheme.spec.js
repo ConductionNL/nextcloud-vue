@@ -7,7 +7,7 @@
  * `!important`. jsdom draws no layout, so the rule is read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-header-buttons-theme/specs/board-header-buttons-theme/spec.md#requirement-board-header-buttons-keep-the-boards-weight-and-ground-under-a-theme
+ * @spec openspec/specs/board-header-buttons-theme/spec.md#requirement-board-header-buttons-keep-the-boards-weight-and-ground-under-a-theme
  */
 const fs = require('fs')
 const path = require('path')

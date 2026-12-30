@@ -10,7 +10,7 @@
  * board rule, so the board rule names the root class twice.
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-party-rows-as-drawn/specs/parties/spec.md
+ * @spec openspec/specs/parties/spec.md
  */
 const fs = require('fs')
 const path = require('path')

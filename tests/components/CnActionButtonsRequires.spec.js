@@ -5,9 +5,9 @@
  * A quick action that writes into another app: checked against the reader's
  * rights before it writes, seeded from a looked-up record, and labelled with it.
  *
- * @spec openspec/changes/cross-app-quick-actions/specs/manifest-actions/spec.md#requirement-an-action-can-require-a-permission-before-it-writes
- * @spec openspec/changes/cross-app-quick-actions/specs/manifest-actions/spec.md#requirement-a-create-form-can-be-seeded-from-a-looked-up-record
- * @spec openspec/changes/cross-app-quick-actions/specs/manifest-actions/spec.md#requirement-an-action-label-can-name-the-looked-up-record
+ * @spec openspec/specs/manifest-actions/spec.md#requirement-an-action-can-require-a-permission-before-it-writes
+ * @spec openspec/specs/manifest-actions/spec.md#requirement-a-create-form-can-be-seeded-from-a-looked-up-record
+ * @spec openspec/specs/manifest-actions/spec.md#requirement-an-action-label-can-name-the-looked-up-record
  */
 jest.mock('../../src/utils/actionResolve.js', () => ({
 	...jest.requireActual('../../src/utils/actionResolve.js'),

@@ -15,6 +15,7 @@
 		:cancellable="cancellable"
 		:initialStep="dependencyBlocked ? '' : initialStepId"
 		:nextDisabled="dependencyBlocked"
+		:nextAction="datasetNextAction"
 		@stepChange="onStepChange"
 		@submit="onSubmit"
 		@close="onClose">
@@ -63,7 +64,8 @@
 
 				<!-- info -->
 				<template v-else-if="step.type === 'info'">
-					<NcNoteCard type="info" :heading="stepTitle(step)">
+					<!-- No heading: the step bar already names the step (#3444 in Launchpad). -->
+					<NcNoteCard type="info">
 						{{ stepBody(step) }}
 					</NcNoteCard>
 				</template>
@@ -86,28 +88,27 @@
 						:layout="step.display === 'rows' ? 'rows' : 'cards'"
 						:label="stepTitle(step)"
 						:options="optionsFor(step)"
-						:multiple="step.multiple === true"
+						:multiple="isMultiChoice(step)"
 						:disabled="isChoiceDisabled(step)"
 						:loading="isOptionsLoading(step)"
 						:modelValue="cardModel(step)"
+						:descriptionLines="0"
 						@update:modelValue="(v) => onChoice(step, v)">
-						<!-- `loadAction`: every dataset card except "none" loads
-						     itself, so no separate run-action step is needed. -->
+						<!-- `loadAction`: the checked datasets load together from the
+						     footer's Load button; each card shows its own progress
+						     and result. -->
 						<template v-if="step.loadAction" #option-actions="{ option }">
 							<template v-if="isLoadableOption(step, option)">
-								<NcButton
-									variant="secondary"
-									:disabled="isDatasetLoading(step, option)"
-									:aria-label="loadAriaLabel(option)"
-									data-testid="cn-setup-load-dataset"
-									@click="loadDataset(step, option)">
-									<template v-if="isDatasetLoading(step, option)" #icon>
-										<NcLoadingIcon :size="20" />
-									</template>
-									{{ loadButtonLabel(step, option) }}
-								</NcButton>
 								<p
-									v-if="datasetResultFor(step, option)"
+									v-if="isDatasetLoading(step, option)"
+									role="status"
+									class="cn-setup-load-result cn-setup-load-result--running"
+									data-testid="cn-setup-load-running">
+									<NcLoadingIcon :size="16" />
+									<span>{{ runningLabel }}</span>
+								</p>
+								<p
+									v-else-if="datasetResultFor(step, option)"
 									role="status"
 									class="cn-setup-load-result"
 									:class="datasetResultFor(step, option).success ? 'cn-setup-load-result--success' : 'cn-setup-load-result--error'"
@@ -210,6 +211,17 @@
 					<p v-if="stepNote(step)" class="cn-setup-step__note" data-testid="cn-setup-step-note">
 						{{ stepNote(step) }}
 					</p>
+				</template>
+
+				<!-- example-sets -->
+				<template v-else-if="step.type === 'example-sets'">
+					<NcNoteCard v-if="step.body" type="info">
+						{{ stepBody(step) }}
+					</NcNoteCard>
+					<CnExampleSetStep
+						:appId="appId"
+						:step="step"
+						@loaded="(payload) => onExampleSetsLoaded(step, payload)" />
 				</template>
 
 				<!-- run-action -->
@@ -328,6 +340,7 @@ import Check from 'vue-material-design-icons/Check.vue'
 import CnChoiceCards from '../CnChoiceCards/CnChoiceCards.vue'
 import CnLeafDependencySettings from '../CnLeafDependencySettings/CnLeafDependencySettings.vue'
 import CnWizardDialog from '../CnWizardDialog/CnWizardDialog.vue'
+import CnExampleSetStep from './CnExampleSetStep.vue'
 import { checkDependencies, isDependencyResolved, missingRequiredApps, readServerAppStatuses } from '../../composables/useDependencyCheck.js'
 import { useLook } from '../../composables/useLook.js'
 import { useSetupStatus } from '../../composables/useSetupStatus.js'
@@ -366,6 +379,7 @@ export default {
 	name: 'CnSetupWizard',
 
 	components: {
+		CnExampleSetStep,
 		Check,
 		CnWizardDialog,
 		CnChoiceCards,
@@ -509,7 +523,7 @@ export default {
 		 * Wins over resuming; ignored when no step has that id.
 		 *
 		 * @type {string}
-		 * @spec openspec/changes/setup-wizard-opens-at-a-step/specs/setup-wizard/spec.md#requirement-the-address-can-open-the-setup-wizard-at-a-step
+		 * @spec openspec/specs/setup-wizard/spec.md#requirement-the-address-can-open-the-setup-wizard-at-a-step
 		 */
 		startStep: {
 			type: String,
@@ -524,21 +538,24 @@ export default {
 		 * on the first step and does not block.
 		 *
 		 * @type {Array<string|object>}
-		 * @spec openspec/changes/setup-wizard-card-load-and-dependency-gate/specs/cn-setup-wizard/spec.md#requirement-the-wizard-checks-dependencies-before-any-step
+		 * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-the-wizard-checks-dependencies-before-any-step
 		 */
 		dependencies: {
 			type: Array,
 			default: () => [],
 		},
 
-		/** Load button label on a dataset card (`loadAction`). */
+		/** Label of the footer's primary Load on a dataset step (`loadAction`); it loads every checked dataset. */
 		loadLabel: {
 			type: String,
 			default: () => t('nextcloud-vue', 'Load'),
 		},
 
-		/** Load button label once that dataset loaded in this session. */
-		reloadLabel: {
+		/**
+		 * Deprecated: the per-card Load button it labelled is gone; the footer
+		 * Load loads the checked datasets. Kept so callers that pass it do not break.
+		 */
+		reloadLabel: { // eslint-disable-line vue/no-unused-properties -- deprecated, kept for backwards compatibility.
 			type: String,
 			default: () => t('nextcloud-vue', 'Load again'),
 		},
@@ -579,13 +596,44 @@ export default {
 			actionResult: {},
 			localDone: {},
 			userTouched: {},
+			// Steps the reader moved past with Next, by id.
+			passedSteps: {},
 			// Per-card load state for `loadAction` steps, keyed by `loadKey()`.
 			datasetRunning: {},
 			datasetResult: {},
+			// A dataset step whose checked sets are loading from the footer, by id.
+			datasetBatch: {},
+			// The step the wizard shows, for the footer's dataset Load.
+			currentStepId: '',
 		}
 	},
 
 	computed: {
+		/**
+		 * The footer action of a dataset step: while a checked dataset is not
+		 * loaded, a primary Load takes Next's place, so the reader cannot go on
+		 * without the data they picked. With "none", or once every checked set
+		 * loaded, the footer shows Next again.
+		 *
+		 * @return {{label: string, run: function(): Promise<void>, busy: boolean}|null}
+		 * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-a-dataset-card-loads-itself
+		 */
+		datasetNextAction() {
+			const step = this.setupSteps.find((s) => s.id === this.currentStepId)
+			if (!this.isDatasetStep(step)) {
+				return null
+			}
+			const busy = this.datasetBatch[step.id] === true
+			if (!busy && this.pendingDatasets(step).length === 0) {
+				return null
+			}
+			return {
+				label: busy ? this.runningLabel : this.loadLabel,
+				busy,
+				run: () => this.loadSelectedDatasets(step),
+			}
+		},
+
 		/**
 		 * The title actually rendered by CnWizardDialog: "Set up {appName}"
 		 * when a display name was passed (the name through the host's
@@ -615,8 +663,8 @@ export default {
 		 * enabled. They are not offered; the summary names them as skipped.
 		 *
 		 * @return {Array<{ step: object, missing: Array<string> }>}
-		 * @spec openspec/changes/setup-wizard-card-load-and-dependency-gate/specs/cn-setup-wizard/spec.md#requirement-the-wizard-checks-dependencies-before-any-step
-		 * @spec openspec/changes/optional-step-requires/specs/cn-setup-wizard/spec.md#requirement-a-step-whose-required-apps-are-absent-is-not-applicable
+		 * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-the-wizard-checks-dependencies-before-any-step
+		 * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-a-step-whose-required-apps-are-absent-is-not-applicable
 		 */
 		skippedSteps() {
 			return this.declaredSteps
@@ -691,7 +739,7 @@ export default {
 		 * dependency list instead of its steps and refuses to continue.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/setup-wizard-card-load-and-dependency-gate/specs/cn-setup-wizard/spec.md#requirement-the-wizard-checks-dependencies-before-any-step
+		 * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-the-wizard-checks-dependencies-before-any-step
 		 */
 		dependencyBlocked() {
 			return this.missingRequired.length > 0
@@ -732,7 +780,7 @@ export default {
 			}
 		},
 
-		/** @spec openspec/changes/setup-summary-readiness-rows/specs/setup-summary-readiness-rows/spec.md#requirement-the-closing-step-lists-what-is-ready-and-where-to-change-it */
+		/** @spec openspec/specs/setup-summary-readiness-rows/spec.md#requirement-the-closing-step-lists-what-is-ready-and-where-to-change-it */
 		wizardSteps() {
 			if (this.dependencyBlocked) {
 				return [{
@@ -755,7 +803,7 @@ export default {
 		 * The accessible name of the readiness list.
 		 *
 		 * @return {string} The label.
-		 * @spec openspec/changes/setup-summary-readiness-rows/specs/setup-summary-readiness-rows/spec.md#requirement-the-closing-step-lists-what-is-ready-and-where-to-change-it
+		 * @spec openspec/specs/setup-summary-readiness-rows/spec.md#requirement-the-closing-step-lists-what-is-ready-and-where-to-change-it
 		 */
 		readinessLabel() {
 			return t('nextcloud-vue', 'Readiness')
@@ -826,7 +874,12 @@ export default {
 					if (step.type === 'info') {
 						done = true
 					} else if (step.type === 'choice') {
-						done = this.hasChoice(step) || this.isServerDone(step.id)
+						// A choice step the reader passed with Next is done, as the step
+						// bar already shows it, even with nothing picked (#2805).
+						done = this.hasChoice(step) || this.isServerDone(step.id) || this.passedSteps[step.id] === true
+						if (value === '' && this.passedSteps[step.id] === true) {
+							value = t('nextcloud-vue', 'Not set')
+						}
 					} else {
 						done = this.isStepDone(step.id)
 					}
@@ -885,6 +938,7 @@ export default {
 		// Covers a RESUMED wizard opening straight onto its run-action step
 		// (`initialStepId`) — `onStepChange` only fires on later navigation,
 		// so a step already active at mount time needs its own trigger.
+		this.currentStepId = this.initialStepId || (this.wizardSteps[0] && this.wizardSteps[0].id) || ''
 		this.maybeAutoRunStep(this.initialStepId || (this.setupSteps[0] && this.setupSteps[0].id))
 	},
 
@@ -976,14 +1030,14 @@ export default {
 		 * @param {object} step The step.
 		 * @param {object} field The field.
 		 * @return {string} The label.
-		 * @spec openspec/changes/setup-wizard-optional-skip/specs/setup-wizard/spec.md#requirement-a-setup-step-can-mark-its-fields-optional
+		 * @spec openspec/specs/setup-wizard/spec.md#requirement-a-setup-step-can-mark-its-fields-optional
 		 */
 		/**
 		 * The rows of a repeatable group: what was entered, else one empty row.
 		 *
 		 * @param {object} field The repeatable field.
 		 * @return {Array<object>} The rows.
-		 * @spec openspec/changes/setup-wizard-recap-and-repeatable/specs/setup-wizard/spec.md#requirement-a-config-fields-step-can-hold-a-repeatable-group
+		 * @spec openspec/specs/setup-wizard/spec.md#requirement-a-config-fields-step-can-hold-a-repeatable-group
 		 */
 		repeatRows(field) {
 			const rows = this.configModel[field.key]
@@ -1061,7 +1115,7 @@ export default {
 		 * Open a step from the recap (`summaryEditable`), without validating.
 		 *
 		 * @param {string} stepId The step.
-		 * @spec openspec/changes/setup-wizard-recap-and-repeatable/specs/setup-wizard/spec.md#requirement-the-recap-can-say-why-and-open-a-step-again
+		 * @spec openspec/specs/setup-wizard/spec.md#requirement-the-recap-can-say-why-and-open-a-step-again
 		 */
 		openStep(stepId) {
 			if (this.$refs.wizard && typeof this.$refs.wizard.jumpTo === 'function') {
@@ -1189,7 +1243,7 @@ export default {
 		 *
 		 * @param {object} step The summary step.
 		 * @return {{ ok: boolean, text: string }|null} The line, or null when none is drawn.
-		 * @spec openspec/changes/setup-summary-health-line/specs/setup-summary-health-line/spec.md#requirement-the-closing-step-says-whether-the-installation-checks-passed
+		 * @spec openspec/specs/setup-summary-health-line/spec.md#requirement-the-closing-step-says-whether-the-installation-checks-passed
 		 */
 		healthLine(step) {
 			if (!step || step.healthCheck !== true) {
@@ -1218,7 +1272,7 @@ export default {
 		 *
 		 * @param {object} step The summary step.
 		 * @return {Array<{ id: string, title: string, detail: string, done: boolean, link: (object|null) }>}
-		 * @spec openspec/changes/setup-summary-readiness-rows/specs/setup-summary-readiness-rows/spec.md#requirement-the-closing-step-lists-what-is-ready-and-where-to-change-it
+		 * @spec openspec/specs/setup-summary-readiness-rows/spec.md#requirement-the-closing-step-lists-what-is-ready-and-where-to-change-it
 		 */
 		readinessRows(step) {
 			if (!this.isBoard || !Array.isArray(step.rows)) {
@@ -1245,7 +1299,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {boolean}
-		 * @spec openspec/changes/setup-summary-readiness-rows/specs/setup-summary-readiness-rows/spec.md#requirement-the-closing-step-lists-what-is-ready-and-where-to-change-it
+		 * @spec openspec/specs/setup-summary-readiness-rows/spec.md#requirement-the-closing-step-lists-what-is-ready-and-where-to-change-it
 		 */
 		readinessRowDone(row) {
 			if (row.readinessItem) {
@@ -1319,6 +1373,105 @@ export default {
 		},
 
 		/**
+		 * Whether a choice step is a dataset step: a card grid whose options
+		 * load through `loadAction`. Its datasets are checkboxes, with "none"
+		 * as the way to skip.
+		 *
+		 * @param {object} step The manifest step.
+		 * @return {boolean}
+		 * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-a-dataset-card-loads-itself
+		 */
+		isDatasetStep(step) {
+			return !!step && step.type === 'choice' && !!step.loadAction && this.isCardChoice(step)
+		},
+
+		/**
+		 * Whether a choice step holds several values: declared `multiple`, or
+		 * a dataset step.
+		 *
+		 * @param {object} step The choice step.
+		 * @return {boolean}
+		 */
+		isMultiChoice(step) {
+			return !!step && (step.multiple === true || this.isDatasetStep(step))
+		},
+
+		/**
+		 * Keep "none" exclusive on a dataset step: checking a dataset unchecks
+		 * "none", and checking "none" clears the datasets.
+		 *
+		 * @param {object} step The dataset step.
+		 * @param {unknown} value The new selection from the cards.
+		 * @return {Array} The selection to keep.
+		 */
+		exclusiveNone(step, value) {
+			const next = [].concat(value === null || value === undefined ? [] : value)
+			const isNone = (v) => String(v) === NONE_DATASET
+			if (!next.some(isNone)) {
+				return next
+			}
+			const before = this.cardModel(step)
+			if (!before.some(isNone)) {
+				return next.filter(isNone).slice(0, 1)
+			}
+			const datasets = next.filter((v) => !isNone(v))
+			return datasets.length > 0 ? datasets : next.filter(isNone).slice(0, 1)
+		},
+
+		/**
+		 * The value written to the step's `configKey`. A dataset step the
+		 * manifest does not declare `multiple` keeps a single string, the
+		 * checked datasets joined by commas, so its stored shape stays what
+		 * it was with one dataset.
+		 *
+		 * @param {object} step The choice step.
+		 * @return {unknown}
+		 */
+		storedChoice(step) {
+			const value = this.scalarChoice(step)
+			if (this.isDatasetStep(step) && step.multiple !== true && Array.isArray(value)) {
+				return value.map(String).join(',')
+			}
+			return value
+		},
+
+		/**
+		 * The checked datasets of a step that have not loaded successfully.
+		 *
+		 * @param {object} step The dataset step.
+		 * @return {object[]} Their options.
+		 */
+		pendingDatasets(step) {
+			const checked = this.cardModel(step).map(String)
+			return this.optionsFor(step).filter((option) => this.isLoadableOption(step, option)
+				&& checked.includes(String(option.value))
+				&& !(this.datasetResultFor(step, option) && this.datasetResultFor(step, option).success))
+		},
+
+		/**
+		 * Load every checked dataset that is not loaded yet, one after the
+		 * other, so each card shows its own progress. A failed set keeps its
+		 * error and stays pending, so Load can retry it.
+		 *
+		 * @param {object} step The dataset step.
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-a-dataset-card-loads-itself
+		 */
+		async loadSelectedDatasets(step) {
+			if (this.datasetBatch[step.id] === true) {
+				return
+			}
+			this.datasetBatch[step.id] = true
+			try {
+				for (const option of this.pendingDatasets(step)) {
+					await this.loadDataset(step, option)
+				}
+			} finally {
+				this.datasetBatch[step.id] = false
+			}
+		},
+
+		/**
 		 * The card grid's model: plain values, not the option objects NcSelect
 		 * binds. `scalarChoice` already reduces either shape to values, so both
 		 * renderers can share one `choiceModel` entry.
@@ -1328,7 +1481,7 @@ export default {
 		 */
 		cardModel(step) {
 			const value = this.scalarChoice(step)
-			if (step.multiple === true) {
+			if (this.isMultiChoice(step)) {
 				return Array.isArray(value) ? value : []
 			}
 			return value === undefined ? null : value
@@ -1371,7 +1524,7 @@ export default {
 
 		hasChoice(step) {
 			const v = this.choiceModel[step.id]
-			if (step.multiple === true) {
+			if (this.isMultiChoice(step)) {
 				return Array.isArray(v) && v.length > 0
 			}
 			return v !== null && v !== undefined && v !== ''
@@ -1379,7 +1532,7 @@ export default {
 
 		scalarChoice(step) {
 			const raw = this.choiceModel[step.id]
-			if (step.multiple === true) {
+			if (this.isMultiChoice(step)) {
 				return (raw || []).map((o) => (o && o.value !== undefined ? o.value : o))
 			}
 			return raw && raw.value !== undefined ? raw.value : raw
@@ -1387,14 +1540,14 @@ export default {
 
 		onChoice(step, value) {
 			this.userTouched[step.id] = true
-			this.choiceModel[step.id] = value
+			this.choiceModel[step.id] = this.isDatasetStep(step) ? this.exclusiveNone(step, value) : value
 			if (step.configKey) {
-				this.choiceValues[step.configKey] = this.scalarChoice(step)
+				this.choiceValues[step.configKey] = this.storedChoice(step)
 			}
 			// Reset any dependent child choices when the parent changes.
 			for (const child of this.setupSteps) {
 				if (child.dependsOn && child.dependsOn === step.configKey) {
-					this.choiceModel[child.id] = child.multiple === true ? [] : null
+					this.choiceModel[child.id] = this.isMultiChoice(child) ? [] : null
 					this.userTouched[child.id] = false
 					if (child.configKey) {
 						this.choiceValues[child.configKey] = ''
@@ -1426,7 +1579,7 @@ export default {
 			if (this.userTouched[step.id] === true || this.hasChoice(step) || this.isServerDone(step.id)) {
 				return
 			}
-			const wanted = step.multiple === true ? [].concat(step.default) : step.default
+			const wanted = this.isMultiChoice(step) ? [].concat(step.default) : step.default
 			if (this.isCardChoice(step)) {
 				this.choiceModel[step.id] = wanted
 			} else {
@@ -1435,7 +1588,7 @@ export default {
 				this.choiceModel[step.id] = Array.isArray(wanted) ? wanted.map(pick) : pick(wanted)
 			}
 			if (step.configKey) {
-				this.choiceValues[step.configKey] = this.scalarChoice(step)
+				this.choiceValues[step.configKey] = this.storedChoice(step)
 			}
 		},
 
@@ -1498,7 +1651,7 @@ export default {
 						: true
 				}
 				try {
-					await this.saveConfig({ [step.configKey]: this.scalarChoice(step) })
+					await this.saveConfig({ [step.configKey]: this.storedChoice(step) })
 					this.localDone[step.id] = true
 					return true
 				} catch (err) {
@@ -1555,6 +1708,20 @@ export default {
 			await axios.post(generateUrl(`/apps/${this.appId}/api/setup/config`), patch)
 		},
 
+		/**
+		 * An `example-sets` step counts as done after a successful load.
+		 *
+		 * @param {object} step The example-sets step.
+		 * @param {object} payload The step's `loaded` payload.
+		 * @return {void}
+		 */
+		onExampleSetsLoaded(step, payload) {
+			if (payload && payload.success) {
+				this.localDone[step.id] = true
+			}
+			this.$emit('action-result', { stepId: step.id, action: step.loadAction || 'load-example-set', ...payload })
+		},
+
 		async runAction(step) {
 			this.running[step.id] = true
 			this.actionResult[step.id] = null
@@ -1603,7 +1770,7 @@ export default {
 		 * @param {object} step The choice step.
 		 * @param {object} option The card's option.
 		 * @return {boolean}
-		 * @spec openspec/changes/setup-wizard-card-load-and-dependency-gate/specs/cn-setup-wizard/spec.md#requirement-a-dataset-card-loads-itself
+		 * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-a-dataset-card-loads-itself
 		 */
 		isLoadableOption(step, option) {
 			return !!(step && step.loadAction) && !!option && String(option.value) !== NONE_DATASET
@@ -1617,18 +1784,6 @@ export default {
 			return this.datasetResult[this.loadKey(step, option)] || null
 		},
 
-		loadButtonLabel(step, option) {
-			if (this.isDatasetLoading(step, option)) {
-				return this.runningLabel
-			}
-			const result = this.datasetResultFor(step, option)
-			return (result && result.success) ? this.reloadLabel : this.loadLabel
-		},
-
-		loadAriaLabel(option) {
-			return t('nextcloud-vue', 'Load {name}', { name: option.label })
-		},
-
 		/**
 		 * Load one dataset from its card: POST `{ dataset }` to the step's
 		 * `loadAction`, spinner on the button while it runs, the result on the
@@ -1638,7 +1793,7 @@ export default {
 		 * @param {object} step The choice step declaring `loadAction`.
 		 * @param {object} option The card's option.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/setup-wizard-card-load-and-dependency-gate/specs/cn-setup-wizard/spec.md#requirement-a-dataset-card-loads-itself
+		 * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-a-dataset-card-loads-itself
 		 */
 		async loadDataset(step, option) {
 			if (!this.isLoadableOption(step, option) || this.isDatasetLoading(step, option)) {
@@ -1688,7 +1843,7 @@ export default {
 		 * @return {void}
 		 */
 		selectLoadedOption(step, option) {
-			if (step.multiple === true) {
+			if (this.isMultiChoice(step)) {
 				const current = this.cardModel(step)
 				if (current.some((v) => String(v) === String(option.value))) {
 					return
@@ -1759,6 +1914,13 @@ export default {
 		},
 
 		onStepChange(payload) {
+			this.currentStepId = (payload && payload.stepId) || ''
+			if (payload && payload.direction === 'next' && Number.isInteger(payload.stepIndex) && payload.stepIndex > 0) {
+				const left = (this.wizardSteps || [])[payload.stepIndex - 1]
+				if (left && left.id) {
+					this.passedSteps = { ...this.passedSteps, [left.id]: true }
+				}
+			}
 			// Pre-fill a suggested default when entering a step that derives one.
 			const step = this.setupSteps.find((s) => s.id === payload.stepId)
 			if (step && step.suggestFrom) {
@@ -1893,7 +2055,8 @@ export default {
 .cn-setup-summary__mark {
 	grid-column: 1;
 	font-weight: bold;
-	color: var(--color-success);
+	/* The text tone of success: the plain one is a fill and too light on white (#2804). */
+	color: var(--color-success-text, var(--color-success));
 }
 
 .cn-setup-summary__label {

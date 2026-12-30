@@ -104,7 +104,7 @@ export default {
 		 *
 		 * @param {boolean} on The new state.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/web-push-toggle/specs/web-push-toggle/spec.md#requirement-a-person-can-switch-web-push-on-for-this-device
+		 * @spec openspec/specs/web-push-toggle/spec.md#requirement-a-person-can-switch-web-push-on-for-this-device
 		 */
 		async onToggle(on) {
 			this.busy = true

@@ -7,7 +7,7 @@
  * `@nextMonthStart` ("closes this month"), and refuses a token outside the
  * vocabulary.
  *
- * @spec openspec/changes/screens-active-filter-line-parity/specs/active-filter-line-board-look/spec.md#requirement-the-filter-vocabulary-names-the-end-of-the-month
+ * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-the-filter-vocabulary-names-the-end-of-the-month
  */
 import { validateManifestV2 } from '../../src/utils/validateManifest.js'
 

@@ -22,10 +22,10 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnFieldInspectionCard = lazyComponent(() => import('./field-inspection/CnFieldInspectionCard.vue'), 'CnFieldInspectionCard')
-const CnFieldInspectionTab = lazyComponent(() => import('./field-inspection/CnFieldInspectionTab.vue'), 'CnFieldInspectionTab')
+const CnFieldInspectionCard = lazyLoader(() => import('./field-inspection/CnFieldInspectionCard.vue'), 'CnFieldInspectionCard')
+const CnFieldInspectionTab = lazyLoader(() => import('./field-inspection/CnFieldInspectionTab.vue'), 'CnFieldInspectionTab')
 
 /**
  * Default offline configuration for the field-inspection leaf.
@@ -86,7 +86,7 @@ export const DEFAULT_FIELD_INSPECTION_CONFIG = {
  *
  * @type {object}
  */
-export const fieldInspectionIntegration = {
+export const fieldInspectionIntegration = withLazyComponents({
 	id: 'field-inspection',
 	label: t('nextcloud-vue', 'Field inspections'),
 	appName: t('nextcloud-vue', 'Field inspections'),
@@ -99,6 +99,6 @@ export const fieldInspectionIntegration = {
 	tab: CnFieldInspectionTab,
 	widget: CnFieldInspectionCard,
 	defaultSize: { w: 4, h: 4 },
-}
+})
 
 export default fieldInspectionIntegration

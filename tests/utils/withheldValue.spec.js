@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/cell-config-growth/specs/cell-config-growth/spec.md#requirement-a-withheld-value-reads-as-withheld
+ * @spec openspec/specs/cell-config-growth/spec.md#requirement-a-withheld-value-reads-as-withheld
  */
 import { isWithheld, withheldReason } from '../../src/utils/withheldValue.js'
 

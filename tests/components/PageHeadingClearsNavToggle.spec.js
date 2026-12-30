@@ -13,7 +13,7 @@
  * rendered page. The measurement is `e2e/link-cards-page.e2e.js`, which reads
  * the computed padding of the links page in a real browser.
  *
- * @spec openspec/changes/live-check-follow-ups/specs/live-check-follow-ups/spec.md#requirement-a-page-heading-clears-the-navigation-toggle
+ * @spec openspec/specs/live-check-follow-ups/spec.md#requirement-a-page-heading-clears-the-navigation-toggle
  */
 const fs = require('fs')
 const path = require('path')

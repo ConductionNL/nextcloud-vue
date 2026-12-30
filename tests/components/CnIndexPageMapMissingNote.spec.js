@@ -7,7 +7,7 @@
  * luchtkwaliteit 2025 hebben geen locatie, dus staan ze niet op de kaart."
  * Past three names the rest are counted.
  *
- * @spec openspec/changes/map-missing-card-names-the-cases/specs/map-missing-card-names-the-cases/spec.md#requirement-the-missing-address-card-names-the-cases-it-counts
+ * @spec openspec/specs/map-missing-card-names-the-cases/spec.md#requirement-the-missing-address-card-names-the-cases-it-counts
  */
 const CnIndexPage = require('../../src/components/CnIndexPage/CnIndexPage.vue').default
 

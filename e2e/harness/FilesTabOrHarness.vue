@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <!--
-	The files tab on an OpenRegister object (?filestabor=1&register=&schema=&object=).
+	The files tab on an OpenRegister object (?filestabor=1&register=&schema=&object=&look=).
 
 	The real CnFilesTab with its default `source: 'openregister'`: every request
 	goes to /apps/openregister/api/..., which e2e/files-browser-openregister.e2e.js
@@ -29,6 +29,11 @@ const params = typeof window !== 'undefined' ? new URLSearchParams(window.locati
 export default {
 	name: 'FilesTabOrHarness',
 	components: { CnFilesTab },
+	// `&look=board` draws the tab in the board look, as CnAppRoot provides it.
+	provide() {
+		return { cnLook: params.get('look') || 'nextcloud' }
+	},
+
 	data() {
 		return {
 			register: params.get('register') || '20',

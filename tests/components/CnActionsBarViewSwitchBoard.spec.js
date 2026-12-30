@@ -5,7 +5,7 @@
  * The board look's view switch: icon-only segments in the fixed order table,
  * cards, board, map, each only when offered, named and pressed, with no thumb.
  *
- * @spec openspec/changes/screens-index-list-parity/specs/index-list-board-look/spec.md#requirement-the-view-switch-is-four-icon-segments-in-a-fixed-order
+ * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-view-switch-is-four-icon-segments-in-a-fixed-order
  */
 import { mount } from '@vue/test-utils'
 import CnActionsBar from '../../src/components/CnActionsBar/CnActionsBar.vue'

@@ -5,7 +5,7 @@
  * Tests for useSuggestFeatureAction() — NcActions descriptor factory for the
  * context-aware "Suggest feature" action.
  *
- * @spec openspec/changes/add-features-roadmap-menu/specs/features-roadmap-component/spec.md
+ * @spec openspec/specs/features-roadmap-component/spec.md
  *       (requirement "useSuggestFeatureAction helper")
  */
 

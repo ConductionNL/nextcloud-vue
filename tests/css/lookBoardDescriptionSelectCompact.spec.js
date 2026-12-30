@@ -6,7 +6,7 @@
  * its choice (DqProcesanalyse: NcSelect's 260px minimum wrapped "Alle
  * zaaktypen" onto a line of its own). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-description-select-compact/specs/board-description-select-compact/spec.md#requirement-a-description-select-is-as-wide-as-its-choice
+ * @spec openspec/specs/board-description-select-compact/spec.md#requirement-a-description-select-is-as-wide-as-its-choice
  */
 const fs = require('fs')
 const path = require('path')

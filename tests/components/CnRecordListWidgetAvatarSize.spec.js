@@ -7,7 +7,7 @@ import { flushPromises, mount } from '@vue/test-utils'
  * A `rows` record list's avatar can be the board's 32px circle, 12px from
  * the title (DqZaakBesluiten Adviezen: first row text 67px in, live 75).
  *
- * @spec openspec/changes/record-list-avatar-size/specs/record-list-avatar/spec.md#requirement-a-record-list-avatar-can-be-the-small-circle
+ * @spec openspec/specs/record-list-avatar/spec.md#requirement-a-record-list-avatar-can-be-the-small-circle
  */
 import fs from 'fs'
 import path from 'path'

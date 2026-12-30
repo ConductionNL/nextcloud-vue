@@ -6,7 +6,7 @@ title: CnIntegrationCard
 
 ### OpenRegister reliance
 
-**heavy**: this component cannot work without OpenRegister. 1 direct reference, 17 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 1 direct reference, 21 files reached through imports.
 
 Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnIndexPage`.
 

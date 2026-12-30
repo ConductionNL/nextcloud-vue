@@ -7,7 +7,7 @@
  * list of ids keeps those `sideColumn` entries in that order. A record that
  * lists nothing keeps the declared column.
  *
- * @spec openspec/changes/detail-side-column-from/specs/detail-page/spec.md#requirement-a-record-can-pick-the-side-column-and-its-order
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-record-can-pick-the-side-column-and-its-order
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 

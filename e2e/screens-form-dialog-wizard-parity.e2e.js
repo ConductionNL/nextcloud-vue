@@ -5,8 +5,8 @@
 // claims that are LAYOUT, which jsdom cannot judge. Each has a control without
 // the board look (`&plain=1`), so a passing assertion is about the change.
 //
-// @spec openspec/changes/screens-form-parity/specs/form-field-anatomy/spec.md
-// @spec openspec/changes/screens-dialog-parity/specs/dialog-system/spec.md
+// @spec openspec/specs/form-field-anatomy/spec.md
+// @spec openspec/specs/dialog-system/spec.md
 // @spec openspec/changes/screens-wizard-parity/specs/wizard-dialog/spec.md
 
 import { expect, test } from '@playwright/test'

@@ -7,7 +7,7 @@
  * own `columns` over the page, leaving the view puts the page's back), the set
  * follows, unless the person changed it in the Columns tab.
  *
- * @spec openspec/changes/saved-view-columns-show/specs/index-page/spec.md
+ * @spec openspec/changes/archive/2026-12-05-saved-view-columns-show/specs/index-page/spec.md
  */
 
 const mockStore = require('vue').reactive({

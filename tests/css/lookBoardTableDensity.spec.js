@@ -9,7 +9,7 @@
  * DqZaaktype). Only the plain-title table (PqTickets, OcPublicaties) keeps
  * its 12px cells with the title 18px in. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-table-density/specs/board-table-density/spec.md#requirement-a-board-table-pads-its-cells-as-the-boards-draw-them
+ * @spec openspec/specs/board-table-density/spec.md#requirement-a-board-table-pads-its-cells-as-the-boards-draw-them
  */
 const fs = require('fs')
 const path = require('path')

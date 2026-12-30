@@ -6,7 +6,7 @@
  * Enter or Space on it selects the row the way a click does, and a locked row
  * has no button.
  *
- * @spec openspec/changes/properties-table-by-keyboard/specs/properties-table-by-keyboard/spec.md#requirement-a-property-row-opens-from-the-keyboard
+ * @spec openspec/specs/properties-table-by-keyboard/spec.md#requirement-a-property-row-opens-from-the-keyboard
  */
 import { mount } from '@vue/test-utils'
 import CnPropertiesTab from '@/components/CnAdvancedFormDialog/CnPropertiesTab.vue'

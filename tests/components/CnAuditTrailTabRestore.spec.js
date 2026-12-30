@@ -2,8 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/audit-trail-restore-version/tasks.md#task-2
- * @spec openspec/changes/audit-trail-restore-version/tasks.md#task-3
+ * @spec openspec/specs/audit-trail-restore/spec.md
  */
 import { emit } from '@nextcloud/event-bus'
 import { shallowMount } from '@vue/test-utils'

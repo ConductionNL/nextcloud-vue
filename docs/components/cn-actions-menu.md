@@ -8,7 +8,9 @@ import GeneratedRef from './_generated/CnActionsMenu.md'
 2. **Documentation** (only when a `documentationUrl` is supplied)
 3. **Request a feature**
 
-Request a feature deep-links the forge's feature-request issue form directly, exactly like Report a bug. It's used internally by [`CnWidgetWrapper`](./cn-widget-wrapper.md) (per-widget menu) and by the page-level headers of [`CnDetailPage`](./cn-detail-page.md) and [`CnDashboardPage`](./cn-dashboard-page.md), so widgets and pages stay in lockstep. [`CnActionsBar`](./cn-actions-bar.md) (list pages) mirrors the same items inline.
+Request a feature and Report a bug open a short dialog first ([Report dialog](#report-dialog)), then the forge's prefilled issue form. It's used internally by [`CnWidgetWrapper`](./cn-widget-wrapper.md) (per-widget menu) and by the page-level headers of [`CnDetailPage`](./cn-detail-page.md) and [`CnDashboardPage`](./cn-dashboard-page.md), so widgets and pages stay in lockstep. [`CnActionsBar`](./cn-actions-bar.md) (list pages) mirrors the same items inline.
+
+**Order** (widget-chrome): `#lead-items`, `#primary-items` (the surface's own actions, the caller adds the trailing separator), Refresh, Customize widget, Hide widget, one separator (only when both groups have an item), Documentation, Request a feature, Report a bug, then `#action-items`.
 
 Most apps never instantiate `CnActionsMenu` directly — they configure it through the host component's props (`documentation-url`, `show-refresh`, `show-request-feature`, …). Reach for it directly only when building a new surface that needs the same trio.
 
@@ -24,7 +26,19 @@ Most apps never instantiate `CnActionsMenu` directly — they configure it throu
   })
   ```
 - **Documentation** — rendered as an `NcActionLink` only when `documentationUrl` is non-empty. Opens the link in a new tab (`target="_blank"` + `rel="noopener noreferrer"`); there is no JS handler.
-- **Request a feature** — a link to the forge's feature-request issue form, opening in a new tab, built from the `cnFeatureRequestRepo` / `cnFeatureRequestForge` injects provided by `CnAppRoot` with an English headline (authored title, else the surface slug). Being a real link, it can be middle-clicked or copied. A click emits `@request-feature` with `{ widgetId, title }`; a handler that calls `preventDefault()` on the second argument cancels the link. Without a resolvable repo the item is a button that emits the event and logs a one-line `console.warn`.
+- **Request a feature**: a button that emits `@request-feature` with `{ widgetId, title }`, then opens the report dialog. A handler that calls `preventDefault()` on the second argument keeps the dialog closed. Without a resolvable repo it emits the event and logs a one-line `console.warn`.
+- **Report a bug**: a button that opens the report dialog. An explicit `reportBugUrl` turns it back into a plain link to that URL.
+
+### Report dialog
+
+Both items open `CnIssueReportDialog` (`src/dialogs/`). The user:
+
+- writes a description (and, for a feature, why or who benefits);
+- ticks which data to include. Bug: Page and widget, Environment, Installed apps and versions (on), Errors and logs (off). Feature: Page and widget, App version (on);
+- reads a preview of exactly what is sent. Email addresses, the user's id and name, IP addresses, UUIDs and tokens are masked (`utils/redact.js`);
+- is told they continue on the forge in a new tab, need an account there and must be signed in, and that the report is public. The warning is also announced through a polite live region. A hint says to paste or drag a screenshot into the forge form.
+
+"Continue to GitHub" opens the issue form with one URL parameter per field (`description`, `environment`, `logs` for a bug; `problem`, `who-benefits`, `app`, `page`, `surface` for a feature), built by `utils/issueReport.js` and kept under 7,500 characters (logs are shortened first). Installed apps come from OpenRegister's `GET /api/support/diagnostics` and an admin's server log lines from `GET /api/support/log`; both are asked only when their box is ticked, and the dialog works without them. Closing the dialog returns focus to the menu trigger. The generated text is English; the user's own words stay in their language.
 
 The overflow trigger hides itself entirely when no built-in item is visible and no `#action-items` slot content is supplied.
 
@@ -64,6 +78,7 @@ The `data-testid`s are derived from `testidBase`: `<base>-actions` (container), 
 | `requestFeatureLabel` | `t('Request a feature')` | Pre-translated label for the Request-a-feature item. |
 | `actionsMenuLabel` | `t('Actions')` | Pre-translated aria-label / tooltip for the overflow trigger. |
 | `trailingChevron` | `false` | Draw a 14px chevron after the label instead of the dots before it, as the board's "Meer" menu in a detail header. `CnDetailPage` sets it in the board look. |
+| `iconOnly` | `false` | Draw the trigger as its icon alone, with the label as its accessible name. `CnTabsWidget` sets it while its tab strip is short of room, so the tabs get the label's width. |
 | `placement` | `'bottom'` | Where the menu opens against its trigger. `CnDetailPage` passes `bottom-end` in the board look, so "Meer" lines up with its trigger's right edge. |
 | `hasPrimaryItems` | `false` | Tells the menu that `#primary-items` has content. Only needed by a host that switches every built-in item off: the menu decides in a computed whether to render at all, and a slot that fills in after mount is not something a computed notices. |
 | `refreshing` | `false` | While true, the Refresh item is disabled and shows a loading spinner — for exactly as long as this stays true, so it reflects the real refresh time. |
@@ -84,7 +99,11 @@ Request a feature, Report a bug and Documentation render on **every** surface. N
 | `docsAnchor` | `''` | This surface's own section in the app's documentation, appended to the app-wide base. A bare slug (`open-cases`) becomes a `#fragment`; a value starting with `/` is resolved as a path; a full `scheme://` URL is used as written. **Supplying it per widget is what makes the docs link land on that widget's section instead of the docs homepage.** |
 | `showDocumentation` | `true` | Whether the Documentation item renders. For the rare surface that must suppress it deliberately. |
 | `showReportBug` | `true` | Whether the Report-a-bug item renders. |
-| `reportBugUrl` | `''` | Explicit bug-report target. Empty builds a new-issue deep-link on the app's own forge from the injected `cnFeatureRequestRepo` / `cnFeatureRequestForge`, pre-filled with the surface's title. |
+| `showConfigure` | `false` | Whether "Customize widget" renders under Refresh; a click emits `@configure` with `{ widgetId, title }`. `CnDashboardPage` turns it on. |
+| `showHide` | `false` | Whether "Hide widget" renders under "Customize widget"; a click emits `@hide` with `{ widgetId, title }`. `CnDashboardPage` turns it on. |
+| `configureLabel` | `t('Customize widget')` | Pre-translated label for the Customize widget item. |
+| `hideLabel` | `t('Hide widget')` | Pre-translated label for the Hide widget item. |
+| `reportBugUrl` | `''` | Explicit bug-report target, rendered as a plain link. Empty opens the report dialog, which files on the app's own forge from the injected `cnFeatureRequestRepo` / `cnFeatureRequestForge`. |
 | `reportBugLabel` | `t('Report a bug')` | Pre-translated label for the Report-a-bug item. |
 
 ### Where the documentation link points

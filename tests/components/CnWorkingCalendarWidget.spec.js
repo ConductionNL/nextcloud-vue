@@ -5,7 +5,7 @@
  * CnWorkingCalendarWidget: one month of a working calendar object, closures
  * from OpenRegister's calendar preview, Add day as one update of the object.
  *
- * @spec openspec/changes/working-calendar-widget/specs/working-calendar-widget/spec.md
+ * @spec openspec/specs/working-calendar-widget/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))

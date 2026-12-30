@@ -11,7 +11,7 @@
  * accept the same names.
  *
  * @module utils/badgeVariants
- * @spec openspec/changes/screens-cell-pill-parity/specs/cell-pill-tones/spec.md#requirement-a-status-pill-has-eight-tones
+ * @spec openspec/specs/cell-pill-tones/spec.md#requirement-a-status-pill-has-eight-tones
  */
 
 /** Every variant a status pill accepts, in the order the docs list them. */
@@ -22,7 +22,7 @@ export const BADGE_VARIANTS = Object.freeze(['default', 'primary', 'success', 'w
  *
  * @param {unknown} variant The candidate variant.
  * @return {boolean} True for one of `BADGE_VARIANTS`.
- * @spec openspec/changes/screens-cell-pill-parity/specs/cell-pill-tones/spec.md#requirement-a-status-pill-has-eight-tones
+ * @spec openspec/specs/cell-pill-tones/spec.md#requirement-a-status-pill-has-eight-tones
  */
 export function isBadgeVariant(variant) {
 	return typeof variant === 'string' && BADGE_VARIANTS.includes(variant)

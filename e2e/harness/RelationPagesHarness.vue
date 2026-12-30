@@ -10,7 +10,7 @@
   `&plain=1` mounts the same page without the look.
 -->
 <template>
-	<div style="width: 1180px" data-testid="relation-box">
+	<div :style="{ width: phone ? '100%' : '1180px' }" data-testid="relation-box">
 		<CnDetailPage
 			title="Sanne de Vries"
 			register="reg"
@@ -78,6 +78,8 @@ export default {
 
 	data() {
 		return {
+			// `&phone=1`: the box follows the window, for the phone-width check.
+			phone: typeof window !== 'undefined' && /[?&]phone=1/.test(window.location.search),
 			store: {
 				objects: { 'reg-person': { 'p-1': record } },
 				schemas: { person: personSchema, 'reg-person': personSchema },

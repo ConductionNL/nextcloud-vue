@@ -6,7 +6,7 @@
  * changes apply to new cases"): the published flow stays editable, and Save
  * drafts it, puts the edited graph on the draft and publishes it.
  *
- * @spec openspec/changes/flow-board-save-as-version/specs/flow-board/spec.md#requirement-a-flow-page-can-save-edits-as-the-next-version
+ * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-save-edits-as-the-next-version
  */
 import axios from '@nextcloud/axios'
 import { createPinia, setActivePinia } from 'pinia'

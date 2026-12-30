@@ -5,7 +5,7 @@
  * CnRecordListWidget `presentation: "table"`: DqTeamwachtrij's
  * "Werkvoorraad per zaaktype", a header row and right-aligned numbers.
  *
- * @spec openspec/changes/record-list-table/specs/record-list-table/spec.md#requirement-a-record-list-can-draw-its-rows-as-a-small-table
+ * @spec openspec/specs/record-list-table/spec.md#requirement-a-record-list-can-draw-its-rows-as-a-small-table
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

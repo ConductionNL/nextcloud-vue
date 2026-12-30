@@ -266,7 +266,7 @@ let uid = 0
  *   :columns="2" />
  * ```
  *
- * @spec openspec/changes/dq-abstract-forms/specs/transition-inputs/spec.md
+ * @spec openspec/specs/transition-inputs/spec.md
  */
 export default {
 	name: 'CnTransitionInputFields',
@@ -279,6 +279,11 @@ export default {
 		NcSelect,
 		NcTextArea,
 		NcTextField,
+	},
+
+	inject: {
+		/** The host app's translate (CnAppRoot `cnTranslate`), for enum labels. */
+		cnTranslate: { default: () => (key) => key },
 	},
 
 	props: {
@@ -451,6 +456,7 @@ export default {
 				register: this.register,
 				context: this.context,
 				values: this.modelValue,
+				translate: this.cnTranslate,
 			})
 		},
 
@@ -752,7 +758,7 @@ export default {
 }
 
 .cn-transition-input__field--refused {
-	border-inline-start: 2px solid var(--color-error);
+	border-inline-start: 2px solid var(--color-element-error, var(--color-error));
 	padding-inline-start: 8px;
 }
 

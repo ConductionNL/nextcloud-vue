@@ -7,7 +7,7 @@
  * them as such in the Dutch Rollen rows ("Verzoeker · Person"); the library
  * now names a built-in kind in the reader's language.
  *
- * @spec openspec/changes/party-kind-in-the-readers-language/specs/object-parties/spec.md
+ * @spec openspec/specs/object-parties/spec.md
  */
 var mockGet = jest.fn()
 

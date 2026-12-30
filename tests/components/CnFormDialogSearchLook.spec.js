@@ -6,7 +6,7 @@
  * renders CnSearchSelect, with a secondary line per option from the field's
  * `optionSecondary` template (DqOverdragen "Nieuw team").
  *
- * @spec openspec/changes/search-select-look/specs/search-select/spec.md#requirement-a-single-picker-can-take-the-search-look
+ * @spec openspec/specs/search-select/spec.md#requirement-a-single-picker-can-take-the-search-look
  */
 import { mount } from '@vue/test-utils'
 import CnFormDialog from '@/components/CnFormDialog/CnFormDialog.vue'

@@ -7,7 +7,7 @@ import { mount } from '@vue/test-utils'
  * 332 / 415 / 332 for three groups of four columns) instead of twelve equal
  * shares.
  *
- * @spec openspec/changes/dashboard-column-weights/specs/dashboard-column-weights/spec.md
+ * @spec openspec/specs/dashboard-column-weights/spec.md
  */
 import fs from 'fs'
 import path from 'path'

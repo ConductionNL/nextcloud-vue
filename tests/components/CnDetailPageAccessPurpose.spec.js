@@ -8,7 +8,7 @@
  * refusal keeps the record closed, and the same record is not asked again in
  * the session.
  *
- * @spec openspec/changes/detail-access-purpose/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
+ * @spec openspec/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
  */
 const mockPost = jest.fn()
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: (...a) => mockPost(...a), get: jest.fn(() => Promise.resolve({ data: {} })) } }))
@@ -101,6 +101,19 @@ describe('CnDetailPage accessPurpose', () => {
 		await flushPromises()
 		expect(w.find('.record-body').exists()).toBe(false)
 		expect(w.find('[data-testid="cn-detail-page-access-purpose-refused"]').exists()).toBe(true)
+	})
+
+	it('words the closed page from the config when the app gives its own texts (dossiq#6051)', async () => {
+		const w = mountPage({ id: 'case-1', specialData: true }, {
+			accessPurpose: { ...GATE, closedTitle: 'State a purpose to open this case', closedDescription: 'This case holds special categories of personal data.', closedAction: 'Open the case' },
+		})
+		await flushPromises()
+		w.findComponent({ name: 'CnAccessPurposeDialog' }).vm.$emit('cancel')
+		await flushPromises()
+		const closed = w.find('[data-testid="cn-detail-page-access-purpose-refused"]')
+		expect(closed.attributes('name')).toBe('State a purpose to open this case')
+		expect(closed.attributes('description')).toBe('This case holds special categories of personal data.')
+		expect(closed.text()).toContain('Open the case')
 	})
 
 	it('opens a record that does not ask without a dialog', async () => {

@@ -97,6 +97,36 @@ describe('CnSectionsWidget', () => {
 		expect(w.find('[data-testid="cn-section-full"] h3').exists()).toBe(true)
 	})
 
+	it('counts a chart drawn inside a shadow root as content, so its section is shown', async () => {
+		const ShadowHost = {
+			name: 'CnDetailWidgetHost',
+			props: ['widget', 'availableWidgets'],
+			template: '<div class="host-stub"><div ref="canvas" class="canvas" /></div>',
+			mounted() {
+				if (this.widget.content && this.widget.content.shadow) {
+					this.$refs.canvas.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'))
+				}
+			},
+		}
+		const w = mount(CnSectionsWidget, {
+			props: {
+				content: {
+					sections: [
+						{ key: 'chart', title: 'Distribution', widget: { type: 'chart', content: { shadow: true } } },
+						{ key: 'bare', title: 'Nothing', widget: { type: 'chart', content: {} } },
+					],
+				},
+				availableWidgets: [],
+			},
+			global: { provide: { cnTranslate: (key) => key }, stubs: { CnDetailWidgetHost: ShadowHost } },
+		})
+		await flush()
+		await w.vm.$nextTick()
+		expect(w.find('[data-testid="cn-section-chart"]').classes()).not.toContain('cn-sections-widget__section--empty')
+		expect(w.find('[data-testid="cn-section-chart"] h3').text()).toBe('Distribution')
+		expect(w.find('[data-testid="cn-section-bare"]').classes()).toContain('cn-sections-widget__section--empty')
+	})
+
 	it('keeps an empty section shown with hideEmpty false', async () => {
 		const w = await mountSections({ hideEmpty: false, sections: [{ key: 'e', title: 'Always', widget: { type: 'custom-x' } }] })
 		expect(w.find('[data-testid="cn-section-e"] h3').text()).toBe('T(Always)')

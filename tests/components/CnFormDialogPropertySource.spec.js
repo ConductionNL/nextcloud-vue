@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/form-field-property-source/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-12-05-form-field-property-source/tasks.md#task-3
  */
 import { mount } from '@vue/test-utils'
 

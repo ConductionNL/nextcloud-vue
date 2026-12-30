@@ -5,7 +5,7 @@
  * `content.itemLayout: 'marked'`: rows are a bar, a title and a meta line,
  * without icons or thumbnails.
  *
- * @spec openspec/changes/nc-widget-marked-rows/specs/nc-widget-marked-rows/spec.md#requirement-a-nextcloud-widget-can-draw-its-items-as-marked-rows
+ * @spec openspec/specs/nc-widget-marked-rows/spec.md#requirement-a-nextcloud-widget-can-draw-its-items-as-marked-rows
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

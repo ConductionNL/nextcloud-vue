@@ -10,7 +10,7 @@
  * It follows a tenant switch. A failed read resolves to none and logs ONE
  * warning: it never shows a label it is not sure of, and never "production".
  *
- * @spec openspec/changes/environment-banner/tasks.md#task-2
+ * @spec openspec/specs/environment-banner/spec.md
  */
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'

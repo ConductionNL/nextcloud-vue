@@ -5,7 +5,7 @@
  * A warning or error banner in the board look is a tinted box with an edge
  * in its tone (PtInzending, PtAccounts). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-banner-note-tone/specs/board-banner-note-tone/spec.md#requirement-a-board-warning-or-error-banner-is-a-tinted-box-with-an-edge-in-its-tone
+ * @spec openspec/specs/board-banner-note-tone/spec.md#requirement-a-board-warning-or-error-banner-is-a-tinted-box-with-an-edge-in-its-tone
  */
 const fs = require('fs')
 const path = require('path')
@@ -22,7 +22,7 @@ function block(selector) {
 describe('look-board.css: warning and error banners', () => {
 	it('tints each tone from its own Nextcloud colour', () => {
 		expect(block('.cn-look-board .settings-section .notecard.notecard--warning:not(.cn-look-nextcloud *) {')).toMatch(/--cn-banner-edge: color-mix\(in srgb, var\(--color-warning\)/)
-		expect(block('.cn-look-board .settings-section .notecard.notecard--error:not(.cn-look-nextcloud *) {')).toMatch(/--cn-banner-edge: color-mix\(in srgb, var\(--color-error\)/)
+		expect(block('.cn-look-board .settings-section .notecard.notecard--error:not(.cn-look-nextcloud *) {')).toMatch(/--cn-banner-edge: color-mix\(in srgb, var\(--color-element-error, var\(--color-error\)\)/)
 	})
 
 	it('draws the box: 1px edge in its tone, radius 10, 12px 14px, no margin', () => {

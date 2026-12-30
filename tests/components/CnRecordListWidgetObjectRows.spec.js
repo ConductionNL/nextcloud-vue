@@ -4,7 +4,7 @@
  *
  * A record list over rows the page record holds (`objectRows`), with no request.
  *
- * @spec openspec/changes/record-list-object-rows/specs/record-list/spec.md
+ * @spec openspec/specs/record-list/spec.md
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

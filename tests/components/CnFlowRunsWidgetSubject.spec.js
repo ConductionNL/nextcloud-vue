@@ -232,7 +232,7 @@ describe('CnFlowRunsWidget subject mode', () => {
 	describe('the empty states', () => {
 		it('says "never ran" when a subject has no runs at all', () => {
 			const w = mountWidget({ content: { subject: CASE_UUID } })
-			expect(w.find('.cn-flow-runs-widget__empty').text()).toBe('No flows have run yet')
+			expect(w.find('[data-testid="cn-flow-runs-widget-empty"]').text()).toContain('No flows have run yet')
 		})
 
 		it('says "nothing running" when only the history has runs', () => {
@@ -246,7 +246,7 @@ describe('CnFlowRunsWidget subject mode', () => {
 
 		it('keeps the org-wide empty line without a subject', () => {
 			const w = mountWidget({ content: {} })
-			expect(w.find('.cn-flow-runs-widget__empty').text()).toBe('No flows are running')
+			expect(w.find('[data-testid="cn-flow-runs-widget-empty"]').text()).toContain('No flows are running')
 		})
 	})
 

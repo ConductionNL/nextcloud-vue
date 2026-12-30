@@ -23,7 +23,7 @@
   SPDX-FileCopyrightText: 2026 Conduction B.V.
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="dialogTitle"
 		size="normal"
 		data-testid="cn-talk-room-picker"
@@ -44,7 +44,7 @@
 
 			<!-- Room list -->
 			<section class="cn-talk-room-picker__panel">
-				<NcLoadingIcon v-if="loading" />
+				<NcLoadingIcon v-if="loading" :name="t('nextcloud-vue', 'Loading …')" />
 				<NcEmptyContent
 					v-else-if="rooms.length === 0"
 					:name="t('nextcloud-vue', 'No rooms available')"
@@ -70,7 +70,7 @@
 		</div>
 
 		<template #actions>
-			<NcButton @click="onClose">
+			<NcButton data-cn-dialog-cancel @click="onClose">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton
@@ -80,7 +80,7 @@
 				{{ t('nextcloud-vue', 'Link room') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
@@ -93,15 +93,16 @@
  *
  * @see ADR-019 (pluggable integrations) and ADR-022 (sidebar tabs)
  */
-import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
+import { NcButton, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
 import ChatOutline from 'vue-material-design-icons/ChatOutline.vue'
+import CnDialog from '../CnDialog/CnDialog.vue'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 
 export default {
 	name: 'CnTalkRoomPicker',
 
-	components: { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField, ChatOutline },
+	components: { NcButton, CnDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcTextField, ChatOutline },
 
 	props: {
 		/** Base API URL for OR. */
@@ -149,7 +150,7 @@ export default {
 		},
 
 		participantLabel(count) {
-			return t('nextcloud-vue', '{n} participants', { n: count })
+			return n('nextcloud-vue', '{n} participant', '{n} participants', count, { n: count })
 		},
 
 		onSearchInput() {

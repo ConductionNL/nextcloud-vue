@@ -7,7 +7,7 @@
  * first row and the buttons a row of their own, from the left. Read from the
  * stylesheet text.
  *
- * @spec openspec/changes/detail-actions-below-title/specs/detail-actions-below-title/spec.md#requirement-a-detail-page-can-put-its-header-buttons-under-the-title
+ * @spec openspec/specs/detail-actions-below-title/spec.md#requirement-a-detail-page-can-put-its-header-buttons-under-the-title
  */
 const fs = require('fs')
 const path = require('path')

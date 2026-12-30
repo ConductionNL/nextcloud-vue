@@ -26,7 +26,7 @@ export const ROW_COLUMN = '@row'
  * @param {object} row The row.
  * @param {RowReader & {filters: object, text: string}} view The filters and how a row is read.
  * @return {boolean}
- * @spec openspec/changes/choice-matrix-sort-filter-pills/specs/choice-matrix/spec.md#requirement-a-column-head-filters-the-rows
+ * @spec openspec/specs/choice-matrix/spec.md#requirement-a-column-head-filters-the-rows
  */
 export function rowPasses(row, view) {
 	const text = String(view.text || '').trim().toLocaleLowerCase()
@@ -60,7 +60,7 @@ function compareRows(pair, view) {
  * @param {Array<object>} rows The rows.
  * @param {RowReader & {key: string, dir: string}} view The sort and how a row is read.
  * @return {Array<object>}
- * @spec openspec/changes/choice-matrix-sort-filter-pills/specs/choice-matrix/spec.md#requirement-a-column-head-sorts-the-rows
+ * @spec openspec/specs/choice-matrix/spec.md#requirement-a-column-head-sorts-the-rows
  */
 export function sortRows(rows, view) {
 	if (!view.key) {

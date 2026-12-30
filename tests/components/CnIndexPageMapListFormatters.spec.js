@@ -7,7 +7,7 @@
  * case), the sub line falls back when the first template does not fill, and
  * the card for the rows without a place stays under the list.
  *
- * @spec openspec/changes/map-list-formatters/specs/map-list-formatters/spec.md#requirement-a-map-list-reads-display-names-through-the-apps-formatters
+ * @spec openspec/specs/map-list-formatters/spec.md#requirement-a-map-list-reads-display-names-through-the-apps-formatters
  */
 import fs from 'fs'
 import path from 'path'
@@ -64,7 +64,7 @@ describe('map list through the app formatters', () => {
 })
 
 /**
- * @spec openspec/changes/map-list-formatters/specs/map-list-formatters/spec.md#requirement-a-map-list-pill-takes-its-tone-and-icon-from-the-referenced-record
+ * @spec openspec/specs/map-list-formatters/spec.md#requirement-a-map-list-pill-takes-its-tone-and-icon-from-the-referenced-record
  */
 describe('map list pills through the referenced record\'s look', () => {
 	const STATUS = { path: 'status', formatter: 'statusTypeName', resolve: { colorField: 'colour', register: 'dossiq', schema: 'statusType' } }
@@ -101,7 +101,7 @@ describe('map list pills through the referenced record\'s look', () => {
 })
 
 /**
- * @spec openspec/changes/map-list-formatters/specs/map-list-formatters/spec.md#requirement-the-card-for-rows-without-a-place-stays-under-the-list
+ * @spec openspec/specs/map-list-formatters/spec.md#requirement-the-card-for-rows-without-a-place-stays-under-the-list
  */
 describe('index-page.css: the list scrolls, the card stays under it', () => {
 	const css = fs.readFileSync(path.join(__dirname, '../../src/css/index-page.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')

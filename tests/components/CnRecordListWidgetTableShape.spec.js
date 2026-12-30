@@ -7,7 +7,7 @@
  * toned label (never green unless a second field allows it), rows taken from
  * a list inside each record, and the first cell as the row's link.
  *
- * @spec openspec/changes/record-list-table-shape/specs/record-list-table-shape/spec.md#requirement-a-record-list-table-takes-its-shape-from-the-rows
+ * @spec openspec/specs/record-list-table-shape/spec.md#requirement-a-record-list-table-takes-its-shape-from-the-rows
  */
 var mockGet = jest.fn()
 

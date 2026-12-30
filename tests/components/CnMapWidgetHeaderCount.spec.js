@@ -7,7 +7,7 @@
  * is `{ one, other }` (or one string) with `{total}`, through the host
  * translate, reported once the marker source answered with markers.
  *
- * @spec openspec/changes/map-widget-header-count/specs/map-widget-header-count/spec.md#requirement-a-map-card-can-say-how-many-places-it-shows
+ * @spec openspec/specs/map-widget-header-count/spec.md#requirement-a-map-card-can-say-how-many-places-it-shows
  */
 jest.mock('leaflet', () => ({ __esModule: true, default: {} }))
 

@@ -57,6 +57,18 @@
 					:clearable="false"
 					@update:modelValue="selectedFormat = $event" />
 			</div>
+
+			<NcCheckboxRadioSwitch
+				v-if="personalDataOption"
+				:modelValue="excludePersonal"
+				type="switch"
+				data-testid="cn-mass-export-exclude-personal"
+				@update:modelValue="excludePersonal = $event">
+				{{ excludePersonalLabel }}
+				<template #helper>
+					{{ excludePersonalDescription }}
+				</template>
+			</NcCheckboxRadioSwitch>
 		</div>
 
 		<template #actions>
@@ -80,7 +92,7 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import ExportIcon from 'vue-material-design-icons/Export.vue'
 import CnDialog from '../CnDialog/CnDialog.vue'
 import { dialogBoardMixin } from '../../mixins/dialogBoard.js'
@@ -123,6 +135,7 @@ export default {
 	components: {
 		CnDialog,
 		NcButton,
+		NcCheckboxRadioSwitch,
 		NcNoteCard,
 		NcLoadingIcon,
 		NcSelect,
@@ -204,6 +217,16 @@ export default {
 		closeLabel: { type: String, default: () => t('nextcloud-vue', 'Close') },
 		/** Label for the confirm / primary action button */
 		confirmLabel: { type: String, default: () => t('nextcloud-vue', 'Export') },
+		/**
+		 * Offer a switch that leaves out the fields the schema declares personal
+		 * data (`x-openregister-personal: true`). When set, the confirm payload
+		 * carries `excludePersonal`.
+		 */
+		personalDataOption: { type: Boolean, default: false },
+		/** Label for the leave-out-personal-data switch */
+		excludePersonalLabel: { type: String, default: () => t('nextcloud-vue', 'Leave out personal data') },
+		/** Helper text under the leave-out-personal-data switch */
+		excludePersonalDescription: { type: String, default: () => t('nextcloud-vue', 'Fields marked as personal data are not written to the file.') },
 	},
 
 	emits: ['close', 'confirm'],
@@ -214,6 +237,7 @@ export default {
 		return {
 			selectedFormat: defaultOption,
 			selectedEntity: defaultEntityOption,
+			excludePersonal: false,
 			loading: false,
 			result: null,
 			closeTimeout: null,
@@ -231,11 +255,12 @@ export default {
 			this.loading = true
 			/**
 			 * @event confirm Emitted when the primary Export button is clicked.
-			 * @type {{ format: string, entity?: string }} `entity` is present only when the `entities` picker is configured.
+			 * @type {{ format: string, entity?: string, excludePersonal?: boolean }} `entity` is present only when the `entities` picker is configured; `excludePersonal` only with `personalDataOption`.
 			 */
 			this.$emit('confirm', {
 				format: this.selectedFormat.id,
 				...(this.selectedEntity ? { entity: this.selectedEntity.id } : {}),
+				...(this.personalDataOption ? { excludePersonal: this.excludePersonal } : {}),
 			})
 		},
 

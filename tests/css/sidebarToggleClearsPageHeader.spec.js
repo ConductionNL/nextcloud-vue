@@ -7,7 +7,7 @@
  * keeps its square size under a theme, so it no longer covers "Acties"
  * (buildiq, larpinq character page). Read from the stylesheet text.
  *
- * @spec openspec/changes/sidebar-toggle-clears-page-header/specs/sidebar-toggle-clears-page-header/spec.md#requirement-the-page-header-leaves-room-for-the-closed-sidebars-toggle
+ * @spec openspec/specs/sidebar-toggle-clears-page-header/spec.md#requirement-the-page-header-leaves-room-for-the-closed-sidebars-toggle
  */
 const fs = require('fs')
 const path = require('path')

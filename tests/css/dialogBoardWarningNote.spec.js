@@ -7,7 +7,7 @@
  * the 4px ink edge kept as DqNieuweZaakDubbel draws it (PqGesprekNieuwContact
  * "Geen contact gevonden bij ..."). Read from the stylesheet.
  *
- * @spec openspec/changes/board-dialog-warning-note/specs/board-dialog-warning-note/spec.md#requirement-a-board-dialogs-warning-note-takes-the-status-warning-look
+ * @spec openspec/specs/board-dialog-warning-note/spec.md#requirement-a-board-dialogs-warning-note-takes-the-status-warning-look
  */
 const fs = require('fs')
 const path = require('path')
@@ -37,7 +37,7 @@ describe('board dialog warning note', () => {
 	const text = bodyOf('.cn-dialog-board .dialog__content .notecard.notecard--warning .notecard__text')
 
 	it('takes the status warning ground and ink at radius 8', () => {
-		expect(note).toContain('background-color: var(--nldesign-component-status-badge-warning-background-color, var(--color-warning-light, #fff4de)) !important;')
+		expect(note).toContain('background-color: var(--nldesign-component-status-badge-warning-background-color, var(--cn-warning-ground, var(--color-warning-light, #fff4de))) !important;')
 		expect(note).toContain('color: var(--nldesign-component-status-badge-warning-color, var(--color-warning-text)) !important;')
 		expect(note).toContain('border-radius: 8px;')
 		expect(note).toContain('border-inline-start-color: var(--note-theme);')

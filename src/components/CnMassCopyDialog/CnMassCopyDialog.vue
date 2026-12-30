@@ -114,6 +114,7 @@ import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
 import CnDialog from '../CnDialog/CnDialog.vue'
 import { copyKindsOf, useObjectCopy } from '../../composables/useObjectCopy.js'
 import { dialogBoardMixin } from '../../mixins/dialogBoard.js'
+import { itemDisplayName } from '../../utils/objectName.js'
 
 /**
  * CnMassCopyDialog — Two-phase mass copy confirmation dialog.
@@ -333,7 +334,7 @@ export default {
 			if (this.nameFormatter) {
 				return this.nameFormatter(item)
 			}
-			return item[this.nameField] || item.name || item.title || item.id
+			return itemDisplayName(item, this.nameField)
 		},
 
 		getNewName(item) {
@@ -423,6 +424,8 @@ export default {
 	margin-bottom: 4px;
 }
 
+/* @dialog-shell fixed-height list: the selected items keep their own
+   300px scroll area inside the body (REQ-DG-024 allows a fixed-height list). */
 .cn-mass-copy__list {
 	max-height: 300px;
 	overflow-y: auto;

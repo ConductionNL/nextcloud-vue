@@ -6,7 +6,7 @@
  * (PqLoyaliteit "Exporteren als CSV"), and on a dashboard its action reads the
  * page filters through `@workspace.<key>` tokens.
  *
- * @spec openspec/changes/widget-header-action-tonal/specs/widget-header-action-tonal/spec.md#requirement-a-widget-header-action-can-be-a-tonal-pill
+ * @spec openspec/specs/widget-header-action-tonal/spec.md#requirement-a-widget-header-action-can-be-a-tonal-pill
  */
 import { mount } from '@vue/test-utils'
 import CnWidgetHeaderActionButtons from '../../src/components/CnWidgetWrapper/CnWidgetHeaderActionButtons.vue'

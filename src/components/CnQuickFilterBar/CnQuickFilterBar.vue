@@ -428,7 +428,7 @@ export default {
 		/** @return {string} Accessible name for the overflow chip. */
 		overflowAriaLabel() {
 			if (this.overflowLabel) {
-				return t('nextcloud-vue', '{label} — show the other filters', { label: this.overflowLabel })
+				return t('nextcloud-vue', '{label}: show the other filters', { label: this.overflowLabel })
 			}
 			const count = this.overflowEntries.length
 			return n('nextcloud-vue', '{count} more filter', '{count} more filters', count, { count })
@@ -445,7 +445,7 @@ export default {
 		 * omitted — an empty selection already means "all".
 		 *
 		 * @return {Array<{label: string, index: number, icon: string}>}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
 		 */
 		dropdownOptions() {
 			return this.tabs
@@ -567,7 +567,7 @@ export default {
 		 *
 		 * @param {{tab: object, index: number}} entry The tab and its index.
 		 * @return {number|null}
-		 * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
+		 * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-counts-on-filters-and-views
 		 */
 		countOf(entry) {
 			const fromProp = this.counts ? this.counts[entry.index] : undefined

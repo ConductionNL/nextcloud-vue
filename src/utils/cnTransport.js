@@ -1,0 +1,57 @@
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * Where the runtime sends its requests: the one piece of state the public host
+ * mode changes (ADR-084). `configureCnFetch` (and `mountCnApp` with a host)
+ * write it; the URL prefix and header helpers in `headers.js` and `cnFetch`
+ * read it, so every request the library makes follows the host from one
+ * place. Components never read it: a component that needs to know the host
+ * carries a Nextcloud dependency it should not have.
+ *
+ * @module utils/cnTransport
+ * @spec openspec/specs/public-manifest-runtime/spec.md#requirement-public-transport-must-use-a-bearer-credential-and-must-not-leak-it
+ */
+
+/** The hosts the runtime can boot under. */
+export const CN_HOSTS = ['nextcloud', 'public']
+
+let transport = { host: 'nextcloud', baseUrl: '', credential: null }
+
+/**
+ * Set the transport. Values are checked by the caller (`configureCnFetch`).
+ *
+ * @param {{host: string, baseUrl: string, credential: (string|(() => string)|null)}} next The transport.
+ */
+export function setCnTransport(next) {
+	transport = next
+}
+
+/**
+ * The current transport.
+ *
+ * @return {{host: string, baseUrl: string, credential: (string|(() => string)|null)}} The transport.
+ */
+export function cnTransport() {
+	return transport
+}
+
+/**
+ * True when the runtime runs at a public origin, not inside Nextcloud.
+ *
+ * @return {boolean} Whether the host is `public`.
+ */
+export function isPublicTransport() {
+	return transport.host === 'public'
+}
+
+/**
+ * The bearer credential, resolved.
+ *
+ * @return {string} The credential, or ''.
+ */
+export function currentCredential() {
+	const c = transport.credential
+	const value = typeof c === 'function' ? c() : c
+	return typeof value === 'string' ? value : ''
+}

@@ -19,7 +19,7 @@ export const DEFAULT_VARIABLE_SYNTAX = '{name}'
  *
  * @param {unknown} syntax The syntax.
  * @return {boolean}
- * @spec openspec/changes/markdown-editor-variable-syntax-plain-text/specs/markdown-editor/spec.md#requirement-variables-can-be-written-in-another-syntax
+ * @spec openspec/specs/markdown-editor/spec.md#requirement-variables-can-be-written-in-another-syntax
  */
 export function isVariableSyntax(syntax) {
 	if (typeof syntax !== 'string') {
@@ -36,7 +36,7 @@ export function isVariableSyntax(syntax) {
  * @param {string} name The variable name.
  * @param {string} [syntax] The syntax, `{name}` by default.
  * @return {string}
- * @spec openspec/changes/markdown-editor-variable-syntax-plain-text/specs/markdown-editor/spec.md#requirement-variables-can-be-written-in-another-syntax
+ * @spec openspec/specs/markdown-editor/spec.md#requirement-variables-can-be-written-in-another-syntax
  */
 export function writeVariable(name, syntax) {
 	return (isVariableSyntax(syntax) ? syntax : DEFAULT_VARIABLE_SYNTAX).replace('name', name)
@@ -65,7 +65,7 @@ export function variablePattern(syntax) {
  * @param {string} text The template.
  * @param {string} [syntax] How a variable is written, `{name}` by default.
  * @return {string[]} The names.
- * @spec openspec/changes/markdown-editor-variables/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-12-05-markdown-editor-variables/tasks.md#task-2
  */
 export function templateVariables(text, syntax) {
 	const out = []
@@ -85,7 +85,7 @@ export function templateVariables(text, syntax) {
  * @param {string} text The template.
  * @param {string[]} allowed The allowed names.
  * @return {string[]} The unknown names, each once, in order.
- * @spec openspec/changes/markdown-editor-variables/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-12-05-markdown-editor-variables/tasks.md#task-2
  */
 export function unknownTemplateVariables(text, allowed) {
 	return unknownVariablesIn(text, { allowed })
@@ -110,7 +110,7 @@ function isKnownVariable(name, known) {
  * @param {string} text The template.
  * @param {{allowed: string[], syntax?: string}} rules The allowed names and the syntax.
  * @return {string[]} The unknown names, each once, in order.
- * @spec openspec/changes/markdown-editor-variable-syntax-plain-text/specs/markdown-editor/spec.md#requirement-variables-can-be-written-in-another-syntax
+ * @spec openspec/specs/markdown-editor/spec.md#requirement-variables-can-be-written-in-another-syntax
  */
 export function unknownVariablesIn(text, rules) {
 	const known = new Set(Array.isArray(rules.allowed) ? rules.allowed : [])
@@ -125,7 +125,7 @@ export function unknownVariablesIn(text, rules) {
  * @param {string} text The text.
  * @param {{allowed?: string[], syntax?: string}} rules The allowed names (none: no check) and the syntax.
  * @return {string}
- * @spec openspec/changes/markdown-editor-variable-syntax-plain-text/specs/markdown-editor/spec.md#requirement-a-plain-text-mode-without-markdown
+ * @spec openspec/specs/markdown-editor/spec.md#requirement-a-plain-text-mode-without-markdown
  */
 export function plainTextPreview(text, rules) {
 	const source = String(text || '')

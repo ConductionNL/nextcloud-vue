@@ -7,7 +7,7 @@
  * inner panel is the `tab-<id>-<subId>` slot, and the address keeps the open
  * inner tab.
  *
- * @spec openspec/changes/admin-shell-sub-tabs/specs/settings-board-look/spec.md#requirement-a-tab-can-hold-its-own-tab-strip
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-a-tab-can-hold-its-own-tab-strip
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
 jest.mock('@nextcloud/dialogs', () => ({ showSuccess: jest.fn(), showError: jest.fn() }))

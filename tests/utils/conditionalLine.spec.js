@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-line-can-be-chosen-by-condition
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-line-can-be-chosen-by-condition
  */
 import { conditionalLine } from '../../src/utils/conditionalLine.js'
 

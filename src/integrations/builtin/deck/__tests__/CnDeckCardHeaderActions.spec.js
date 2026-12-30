@@ -4,7 +4,7 @@
  * object, the card offers the Deck tab's link and create flows and reloads
  * after either.
  *
- * @spec openspec/changes/deck-card-header-actions/specs/deck-card/spec.md
+ * @spec openspec/specs/deck-card/spec.md
  */
 
 const { flushPromises, mount } = require('@vue/test-utils')

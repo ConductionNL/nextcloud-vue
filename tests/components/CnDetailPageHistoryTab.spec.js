@@ -6,7 +6,7 @@
  * the activity as a body section, and the activity tab itself draws a header,
  * kind chips with counts, the visibility select and an event rail.
  *
- * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-history-is-the-last-tab
+ * @spec openspec/specs/detail-page-board-look/spec.md#requirement-history-is-the-last-tab
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnDetailPage from '../../src/components/CnDetailPage/CnDetailPage.vue'

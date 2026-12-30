@@ -24,6 +24,11 @@ describe('resolveQueryFilters', () => {
 			.toEqual({ jobId: 'j-1' })
 	})
 
+	it('skips the ?action=create command but keeps another action value as a filter', () => {
+		expect(resolveQueryFilters({ action: 'create', status: 'open' })).toEqual({ status: 'open' })
+		expect(resolveQueryFilters({ action: 'update' })).toEqual({ action: 'update' })
+	})
+
 	it('drops null / undefined / empty-string values', () => {
 		expect(resolveQueryFilters({ a: null, b: undefined, c: '', d: 'keep' }))
 			.toEqual({ d: 'keep' })

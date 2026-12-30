@@ -268,7 +268,7 @@ export function isBlockedAction(action) {
  * @param {Array<object>} actions The allowed actions (`readAvailableActions`).
  * @param {{transition?: (string|Array<string>), to?: string}} wanted The action's choice of move.
  * @return {object|null} The move, or null.
- * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-header-action-can-move-the-record-through-its-lifecycle
+ * @spec openspec/specs/transition-header-action/spec.md#requirement-a-header-action-can-move-the-record-through-its-lifecycle
  */
 export function pickTransitionMove(actions, wanted) {
 	const keys = (Array.isArray(wanted?.transition) ? wanted.transition : [wanted?.transition])
@@ -294,7 +294,7 @@ export function pickTransitionMove(actions, wanted) {
  * @param {boolean|object} [reason] The action's reason setting.
  * @param {string} [defaultLabel] The reason's label when the action names none.
  * @return {Array<object>} The inputs, empty when there is nothing to ask.
- * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md#requirement-a-transition-action-can-ask-for-a-reason
+ * @spec openspec/specs/transition-header-action/spec.md#requirement-a-transition-action-can-ask-for-a-reason
  */
 export function transitionActionInputs(move, reason, defaultLabel = '') {
 	const inputs = move && Array.isArray(move.inputs) ? [...move.inputs] : []

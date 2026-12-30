@@ -6,7 +6,7 @@
  * sits on the title row at normal leading, and the members start 14px under
  * that row, as the board draws the card (a 14px column gap).
  *
- * @spec openspec/changes/board-team-today-header-gap/specs/board-team-today-header-gap/spec.md
+ * @spec openspec/specs/board-team-today-header-gap/spec.md
  */
 const fs = require('fs')
 const path = require('path')

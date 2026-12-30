@@ -8,7 +8,7 @@
  * `cnWorkspaceContext`, and the filters draw in the band even without band
  * widgets.
  *
- * @spec openspec/changes/detail-page-filters/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-page-filters-that-its-widgets-read
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-page-filters-that-its-widgets-read
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import CnDetailPage from '../../src/components/CnDetailPage/CnDetailPage.vue'

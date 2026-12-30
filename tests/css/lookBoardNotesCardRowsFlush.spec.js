@@ -4,7 +4,7 @@
  *
  * A note in a page card starts at the card's inset, its text 12px after the icon (DqZaakEmail Notities r29). Read from the stylesheet.
  *
- * @spec openspec/changes/board-notes-card-rows-flush/specs/board-notes-card-rows-flush/spec.md
+ * @spec openspec/specs/board-notes-card-rows-flush/spec.md
  */
 const fs = require('fs')
 const path = require('path')

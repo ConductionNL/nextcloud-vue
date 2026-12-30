@@ -7,8 +7,8 @@
  * posts them to the engine's `delegate` verb, and a delegated task shows on
  * whose behalf it is handled.
  *
- * @spec openspec/changes/task-widget-delegate/specs/task-widget-delegate/spec.md#requirement-the-tasks-widget-offers-delegation-on-the-viewers-own-open-task
- * @spec openspec/changes/task-widget-delegate/specs/task-widget-delegate/spec.md#requirement-a-delegated-task-names-who-it-is-handled-for
+ * @spec openspec/specs/task-widget-delegate/spec.md#requirement-the-tasks-widget-offers-delegation-on-the-viewers-own-open-task
+ * @spec openspec/specs/task-widget-delegate/spec.md#requirement-a-delegated-task-names-who-it-is-handled-for
  */
 var mockRefetch = jest.fn(() => Promise.resolve())
 var mockState = { data: null, loading: false, error: '' }

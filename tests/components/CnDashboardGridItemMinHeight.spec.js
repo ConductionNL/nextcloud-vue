@@ -37,6 +37,17 @@ describe('CnDashboardGrid per-item minimum height', () => {
 		expect(wrapper.vm.clampRect({ x: 0, y: 0, w: 4, h: 1 }, layout[1]).h).toBe(2)
 	})
 
+	it('with keepStoredHeight, keeps a stored one-row placement one row (portaliq heading)', () => {
+		const heading = { id: 'heading', gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 1 }
+		const kept = mount(CnDashboardGrid, { propsData: { layout: [heading, layout[1]], editable: true, keepStoredHeight: true } })
+		expect(kept.find('[gs-id="heading"]').attributes('gs-min-h')).toBe('1')
+		expect(kept.find('[gs-id="heading"]').attributes('gs-h')).toBe('1')
+		expect(kept.find('[gs-id="card"]').attributes('gs-min-h')).toBe('2')
+		expect(kept.vm.itemMinHeight({ gridHeight: 5 })).toBe(2)
+		const clamped = mount(CnDashboardGrid, { propsData: { layout: [heading], editable: true } })
+		expect(clamped.find('[gs-id="heading"]').attributes('gs-min-h')).toBe('2')
+	})
+
 	it('registers the divider type with a one-row minimum', () => {
 		expect(getWidgetTypeEntry('divider').minHeight).toBe(1)
 	})

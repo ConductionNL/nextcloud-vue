@@ -45,7 +45,7 @@ describe('CnWidgetWrapper — coloured header icon', () => {
 		const colour = (v) => mountWrapper({ titleIconVariant: v }).vm.titleIconStyle['--cn-widget-icon-color']
 		expect(colour('warning')).toBe('var(--color-warning)')
 		expect(colour('success')).toBe('var(--color-success)')
-		expect(colour('error')).toBe('var(--color-error)')
+		expect(colour('error')).toBe('var(--color-element-error, var(--color-error))')
 	})
 
 	it('lets an explicit titleIconColor win over the variant', () => {

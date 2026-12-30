@@ -14,7 +14,7 @@
  * server before the answer was lost is not stored twice.
  *
  * @module composables/useOfflineQueue
- * @spec openspec/changes/use-offline-queue/specs/use-offline-queue/spec.md
+ * @spec openspec/specs/use-offline-queue/spec.md
  */
 
 import axios from '@nextcloud/axios'
@@ -90,7 +90,7 @@ function nextSeq() {
  * @param {IDBFactory} [options.idb] The IndexedDB factory (default `window.indexedDB`).
  * @param {(write: object) => Promise<{status: number}>} [options.send] Sends one write; default axios with the idempotency key.
  * @return {{pendingCount: import('vue').Ref<number>, enqueue: Function, flush: Function, start: Function, stop: Function}}
- * @spec openspec/changes/use-offline-queue/specs/use-offline-queue/spec.md#requirement-a-write-made-offline-is-sent-once-there-is-a-connection
+ * @spec openspec/specs/use-offline-queue/spec.md#requirement-a-write-made-offline-is-sent-once-there-is-a-connection
  */
 export function useOfflineQueue(name, { idb = (typeof window !== 'undefined' ? window.indexedDB : undefined), send = null } = {}) {
 	const pendingCount = ref(0)

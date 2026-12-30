@@ -8,7 +8,7 @@
  * so the rules are asserted on the stylesheets; the layout itself was measured
  * at 390px in a browser (see the PR).
  *
- * @spec openspec/changes/phone-pages/specs/phone-pages/spec.md#requirement-the-library-pages-hold-at-phone-width
+ * @spec openspec/specs/phone-pages/spec.md#requirement-the-library-pages-hold-at-phone-width
  */
 const fs = require('fs')
 const path = require('path')

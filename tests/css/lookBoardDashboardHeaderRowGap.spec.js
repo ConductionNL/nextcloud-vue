@@ -8,7 +8,7 @@
  * The dashboard header's grid set no row gap. jsdom draws no layout, so the
  * rule is read from the stylesheet text.
  *
- * @spec openspec/changes/board-dashboard-header-row-gap/specs/board-dashboard-header-row-gap/spec.md#requirement-the-line-under-a-board-dashboard-title-sits-13px-below-it
+ * @spec openspec/specs/board-dashboard-header-row-gap/spec.md#requirement-the-line-under-a-board-dashboard-title-sits-13px-below-it
  */
 const fs = require('fs')
 const path = require('path')

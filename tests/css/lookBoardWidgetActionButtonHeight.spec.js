@@ -10,7 +10,7 @@
  * buttons in the files bar keep their size. jsdom draws no layout, so the
  * rule is read from the stylesheet text.
  *
- * @spec openspec/changes/board-widget-action-button-height/specs/board-widget-action-button-height/spec.md#requirement-a-widgets-labelled-action-button-is-40px
+ * @spec openspec/specs/board-widget-action-button-height/spec.md#requirement-a-widgets-labelled-action-button-is-40px
  */
 const fs = require('fs')
 const path = require('path')
@@ -48,7 +48,7 @@ describe('look-board.css: widget action buttons', () => {
 })
 
 describe('look-board.css: a conversation thread header button', () => {
-	/** @spec openspec/changes/board-thread-header-button-height/specs/board-thread-header-button-height/spec.md#requirement-a-thread-headers-labelled-button-is-40px */
+	/** @spec openspec/specs/board-thread-header-button-height/spec.md#requirement-a-thread-headers-labelled-button-is-40px */
 	it('draws a labelled thread header button at the control height (DqZaakContact)', () => {
 		const body = ruleFor('.cn-look-board .cn-conversation-thread__header-actions .button-vue:not(.action-item__menutoggle):has(> .button-vue__wrapper > .button-vue__text:not(:empty)):where(:not(.cn-look-nextcloud *))')
 		expect(body).not.toBeNull()

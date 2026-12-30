@@ -333,6 +333,15 @@ describe('CnDashboardPage — custom-widget date chip (layout dateChip opt-in)',
 		wrapper.unmount()
 	})
 
+	it('names the chip with the range it shows, so the visible text is part of its accessible name (WCAG 2.5.3)', () => {
+		const wrapper = mountWith({ dateChip: true })
+		const shown = wrapper.find('.cn-dashboard-page__date-chip').text()
+		const chip = wrapper.find('[data-testid="cn-dashboard-page-date-chip-custom1"]')
+		const name = chip.attributes('aria-label')
+		expect(name).toBe(`Change date range: ${shown}`)
+		wrapper.unmount()
+	})
+
 	it('renders NO chip on a custom widget without the dateChip flag', () => {
 		const wrapper = mountWith({})
 		expect(wrapper.find('[data-testid="cn-dashboard-page-date-chip-custom1"]').exists()).toBe(false)

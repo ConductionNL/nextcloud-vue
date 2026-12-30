@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/screens-stats-block-operator-keys/specs/stats-block/spec.md#requirement-a-stats-block-filter-can-spell-its-operator-in-the-key
+ * @spec openspec/specs/stats-block/spec.md#requirement-a-stats-block-filter-can-spell-its-operator-in-the-key
  */
 import { aggFilterParam, flattenAggFilter } from '../../src/utils/fetchAggregate.js'
 

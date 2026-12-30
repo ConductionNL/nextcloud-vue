@@ -6,7 +6,7 @@
  * names the same person in its header and a data card asks the autocomplete
  * endpoint once. A settled lookup is forgotten.
  *
- * @spec openspec/changes/detail-page-record-read-once/specs/detail-page-record-read/spec.md#requirement-a-user-name-lookup-that-is-running-is-shared
+ * @spec openspec/specs/detail-page-record-read/spec.md#requirement-a-user-name-lookup-that-is-running-is-shared
  */
 import axios from '@nextcloud/axios'
 

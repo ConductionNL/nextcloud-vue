@@ -7,7 +7,7 @@
  * resolve, a span is clamped to 1-12, an entry whose `visibleWhen` fails
  * takes no room, and the band renders before the body.
  *
- * @spec openspec/changes/detail-band/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-a-band-across-the-page-above-the-body-and-the-side-column
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-a-band-across-the-page-above-the-body-and-the-side-column
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import CnDetailPage from '../../src/components/CnDetailPage/CnDetailPage.vue'

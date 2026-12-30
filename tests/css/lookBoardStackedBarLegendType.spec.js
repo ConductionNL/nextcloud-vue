@@ -6,7 +6,7 @@
  * 22px, both at the normal line height (DqMijnWerk, a 46px item). Read from
  * the stylesheet.
  *
- * @spec openspec/changes/board-stacked-bar-legend-type/specs/board-stacked-bar-legend-type/spec.md#requirement-a-board-stacked-bar-legend-is-set-in-the-boards-type
+ * @spec openspec/specs/board-stacked-bar-legend-type/spec.md#requirement-a-board-stacked-bar-legend-is-set-in-the-boards-type
  */
 const fs = require('fs')
 const path = require('path')

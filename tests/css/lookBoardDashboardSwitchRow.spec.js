@@ -6,8 +6,8 @@
  * the view switch as the board's segmented control (DqMijnWerk). Read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-dashboard-switch-row/specs/board-dashboard-switch-row/spec.md#requirement-the-link-pills-take-the-deep-primary-ink
- * @spec openspec/changes/board-dashboard-switch-row/specs/board-dashboard-switch-row/spec.md#requirement-the-view-switch-is-the-boards-segmented-control
+ * @spec openspec/specs/board-dashboard-switch-row/spec.md#requirement-the-link-pills-take-the-deep-primary-ink
+ * @spec openspec/specs/board-dashboard-switch-row/spec.md#requirement-the-view-switch-is-the-boards-segmented-control
  */
 const fs = require('fs')
 const path = require('path')

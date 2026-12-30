@@ -4,7 +4,7 @@
  *
  * `titleWhen` resolves into a plain `title` before any reader sees the widget.
  *
- * @spec openspec/changes/widget-title-when/specs/widget-title-when/spec.md#requirement-a-widget-title-can-depend-on-the-record
+ * @spec openspec/specs/widget-title-when/spec.md#requirement-a-widget-title-can-depend-on-the-record
  */
 import { withTitlesWhen, withTitleWhen } from '../../src/utils/widgetTitleWhen.js'
 

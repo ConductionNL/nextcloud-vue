@@ -8,7 +8,7 @@
  * `--color-warning-light`, so the old chain always fell to its own #fdf1d6.
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-notice-warning-tint/specs/board-notice-warning-tint/spec.md
+ * @spec openspec/specs/board-notice-warning-tint/spec.md
  */
 const fs = require('fs')
 const path = require('path')
@@ -16,10 +16,10 @@ const path = require('path')
 const css = fs.readFileSync(path.join(__dirname, '../../src/css/look-board-detail.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
 
 describe('look-board-detail.css: the board notice ground', () => {
-	it('reads the theme\'s warning tint first and falls back to the boards\' #fff4de', () => {
+	it('reads the theme\'s warning tint first, then the theme ground (#fff4de light, dark in a dark theme)', () => {
 		const m = css.match(/--cn-board-notice-bg:\s*([^;]+);/)
 		expect(m).not.toBeNull()
-		expect(m[1].replace(/\s+/g, ' ').trim()).toBe('var(--nl-color-orange-light, #fff4de)')
+		expect(m[1].replace(/\s+/g, ' ').trim()).toBe('var(--nl-color-orange-light, var(--cn-warning-ground, #fff4de))')
 	})
 
 	it('keeps the warning text as its ink', () => {

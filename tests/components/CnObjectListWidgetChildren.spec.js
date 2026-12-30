@@ -7,9 +7,9 @@
  * each row's children are a list of the same kind (reorder, row actions, add),
  * and a row action can address the row it is on.
  *
- * @spec openspec/changes/object-list-children/specs/object-list-widget/spec.md#requirement-a-list-can-show-each-rows-child-records-under-it
- * @spec openspec/changes/object-list-children/specs/object-list-widget/spec.md#requirement-a-list-value-in-a-filter-matches-any-of-its-values
- * @spec openspec/changes/object-list-children/specs/object-list-widget/spec.md#requirement-a-row-action-can-address-its-row
+ * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-show-each-rows-child-records-under-it
+ * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-value-in-a-filter-matches-any-of-its-values
+ * @spec openspec/specs/object-list-widget/spec.md#requirement-a-row-action-can-address-its-row
  */
 import axios from '@nextcloud/axios'
 import { mount, shallowMount } from '@vue/test-utils'

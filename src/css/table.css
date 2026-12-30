@@ -168,6 +168,7 @@
 /* The control columns hold a checkbox or an icon, not text: clipping them would
    cut one in half. */
 .cn-data-table .cn-table-col--checkbox,
+.cn-data-table .cn-table-col--check,
 .cn-data-table .cn-table-col--icon,
 .cn-data-table .cn-table-col--actions {
 	max-width: none;
@@ -175,21 +176,33 @@
 	white-space: normal;
 }
 
+/* The row check is a 44 px button in a 44 px column: the cell's own padding
+   must go, or the button is squeezed to 20 px and a host rule that clips cells
+   with an ellipsis (Launchpad's object-list widgets) draws a stray "…" beside
+   it (widget-lines-1220). `.cn-data-table td` outranks the bare column class,
+   so the reset lives here. */
+.cn-data-table td.cn-table-col--check,
+.cn-data-table th.cn-table-col--check {
+	padding: 0;
+}
+
 /* The secondary line of a cell (`columns[].secondary`): muted, smaller, on its
    own line under the value. Theme hooks: --cn-table-secondary-size and
    --cn-table-secondary-color. */
-/* Pills beside a cell's value (`col.pills`, "Geheimhouding"). */
+/* Pills beside a cell's value (`col.pills`, "Geheimhouding"). They come before
+   the value and float to the end of the line, so when the cell is short the
+   value's text takes the ellipsis and the pill stays whole (dossiq#5820). The
+   value is inline for the same reason: an inline-block is clipped as a whole. */
 .cn-data-table td > .cn-table-cell__pills {
 	display: inline-flex;
+	float: inline-end;
 	gap: 6px;
 	margin-inline-start: 8px;
-	vertical-align: middle;
+	white-space: nowrap;
 }
 
 .cn-data-table td:has(> .cn-table-cell__pills) > .cn-cell-renderer {
-	display: inline-block;
-	max-width: 100%;
-	vertical-align: middle;
+	display: inline;
 }
 
 .cn-data-table .cn-table-cell__secondary {
@@ -201,11 +214,31 @@
 	text-overflow: ellipsis;
 }
 
+/* A search hit's passage (`columns[].passage`): wraps, the term marked in the
+   normal ink and bold, no fill (DqZoekresultaten). */
+.cn-data-table .cn-table-cell__passage {
+	white-space: normal;
+	margin-top: 2px;
+}
+
+.cn-data-table .cn-table-cell__passage-hit {
+	background: none;
+	color: var(--color-main-text);
+	font-weight: 600;
+}
+
 /* The overline of a cell (`columns[].overline` / `overlineText`): muted and
    smaller, on its own line above the value. Same theme hooks as the
    secondary line. */
 /* A count column's zero label as text (`aggregate.zeroAs: "text"`): "Geen" in the muted ink. */
 .cn-data-table .cn-table-cell__zero {
+	color: var(--color-text-maxcontrast);
+}
+
+/* An `expression` cell that could not be computed: an empty cell with a small marker. */
+.cn-data-table .cn-table-cell__expression-error {
+	display: inline-flex;
+	align-items: center;
 	color: var(--color-text-maxcontrast);
 }
 
@@ -230,7 +263,7 @@
 /* The avatar widget sets its own one line on its name and secondary line, so a
    wrapping column still cut an address under a name ("Oosthavenweg 12,
    Zuid...", DqContacten). In a wrapping cell they wrap with it.
-   @spec openspec/changes/avatar-cell-wraps/specs/data-table/spec.md#requirement-an-avatar-cell-in-a-wrapping-column-wraps-its-name-and-secondary-line */
+   @spec openspec/specs/data-table/spec.md#requirement-an-avatar-cell-in-a-wrapping-column-wraps-its-name-and-secondary-line */
 .cn-data-table td.cn-cell--wrap .cn-cell-renderer__avatar-name,
 .cn-data-table td.cn-cell--wrap .cn-cell-renderer__avatar-secondary {
 	overflow: visible;
@@ -245,7 +278,7 @@
    letter by letter ("D o e l", DqDoorlooptijd "Prestaties per zaaktype",
    240px tall). Here a wrapping column breaks between words and only breaks
    a word that is longer than the column.
-   @spec openspec/changes/fit-table-wrap-by-word/specs/fit-table-wrap-by-word/spec.md#requirement-a-wrapping-column-in-a-fitted-table-breaks-between-words */
+   @spec openspec/specs/fit-table-wrap-by-word/spec.md#requirement-a-wrapping-column-in-a-fitted-table-breaks-between-words */
 .cn-data-table--fit th.cn-cell--wrap,
 .cn-data-table--fit td.cn-cell--wrap {
 	overflow-wrap: break-word;
@@ -304,6 +337,33 @@
 	width: 1%;
 }
 
+/* A head beside the growing column keeps its label whole: the label of a
+   sortable head may shrink to fit its cell, and under `width: 1%` the cell
+   was only as wide as its values, so a list fitted to the page (decidiq's
+   Besluiten, CnIndexPage `fitWidth`) cut "Fase" to "F". */
+.cn-data-table--fit th:not(.cn-table-col--grow) {
+	white-space: nowrap;
+}
+
+/* Under `fitWidth` a title column that is not the growing one takes the width
+   of its content like every other column. The 200px floor of
+   `.cn-table-col--title` (#3593) pushed a narrow tile's table past the tile:
+   an identifier column marked as the title took 224px of a 344px tile, so the
+   trailing date ran out of view. */
+.cn-data-table--fit th.cn-table-col--title:not(.cn-table-col--grow),
+.cn-data-table--fit td.cn-table-col--title:not(.cn-table-col--grow) {
+	min-width: 0;
+}
+
+.cn-data-table--fit th:not(.cn-table-col--grow) .cn-table-header__sort {
+	max-width: none;
+}
+
+.cn-data-table--fit th:not(.cn-table-col--grow) .cn-table-header__sort > span:first-child {
+	flex-shrink: 0;
+	overflow: visible;
+}
+
 .cn-data-table--fit th.cn-table-col--grow,
 .cn-data-table--fit td.cn-table-col--grow {
 	width: auto;
@@ -318,7 +378,7 @@
    "Zaken met risico" titles) wraps its text over lines instead of cutting
    it, and keeps a readable width: with `max-width: 0` the wide one-line
    cells beside it squeezed it to its padding (24px).
-   @spec openspec/changes/fit-table-wrap-column-keeps-width/specs/fit-table-wrap-column-keeps-width/spec.md#requirement-a-wrapping-growing-column-keeps-a-readable-width */
+   @spec openspec/specs/fit-table-wrap-column-keeps-width/spec.md#requirement-a-wrapping-growing-column-keeps-a-readable-width */
 .cn-data-table--fit th.cn-table-col--grow.cn-cell--wrap,
 .cn-data-table--fit td.cn-table-col--grow.cn-cell--wrap {
 	min-width: 8em;
@@ -335,7 +395,7 @@
    block`) that always starts under the line before it, and, being out of the
    flow, the cell's underline does not reach it either. The cell is a table
    cell, which contains its floats, so the row grows to hold the line.
-   @spec openspec/changes/dashboard-tile-text-fits/specs/dashboard-tile-text-fits/spec.md#requirement-the-secondary-line-of-a-narrow-tables-growing-column-sits-under-the-value */
+   @spec openspec/specs/dashboard-tile-text-fits/spec.md#requirement-the-secondary-line-of-a-narrow-tables-growing-column-sits-under-the-value */
 .cn-data-table.cn-data-table--fit td.cn-table-col--grow .cn-table-cell__secondary {
 	float: inline-start;
 	clear: both;
@@ -507,6 +567,20 @@
 	cursor: help;
 }
 
+/* A head label leaves its funnel 26px of the cell (24px target + 2px margin),
+   so a narrow column does not push the funnel under the next head cell
+   (axe target-size). The fit layout sizes such columns to content instead.
+   @spec openspec/specs/data-table/spec.md#requirement-a-head-filter-funnel-stays-inside-its-own-cell */
+.cn-data-table:not(.cn-data-table--fit) th .cn-table-header__sort:has(~ .cn-table-header__filter),
+.cn-data-table:not(.cn-data-table--fit) th > span:first-child:has(~ .cn-table-header__filter) {
+	max-width: calc(100% - 26px);
+}
+
+.cn-data-table:not(.cn-data-table--fit) th > span:first-child:has(~ .cn-table-header__filter) {
+	display: inline-block;
+	vertical-align: middle;
+}
+
 /* Header filter button (CnDataTable `filterable`): a 14px funnel directly
    after the sort chevron, in a 24px hit area. Muted with no filter set; with
    a filter set it takes the dark primary and a dot, so the state never rests
@@ -655,11 +729,15 @@
 }
 
 .cn-table-row__mark--overdue {
-	background-color: var(--cn-row-mark-overdue, var(--color-error));
+	background-color: var(--cn-row-mark-overdue, var(--color-element-error, var(--color-error)));
 }
 
 .cn-table-row__mark--soon {
 	background-color: var(--cn-row-mark-soon, var(--color-warning));
+}
+
+.cn-table-row__mark--muted {
+	background-color: var(--cn-row-mark-muted, var(--color-text-maxcontrast));
 }
 
 .cn-table-row__handle {
@@ -675,7 +753,7 @@
    fitted column is never narrower than the grip plus the name's longest word:
    a floated grip alone does not count towards the cell's narrowest width, and
    the name split mid-word (DqZaaktypeVelden "Welstandsgebied").
-   @spec openspec/changes/fit-table-wrap-column-keeps-width/specs/fit-table-wrap-column-keeps-width/spec.md#requirement-a-reorderable-rows-name-keeps-its-words-whole */
+   @spec openspec/specs/fit-table-wrap-column-keeps-width/spec.md#requirement-a-reorderable-rows-name-keeps-its-words-whole */
 .cn-data-table td:has(> .cn-table-row__handle) > .cn-cell-renderer {
 	display: block;
 	margin-inline-start: 26px;
@@ -731,6 +809,75 @@
 	text-align: center;
 }
 
+/* Row check (`rowCheck`, board conduction/WidgetChrome): a 44 px button
+   around a 22 px box that completes the row from the table. */
+.cn-table-col--check {
+	width: 44px;
+	padding: 0;
+	text-align: center;
+}
+
+.cn-row-check {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	min-height: 44px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: var(--border-radius-element, 8px);
+	background: transparent;
+	color: var(--color-primary-element-text);
+	cursor: pointer;
+}
+
+/* Nextcloud core styles every `button:not(.button-vue)` (one class and one
+   element, so it beats `.cn-row-check`) with padding, a minimum width, a
+   border and a filled background: the check then sat in a coloured square
+   wider than its column. Two classes win back the bare check. */
+.cn-table-col--check .cn-row-check,
+.cn-table-col--check .cn-row-check:hover,
+.cn-table-col--check .cn-row-check:focus,
+.cn-table-col--check .cn-row-check:active {
+	min-width: 0;
+	max-width: 100%;
+	min-height: 44px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+}
+
+.cn-row-check__box {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 22px;
+	height: 22px;
+	border: 2px solid var(--color-border-maxcontrast);
+	border-radius: 6px;
+	background: var(--color-main-background);
+}
+
+.cn-row-check:hover .cn-row-check__box,
+.cn-row-check:focus-visible .cn-row-check__box {
+	border-color: var(--color-primary-element);
+}
+
+.cn-row-check:focus-visible {
+	outline: 2px solid var(--color-primary-element);
+	outline-offset: -2px;
+}
+
+.cn-row-check--done .cn-row-check__box {
+	border-color: var(--color-primary-element);
+	background: var(--color-primary-element);
+}
+
 .cn-table-col--icon {
 	width: 40px;
 	padding-inline-end: 0;
@@ -761,10 +908,13 @@
 	min-width: 200px;
 }
 
+/* The title column names the row, so it is the one that must not be cut
+   short: a 200px cap left "Factuurnummering na ..." while one-word chip
+   columns beside it stood half empty (design audit 15 Dec, X2). It takes at
+   least 200px and the shared cell cap, not less. */
 .cn-table-col--title {
-	min-width: 120px;
-	max-width: 200px;
-	overflow-wrap: break-word;
+	min-width: 200px;
+	max-width: var(--cn-table-cell-max-width, 22rem);
 	overflow: hidden;
 }
 
@@ -772,6 +922,11 @@
 .cn-table-loading {
 	text-align: center;
 	padding: calc(12 * var(--default-grid-baseline));
+}
+
+.cn-table-loading--placeholder {
+	padding: 0;
+	text-align: start;
 }
 
 .cn-table-loading p {
@@ -822,6 +977,14 @@
 	color: var(--color-text-maxcontrast);
 }
 
+/* The link under an empty state (`emptyAction`), in tables and charts. */
+.cn-empty-action {
+	display: block;
+	margin-top: calc(2 * var(--default-grid-baseline));
+	color: var(--color-primary-element);
+	text-decoration: underline;
+}
+
 /* The empty row holds a sentence (the empty text, or why a lens cannot
    answer), not a cell value: it wraps instead of being cut to one line. The
    selector carries the table class so it outranks the one-line cell rule. */
@@ -859,7 +1022,7 @@
 
 .tableColumnExpanded { width: auto; min-width: 200px; }
 
-.tableColumnTitle { min-width: 120px; max-width: 200px; overflow-wrap: break-word; overflow: hidden; }
+.tableColumnTitle { min-width: 200px; max-width: var(--cn-table-cell-max-width, 22rem); overflow: hidden; }
 
 /* ========================================
    Tables inside widgets go EDGE TO EDGE
@@ -1029,3 +1192,108 @@
 	}
 }
 
+
+/* stackOnNarrow: when the table's own box is under 600px (measured by
+   CnDataTable, class cn-data-table--narrow), each row is a card: the naming
+   cell as its heading, the other cells as label and value lines, selection
+   and row actions inside the card. Square on purpose: the selected row's
+   inset stripe stays straight. */
+.cn-data-table--narrow thead {
+	position: absolute;
+	display: block;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+/* The hidden head keeps its sort and filter buttons in the tab order, so a
+   keyboard user would focus controls nobody can see (WCAG 2.4.7). Show the head
+   as a wrapping row of controls while focus is inside it. */
+.cn-data-table--narrow thead:focus-within {
+	position: static;
+	width: auto;
+	height: auto;
+	overflow: visible;
+	clip-path: none;
+}
+
+.cn-data-table--narrow thead:focus-within tr {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 8px;
+	padding: 8px;
+}
+
+.cn-data-table--narrow thead:focus-within th {
+	display: flex;
+	align-items: center;
+	border: 0;
+}
+
+.cn-data-table--narrow,
+.cn-data-table--narrow tbody,
+.cn-data-table--narrow tr,
+.cn-data-table--narrow td {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+}
+
+.cn-data-table--narrow {
+	table-layout: auto;
+}
+
+.cn-data-table--narrow tr.cn-table-row {
+	position: relative;
+	padding: 8px 0;
+	border-bottom: 1px solid var(--color-border);
+}
+
+.cn-data-table--narrow td,
+.cn-data-table--narrow td.cn-table-col--pinned {
+	position: static;
+	display: flex;
+	gap: 8px;
+	max-width: none !important;
+	padding: 4px 12px;
+	border: 0;
+	box-shadow: none;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	text-align: start;
+}
+
+.cn-data-table--narrow tr.cn-table-row--linked td.cn-table-col--checkbox,
+.cn-data-table--narrow td.cn-table-col--actions {
+	position: relative;
+	z-index: 1;
+}
+
+.cn-data-table--narrow td[data-label]::before {
+	content: attr(data-label);
+	flex: 0 0 40%;
+	color: var(--color-text-maxcontrast);
+	font-weight: 600;
+}
+
+.cn-data-table--narrow td.cn-table-col--title {
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.cn-data-table--narrow td.cn-table-col--title::before {
+	content: none;
+}
+
+.cn-data-table--narrow td.cn-table-col--checkbox,
+.cn-data-table--narrow td.cn-table-col--actions {
+	width: 100%;
+	justify-content: flex-start;
+}
+
+.cn-data-table--narrow td button,
+.cn-data-table--narrow td .button-vue {
+	min-height: 44px;
+}

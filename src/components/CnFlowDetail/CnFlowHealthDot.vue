@@ -145,7 +145,7 @@ export default {
 
 .cn-flow-health--disabled { color: var(--color-text-maxcontrast); }
 
-.cn-flow-health--error { color: var(--color-error); }
+.cn-flow-health--error { color: var(--color-error-text, var(--color-error)); }
 
 .cn-flow-health--warning { color: var(--color-warning); }
 

@@ -7,7 +7,7 @@
  * reads with `!important`. jsdom draws no layout, so the rule is read from
  * the stylesheet text.
  *
- * @spec openspec/changes/board-table-head-theme/specs/board-table-head-theme/spec.md#requirement-a-board-table-header-keeps-the-boards-ground-ink-and-weight-under-a-theme
+ * @spec openspec/specs/board-table-head-theme/spec.md#requirement-a-board-table-header-keeps-the-boards-ground-ink-and-weight-under-a-theme
  */
 const fs = require('fs')
 const path = require('path')

@@ -6,7 +6,7 @@
  * Add, in the title row on a board card and in the Actions menu otherwise, and
  * a click opens the list's create form with that add's defaults.
  *
- * @spec openspec/changes/object-list-add-actions/specs/object-list/spec.md#requirement-a-list-can-offer-more-than-one-add
+ * @spec openspec/specs/object-list/spec.md#requirement-a-list-can-offer-more-than-one-add
  */
 import CnDetailWidgetHost from '../../src/components/CnDetailWidgetHost/CnDetailWidgetHost.vue'
 

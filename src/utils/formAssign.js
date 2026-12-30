@@ -11,7 +11,7 @@
  * condition holds sets the field.
  *
  * @module utils/formAssign
- * @spec openspec/changes/form-live-values/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-form-live-values/tasks.md#task-1
  */
 
 import { resolveFilterValue } from './resolveFilterTokens.js'

@@ -14,6 +14,10 @@ import { mount } from '@vue/test-utils'
 import { stubLocationMethod } from '../support/stubLocation.js'
 
 // Admin/non-admin gating boundary.
+jest.mock('@nextcloud/l10n', () => ({
+	...jest.requireActual('@nextcloud/l10n'),
+	translate: (app, text) => (app === 'nextcloud-vue' && text === 'Install and enable' ? 'Installeren en activeren' : text),
+}))
 jest.mock('@nextcloud/auth', () => ({
 	getCurrentUser: jest.fn(() => ({ uid: 'admin', isAdmin: true })),
 }))
@@ -74,15 +78,16 @@ describe('CnDependencyMissing', () => {
 			expect(wrapper.find('[data-testid="cn-dependency-missing-ask-admin"]').exists()).toBe(false)
 		})
 
-		it('labels the action "Install and enable" for a not-installed dependency', () => {
+		it('labels the action "Install and enable", in the user\'s language, for a not-installed dependency', () => {
 			const wrapper = mountDep({ dependencies: [{ id: 'openregister', name: 'OpenRegister' }] })
-			expect(wrapper.find('[data-testid="cn-dependency-missing-install"]').text()).toContain('Install and enable')
+			// The default label goes through the library catalogue; the mock above answers it in Dutch.
+			expect(wrapper.find('[data-testid="cn-dependency-missing-install"]').text()).toContain('Installeren en activeren')
 		})
 
 		it('labels the action "Enable" for an installed-but-disabled dependency', () => {
 			const wrapper = mountDep({ dependencies: [{ id: 'deck', name: 'Deck', enabled: false }] })
 			expect(wrapper.find('[data-testid="cn-dependency-missing-install"]').text()).toContain('Enable')
-			expect(wrapper.find('[data-testid="cn-dependency-missing-install"]').text()).not.toContain('Install and enable')
+			expect(wrapper.find('[data-testid="cn-dependency-missing-install"]').text()).not.toContain('Installeren en activeren')
 		})
 
 		it('calls mockInstallAndEnable and reloads on success', async () => {

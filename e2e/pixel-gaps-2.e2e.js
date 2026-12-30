@@ -13,9 +13,9 @@
 // Each claim has a control that runs the same surface without the change's
 // key, so a passing assertion is about the change and not about the harness.
 //
-// @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-primary-action-is-never-clipped
-// @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-declared-breadcrumb-label-shows-as-text
-// @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-stages-bar-labels-share-one-line
+// @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-navigation-primary-action-is-never-clipped
+// @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-declared-breadcrumb-label-shows-as-text
+// @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-the-stages-bar-labels-share-one-line
 
 import { expect, test } from '@playwright/test'
 
@@ -79,6 +79,8 @@ test.describe('the navigation primary action', () => {
 		await openHarness(page, '?pixgaps2=nav', '[data-testid="cn-nav-primary-action"]')
 		// Store is no longer a footer entry; it moved into the settings foldout.
 		await expect(page.locator('.cn-app-nav__footer-list [data-testid="cn-nav-entry-store"]')).toHaveCount(0)
+		// The foldout builds its entries the first time it opens (#3492).
+		await page.locator('[data-testid="cn-nav-settings"] button').first().click()
 		await expect(page.locator('[data-testid="cn-nav-settings"] [data-testid="cn-nav-entry-store"]')).toHaveCount(1)
 		const settings = await page.getByTestId('cn-nav-settings').boundingBox()
 		const help = await page.getByTestId('cn-nav-help').boundingBox()

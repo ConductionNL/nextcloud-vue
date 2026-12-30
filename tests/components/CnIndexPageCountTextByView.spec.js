@@ -6,7 +6,7 @@
  * "gesorteerd op termijn" (DqZaken), the board "bordweergave per status"
  * (DqWerkbord), the map only the count before its places (DqZakenKaart).
  *
- * @spec openspec/changes/count-text-per-view/specs/index-page/spec.md#requirement-the-count-line-can-differ-per-view
+ * @spec openspec/specs/index-page/spec.md#requirement-the-count-line-can-differ-per-view
  */
 
 import { applyQueryPreset } from '../../src/utils/queryPresets.js'

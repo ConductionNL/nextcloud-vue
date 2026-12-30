@@ -5,7 +5,7 @@
  * An index page's sibling-page tabs (DqContracten) are the board's folder
  * tabs in the main ink, not links. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-index-page-tabs/specs/board-index-page-tabs/spec.md#requirement-board-index-page-tabs-are-folder-tabs-in-the-main-ink
+ * @spec openspec/specs/board-index-page-tabs/spec.md#requirement-board-index-page-tabs-are-folder-tabs-in-the-main-ink
  */
 const fs = require('fs')
 const path = require('path')

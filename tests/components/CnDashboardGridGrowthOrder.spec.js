@@ -7,7 +7,7 @@
  * first, inside one batch; a cell that does not grow goes straight to
  * GridStack.
  *
- * @spec openspec/changes/dashboard-growth-keeps-order/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
+ * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
  */
 import { mount } from '@vue/test-utils'
 import { toRaw } from 'vue'

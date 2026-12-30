@@ -6,7 +6,7 @@
  * cover image, card fields and a card size, in OpenRegister's
  * `presentation.gallery` shape (openregister records-gallery-view 2.3).
  *
- * @spec openspec/changes/presentation-picker-gallery/specs/presentation-picker-gallery/spec.md
+ * @spec openspec/specs/presentation-picker-gallery/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnViewPresentationPicker from '../../src/components/CnViewPresentationPicker/CnViewPresentationPicker.vue'

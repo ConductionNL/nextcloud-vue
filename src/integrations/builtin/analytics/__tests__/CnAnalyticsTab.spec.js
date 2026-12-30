@@ -222,6 +222,7 @@ describe('CnAnalyticsTab', () => {
 	it('DELETEs the report on unlink', async () => {
 		global.fetch = jest.fn()
 			.mockResolvedValueOnce(okJson({ results: [makeReport({ reportId: 5 })] }))
+			.mockResolvedValueOnce({ ok: false, status: 404, json: () => Promise.resolve({}) })
 			.mockResolvedValueOnce(okJson({ success: true }))
 			.mockResolvedValueOnce(okJson({ results: [] }))
 		const wrapper = mount(CnAnalyticsTab, { propsData: { ...DEFAULT_PROPS } })
@@ -230,9 +231,62 @@ describe('CnAnalyticsTab', () => {
 		await wrapper.vm.unlinkReport({ reportId: 5 })
 		await wrapper.vm.$nextTick()
 
-		const delCall = global.fetch.mock.calls[1]
+		// The second call reads report 5's chart data from NC Analytics.
+		expect(global.fetch.mock.calls[1][0]).toBe('/apps/analytics/data/5')
+		const delCall = global.fetch.mock.calls[2]
 		expect(delCall[0]).toBe('/apps/openregister/api/objects/reg/schema/obj-1/analytics/5')
 		expect(delCall[1].method).toBe('DELETE')
 		wrapper.unmount()
+	})
+
+	describe('embedded chart (integration-analytics: Embedded Chart Rendering via Shared Library)', () => {
+		const analyticsAnswer = {
+			header: ['Month', 'Permits'],
+			data: [['Jan', 4], ['Feb', 7], ['Mar', 5]],
+			options: { chart: 'column', name: 'Permits per month' },
+			error: 0,
+		}
+
+		it('draws each report with CnChartWidget from NC Analytics\' own data and chart config', async () => {
+			global.fetch = jest.fn((url) => Promise.resolve(String(url).startsWith('/apps/analytics/data/')
+				? okJson(analyticsAnswer)
+				: okJson({ results: [makeReport({ reportId: 7 })] })))
+			const wrapper = mount(CnAnalyticsTab, { propsData: { ...DEFAULT_PROPS } })
+			await flushPromises()
+			expect(global.fetch.mock.calls.map((c) => c[0])).toContain('/apps/analytics/data/7')
+			const chart = wrapper.find('[data-testid="cn-analytics-tab-chart"]')
+			expect(chart.exists()).toBe(true)
+			const widget = chart.findComponent({ name: 'CnChartWidget' })
+			expect(widget.props('type')).toBe('bar')
+			expect(widget.props('categories')).toEqual(['Jan', 'Feb', 'Mar'])
+			expect(widget.props('series')).toEqual([{ name: 'Permits', data: [4, 7, 5] }])
+			wrapper.unmount()
+		})
+
+		it('a report Analytics refuses keeps its row without a chart', async () => {
+			global.fetch = jest.fn((url) => Promise.resolve(String(url).startsWith('/apps/analytics/data/')
+				? { ok: false, status: 404, json: () => Promise.resolve({}) }
+				: okJson({ results: [makeReport({ reportId: 7 })] })))
+			const wrapper = mount(CnAnalyticsTab, { propsData: { ...DEFAULT_PROPS } })
+			await flushPromises()
+			expect(wrapper.findAll('.cn-analytics-tab__row')).toHaveLength(1)
+			expect(wrapper.find('[data-testid="cn-analytics-tab-chart"]').exists()).toBe(false)
+			wrapper.unmount()
+		})
+
+		it('does not refresh on its own (the tab is a detail surface)', async () => {
+			jest.useFakeTimers()
+			global.fetch = jest.fn((url) => Promise.resolve(String(url).startsWith('/apps/analytics/data/')
+				? okJson(analyticsAnswer)
+				: okJson({ results: [makeReport({ reportId: 7 })] })))
+			const wrapper = mount(CnAnalyticsTab, { propsData: { ...DEFAULT_PROPS } })
+			await flushPromises()
+			const calls = global.fetch.mock.calls.length
+			jest.advanceTimersByTime(6 * 60 * 1000)
+			await flushPromises()
+			expect(global.fetch.mock.calls.length).toBe(calls)
+			wrapper.unmount()
+			jest.useRealTimers()
+		})
 	})
 })

@@ -7,7 +7,7 @@
  * decides (the unit price for this quantity, the unit, the VAT rate), and the
  * answer is written into the row.
  *
- * @spec openspec/changes/child-records-resolve/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-child-records-resolve/tasks.md#task-1
  */
 
 /**
@@ -19,7 +19,7 @@
  * @param {object} template The body template, e.g. `{ product: '@source', quantity: '@row.quantity' }`.
  * @param {{source?: object, row?: object}} ctx The source record and the row.
  * @return {object} The request body.
- * @spec openspec/changes/child-records-resolve/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-child-records-resolve/tasks.md#task-1
  */
 export function resolveBody(template, ctx) {
 	const body = {}
@@ -52,7 +52,7 @@ export function resolveBody(template, ctx) {
  * @param {object} answer The endpoint's answer.
  * @param {object} map Row key to answer key, e.g. `{ unitPrice: 'unitPrice', vatRate: 'taxRate' }`.
  * @return {object} The values to write into the row.
- * @spec openspec/changes/child-records-resolve/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-child-records-resolve/tasks.md#task-1
  */
 export function patchFromAnswer(answer, map) {
 	const patch = {}
@@ -76,7 +76,7 @@ export function patchFromAnswer(answer, map) {
  * @param {object} after The row after the edit.
  * @param {{when?: string[], map?: object}} resolve The resolve config.
  * @return {boolean}
- * @spec openspec/changes/child-records-resolve/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-12-05-child-records-resolve/tasks.md#task-2
  */
 export function shouldResolveAgain(before, after, resolve) {
 	const when = Array.isArray(resolve?.when) ? resolve.when : []
@@ -92,7 +92,7 @@ export function shouldResolveAgain(before, after, resolve) {
  *
  * @param {object} map The add-from map.
  * @return {string|null}
- * @spec openspec/changes/child-records-resolve/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-12-05-child-records-resolve/tasks.md#task-2
  */
 export function sourceIdKey(map) {
 	const entry = Object.entries(map || {}).find(([, sourceKey]) => sourceKey === '@id')
@@ -109,7 +109,7 @@ export function sourceIdKey(map) {
  * @param {object|null} record The row's source record.
  * @param {{path: string, value: string, label?: string}} choice The choice config.
  * @return {Array<{id: string, label: string}>}
- * @spec openspec/changes/child-records-row-choices/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-child-records-row-choices/tasks.md#task-1
  */
 export function choicesFromSource(record, choice) {
 	if (!record || !choice?.path || !choice?.value) {

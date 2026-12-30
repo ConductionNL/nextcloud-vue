@@ -6,7 +6,7 @@
  * (DqSociaalDomein "Andere zaken van dit huishouden": a case the reader may
  * open beside one that only says it exists).
  *
- * @spec openspec/changes/record-list-table-column-candidates/specs/record-list-table/spec.md
+ * @spec openspec/specs/record-list-table/spec.md
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

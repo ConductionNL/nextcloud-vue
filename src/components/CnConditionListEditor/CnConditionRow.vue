@@ -40,6 +40,9 @@
 					:type="inputType"
 					:modelValue="textValue"
 					:label="labels.value"
+					:labelOutside="hideLabels"
+					:aria-label="hideLabels ? labels.value : undefined"
+					:placeholder="hideLabels ? labels.value : undefined"
 					:disabled="!condition.field"
 					@update:modelValue="$emit('value', $event)" />
 			</template>
@@ -207,14 +210,22 @@ export default {
 	margin: 0;
 }
 
+/* NcSelect sets min-width 260px and a bottom margin on .v-select.select, which
+   outranked the rule above: field and operator overflowed their grid column
+   and covered the value. */
+.cn-condition-row__controls :deep(.v-select.select) {
+	min-width: 0;
+	margin: 0;
+}
+
 .cn-condition-row--error .cn-condition-row__controls :deep(input),
 .cn-condition-row--error .cn-condition-row__controls :deep(.vs__dropdown-toggle) {
-	border-color: var(--color-border-error, var(--color-error));
+	border-color: var(--color-border-error, var(--color-element-error, var(--color-error)));
 }
 
 .cn-condition-row__error {
 	margin: 4px 0 0;
-	color: var(--color-text-error, var(--color-error));
+	color: var(--color-text-error, var(--color-error-text, var(--color-error)));
 	font-size: 0.9em;
 }
 

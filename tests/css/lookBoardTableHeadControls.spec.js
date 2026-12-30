@@ -7,7 +7,7 @@
  * table's own rule and Nextcloud's `button` rule gave both the 8px element
  * radius. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-table-head-controls/specs/board-table-head-controls/spec.md#requirement-board-table-header-controls-take-the-boards-shape
+ * @spec openspec/specs/board-table-head-controls/spec.md#requirement-board-table-header-controls-take-the-boards-shape
  */
 const fs = require('fs')
 const path = require('path')

@@ -54,6 +54,7 @@ Container shell around a dashboard widget. Provides a header with icon and title
 | `chrome` | String | `'default'` | Card chrome variant. `'default'` uses the library card chrome; `'nc-dashboard'` reproduces the native Nextcloud Dashboard panel (translucent background via `--color-main-background-blur`; no backdrop blur of its own, set `--cn-widget-backdrop-filter` to add one, `--border-radius-container-large` corners, no border/shadow, 16px header with a 20px/700 title and 32px leading icon, content inset 16px). `styleConfig` overrides still layer on top. |
 | `showActions` | Boolean | `true` | Whether the header's overflow action menu (Refresh / Documentation / Request-a-feature + `#action-items`) renders. Set `false` for compact surfaces (e.g. a KPI tile) to drop the menu and free header width. |
 | `borderless` | Boolean | `false` | Remove border and background — makes the wrapper transparent |
+| `needsAction` | Boolean | `false` | The card holds something that needs the reader's action; adds `cn-widget-wrapper--needs-action`, the class a theme draws its attention mark on (the Conduction look's orange hex) |
 | `flush` | Boolean | `false` | Remove content padding — lets content extend edge-to-edge |
 | `chromeless` | Boolean | `false` | Draw no card at all: no border, no background, no content padding, no title row, no header divider. Use it wherever the surface around the widget already drew the card and named it, a tab panel above all. It implies `borderless` and `flush`, and it overrides `showTitle`, so one prop says the whole thing. Controls in the `actions` slot keep their header: a control is not chrome, and the Save button that commits an inline edit lives there. The wrapper element still renders, because `CnObjectDataWidget` measures its overflow against `.cn-widget-wrapper__content` and the library's table and detail-page CSS size their content areas through that node. |
 | `iconUrl` | String | `null` | Image URL for the header icon |
@@ -71,7 +72,7 @@ Container shell around a dashboard widget. Provides a header with icon and title
 | Slot | Description |
 |------|-------------|
 | default | Widget content rendered in the scrollable body area |
-| `actions` | Buttons or controls placed in the right side of the header |
+| `actions` | Buttons or controls in the header, drawn left of the ⋯ menu. It is the inline-edit exception (widget-chrome): a Save or Cancel that commits an edit in the card belongs here; every other widget action goes in the menu through `menuActions`, so the menu stays the only thing in the right corner. |
 | `title-icon` | Extra icon element rendered in the header at the position controlled by `titleIconPosition` (left of title or right of actions) |
 | `footer` | Custom footer content (replaces the `buttons` prop rendering) |
 
@@ -91,7 +92,7 @@ While a widget loads its first content, its host sets `loading` and passes the w
 
 - **Refresh** — **shown only when it will do something.** `showRefresh` is tri-state: `true`/`false` force it on/off, and the default (`null`) is **auto** — the item renders only when a parent has attached an `@refresh` listener. This prevents dead buttons on widgets that can't refresh (e.g. a prop-driven `CnObjectDataWidget`) and on detail-page auto-body widgets where the page owns refresh. A widget that wants a manual Refresh while refreshing itself via the bus (no `@refresh` listener) can set `:show-refresh="true"` explicitly. When shown and clicked it emits `@refresh`, then (unless the host listener calls `event.preventDefault()`) emits on the `@nextcloud/event-bus` channel `cn:widget:refresh` with payload `{ widgetId, title }`.
 - **Documentation** — rendered only when a `documentationUrl` is supplied. Opens the host-provided link in a new tab (`target="_blank"`, `rel="noopener noreferrer"`); no JS handler. Apps pass the URL from the widget configuration (`:documentation-url="widget.documentationUrl"`); customise the wording with `documentationLabel`.
-- **Request a feature** — on by default; emits `@request-feature`, then (unless suppressed) opens the forge's feature-request issue form in a new tab with the `widget:<id>` surface as its English headline, built from the `CnAppRoot` injects. The host can override the default by binding `@request-feature` and calling `event.preventDefault()` to handle it themselves.
+- **Request a feature** — on by default; emits `@request-feature`, then (unless suppressed) opens the report dialog, which forwards to the forge's feature-request issue form with the `widget:<id>` surface as its English headline, built from the `CnAppRoot` injects. The host can override the default by binding `@request-feature` and calling `event.preventDefault()` to handle it themselves.
 
 Force Refresh on/off per-instance with `:show-refresh="true"`/`:show-refresh="false"` (the legacy `hide-refresh` alias still opts out for back-compat); opt out of Request-a-feature with `:show-request-feature="false"` (the legacy `hide-request-feature` alias also still works). When everything is hidden — Refresh auto-hidden or opted out, Request-a-feature opted out, no `documentationUrl`, and no `#action-items` slot content — the overflow menu disappears entirely. To drop the entire actions area in one go — e.g. on a compact KPI tile whose only header affordance is a date chip — set `:show-actions="false"`.
 
@@ -196,7 +197,8 @@ The tables below are generated from the SFC source via `vue-docgen-cli`. They re
 | `documentationLabel` | String | `t('Documentation')` | Pre-translated label for the Documentation action. |
 | `refreshLabel` | String | `t('Refresh')` | Pre-translated label for the Refresh action. |
 | `requestFeatureLabel` | String | `t('Request a feature')` | Pre-translated label for the Request-a-feature action. |
-| `actionsMenuLabel` | String | `t('Actions')` | Pre-translated aria-label / tooltip for the overflow `…` menu trigger. |
+| `interactive` | Boolean | `false` | Draws the shared hover and focus edge on the card (widget-chrome). A card with a header link, a clickable stat card or linked table rows gets it without this prop; set it for a widget whose body acts in another way. |
+| `actionsMenuLabel` | String | `''` | Pre-translated aria-label / tooltip for the overflow `…` menu trigger, drawn as the icon alone so the card title keeps its room. Empty reads `"Actions for {title}"` (nl `"Acties voor {title}"`), or "Actions" for a card without a title. |
 
 | Slot | Description |
 |------|-------------|
@@ -215,7 +217,10 @@ The colour is published once as `--cn-widget-icon-color` on the header and casca
 | `docsAnchor` | String | `''` | This widget's own section in the app's documentation, appended to the app-wide base so the Documentation entry deep-links to this widget rather than the docs homepage. Prefer it over `documentationUrl`. |
 | `showDocumentation` | Boolean | `true` | Whether the Documentation entry renders. |
 | `showReportBug` | Boolean | `true` | Whether the Report-a-bug entry renders. |
-| `reportBugUrl` | String | `''` | Explicit bug-report target; empty builds a new-issue deep-link on the app's own forge. |
+| `showConfigure` | Boolean | `false` | Whether the ⋯ menu offers "Customize widget"; emits `@configure` with `{ widgetId, title }`. |
+| `menuActions` | Array | `[]` | The widget's own actions for the top of its ⋯ menu, resolved by the host from the manifest `menuActions` (`[{ key, label, icon, run }]`); drawn first, followed by one separator. `CnDashboardPage` resolves them per widget. |
+| `showHide` | Boolean | `false` | Whether the ⋯ menu offers "Hide widget"; emits `@hide` with `{ widgetId, title }`. |
+| `reportBugUrl` | String | `''` | Explicit bug-report target, a plain link; empty opens the report dialog for the app's own forge. |
 | `titleIconVariant` | String | `'primary'` | Semantic header-icon colour (`primary`/`success`/`warning`/`error`/`info`/`neutral`). |
 
 Request a feature / Report a bug / Documentation render on every widget.
@@ -265,7 +270,7 @@ Event `toggle-collapse` carries the state asked for (`true` = fold). On a dashbo
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `headerLink` | `Object \| null` | `null` | One text link in the header's actions group, before the overflow menu: `{ label, tab?, route?, params?, query?, href? }`. A `tab` opens that tab of the same page (a `#<tab>` anchor the tab strip follows), a `route` is a named router link (needs a router), an `href` a plain anchor. The label goes through the host translate function. With `placement: "title"` the link sits under the title instead, at the title's edge (DqDashboard "Alles bekijken"). With `placement: "footer"` it sits at the foot of the card, start-aligned under a rule (LpVandaag "Agenda openen"). In the header, `lead` is plain text drawn right before the link, through the same translate (kvk/LpStart "Ruud Hofstede is teamleider · " before "weekstart om 09:30 in kamer 3.08"). In a manifest: `headerLink` on the widget definition or its layout entry. |
+| `headerLink` | `Object \| null` | `null` | One text link, centred at the foot of the card under a rule by default (widget-chrome: the header's right corner holds only the menu): `{ label, tab?, route?, params?, query?, href?, placement? }`. A `tab` opens that tab of the same page (a `#<tab>` anchor the tab strip follows), a `route` is a named router link (needs a router), an `href` a plain anchor. The label goes through the host translate function. With `placement: "title"` the link sits under the title instead, at the title's edge (DqDashboard "Alles bekijken"). With `placement: "actions"` it sits in the header's actions group, before the overflow menu; a link with a `lead` and no placement stays there too, because it is a line of header prose. `placement: "footer"` is the default (LpVandaag "Agenda openen"). In the header, `lead` is plain text drawn right before the link, through the same translate (kvk/LpStart "Ruud Hofstede is teamleider · " before "weekstart om 09:30 in kamer 3.08"). In a manifest: `headerLink` on the widget definition or its layout entry. |
 
 ```json
 { "id": "week", "type": "custom", "title": "Deadlines this week", "headerLink": { "label": "All deadlines", "route": "Cases", "query": { "due": "7d" } } }

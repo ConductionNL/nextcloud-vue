@@ -6,7 +6,7 @@
  * row (DqTeamwachtrij "Team vandaag") or against the row's own maximum,
  * red past it (PqWachtrij "Team vandaag").
  *
- * @spec openspec/changes/record-list-row-bar/specs/record-list-row-bar/spec.md
+ * @spec openspec/specs/record-list-row-bar/spec.md
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

@@ -1,6 +1,5 @@
-import axios from '@nextcloud/axios'
-import { generateOcsUrl } from '@nextcloud/router'
 import { computed, onMounted, ref } from 'vue'
+import { loadNcWidgetList } from '../utils/ncWidgetSource.js'
 import { filterWidgetsByVisibility } from '../utils/widgetVisibility.js'
 
 /**
@@ -124,9 +123,7 @@ export function useDashboardView(options = {}) {
 	 */
 	async function loadNcWidgets() {
 		try {
-			const url = generateOcsUrl('/apps/dashboard/api/v1/widgets')
-			const response = await axios.get(url)
-			const data = response.data?.ocs?.data || {}
+			const data = (await loadNcWidgetList()) || {}
 
 			ncWidgets.value = Object.values(data).map((w) => ({
 				id: w.id,

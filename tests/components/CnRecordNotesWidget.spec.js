@@ -6,9 +6,9 @@
  * outcome select saved with its own button (PqContactmoment: Gespreksnotities
  * and "Uitkomst noteren"). A write PATCHes only the edited key.
  *
- * @spec openspec/changes/record-notes-widget/specs/record-notes-widget/spec.md#requirement-a-text-field-saves-as-you-type
- * @spec openspec/changes/record-notes-widget/specs/record-notes-widget/spec.md#requirement-an-outcome-is-saved-with-its-own-button
- * @spec openspec/changes/record-notes-outcome-below/specs/record-notes-outcome-below/spec.md#requirement-a-notes-field-can-put-its-outcome-under-the-save-status
+ * @spec openspec/specs/record-notes-widget/spec.md#requirement-a-text-field-saves-as-you-type
+ * @spec openspec/specs/record-notes-widget/spec.md#requirement-an-outcome-is-saved-with-its-own-button
+ * @spec openspec/specs/record-notes-outcome-below/spec.md#requirement-a-notes-field-can-put-its-outcome-under-the-save-status
  */
 var mockPatch = jest.fn()
 

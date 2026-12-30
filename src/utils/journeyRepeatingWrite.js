@@ -4,7 +4,7 @@
  *
  * Read the write of a journey that repeats over a list answer.
  *
- * @spec openspec/changes/journey-repeating-item-review/tasks.md#task-2
+ * @spec openspec/specs/journey-runtime/spec.md#requirement-the-review-says-what-each-item-will-be-filed-as
  */
 
 /**

@@ -8,7 +8,7 @@
  * primary in the primary colour. jsdom draws no layout, so the rules are read
  * from the stylesheet text.
  *
- * @spec openspec/changes/board-banner-action-buttons/specs/board-banner-action-buttons/spec.md#requirement-a-board-banners-actions-are-the-boards-buttons
+ * @spec openspec/specs/board-banner-action-buttons/spec.md#requirement-a-board-banners-actions-are-the-boards-buttons
  */
 const fs = require('fs')
 const path = require('path')

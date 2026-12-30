@@ -16,8 +16,9 @@ const filters = filtersFromSchema(schema)
 |-----|------|-------------|
 | `schema` | `object` | Schema with a `properties` object. Returns `[]` when missing. |
 | `options.translate` | `(text: string) => string` | Display-layer translation applied to each filter's `label` and `description`. Schema property titles are authored in English as the canonical source; pass your bound `t()` (via the injected `cnTranslate`) so the rendered filter label follows the user's language. Omitted leaves the English source strings unchanged. |
+| `options.language` | `string` | The language whose `titles` entry names each filter (`nl`, `nl_BE`); default the reader's Nextcloud language, as in [`columnsFromSchema`](./columns-from-schema.md#names-in-the-readers-language). |
 
-Apart from `translate`, this helper is config-free — unlike [`columnsFromSchema`](./columns-from-schema.md) / [`fieldsFromSchema`](./fields-from-schema.md) there is no include/exclude/overrides; tweak which filters appear by editing the schema's `facetable` flags.
+Apart from `translate` and `language`, this helper is config-free — unlike [`columnsFromSchema`](./columns-from-schema.md) / [`fieldsFromSchema`](./fields-from-schema.md) there is no include/exclude/overrides; tweak which filters appear by editing the schema's `facetable` flags.
 
 ## Returns
 

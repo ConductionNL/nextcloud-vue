@@ -5,7 +5,7 @@
  * detail-parent-crumb in the manifest schema: a crumb can name the record's
  * parent (`parent`, `labelField`, `param`) instead of a label.
  *
- * @spec openspec/changes/detail-parent-crumb/specs/detail-page/spec.md#requirement-a-sub-record-trail-can-show-its-parent-record
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-sub-record-trail-can-show-its-parent-record
  */
 import { validateManifest } from '../../src/utils/validateManifest.js'
 

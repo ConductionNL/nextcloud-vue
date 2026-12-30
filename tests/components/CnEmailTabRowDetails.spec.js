@@ -7,7 +7,7 @@
  * Woo-postvak" under the subject, an outgoing mail as "To Lars de Koning",
  * and a pill for its archive copy ("Archived as PDF") or else "Linked".
  *
- * @spec openspec/changes/linked-mail-row-details/specs/linked-mail-row-details/spec.md
+ * @spec openspec/specs/linked-mail-row-details/spec.md
  */
 const { flushPromises, mount } = require('@vue/test-utils')
 

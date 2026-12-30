@@ -15,7 +15,6 @@ jest.mock('@nextcloud/dialogs', () => {
 		setMultiSelect: jest.fn(() => builder),
 		setType: jest.fn(() => builder),
 		allowDirectories: jest.fn(() => builder),
-		setModal: jest.fn(() => builder),
 		build: jest.fn(() => ({ pickNodes: (...args) => mockPickNodes(...args) })),
 	}
 	return { FilePickerType: { Choose: 1 }, getFilePickerBuilder: jest.fn(() => builder) }

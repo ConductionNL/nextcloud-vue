@@ -215,6 +215,15 @@ export default {
 			type: String,
 			default: () => t('nextcloud-vue', 'Progress stages'),
 		},
+
+		/**
+		 * Scroll the current stage into view on mount (horizontal strips).
+		 * Off in a widget picker's miniature, where it would scroll the gallery.
+		 */
+		autoScroll: {
+			type: Boolean,
+			default: true,
+		},
 	},
 
 	emits: ['stage-click', 'stage-blocked'],
@@ -433,7 +442,7 @@ export default {
 		 * Scroll the current stage into view on mount (horizontal overflow).
 		 */
 		scrollCurrentIntoView() {
-			if (this.orientation !== 'horizontal' || this.currentStageIndex === -1) {
+			if (!this.autoScroll || this.orientation !== 'horizontal' || this.currentStageIndex === -1) {
 				return
 			}
 			this.$nextTick(() => {

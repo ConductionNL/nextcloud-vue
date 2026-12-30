@@ -4,7 +4,7 @@
  * A phone number typed as `06 1234 5678` is stored normalised, so the page
  * filters on the normalised field instead of sending the text as `_search`.
  *
- * @spec openspec/changes/index-search-handler/specs/index-page/spec.md#requirement-a-registered-handler-can-read-the-search-before-it-is-sent
+ * @spec openspec/changes/archive/2026-12-05-index-search-handler/specs/index-page/spec.md#requirement-a-registered-handler-can-read-the-search-before-it-is-sent
  */
 
 import { mount } from '@vue/test-utils'

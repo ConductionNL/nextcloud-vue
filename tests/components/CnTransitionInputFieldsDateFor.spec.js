@@ -5,7 +5,7 @@
  * A days input with `dateField` draws an editable date under it, prefilled
  * from the days; choosing a date sets the days (DqVolgendeStap).
  *
- * @spec openspec/changes/days-input-as-date/specs/transition-inputs/spec.md
+ * @spec openspec/specs/transition-inputs/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnTransitionInputFields from '../../src/components/CnTransitionInputFields/CnTransitionInputFields.vue'

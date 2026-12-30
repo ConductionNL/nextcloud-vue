@@ -34,6 +34,7 @@ It headlines the remaining time and carries the date itself underneath, because 
 | --- | --- | --- | --- |
 | `content` | `Object` | `{}` | `{ field, label, icon, thresholds, showDate }`, plus the term card keys below. `field` is the property holding the target date; `thresholds` is `{ warn, danger }` in days. |
 | `objectData` | `Object` | `null` | The bound record, when the surface passes it explicitly. Falls back to the injected `cnObjectContext` a detail page provides. |
+| `preview` | `Boolean` | `false` | A miniature in a widget picker: reads the date from `content.sampleRecord` instead of a bound record, and sends no request. |
 
 ## A term card
 

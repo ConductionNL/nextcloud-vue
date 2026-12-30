@@ -7,7 +7,7 @@
  * "Alles bekijken" opens the Historie tab). The link is a `#<tab>` anchor, and
  * the tab strip follows a hash that changes while the page is open.
  *
- * @spec openspec/changes/header-link-switches-tab/specs/header-link/spec.md#requirement-a-header-link-can-open-another-tab-of-the-page
+ * @spec openspec/specs/header-link/spec.md#requirement-a-header-link-can-open-another-tab-of-the-page
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'

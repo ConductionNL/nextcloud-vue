@@ -6,7 +6,7 @@
  * page record, turned into words through the matrix's label maps
  * (DqHandhaving: "Advies: last onder dwangsom ...").
  *
- * @spec openspec/changes/chart-notice/specs/chart-notice/spec.md#requirement-a-chart-can-carry-a-notice-with-record-values
+ * @spec openspec/specs/chart-notice/spec.md#requirement-a-chart-can-carry-a-notice-with-record-values
  */
 jest.mock('../../src/utils/boardReferenceColumns.js', () => ({
 	__esModule: true,

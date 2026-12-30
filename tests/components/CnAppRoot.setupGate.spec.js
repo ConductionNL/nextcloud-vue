@@ -418,7 +418,7 @@ describe('CnAppRoot support note waits for the setup status', () => {
  * done. Before the fix it still counted as outstanding and reopened the
  * non-gating wizard over every page; a required one gated the app outright.
  *
- * @spec openspec/changes/optional-step-requires/specs/cn-setup-wizard/spec.md#requirement-a-step-whose-required-apps-are-absent-is-not-applicable
+ * @spec openspec/specs/cn-setup-wizard/spec.md#requirement-a-step-whose-required-apps-are-absent-is-not-applicable
  */
 describe('CnAppRoot setup state — a step whose required app is absent', () => {
 	const { __resetAppStatusCacheForTests } = require('../../src/composables/useAppStatus.js')
@@ -505,5 +505,53 @@ describe('CnAppRoot setup state — a step whose required app is absent', () => 
 
 		expect(wrapper.vm.setupGating).toBe(false)
 		expect(wrapper.vm.phase).toBe('shell')
+	})
+})
+
+/**
+ * First open shows one overlay at a time: the optional setup wizard first,
+ * the support note after it is closed. They used to stack, with the note
+ * over the wizard catching its clicks (design audit 15 Dec 2026, X3).
+ */
+describe('CnAppRoot support note waits for the optional setup wizard', () => {
+	beforeEach(() => {
+		__resetSetupStatusCacheForTests()
+		window.localStorage.clear()
+		axios.get.mockReset()
+		axios.get.mockImplementation((url) => {
+			const u = String(url)
+			if (u.includes('/api/setup/status')) {
+				return Promise.resolve({ data: { version: 1, completed: false, steps: { currency: { done: true } } } })
+			}
+			if (u.includes('/api/preferences/support-dialog-seen')) {
+				return Promise.resolve({ data: { value: null } })
+			}
+			return Promise.reject(new Error('no route'))
+		})
+	})
+
+	it('shows the wizard alone, then the note once the wizard is dismissed', async () => {
+		const wrapper = mountRoot()
+		await flush(wrapper)
+
+		expect(wrapper.vm.cnSupportVisible).toBe(true)
+		expect(wrapper.vm.setupWizardOpen).toBe(true)
+		expect(wrapper.find('.cn-app-root__setup-optional').exists()).toBe(true)
+		expect(wrapper.find('.cn-support-dialog').exists()).toBe(false)
+
+		wrapper.vm.dismissSetupWizard()
+		await flush(wrapper)
+
+		expect(wrapper.find('.cn-app-root__setup-optional').exists()).toBe(false)
+		expect(wrapper.find('.cn-support-dialog').exists()).toBe(true)
+	})
+
+	it('POSITIVE CONTROL: without an open wizard the note shows at once', async () => {
+		window.localStorage.setItem('cn-setup-wizard-dismissed:pipelinq:1', '1')
+		const wrapper = mountRoot()
+		await flush(wrapper)
+
+		expect(wrapper.vm.setupWizardOpen).toBe(false)
+		expect(wrapper.find('.cn-support-dialog').exists()).toBe(true)
 	})
 })

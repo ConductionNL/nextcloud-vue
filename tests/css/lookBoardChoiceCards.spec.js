@@ -92,7 +92,7 @@ describe('look-board.css: a setup step\'s choices (DqInstellen)', () => {
 	})
 
 	/**
-	 * @spec openspec/changes/board-setup-choice-inset/specs/board-setup-choice-rows/spec.md#requirement-a-setup-choices-radio-sits-21px-inside-its-edge
+	 * @spec openspec/specs/board-setup-choice-rows/spec.md#requirement-a-setup-choices-radio-sits-21px-inside-its-edge
 	 */
 	it('sets the radio 21px inside the option\'s edge, as the board does', () => {
 		expect(rule(`${step} .cn-choice-cards__row${guard}`)).toContain('padding: 12px 20px')

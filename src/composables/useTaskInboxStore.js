@@ -6,6 +6,7 @@
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { defineStore } from 'pinia'
+import { batchedTaskCount } from '../utils/batchedTaskCount.js'
 
 /**
  * The OpenRegister inbox read behind the `tasks` entity source.
@@ -44,7 +45,9 @@ export const FLOW_TASKS_URL = '/apps/openregister/api/flow-tasks'
 // `openFirst` asks open tasks before finished ones, a sort the engine applies.
 // `_search` narrows to the tasks whose title or description holds the term,
 // in the datastore (openregister flow-tasks, the inbox's search term).
-const ALLOWED_PARAMS = ['scope', 'state', 'isTerminal', 'priority', 'kind', 'overdue', 'dueAfter', 'dueBefore', 'objectUuid', 'sort', 'openFirst', 'limit', 'offset', '_search']
+// `flow` and `node`: the tasks the runs of one flow raised, and those of one
+// of its nodes (openregister tasks-progress-report, the report's task links).
+const ALLOWED_PARAMS = ['scope', 'state', 'isTerminal', 'priority', 'kind', 'overdue', 'dueAfter', 'dueBefore', 'objectUuid', 'flow', 'node', 'sort', 'openFirst', 'limit', 'offset', '_search']
 
 /**
  * The flat body `POST /api/flow-tasks` takes for a task on a record.
@@ -62,7 +65,7 @@ const ALLOWED_PARAMS = ['scope', 'state', 'isTerminal', 'priority', 'kind', 'ove
  * @param {{objectUuid: string, registerId: string, schemaId: string}} data.anchor The record the task hangs on.
  * @param {{kind: ('user'|'group'), id: string}|null} [data.assignee] A user, or a group as a pool.
  * @return {object} The request body.
- * @spec openspec/changes/tasks-tab-flow-task-source/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-tasks-tab-flow-task-source/tasks.md#task-1
  */
 export function buildFlowTaskBody(data) {
 	const body = { title: String(data.title || '').trim() }
@@ -102,6 +105,25 @@ function serverMessage(error) {
 }
 
 /**
+ * The inbox read's query parameters for a loader config: the defaults, then
+ * the allowlisted keys the config sets, boolean-ish ones as strings.
+ *
+ * @param {object} [config] Loader config.
+ * @return {object} The query parameters.
+ */
+function inboxParams(config = {}) {
+	const params = { scope: 'assigned', sort: '-dueAt' }
+	for (const key of ALLOWED_PARAMS) {
+		const value = config ? config[key] : undefined
+		if (value === undefined || value === null || value === '') {
+			continue
+		}
+		params[key] = (key === 'overdue' || key === 'isTerminal' || key === 'openFirst') ? String(value) : value
+	}
+	return params
+}
+
+/**
  * Internal Pinia store for the `tasks` index source (cn-tasks-entity-source).
  *
  * Deliberately NOT a public export: the public surface is the manifest line
@@ -109,8 +131,15 @@ function serverMessage(error) {
  * consumer. Keeping the store internal leaves the HTTP contract in one file
  * should the endpoint move.
  *
- * @spec openspec/changes/cn-tasks-entity-source/specs/cn-tasks-entity-source/spec.md
+ * @spec openspec/specs/cn-tasks-entity-source/spec.md
  */
+/**
+ * The number of the newest inbox load; an answer to an older one is dropped.
+ *
+ * @type {number}
+ */
+let loadSeq = 0
+
 export const useTaskInboxStore = defineStore('cnTaskInbox', {
 	state: () => ({
 		/** @type {Array<object>} The inbox rows as the endpoint returned them. */
@@ -137,7 +166,7 @@ export const useTaskInboxStore = defineStore('cnTaskInbox', {
 		 *
 		 * @param {string} uuid The task uuid.
 		 * @return {Promise<object|null>} The task, or null when it could not be read.
-		 * @spec openspec/changes/tasks-record-source/specs/tasks-record-source/spec.md#requirement-the-tasks-source-reads-one-task
+		 * @spec openspec/specs/tasks-record-source/spec.md#requirement-the-tasks-source-reads-one-task
 		 */
 		async fetchRecord(uuid) {
 			const key = String(uuid || '').trim()
@@ -172,20 +201,31 @@ export const useTaskInboxStore = defineStore('cnTaskInbox', {
 		 *
 		 * @param {object} [config] Loader config, as for `load`.
 		 * @return {Promise<{results: Array<object>, total: number}>} The rows and the total.
-		 * @spec openspec/changes/tasks-tab-flow-task-source/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-tasks-tab-flow-task-source/tasks.md#task-1
 		 */
 		async fetchFor(config = {}) {
-			const params = { scope: 'assigned', sort: '-dueAt' }
-			for (const key of ALLOWED_PARAMS) {
-				const value = config ? config[key] : undefined
-				if (value === undefined || value === null || value === '') {
-					continue
-				}
-				params[key] = (key === 'overdue' || key === 'isTerminal' || key === 'openFirst') ? String(value) : value
-			}
-			const response = await axios.get(generateUrl(FLOW_TASKS_URL), { params })
+			const response = await axios.get(generateUrl(FLOW_TASKS_URL), { params: inboxParams(config) })
 			const results = response.data?.results || []
 			return { results, total: Number(response.data?.total ?? results.length) || 0 }
+		},
+
+		/**
+		 * The inbox total for a config, WITHOUT touching the store's state.
+		 *
+		 * Counts asked in the same task (a quick-filter bar's tabs) go out as
+		 * one `POST /api/flow-tasks/counts`; a count the batch cannot answer is
+		 * read as before, as the `total` of a one-row inbox read.
+		 *
+		 * @param {object} [config] Loader config, as for `load`.
+		 * @return {Promise<number>} The datastore total.
+		 * @spec openspec/changes/task-inbox-counts-in-one-request/specs/cn-tasks-entity-source/spec.md#requirement-inbox-counts-asked-together-go-out-as-one-request
+		 */
+		async countFor(config = {}) {
+			const batched = await batchedTaskCount(inboxParams(config))
+			if (batched !== undefined) {
+				return batched
+			}
+			return (await this.fetchFor({ ...(config || {}), limit: 1 })).total
 		},
 
 		/**
@@ -195,7 +235,7 @@ export const useTaskInboxStore = defineStore('cnTaskInbox', {
 		 *
 		 * @param {object} data See `buildFlowTaskBody`.
 		 * @return {Promise<{ok: boolean, status: (number|null), task: (object|null), message: string}>} The outcome.
-		 * @spec openspec/changes/tasks-tab-flow-task-source/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-tasks-tab-flow-task-source/tasks.md#task-1
 		 */
 		async createTask(data) {
 			try {
@@ -215,7 +255,7 @@ export const useTaskInboxStore = defineStore('cnTaskInbox', {
 		 * @param {string} verb The verb.
 		 * @param {object} [body] Optional body (for `reassign`: `{ assignee }`).
 		 * @return {Promise<{ok: boolean, status: (number|null), task: (object|null), message: string}>} The outcome.
-		 * @spec openspec/changes/tasks-tab-flow-task-source/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-tasks-tab-flow-task-source/tasks.md#task-1
 		 */
 		async runVerb(uuid, verb, body = {}) {
 			try {
@@ -240,7 +280,7 @@ export const useTaskInboxStore = defineStore('cnTaskInbox', {
 		 * @param {string} verb The verb.
 		 * @param {{url?: string}} [options] An app route to post the verb to instead.
 		 * @return {Promise<{ok: boolean, status: (number|null), record: (object|null), message: string}>} The outcome.
-		 * @spec openspec/changes/record-source-verbs/specs/record-source-verbs/spec.md#requirement-a-record-source-offers-header-verbs
+		 * @spec openspec/specs/record-source-verbs/spec.md#requirement-a-record-source-offers-header-verbs
 		 */
 		async runRecordVerb(uuid, verb, options = {}) {
 			const key = String(uuid || '').trim()
@@ -269,7 +309,7 @@ export const useTaskInboxStore = defineStore('cnTaskInbox', {
 		 * @param {string} itemId The checklist item id.
 		 * @param {boolean} checked The new state.
 		 * @return {Promise<{ok: boolean, status: (number|null), record: (object|null), message: string}>} The outcome.
-		 * @spec openspec/changes/record-checklist-widget/specs/record-checklist-widget/spec.md#requirement-a-checklist-widget-ticks-items-through-the-record-source
+		 * @spec openspec/specs/record-checklist-widget/spec.md#requirement-a-checklist-widget-ticks-items-through-the-record-source
 		 */
 		async checkRecordItem(uuid, itemId, checked) {
 			const key = String(uuid || '').trim()
@@ -298,7 +338,7 @@ export const useTaskInboxStore = defineStore('cnTaskInbox', {
 		 * @param {string} uuid The task uuid.
 		 * @param {object} changes The new values by field.
 		 * @return {Promise<{ok: boolean, status: (number|null), record: (object|null), message: string}>} The outcome.
-		 * @spec openspec/changes/task-edit-action/specs/record-source-verbs/spec.md#requirement-a-record-source-verb-can-ask-for-values-first
+		 * @spec openspec/specs/record-source-verbs/spec.md#requirement-a-record-source-verb-can-ask-for-values-first
 		 */
 		async editRecord(uuid, changes) {
 			const key = String(uuid || '').trim()
@@ -350,7 +390,7 @@ export const useTaskInboxStore = defineStore('cnTaskInbox', {
 		 *
 		 * @return {Promise<void>} Resolves when the rows are in the store.
 		 *
-		 * @spec openspec/changes/cn-tasks-entity-source/specs/cn-tasks-entity-source/spec.md
+		 * @spec openspec/specs/cn-tasks-entity-source/spec.md
 		 */
 		async load(config = {}) {
 			const params = { scope: 'assigned', sort: '-dueAt' }
@@ -364,13 +404,24 @@ export const useTaskInboxStore = defineStore('cnTaskInbox', {
 				params[key] = (key === 'overdue' || key === 'isTerminal' || key === 'openFirst') ? String(value) : value
 			}
 
+			// Only the newest load may write the rows. A filter change fires a
+			// load while the previous one is still out, and the two answers
+			// arrive in any order: without this, an older answer landing last
+			// shows the previous filter's rows under the new filter's chip.
+			const seq = ++loadSeq
 			this.loading = true
 			this.error = null
 			try {
 				const response = await axios.get(generateUrl(FLOW_TASKS_URL), { params })
+				if (seq !== loadSeq) {
+					return
+				}
 				this.tasks = response.data?.results || []
 				this.total = Number(response.data?.total ?? this.tasks.length) || 0
 			} catch (error) {
+				if (seq !== loadSeq) {
+					return
+				}
 				// Surfaced, not swallowed: an empty inbox with no trace of why is
 				// indistinguishable from a healthy quiet one.
 				this.error = error?.message || String(error)
@@ -379,7 +430,9 @@ export const useTaskInboxStore = defineStore('cnTaskInbox', {
 				// eslint-disable-next-line no-console
 				console.error('[useTaskInboxStore] Loading the task inbox failed', error)
 			} finally {
-				this.loading = false
+				if (seq === loadSeq) {
+					this.loading = false
+				}
 			}
 		},
 	},

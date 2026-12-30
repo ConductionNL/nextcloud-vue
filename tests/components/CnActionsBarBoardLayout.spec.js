@@ -6,7 +6,7 @@
  * of active filters, a search field that always renders, the active filters
  * as removable chips and a "Clear all" link.
  *
- * @spec openspec/changes/screens-index-list-parity/specs/index-list-board-look/spec.md#requirement-the-toolbar-sits-on-the-ground-in-two-rows
+ * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-toolbar-sits-on-the-ground-in-two-rows
  */
 import { mount } from '@vue/test-utils'
 import CnActionsBar from '../../src/components/CnActionsBar/CnActionsBar.vue'

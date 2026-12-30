@@ -17,7 +17,7 @@ import { ensureTranslations } from '../l10n/index.js'
  * @param {string} text The English string.
  * @param {object} [vars] Placeholder values.
  * @return {string} The string in the user's language.
- * @spec openspec/changes/ai-companion-library-translate/specs/ai-companion-library-translate/spec.md
+ * @spec openspec/specs/ai-companion-library-translate/spec.md
  */
 export function libraryTranslate(text, vars) {
 	ensureTranslations()
@@ -35,7 +35,7 @@ export function libraryTranslate(text, vars) {
  * @param {string} text The English string.
  * @param {object} [vars] Placeholder values.
  * @return {string} The string in the user's language.
- * @spec openspec/changes/library-string-host-fallback/specs/i18n/spec.md
+ * @spec openspec/specs/i18n/spec.md
  */
 export function translateLibraryString(hostTranslate, text, vars) {
 	const viaHost = typeof hostTranslate === 'function' ? hostTranslate(text, vars) : text

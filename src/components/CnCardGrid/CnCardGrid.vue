@@ -245,7 +245,7 @@ export default {
 		 * hooks for both; without it the style is empty and the stylesheet's
 		 * 320px track stands.
 		 *
-		 * @spec openspec/changes/screens-card-parity/specs/card-board-look/spec.md#requirement-the-card-grid-takes-the-board-track
+		 * @spec openspec/specs/card-board-look/spec.md#requirement-the-card-grid-takes-the-board-track
 		 * @return {object}
 		 */
 		gridStyle() {

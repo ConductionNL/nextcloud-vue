@@ -8,7 +8,7 @@
  * every collapsible action goes in the menu, the trigger is icon only with
  * its own accessible name.
  *
- * @spec openspec/changes/grouped-cards-item-menu/specs/grouped-cards-item-menu/spec.md#requirement-a-cards-actions-can-sit-in-one-menu
+ * @spec openspec/specs/grouped-cards-item-menu/spec.md#requirement-a-cards-actions-can-sit-in-one-menu
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

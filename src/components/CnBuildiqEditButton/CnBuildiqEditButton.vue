@@ -454,7 +454,7 @@ export default {
 		 * to the administrator. Null for every other page type.
 		 *
 		 * @return {object|null} the page config.
-		 * @spec openspec/changes/buildiq-adds-page-presets/specs/buildiq-adds-page-presets/spec.md
+		 * @spec openspec/specs/buildiq-adds-page-presets/spec.md
 		 */
 		addWidgetPageConfig() {
 			if (!this.isDashboardPage) {

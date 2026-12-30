@@ -6,7 +6,7 @@
  * "Beoordelen" only on a document that carries a review verdict, so not on
  * the case's own draft).
  *
- * @spec openspec/changes/files-row-button-visible-if-row/specs/files-browser/spec.md
+ * @spec openspec/specs/files-browser/spec.md
  */
 import CnFilesBrowser from '../../src/components/CnFilesBrowser/CnFilesBrowser.vue'
 import { hostActionApplies } from '../../src/components/CnFilesBrowser/filesBrowser.js'

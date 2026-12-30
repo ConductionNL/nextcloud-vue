@@ -15,7 +15,7 @@ const css = fs.readFileSync(path.join(__dirname, '../../src/css/look-board-detai
 
 describe('the board look and the sidebar toggle', () => {
 	it('hides .app-sidebar__toggle on a board page that holds a detail page', () => {
-		const re = /\.cn-look-board:has\(\.cn-detail-page\)\s*>\s*\.app-sidebar__toggle\s*\{([^}]*)\}/
+		const re = /\.cn-look-board\s*>\s*\.app-content:has\(\.cn-detail-page\)\s*~\s*\.app-sidebar__toggle\s*\{([^}]*)\}/
 		const match = css.match(re)
 		expect(match).not.toBeNull()
 		expect(match[1]).toMatch(/display:\s*none/)
@@ -30,7 +30,7 @@ describe('the board look and the sidebar toggle on an index page', () => {
 	const indexCss = fs.readFileSync(path.join(__dirname, '../../src/css/look-board-index.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
 
 	it('hides .app-sidebar__toggle on a board page that holds an index page', () => {
-		const match = indexCss.match(/\.cn-look-board:has\(\.cn-index-page\)\s*>\s*\.app-sidebar__toggle\s*\{([^}]*)\}/)
+		const match = indexCss.match(/\.cn-look-board\s*>\s*\.app-content:has\(\.cn-index-page\)\s*~\s*\.app-sidebar__toggle\s*\{([^}]*)\}/)
 		expect(match).not.toBeNull()
 		expect(match[1]).toMatch(/display:\s*none/)
 	})

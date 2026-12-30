@@ -10,7 +10,7 @@
  * asks (the records its condition reads are on their way), it shows neither
  * the record nor the dialog.
  *
- * @spec openspec/changes/detail-access-purpose/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
+ * @spec openspec/specs/detail-access-purpose/spec.md#requirement-a-detail-page-can-ask-for-a-purpose-before-it-opens
  */
 const mockGet = jest.fn()
 const mockPost = jest.fn()

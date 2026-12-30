@@ -89,7 +89,7 @@ export default {
 .cn-item-card {
 	background: var(--color-main-background);
 	border: 1px solid var(--color-border);
-	border-radius: var(--border-radius-large, 10px);
+	border-radius: var(--cn-surface-radius, var(--border-radius-large, 10px));
 	padding: 12px;
 	margin-bottom: 12px;
 }

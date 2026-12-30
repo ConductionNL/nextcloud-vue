@@ -8,7 +8,7 @@
  * records a row is also on. Ported from dossiq's CasePipelinqContactMoments
  * specs (pipelinqCaseSurfaces).
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-list-can-act-on-its-rows-and-link-onwards
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-list-can-act-on-its-rows-and-link-onwards
  */
 var mockGet = jest.fn()
 var mockRequest = jest.fn()

@@ -103,7 +103,6 @@ CnSettingsSection MUST wrap content in `NcSettingsSection` and support loading, 
 
 ---
 
-## Requirements
 
 ### Requirement: CnConfigurationCard — Slot-Based Configuration Card
 

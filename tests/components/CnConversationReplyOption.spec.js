@@ -6,7 +6,7 @@
  * where the answer goes, and a switch under it ("Log as a contact moment on
  * this case") whose state travels with the reply to the app's action.
  *
- * @spec openspec/changes/conversation-reply-option/specs/conversation-source/spec.md#requirement-a-reply-can-carry-a-hint-and-an-option
+ * @spec openspec/specs/conversation-source/spec.md#requirement-a-reply-can-carry-a-hint-and-an-option
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnConversationThread from '../../src/components/CnConversationThread/CnConversationThread.vue'

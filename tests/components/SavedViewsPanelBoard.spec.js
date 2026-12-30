@@ -11,7 +11,7 @@
  * COMPDIFF r24 measured the save button 34px outlined, the manage button with
  * radius 8 and the rows without their inset. The Nextcloud look keeps its panel.
  *
- * @spec openspec/changes/board-saved-views-panel-rows/specs/board-saved-views-panel-rows/spec.md
+ * @spec openspec/specs/board-saved-views-panel-rows/spec.md
  */
 jest.mock('@nextcloud/l10n', () => ({
 	translate: (app, text, params) => String(text).replace(/\{(\w+)\}/g, (_, key) => String((params || {})[key] ?? `{${key}}`)),

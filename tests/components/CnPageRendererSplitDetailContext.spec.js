@@ -9,7 +9,7 @@
  * resolves to the INDEX page — so the pane got no object context and every
  * `@object.<field>` token in it resolved against nothing.
  *
- * @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+ * @spec openspec/specs/index-page/spec.md
  */
 
 import { shallowMount } from '@vue/test-utils'

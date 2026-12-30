@@ -13,8 +13,11 @@
  * memory.
  *
  * @module utils/diagnostics
- * @spec openspec/changes/app-diagnostics-channel/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-app-diagnostics-channel/tasks.md#task-1
  */
+
+import { fetchOrBatch } from './batchedObjectReads.js'
+import { recordFailedRequest, requestIdOf } from './recentErrors.js'
 
 const listeners = new Set()
 const dropped = new WeakSet()
@@ -200,28 +203,61 @@ async function rowsOf(response) {
 }
 
 /**
+ * Remember a fetch that failed (network error or status 400+) for the issue
+ * report dialog. An aborted request is not a failure.
+ *
+ * @param {string} method HTTP method.
+ * @param {string} url The request URL.
+ * @param {Response|null} response The response, null when none came back.
+ * @param {Error} [error] The error a failed fetch threw.
+ */
+function recordFetchFailure(method, url, response, error) {
+	if (error && error.name === 'AbortError') {
+		return
+	}
+	const status = response && typeof response.status === 'number' ? response.status : 0
+	if (response && status < 400) {
+		return
+	}
+	recordFailedRequest({ method, url, status, requestId: requestIdOf(response) })
+}
+
+/**
  * `fetch`, reporting a `request` when someone listens. With no listener it is
- * exactly `fetch`: no timing, no report object.
+ * exactly `fetch`: no timing, no report object. A plain OpenRegister list GET
+ * shares the object read batch with the reads asked in the same task
+ * ({@link fetchOrBatch}).
  *
  * @param {string} url The request URL.
  * @param {object} [init] The fetch options.
  * @param {string} [source] `store` (default) or `cnFetch`.
  * @return {Promise<Response>} The response.
+ * @spec openspec/specs/issue-report-dialog/spec.md#requirement-the-bug-report-can-carry-recent-errors-and-logs
  */
 export async function trackedFetch(url, init, source = 'store') {
+	const method = String((init && init.method) || 'GET').toUpperCase()
 	if (listeners.size === 0) {
-		return fetch(url, init)
+		let plain
+		try {
+			plain = await fetchOrBatch(url, init)
+		} catch (error) {
+			recordFetchFailure(method, url, null, error)
+			throw error
+		}
+		recordFetchFailure(method, url, plain)
+		return plain
 	}
 	const started = performance.now()
-	const method = String((init && init.method) || 'GET').toUpperCase()
 	let response
 	try {
-		response = await fetch(url, init)
+		response = await fetchOrBatch(url, init)
 	} catch (error) {
+		recordFetchFailure(method, url, null, error)
 		const path = cleanDiagnosticPath(url)
 		reportDiagnostic({ kind: 'request', method, path, status: 0, durationMs: Math.round(performance.now() - started), rows: null, source, objectType: objectTypeOf(path) })
 		throw error
 	}
+	recordFetchFailure(method, url, response)
 	const durationMs = Math.round(performance.now() - started)
 	const path = cleanDiagnosticPath(url)
 	const status = response && typeof response.status === 'number' ? response.status : 0

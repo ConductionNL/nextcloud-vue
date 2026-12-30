@@ -144,7 +144,7 @@ export const SHIPPED_STATES = Object.freeze({
  * that path with `{id}` filled in, and shows the answer's `message` (an error
  * when `success` is not true). Either part can be used on its own.
  *
- * @spec openspec/changes/shipped-configuration-section/specs/shipped-configuration-section/spec.md
+ * @spec openspec/specs/shipped-configuration-section/spec.md
  */
 export default {
 	name: 'CnShippedConfigurationSection',

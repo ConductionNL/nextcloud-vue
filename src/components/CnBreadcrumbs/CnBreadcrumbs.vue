@@ -108,7 +108,7 @@ export default {
 		 * name, so "All cases" read as a house. Off by default, which keeps
 		 * the home icon. A first crumb with its own `icon` keeps that icon.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-declared-breadcrumb-label-shows-as-text
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-declared-breadcrumb-label-shows-as-text
 		 */
 		rootText: {
 			type: Boolean,
@@ -120,7 +120,7 @@ export default {
 		 * NcBreadcrumbs' chevron. Empty (the default) keeps the chevron. The
 		 * separator is decoration: it is not read out.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-breadcrumb-can-name-the-record-by-a-field-and-use-a-text-separator
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-breadcrumb-can-name-the-record-by-a-field-and-use-a-text-separator
 		 */
 		separator: {
 			type: String,
@@ -133,7 +133,7 @@ export default {
 		 * The separator handed to the stylesheet as a CSS string, or nothing
 		 * without a `separator`.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps-3/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-breadcrumb-can-name-the-record-by-a-field-and-use-a-text-separator
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps-3/spec.md#requirement-a-breadcrumb-can-name-the-record-by-a-field-and-use-a-text-separator
 		 * @return {object|undefined}
 		 */
 		separatorStyle() {

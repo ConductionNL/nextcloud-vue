@@ -9,8 +9,8 @@
  * neutral 40px control, as the boards draw it. jsdom draws no layout, so the
  * rules are read from the source text.
  *
- * @spec openspec/changes/board-widget-header-action-neutral/specs/board-widget-header-action-neutral/spec.md#requirement-a-widget-header-action-is-styled-where-it-is-rendered
- * @spec openspec/changes/board-widget-header-action-neutral/specs/board-widget-header-action-neutral/spec.md#requirement-a-board-widget-header-action-in-the-main-column-is-a-neutral-40px-control
+ * @spec openspec/specs/board-widget-header-action-neutral/spec.md#requirement-a-widget-header-action-is-styled-where-it-is-rendered
+ * @spec openspec/specs/board-widget-header-action-neutral/spec.md#requirement-a-board-widget-header-action-in-the-main-column-is-a-neutral-40px-control
  */
 const fs = require('fs')
 const path = require('path')

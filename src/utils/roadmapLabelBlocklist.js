@@ -15,7 +15,7 @@
  * is shared but not enforced.
  *
  * Spec: features-roadmap-component — Requirement "ROADMAP_LABEL_BLOCKLIST"
- * (`openspec/changes/add-features-roadmap-menu/specs/features-roadmap-component/spec.md`).
+ * (`openspec/specs/features-roadmap-component/spec.md`).
  *
  * @module utils/roadmapLabelBlocklist
  */

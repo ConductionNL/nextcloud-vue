@@ -457,3 +457,14 @@ describe('CnContextMenu link actions', () => {
 		expect(wrapper.emitted('action')).toEqual([[{ action: 'View', row: { id: 4 } }]])
 	})
 })
+
+describe('CnContextMenu with no row targeted yet (#2187)', () => {
+	it('resolves no per-row link while targetItem is null, so a href reading row.id cannot throw', () => {
+		const href = jest.fn((row) => `/u/${row.id}`)
+		const wrapper = mount(CnContextMenu, {
+			propsData: { actions: [{ id: 'open-profile', label: 'Open profile', href }], targetItem: null },
+		})
+		expect(wrapper.vm.renderedActions.map((r) => r.link)).toEqual([null])
+		expect(href).not.toHaveBeenCalled()
+	})
+})

@@ -6,7 +6,7 @@
  * and the board look draws the rows ruled with toned 13px/600 pills (DqZaak
  * "Zaakplan"; r31: grey rows, 600 names, 400 pills, no line under the name).
  *
- * @spec openspec/changes/board-plan-rows/specs/plan-widget/spec.md
+ * @spec openspec/specs/plan-widget/spec.md
  */
 import { mount } from '@vue/test-utils'
 import fs from 'fs'

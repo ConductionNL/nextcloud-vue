@@ -5,7 +5,7 @@
  * A board table row marked overdue carries a 4px red edge on its leading side
  * (DqTaken: the tasks past or at their deadline). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-overdue-row-edge/specs/data-table/spec.md#requirement-a-board-table-row-marked-overdue-has-a-red-leading-edge
+ * @spec openspec/specs/data-table/spec.md#requirement-a-board-table-row-marked-overdue-has-a-red-leading-edge
  */
 const fs = require('fs')
 const path = require('path')
@@ -17,7 +17,7 @@ describe('look-board-index.css: overdue rows', () => {
 		const at = css.indexOf('.cn-look-board .cn-data-table tr.cn-row--overdue > td:first-child:not(.cn-look-nextcloud *)::before {')
 		expect(at).toBeGreaterThan(-1)
 		const rule = css.slice(at, css.indexOf('}', at))
-		expect(rule).toContain('border-inline-start: 4px solid var(--color-error);')
+		expect(rule).toContain('border-inline-start: 4px solid var(--color-element-error, var(--color-error));')
 		expect(rule).not.toContain('box-shadow')
 	})
 })

@@ -8,7 +8,7 @@
  * between chips and list (12 + NcSelect's 6/4 margin + 12) and a 34px button
  * in a 36px footer row, so the card stood 23px taller (r44).
  *
- * @spec openspec/changes/board-history-controls-and-footer/specs/timeline/spec.md
+ * @spec openspec/specs/timeline/spec.md
  */
 const fs = require('fs')
 const path = require('path')

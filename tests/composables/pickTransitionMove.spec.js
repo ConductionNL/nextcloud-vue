@@ -4,7 +4,7 @@
  *
  * Which offered move a transition action stands for, and what it asks first.
  *
- * @spec openspec/changes/transition-header-action/specs/transition-header-action/spec.md
+ * @spec openspec/specs/transition-header-action/spec.md
  */
 import { pickTransitionMove, transitionActionInputs } from '../../src/composables/useLifecycleTransitions.js'
 

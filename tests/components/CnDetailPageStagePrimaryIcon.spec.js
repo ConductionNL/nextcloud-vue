@@ -6,7 +6,7 @@
  * action does (board PqOfferte: "Naar klant sturen" with its send icon). An
  * action without an icon keeps the plain button.
  *
- * @spec openspec/changes/stage-primary-icon/specs/detail-page/spec.md#requirement-the-stage-primary-button-draws-its-actions-icon
+ * @spec openspec/specs/detail-page/spec.md#requirement-the-stage-primary-button-draws-its-actions-icon
  */
 
 import { mount } from '@vue/test-utils'

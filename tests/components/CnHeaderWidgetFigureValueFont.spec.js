@@ -5,7 +5,7 @@
  * A header figure's number takes --cn-header-figure-value-font-family and
  * --cn-header-figure-value-line-height; unset, it renders as before.
  *
- * @spec openspec/changes/header-figure-value-font/specs/header-figure-value-font/spec.md
+ * @spec openspec/specs/header-figure-value-font/spec.md
  */
 import { readFileSync } from 'fs'
 import { join } from 'path'

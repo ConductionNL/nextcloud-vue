@@ -39,7 +39,7 @@ function text(record, field) {
  * @param {(template: string, record: object) => string} [options.fill] Fills `metaTemplate` from the group record plus `count`.
  * @return {{rows: Array<object>, heads: Object<string, {key: string, id: string, title: string, description: string, meta: string, count: number}>}}
  *   The rows ordered by section, and the head of each section by the key of its first row.
- * @spec openspec/changes/table-row-groups/specs/index-page/spec.md#requirement-a-table-can-show-its-rows-in-sections-by-a-field
+ * @spec openspec/changes/archive/2026-12-05-table-row-groups/specs/index-page/spec.md#requirement-a-table-can-show-its-rows-in-sections-by-a-field
  */
 export function rowGroupSections({ rows = [], rowKey = 'id', config = {}, records = [], fill = () => '' } = {}) {
 	const field = config && typeof config.field === 'string' ? config.field : ''

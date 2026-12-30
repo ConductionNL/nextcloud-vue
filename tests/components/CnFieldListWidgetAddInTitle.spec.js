@@ -7,7 +7,7 @@
  * reports it on its `header` event instead of drawing it in the body, and the
  * form it opens sits above the rows.
  *
- * @spec openspec/changes/field-list-add-in-card-title/specs/field-list/spec.md#requirement-a-field-lists-add-button-can-sit-in-the-card-title-row
+ * @spec openspec/specs/field-list/spec.md#requirement-a-field-lists-add-button-can-sit-in-the-card-title-row
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

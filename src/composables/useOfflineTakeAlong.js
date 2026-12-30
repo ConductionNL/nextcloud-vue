@@ -48,7 +48,7 @@ export function takeAlongTime(iso) {
 /**
  * The sentence an index page shows above the downloaded rows.
  *
- * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-index-and-detail-pages-read-from-the-device-when-offline
+ * @spec openspec/specs/manifest-offline/spec.md#requirement-index-and-detail-pages-read-from-the-device-when-offline
  * @param {{rows: Array, syncedAt: (string|null), expired: boolean}} set The set.
  * @return {string} The sentence.
  */
@@ -100,7 +100,7 @@ export function searchAndSortLocally(rows, options = {}) {
 /**
  * Offline state and take-along set for one register and schema.
  *
- * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-index-and-detail-pages-read-from-the-device-when-offline
+ * @spec openspec/specs/manifest-offline/spec.md#requirement-index-and-detail-pages-read-from-the-device-when-offline
  * @param {object} options Options.
  * @param {string|Function} options.register Register slug (or getter).
  * @param {string|Function} options.schema Schema slug (or getter).

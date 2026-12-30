@@ -9,7 +9,7 @@
  * The validator is compiled from the schema (`npm run build:validators`), so
  * these fail when the schema and the components drift apart.
  *
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md
  */
 
 import v1Schema from '../../src/schemas/app-manifest.schema.json'
@@ -152,12 +152,13 @@ describe('banner attention props', () => {
 		}))).toEqual([])
 	})
 
-	it('rejects a third action', () => {
+	// The widget caps what it shows (maxActions, four under the board look), not the schema.
+	it('accepts a third action', () => {
 		expect(errorsOf(banner({
 			layout: 'attention',
 			title: 'T',
 			actions: [{ label: 'A' }, { label: 'B' }, { label: 'C' }],
-		})).length).toBeGreaterThan(0)
+		}))).toEqual([])
 	})
 
 	it('rejects an unknown layout and an action without a label', () => {

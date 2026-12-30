@@ -6,7 +6,7 @@
  * names the chosen entry in its done text and body, and can end with a toast
  * and close rather than a done text in the dialog.
  *
- * @spec openspec/changes/action-dialog-share-look-and-outcome/specs/action-dialog/spec.md
+ * @spec openspec/specs/action-dialog/spec.md
  */
 import axios from '@nextcloud/axios'
 import { showSuccess } from '@nextcloud/dialogs'

@@ -6,7 +6,7 @@
  * CnExpandableRow, the first one open when asked, and a row button runs the
  * row action of that id as its menu entry would.
  *
- * @spec openspec/changes/index-expandable-rows/specs/index-expandable-rows/spec.md
+ * @spec openspec/specs/index-expandable-rows/spec.md
  */
 const { mount } = require('@vue/test-utils')
 const CnIndexPage = require('../../src/components/CnIndexPage/CnIndexPage.vue').default

@@ -7,7 +7,7 @@
  * code and asks the price again; a product without variants keeps the plain
  * cell; a line loaded from the server reads its product once.
  *
- * @spec openspec/changes/child-records-row-choices/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-child-records-row-choices/tasks.md#task-1
  */
 import axios from '@nextcloud/axios'
 import { shallowMount } from '@vue/test-utils'

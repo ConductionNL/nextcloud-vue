@@ -45,7 +45,7 @@ import { CnDialog } from '../CnDialog/index.js'
  *
  * @event close The dialog is closed without recomputing.
  * @event confirm The person confirmed, with the reason (trimmed, never empty).
- * @spec openspec/changes/retention-recompute-header/specs/retention-recompute-header/spec.md#requirement-recomputing-the-nomination-starts-in-the-card-header-and-asks-for-a-reason
+ * @spec openspec/specs/retention-recompute-header/spec.md#requirement-recomputing-the-nomination-starts-in-the-card-header-and-asks-for-a-reason
  */
 export default {
 	name: 'CnRetentionRecomputeDialog',

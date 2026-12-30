@@ -91,7 +91,7 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { NcButton, NcLoadingIcon } from '@nextcloud/vue'
 import ChevronLeft from 'vue-material-design-icons/ChevronLeft.vue'
 import ChevronRight from 'vue-material-design-icons/ChevronRight.vue'
@@ -462,7 +462,7 @@ export default {
 		 */
 		dayLabel(day) {
 			const date = this.parseDate(day.iso).toLocaleDateString(userLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-			return day.objects.length === 0 ? date : `${date}, ${t('nextcloud-vue', '{count} records', { count: day.objects.length })}`
+			return day.objects.length === 0 ? date : `${date}, ${n('nextcloud-vue', '{count} record', '{count} records', day.objects.length, { count: day.objects.length })}`
 		},
 
 		/**
@@ -472,7 +472,7 @@ export default {
 		 * @return {string}
 		 */
 		overflowLabel(day) {
-			return t('nextcloud-vue', 'Show all {count} records on {date}', { count: day.objects.length, date: day.iso })
+			return n('nextcloud-vue', 'Show the {count} record on {date}', 'Show all {count} records on {date}', day.objects.length, { count: day.objects.length, date: day.iso })
 		},
 
 		/**

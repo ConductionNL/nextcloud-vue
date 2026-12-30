@@ -7,7 +7,7 @@
  * the case's public status label in lower case. A candidate whose field is
  * empty gives way to the next.
  *
- * @spec openspec/changes/next-step-title-tokens/specs/next-step-title-tokens/spec.md#requirement-a-what-now-title-can-name-record-fields
+ * @spec openspec/specs/next-step-title-tokens/spec.md#requirement-a-what-now-title-can-name-record-fields
  */
 import { flushPromises, mount, shallowMount } from '@vue/test-utils'
 import CnDetailPage from '../../src/components/CnDetailPage/CnDetailPage.vue'

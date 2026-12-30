@@ -8,7 +8,7 @@
   the page type. Isolated NcDialog file per ADR-004.
 -->
 <template>
-	<NcDialog size="normal" :name="t('nextcloud-vue', 'Edit sidebar')" @closing="$emit('close')">
+	<CnDialog size="normal" :name="t('nextcloud-vue', 'Edit sidebar')" @closing="$emit('close')">
 		<template v-if="page">
 			<NcCheckboxRadioSwitch v-model="sidebarShown" type="switch">
 				{{ t('nextcloud-vue', 'Show sidebar on this page') }}
@@ -157,27 +157,28 @@
 		<template #actions>
 			<NcButton variant="primary" :disabled="saving" @click="onDone">
 				<template #icon>
-					<NcLoadingIcon v-if="saving" :size="20" />
+					<NcLoadingIcon v-if="saving" :size="20" :name="t('nextcloud-vue', 'Loading …')" />
 					<ContentSaveOutline v-else :size="20" />
 				</template>
 				{{ saving ? t('nextcloud-vue', 'Saving…') : t('nextcloud-vue', 'Done') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcEmptyContent, NcLoadingIcon, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
 import ContentSaveOutline from 'vue-material-design-icons/ContentSaveOutline.vue'
 import Delete from 'vue-material-design-icons/Delete.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 import manifestModalDoneMixin from '../mixins/manifestModalDoneMixin.js'
 
 export default {
 	name: 'CnEditSidebarModal',
 
-	components: { NcDialog, NcButton, NcCheckboxRadioSwitch, NcEmptyContent, NcTextField, NcLoadingIcon, NcNoteCard, NcSelect, Plus, Delete, ContentSaveOutline },
+	components: { CnDialog, NcButton, NcCheckboxRadioSwitch, NcEmptyContent, NcTextField, NcLoadingIcon, NcNoteCard, NcSelect, Plus, Delete, ContentSaveOutline },
 
 	mixins: [manifestModalDoneMixin],
 

@@ -10,9 +10,9 @@
 // and the footer Help then Advanced at 40px, pushed to the bottom.
 // ScreensNavHarness.vue (?screensnav=1), with a control without the look.
 //
-// @spec openspec/changes/screens-chrome-parity/specs/layout-components/spec.md#requirement-the-navigation-takes-the-board-anatomy
-// @spec openspec/changes/screens-chrome-parity/specs/layout-components/spec.md#requirement-a-navigation-count-can-ask-for-attention
-// @spec openspec/changes/screens-chrome-parity/specs/layout-components/spec.md#requirement-the-navigation-footer-reads-help-then-advanced
+// @spec openspec/specs/layout-components/spec.md#requirement-the-navigation-takes-the-board-anatomy
+// @spec openspec/specs/layout-components/spec.md#requirement-a-navigation-count-can-ask-for-attention
+// @spec openspec/specs/layout-components/spec.md#requirement-the-navigation-footer-reads-help-then-advanced
 
 import { expect, test } from '@playwright/test'
 
@@ -178,6 +178,23 @@ test.describe('the navigation against board AppZijbalk', () => {
 		// Pushed down: the footer ends 20px above the bottom of the column, far below the list.
 		expect(nav.bottom - a.bottom).toBeLessThanOrEqual(21)
 		expect(h.top - lastEntry.bottom).toBeGreaterThan(40)
+	})
+
+	test('the Advanced row lines its icon and label up with Help, as a footer entry (dossiq#5288)', async ({ page }) => {
+		await open(page, '?screensnav=1')
+		const helpRow = await measure(page.locator('[data-testid="cn-nav-help"] .app-navigation-entry-link').first())
+		const helpIcon = await measure(page.locator('[data-testid="cn-nav-help"] .app-navigation-entry-icon svg').first())
+		const helpText = await measure(page.locator('[data-testid="cn-nav-help"] .app-navigation-entry__name').first(), ['fontSize', 'fontWeight', 'color'])
+		const button = page.locator('[data-testid="cn-nav-settings"] .button-vue').first()
+		const advRow = await measure(button)
+		const advIcon = await measure(button.locator('.button-vue__icon svg').first())
+		const advText = await measure(button.locator('.button-vue__text').first(), ['fontSize', 'fontWeight', 'color'])
+		// Board DqSidebar: a 20px icon 10px in from the row, the label 12px after it, 15px at 400.
+		expect(Math.round(advIcon.width)).toBe(20)
+		expect(Math.round(advIcon.left - advRow.left)).toBe(Math.round(helpIcon.left - helpRow.left))
+		expect(Math.round(advText.left - advRow.left)).toBe(Math.round(helpText.left - helpRow.left))
+		expect([advText.fontSize, advText.fontWeight, advText.color]).toEqual([helpText.fontSize, helpText.fontWeight, helpText.color])
+		expect([helpText.fontSize, helpText.fontWeight]).toEqual(['15px', '400'])
 	})
 
 	test('without the look the navigation keeps the Nextcloud anatomy (control)', async ({ page }) => {

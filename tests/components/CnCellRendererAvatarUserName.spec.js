@@ -4,7 +4,7 @@
  *
  * CnCellRenderer: an `avatar` cell that holds a user id names the user.
  *
- * @spec openspec/changes/avatar-cell-user-display-name/specs/data-table/spec.md#requirement-an-avatar-cell-holding-a-user-id-shows-the-users-display-name
+ * @spec openspec/specs/data-table/spec.md#requirement-an-avatar-cell-holding-a-user-id-shows-the-users-display-name
  */
 
 jest.mock('@nextcloud/l10n', () => ({

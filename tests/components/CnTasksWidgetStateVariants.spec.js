@@ -6,7 +6,7 @@
  * engine state (board DqZaakTaken: "In behandeling" purple, "Open" amber,
  * "Klaar" grey). Without it an open task is info and a finished one default.
  *
- * @spec openspec/changes/tasks-state-variants/specs/tasks-state-variants/spec.md#requirement-a-task-status-pill-can-take-its-tone-from-its-state
+ * @spec openspec/specs/tasks-state-variants/spec.md#requirement-a-task-status-pill-can-take-its-tone-from-its-state
  */
 var mockRefetch = jest.fn(() => Promise.resolve())
 var mockState = { data: null, loading: false, error: '' }

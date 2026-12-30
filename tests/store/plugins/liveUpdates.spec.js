@@ -490,11 +490,34 @@ describe('liveUpdatesPlugin', () => {
 				registerSlug: 'zaken',
 				schemaSlug: 'meldingen',
 			})
+			await store.fetchCollection('melding', { _limit: 20 })
 			const handle = await store.subscribe('melding', undefined, subscribeOpts)
 			const call = mockListenFn.mock.calls.find((args) => args[0] === 'or-collection-zaken-meldingen')
 			expect(call).toBeTruthy()
 			return { handle, fire: () => call[1]('or-collection-zaken-meldingen', {}) }
 		}
+
+		it('an event before the collection was ever fetched refetches nothing (#703)', async () => {
+			store.registerObjectType('melding', 'schema-uuid', 'register-uuid', {
+				registerSlug: 'zaken',
+				schemaSlug: 'meldingen',
+			})
+			await store.subscribe('melding')
+			const call = mockListenFn.mock.calls.find((args) => args[0] === 'or-collection-zaken-meldingen')
+			const dispatchSpy = jest.spyOn(store, 'fetchCollection')
+
+			call[1]('or-collection-zaken-meldingen', {})
+			jest.advanceTimersByTime(2000)
+			expect(dispatchSpy).not.toHaveBeenCalled()
+		})
+
+		it('an event repeats the last fetch with its params', async () => {
+			const { fire } = await subscribeCollection()
+			const dispatchSpy = jest.spyOn(store, 'fetchCollection')
+
+			fire()
+			expect(dispatchSpy).toHaveBeenCalledWith('melding', { _limit: 20 })
+		})
 
 		beforeEach(() => {
 			jest.useFakeTimers()

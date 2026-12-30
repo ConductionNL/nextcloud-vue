@@ -6,7 +6,7 @@
  * only (dossiq's advice request: Start deliberation, Issue advice and Declare
  * inadmissible for bezwaarcommissie and admin), with one group lookup for all.
  *
- * @spec openspec/changes/visible-when-reader-groups/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-require-the-reader-to-be-in-a-group
+ * @spec openspec/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-require-the-reader-to-be-in-a-group
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

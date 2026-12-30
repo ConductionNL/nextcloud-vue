@@ -4,7 +4,7 @@
  *
  * CnTabs `variant="segmented"`: another look, the same tab semantics.
  *
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-segmented-control
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-segmented-control
  */
 
 import { mount } from '@vue/test-utils'

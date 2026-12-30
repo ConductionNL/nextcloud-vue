@@ -200,6 +200,26 @@ describe('dispatchAction — Wave 3 types (#91)', () => {
 			expect(result.ok).toBe(true)
 		})
 
+		it('leaves for onSuccessRoute instead of refreshing a page whose record it deleted', async () => {
+			axios.delete.mockResolvedValue({ data: null })
+			const router = { push: jest.fn() }
+			const result = await dispatchAction(
+				{
+					type: 'api-call',
+					method: 'DELETE',
+					url: '/apps/openregister/api/objects/dossiq/brpPerson/@objectId',
+					onSuccessRoute: 'Contacts',
+				},
+				{ tokenCtx: { objectId: 'p1' }, router },
+			)
+			await flush()
+
+			expect(axios.delete).toHaveBeenCalledWith('/nc/apps/openregister/api/objects/dossiq/brpPerson/p1', { data: {} })
+			expect(router.push).toHaveBeenCalledWith({ name: 'Contacts', params: {} })
+			expect(emit).not.toHaveBeenCalledWith('cn:page:refresh', {})
+			expect(result.ok).toBe(true)
+		})
+
 		it('shows an error toast and returns { ok: false } on failure, and does NOT refresh', async () => {
 			axios.post.mockRejectedValue({ response: { data: { error: 'Not allowed' } } })
 			const result = await dispatchAction(
@@ -338,7 +358,7 @@ describe('dispatchAction — Wave 3 types (#91)', () => {
 				expect(result.ok).toBe(true)
 			})
 
-			// @spec openspec/changes/api-call-get-download/specs/api-call-get-download/spec.md#requirement-an-api-call-can-get-a-download
+			// @spec openspec/specs/api-call-get-download/spec.md#requirement-an-api-call-can-get-a-download
 			it('GETs with the resolved params as the query string, dropping an unresolved optional one', async () => {
 				const blob = new Blob(['"Zaaktype"'])
 				axios.get.mockResolvedValue({ data: blob, headers: { 'content-disposition': 'attachment; filename="doorlooptijd.csv"' } })

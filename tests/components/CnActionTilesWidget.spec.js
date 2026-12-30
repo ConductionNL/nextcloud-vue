@@ -5,7 +5,7 @@
  * CnActionTilesWidget: a row of tiles whose click runs a declared action with
  * the page's workspace tokens resolved (board PqWerkplekKlant).
  *
- * @spec openspec/changes/dashboard-action-tiles/specs/dashboard-action-tiles/spec.md#requirement-a-dashboard-can-draw-a-row-of-action-tiles
+ * @spec openspec/specs/dashboard-action-tiles/spec.md#requirement-a-dashboard-can-draw-a-row-of-action-tiles
  */
 import { mount } from '@vue/test-utils'
 import { CnActionTilesWidget } from '../../src/components/CnActionTilesWidget/index.js'

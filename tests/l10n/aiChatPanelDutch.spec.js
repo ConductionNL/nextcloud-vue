@@ -6,7 +6,7 @@
  * DqZaakAssistent r36 showed the empty chat in English ("Ask me anything about
  * what you are viewing.") under the Dutch notice beside it.
  *
- * @spec openspec/changes/ai-chat-panel-dutch/specs/ai-chat-companion/spec.md#requirement-the-chat-panel-reads-in-dutch
+ * @spec openspec/specs/ai-chat-companion/spec.md#requirement-the-chat-panel-reads-in-dutch
  */
 import fs from 'fs'
 import path from 'path'

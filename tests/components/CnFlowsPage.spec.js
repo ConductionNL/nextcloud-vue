@@ -131,6 +131,14 @@ describe('CnFlowsPage', () => {
 		expect(wrapper.vm.statusLabel({ enabled: false, owner: 'admin' })).toMatch(/disabled/i)
 	})
 
+	it('says a flow refused to run cannot run, with the reason (REQ-FS-011)', () => {
+		const wrapper = mountList()
+		expect(wrapper.vm.statusLabel({ enabled: true, owner: 'admin', status: 'error', statusMessage: 'Step review does not continue anywhere.' }))
+			.toBe('Cannot run: Step review does not continue anywhere.')
+		expect(wrapper.vm.statusLabel({ enabled: true, owner: 'admin', status: 'error' })).toBe('Cannot run')
+		expect(wrapper.vm.statusLabel({ enabled: true, owner: 'admin', status: 'ok' })).toBe('Enabled')
+	})
+
 	it('renders a status label per row', () => {
 		store.flows = [{ id: '1', name: 'A', enabled: true, owner: null }]
 		const wrapper = mountList()

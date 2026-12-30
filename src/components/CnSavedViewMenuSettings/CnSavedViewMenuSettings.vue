@@ -29,6 +29,7 @@ import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import CnOrderedListField from '../CnOrderedListField/CnOrderedListField.vue'
 import { useSavedViewsApi } from '../../composables/useSavedViewsApi.js'
 import { countLine } from '../../utils/countLine.js'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { facetFilterParams } from '../../utils/facets.js'
 import { fetchFilterCounts } from '../../utils/fetchFilterCounts.js'
 import { pickRefLabel } from '../../utils/headerFieldChips.js'
@@ -66,6 +67,7 @@ function keyOf(page, id) {
 async function getJson(path, params = {}) {
 	const response = await fetch(prefixUrl(path + buildQueryString(params)), { headers: buildHeaders() })
 	if (!response.ok) {
+		discardResponseBody(response)
 		throw new Error(`${path} returned ${response.status}`)
 	}
 	return response.json()
@@ -190,7 +192,7 @@ function filterParams(state) {
  * section of its user settings dialog; an app with a dialog of its own can
  * mount it inside an NcAppSettingsSection.
  *
- * @spec openspec/changes/saved-view-menu-settings/specs/saved-view-menu-settings/spec.md#requirement-a-user-orders-and-picks-the-views-in-their-menu
+ * @spec openspec/specs/saved-view-menu-settings/spec.md#requirement-a-user-orders-and-picks-the-views-in-their-menu
  */
 export default {
 	name: 'CnSavedViewMenuSettings',
@@ -260,7 +262,7 @@ export default {
 					if (id === '' || typeof view.name !== 'string' || view.name === '') {
 						continue
 					}
-					out.push({ value: keyOf(page.id, id), id, page: page.id, label: view.name, state: extractViewState(view) })
+					out.push({ value: keyOf(page.id, id), id, page: page.id, name: view.name, label: this.cnTranslate(view.name), state: extractViewState(view) })
 				}
 			}
 			return out
@@ -289,7 +291,7 @@ export default {
 			})
 			const stored = this.entries
 				.filter((entry) => !known.has(keyOf(entry.page, entry.id)))
-				.map((entry) => ({ value: keyOf(entry.page, entry.id), label: entry.name, description: byId.has(entry.page) ? byId.get(entry.page).title : '' }))
+				.map((entry) => ({ value: keyOf(entry.page, entry.id), label: this.cnTranslate(entry.name), description: byId.has(entry.page) ? byId.get(entry.page).title : '' }))
 			return [...candidates, ...stored]
 		},
 	},
@@ -432,7 +434,7 @@ export default {
 						return byKey.get(value)
 					}
 					const candidate = candidates.get(value)
-					return candidate ? { id: candidate.id, page: candidate.page, name: candidate.label } : null
+					return candidate ? { id: candidate.id, page: candidate.page, name: candidate.name } : null
 				})
 				.filter(Boolean)
 			this.menu.set(next)

@@ -2,8 +2,11 @@
   CnBrandBar — the brand block in Nextcloud's own header (screens-brand-block-top-bar).
 
   Draws the brand block (a 237px brand link with the emblem, organisation and
-  app name, then a 1px divider 12px on) at the START of `#header`, before the app menu, under the
-  board look. CnAppRoot mounts it when a brand is declared and `#header` exists.
+  app name 14px in, then a 1px divider 12px on, on the navigation's edge) at the
+  START of `#header`, before the app menu, under the board look. While it is
+  there Nextcloud's own logo link and current-app button are hidden (CSS only),
+  as the block shows both. CnAppRoot mounts it when a brand is declared and
+  `#header` exists.
 
   `#header` is Nextcloud's and offers no extension point for apps, so this is
   the one place the library reaches into it, and it does so defensively:
@@ -156,13 +159,25 @@ export default {
 </script>
 
 <style>
-/* The host is one flex item at the start of Nextcloud's header. */
+/* The host is one flex item at the start of Nextcloud's header, 14px in as the
+   navigation's content below it (board DqKop pads its header 14px at the start),
+   so the divider meets the navigation's 264px edge (dossiq#5287). */
 .cn-brand-bar-host {
 	flex: none;
 	display: flex;
 	align-items: center;
 	height: 100%;
+	padding-inline-start: var(--cn-board-brand-inset, 14px);
 	margin-inline-end: 12px;
+}
+
+/* The block already shows the logo and the app's name: Nextcloud's own logo
+   link and current-app button beside it said both a second time (dossiq#5287).
+   Hidden by the stylesheet only, and only while the block is in the header;
+   the nodes stay where Nextcloud drew them, and the apps button stays. */
+#header:has(> .cn-brand-bar-host) #nextcloud,
+#header:has(> .cn-brand-bar-host) .app-menu__current-app {
+	display: none;
 }
 
 .cn-brand-bar {

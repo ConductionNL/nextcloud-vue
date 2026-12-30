@@ -6,7 +6,7 @@
  * one section each; a section with no rows that says nothing drops its
  * heading too.
  *
- * @spec openspec/changes/record-list-section-intro-heading/specs/record-list/spec.md
+ * @spec openspec/specs/record-list/spec.md
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

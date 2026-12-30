@@ -129,6 +129,7 @@
 				:size="size"
 				:clickable="interactive"
 				:aria-label="ariaLabel"
+				:autoScroll="!preview"
 				@stageClick="onStageClick"
 				@stageBlocked="onStageBlocked">
 				<template #label="{ stage }">
@@ -149,6 +150,12 @@
 					</span>
 					<span v-if="stage.subtitle" class="cn-timeline-stages__subtitle">
 						{{ stage.subtitle }}
+					</span>
+					<span
+						v-if="stage.date"
+						class="cn-timeline-stages__subtitle cn-stages-widget__stage-date"
+						:data-testid="`cn-stages-widget-date-${stage.id}`">
+						{{ stage.date }}
 					</span>
 					<span v-if="stage.missed" class="cn-timeline-stages__subtitle cn-timeline-stages__missed" data-testid="cn-stages-widget-missed">
 						{{ tr('Missed') }}
@@ -449,6 +456,16 @@ export default {
 		},
 
 		/**
+		 * The widget is a miniature in a widget picker: it draws the declared
+		 * `content.stages` at `content.sampleRecord`'s stage, read-only, and
+		 * sends no request.
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
+		},
+
+		/**
 		 * The bound record, when the surface passes it. Falls back to the
 		 * detail page's injected object context.
 		 *
@@ -545,14 +562,14 @@ export default {
 		// Both reads go through the shared endpoint engine: tokens, request
 		// dedup, a short cache, and the cn:page:refresh subscription.
 		const stagesRead = useEndpointSource(() => {
-			const cfg = props.content?.stagesEndpoint
+			const cfg = props.preview ? null : props.content?.stagesEndpoint
 			return (cfg && cfg.url) ? { url: cfg.url, method: cfg.method, params: cfg.params } : null
 		}, { ctx: tokenCtx })
 
 		// The dates the record reached each stage, when they live apart from
 		// the stage list (`datesSource`): one read, merged into the steps by id.
 		const datesRead = useEndpointSource(() => {
-			const cfg = props.content?.datesSource
+			const cfg = props.preview ? null : props.content?.datesSource
 			return (cfg && cfg.url) ? { url: cfg.url, method: cfg.method, params: cfg.params } : null
 		}, { ctx: tokenCtx })
 
@@ -640,6 +657,9 @@ export default {
 		 * @return {object|null} The record.
 		 */
 		record() {
+			if (this.preview) {
+				return this.content.sampleRecord || null
+			}
 			return this.tokenCtx().object || null
 		},
 
@@ -698,7 +718,7 @@ export default {
 		 * a fixed process needs no read.
 		 *
 		 * @return {Array<{id: string, label: string, subtitle: string, date: string, final: boolean}>|null} The stages.
-		 * @spec openspec/changes/stages-declared-list/specs/stages-widget/spec.md#requirement-stages-can-be-declared-in-the-manifest
+		 * @spec openspec/specs/stages-widget/spec.md#requirement-stages-can-be-declared-in-the-manifest
 		 */
 		declaredStages() {
 			if (!Array.isArray(this.content.stages)) {
@@ -842,7 +862,7 @@ export default {
 		 */
 		transition() {
 			const tr = this.content.transition
-			if (!tr || typeof tr !== 'object') {
+			if (this.preview || !tr || typeof tr !== 'object') {
 				return null
 			}
 			if (tr.kind === 'field' || tr.kind === 'lifecycle') {
@@ -930,10 +950,16 @@ export default {
 			const states = this.stageStateList
 			return this.stages.map((stage, index) => {
 				const access = this.stageAccess(stage)
+				// The day a passed or current stage was reached, under its label;
+				// a stage still ahead has none.
+				const reached = (states[index] === 'done' || states[index] === 'current')
+					? this.barDate(this.stageDates[stage.id] || stage.date || '', states[index])
+					: ''
 				return {
 					id: stage.id,
 					label: stage.label,
 					subtitle: stage.subtitle,
+					date: reached,
 					missed: states[index] === 'missed',
 					...access,
 					// The hover route to a reason that is no longer printed
@@ -959,7 +985,7 @@ export default {
 		 * Whether the bars variant is on (`content.variant: "bars"`). Off by
 		 * default: the dot strip renders as it always has.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-stages-widget-draws-bars
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-stages-widget-draws-bars
 		 * @return {boolean}
 		 */
 		isBars() {
@@ -969,7 +995,7 @@ export default {
 		/**
 		 * Whether the list variant is on (`content.variant: "list"`).
 		 *
-		 * @spec openspec/changes/stages-declared-list/specs/stages-widget/spec.md#requirement-stages-can-be-drawn-as-a-list
+		 * @spec openspec/specs/stages-widget/spec.md#requirement-stages-can-be-drawn-as-a-list
 		 * @return {boolean}
 		 */
 		isList() {
@@ -983,7 +1009,7 @@ export default {
 		 * button (the strip is interactive and the stage is not the current
 		 * one).
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-stages-widget-draws-bars
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-stages-widget-draws-bars
 		 * @return {Array<object>}
 		 */
 		barStages() {
@@ -1007,7 +1033,7 @@ export default {
 		 * reached, or, with `content.missedWhenSkipped`, when it lies before
 		 * the current stage without a reached date.
 		 *
-		 * @spec openspec/changes/step-progress/specs/step-progress/spec.md#requirement-the-stages-widget-shows-a-missed-step
+		 * @spec openspec/specs/step-progress/spec.md#requirement-the-stages-widget-shows-a-missed-step
 		 * @return {Array<'done'|'current'|'missed'|'todo'>}
 		 */
 		stageStateList() {
@@ -1021,7 +1047,7 @@ export default {
 		 * is `true`, or a dot path into the `stagesEndpoint` response whose value
 		 * is true (`caseType.stepProgress`), so the record's own type decides.
 		 *
-		 * @spec openspec/changes/step-progress/specs/step-progress/spec.md#requirement-the-stages-widget-shows-a-missed-step
+		 * @spec openspec/specs/step-progress/spec.md#requirement-the-stages-widget-shows-a-missed-step
 		 * @return {boolean}
 		 */
 		skippedIsMissed() {
@@ -1055,7 +1081,7 @@ export default {
 		 */
 		sourceKey() {
 			const cfg = this.content.stagesSource
-			if (this.endpointStages || !cfg || !cfg.register || !cfg.schema) {
+			if (this.preview || this.endpointStages || !cfg || !cfg.register || !cfg.schema) {
 				return ''
 			}
 			return JSON.stringify({ cfg, filter: resolveFilterTokens(cfg.filter || {}, this.tokenCtx()) })
@@ -1126,7 +1152,7 @@ export default {
 		 * @param {string} value The `dateField` value of the stage row.
 		 * @param {string} state The bar state (`done`, `current`, `todo`).
 		 * @return {string} The date line, or ''.
-		 * @spec openspec/changes/screens-stage-bar-dates-parity/specs/stage-bar-dates/spec.md#requirement-a-bar-date-reads-as-the-board-draws-it
+		 * @spec openspec/specs/stage-bar-dates/spec.md#requirement-a-bar-date-reads-as-the-board-draws-it
 		 */
 		barDate(value, state) {
 			if (!value || normalizeLook(this.cnLook) !== 'board') {
@@ -1301,7 +1327,7 @@ export default {
 		 * CnTimelineStages does through `stage-blocked`), any other goes
 		 * through the shared move path.
 		 *
-		 * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-stages-widget-draws-bars
+		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-stages-widget-draws-bars
 		 * @param {object} stage The bar step.
 		 * @return {void}
 		 */
@@ -1772,8 +1798,8 @@ export default {
 }
 
 .cn-stages-widget__list-step--missed .cn-stages-widget__list-marker {
-	border-color: var(--cn-stages-missed, var(--color-error));
-	background: var(--cn-stages-missed, var(--color-error));
+	border-color: var(--cn-stages-missed, var(--color-element-error, var(--color-error)));
+	background: var(--cn-stages-missed, var(--color-element-error, var(--color-error)));
 }
 
 .cn-stages-widget__list-note--missed {
@@ -1835,11 +1861,11 @@ button.cn-stages-widget__list-label {
 }
 
 .cn-stages-widget__bar-step--current .cn-stages-widget__bar {
-	background: var(--cn-stages-bar-current, var(--color-error));
+	background: var(--cn-stages-bar-current, var(--color-element-error, var(--color-error)));
 }
 
 .cn-stages-widget__bar-step--missed .cn-stages-widget__bar {
-	background: var(--cn-stages-bar-missed, var(--color-error));
+	background: var(--cn-stages-bar-missed, var(--color-element-error, var(--color-error)));
 }
 
 .cn-stages-widget__bar-step--missed .cn-stages-widget__bar-label {

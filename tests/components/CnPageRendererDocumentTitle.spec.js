@@ -5,7 +5,7 @@
  * CnPageRenderer names the page, and the record a detail page reports, in
  * the tab title (WCAG 2.4.2 Page titled, pipelinq#4429).
  *
- * @spec openspec/changes/page-titles-name-the-page/specs/page-titles/spec.md
+ * @spec openspec/specs/page-titles/spec.md
  */
 
 jest.mock('../../src/store/index.js', () => ({

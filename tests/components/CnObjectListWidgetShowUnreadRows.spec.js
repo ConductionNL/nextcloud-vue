@@ -4,7 +4,7 @@
  *
  * `content.showUnreadRows: false` turns off the table's unread marking; unset keeps it.
  *
- * @spec openspec/changes/object-list-show-unread-rows/specs/object-list-show-unread-rows/spec.md
+ * @spec openspec/specs/object-list-show-unread-rows/spec.md
  */
 import { shallowMount } from '@vue/test-utils'
 import CnDataTable from '../../src/components/CnDataTable/CnDataTable.vue'

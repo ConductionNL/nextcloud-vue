@@ -7,7 +7,7 @@
  * PtMededelingenActies reads "Informatie · toont op website en Mijn Zuiddrecht"
  * for a notice on `surfaces: ['site', 'portal']`.
  *
- * @spec openspec/changes/notice-list-in-a-tab/specs/data-table/spec.md#requirement-a-secondary-line-names-each-value-of-a-list-field
+ * @spec openspec/specs/data-table/spec.md#requirement-a-secondary-line-names-each-value-of-a-list-field
  */
 const { mount } = require('@vue/test-utils')
 const CnDataTable = require('../../src/components/CnDataTable/CnDataTable.vue').default

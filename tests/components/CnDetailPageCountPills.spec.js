@@ -75,6 +75,15 @@ describe('resolvePill / resolveCountPill', () => {
 		expect(resolvePill({ field: 'kind', text: 'Inwoner' }, PERSON).label).toBe('resident')
 	})
 
+	it('a field pill reads fallbackField while field is empty (legal form, else type)', () => {
+		const pill = { field: 'legalForm', fallbackField: 'type', labels: { vereniging: 'Association', person: 'Resident', organization: 'Organisation' } }
+		expect(resolvePill(pill, { type: 'organization', legalForm: 'vereniging' })).toMatchObject({ label: 'Association', colorKey: 'vereniging' })
+		expect(resolvePill(pill, { type: 'person' })).toMatchObject({ label: 'Resident', colorKey: 'person' })
+		expect(resolvePill(pill, { type: 'organization', legalForm: '' }).label).toBe('Organisation')
+		expect(resolvePill(pill, {})).toBe(null)
+		expect(resolvePill({ ...pill, values: ['vereniging'] }, { type: 'person' })).toBe(null)
+	})
+
 	it('a count pill reads one and other, and nothing at 0, unknown or failed', () => {
 		expect(pillCountSource(COUNT)).toEqual({ register: 'r', schema: 'case', filter: { requester: '@objectId' } })
 		expect(resolveCountPill(COUNT, 1).label).toBe('1 lopende zaak')

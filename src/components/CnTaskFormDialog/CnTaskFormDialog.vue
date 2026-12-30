@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="blocked"
 		:name="resolvedTitle"
 		size="normal"
@@ -12,15 +12,15 @@
 			{{ blockedMessage }}
 		</NcNoteCard>
 		<template #actions>
-			<NcButton @click="$emit('close')">
+			<NcButton data-cn-dialog-cancel @click="$emit('close')">
 				{{ closeLabel }}
 			</NcButton>
 			<NcButton variant="primary" :disabled="true">
 				{{ confirmLabel }}
 			</NcButton>
 		</template>
-	</NcDialog>
-	<NcDialog
+	</CnDialog>
+	<CnDialog
 		v-else-if="loadingTask || loadFailed"
 		:name="resolvedTitle"
 		size="normal"
@@ -29,7 +29,7 @@
 		<NcNoteCard v-else type="error" data-testid="cn-task-form-load-error">
 			{{ loadErrorMessage }}
 		</NcNoteCard>
-	</NcDialog>
+	</CnDialog>
 	<CnFormDialog
 		v-else
 		ref="formDialog"
@@ -65,7 +65,8 @@
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcDialog, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard, NcTextField } from '@nextcloud/vue'
+import CnDialog from '../CnDialog/CnDialog.vue'
 import CnFormDialog from '../CnFormDialog/CnFormDialog.vue'
 import CnTaskFormFields from '../CnTaskFormFields/CnTaskFormFields.vue'
 
@@ -93,7 +94,7 @@ const FIELDLESS_KINDS = ['checklist', 'unresolvable', 'no-subject']
 export default {
 	name: 'CnTaskFormDialog',
 
-	components: { CnFormDialog, CnTaskFormFields, NcButton, NcDialog, NcLoadingIcon, NcNoteCard, NcTextField },
+	components: { CnFormDialog, CnTaskFormFields, NcButton, CnDialog, NcLoadingIcon, NcNoteCard, NcTextField },
 
 	props: {
 		/** UUID of the task. Fetched when `task` is not given. */

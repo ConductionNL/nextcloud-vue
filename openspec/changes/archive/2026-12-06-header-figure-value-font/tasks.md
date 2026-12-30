@@ -1,0 +1,5 @@
+- [x] kpi-card.css: stacked value line-height hook
+- [x] CnHeaderWidget: value font family and line-height variables
+- [x] docs/components/cn-header-widget.md
+- [x] jest spec CnHeaderWidgetFigureValueFont
+- [x] launchpad: kvk teamleider title sets both; re-measure kvk/LpTeamLead (or-x3, 6 Dec 2026, NC 34.0.6 + PostgreSQL 16, launchpad development 61ab472 on nextcloud-vue 2.312.0-dev.24, OR main cd13b3cd, dossiq development 1e941977 + kvk example set): kvk-boards.json sets --cn-header-figure-value-font-family var(--kvk-basis-heading-font-family, inherit) and line-height 1.2; live the four figures draw 28px at line-height 33.6px (1.2), family inherited (no kvk theme on the sandbox, so the fallback applies)

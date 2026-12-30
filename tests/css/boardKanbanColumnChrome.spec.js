@@ -9,7 +9,7 @@
  * and drew it borderless, primary-tinted, bold and 15px. Read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-kanban-column-chrome/specs/board-kanban-column-chrome/spec.md#requirement-a-kanban-column-has-the-boards-heading-count-and-show-more
+ * @spec openspec/specs/board-kanban-column-chrome/spec.md#requirement-a-kanban-column-has-the-boards-heading-count-and-show-more
  */
 const fs = require('fs')
 const path = require('path')

@@ -1,0 +1,30 @@
+/*
+ * SPDX-License-Identifier: EUPL-1.2
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ *
+ * Theme grounds the library's own surfaces read.
+ */
+
+/* Grounds that must stay dark in a dark theme (dossiq#5307, #5356). Shadows
+   built from the text colour glow white once the text is light (#5307), and
+   a warning on a fixed light ground takes light theme text. A dark theme shades with black and tints the warning ground from
+   the theme's own warning colour; the light theme keeps the board's values.
+   @spec openspec/specs/board-modal-backdrop/spec.md#requirement-a-dark-theme-shades-and-warns-on-dark-grounds */
+body {
+	--cn-backdrop-ink: var(--color-main-text);
+	--cn-warning-ground: var(--color-warning-light, #fff4de);
+}
+
+body[data-themes*="dark"],
+body[data-theme-dark],
+body[data-theme-dark-highcontrast] {
+	--cn-backdrop-ink: #000;
+	--cn-warning-ground: var(--color-warning-light, color-mix(in srgb, var(--color-warning) 20%, var(--color-main-background)));
+}
+
+@media (prefers-color-scheme: dark) {
+	body[data-themes*="default"] {
+		--cn-backdrop-ink: #000;
+		--cn-warning-ground: var(--color-warning-light, color-mix(in srgb, var(--color-warning) 20%, var(--color-main-background)));
+	}
+}

@@ -5,7 +5,7 @@
  * Saved views shared with groups: the share fields, the save dialog, the two
  * groups in the control and what a received view lets the user do.
  *
- * @spec openspec/changes/saved-views-shared-by-role/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-saved-views-shared-by-role/tasks.md#task-1
  */
 jest.mock('@nextcloud/l10n', () => ({
 	translate: (app, text, params) => String(text).replace(/\{(\w+)\}/g, (_, key) => String((params || {})[key] ?? `{${key}}`)),

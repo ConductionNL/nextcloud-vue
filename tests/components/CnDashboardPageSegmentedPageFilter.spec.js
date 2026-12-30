@@ -6,7 +6,7 @@
  * description line with `placement: "description"` (DqProcesanalyse
  * "Gemiddeld | Mediaan" after "Alle zaaktypen").
  *
- * @spec openspec/changes/dashboard-board-termijnen/specs/dashboard-page/spec.md#requirement-a-page-filter-as-a-segmented-group-on-the-description-line
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-page-filter-as-a-segmented-group-on-the-description-line
  */
 
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })

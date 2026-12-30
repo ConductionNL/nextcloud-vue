@@ -76,6 +76,7 @@ export const BUILT_IN_WIDGET_KEYS = Object.freeze([
 	'saved-view-alert',
 	'exports',
 	'object-translations',
+	'code-frame',
 ])
 
 /**
@@ -109,6 +110,8 @@ export const DASHBOARD_CATALOG_WIDGET_KEYS = Object.freeze([
 	'choice-picker',
 	'code',
 	'conflict-resolve',
+	'contact-cases',
+	'contact-search',
 	'container',
 	'conversation',
 	'countdown',
@@ -139,6 +142,7 @@ export const DASHBOARD_CATALOG_WIDGET_KEYS = Object.freeze([
 	'macros',
 	'mail',
 	'map',
+	'mark-grid',
 	'markdown',
 	'menu',
 	'nc-widget',
@@ -146,6 +150,7 @@ export const DASHBOARD_CATALOG_WIDGET_KEYS = Object.freeze([
 	'notepad',
 	// `news` was here until the widget moved to LaunchPad, which owns the feed
 	// fetching. An app that renders one now gets it from LaunchPad's registry.
+	'object-flow-runs',
 	'object-geo',
 	'object-links',
 	'object-list',
@@ -168,6 +173,7 @@ export const DASHBOARD_CATALOG_WIDGET_KEYS = Object.freeze([
 	'slot-grid',
 	'settings-form',
 	'share-list',
+	'shared-with-me',
 	'task-form',
 	'spend-analytics',
 	'stacked-bar',

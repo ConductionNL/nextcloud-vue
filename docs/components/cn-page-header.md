@@ -42,6 +42,7 @@ Page header with an optional MDI icon, title, and description. Used at the top o
 |------|------|----------|---------|-------------|
 | `title` | String | ✓ | — | Page title text |
 | `description` | String | | `''` | Optional description shown below the title |
+| `eyebrow` | String | | `''` | A short line over the title, such as the app and team a list belongs to ("Dossiq · Dienstverlening"); manifest `config.eyebrow` on an index page. Translated like the title. Styled by the `--cn-page-header-eyebrow-*` tokens; drawn neither when empty nor in the visually-hidden mode. |
 | `breadcrumb` | Object \| Array | | `null` | A breadcrumb under the title (manifest `config.breadcrumb`): one crumb `{ label, route?, params?, href?, icon?, separator? }` or a list; the title follows as the current crumb. Drawn as the detail header's breadcrumb row. |
 | `meta` | String | | `''` | A note after the breadcrumb and a middle dot, such as "12 open". Translated like the title. |
 | `icon` | String | | `''` | MDI icon name rendered via CnIcon |

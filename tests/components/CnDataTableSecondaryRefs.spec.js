@@ -9,7 +9,7 @@
  * 2.180 abonnees" under one sent to a mailing list. `secondary` may list
  * templates; the first whose fields all hold a value is drawn.
  *
- * @spec openspec/changes/secondary-line-from-references/specs/data-table/spec.md
+ * @spec openspec/specs/data-table/spec.md
  */
 jest.mock('@nextcloud/router', () => ({ generateUrl: (p) => `/index.php${p}` }))
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
@@ -87,7 +87,7 @@ describe('CnDataTable secondary line from referenced records', () => {
 		expect(urls.filter((u) => u.endsWith('/segment/s1'))).toHaveLength(1)
 		expect(urls.filter((u) => u.endsWith('/mailingList/l1'))).toHaveLength(1)
 		const count = axios.get.mock.calls.find((c) => c[0].endsWith('/subscription'))
-		expect(count[1]).toEqual({ params: { listId: 'l1', status: 'active', _limit: 0 } })
+		expect(count[1]).toEqual({ params: { listId: 'l1', status: 'active', _limit: 1 } })
 	})
 
 	it('draws no line while a referenced record cannot be read', async () => {

@@ -6,7 +6,7 @@
  * function, as its field texts do (PqBeheer "Leadbeheer", declared as "Lead
  * Management" in pipelinq's adminSections.json).
  *
- * @spec openspec/changes/settings-section-title-translated/specs/settings-section-title-translated/spec.md
+ * @spec openspec/specs/settings-section-title-translated/spec.md
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

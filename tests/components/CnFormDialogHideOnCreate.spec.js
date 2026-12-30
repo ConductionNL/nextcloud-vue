@@ -6,7 +6,7 @@
  * "Ontvangen op" answer itself when the case is created, so asking for it on
  * the create form asks for something the app overwrites.
  *
- * @spec openspec/changes/dynamic-question-hide-on-create/specs/dynamic-question-hide-on-create/spec.md#requirement-a-question-can-stay-off-the-create-form
+ * @spec openspec/specs/dynamic-question-hide-on-create/spec.md#requirement-a-question-can-stay-off-the-create-form
  */
 
 import { mount } from '@vue/test-utils'

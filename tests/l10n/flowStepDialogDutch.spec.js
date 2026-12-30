@@ -7,7 +7,7 @@
  * real @nextcloud/l10n; the last test reads every key the dialog
  * translates, so a string added later without Dutch fails here.
  *
- * @spec openspec/changes/case-action-chrome-in-dutch/specs/case-action-chrome-in-dutch/spec.md#requirement-a-dutch-reader-meets-the-action-chrome-in-dutch
+ * @spec openspec/specs/case-action-chrome-in-dutch/spec.md#requirement-a-dutch-reader-meets-the-action-chrome-in-dutch
  */
 
 import { translate as t } from '@nextcloud/l10n'

@@ -6,6 +6,20 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  */
 
+import { evaluateVisibleWhenLocal } from './visibleWhen.js'
+
+const LEGACY_PREDICATES = ['equals', 'notEquals', 'in', 'notIn', 'truthy', 'falsy', 'empty', 'notEmpty']
+
+/**
+ * Whether a condition uses one of the original predicate keys.
+ *
+ * @param {object} condition The condition.
+ * @return {boolean} True for `equals`, `in`, `truthy` and the rest.
+ */
+function hasLegacyPredicate(condition) {
+	return LEGACY_PREDICATES.some((key) => Object.hasOwn(condition, key))
+}
+
 /**
  * Evaluate a per-field `condition` (a.k.a. `visibleWhen`) descriptor against
  * the current form-data object.
@@ -24,6 +38,7 @@
  * | `{ field, notEmpty: true }`          | the value is not empty                           |
  * | `{ all: [<condition>, …] }`          | every condition passes                           |
  * | `{ any: [<condition>, …] }`          | at least one condition passes                    |
+ * | `{ field, op, value }`               | the shared local predicate (`evaluateVisibleWhenLocal`): `eq`, `neq`, `in`, `gt`, `empty`, … |
  *
  * Defensive defaults:
  * - No `condition` on the field → return `true` (visible by default).
@@ -83,6 +98,13 @@ export function conditionHolds(condition, formData, key = '') {
 	}
 
 	const data = formData && typeof formData === 'object' ? formData : {}
+	// The shared grammar of form pages and schema annotations
+	// (`x-openregister-visible-when`): `{ field, op, value }`, decided by the
+	// same local predicate CnFormPage uses, so a condition means the same in
+	// a dialog and on a page.
+	if (Object.hasOwn(condition, 'op') || (Object.hasOwn(condition, 'value') && !hasLegacyPredicate(condition))) {
+		return evaluateVisibleWhenLocal(condition, data)
+	}
 	const value = data[condition.field]
 	const blank = value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0)
 

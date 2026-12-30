@@ -8,8 +8,8 @@
  * the detail host provides a widget's manifest `notices` plus what its
  * actions answered.
  *
- * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-notice-is-a-card-state-banner
- * @spec openspec/changes/card-state-notices/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
+ * @spec openspec/specs/card-state-notices/spec.md#requirement-a-notice-is-a-card-state-banner
+ * @spec openspec/specs/card-state-notices/spec.md#requirement-a-card-draws-its-notices-at-the-top
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { computed } from 'vue'

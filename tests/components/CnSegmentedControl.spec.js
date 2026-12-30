@@ -4,7 +4,7 @@
  *
  * CnSegmentedControl: radio-group semantics and keyboard behaviour.
  *
- * @spec openspec/changes/workplace-dashboard-primitives/specs/workplace-dashboard-primitives/spec.md#requirement-segmented-control
+ * @spec openspec/specs/workplace-dashboard-primitives/spec.md#requirement-segmented-control
  */
 
 import { mount } from '@vue/test-utils'

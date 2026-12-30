@@ -7,7 +7,7 @@
  * `visibilityContext` names (@context.caseType.*), and the answers of endpoint
  * and source conditions. Inline definitions and string references alike.
  *
- * @spec openspec/changes/detail-side-visible-when/specs/detail-page/spec.md#requirement-a-side-column-widget-shows-only-while-its-visiblewhen-holds
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-side-column-widget-shows-only-while-its-visiblewhen-holds
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 

@@ -9,7 +9,7 @@
  * the current crumb. The last crumb's `currentField` and any crumb's
  * `separator` apply as with one crumb.
  *
- * @spec openspec/changes/detail-breadcrumb-trail/specs/detail-page/spec.md#requirement-a-record-page-breadcrumb-can-name-more-than-one-level
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-record-page-breadcrumb-can-name-more-than-one-level
  */
 import { mount } from '@vue/test-utils'
 import CnBreadcrumbs from '../../src/components/CnBreadcrumbs/CnBreadcrumbs.vue'

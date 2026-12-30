@@ -739,7 +739,7 @@ export default {
 		 * without that context, which keeps the unscoped list.
 		 *
 		 * @return {{type: string, id: string}|null} The page's entity, or null.
-		 * @spec openspec/changes/ai-chat-sessions-about-the-page/specs/ai-companion/spec.md
+		 * @spec openspec/specs/ai-companion/spec.md
 		 */
 		contextLink() {
 			const context = this.context || {}
@@ -759,7 +759,7 @@ export default {
 		 * sessions".
 		 *
 		 * @return {boolean} True when the scoped list leads the menu.
-		 * @spec openspec/changes/ai-chat-sessions-about-the-page/specs/ai-companion/spec.md
+		 * @spec openspec/specs/ai-companion/spec.md
 		 */
 		showScopedSessions() {
 			return this.contextLink !== null && this.scopedConversations.length > 0
@@ -769,7 +769,7 @@ export default {
 		 * The conversations the sessions menu offers directly.
 		 *
 		 * @return {Array<object>} Top N scoped sessions, or top N recent ones.
-		 * @spec openspec/changes/ai-chat-sessions-about-the-page/specs/ai-companion/spec.md
+		 * @spec openspec/specs/ai-companion/spec.md
 		 */
 		menuConversations() {
 			return this.showScopedSessions
@@ -782,7 +782,7 @@ export default {
 		 * about, by its label, or the plain recent heading.
 		 *
 		 * @return {string} The caption.
-		 * @spec openspec/changes/ai-chat-sessions-about-the-page/specs/ai-companion/spec.md
+		 * @spec openspec/specs/ai-companion/spec.md
 		 */
 		sessionsMenuCaption() {
 			if (!this.showScopedSessions) {
@@ -797,7 +797,7 @@ export default {
 		 * The links of the open session, from whichever list holds it.
 		 *
 		 * @return {Array<{type: string, id: string, label: string}>} Its links.
-		 * @spec openspec/changes/ai-chat-sessions-about-the-page/specs/ai-companion/spec.md
+		 * @spec openspec/specs/ai-companion/spec.md
 		 */
 		activeConversationLinks() {
 			const uuid = this.activeConversationUuid
@@ -1059,7 +1059,7 @@ export default {
 		 *
 		 * @param {{type: string, id: string}|null} next The page's entity now.
 		 * @param {{type: string, id: string}|null} previous The page's entity before.
-		 * @spec openspec/changes/ai-chat-sessions-about-the-page/specs/ai-companion/spec.md
+		 * @spec openspec/specs/ai-companion/spec.md
 		 */
 		contextLink(next, previous) {
 			const key = (link) => (link ? `${link.type}:${link.id}` : '')
@@ -1387,7 +1387,7 @@ export default {
 		 *
 		 * @param {object} approval The approval.
 		 * @return {string} The title.
-		 * @spec openspec/changes/ai-chat-approval-wording/specs/ai-chat-approval-wording/spec.md#requirement-an-app-can-word-the-approval-card
+		 * @spec openspec/specs/ai-chat-approval-wording/spec.md#requirement-an-app-can-word-the-approval-card
 		 */
 		approvalTitle(approval) {
 			const prefix = this.approvalWording.titlePrefix
@@ -1484,7 +1484,7 @@ export default {
 		 *
 		 * @param {{id: string, label?: string}} link The link.
 		 * @return {string} The text shown for it.
-		 * @spec openspec/changes/ai-chat-sessions-about-the-page/specs/ai-companion/spec.md
+		 * @spec openspec/specs/ai-companion/spec.md
 		 */
 		linkLabel(link) {
 			return (link.label || '').trim() || String(link.id)
@@ -1496,7 +1496,7 @@ export default {
 		 *
 		 * @param {{type: string, id: string}} link The link to remove.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/ai-chat-sessions-about-the-page/specs/ai-companion/spec.md
+		 * @spec openspec/specs/ai-companion/spec.md
 		 */
 		async removeLink(link) {
 			const uuid = this.activeConversationUuid
@@ -1639,7 +1639,7 @@ export default {
 		 * leaves the scoped list empty, so the menu shows the unscoped one.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/ai-chat-sessions-about-the-page/specs/ai-companion/spec.md
+		 * @spec openspec/specs/ai-companion/spec.md
 		 */
 		async fetchScopedConversations() {
 			const scope = this.contextLink
@@ -1717,8 +1717,8 @@ export default {
 	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
 
 	/* ⚠️ THE POINTER IS AIMED AT THE HEX, and this number is the only thing
-	   keeping it there. The hex is 36px wide at a 56px inset, so its centre is
-	   56 + 18 = 74px from the viewport edge. The window sits at a 44px inset, so
+	   keeping it there. The hex is 52px wide at a 48px inset, so its centre is
+	   48 + 26 = 74px from the viewport edge. The window sits at a 44px inset, so
 	   the pointer's centre must be 74 - 44 = 30px in from the window's edge; the
 	   triangle is 22px wide, so its leading edge is 30 - 11 = 19px.
 
@@ -1730,10 +1730,11 @@ export default {
 
 /* Anchored ABOVE the hex and inboard of it.
  *
- * The hex sits at a 56px inset (see CnAiFloatingButton) to clear the host
- * application's own bottom-right chrome — an office editor puts a zoom control
- * and a status bar exactly there. The window clears the hex itself: 56px inset
- * + 30px tall + 14px for the pointer + breathing room = 108px.
+ * The hex sits at a 48px side inset and 36px up (see CnAiFloatingButton) to
+ * clear the host application's own bottom-right chrome — an office editor puts a
+ * zoom control and a status bar exactly there. The window clears the hex itself:
+ * 36px + 60px tall = 96px, plus the 12px pointer whose tip meets the hex's point
+ * = 108px.
  *
  * The pointer offset these lean on is declared with the rest of the window's
  * own properties above, not repeated here — a second `.cn-ai-chat-window` block

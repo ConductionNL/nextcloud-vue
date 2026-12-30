@@ -8,7 +8,7 @@
  * the contact-moment feed sets its lines on the
  * normal line with 4px between rows. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-contact-identity-and-feed-rhythm/specs/board-contact-identity-and-feed-rhythm/spec.md
+ * @spec openspec/specs/board-contact-identity-and-feed-rhythm/spec.md
  */
 const fs = require('fs')
 const path = require('path')

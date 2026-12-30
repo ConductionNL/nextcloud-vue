@@ -23,17 +23,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnDeckCard = lazyComponent(() => import('./deck/CnDeckCard.vue'), 'CnDeckCard')
-const CnDeckTab = lazyComponent(() => import('./deck/CnDeckTab.vue'), 'CnDeckTab')
+const CnDeckCard = lazyLoader(() => import('./deck/CnDeckCard.vue'), 'CnDeckCard')
+const CnDeckTab = lazyLoader(() => import('./deck/CnDeckTab.vue'), 'CnDeckTab')
 
 /**
  * `deck` integration descriptor.
  *
  * @type {object}
  */
-export const deckIntegration = {
+export const deckIntegration = withLazyComponents({
 	id: 'deck',
 	label: t('nextcloud-vue', 'Cards'),
 	icon: 'ViewColumnOutline',
@@ -48,6 +48,6 @@ export const deckIntegration = {
 	// `appName` / `docsUrl` default from id+label in the registry.
 	accentColor: '#0082c9',
 	appName: 'Deck',
-}
+})
 
 export default deckIntegration

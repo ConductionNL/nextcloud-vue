@@ -111,6 +111,7 @@ import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
 import CnDialog from '../CnDialog/CnDialog.vue'
 import { copyKindsOf, useObjectCopy } from '../../composables/useObjectCopy.js'
 import { dialogBoardMixin } from '../../mixins/dialogBoard.js'
+import { itemDisplayName } from '../../utils/objectName.js'
 
 /**
  * CnCopyDialog — Single-item copy confirmation dialog with naming pattern.
@@ -248,7 +249,7 @@ export default {
 			if (this.nameFormatter) {
 				return this.nameFormatter(this.item)
 			}
-			return this.item[this.nameField] || this.item.name || this.item.title || this.item.id
+			return itemDisplayName(this.item, this.nameField)
 		},
 
 		patternOptions() {

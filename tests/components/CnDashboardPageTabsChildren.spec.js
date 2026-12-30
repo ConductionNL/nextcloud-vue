@@ -18,6 +18,13 @@ import { resolveRegistryRenderer } from '../../src/utils/widgetDispatch.js'
 import '../../src/components/CnWidgetGrid/registerDashboardWidgets.js'
 import '../../src/components/CnWidgetObjectTable/dashboardRegistration.js'
 
+// The tabs join the shared count batch; here they count through the fetchListTotals mock below.
+jest.mock('../../src/utils/batchedListCount.js', () => ({
+	__esModule: true,
+	...jest.requireActual('../../src/utils/batchedListCount.js'),
+	sharedListTotals: jest.fn((lists, ctx) => jest.requireMock('../../src/utils/fetchFilterCounts.js').fetchListTotals(lists, ctx)),
+}))
+
 jest.mock('../../src/utils/fetchFilterCounts.js', () => {
 	const fetchListTotal = jest.fn()
 	return {
@@ -99,5 +106,13 @@ describe('resolveRegistryRenderer typeAsWritten', () => {
 		expect(resolveRegistryRenderer({ type: 'object-table' })).toBe(table)
 		expect(resolveRegistryRenderer({ type: 'object-table' }, {}, { typeAsWritten: true })).toBe(objectTable)
 		expect(resolveRegistryRenderer({ type: 'map-viewer' }, {}, { typeAsWritten: true })).toBe(getWidgetTypeEntry('map').renderer)
+	})
+
+	it('takes the type as written for an endpointSource table on a detail page (#1281)', () => {
+		const objectTable = getWidgetTypeEntry('object-table').renderer
+		const endpointSource = { url: '/apps/humaniq/api/places' }
+		expect(resolveRegistryRenderer({ type: 'object-table', content: { endpointSource } })).toBe(objectTable)
+		expect(resolveRegistryRenderer({ type: 'object-table', props: { endpointSource } })).toBe(objectTable)
+		expect(resolveRegistryRenderer({ type: 'object-table', content: { register: 'r', schema: 's' } })).toBe(getWidgetTypeEntry('table').renderer)
 	})
 })

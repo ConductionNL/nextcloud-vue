@@ -5,7 +5,7 @@
  * The app tile palette: every colour keeps the white icon readable, and an
  * app keeps its colour.
  *
- * @spec openspec/changes/app-tile/specs/app-tile/spec.md
+ * @spec openspec/specs/app-tile/spec.md
  */
 import { APP_TILE_COLOURS, appTileColourValue, contrastWithWhite, defaultAppTileColour } from '../../src/utils/appTilePalette.js'
 

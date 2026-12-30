@@ -6,7 +6,7 @@
  * date with its time, the icon-label widget's icon picked by value, and the
  * object list handing its `rowTitle` to the table.
  *
- * @spec openspec/changes/board-log-table-plain-cells/specs/board-log-table-plain-cells/spec.md
+ * @spec openspec/specs/board-log-table-plain-cells/spec.md
  */
 import { mount, shallowMount } from '@vue/test-utils'
 import CnCellRenderer from '../../src/components/CnCellRenderer/CnCellRenderer.vue'

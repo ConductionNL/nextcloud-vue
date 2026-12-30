@@ -6,7 +6,7 @@
  * every Dq case board draws it (r32: row 2 at 142 against 158, so the case
  * page and its tabs stood 16px high on DqZaak and the five tab boards).
  *
- * @spec openspec/changes/board-follow-row/specs/board-follow-row/spec.md#requirement-the-board-follow-control-sits-under-the-breadcrumb
+ * @spec openspec/specs/board-follow-row/spec.md#requirement-the-board-follow-control-sits-under-the-breadcrumb
  */
 import fs from 'fs'
 import path from 'path'

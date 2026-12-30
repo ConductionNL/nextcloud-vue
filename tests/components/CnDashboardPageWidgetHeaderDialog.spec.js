@@ -8,7 +8,7 @@
  * (DqCatalogus "Importeren" on the Uit de Store card). Without a provided
  * dispatcher it keeps dispatching on its own, as before.
  *
- * @spec openspec/changes/dashboard-card-action-dialog/specs/dashboard-page/spec.md#requirement-a-dashboard-card-header-action-dispatches-through-the-page
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-card-header-action-dispatches-through-the-page
  */
 import { shallowMount } from '@vue/test-utils'
 import CnDashboardPage from '../../src/components/CnDashboardPage/CnDashboardPage.vue'

@@ -7,7 +7,7 @@
  * (DqZaaktypeOverzicht; COMPDIFF r21 inset top 11 vs 14). Read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-record-list-notice-box/specs/board-record-list-notice-box/spec.md#requirement-a-board-record-list-notice-is-the-boards-note-box
+ * @spec openspec/specs/board-record-list-notice-box/spec.md#requirement-a-board-record-list-notice-is-the-boards-note-box
  */
 const fs = require('fs')
 const path = require('path')

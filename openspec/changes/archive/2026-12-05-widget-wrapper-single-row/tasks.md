@@ -1,0 +1,5 @@
+- [x] CnWidgetWrapper `singleRow` prop + modifier class + styles
+- [x] docs/components/cn-widget-wrapper.md
+- [x] CnWidgetWrapperSingleRow.spec.js
+- [x] launchpad WidgetWrapper passes `content.singleRow` (launchpad change)
+  - Shipped (5 Dec 2026, app lane launchpad, overflow): src/components/WidgetWrapper.vue:45 `:singleRow`; seeded in data/demo-seed/kvk-boards.json:807; launchpad development 26e4569f, lock @conduction/nextcloud-vue 2.312.0-dev.21 (carries it).

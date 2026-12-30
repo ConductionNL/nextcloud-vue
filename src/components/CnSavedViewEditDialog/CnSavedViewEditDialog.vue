@@ -117,7 +117,7 @@ import { savedViewIcon } from '../../utils/savedViewMenu.js'
  * `confirm({ name, replaceCriteria, description, icon })`; the parent saves and either closes the
  * dialog or reports a failure through `setError()`, which keeps the form open.
  *
- * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-3
  */
 export default {
 	name: 'CnSavedViewEditDialog',
@@ -170,7 +170,7 @@ export default {
 		 * The two criteria choices as choice cards, each with what it keeps.
 		 *
 		 * @return {Array<{value: string, label: string, description: string}>} The options.
-		 * @spec openspec/changes/saved-view-edit-board-form/specs/saved-views/spec.md
+		 * @spec openspec/specs/saved-views/spec.md
 		 */
 		criteriaOptions() {
 			return [
@@ -221,7 +221,7 @@ export default {
 		/**
 		 * Save clicked with a non-empty name.
 		 *
-		 * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-3
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-3
 		 */
 		onConfirm() {
 			if (!this.name.trim()) {

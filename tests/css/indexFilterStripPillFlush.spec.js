@@ -8,7 +8,7 @@
  * rule (0,2,1) adds a 3px right margin that the two-class pill rule (0,2,0)
  * cannot take back. Read from the stylesheet text.
  *
- * @spec openspec/changes/filter-strip-pill-flush/specs/index-filter-strip/spec.md#requirement-the-filter-strip-pills-stand-8px-apart
+ * @spec openspec/specs/index-filter-strip/spec.md#requirement-the-filter-strip-pills-stand-8px-apart
  */
 const fs = require('fs')
 const path = require('path')

@@ -6,7 +6,7 @@
  * organisation's assessment on one strip, kept apart. Ported from dossiq's
  * CaseAttentionPanel specs (caseAttentionFlag, caseTabMarkers).
  *
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-can-carry-an-attention-flag
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-can-carry-an-attention-flag
  */
 var mockGet = jest.fn()
 var mockPost = jest.fn()
@@ -124,6 +124,27 @@ describe('CnAttentionFlagWidget', () => {
 		await flush()
 		await flush()
 		expect(wrapper.find('[data-testid="cn-attention-flag"]').exists()).toBe(false)
+	})
+
+	it('reads a system marker reason through the host translate, and a person\'s reason as written', async () => {
+		mockGet.mockResolvedValue({ data: { raised: true, flag: { reason: 'Deadline passed' }, history: [] } })
+		const dutch = { 'Deadline passed': 'Termijn verstreken', Work: 'Werk' }
+		const wrapper = mount(CnAttentionFlagWidget, {
+			props: {
+				content: CONTENT,
+				objectId: 'r-1',
+				objectData: { id: 'r-1', attentionMarkers: [{ marker: 'term-exceeded', tab: 'item-work', reason: 'Deadline passed' }] },
+				register: 'x',
+				schema: 'item',
+			},
+			global: { stubs, provide: { cnTranslate: (key) => dutch[key] ?? key } },
+		})
+		await flush()
+		await flush()
+		const marker = wrapper.find('[data-testid="cn-attention-flag-marker-term-exceeded"]').text()
+		expect(marker).toContain('Werk')
+		expect(marker).toContain('Termijn verstreken')
+		expect(wrapper.text()).toContain('Deadline passed')
 	})
 
 	it('names the panel a marker points at, else its id, and offers no dismissal', async () => {

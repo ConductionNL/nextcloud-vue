@@ -6,7 +6,7 @@
  * muted line under the title and a round close button. The title and the tab
  * row are lookBoardIndexSidebarTabs.spec.js. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-index-sidebar/specs/board-index-sidebar/spec.md#requirement-the-board-index-sidebar-draws-the-boards-side-panel
+ * @spec openspec/specs/board-index-sidebar/spec.md#requirement-the-board-index-sidebar-draws-the-boards-side-panel
  */
 const fs = require('fs')
 const path = require('path')
@@ -31,7 +31,7 @@ function bodyOf(selector) {
 	return out.join('\n')
 }
 
-const SIDEBAR = '.cn-look-board:has(.cn-index-page) > .app-sidebar'
+const SIDEBAR = '.cn-look-board > .app-content:has(.cn-index-page) ~ .app-sidebar'
 
 describe('look-board-index.css: the board index sidebar', () => {
 	it('is 360px wide', () => {

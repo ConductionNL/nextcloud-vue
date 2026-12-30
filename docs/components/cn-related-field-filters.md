@@ -1,6 +1,6 @@
 # CnRelatedFieldFilters
 
-A filter bar whose filters come from a type's own field definitions. The values do not live on the listed row: each one is a row in a related schema that points back at it (a definition and a value). A number is asked as a range, a date as a date range, a declared list (`enumValues`) as a select, anything else as text. Only definitions with `filterable: true` are offered.
+A filter bar whose filters come from a type's own field definitions. The values do not live on the listed row: each one is a row in a related schema that points back at it (a definition and a value). A number is asked as a range, a date as a date range, a declared list (`enumValues`) as a select (with `enumLabels`, a `{ value: label }` map on the definition, each choice shows its label and still filters on its value), anything else as text. Only definitions with `filterable: true` are offered.
 
 It is drawn by [CnFilterBar](./cn-filter-bar.md) with `range` and `dateRange` filters and no search field.
 
@@ -40,7 +40,7 @@ The filters travel twice. The route query is the record (a shared link, a whole-
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `definitions` | Object | required | `{ register, schema, filter }`; a filter value `$route.query.<key>` reads the route |
+| `definitions` | Object | required | `{ register, schema, filter, labelKey? }`; a filter value `$route.query.<key>` reads the route; `labelKey` names the definition field a filter is labelled with (else `title`, else `name`) |
 | `related` | Object | required | `{ schema, backref, definitionKey?, valueKey? }` (defaults `propertyDefinition`, `value`) |
 | `storeKey` | String | `''` | The object store key of the list, whose recorded error may be a refusal; CnIndexPage passes its own |
 

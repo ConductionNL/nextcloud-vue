@@ -8,7 +8,7 @@
  * Annuleren 1px from the card edge, the band 21px past both edges, no room
  * under the buttons). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-close-day-card-insets/specs/board-close-day-card-insets/spec.md
+ * @spec openspec/specs/board-close-day-card-insets/spec.md
  */
 const fs = require('fs')
 const path = require('path')

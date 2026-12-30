@@ -8,7 +8,7 @@
  * placeholder and carries the magnifier; the page hands the sidebar its own
  * placeholder unless `sidebar.search` names one.
  *
- * @spec openspec/changes/board-sidebar-search-reads-as-board/specs/index-sidebar/spec.md#requirement-the-board-looks-side-panel-search-is-named-by-the-lists-search-hint
+ * @spec openspec/specs/index-sidebar/spec.md#requirement-the-board-looks-side-panel-search-is-named-by-the-lists-search-hint
  */
 import { mount } from '@vue/test-utils'
 import CnIndexSidebar from '../../src/components/CnIndexSidebar/CnIndexSidebar.vue'

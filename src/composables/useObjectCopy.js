@@ -16,7 +16,7 @@
  * to the source in every array-valued reference; a single-valued reference is
  * never moved), `files` (the attached files).
  *
- * @spec openspec/changes/index-copy-with-relations/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-index-copy-with-relations/tasks.md#task-1
  */
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'

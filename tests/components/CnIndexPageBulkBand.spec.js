@@ -5,7 +5,7 @@
  * The bulk band under the board look: its own region outside the toolbar,
  * only while rows are selected, with a lead, the bulk actions and a hint.
  *
- * @spec openspec/changes/screens-index-list-parity/specs/index-list-board-look/spec.md#requirement-the-bulk-band-is-its-own-row
+ * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-bulk-band-is-its-own-row
  */
 import { mount } from '@vue/test-utils'
 import CnActionsBar from '../../src/components/CnActionsBar/CnActionsBar.vue'

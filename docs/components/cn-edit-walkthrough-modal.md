@@ -1,6 +1,6 @@
 # CnEditWalkthroughModal
 
-Isolated `NcDialog` (ADR-004 modal isolation) that edits the **guided
+Isolated `CnDialog` (ADR-004 modal isolation, on the dialog shell) that edits the **guided
 walkthrough** in the working manifest copy (ADR-041): the spotlighted tour an
 app runs on a user's first visit. All edits mutate the passed `working` copy
 **only**.

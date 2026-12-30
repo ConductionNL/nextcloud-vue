@@ -6,7 +6,7 @@
  * "Geïnstalleerd in De Zuiderlanden": the engine answers a search with
  * `installed` (slug to target ids) and the card names the targets by label.
  *
- * @spec openspec/changes/store-installed-in/specs/store-page/spec.md#requirement-a-card-says-where-its-item-is-installed
+ * @spec openspec/specs/store-page/spec.md#requirement-a-card-says-where-its-item-is-installed
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnStorePage from '../../src/components/CnStorePage/CnStorePage.vue'

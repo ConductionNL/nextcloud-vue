@@ -5,7 +5,7 @@
  * A card subtitle `[{ when, text }]` follows the record and the records the
  * detail page reads beside it (`@context.<name>`), as a `visibleWhen` does.
  *
- * @spec openspec/changes/widget-subtitle-by-condition/specs/widget-subtitle-by-condition/spec.md#requirement-a-card-subtitle-can-depend-on-the-record
+ * @spec openspec/specs/widget-subtitle-by-condition/spec.md#requirement-a-card-subtitle-can-depend-on-the-record
  */
 import { mount } from '@vue/test-utils'
 import CnDetailWidgetHost from '../../src/components/CnDetailWidgetHost/CnDetailWidgetHost.vue'

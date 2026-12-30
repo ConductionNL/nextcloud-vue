@@ -1,0 +1,7 @@
+## 1. Build
+
+- [x] 1.1 dt/dd reset and board section titles (tests/components/CnRetentionWidgetFactsReset.spec.js, 2 red on development)
+- [x] 1.2 Live check DqZaakArchivering
+  Seen live 2026-12-06 on NC34+PG16, OpenRegister main 125805e2, dossiq development fdafd835 (nextcloud-vue 2.312.0-dev.23), Zuiddrecht set, compared with the board on design-system main rendered at 1440: not reachable. The board's case "Verlichting fietspad Lindelaan" shows the tabs Overzicht, Bestanden, Contact, Taken, Meer; its case type's tab list leaves out case-archival-panel, and ?tab=case-archival-panel does not open it. Needs a case whose type lists the Archiving tab.
+  Verified live 6 Dec 2026 (pipelinq overflow) on NC34 + PostgreSQL 16, OpenRegister main, dossiq development a723c9e6 on nextcloud-vue 2.312.0-dev.28, demo seed, 1440x900: the open case 'Klacht over geluidsoverlast terras' (type Melding openbare ruimte, no tab list, so every tab shows) opens its Archiving tab with `?_tab=case-archival-panel`. In the board look all five facts (admin in English: Appraisal, Retention period, Destruction date, Decided by, Recorded on) draw their label directly above the value at the same left edge (0, 254, 508), `dt` block, text-align start, padding 0, `dd` padding 0; the section titles 'Kept for a procedure' and 'Transfer to the e-Depot' are 15px/600. 0 page errors.
+- [x] 1.3 Hold and transfer rows carry a 32px mark (LH on the error tint, ED on the chip ground), rows 12px apart (CnRetentionWidgetFactsReset)

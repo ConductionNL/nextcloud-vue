@@ -232,7 +232,7 @@ export default {
 		/**
 		 * The endpoint the messages come from (`source: { url, responsePath? }`), or null.
 		 *
-		 * @spec openspec/changes/conversation-endpoint-poll/specs/conversation-source/spec.md#requirement-a-conversation-reads-its-messages-from-an-endpoint-and-reads-them-again
+		 * @spec openspec/specs/conversation-source/spec.md#requirement-a-conversation-reads-its-messages-from-an-endpoint-and-reads-them-again
 		 * @return {object|null}
 		 */
 		endpointSource() {
@@ -243,7 +243,7 @@ export default {
 		/**
 		 * The polling interval in milliseconds (`pollSeconds`, at least 2), or 0 for none.
 		 *
-		 * @spec openspec/changes/conversation-endpoint-poll/specs/conversation-source/spec.md#requirement-a-conversation-reads-its-messages-from-an-endpoint-and-reads-them-again
+		 * @spec openspec/specs/conversation-source/spec.md#requirement-a-conversation-reads-its-messages-from-an-endpoint-and-reads-them-again
 		 * @return {number}
 		 */
 		pollMs() {
@@ -287,7 +287,7 @@ export default {
 		 * `content.replyOption` with its label translated, or null.
 		 *
 		 * @return {{label: string, key: string, value?: boolean}|null}
-		 * @spec openspec/changes/conversation-reply-option/specs/conversation-source/spec.md#requirement-a-reply-can-carry-a-hint-and-an-option
+		 * @spec openspec/specs/conversation-source/spec.md#requirement-a-reply-can-carry-a-hint-and-an-option
 		 */
 		replyOption() {
 			const option = this.content?.replyOption
@@ -330,8 +330,8 @@ export default {
 		 * sent here.
 		 *
 		 * @return {Array<object>} The messages.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-conversation-thread
-		 * @spec openspec/changes/conversation-source/specs/conversation-source/spec.md#requirement-a-conversation-reads-its-messages-from-a-list-and-maps-their-parts
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-conversation-thread
+		 * @spec openspec/specs/conversation-source/spec.md#requirement-a-conversation-reads-its-messages-from-a-list-and-maps-their-parts
 		 */
 		messages() {
 			const c = this.content || {}
@@ -355,7 +355,7 @@ export default {
 						text: this.bodyOf(message),
 						side: sideOf,
 						channel: channelKey === '' ? '' : this.tr(Object.hasOwn(channelMap, channelKey) ? channelMap[channelKey] : channelKey),
-						// @spec openspec/changes/conversation-channel-icons/specs/conversation-channel-icons/spec.md#requirement-a-messages-channel-can-carry-its-icon
+						// @spec openspec/specs/conversation-channel-icons/spec.md#requirement-a-messages-channel-can-carry-its-icon
 						channelIcon: Object.hasOwn(channelIcons, channelKey) && typeof channelIcons[channelKey] === 'string' ? channelIcons[channelKey] : '',
 						status: statusKey === '' ? '' : this.tr(Object.hasOwn(statusMap, statusKey) ? statusMap[statusKey] : statusKey),
 						actions: this.messageActions
@@ -381,7 +381,7 @@ export default {
 		 * or '' without one.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/conversation-reply-draft/specs/conversation-reply-draft/spec.md#requirement-a-reply-can-be-saved-as-a-draft-and-comes-back
+		 * @spec openspec/specs/conversation-reply-draft/spec.md#requirement-a-reply-can-be-saved-as-a-draft-and-comes-back
 		 */
 		draftUrl() {
 			const url = this.content.draft && this.content.draft.url
@@ -397,8 +397,8 @@ export default {
 		 * that has no value posts nowhere ('').
 		 *
 		 * @return {string} The URL, or '' when the content names none.
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-conversation-thread
-		 * @spec openspec/changes/conversation-reply-endpoint-tokens/specs/conversation-source/spec.md#requirement-the-reply-endpoint-is-filled-from-the-record-like-the-source
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-conversation-thread
+		 * @spec openspec/specs/conversation-source/spec.md#requirement-the-reply-endpoint-is-filled-from-the-record-like-the-source
 		 */
 		endpoint() {
 			const url = this.content.endpoint
@@ -453,7 +453,7 @@ export default {
 		 * Read the saved reply draft into the reply box.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/conversation-reply-draft/specs/conversation-reply-draft/spec.md#requirement-a-reply-can-be-saved-as-a-draft-and-comes-back
+		 * @spec openspec/specs/conversation-reply-draft/spec.md#requirement-a-reply-can-be-saved-as-a-draft-and-comes-back
 		 */
 		async loadDraft() {
 			if (!this.draftUrl) {
@@ -497,7 +497,7 @@ export default {
 		 *
 		 * @param {{objectId?: string}} payload The record the reply was on.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/conversation-reply-draft/specs/conversation-reply-draft/spec.md#requirement-a-reply-can-be-saved-as-a-draft-and-comes-back
+		 * @spec openspec/specs/conversation-reply-draft/spec.md#requirement-a-reply-can-be-saved-as-a-draft-and-comes-back
 		 */
 		async onReplySentElsewhere(payload) {
 			if (!this.draftUrl || String(payload?.objectId ?? '') !== String(this.objectId ?? '')) {
@@ -541,7 +541,7 @@ export default {
 		 * A filter whose token does not resolve, or a failed read, shows no badge.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/conversation-reply-tools/specs/conversation/spec.md#requirement-a-conversation-shows-the-latest-thread-status-and-a-status-can-open-a-follow-up
+		 * @spec openspec/specs/conversation/spec.md#requirement-a-conversation-shows-the-latest-thread-status-and-a-status-can-open-a-follow-up
 		 */
 		async loadBadge() {
 			const source = this.content?.statusBadge?.source
@@ -567,7 +567,7 @@ export default {
 		 * (`field` or `source`), or several merged (`fields`).
 		 *
 		 * @return {Array<{message: object, side: string, key: string}>} The messages.
-		 * @spec openspec/changes/conversation-reply-tools/specs/conversation/spec.md#requirement-a-conversation-merges-several-lists-of-the-record
+		 * @spec openspec/specs/conversation/spec.md#requirement-a-conversation-merges-several-lists-of-the-record
 		 */
 		rawMessages() {
 			const c = this.content || {}
@@ -637,7 +637,7 @@ export default {
 		 *
 		 * @param {{action: string, message: string}} event Which action on which message.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/conversation-reply-tools/specs/conversation/spec.md#requirement-a-message-carries-its-status-and-actions
+		 * @spec openspec/specs/conversation/spec.md#requirement-a-message-carries-its-status-and-actions
 		 */
 		async onMessageAction({ action: actionId, message: key }) {
 			const action = this.messageActions.find((entry) => entry.id === actionId)
@@ -679,7 +679,7 @@ export default {
 		 * @param {object} action The message action.
 		 * @param {object|undefined} answer The response body.
 		 * @return {Promise<boolean>} True when a follow-up ran.
-		 * @spec openspec/changes/conversation-reply-tools/specs/conversation/spec.md#requirement-a-conversation-shows-the-latest-thread-status-and-a-status-can-open-a-follow-up
+		 * @spec openspec/specs/conversation/spec.md#requirement-a-conversation-shows-the-latest-thread-status-and-a-status-can-open-a-follow-up
 		 */
 		async followUp(action, answer) {
 			const map = action.onStatus
@@ -734,7 +734,7 @@ export default {
 		 * @param {object} message The message.
 		 * @param {string} side `us` or `them`.
 		 * @return {string} The author, or '' when the message names none.
-		 * @spec openspec/changes/conversation-board-bubble/specs/conversation-source/spec.md#requirement-a-message-names-its-author-per-side-its-direction-and-a-note
+		 * @spec openspec/specs/conversation-source/spec.md#requirement-a-message-names-its-author-per-side-its-direction-and-a-note
 		 */
 		authorOf(message, side) {
 			const c = this.content || {}
@@ -754,7 +754,7 @@ export default {
 		 *
 		 * @param {object} message The stored message.
 		 * @return {string|number|null|undefined} The text as stored.
-		 * @spec openspec/changes/conversation-body-field-fallback/specs/conversation-body-field-fallback/spec.md#requirement-a-messages-text-can-fall-back-across-fields
+		 * @spec openspec/specs/conversation-body-field-fallback/spec.md#requirement-a-messages-text-can-fall-back-across-fields
 		 */
 		bodyOf(message) {
 			const c = this.content || {}
@@ -777,7 +777,7 @@ export default {
 		 *
 		 * @param {object} message The stored message.
 		 * @return {string} The line, or '' when it has neither.
-		 * @spec openspec/changes/conversation-subject-attachments/specs/conversation-subject-attachments/spec.md#requirement-a-message-can-show-its-subject-note-and-attachment-count
+		 * @spec openspec/specs/conversation-subject-attachments/spec.md#requirement-a-message-can-show-its-subject-note-and-attachment-count
 		 */
 		noteOf(message) {
 			const c = this.content || {}
@@ -810,7 +810,7 @@ export default {
 		 * resolve sends no request; a failed read leaves the thread empty.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/conversation-source/specs/conversation-source/spec.md#requirement-a-conversation-reads-its-messages-from-a-list-and-maps-their-parts
+		 * @spec openspec/specs/conversation-source/spec.md#requirement-a-conversation-reads-its-messages-from-a-list-and-maps-their-parts
 		 */
 		async loadSource() {
 			if (this.endpointSource) {
@@ -843,7 +843,7 @@ export default {
 		 * resolve sends no request and stops polling. A first read that fails
 		 * leaves the thread empty; a poll that fails keeps the last messages.
 		 *
-		 * @spec openspec/changes/conversation-endpoint-poll/specs/conversation-source/spec.md#requirement-a-conversation-reads-its-messages-from-an-endpoint-and-reads-them-again
+		 * @spec openspec/specs/conversation-source/spec.md#requirement-a-conversation-reads-its-messages-from-an-endpoint-and-reads-them-again
 		 * @param {boolean} polled Whether this is a poll (no loading state).
 		 * @return {Promise<void>}
 		 */
@@ -878,7 +878,7 @@ export default {
 		/**
 		 * Fill `@objectId` and `@object.<path>` anywhere in a url.
 		 *
-		 * @spec openspec/changes/conversation-endpoint-poll/specs/conversation-source/spec.md#requirement-a-conversation-reads-its-messages-from-an-endpoint-and-reads-them-again
+		 * @spec openspec/specs/conversation-source/spec.md#requirement-a-conversation-reads-its-messages-from-an-endpoint-and-reads-them-again
 		 * @param {string} url The url with tokens.
 		 * @return {string} The url, or '' when a token has no value.
 		 */
@@ -898,7 +898,7 @@ export default {
 		/**
 		 * Whether the endpoint's answer ends the polling (`pollUntil: { path, in }`).
 		 *
-		 * @spec openspec/changes/conversation-endpoint-poll/specs/conversation-source/spec.md#requirement-a-conversation-reads-its-messages-from-an-endpoint-and-reads-them-again
+		 * @spec openspec/specs/conversation-source/spec.md#requirement-a-conversation-reads-its-messages-from-an-endpoint-and-reads-them-again
 		 * @param {object} data The answer.
 		 * @return {boolean}
 		 */
@@ -914,7 +914,7 @@ export default {
 		/**
 		 * Start reading the source again every `pollSeconds`.
 		 *
-		 * @spec openspec/changes/conversation-endpoint-poll/specs/conversation-source/spec.md#requirement-a-conversation-reads-its-messages-from-an-endpoint-and-reads-them-again
+		 * @spec openspec/specs/conversation-source/spec.md#requirement-a-conversation-reads-its-messages-from-an-endpoint-and-reads-them-again
 		 */
 		startPolling() {
 			if (this.pollMs === 0 || this.pollTimer !== null || !(this.source || this.endpointSource)) {
@@ -944,8 +944,8 @@ export default {
 		 * @param {string} text The reply.
 		 * @param {object} [extras] The reply option's state, `{ [key]: boolean }`.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/conversation-source/specs/conversation-source/spec.md#requirement-a-reply-can-run-an-app-action
-		 * @spec openspec/changes/conversation-reply-option/specs/conversation-source/spec.md#requirement-a-reply-can-carry-a-hint-and-an-option
+		 * @spec openspec/specs/conversation-source/spec.md#requirement-a-reply-can-run-an-app-action
+		 * @spec openspec/specs/conversation-source/spec.md#requirement-a-reply-can-carry-a-hint-and-an-option
 		 */
 		async onSend(text, extras = {}) {
 			if (!this.replyAction) {
@@ -1002,7 +1002,7 @@ export default {
 		 *
 		 * @param {object} data The endpoint's response.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/detail-action-model-and-case-surfaces/specs/detail-action-model/spec.md#requirement-conversation-thread
+		 * @spec openspec/specs/detail-action-model/spec.md#requirement-conversation-thread
 		 */
 		async onSent(data) {
 			if (this.endpointSource) {

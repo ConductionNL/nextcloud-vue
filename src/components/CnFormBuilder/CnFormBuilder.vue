@@ -556,7 +556,7 @@ export default {
 }
 
 .cn-form-builder__action--delete {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-form-builder__action:disabled {

@@ -23,7 +23,7 @@
 				:value="sort.field"
 				:label="t('nextcloud-vue', 'Sort by')"
 				:options="availableFields"
-				placeholder="expectedCloseDate"
+				:placeholder="t('nextcloud-vue', 'Property name')"
 				@update="updateSort('field', $event)" />
 			<NcSelect
 				:modelValue="sort.dir"
@@ -65,7 +65,7 @@
 			<NcTextField
 				:modelValue="headerText(col.label)"
 				:label="t('nextcloud-vue', 'Header')"
-				placeholder="Deal"
+				:placeholder="t('nextcloud-vue', 'Same as the property')"
 				class="cn-object-list-form__col-row__header"
 				@update:modelValue="updateColumn(i, 'label', $event)" />
 			<NcButton
@@ -391,6 +391,12 @@ export default {
 	display: flex;
 	gap: 12px;
 	align-items: flex-end;
+}
+
+/* A text field's box ends 4 px lower than a select's in a bottom-aligned row: NcSelect keeps a
+   4 px margin under its box, NcTextField none. Give it the same (nextcloud-vue#3223). */
+.cn-object-list-form__row2 > .input-field {
+	margin-block-end: var(--default-grid-baseline, 4px);
 }
 
 /* Share the row on a single line: controls grow to fill and shrink to fit. */

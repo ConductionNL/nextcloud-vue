@@ -17,7 +17,7 @@ import { defineAsyncComponent } from 'vue'
  * `config` in the action's `props`. Loaded on first open.
  *
  * @type {Readonly<Record<string, {kind: string, component: object}>>}
- * @spec openspec/changes/action-dialog/specs/action-dialog/spec.md#requirement-a-manifest-configures-an-action-dialog
+ * @spec openspec/specs/action-dialog/spec.md#requirement-a-manifest-configures-an-action-dialog
  */
 export const BUILT_IN_MODALS = Object.freeze({
 	CnActionDialog: { kind: 'modal', component: defineAsyncComponent(() => import('../components/CnActionDialog/CnActionDialog.vue')) },

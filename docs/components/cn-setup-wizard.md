@@ -9,7 +9,10 @@ Abstract, manifest-driven **first-time setup wizard** (ADR-042). Wraps
 array by each step's `type`, reusing the same field components the admin pages
 use. It is the second modal in the first-open flow (after the "help us" modal),
 and is also openable from the admin page via
-[`CnAdminSettingsShell`](./cn-admin-settings-shell.md).
+[`CnAdminSettingsShell`](./cn-admin-settings-shell.md), and by an admin from
+the app's own settings modal in the user menu: [`CnAppRoot`](./cn-app-root.md#user-settings-modal)
+draws a **Run the setup wizard again** button there for every app with setup
+steps. Reopening changes nothing by itself: completed steps show as done.
 
 It NEVER writes OpenRegister objects from the browser — OpenRegister enforces
 RBAC on `saveObject`, so all persistence goes through a per-app server contract
@@ -24,9 +27,38 @@ shell while a `required` step is unmet.
 | `info` | a note card (`title` + `body`) | — |
 | `config-fields` | fields from a JSON Schema (`fieldsFromSchema`), a repeatable group for an array of objects with `repeatable: true` | `POST /api/setup/config`, or `POST /api/setup/action/{action}` with an `action` |
 | `choice` | an `NcSelect` bound to `configKey` (`options[]`, `multiple?`), cards with `display: "cards"`, or radio rows with `display: "rows"` | `POST /api/setup/config` |
+| `example-sets` | the app's example sets from `GET /api/setup/status` (`exampleSets[]`): multi-select, a dry-run check, Load / Load again / Remove, the result with what was not written and generated passwords once | `POST /api/setup/action/{loadAction}` (default `load-example-set`), `removeAction` |
 | `run-action` | auto-starts `POST /api/setup/action/{action}` on entry (spinner), result + a "Run again" button | the action itself |
 | `summary` | a recap of step completion, with each step's `summaryHint` and, with `summaryEditable: true`, a Change button per row | — |
 | `component` | the parent's `#step-<id>` slot (escape hatch) | up to the slot |
+
+## Example sets
+
+An `example-sets` step loads an app's example data from the wizard instead of
+the command line. Reopening the wizard changes nothing by itself: the step
+lists every set with whether it is loaded, and the admin picks what to load.
+
+```json
+{ "id": "examples", "type": "example-sets", "loadAction": "load-example-set", "removeAction": "remove-example-set" }
+```
+
+The step reads `exampleSets` from the app's `GET /api/setup/status`:
+
+```json
+{ "exampleSets": [
+  { "id": "demo", "name": "Demo municipality", "description": "...", "counts": { "cases": 12 }, "createsUsers": true, "loaded": false }
+] }
+```
+
+- **Check what would be loaded** posts `{ sets, dryRun: true }` to the `loadAction`; the server writes nothing and may answer `preview: string[]`. Without one the step lists the picked sets and their counts.
+- **Load** posts `{ sets }`; the answer `{ success, message?, notWritten?: string[], users?: [{ username, password }] }` is shown. Generated passwords are shown once and never leave the step in an event.
+- **Remove** shows on a loaded set when the step declares `removeAction`, and posts `{ sets: [id] }` to it.
+- **How to load** shows when the step declares `runOptions: true`: one password for every account the set creates (optional), a daily refresh, and keeping only the current administrators as administrators. Load then posts `{ sets, password?, daily, hardening }`; the dry run never carries them. OpenRegister reads the same three from a tenant's system config, so the wizard and the config line give the same demo.
+
+A successful load marks the step done and emits `action-result`. An app whose
+status has no `exampleSets` shows "This app has no example sets", so the step
+is safe to add before the server side exists. Apps that already load a dataset
+from a `choice` step's cards (`loadAction` on a choice) keep working unchanged.
 
 ## A choice step's intro and footnote
 
@@ -95,8 +127,9 @@ hidden while the status loads, and when the path is not there.
 
 ## Dataset cards that load themselves
 
-A cards `choice` step can declare `loadAction`. Every card then gets its own
-Load button, except the card whose value is `none`:
+A cards `choice` step can declare `loadAction`. Its datasets are then
+checkboxes, so an app can offer several example datasets, and the card whose
+value is `none` is the way to skip:
 
 ```json
 {
@@ -110,11 +143,17 @@ Load button, except the card whose value is `none`:
 }
 ```
 
-- Load posts `{ "dataset": "<value>" }` to `/api/setup/action/{loadAction}`.
-- The button spins and is disabled while the request runs.
-- The server's `message` then shows on that card, as success or error.
-- A successful load also selects the card, so the summary names it.
+- Checking a dataset unchecks "None"; checking "None" clears the datasets.
+- While a checked dataset is not loaded, a primary **Load** button takes the
+  place of Next in the footer. You cannot go on without the data you picked.
+- Load loads every checked dataset that is not loaded yet, one after the
+  other: each posts `{ "dataset": "<value>" }` to `/api/setup/action/{loadAction}`.
+- Each card shows its own progress, then the server's `message` as success or error.
+- A failed dataset keeps its error, and Load stays available for a retry.
+- Once every checked dataset loaded, the footer shows Next again.
 - Picking "None" and clicking Next stores the choice as before. Nothing loads.
+- A step not declared `multiple` stores the checked values in its `configKey`
+  as one comma-separated string (`"demo,crm"`), so a single pick is stored as before.
 
 With `loadAction` you no longer need a separate `run-action` step after the
 cards. A manifest that keeps the old two-step layout still works unchanged.
@@ -250,8 +289,8 @@ drawn.
 | `successText` | `string` | `"Setup complete."` | Result-phase success text. |
 | `cancellable` | `boolean` | `true` | Whether the wizard can be dismissed before finishing. Pass `false` when a REQUIRED step is unmet and the host is gating its shell behind this wizard — an offered-but-non-functional Cancel would be misleading. |
 | `dependencies` | `Array` | `[]` | The app's dependencies in the manifest's shape (app-id strings or `{ id, name?, required? }`). Falls back to the injected manifest's `dependencies`. See [Missing apps](#missing-apps). |
-| `loadLabel` | `string` | `"Load"` | Load button label on a dataset card. |
-| `reloadLabel` | `string` | `"Load again"` | Load button label once that dataset loaded in this session. |
+| `loadLabel` | `string` | `"Load"` | Label of the footer's primary Load on a dataset step; it loads every checked dataset. |
+| `reloadLabel` | `string` | `"Load again"` | Deprecated and unused: the per-card Load button it labelled is gone. Kept so callers that pass it do not break. |
 | `completedStepIds` | `Array<string>` | `[]` | Ids of steps the server already reports done (e.g. from `useSetupStatus(...).steps`). Lets a freshly (re)mounted wizard resume at the first actually-unmet step and show correct done-markers, instead of restarting from the top — this component's own local state only tracks the current session. |
 | `startStep` | `string` | `''` | The id of a step to open on, for a link that names one. Wins over resuming; ignored when no step has that id. `CnAppRoot` passes it from the address: `?setup=open` opens the wizard, `?setup=<stepId>` opens it at that step (setup-wizard-opens-at-a-step). |
 

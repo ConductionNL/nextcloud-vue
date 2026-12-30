@@ -50,7 +50,7 @@
   SPDX-License-Identifier: EUPL-1.2
 -->
 <template>
-	<NcDialog :name="t('nextcloud-vue', 'Flow settings')"
+	<CnDialog :name="t('nextcloud-vue', 'Flow settings')"
 		size="normal"
 		data-testid="flow-settings-modal"
 		@closing="$emit('close')">
@@ -63,6 +63,21 @@
 			<NcTextField :modelValue="store.flow.description || ''"
 				:label="t('nextcloud-vue', 'Description')"
 				@update:modelValue="store.setFlowField('description', $event)" />
+
+			<!-- The flow's portable identity: with its app, the slug names the
+			     flow on another instance, where its uuid may be taken; the
+			     configuration is the package an export selects it by. The
+			     engine slugifies the value and refuses one another flow of the
+			     same app already holds; left empty, it is made from the name. -->
+			<NcTextField :modelValue="store.flow.slug || ''"
+				:label="t('nextcloud-vue', 'Slug')"
+				data-testid="flow-settings-slug"
+				@update:modelValue="store.setFlowField('slug', $event)" />
+
+			<NcTextField :modelValue="store.flow.configuration || ''"
+				:label="t('nextcloud-vue', 'Configuration')"
+				data-testid="flow-settings-configuration"
+				@update:modelValue="store.setFlowField('configuration', $event === '' ? null : $event)" />
 
 			<p class="cn-flow-settings__note" data-testid="flow-settings-trigger-note">
 				{{ t('nextcloud-vue', 'What starts this flow is a step on the canvas. Add a trigger step to give it a way in.') }}
@@ -78,18 +93,19 @@
 				{{ t('nextcloud-vue', 'Off by default. A queued run is picked up by the background worker, which keeps a slow flow from holding up whatever started it.') }}
 			</p>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcCheckboxRadioSwitch, NcDialog, NcTextField } from '@nextcloud/vue'
+import { NcCheckboxRadioSwitch, NcTextField } from '@nextcloud/vue'
+import CnDialog from '../components/CnDialog/CnDialog.vue'
 import { useFlowStore } from '../composables/useFlowStore.js'
 
 export default {
 	name: 'CnFlowSettingsModal',
 
-	components: { NcCheckboxRadioSwitch, NcDialog, NcTextField },
+	components: { NcCheckboxRadioSwitch, CnDialog, NcTextField },
 
 	emits: ['close'],
 

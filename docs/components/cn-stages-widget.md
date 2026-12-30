@@ -42,6 +42,10 @@ Configure exactly one of three sources.
 
 The read goes through the shared [`useEndpointSource`](../utilities/composables/use-endpoint-source.md) engine, so two widgets reading one endpoint issue one request, and both refetch on `cn:page:refresh`.
 
+## Steps reached out of order
+
+Some step lists are not a path: milestones are reached in any order. `reachedField` on `stagesEndpoint` or `stagesSource` names a flag on each row; a row holding true reads as done wherever it lies, and with no `currentField` the last reached row is the current one (nothing is current while none is reached). The `bars` and `list` variants draw it; the dot strip still reads done from the current position. Without `reachedField` nothing changes.
+
 ## Missed stages
 
 A stage can be **missed**: drawn red, with "Missed" beside it, so the colour is not the only signal. A stage is missed when
@@ -133,6 +137,7 @@ A `kind` the widget does not know reads as read only, so a typo cannot silently 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `content` | `object` | `{}` | The widget config: `currentField`, `stagesEndpoint` or `stagesSource`, `transition`, `unreachableReason`, `orientation`, `size`, `ariaLabel` and `variant`. `variant: "bars"` draws a thin bar per step coloured by state (done: primary, current: accent, to do: border), the label under it (ellipsized, with a title), an optional date line from the source's `dateField`, and no description; the current step carries a visually hidden "(current step)". Theme hooks: `--cn-stages-bar-height`, `--cn-stages-bar-radius`, `--cn-stages-bar-done`, `--cn-stages-bar-current`, `--cn-stages-bar-todo`. `ariaLabel` falls back to `label`, then to "Stages", so a titled placement names its own strip without repeating the title. |
+| `preview` | `boolean` | `false` | Widget picker miniature: draws the declared `content.stages` at `content.sampleRecord`'s stage, read-only, with no request (no endpoint, source, dates or available-actions read). |
 | `objectData` | `object\|null` | `null` | The bound record, when the surface passes it. Falls back to the detail page's injected object context. |
 | `objectId` | `string\|number` | `''` | The bound record's id, when the surface passes it. Falls back to the injected object context. |
 | `objectType` | `string` | `''` | The object-store type slug of the bound record, used by the `field` transition. Falls back to the context, then to the register and schema of the page. |

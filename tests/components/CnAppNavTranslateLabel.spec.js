@@ -27,6 +27,8 @@ const translate = (key) => DICTIONARY[key] ?? key
  */
 function mountMenu(menu) {
 	return mount(CnAppNav, {
+		// The Settings foldout builds its entries on first open; these tests read them as opened.
+		data: () => ({ settingsOpened: true }),
 		global: {
 			provide: { cnManifest: { version: '1.0.0', pages: [], menu }, cnTranslate: translate },
 			mocks: { $route: { name: 'none', path: '/none', query: {}, params: {} } },

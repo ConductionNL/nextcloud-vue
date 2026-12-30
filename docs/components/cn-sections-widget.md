@@ -64,6 +64,7 @@ Titles and descriptions go through the host app's `cnTranslate`.
 - Stacked children share one cell, so an object list in a section renders every fetched row: the widget sets `content.fit: false` on a child that does not set `fit` itself.
 - "Draws nothing" means no text (an empty state is text, so it counts as content) and no image, svg, canvas, table or form control.
 - Each shown section is labelled by its heading (`aria-labelledby`).
+- A section follows its widget's own `visibleWhen`: a condition on a field of the record drops the section while it does not hold, and `appInstalled: "<app>"` drops it while that app is not installed and enabled, with or without a record. So an integration leaf of an absent app (decidiq's decisions on an install without decidiq) is left out instead of saying "not available".
 - The tabs widget now passes its sibling definitions to a panel's widget, so a `sections` widget inside a tab can use `widgetId`.
 - Renderer only: no config form. The Add-widget picker offers it on detail pages only, but a manifest can place it on a dashboard, where it is handed the page's widget definitions for `widgetId` sections.
 - In the board look a card grid's sections are small cards: a hairline edge, a 10px corner, 14px 16px of padding and the heading at 15px 700.

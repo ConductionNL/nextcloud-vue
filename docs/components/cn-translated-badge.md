@@ -128,7 +128,7 @@ through transparently.
   the header between title and description.
 - [`docs/composables/use-object-store.md`](../composables/use-object-store.md)
   — sibling `languageGetter` / `targetLanguageGetter` primitive.
-- `openspec/changes/cn-detail-translation-aware-surfacing/` — the
+- `openspec/changes/archive/2026-12-05-cn-detail-translation-aware-surfacing/` — the
   change introducing the badge.
 - OR `openspec/changes/i18n-source-of-truth/` — the server-side
   contract whose `_translationMeta` block this component surfaces.

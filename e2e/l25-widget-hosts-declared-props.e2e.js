@@ -7,7 +7,7 @@
 // WHY PLAYWRIGHT: what reaches a widget's root is the rendered DOM of the real
 // hosts in a browser.
 //
-// @spec openspec/changes/declared-props-detail-index-sidebar/specs/widget-hosts/spec.md
+// @spec openspec/specs/widget-hosts/spec.md
 
 import { expect, test } from '@playwright/test'
 

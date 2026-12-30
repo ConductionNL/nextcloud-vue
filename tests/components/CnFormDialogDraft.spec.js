@@ -312,7 +312,7 @@ describe('Publish a stored draft', () => {
 // "Saved just now" beside a failed save reads as if the server save worked.
 // While the dialog shows an error result the indicator says where the draft
 // lives, or nothing.
-// @spec openspec/changes/cell-labels-and-draft-indicator/specs/cell-labels-and-draft-indicator/spec.md#requirement-the-draft-indicator-never-reads-as-a-server-save-after-a-failed-save
+// @spec openspec/specs/cell-labels-and-draft-indicator/spec.md#requirement-the-draft-indicator-never-reads-as-a-server-save-after-a-failed-save
 describe('the draft indicator after a failed save', () => {
 	beforeEach(() => window.localStorage.clear())
 

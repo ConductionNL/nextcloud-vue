@@ -7,7 +7,7 @@
  * `@object.` token posts nowhere, and an endpoint with only `@objectId`
  * is unchanged.
  *
- * @spec openspec/changes/conversation-reply-endpoint-tokens/specs/conversation-source/spec.md#requirement-the-reply-endpoint-is-filled-from-the-record-like-the-source
+ * @spec openspec/specs/conversation-source/spec.md#requirement-the-reply-endpoint-is-filled-from-the-record-like-the-source
  */
 import { mount } from '@vue/test-utils'
 import CnConversationWidget from '../../src/components/CnConversationThread/CnConversationWidget.vue'

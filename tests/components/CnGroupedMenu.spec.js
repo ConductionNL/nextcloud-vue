@@ -5,7 +5,7 @@
  * CnGroupedMenu: one "More" button holds a page's actions in titled groups
  * over two columns (LpVandaag "Meer"), as a keyboard-operable menu.
  *
- * @spec openspec/changes/lpvandaag-start-page/specs/lpvandaag-start-page/spec.md#requirement-one-more-button-holds-the-pages-actions-in-groups
+ * @spec openspec/specs/lpvandaag-start-page/spec.md#requirement-one-more-button-holds-the-pages-actions-in-groups
  */
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'

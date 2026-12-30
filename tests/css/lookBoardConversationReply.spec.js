@@ -7,7 +7,7 @@
  * (DqZaakContact; r34 h 58 vs 67).
  * jsdom draws no layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-conversation-reply-box/specs/board-conversation-reply-box/spec.md#requirement-the-board-reply-box
+ * @spec openspec/specs/board-conversation-reply-box/spec.md#requirement-the-board-reply-box
  */
 const fs = require('fs')
 const path = require('path')

@@ -7,7 +7,7 @@
  * queue's badge, tile and list read one definition). A reader in no team gets
  * the filter without the team, as the list does.
  *
- * @spec openspec/changes/my-team-source-may-answer-several-teams/specs/schema-utilities/spec.md#requirement-a-menu-count-resolves-myteam-as-the-list-does
+ * @spec openspec/specs/schema-utilities/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (path) => path }))
@@ -38,5 +38,45 @@ describe('a menu count on @myTeam', () => {
 		axios.get.mockResolvedValue({ data: { total: 3 } })
 		await CnAppRoot.methods._fetchMenuItemCount.call({ cnMenuItemCounts: {} }, item)
 		expect(axios.get.mock.calls[0][1].params).toEqual({ _limit: 1, assignee: 'IS NULL' })
+	})
+})
+
+describe('badges asked with a @myTeam badge', () => {
+	const mine = { id: 'WorkGroup', count: { register: 'dossiq', schema: 'case', filter: { assignee: '@me' } } }
+
+	function hydrate(menu) {
+		const fetched = []
+		const ctx = {
+			manifest: { menu },
+			savedViewMenu: null,
+			_savedViewMenuCountItems: CnAppRoot.methods._savedViewMenuCountItems,
+			_fetchMenuItemCount: (entry) => fetched.push(entry.id),
+		}
+		CnAppRoot.methods._hydrateMenuItemCounts.call(ctx)
+		return fetched
+	}
+
+	it('start together once the team is read, so they share one counts batch', async () => {
+		let answer
+		registerMyTeamSource(() => new Promise((resolve) => {
+			answer = resolve
+		}))
+		const fetched = hydrate([mine, item])
+		expect(fetched).toEqual([])
+		await Promise.resolve()
+		answer('woo')
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		expect(fetched).toEqual(['WorkGroup', 'Queue'])
+	})
+
+	it('start at once when no badge counts the team', () => {
+		expect(hydrate([mine])).toEqual(['WorkGroup'])
+	})
+
+	it('still start when the team read fails', async () => {
+		registerMyTeamSource(() => Promise.reject(new Error('down')))
+		const fetched = hydrate([mine, item])
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		expect(fetched).toEqual(['WorkGroup', 'Queue'])
 	})
 })

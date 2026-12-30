@@ -6,7 +6,7 @@
  * apart (DqZakenKaart: map 655, list 409). jsdom draws no layout, so the rules
  * are read from the stylesheet text.
  *
- * @spec openspec/changes/board-map-card-split/specs/board-map-card-split/spec.md#requirement-the-board-map-card-splits-as-the-board-does
+ * @spec openspec/specs/board-map-card-split/spec.md#requirement-the-board-map-card-splits-as-the-board-does
  */
 const fs = require('fs')
 const path = require('path')

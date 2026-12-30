@@ -10,17 +10,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnTagsTab = lazyComponent(() => import('../../components/CnObjectSidebar/CnTagsTab.vue'), 'CnTagsTab')
-const CnTagsCard = lazyComponent(() => import('../../components/CnTagsCard/CnTagsCard.vue'), 'CnTagsCard')
+const CnTagsTab = lazyLoader(() => import('../../components/CnObjectSidebar/CnTagsTab.vue'), 'CnTagsTab')
+const CnTagsCard = lazyLoader(() => import('../../components/CnTagsCard/CnTagsCard.vue'), 'CnTagsCard')
 
 /**
  * `tags` integration descriptor.
  *
  * @type {object}
  */
-export const tagsIntegration = {
+export const tagsIntegration = withLazyComponents({
 	id: 'tags',
 	label: t('nextcloud-vue', 'Tags'),
 	icon: 'TagOutline',
@@ -31,6 +31,6 @@ export const tagsIntegration = {
 	tab: CnTagsTab,
 	widget: CnTagsCard,
 	defaultSize: { w: 4, h: 2 },
-}
+})
 
 export default tagsIntegration

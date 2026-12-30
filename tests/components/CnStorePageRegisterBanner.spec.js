@@ -7,7 +7,7 @@ import { getCurrentUser } from '@nextcloud/auth'
  * register, a lens per category with its count, 8 cards per page, and the
  * widget count and usage on every card. All opt-in under the board look.
  *
- * @spec openspec/changes/store-page-register-banner-categories-paging/specs/store-page/spec.md
+ * @spec openspec/specs/store-page/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnStorePage from '../../src/components/CnStorePage/CnStorePage.vue'

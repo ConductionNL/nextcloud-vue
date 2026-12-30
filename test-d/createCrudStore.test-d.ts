@@ -1,6 +1,6 @@
 import type { BaseActions } from '../src/store/createCrudStore.js'
 
-import { expectAssignable, expectType } from 'tsd'
+import { expectAssignable, expectError, expectType } from 'tsd'
 import { createCrudStore } from '../src/store/createCrudStore.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -68,16 +68,10 @@ expectType<string>(useViewMode.getViewMode)
 expectType<(mode: string) => void>(useViewMode.setViewMode)
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Feature flags absent → nothing is narrowed, which is not what we want
+// Feature flags absent → the members are absent (#1112)
 //
-// `PluginActionContribution` puts a string-index signature on MergedActions, so
-// ANY name resolves to an `any`-returning callable on a store that never asked
-// for the feature. This section used to say the state properties were "correctly
-// absent" and asserted nothing, so the claim was never checked; it is false.
-// `useBare.viewMode` and `useBare.loading` both resolve, as callables.
-//
-// Pinned as it actually behaves rather than as we wish, so that narrowing the
-// index signature turns these two lines red on purpose. See issue #1112.
+// A store without plugins has no index signature, so a member only a feature
+// flag adds is a type error on a store that never set the flag.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const useBare = createCrudStore('b', {
@@ -85,10 +79,19 @@ const useBare = createCrudStore('b', {
 	entity: Source,
 })()
 
-// Asserted, not merely asserted about: without the flags the two state
-// properties do not exist, and nothing here checked that until now.
-expectType<(...args: any[]) => any>(useBare.viewMode)
-expectType<(...args: any[]) => any>(useBare.loading)
+expectError(useBare.viewMode)
+expectError(useBare.loading)
+expectError(useBare.setViewMode)
+
+// With plugins, plugin-contributed actions stay reachable through the loose
+// index signature (their names are not known to the types).
+const useWithPlugin = createCrudStore('p', {
+	endpoint: 'x',
+	entity: Source,
+	plugins: [{ name: 'logs', actions: { refreshLogs() { return 1 } } }],
+})()
+
+expectType<(...args: any[]) => any>(useWithPlugin.refreshLogs)
 
 // ─────────────────────────────────────────────────────────────────────────────
 // extend.state merges

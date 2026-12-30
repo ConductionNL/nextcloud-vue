@@ -6,7 +6,7 @@
  * one act, reads select options from an endpoint, sends "ticked means shared"
  * as the items left out, and ticks items in columns that exclude each other.
  *
- * @spec openspec/changes/action-dialog-acts-and-sources/specs/action-dialog/spec.md
+ * @spec openspec/specs/action-dialog/spec.md
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

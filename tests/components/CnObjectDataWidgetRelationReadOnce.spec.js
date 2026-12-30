@@ -6,7 +6,7 @@
  *
  * Measured on the dossiq case page (24 Nov 2026): every data card read the
  * case type the record points at by itself, five reads of one record on open.
- * @spec openspec/changes/related-record-read-once/specs/data-widget/spec.md#requirement-a-related-record-is-read-once-per-page-open
+ * @spec openspec/specs/data-widget/spec.md#requirement-a-related-record-is-read-once-per-page-open
  */
 
 import axios from '@nextcloud/axios'

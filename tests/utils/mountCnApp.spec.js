@@ -5,7 +5,7 @@
  * A manifest app boots on CnAppRoot in one call (`mountCnApp`), with the
  * router built from the manifest's pages (larpinq larpinq-manifest-tier-4 2.1).
  *
- * @spec openspec/changes/mount-cn-app/specs/mount-cn-app/spec.md
+ * @spec openspec/specs/mount-cn-app/spec.md
  */
 jest.mock('@nextcloud/router', () => ({ __esModule: true, generateUrl: (p) => `/index.php${p}` }))
 jest.mock('../../src/l10n/index.js', () => ({ __esModule: true, registerTranslations: jest.fn() }))

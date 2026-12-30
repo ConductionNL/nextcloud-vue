@@ -26,6 +26,26 @@ const BUILT_AT = new Date().toISOString()
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 /**
+ * Write package.json's version into src/utils/libraryVersion.js, so a bug
+ * report can name the library version an app was built with. Read at build
+ * time, which runs after semantic-release has set the version.
+ *
+ * @return {object} The rollup plugin.
+ */
+function libraryVersionStamp() {
+	const { version } = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'))
+	return {
+		name: 'library-version-stamp',
+		transform(code, id) {
+			if (!id.replace(/\\/g, '/').endsWith('/src/utils/libraryVersion.js')) {
+				return null
+			}
+			return { code: code.replace('__CN_NEXTCLOUD_VUE_VERSION__', version), map: null }
+		},
+	}
+}
+
+/**
  * Ship Leaflet's marker/layer images alongside the extracted CSS.
  *
  * `CnMapWidget` statically imports `leaflet/dist/leaflet.css`, which postcss
@@ -306,7 +326,7 @@ function anchorSfcDefaultExport() {
 	}
 }
 
-export default {
+const libraryConfig = {
 	input: 'src/index.js',
 	output: [
 		{
@@ -356,27 +376,17 @@ export default {
 			inlineDynamicImports: true,
 		},
 	],
-	// `external` is a FUNCTION (not the usual string/regex array) because two
-	// @nextcloud/* packages must be BUNDLED while every other @nextcloud/*
-	// stays external. useAppInstaller.js (the dependency install-action)
-	// imports @nextcloud/password-confirmation@5, which internally does
-	// `import { spawnDialog } from '@nextcloud/dialogs'` — an export that only
-	// exists in @nextcloud/dialogs ^6. 17 fleet consumer apps webpack-alias
-	// @nextcloud/dialogs to their own older copy (v3.2.0 / v5.x); if these two
-	// packages stayed external the consumer build would resolve `spawnDialog`
-	// against that aliased <6 copy and fail with "spawnDialog was not found"
-	// (empirically confirmed on larpingapp). Bundling password-confirmation
-	// 5.3.2 + dialogs 6.4.2 here pins the exact combo that was live-verified on
-	// NC34 (Vue 2.7 + @nextcloud/vue 8), so consumers keep their own dialogs
-	// alias untouched and their build stays green. Everything else below
-	// preserves the previous array's externals semantics verbatim.
+	// `external` is a FUNCTION (not the usual string/regex array) because the
+	// library's own l10n imports are redirected first. Every @nextcloud/*
+	// package stays external, @nextcloud/dialogs and
+	// @nextcloud/password-confirmation included (perf-dialogs-alias-1222,
+	// Ruben 22 Dec 2026): bundling them shipped a second ~570 KB copy beside
+	// the app's own in every consumer. Every fleet app is on dialogs >= 7
+	// (spawnDialog exists since 6), and password-confirmation 6 no longer
+	// imports dialogs, so the reason they were bundled is gone.
 	external: (id, importer) => {
 		// The library's own l10n imports go to src/utils/leanL10n.js (rollup.lean-l10n.mjs).
 		if (isLeanL10nRedirect(id, importer)) {
-			return false
-		}
-		// Bundle these two (and their subpaths, e.g. `/style.css`) into dist.
-		if (/^@nextcloud\/(password-confirmation|dialogs)(\/|$)/.test(id)) {
 			return false
 		}
 		return (
@@ -456,6 +466,7 @@ export default {
 		anchorSfcDefaultExport(),
 		postcss({ extract: 'nextcloud-vue.css', minimize: true, plugins: [postcssImport(), unwrapVueDeep()] }),
 		trimEnglishCatalogue(),
+		libraryVersionStamp(),
 		json(),
 		nodeResolve({ extensions: ['.mjs', '.js', '.json', '.node'] }),
 		// `esmExternals: ['vue']` makes the commonjs plugin treat the external
@@ -472,3 +483,20 @@ export default {
 		nextcloudVueDeepImports(),
 	],
 }
+
+/**
+ * The frame side of sandboxed-code-frame (design D7): two scripts without
+ * imports that a host inlines into the documents it serves for a code frame
+ * and for the expression evaluator. Each source imports nothing, so the IIFE
+ * is the file as written.
+ */
+const codeFrameRuntimes = [
+	['src/codeFrame/frameRuntime.js', 'dist/code-frame/frame-runtime.js'],
+	['src/codeFrame/evaluatorRuntime.js', 'dist/code-frame/evaluator-runtime.js'],
+].map(([input, file]) => ({
+	input,
+	output: { file, format: 'iife', name: 'CnCodeFrameRuntime', sourcemap: false },
+	external: () => false,
+}))
+
+export default [libraryConfig, ...codeFrameRuntimes]

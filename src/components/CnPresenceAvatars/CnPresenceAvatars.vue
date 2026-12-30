@@ -40,13 +40,14 @@
 			data-testid="cn-presence-overflow">
 			+{{ overflow }}
 		</span>
-		<span class="cn-presence__label">{{ label }}</span>
+		<span v-if="showLabel" class="cn-presence__label" data-testid="cn-presence-label">{{ label }}</span>
 	</div>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcAvatar } from '@nextcloud/vue'
+import { userDisplayName } from '../../utils/userDisplayName.js'
 
 export default {
 	name: 'CnPresenceAvatars',
@@ -73,6 +74,16 @@ export default {
 		size: {
 			type: Number,
 			default: 24,
+		},
+
+		/**
+		 * Whether the row writes its own sentence after the faces. Turn it off
+		 * where the surrounding text already says who is there (the detail
+		 * page's follow row), so the reader does not get it twice.
+		 */
+		showLabel: {
+			type: Boolean,
+			default: true,
 		},
 	},
 
@@ -110,8 +121,9 @@ export default {
 			}
 
 			if (this.present.length === 1) {
+				const user = String(this.present[0]?.user ?? '')
 				return t('nextcloud-vue', '{user} also has this open', {
-					user: this.present[0]?.user ?? '',
+					user: userDisplayName(user) || user,
 				})
 			}
 
@@ -135,7 +147,8 @@ export default {
 		 * @return {string} The tooltip.
 		 */
 		tooltipFor(entry) {
-			const user = entry?.user ?? ''
+			const uid = String(entry?.user ?? '')
+			const user = userDisplayName(uid) || uid
 			if (!entry?.arrivedAt) {
 				return user
 			}

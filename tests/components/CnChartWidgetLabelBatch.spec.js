@@ -6,7 +6,7 @@
  * referenced objects the store does not hold are read in ONE `_ids` request,
  * and an id that read does not return keeps its own per-id read.
  *
- * @spec openspec/changes/ref-labels-batched-per-tick/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-12-06-ref-labels-batched-per-tick/tasks.md#task-3
  */
 
 jest.mock('@nextcloud/axios', () => ({

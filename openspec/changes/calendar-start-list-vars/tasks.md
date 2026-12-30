@@ -1,3 +1,0 @@
-- [x] CnCalendarWidget: start-time list reads `--cn-calendar-start-*` with today's values as fallbacks
-- [x] docs/components/cn-calendar-widget.md
-- [ ] launchpad: kvk start pages set the variables on their Agenda placements after the release

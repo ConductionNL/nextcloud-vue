@@ -24,7 +24,7 @@ import { readPath } from './readPath.js'
  * @param {Array<{key: string, label?: string}>} roles The roles the listing declares.
  * @param {Record<string, string>} [roleLabels] The app's words, by key.
  * @return {string} The label.
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
  */
 export function roleLabel(key, roles, roleLabels = {}) {
 	if (roleLabels && typeof roleLabels[key] === 'string' && roleLabels[key] !== '') {
@@ -43,7 +43,7 @@ export function roleLabel(key, roles, roleLabels = {}) {
  * @param {Array<object>} parties The role's rows.
  * @param {string|null} primary The primary party's uuid.
  * @return {Array<object>} The rows.
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
  */
 export function partiesInOrder(parties, primary) {
 	const rows = Array.isArray(parties) ? parties.filter(Boolean) : []
@@ -62,7 +62,7 @@ export function partiesInOrder(parties, primary) {
  * @param {object|null} listing The `/parties` answer.
  * @param {Record<string, string>} [roleLabels] The app's words for the roles.
  * @return {Array<{key: string, label: string, parties: Array<object>}>} The groups.
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
  */
 export function rolesInOrder(listing, roleLabels = {}) {
 	if (!listing || typeof listing !== 'object') {
@@ -87,7 +87,7 @@ export function rolesInOrder(listing, roleLabels = {}) {
  * @param {object} indicator The indicator (`{ key, label, effect }`).
  * @param {object} [labels] The app's words: `verdictPublication`, `verdictSend`, `verdictWarn`.
  * @return {{effect: string, severity: string, label: string, verdict: string}} The verdict.
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
  */
 export function indicatorVerdict(indicator, labels = {}) {
 	const effect = String(indicator?.effect || '').trim()
@@ -106,7 +106,7 @@ export function indicatorVerdict(indicator, labels = {}) {
  *
  * @param {Array<object>} parties The party records.
  * @return {Array<object>} The indicators with `party` and `partyName`.
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
  */
 export function indicatorsOf(parties) {
 	const found = []
@@ -129,7 +129,7 @@ export function indicatorsOf(parties) {
  *
  * @param {Array<object>|null} rows The role rows.
  * @return {Record<string, string>} The map.
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
  */
 export function representedByMap(rows) {
 	const map = {}
@@ -151,7 +151,7 @@ export function representedByMap(rows) {
  * @param {string} identifier The party's uuid.
  * @param {{senderField?: string, recipientsField?: string}} [fields] Where a document names them.
  * @return {{sent: Array<object>, received: Array<object>}} The two lists.
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-record-shows-its-parties-by-role
  */
 export function documentsOfParty(documents, identifier, fields = {}) {
 	const id = String(identifier || '').trim()
@@ -191,7 +191,7 @@ export function kindCode(kind) {
  * @param {Array<object>} accepted The accepted kinds.
  * @param {Array<object>} own The listing's own kinds (`{ key, identityShapes? }`).
  * @return {boolean} False only when the party is known not to fit.
- * @spec openspec/changes/parties-accepted-kinds-by-shape/specs/object-parties/spec.md#requirement-a-party-is-checked-against-the-accepted-kinds-in-one-vocabulary
+ * @spec openspec/specs/object-parties/spec.md#requirement-a-party-is-checked-against-the-accepted-kinds-in-one-vocabulary
  */
 export function partyKindAccepted(partyKind, accepted, own) {
 	const kinds = Array.isArray(accepted) ? accepted : []
@@ -243,7 +243,7 @@ function writePath(target, path, value) {
  * @param {{fields?: Array<object>, compose?: Record<string, Array<string>>}} create The declaration.
  * @param {Record<string, string>} values The values by field key.
  * @return {object} The record.
- * @spec openspec/changes/object-parties-manage/specs/record-widgets/spec.md#requirement-the-parties-widget-can-add-and-remove-parties
+ * @spec openspec/specs/record-widgets/spec.md#requirement-the-parties-widget-can-add-and-remove-parties
  */
 export function newPartyRecord(create, values) {
 	const record = {}
@@ -277,7 +277,7 @@ export function newPartyRecord(create, values) {
  *
  * @param {object} saved The saved object.
  * @return {string} The uuid, or ''.
- * @spec openspec/changes/object-parties-manage/specs/record-widgets/spec.md#requirement-the-parties-widget-can-add-and-remove-parties
+ * @spec openspec/specs/record-widgets/spec.md#requirement-the-parties-widget-can-add-and-remove-parties
  */
 export function savedUuid(saved) {
 	return String(saved?.['@self']?.id || saved?.uuid || saved?.id || '')
@@ -288,7 +288,7 @@ export function savedUuid(saved) {
  *
  * @param {Array<object>} rows The role rows.
  * @return {object} participant uuid → row.
- * @spec openspec/changes/parties-role-line-from-the-role-record/specs/record-widgets/spec.md#requirement-a-board-party-row-can-read-its-note-from-the-role-record
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-board-party-row-can-read-its-note-from-the-role-record
  */
 export function roleRowsByParticipant(rows) {
 	const map = {}
@@ -310,7 +310,7 @@ export function roleRowsByParticipant(rows) {
  * @param {object} rolesByParticipant The role rows by participant.
  * @param {{from?: string, field?: string}|undefined} spec Where the note comes from.
  * @return {string} The note, or ''.
- * @spec openspec/changes/parties-role-line-from-the-role-record/specs/record-widgets/spec.md#requirement-a-board-party-row-can-read-its-note-from-the-role-record
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-board-party-row-can-read-its-note-from-the-role-record
  */
 export function partyNoteOf(party, rolesByParticipant, spec) {
 	if (spec?.from === 'roles' && typeof spec.field === 'string' && spec.field !== '') {
@@ -331,7 +331,7 @@ export function partyNoteOf(party, rolesByParticipant, spec) {
  *
  * @param {{primary: string, role: string, note: string, extras: Array<string>}} parts The parts.
  * @return {string} The line.
- * @spec openspec/changes/parties-board-rows-r40/specs/record-widgets/spec.md#requirement-a-board-party-row-reads-as-design-system-811-draws-it
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-board-party-row-reads-as-design-system-811-draws-it
  */
 export function boardMetaLine({ primary = '', role = '', note = '', extras = [] }) {
 	let shownRole = typeof role === 'string' ? role : ''
@@ -360,7 +360,7 @@ export function boardMetaLine({ primary = '', role = '', note = '', extras = [] 
  * @param {{indicator: string, kinds?: Array<string>, primaryOnly?: boolean}|undefined} secrecy The declaration.
  * @param {string|null} primary The primary party's uuid.
  * @return {boolean}
- * @spec openspec/changes/parties-board-rows-r40/specs/record-widgets/spec.md#requirement-a-party-of-a-listed-kind-says-it-has-no-secrecy
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-party-of-a-listed-kind-says-it-has-no-secrecy
  */
 export function showsNoSecrecy(party, record, secrecy, primary) {
 	if (!secrecy || typeof secrecy.indicator !== 'string' || secrecy.indicator === '' || !party) {
@@ -386,7 +386,7 @@ export function showsNoSecrecy(party, record, secrecy, primary) {
  * @param {Date} [now] The reference moment, for the year.
  * @param {string} [locale] BCP 47 tag (defaults to the user's).
  * @return {string} The pill text, or ''.
- * @spec openspec/changes/party-representation-end-pill/specs/record-widgets/spec.md#requirement-a-representatives-row-names-when-the-representation-ends
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-representatives-row-names-when-the-representation-ends
  */
 export function untilPillOf(party, label, now = new Date(), locale = boardDateLocale()) {
 	const words = typeof label === 'string' ? label : ''

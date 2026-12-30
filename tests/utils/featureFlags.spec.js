@@ -7,7 +7,7 @@
  * `visibleIf.feature` / `visibleWhen.feature` read it (openregister
  * feature-toggle-surface 1.1, 2.2, 3.2b).
  *
- * @spec openspec/changes/feature-toggles/specs/feature-toggles/spec.md
+ * @spec openspec/specs/feature-toggles/spec.md
  */
 import { featureEnabled, setFeatureFlags } from '../../src/utils/featureFlags.js'
 import { validateManifestV2 } from '../../src/utils/validateManifest.js'

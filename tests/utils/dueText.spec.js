@@ -4,7 +4,7 @@
  *
  * The due text and its tone, through the real @nextcloud/l10n and the catalogue.
  *
- * @spec openspec/changes/screens-due-text/specs/due-text/spec.md
+ * @spec openspec/specs/due-text/spec.md
  */
 const { mount } = require('@vue/test-utils')
 const { registerTranslations } = require('../../src/l10n/index.js')

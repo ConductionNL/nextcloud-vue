@@ -7,7 +7,7 @@
  * flow with that record through OpenRegister's dry-run: nothing is changed or
  * sent, and the per-step result shows beside the canvas.
  *
- * @spec openspec/changes/flow-test-with-a-record/specs/flow-test-with-a-record/spec.md#requirement-testing-a-flow-with-a-record-changes-nothing
+ * @spec openspec/specs/flow-test-with-a-record/spec.md#requirement-testing-a-flow-with-a-record-changes-nothing
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,

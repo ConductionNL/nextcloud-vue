@@ -11,7 +11,7 @@
  * cases"); the count fills in on its own. Every change goes to CnAppRoot's
  * menu holder, which stores the list.
  *
- * @spec openspec/changes/saved-view-menu-settings/specs/saved-view-menu-settings/spec.md#requirement-a-user-orders-and-picks-the-views-in-their-menu
+ * @spec openspec/specs/saved-view-menu-settings/spec.md#requirement-a-user-orders-and-picks-the-views-in-their-menu
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnOrderedListField from '../../src/components/CnOrderedListField/CnOrderedListField.vue'
@@ -166,6 +166,32 @@ describe('CnSavedViewMenuSettings', () => {
 		])
 	})
 
+	it('reads a view named by a catalogue key in the reader\'s language, as the menu does, and stores the name as written', async () => {
+		mockGet.mockImplementation(async (url) => (String(url).includes('aggregations') ? { data: { value: 19 } } : { data: { results: VIEWS } }))
+		global.fetch = jest.fn(async (url) => ({
+			ok: true,
+			json: async () => (String(url).includes('/schemas/') ? SCHEMA : { results: [{ id: 'woo-uuid', title: 'Woo request' }] }),
+		}))
+		const catalogue = { 'Woo requests': 'Woo-verzoeken', 'Deadline this week': 'Termijn deze week', 'Gone view': 'Verdwenen weergave' }
+		const menu = { entries: [{ id: '7', page: 'Cases', name: 'Woo requests' }, { id: 'gone', page: 'Cases', name: 'Gone view' }], set: jest.fn() }
+		const wrapper = mount(CnSavedViewMenuSettings, {
+			global: {
+				provide: { cnSavedViewMenu: menu, cnManifest: MANIFEST, cnTranslate: (key) => catalogue[key] ?? key },
+				stubs: { NcSelect: NcSelectStub },
+			},
+		})
+		await flushPromises()
+		const rows = wrapper.findAll('.cn-ordered-list-field__row')
+		expect(rows.map((r) => r.find('.cn-ordered-list-field__name').text())).toEqual(['Woo-verzoeken', 'Verdwenen weergave'])
+		const offered = wrapper.findComponent(NcSelectStub).props('options')
+		expect(offered.map((o) => o.label)).toEqual(['Termijn deze week'])
+		await wrapper.find('[data-testid="cn-ordered-list-down-Cases|7"]').trigger('click')
+		expect(menu.set).toHaveBeenCalledWith([
+			{ id: 'gone', page: 'Cases', name: 'Gone view' },
+			{ id: '7', page: 'Cases', name: 'Woo requests' },
+		])
+	})
+
 	it('shows the hint under the picker', async () => {
 		const { wrapper } = await mountSection([])
 		expect(wrapper.findComponent(CnOrderedListField).props('addHint')).toMatch(/default views/)
@@ -206,7 +232,7 @@ describe('CnSavedViewMenuSettings', () => {
 	})
 
 	/**
-	 * @spec openspec/changes/saved-view-summary-match-field-labels/specs/saved-view-menu-settings/spec.md#requirement-a-filter-on-a-records-identifier-reads-as-the-records-name
+	 * @spec openspec/specs/saved-view-menu-settings/spec.md#requirement-a-filter-on-a-records-identifier-reads-as-the-records-name
 	 */
 	it('names a record a filter identifies by another field, as the page\'s filterLabels says', async () => {
 		const manifest = {

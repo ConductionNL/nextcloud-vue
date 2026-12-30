@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/manifest-i18n-labels/tasks.md#task-2
+ * @spec openspec/specs/manifest-i18n/spec.md
  */
 import { mount } from '@vue/test-utils'
 import { h } from 'vue'

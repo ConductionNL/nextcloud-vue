@@ -6,7 +6,7 @@
  * instead of one aggregation request each, and fall back to their own read
  * when the batch fails.
  *
- * @spec openspec/changes/stat-tile-counts-in-one-request/specs/stat-widget/spec.md#requirement-stat-tile-counts-that-load-together-go-out-as-one-request
+ * @spec openspec/specs/stat-widget/spec.md#requirement-stat-tile-counts-that-load-together-go-out-as-one-request
  */
 
 jest.mock('@nextcloud/axios', () => ({
@@ -92,6 +92,25 @@ describe('CnStatWidget: count tiles in one request', () => {
 		expect(axios.get.mock.calls[0][0]).toContain('/aggregations/dossiq/case/value')
 		expect(a.vm.value).toBe(9)
 		expect(b.vm.value).toBe(9)
+		a.unmount()
+		b.unmount()
+	})
+
+	it('settles a tile whose count the batch withholds without asking again', async () => {
+		// The source app is not installed: OpenRegister withholds both counts.
+		global.fetch = jest.fn(async (url, init) => ({
+			ok: true,
+			json: async () => ({ results: JSON.parse(init.body).counts.map(() => ({ count: null })) }),
+		}))
+		const a = tile({ isDraft: false })
+		const b = tile({ isDraft: true })
+		await flush()
+		expect(global.fetch).toHaveBeenCalledTimes(1)
+		expect(axios.get).not.toHaveBeenCalled()
+		expect(a.vm.value).toBeNull()
+		expect(a.vm.displayError).toBe('count withheld')
+		expect(a.vm.displayLoading).toBe(false)
+		expect(b.vm.displayError).toBe('count withheld')
 		a.unmount()
 		b.unmount()
 	})

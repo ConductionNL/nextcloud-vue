@@ -7,7 +7,7 @@ const { mount } = require('@vue/test-utils')
  * (DqFunctionaliteiten): no extra padding around the board, the board's header
  * buttons, a 14px muted meta line and segmented options 2px apart.
  *
- * @spec openspec/changes/board-features-page-header/specs/board-features-page-header/spec.md#requirement-the-board-features-page-has-the-board-page-header
+ * @spec openspec/specs/board-features-page-header/spec.md#requirement-the-board-features-page-has-the-board-page-header
  */
 const fs = require('fs')
 const path = require('path')

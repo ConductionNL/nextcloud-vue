@@ -7,7 +7,7 @@
  * "Objecttypen beheren (alleen voor beheerders)"). A link with `group` shows
  * only to members of that group.
  *
- * @spec openspec/changes/object-list-footer-links/specs/object-list/spec.md#requirement-an-object-list-can-end-with-a-row-of-links
+ * @spec openspec/specs/object-list/spec.md#requirement-an-object-list-can-end-with-a-row-of-links
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import CnObjectListWidget from '../../src/components/CnObjectListWidget/CnObjectListWidget.vue'

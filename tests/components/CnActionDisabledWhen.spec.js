@@ -6,7 +6,7 @@
  * `disabledReason`): shillinq's Send payment link while the payment adapter
  * is dormant, on the case panel and on the Payment requests page.
  *
- * @spec openspec/changes/action-disabled-when/specs/action-disabled-when/spec.md
+ * @spec openspec/specs/action-disabled-when/spec.md
  */
 import { flushPromises, mount, shallowMount } from '@vue/test-utils'
 import { ref } from 'vue'

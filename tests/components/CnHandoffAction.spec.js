@@ -14,7 +14,7 @@
  * shows when the action is not offered; the reference copies; and the widget is
  * registered under `handoff`.
  *
- * @spec openspec/changes/handoff-action/specs/handoff-action/spec.md#requirement-a-record-is-handed-to-another-app-by-config
+ * @spec openspec/specs/handoff-action/spec.md#requirement-a-record-is-handed-to-another-app-by-config
  */
 var mockGet = jest.fn()
 var mockPost = jest.fn()

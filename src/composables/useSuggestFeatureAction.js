@@ -12,7 +12,7 @@
  * (the helper just supplies the descriptor + emits the resolved slug).
  *
  * Spec: features-roadmap-component — Requirement "useSuggestFeatureAction helper"
- * (`openspec/changes/add-features-roadmap-menu/specs/features-roadmap-component/spec.md`).
+ * (`openspec/specs/features-roadmap-component/spec.md`).
  *
  * @module composables/useSuggestFeatureAction
  */

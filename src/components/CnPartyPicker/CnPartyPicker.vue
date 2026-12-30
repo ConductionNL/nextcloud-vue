@@ -44,6 +44,13 @@
 			data-testid="cn-party-picker-unavailable">
 			{{ t('nextcloud-vue', '{source} could not be searched, so this list may be incomplete.', { source: name }) }}
 		</p>
+		<p v-for="note in notices"
+			:key="note"
+			class="cn-party-picker__notice"
+			role="status"
+			data-testid="cn-party-picker-notice">
+			{{ note }}
+		</p>
 	</div>
 </template>
 
@@ -69,7 +76,9 @@ const SEARCH_DELAY = 250
  * `sources`: each `{ id, register, schema, label?, title?, secondary?,
  * limit?, icon?, lookup? }` searches OpenRegister with `_search`; `lookup`
  * (`{ url, when }`) sends a term matching `when` to the app's exact lookup
- * instead (a POST of `{ term }` answering `{ results }`); `title` and
+ * instead (a POST of `{ term }` answering `{ results, notice? }`; a `notice`,
+ * already in the reader's words, is shown under the field, such as "no
+ * registry is connected"); `title` and
  * `secondary` are templates filled from the row (default `{name}` / none),
  * `label` names the kind ("Resident") and starts the second line; `label`
  * and `secondary` go through the host translate, so a manifest can write
@@ -197,6 +206,7 @@ export default {
 			searchSeq: 0,
 			refusal: '',
 			unavailable: [],
+			notices: [],
 			chosenSource: null,
 			lastTerm: '',
 		}
@@ -205,7 +215,7 @@ export default {
 	computed: {
 		/**
 		 * @return {Array<{value: string, label: string}>} One segment per source.
-		 * @spec openspec/changes/party-picker-kind-switch/specs/party-picker-kind-switch/spec.md#requirement-a-party-picker-can-switch-between-kinds
+		 * @spec openspec/specs/party-picker-kind-switch/spec.md
 		 */
 		kindOptions() {
 			return (this.sources || [])
@@ -215,7 +225,7 @@ export default {
 
 		/**
 		 * @return {boolean} Whether the switch shows: it has sources to switch and no party is chosen.
-		 * @spec openspec/changes/party-picker-kind-switch/specs/party-picker-kind-switch/spec.md#requirement-a-party-picker-can-switch-between-kinds
+		 * @spec openspec/specs/party-picker-kind-switch/spec.md
 		 */
 		showKinds() {
 			const value = this.modelValue
@@ -225,7 +235,7 @@ export default {
 		/**
 		 * @return {string} The chosen source id: the picked one, else the first.
 		 *
-		 * @spec openspec/changes/party-picker-kind-switch/specs/party-picker-kind-switch/spec.md#requirement-a-party-picker-can-switch-between-kinds
+		 * @spec openspec/specs/party-picker-kind-switch/spec.md
 		 */
 		activeSourceId() {
 			const ids = this.kindOptions.map((option) => option.value)
@@ -235,7 +245,7 @@ export default {
 		/**
 		 * @return {string} The switch's accessible name.
 		 *
-		 * @spec openspec/changes/party-picker-kind-switch/specs/party-picker-kind-switch/spec.md#requirement-a-party-picker-can-switch-between-kinds
+		 * @spec openspec/specs/party-picker-kind-switch/spec.md
 		 */
 		kindSwitchLabel() {
 			const label = this.kindSwitch && this.kindSwitch.label
@@ -244,7 +254,7 @@ export default {
 
 		/**
 		 * @return {Array<object>} The sources a search asks: the chosen one with a kind switch, else all.
-		 * @spec openspec/changes/party-picker-kind-switch/specs/party-picker-kind-switch/spec.md#requirement-a-party-picker-can-switch-between-kinds
+		 * @spec openspec/specs/party-picker-kind-switch/spec.md
 		 */
 		searchedSources() {
 			const sources = this.sources || []
@@ -257,7 +267,7 @@ export default {
 		 * The option for `modelValue`: in the list, else the known choice,
 		 * else one named by `selectedLabel`.
 		 *
-		 * @spec openspec/changes/party-picker/specs/party-picker/spec.md#requirement-one-search-field-over-several-kinds-of-party
+		 * @spec openspec/specs/party-picker/spec.md#requirement-one-search-field-over-several-kinds-of-party
 		 * @return {object|null}
 		 */
 		selectedOption() {
@@ -299,7 +309,7 @@ export default {
 		 * last term.
 		 *
 		 * @param {string} id The chosen source id.
-		 * @spec openspec/changes/party-picker-kind-switch/specs/party-picker-kind-switch/spec.md#requirement-a-party-picker-can-switch-between-kinds
+		 * @spec openspec/specs/party-picker-kind-switch/spec.md
 		 */
 		onKind(id) {
 			this.chosenSource = String(id)
@@ -372,7 +382,7 @@ export default {
 		 * under the field in its words; a source that could not be searched at
 		 * all is named, so an empty list never hides a missing source.
 		 *
-		 * @spec openspec/changes/party-picker/specs/party-picker/spec.md#requirement-one-search-field-over-several-kinds-of-party
+		 * @spec openspec/specs/party-picker/spec.md#requirement-one-search-field-over-several-kinds-of-party
 		 * @param {string} term The search term.
 		 * @return {Promise<void>}
 		 */
@@ -382,6 +392,7 @@ export default {
 			this.searching = true
 			let refusal = ''
 			const unavailable = []
+			const notices = []
 			const sets = await Promise.all(this.searchedSources.map(async (source) => {
 				try {
 					if (source.type === 'contacts') {
@@ -390,6 +401,9 @@ export default {
 					}
 					if (this.isExactLookup(source, term) === true) {
 						const { data } = await axios.post(generateUrl(source.lookup.url), { term })
+						if (data && typeof data.notice === 'string' && data.notice !== '') {
+							notices.push(data.notice)
+						}
 						return (data && Array.isArray(data.results) ? data.results : []).map((row) => this.optionOf(source, row))
 					}
 					if (!source.register || !source.schema) {
@@ -416,6 +430,7 @@ export default {
 			this.options = sets.flat().filter(Boolean)
 			this.refusal = refusal
 			this.unavailable = unavailable.filter(Boolean)
+			this.notices = [...new Set(notices)]
 			this.searching = false
 		},
 
@@ -429,7 +444,7 @@ export default {
 		 * @param {object} source The source.
 		 * @param {string} term The typed term.
 		 * @return {boolean}
-		 * @spec openspec/changes/party-picker-exact-lookup/specs/party-picker/spec.md#requirement-a-party-source-can-look-a-term-up-exactly
+		 * @spec openspec/specs/party-picker/spec.md
 		 */
 		isExactLookup(source, term) {
 			const lookup = source && source.lookup
@@ -490,7 +505,8 @@ export default {
 	color: var(--color-error-text, var(--color-error));
 }
 
-.cn-party-picker__unavailable {
+.cn-party-picker__unavailable,
+.cn-party-picker__notice {
 	margin: 4px 0 0;
 	color: var(--color-text-maxcontrast);
 }

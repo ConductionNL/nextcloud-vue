@@ -6,7 +6,7 @@
  * plus the days, and a chosen date sets the days to the whole days from
  * today, at least 1 (DqVolgendeStap "De zaak komt terug op").
  *
- * @spec openspec/changes/days-input-as-date/specs/transition-inputs/spec.md
+ * @spec openspec/specs/transition-inputs/spec.md
  */
 import { dayAfterIso, daysUntilIso, resolveInputFields } from '../../src/utils/transitionInputs.js'
 

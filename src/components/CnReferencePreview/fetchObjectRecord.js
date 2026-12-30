@@ -12,7 +12,7 @@ import { generateUrl } from '@nextcloud/router'
  *
  * @param {{recordId: string, register: string, schema: string}} ref The reference.
  * @return {Promise<object|null>} The record, or null.
- * @spec openspec/changes/reference-preview-from-page/specs/reference-preview-from-page/spec.md#requirement-a-page-can-turn-on-reference-previews
+ * @spec openspec/specs/reference-preview-from-page/spec.md#requirement-a-page-can-turn-on-reference-previews
  */
 export async function fetchObjectRecord({ recordId, register, schema }) {
 	if (!recordId || !register || !schema) {

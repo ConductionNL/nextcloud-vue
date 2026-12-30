@@ -7,7 +7,7 @@
  * "Serviceaccount", "Zaak-e-mail", "AI-ondersteunde verwerking";
  * DqInstellingen "Kadaster"). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-settings-save-row/specs/board-settings-save-row/spec.md#requirement-a-board-settings-save-row-has-no-divider-above-it
+ * @spec openspec/specs/board-settings-save-row/spec.md#requirement-a-board-settings-save-row-has-no-divider-above-it
  */
 const fs = require('fs')
 const path = require('path')

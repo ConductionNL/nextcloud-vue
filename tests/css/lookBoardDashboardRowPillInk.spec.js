@@ -8,7 +8,7 @@
  * `color: inherit` reached every descendant and turned the pill ink to the
  * main text. jsdom draws no layout, so the rule is read from the stylesheet.
  *
- * @spec openspec/changes/board-dashboard-row-pill-ink/specs/board-dashboard-row-pill-ink/spec.md
+ * @spec openspec/specs/board-dashboard-row-pill-ink/spec.md
  */
 const fs = require('fs')
 const path = require('path')

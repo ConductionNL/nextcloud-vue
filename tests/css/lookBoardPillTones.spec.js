@@ -6,8 +6,8 @@
  * count is 16px tall. jsdom draws no layout, so the rules are read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-pill-tones/specs/board-pill-tones/spec.md#requirement-a-neutral-board-tag-is-soft-text-on-the-chip-ground
- * @spec openspec/changes/board-pill-tones/specs/board-pill-tones/spec.md#requirement-a-board-count-is-16px-tall
+ * @spec openspec/specs/board-pill-tones/spec.md#requirement-a-neutral-board-tag-is-soft-text-on-the-chip-ground
+ * @spec openspec/specs/board-pill-tones/spec.md#requirement-a-board-count-is-16px-tall
  */
 const fs = require('fs')
 const path = require('path')

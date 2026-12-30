@@ -8,7 +8,7 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name    | Type     | Required | Default  | Description                                                                                                         |
-| ------- | -------- | -------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
-| `shape` | `string` |          | `'rows'` | The shape: `rows`, `lines`, `block`, `tiles`, `counter` or `heading` (renders nothing).                             |
-| `count` | `number` |          | `null`   | How many rows, lines, tiles or counters to draw, clipped to the container. Without it the container's size decides. |
+| Name    | Type     | Required | Default  | Description                                                                                                                                                         |
+| ------- | -------- | -------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shape` | `string` |          | `'rows'` | The shape: `rows`, `dated`, `marked`, `timed` (rows led by a date, a coloured mark or a time), `lines`, `block`, `tiles`, `counter` or `heading` (renders nothing). |
+| `count` | `number` |          | `null`   | How many rows, lines, tiles or counters to draw, clipped to the container. Without it the container's size decides.                                                 |

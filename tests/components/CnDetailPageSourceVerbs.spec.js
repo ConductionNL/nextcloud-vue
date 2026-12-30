@@ -8,7 +8,7 @@
  * refusal is shown with the engine's message as-is, and an app route can
  * stand in for one verb.
  *
- * @spec openspec/changes/record-source-verbs/specs/record-source-verbs/spec.md#requirement-a-record-source-offers-header-verbs
+ * @spec openspec/specs/record-source-verbs/spec.md#requirement-a-record-source-offers-header-verbs
  */
 const mockGet = jest.fn()
 const mockPost = jest.fn()

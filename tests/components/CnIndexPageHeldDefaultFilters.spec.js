@@ -6,7 +6,7 @@
  * hide closed cases: `heldDefaultFilters` keeps those default keys while the
  * address names filters of its own, unless the address names the key itself.
  *
- * @spec openspec/changes/index-held-default-filters/specs/index-page/spec.md#requirement-a-held-default-filter-stays-under-a-links-own-filters
+ * @spec openspec/changes/archive/2026-12-05-index-held-default-filters/specs/index-page/spec.md#requirement-a-held-default-filter-stays-under-a-links-own-filters
  */
 
 // `mock`-prefixed so jest.mock()'s hoisted factory may reference it.

@@ -7,7 +7,7 @@
  * voorbij is (Awb 4:17). ..." under Ingebrekestellingen. A refused or failed
  * read shows no table, and no footnote either.
  *
- * @spec openspec/changes/object-table-footnote/specs/object-table-footnote/spec.md#requirement-an-object-table-can-carry-a-footnote
+ * @spec openspec/specs/object-table-footnote/spec.md#requirement-an-object-table-can-carry-a-footnote
  */
 
 import axios from '@nextcloud/axios'

@@ -22,6 +22,8 @@ The browser asks permission the first time. Location only works on https.
 | `auto` | `Boolean` | `false` | Capture on mount when no value is held. |
 | `busy` | `Boolean` | `false` | A host is capturing; the field says it is looking. |
 | `goodAccuracy` | `Number` | `50` | The accuracy in metres above which a fix counts as low. |
+| `coordinates` | `Boolean` | `false` | Form mode: a Use my position button (the device is asked only when it is pressed) and latitude and longitude inputs the user can type into, instead of the address fallback. A form's `type: "location"` field renders in this mode. |
+| `mapPick` | `Boolean` | `false` | Form mode only: a map where a click places the pin (opens on the held place, else the Netherlands). Loaded only when shown. A form's location field turns it on unless `allowMapPick` is false. |
 
 ## Events
 

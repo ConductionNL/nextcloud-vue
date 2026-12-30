@@ -10,7 +10,7 @@
  * sections; an app without one does not. The section's changes go through
  * the menu holder's `set`, which replaces the stored list.
  *
- * @spec openspec/changes/saved-view-menu-settings/specs/saved-view-menu-settings/spec.md#requirement-the-user-settings-dialog-offers-the-views-in-my-menu
+ * @spec openspec/specs/saved-view-menu-settings/spec.md#requirement-the-user-settings-dialog-offers-the-views-in-my-menu
  */
 
 import { mount } from '@vue/test-utils'

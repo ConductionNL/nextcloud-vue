@@ -85,16 +85,12 @@ export default {
 			inlineDynamicImports: true,
 		},
 	],
-	// Verbatim from rollup.config.js — bundle password-confirmation + dialogs,
-	// keep everything else external. On the v9 rebase (openspec task 4) the
-	// pinned dialogs/password-confirmation combo must be re-verified on the NC
-	// Vue-3 stack, and `@nextcloud/vue` stays external at ^9.
+	// Verbatim from rollup.config.js: every @nextcloud/* package stays
+	// external, dialogs and password-confirmation included (one copy, the
+	// consumer's), and `@nextcloud/vue` stays external at ^9.
 	external: (id, importer) => {
 		// The library's own l10n imports go to src/utils/leanL10n.js (rollup.lean-l10n.mjs).
 		if (isLeanL10nRedirect(id, importer)) {
-			return false
-		}
-		if (/^@nextcloud\/(password-confirmation|dialogs)(\/|$)/.test(id)) {
 			return false
 		}
 		return (

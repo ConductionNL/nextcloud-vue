@@ -6,7 +6,7 @@
  * page that arrives after boot gets a route, and a hard load of it waits for
  * that route instead of landing on the catch-all.
  *
- * @spec openspec/changes/manifest-routes-follow-the-manifest/specs/manifest-routes/spec.md
+ * @spec openspec/specs/manifest-routes/spec.md
  */
 
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -116,7 +116,7 @@ describe('holdUnmatchedNavigation', () => {
 		expect(router.currentRoute.value.path).toBe('/')
 	})
 
-	// @spec openspec/changes/held-navigation-retries-once/specs/manifest-routes/spec.md#requirement-a-held-navigation-is-sent-to-its-late-page-once
+	// @spec openspec/specs/manifest-routes/spec.md#requirement-a-held-navigation-is-sent-to-its-late-page-once
 	it('sends a held link to its late page once, so a guard that turns it away is obeyed', async () => {
 		const router = routerOf([HOME])
 		// Registered first, as an app's permission guard is: the late page is

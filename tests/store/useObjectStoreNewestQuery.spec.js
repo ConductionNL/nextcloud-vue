@@ -7,8 +7,8 @@
  * An index list shows the newest query it asked for, whatever order the
  * responses arrive in, and a live refetch repeats that query.
  *
- * @spec openspec/changes/list-keeps-its-newest-query/specs/list-keeps-its-newest-query/spec.md#requirement-the-newest-list-query-decides-what-the-list-shows
- * @spec openspec/changes/list-keeps-its-newest-query/specs/list-keeps-its-newest-query/spec.md#requirement-a-live-refetch-repeats-the-newest-query
+ * @spec openspec/specs/list-keeps-its-newest-query/spec.md#requirement-the-newest-list-query-decides-what-the-list-shows
+ * @spec openspec/specs/list-keeps-its-newest-query/spec.md#requirement-a-live-refetch-repeats-the-newest-query
  */
 
 import { createPinia, setActivePinia } from 'pinia'

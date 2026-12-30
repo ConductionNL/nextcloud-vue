@@ -118,8 +118,8 @@
 			</div>
 			<!-- Visibility filter (showVisibility): all, internal, public. A caller served the
 			     public view sees it fixed at public, with the reason. -->
-			<div v-if="showVisibility" class="cn-activity-tab__visibility" data-testid="cn-activity-visibility">
-				<p v-if="publicViewOnly" class="cn-activity-tab__visibility-fixed" data-testid="cn-activity-visibility-fixed">
+			<div v-if="visibilityOn" class="cn-activity-tab__visibility" data-testid="cn-activity-visibility">
+				<p v-if="publicOnly" class="cn-activity-tab__visibility-fixed" data-testid="cn-activity-visibility-fixed">
 					<CnVisibilityChip visibility="public" />
 					{{ publicOnlyLabel }}
 				</p>
@@ -217,7 +217,7 @@
 							{{ eventMeta(entry) }}
 						</p>
 					</div>
-					<CnVisibilityChip v-if="showVisibility" :visibility="entry.visibility" />
+					<CnVisibilityChip v-if="visibilityOn" :visibility="entry.visibility" />
 				</li>
 			</ol>
 			<div v-if="hasMore" class="cn-activity-tab__footer">
@@ -272,7 +272,7 @@
 						<template #subname>
 							<span class="cn-activity-tab__subname">
 								<span class="cn-activity-tab__actor">{{ actorFor(entry) }}</span>
-								<CnVisibilityChip v-if="showVisibility" :visibility="entry.visibility" />
+								<CnVisibilityChip v-if="visibilityOn" :visibility="entry.visibility" />
 							</span>
 						</template>
 						<template v-if="timestampMillis(entry)" #details>
@@ -318,12 +318,14 @@ import TagOutline from 'vue-material-design-icons/TagOutline.vue'
 import Timeline from 'vue-material-design-icons/Timeline.vue'
 import CnVisibilityChip from '../../../components/CnVisibilityChip/CnVisibilityChip.vue'
 import { normalizeLook } from '../../../composables/useLook.js'
+import { discardResponseBody } from '../../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../../utils/index.js'
 import { userLocale } from '../../../utils/userLocale.js'
 import { ACTIVITY_FEED_KINDS, exportBody, feedPath, feedQuery, isReadRow, parseFeed } from './activityFeedWire.js'
 
 const DEFAULT_PAGE_SIZE = 25
 const READS_PREFERENCE_KEY = 'activity.showReads'
+const KINDS_PREFERENCE_KEY = 'activity.kinds'
 const SECONDS_PER_DAY = 86400
 
 /**
@@ -392,14 +394,15 @@ export default {
 		legacyFeed: { type: Boolean, default: false },
 		/**
 		 * Show a visibility chip on each row and a visibility filter (all,
-		 * internal, public) that sends `visibility` on the fetch. Off by default,
-		 * so a host that passes nothing renders the feed as before.
+		 * internal, public) that sends `visibility` on the fetch. Off by default;
+		 * a server whose response says `canSetVisibility` turns it on by itself.
 		 */
 		showVisibility: { type: Boolean, default: false },
 		/**
 		 * The server serves this caller the public view only (no `update` on the
 		 * object): the filter is then fixed at public and says why, instead of
-		 * offering options that change nothing. The host passes it.
+		 * offering options that change nothing. The host passes it, or the
+		 * server's `canSetVisibility: false` implies it.
 		 */
 		publicViewOnly: { type: Boolean, default: false },
 		/**
@@ -426,6 +429,8 @@ export default {
 			selectedType: '',
 			selectedActor: '',
 			selectedVisibility: '',
+			/** What the server said about visibility: null when it said nothing, else whether the caller may set it. */
+			serverCanSetVisibility: null,
 			selectedRange: 'all',
 			/** The single-source endpoint is in use: chosen by `legacyFeed`, or after the server had no merged feed. */
 			legacy: this.legacyFeed,
@@ -474,11 +479,32 @@ export default {
 
 	computed: {
 		/**
+		 * Visibility chips and the filter show: the host asked, or the server
+		 * reported whether this caller may set visibility.
+		 *
+		 * @spec openspec/changes/timeline-entry-visibility/specs/integration-activity/spec.md
+		 * @return {boolean}
+		 */
+		visibilityOn() {
+			return this.showVisibility || this.serverCanSetVisibility !== null
+		},
+
+		/**
+		 * The caller is served the public view only: the host says so, or the
+		 * server reported the caller may not set visibility.
+		 *
+		 * @return {boolean}
+		 */
+		publicOnly() {
+			return this.publicViewOnly || this.serverCanSetVisibility === false
+		},
+
+		/**
 		 * Whether the tab is drawn in the board look: the History header, the
 		 * filled kind chips and the event rail.
 		 *
 		 * @return {boolean} True in the board look.
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-history-is-the-last-tab
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-history-is-the-last-tab
 		 */
 		isBoard() {
 			return normalizeLook(this.cnLook) === 'board'
@@ -568,7 +594,7 @@ export default {
 				until: this.untilDate ? new Date(`${this.untilDate}T23:59:59.999`).toISOString() : '',
 				reads: this.showReads,
 				actor: this.selectedActor,
-				visibility: this.showVisibility ? (this.publicViewOnly ? 'public' : this.selectedVisibility) : '',
+				visibility: this.visibilityOn ? (this.publicOnly ? 'public' : this.selectedVisibility) : '',
 				limit: this.pageSize,
 			}
 		},
@@ -576,6 +602,18 @@ export default {
 		dropdownUrl(kind) {
 			const object = `${this.register}/${this.schema}/${this.objectId}`
 			return prefixUrl(`${this.apiBase}/integrations/activity/${kind}?object=${encodeURIComponent(object)}`)
+		},
+
+		/**
+		 * Remember what a feed response says about the caller's right to set visibility.
+		 *
+		 * @param {object} body The response body.
+		 * @return {void}
+		 */
+		readVisibilityRight(body) {
+			if (body && typeof body.canSetVisibility === 'boolean') {
+				this.serverCanSetVisibility = body.canSetVisibility
+			}
 		},
 
 		buildQuery() {
@@ -590,8 +628,8 @@ export default {
 			if (this.selectedActor) {
 				params.set('actor', this.selectedActor)
 			}
-			if (this.showVisibility) {
-				const visibility = this.publicViewOnly ? 'public' : this.selectedVisibility
+			if (this.visibilityOn) {
+				const visibility = this.publicOnly ? 'public' : this.selectedVisibility
 				if (visibility) {
 					params.set('visibility', visibility)
 				}
@@ -681,7 +719,7 @@ export default {
 		 *
 		 * @param {object} entry Activity row.
 		 * @return {{verb: string, rest: string}} The two parts.
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-history-is-the-last-tab
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-history-is-the-last-tab
 		 */
 		splitSubject(entry) {
 			const subject = String(this.subjectFor(entry))
@@ -697,7 +735,7 @@ export default {
 		 *
 		 * @param {object} entry Activity row.
 		 * @return {string} For example "Document · Pieter Jansen · 6 Oct, 15:40".
-		 * @spec openspec/changes/screens-detail-page-parity/specs/detail-page-board-look/spec.md#requirement-history-is-the-last-tab
+		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-history-is-the-last-tab
 		 */
 		eventMeta(entry) {
 			const ts = this.timestampFor(entry)
@@ -845,7 +883,48 @@ export default {
 			this.selectedKinds = this.selectedKinds.includes(kind)
 				? this.selectedKinds.filter((k) => k !== kind)
 				: [...this.selectedKinds, kind]
+			this.rememberPreference(KINDS_PREFERENCE_KEY, this.selectedKinds)
 			this.resetAndFetch()
+		},
+
+		/**
+		 * Remember one of the reader's choices, in their preferences or else the browser.
+		 *
+		 * @param {string} key The preference key.
+		 * @param {unknown} value The value to remember.
+		 * @return {Promise<void>}
+		 */
+		async rememberPreference(key, value) {
+			const write = this.cnUserPreferences && this.cnUserPreferences.write
+			try {
+				if (typeof write === 'function') {
+					await write(key, value)
+				} else if (typeof localStorage !== 'undefined') {
+					localStorage.setItem(`cn-pref:${key}`, JSON.stringify(value))
+				}
+			} catch {
+				// Not remembered; the choice still holds for this session.
+			}
+		},
+
+		/**
+		 * Read the reader's remembered kind chips; unknown kinds are dropped.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadSelectedKinds() {
+			let kinds = []
+			try {
+				const read = this.cnUserPreferences && this.cnUserPreferences.read
+				if (typeof read === 'function') {
+					kinds = await read(KINDS_PREFERENCE_KEY, [])
+				} else if (typeof localStorage !== 'undefined') {
+					kinds = JSON.parse(localStorage.getItem(`cn-pref:${KINDS_PREFERENCE_KEY}`) || '[]')
+				}
+			} catch {
+				kinds = []
+			}
+			this.selectedKinds = Array.isArray(kinds) ? kinds.filter((kind) => ACTIVITY_FEED_KINDS.includes(kind)) : []
 		},
 
 		/**
@@ -902,6 +981,7 @@ export default {
 					body: JSON.stringify(exportBody(this.visibleEntries, this.feedFilters())),
 				})
 				if (!response.ok) {
+					discardResponseBody(response)
 					throw new Error(`export failed (${response.status})`)
 				}
 				const blob = new Blob([await response.text()], { type: 'text/csv;charset=utf-8' })
@@ -939,7 +1019,7 @@ export default {
 			}
 			this.fetchDropdowns()
 			if (!this.legacy) {
-				this.loadShowReads().then(() => this.resetAndFetch())
+				Promise.all([this.loadShowReads(), this.loadSelectedKinds()]).then(() => this.resetAndFetch())
 				return
 			}
 			this.resetAndFetch()
@@ -1001,13 +1081,16 @@ export default {
 					// No merged feed on this server: read the single-source endpoint instead.
 					noFeed = true
 				} else if (response.ok && !this.legacy) {
-					const feed = parseFeed(await response.json())
+					const body = await response.json()
+					this.readVisibilityRight(body)
+					const feed = parseFeed(body)
 					this.entries = isFirstPage ? feed.rows : [...this.entries, ...feed.rows]
 					this.kindCounts = feed.counts
 					this.total = this.entries.length
 					this.cursor = feed.cursor
 				} else if (response.ok) {
 					const data = await response.json()
+					this.readVisibilityRight(data)
 					const rows = data.results || data.items || (Array.isArray(data) ? data : []) || []
 					this.entries = isFirstPage ? rows : [...this.entries, ...rows]
 					this.total = Number(data.total ?? 0)
@@ -1061,7 +1144,7 @@ export default {
 	padding: 8px 10px;
 	margin-bottom: 10px;
 	border-radius: var(--border-radius);
-	background: var(--color-warning, #e9a40f);
+	background: var(--color-element-warning, var(--color-warning, #e9a40f));
 	color: var(--color-main-background);
 	font-size: 0.9em;
 }
@@ -1125,7 +1208,7 @@ export default {
 }
 
 .cn-activity-tab__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	font-size: 0.9em;
 	margin: 4px 0 8px;
 }

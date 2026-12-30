@@ -8,7 +8,7 @@
  * body ink. The status badge is the exception: badge.css colours every badge
  * from its own --cn-status-badge-ink.
  *
- * @spec openspec/changes/board-ink-without-forcing/specs/board-ink-without-forcing/spec.md#requirement-a-board-rule-sets-its-own-ink
+ * @spec openspec/specs/board-ink-without-forcing/spec.md#requirement-a-board-rule-sets-its-own-ink
  */
 const fs = require('fs')
 const path = require('path')

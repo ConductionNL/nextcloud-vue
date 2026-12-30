@@ -15,7 +15,7 @@
  *
  * `menuLinkAttrs` builds an item's anchor attributes.
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 
 import { routeHref } from '../../utils/actionLink.js'
@@ -50,7 +50,7 @@ export function isRouterPath(url) {
  *
  * @param {object} [router] the app's router.
  * @return {string} the base.
- * @spec openspec/changes/menu-widget-links-under-router-base/specs/menu-widget-links-under-router-base/spec.md#requirement-a-menu-url-that-carries-the-apps-base-is-a-path-in-the-app
+ * @spec openspec/specs/menu-widget-links-under-router-base/spec.md#requirement-a-menu-url-that-carries-the-apps-base-is-a-path-in-the-app
  */
 export function routerBase(router) {
 	const base = router?.options?.history?.base
@@ -89,7 +89,7 @@ function stripBase(url, base) {
  * @param {string} url the item's URL.
  * @param {object} [router] the app's router.
  * @return {string} the URL as a route path.
- * @spec openspec/changes/menu-widget-links-under-router-base/specs/menu-widget-links-under-router-base/spec.md#requirement-a-menu-url-that-carries-the-apps-base-is-a-path-in-the-app
+ * @spec openspec/specs/menu-widget-links-under-router-base/spec.md#requirement-a-menu-url-that-carries-the-apps-base-is-a-path-in-the-app
  */
 export function toRoutePath(url, router) {
 	return isRouterPath(url) ? stripBase(url, routerBase(router)) : url
@@ -167,7 +167,7 @@ function matchesPath(itemPath, pathname) {
  * @param {{pathname: string, host?: string}} currentLocation the live location bag.
  * @param {string} [base] the router's base, without a trailing slash.
  * @return {boolean} true when the URL is a same-page or prefix match.
- * @spec openspec/changes/menu-widget-links-under-router-base/specs/menu-widget-links-under-router-base/spec.md#requirement-the-open-page-is-the-active-item-under-a-router-base
+ * @spec openspec/specs/menu-widget-links-under-router-base/spec.md#requirement-the-open-page-is-the-active-item-under-a-router-base
  */
 export function isActiveItem(itemUrl, currentLocation, base = '') {
 	if (typeof itemUrl !== 'string' || itemUrl === '') {

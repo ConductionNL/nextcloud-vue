@@ -6,7 +6,7 @@
  * property, edited on its own while the object's other keys survive. Also an
  * object property a field override gives a widget, which is no longer dropped.
  *
- * @spec openspec/changes/forms-dotted-path-fields/specs/form-dialog/spec.md#requirement-a-field-can-edit-one-key-inside-an-object-property
+ * @spec openspec/specs/form-dialog/spec.md#requirement-a-field-can-edit-one-key-inside-an-object-property
  */
 import { shallowMount } from '@vue/test-utils'
 import CnFormDialog from '../../src/components/CnFormDialog/CnFormDialog.vue'

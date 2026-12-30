@@ -44,6 +44,8 @@ const manifest = {
  */
 function mountNav() {
 	return mount(CnAppNav, {
+		// The Settings foldout builds its entries on first open; these tests read them as opened.
+		data: () => ({ settingsOpened: true }),
 		propsData: { manifest, translate: (k) => k },
 		stubs: { 'router-link': { template: '<a><slot /></a>' } },
 		mocks: { $route: { name: 'Cases', path: '/cases' } },

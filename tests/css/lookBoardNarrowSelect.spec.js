@@ -6,7 +6,7 @@
  * longest one in the catalogue (DqWerkbord: 316px live, about 130 on the
  * board). jsdom draws no layout, so the template and rule are read as text.
  *
- * @spec openspec/changes/board-narrow-select-fits-choice/specs/board-narrow-select-fits-choice/spec.md#requirement-the-board-views-narrowing-select-fits-the-chosen-value
+ * @spec openspec/specs/board-narrow-select-fits-choice/spec.md#requirement-the-board-views-narrowing-select-fits-the-chosen-value
  */
 const fs = require('fs')
 const path = require('path')

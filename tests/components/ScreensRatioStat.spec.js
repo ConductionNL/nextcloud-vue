@@ -6,7 +6,7 @@
  * the deadline"), a count the aggregation endpoint cannot express, and the
  * average time between two dates ("1,2 days average answer time").
  *
- * @spec openspec/changes/screens-ratio-stat/specs/ratio-stat/spec.md
+ * @spec openspec/specs/ratio-stat/spec.md
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ __esModule: true, generateUrl: jest.fn((p, v) => `/nc${p.replace(/\{(\w+)\}/g, (_, k) => v[k])}`) }))

@@ -333,7 +333,7 @@ export default {
 		 *
 		 * @param {File[]} files The files to add.
 		 * @return {boolean} True when they were added, false when refused (the banner says why).
-		 * @spec openspec/changes/rich-submit-file-sources/specs/rich-submit-dialog/spec.md#requirement-the-submit-dialog-takes-files-from-another-source
+		 * @spec openspec/specs/rich-submit-dialog/spec.md#requirement-the-submit-dialog-takes-files-from-another-source
 		 */
 		addFiles(files) {
 			const incoming = Array.from(files || [])
@@ -351,7 +351,7 @@ export default {
 		 *
 		 * @param {File[]} files The files.
 		 * @return {string} The reason, or ''.
-		 * @spec openspec/changes/rich-submit-file-sources/specs/rich-submit-dialog/spec.md#requirement-the-submit-dialog-takes-files-from-another-source
+		 * @spec openspec/specs/rich-submit-dialog/spec.md#requirement-the-submit-dialog-takes-files-from-another-source
 		 */
 		filesRefusal(files) {
 			this.validationError = ''
@@ -464,7 +464,7 @@ export default {
 }
 
 .cn-rich-submit__required {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	margin-left: 2px;
 }
 

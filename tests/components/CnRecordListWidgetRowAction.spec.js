@@ -6,7 +6,7 @@
  * field, and the list can report its total for the card's title chip
  * (`headerCount`) (screens-record-list-row-action).
  *
- * @spec openspec/changes/screens-record-list-row-action/specs/record-list/spec.md
+ * @spec openspec/specs/record-list/spec.md
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

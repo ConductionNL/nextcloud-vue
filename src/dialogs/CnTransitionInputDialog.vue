@@ -129,6 +129,11 @@ export default {
 
 	mixins: [dialogBoardMixin],
 
+	inject: {
+		/** The host app's translate (CnAppRoot `cnTranslate`), for enum labels. */
+		cnTranslate: { default: () => (key) => key },
+	},
+
 	props: {
 		/**
 		 * The transition being applied. `inputs` is the declared input list from
@@ -234,6 +239,8 @@ export default {
 		return {
 			/** @type {{[key: string]: unknown}} Collected input values, keyed by declared field name. */
 			values: initialInputValues(this.transition?.inputs, this.schema, this.currentObject),
+			/** @type {string[]} Input keys the person changed at some point; a cleared choice is still sent. */
+			touched: [],
 		}
 	},
 
@@ -245,6 +252,7 @@ export default {
 				register: this.register,
 				context: this.context,
 				values: this.values,
+				translate: this.cnTranslate,
 			})
 		},
 
@@ -261,6 +269,15 @@ export default {
 		/** True when every shown `required: true` input holds a value. */
 		canConfirm() {
 			return this.busy !== true && inputFieldsComplete(this.fields, this.values)
+		},
+	},
+
+	watch: {
+		values(next, previous) {
+			const changed = Object.keys(next || {}).filter((key) => !this.touched.includes(key) && (previous || {})[key] !== next[key])
+			if (changed.length > 0) {
+				this.touched = [...this.touched, ...changed]
+			}
 		},
 	},
 
@@ -328,7 +345,7 @@ export default {
 			return base
 		},
 
-		/** Confirm: emit the asked keys (numbers cast, "Other" as '') and let the parent POST. */
+		/** Confirm: emit the asked keys (numbers cast, "Other" as '', blank optionals left out) and let the parent POST. */
 		onConfirm() {
 			if (!this.canConfirm) {
 				return
@@ -342,7 +359,14 @@ export default {
 					data[field.key] = this.mergedObject(field)
 					continue
 				}
-				let value = submittedValue(this.values[field.key])
+				const raw = this.values[field.key]
+				// An optional input nobody filled in is not sent: the server
+				// keeps what the record holds instead of being told to write ''.
+				// One the person cleared is sent empty, on purpose.
+				if (!field.required && !this.touched.includes(field.key) && (raw === undefined || raw === null || (typeof raw === 'string' && raw.trim() === ''))) {
+					continue
+				}
+				let value = submittedValue(raw)
 				if (field.widget === 'number' && String(value ?? '').trim() !== '') {
 					const parsed = Number(value)
 					if (!Number.isNaN(parsed)) {

@@ -12,7 +12,7 @@
   space on the detail page.
 -->
 <template>
-	<NcDialog
+	<CnDialog defaultWidth="browse"
 		:open="open"
 		:name="name"
 		size="large"
@@ -22,12 +22,12 @@
 			:objectData="objectData"
 			:include="include"
 			:exclude="exclude" />
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcDialog } from '@nextcloud/vue'
+import CnDialog from '../CnDialog/CnDialog.vue'
 import { CnObjectMetadataWidget } from '../CnObjectMetadataWidget/index.js'
 
 /**
@@ -48,7 +48,7 @@ export default {
 	name: 'CnObjectMetadataModal',
 
 	components: {
-		NcDialog,
+		CnDialog,
 		CnObjectMetadataWidget,
 	},
 

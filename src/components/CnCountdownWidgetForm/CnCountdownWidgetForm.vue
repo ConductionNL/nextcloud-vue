@@ -36,7 +36,7 @@
 			:label="t('nextcloud-vue', 'Alert when this many days are left')"
 			@update:modelValue="updateThreshold('danger', $event)" />
 		<p class="cn-countdown-form__hint">
-			{{ t('nextcloud-vue', 'Leave both empty to keep the tile one colour. A date in the past always shows as overdue.') }}
+			{{ t('nextcloud-vue', 'Leave both empty to keep the tile one color. A date in the past always shows as overdue.') }}
 		</p>
 
 		<NcCheckboxRadioSwitch
@@ -156,7 +156,7 @@ export default {
 		 * date property it counts down to.
 		 *
 		 * @return {string[]} The validation errors; empty when the config can be saved.
-		 * @spec openspec/changes/widget-config-dialog-board/specs/widget-config-dialog-board/spec.md
+		 * @spec openspec/specs/widget-config-dialog-board/spec.md
 		 */
 		validate() {
 			const field = typeof this.draft.field === 'string' ? this.draft.field.trim() : ''

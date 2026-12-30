@@ -111,7 +111,7 @@
   "CnIconPicker": 1,
   "CnImageWidget": 1,
   "CnImageWidgetForm": 1,
-  "CnIndexPage": 0.79,
+  "CnIndexPage": 0.87,
   "CnIndexSidebar": 0.69,
   "CnInfoWidget": 1,
   "CnIntegrationCard": 1,
@@ -273,5 +273,7 @@
   "__schema__": {
     "generatedBy": "scripts/check-jsdoc.js --update",
     "rule": "CI fails if any component score < baseline. New components require 1.0."
-  }
+  },
+  "CnBulkEditDialog": 1,
+  "CnBulkJobProgress": 1
 }

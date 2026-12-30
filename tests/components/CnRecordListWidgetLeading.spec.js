@@ -6,7 +6,7 @@
  * as board PtDashboard draws "Recente inzendingen": the time of day in a
  * column of its own ("09:15"), then the title and its meta, then the pill.
  *
- * @spec openspec/changes/record-list-leading/specs/record-list-leading/spec.md#requirement-a-record-list-row-can-lead-with-a-short-text
+ * @spec openspec/specs/record-list-leading/spec.md#requirement-a-record-list-row-can-lead-with-a-short-text
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

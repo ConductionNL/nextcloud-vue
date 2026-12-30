@@ -7,7 +7,7 @@
  * where live drew them with Nextcloud's 12px radius on the hover grey.
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-share-rows-ground/specs/board-share-rows-ground/spec.md
+ * @spec openspec/specs/board-share-rows-ground/spec.md
  */
 const fs = require('fs')
 const path = require('path')

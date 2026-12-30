@@ -20,7 +20,7 @@ import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocom
  * <CnGroupNameCell gid="toezicht" />
  * ```
  *
- * @spec openspec/changes/nextcloud-group-surfaces/specs/data-display/spec.md#requirement-a-group-cell-shows-the-groups-display-name
+ * @spec openspec/specs/data-display/spec.md
  */
 export default {
 	name: 'CnGroupNameCell',

@@ -5,7 +5,7 @@
  * `singleRow` lays a widget card out as one row (title group, body, header
  * actions at the end). Without it the card is unchanged.
  *
- * @spec openspec/changes/widget-wrapper-single-row/specs/cn-widget-library/spec.md#requirement-a-widget-card-can-lay-out-as-one-row
+ * @spec openspec/specs/cn-widget-library/spec.md#requirement-a-widget-card-can-lay-out-as-one-row
  */
 import { mount } from '@vue/test-utils'
 
@@ -53,7 +53,7 @@ describe('CnWidgetWrapper — singleRow', () => {
 })
 
 /**
- * @spec openspec/changes/widget-single-row-title-grow/specs/cn-widget-library/spec.md#requirement-a-single-row-card-can-give-the-free-space-to-its-actions
+ * @spec openspec/specs/cn-widget-library/spec.md#requirement-a-single-row-card-can-give-the-free-space-to-its-actions
  */
 describe('CnWidgetWrapper — singleRow title grow hook', () => {
 	const fs = require('fs')

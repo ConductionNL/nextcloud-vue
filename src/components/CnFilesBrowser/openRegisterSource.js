@@ -15,7 +15,7 @@
  * (`/`, `/Bijlagen`), the same shape the WebDAV browser uses for its own
  * paths, so crumbs and navigation work unchanged.
  *
- * @spec openspec/changes/files-browser-openregister-source/specs/files-browser/spec.md
+ * @spec openspec/specs/files-browser/spec.md
  */
 import axios from '@nextcloud/axios'
 import { FileType } from '@nextcloud/files'

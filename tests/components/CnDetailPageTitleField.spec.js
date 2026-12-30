@@ -6,7 +6,7 @@
  * page read "Debiteurenfactuur" (the schema title OpenRegister puts in
  * `@self.name`) where the board names the invoice number.
  *
- * @spec openspec/changes/detail-title-field/specs/detail-page/spec.md#requirement-a-detail-page-can-name-the-record-by-a-field
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-can-name-the-record-by-a-field
  */
 import { mount } from '@vue/test-utils'
 import CnDetailPage from '../../src/components/CnDetailPage/CnDetailPage.vue'

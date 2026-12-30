@@ -505,7 +505,7 @@ describe('useEndpointSource — reactive binding', () => {
 		expect(axios.get).toHaveBeenCalledTimes(2)
 	})
 
-	// @spec openspec/changes/dashboard-auto-refresh/specs/dashboard-page/spec.md#requirement-a-dashboard-says-when-its-data-may-be-outdated
+	// @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-says-when-its-data-may-be-outdated
 	it('hands a page refresh the outcome of its read: true when it answered, false when it failed', async () => {
 		axios.get.mockResolvedValue({ data: { v: 1 } })
 		useEndpointSource({ url: '/api/outcome' })

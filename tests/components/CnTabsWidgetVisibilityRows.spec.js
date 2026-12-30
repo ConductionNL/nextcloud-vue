@@ -5,7 +5,7 @@
  * A tab's `visibleWhen` reads the records the detail page's
  * `visibilityContext` names (`@context.caseType`), the same as a grid widget does.
  *
- * @spec openspec/changes/detail-widgets-visible-when/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-page-can-load-records-a-condition-names
+ * @spec openspec/specs/detail-widgets-visible-when/spec.md#requirement-a-detail-page-can-load-records-a-condition-names
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { reactive } from 'vue'

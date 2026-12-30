@@ -130,6 +130,7 @@ import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import { useIntegrationRegistry } from '../../composables/useIntegrationRegistry.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { prefixUrl } from '../../utils/headers.js'
+import { materializeLazyLoader } from '../../utils/lazyLoader.js'
 import { readPath } from '../../utils/readPath.js'
 
 /** The bus channel every endpoint-bound widget on the page refetches on. */
@@ -153,7 +154,7 @@ const NOTE_RECORDED_EVENT = 'cn-record-notes:recorded'
  * endpoint widgets refetch, so the row moves to whatever lists the server
  * keeps of recorded work.
  *
- * @spec openspec/changes/record-list-notes/specs/record-list-notes/spec.md#requirement-a-record-list-can-collect-and-record-a-note-per-row
+ * @spec openspec/specs/record-list-notes/spec.md#requirement-a-record-list-can-collect-and-record-a-note-per-row
  */
 export default {
 	name: 'CnRecordNoteRows',
@@ -215,7 +216,7 @@ export default {
 		 * `{count}` filled in.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/record-all-counted-sentence/specs/record-list-notes/spec.md
+		 * @spec openspec/specs/record-list-notes/spec.md
 		 */
 		allSentence() {
 			const text = this.recordAll?.text
@@ -264,7 +265,8 @@ export default {
 		/** @return {object|null} The leaf's component, in component mode. */
 		leafComponent() {
 			const provider = this.leafProvider
-			return provider ? (provider.tab || provider.widget || null) : null
+			// A lazyLoader marker stored by a registering bundle becomes this bundle's component.
+			return provider ? materializeLazyLoader(provider.tab || provider.widget || null) : null
 		},
 
 		/**
@@ -312,7 +314,7 @@ export default {
 		 * under the rows.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/record-all-in-its-own-card/specs/record-list-notes/spec.md
+		 * @spec openspec/specs/record-list-notes/spec.md
 		 */
 		findPlacedTarget() {
 			const widget = this.recordAll?.placement?.widget
@@ -329,7 +331,7 @@ export default {
 		 * left in a card no longer on the page is not seen at all.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/record-all-follows-its-card/specs/record-list-notes/spec.md#requirement-the-placed-pair-follows-its-card
+		 * @spec openspec/specs/record-list-notes/spec.md#requirement-the-placed-pair-follows-its-card
 		 */
 		watchPlacedTarget() {
 			const widget = this.recordAll?.placement?.widget

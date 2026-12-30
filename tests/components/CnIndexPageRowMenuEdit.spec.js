@@ -4,7 +4,7 @@
  *
  * A row that opens the detail page offers Edit and not View in its menu.
  *
- * @spec openspec/changes/row-menu-edits-when-the-row-opens-the-detail/specs/index-page/spec.md
+ * @spec openspec/specs/index-page/spec.md
  */
 import { shallowMount } from '@vue/test-utils'
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'

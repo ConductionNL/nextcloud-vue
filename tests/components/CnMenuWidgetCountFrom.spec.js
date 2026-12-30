@@ -7,7 +7,7 @@
  * of a register schema (`{ register, schema, filter? }`), or the rows of an
  * endpoint (`{ url, responsePath? }`). A failed read draws no count.
  *
- * @spec openspec/changes/menu-item-counts/specs/menu-widget/spec.md#requirement-a-menu-item-can-show-a-count
+ * @spec openspec/specs/menu-widget/spec.md#requirement-a-menu-item-can-show-a-count
  */
 import { flushPromises, mount } from '@vue/test-utils'
 

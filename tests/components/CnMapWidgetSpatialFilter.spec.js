@@ -5,8 +5,8 @@
  * A map of OpenRegister objects narrowed to an area, and a clicked object
  * opening its detail page in a new tab.
  *
- * @spec openspec/changes/map-spatial-filter-and-detail-link/specs/map-spatial-filter-and-detail-link/spec.md#requirement-a-map-can-narrow-its-objects-to-an-area
- * @spec openspec/changes/map-spatial-filter-and-detail-link/specs/map-spatial-filter-and-detail-link/spec.md#requirement-a-clicked-object-opens-its-detail-page
+ * @spec openspec/specs/map-spatial-filter-and-detail-link/spec.md#requirement-a-map-can-narrow-its-objects-to-an-area
+ * @spec openspec/specs/map-spatial-filter-and-detail-link/spec.md#requirement-a-clicked-object-opens-its-detail-page
  */
 
 import { mount } from '@vue/test-utils'

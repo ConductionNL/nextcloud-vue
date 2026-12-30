@@ -44,7 +44,7 @@ function varsFor(formula, values) {
  * @param {string} formula The formula (`quantity * price`).
  * @param {object} values The named values.
  * @return {number|null} The result, or null on an invalid formula or a division by zero.
- * @spec openspec/changes/child-records-totals/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-child-records-totals/tasks.md#task-1
  */
 export function evalOver(formula, values) {
 	if (typeof formula !== 'string' || formula.trim() === '') {
@@ -60,7 +60,7 @@ export function evalOver(formula, values) {
  * @param {object} row The row.
  * @param {Array<{key: string, formula: string}>} computed The computed columns.
  * @return {Object<string, number|null>} Computed value per key.
- * @spec openspec/changes/child-records-totals/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-child-records-totals/tasks.md#task-1
  */
 export function computeRow(row, computed) {
 	const out = {}
@@ -82,7 +82,7 @@ export function computeRow(row, computed) {
  * @param {object} row The row.
  * @param {Array<{key: string, formula: string, store?: boolean}>} computed The computed columns.
  * @return {object} The row, a new object when something was written.
- * @spec openspec/changes/child-records-totals/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-child-records-totals/tasks.md#task-1
  */
 export function storeComputed(row, computed) {
 	const stored = (Array.isArray(computed) ? computed : []).filter((c) => c && c.key && c.store)
@@ -106,7 +106,7 @@ export function storeComputed(row, computed) {
  * @param {Array<{key: string, sum?: string, formula?: string}>} totals The totals.
  * @param {Array<{key: string, formula: string}>} [computed] The computed columns, which `sum` may name.
  * @return {Object<string, number|null>} Total per key.
- * @spec openspec/changes/child-records-totals/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-12-05-child-records-totals/tasks.md#task-2
  */
 export function computeTotals(rows, totals, computed = []) {
 	const list = Array.isArray(rows) ? rows : []
@@ -142,7 +142,7 @@ export function computeTotals(rows, totals, computed = []) {
  * @param {object} source The picked record.
  * @param {Object<string, string>} map Row key to source key.
  * @return {object} The new row.
- * @spec openspec/changes/child-records-totals/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-12-05-child-records-totals/tasks.md#task-3
  */
 export function rowFromSource(source, map) {
 	const row = {}

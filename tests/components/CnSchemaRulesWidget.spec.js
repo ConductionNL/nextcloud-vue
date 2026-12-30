@@ -6,7 +6,7 @@
  * from the engine's vocabulary, a dry run with its trace, and a refusal said
  * in a sentence (dossiq's case-type rules, now any schema's).
  *
- * @spec openspec/changes/schema-rules-widget/specs/schema-rules-widget/spec.md
+ * @spec openspec/specs/schema-rules-widget/spec.md
  */
 var mockGet = jest.fn()
 var mockPost = jest.fn()

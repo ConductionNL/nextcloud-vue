@@ -44,7 +44,7 @@ export default {
 		 * Number of columns at max width: 2, 3, or 4. `"auto"` lays the
 		 * tiles out as `repeat(auto-fit, minmax(200px, 1fr))` (the board KPI row).
 		 *
-		 * @spec openspec/changes/screens-dashboard-parity/specs/dashboard-page/spec.md#requirement-a-kpi-row-above-the-grid
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-kpi-row-above-the-grid
 		 */
 		columns: {
 			type: [Number, String],

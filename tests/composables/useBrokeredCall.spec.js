@@ -7,17 +7,22 @@ jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,
 	default: { post: jest.fn() },
 }))
+jest.mock('@nextcloud/initial-state', () => ({
+	loadState: jest.fn(() => null),
+}))
 jest.mock('@nextcloud/router', () => ({
 	generateUrl: jest.fn((path) => `/index.php${path}`),
 }))
 
 const { ref } = require('vue')
 const axios = require('@nextcloud/axios').default
+const { loadState } = require('@nextcloud/initial-state')
 const {
 	useBrokeredCall,
 	buildBrokerPath,
 	parseBrokeredBody,
 	brokerSessionRequestUrl,
+	brokerSessionNonce,
 } = require('../../src/composables/useBrokeredCall.js')
 
 describe('buildBrokerPath', () => {
@@ -231,5 +236,32 @@ describe('useBrokeredCall', () => {
 		await Promise.resolve()
 		await Promise.resolve()
 		expect(axios.post.mock.calls[axios.post.mock.calls.length - 1][1].path).toBe('/b')
+	})
+})
+
+describe('per-app session nonce (openregister #2718)', () => {
+	beforeEach(() => {
+		axios.post.mockReset()
+		loadState.mockReset()
+	})
+
+	test('sends the page nonce for its own app as a header', async () => {
+		loadState.mockReturnValue({ appId: 'pipelinq', nonce: 'n-1' })
+		axios.post.mockResolvedValue({ data: { status: 200, body: '{}' } })
+		const { refetch } = useBrokeredCall({ credentialId: 'abc', appId: 'pipelinq', path: '/user' }, { immediate: false })
+		await refetch()
+		expect(loadState).toHaveBeenCalledWith('openregister', 'broker-session', null)
+		expect(axios.post.mock.calls[0][2]).toEqual({ headers: { 'X-OpenRegister-Broker-Nonce': 'n-1' } })
+	})
+
+	test('never sends a nonce minted for another app, or one the page lacks', () => {
+		loadState.mockReturnValue({ appId: 'dossiq', nonce: 'n-1' })
+		expect(brokerSessionNonce('pipelinq')).toBe('')
+		loadState.mockReturnValue(null)
+		expect(brokerSessionNonce('pipelinq')).toBe('')
+		loadState.mockImplementation(() => {
+			throw new Error('no state')
+		})
+		expect(brokerSessionNonce('pipelinq')).toBe('')
 	})
 })

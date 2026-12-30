@@ -7,7 +7,7 @@
  * grid of three, and the save button at the end; no inner group card, status
  * chip or type table.
  *
- * @spec openspec/changes/register-mapping-select-grid/specs/register-mapping-select-grid/spec.md
+ * @spec openspec/specs/register-mapping-select-grid/spec.md
  */
 jest.mock('@nextcloud/l10n', () => {
 	const fill = (text, params = {}) => text.replace(/\{(\w+)\}/g, (_, k) => params[k] ?? `{${k}}`)
@@ -70,7 +70,7 @@ describe('CnRegisterMapping select grid', () => {
 	})
 
 	/**
-	 * @spec openspec/changes/board-register-mapping-selects/specs/board-register-mapping-selects/spec.md#requirement-the-board-register-selects-are-as-wide-as-the-board-and-carry-no-clear-button
+	 * @spec openspec/specs/board-register-mapping-selects/spec.md#requirement-the-board-register-selects-are-as-wide-as-the-board-and-carry-no-clear-button
 	 */
 	it('draws the schema selects without a clear button, as the board does', async () => {
 		const wrapper = await make({ boardLayout: 'selects' })

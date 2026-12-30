@@ -8,7 +8,7 @@
  * white pane with the navigation scrolling to one, a close icon in the
  * corner, and no header or footer.
  *
- * @spec openspec/changes/user-settings-dialog-dq-board/specs/user-settings-dialog-dq-board/spec.md#requirement-the-user-settings-dialog-follows-the-dq-board
+ * @spec openspec/specs/user-settings-dialog/spec.md#requirement-the-user-settings-dialog-follows-the-dq-board
  */
 import { mount } from '@vue/test-utils'
 import { h, inject, onMounted } from 'vue'

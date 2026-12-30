@@ -7,7 +7,7 @@
  * orange.
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-buildiq-orange/specs/board-buildiq-orange/spec.md#requirement-the-board-buildiq-square-is-the-boards-orange
+ * @spec openspec/specs/board-buildiq-orange/spec.md#requirement-the-board-buildiq-square-is-the-boards-orange
  */
 const fs = require('fs')
 const path = require('path')

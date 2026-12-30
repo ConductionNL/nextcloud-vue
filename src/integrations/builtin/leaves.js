@@ -25,11 +25,11 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 import { integrations as defaultRegistry } from '../registry.js'
 
-const CnIntegrationCard = lazyComponent(() => import('../../components/CnIntegrationCard/CnIntegrationCard.vue'), 'CnIntegrationCard')
-const CnIntegrationTab = lazyComponent(() => import('../../components/CnIntegrationTab/CnIntegrationTab.vue'), 'CnIntegrationTab')
+const CnIntegrationCard = lazyLoader(() => import('../../components/CnIntegrationCard/CnIntegrationCard.vue'), 'CnIntegrationCard')
+const CnIntegrationTab = lazyLoader(() => import('../../components/CnIntegrationTab/CnIntegrationTab.vue'), 'CnIntegrationTab')
 
 /**
  * Build a leaf descriptor wiring the generic tab + card components.
@@ -51,7 +51,7 @@ const CnIntegrationTab = lazyComponent(() => import('../../components/CnIntegrat
  * @return {object} Registry descriptor.
  */
 function leaf(meta) {
-	return {
+	return withLazyComponents({
 		id: meta.id,
 		label: meta.label,
 		icon: meta.icon,
@@ -63,11 +63,11 @@ function leaf(meta) {
 		tab: CnIntegrationTab,
 		widget: CnIntegrationCard,
 		defaultSize: meta.defaultSize ?? { w: 3, h: 3 },
-	}
+	})
 }
 
 /**
- * The 18 leaf integration descriptors.
+ * The 20 leaf integration descriptors.
  *
  * Order numbers cluster by group so the admin UI / sidebar render
  * comms/docs/workflow/external leaves together.
@@ -97,6 +97,9 @@ export const leafIntegrations = [
 	leaf({ id: 'shares', label: t('nextcloud-vue', 'Shares'), appName: t('nextcloud-vue', 'Sharing'), icon: 'Share', group: 'core', requiredApp: null, order: 10 }),
 
 	leaf({ id: 'openproject', label: t('nextcloud-vue', 'Projects'), appName: t('nextcloud-vue', 'OpenProject'), icon: 'Briefcase', group: 'external', requiredApp: 'openconnector', order: 31, defaultSize: { w: 4, h: 4 } }),
+	// Company lookups OpenRegister advertises over OCS (KvkProvider, OpenCorporatesProvider); without them the OCS/JS parity check fails (#630).
+	leaf({ id: 'kvk', label: t('nextcloud-vue', 'KvK company register'), appName: t('nextcloud-vue', 'KvK'), icon: 'OfficeBuilding', group: 'external', requiredApp: 'openconnector', order: 33 }),
+	leaf({ id: 'opencorporates', label: t('nextcloud-vue', 'OpenCorporates'), appName: t('nextcloud-vue', 'OpenCorporates'), icon: 'Domain', group: 'external', requiredApp: 'openconnector', order: 34 }),
 ]
 
 /**

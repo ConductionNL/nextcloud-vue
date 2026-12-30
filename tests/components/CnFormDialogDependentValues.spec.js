@@ -7,7 +7,7 @@
  * save), and loses a value the new row does not allow: stackiq's licence per
  * licence type.
  *
- * @spec openspec/changes/form-dependent-values/specs/form-dialog/spec.md
+ * @spec openspec/specs/form-dialog/spec.md
  */
 import { shallowMount } from '@vue/test-utils'
 import CnFormDialog from '../../src/components/CnFormDialog/CnFormDialog.vue'

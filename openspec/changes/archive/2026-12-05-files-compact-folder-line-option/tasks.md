@@ -1,0 +1,4 @@
+- [x] `folderLine` computed; the folder line drawn only when it is true
+- [x] compact row padding through `--cn-files-row-padding-block` (fallback 7px)
+- [x] Test in tests/components/CnFilesWidget.spec.js
+- [x] docs/components/cn-files-widget.md "Compact layout"

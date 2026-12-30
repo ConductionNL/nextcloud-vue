@@ -28,7 +28,7 @@ import { readPath } from './readPath.js'
  * @param {unknown} body The response body.
  * @param {{rowsPath?: string, rowPath?: string, carry?: Array<string>}} source The option's source.
  * @return {Array<object>} The rows, in the endpoint's order.
- * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
+ * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
  */
 export function rowsFromSourceBody(body, source = {}) {
 	const entries = Array.isArray(body) ? body : readPath(body, source.rowsPath || 'results')
@@ -127,7 +127,7 @@ function passes(row, key, wanted) {
  * @param {Array<object>} rows The rows.
  * @param {{search?: string, filters?: object, searchFields?: Array<string>}} [query] The query.
  * @return {Array<object>} The matching rows, in their order.
- * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
+ * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
  */
 export function filterSourceRows(rows, query = {}) {
 	const needle = String(query.search || '').trim().toLowerCase()
@@ -157,7 +157,7 @@ export function filterSourceRows(rows, query = {}) {
  * @param {number} page The page, from 1.
  * @param {number} limit Rows per page.
  * @return {{rows: Array<object>, pagination: {page: number, limit: number, total: number, pages: number}}}
- * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
+ * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-sort-option-can-take-its-rows-from-an-endpoint
  */
 export function pageSourceRows(rows, page, limit) {
 	const size = Number(limit) > 0 ? Number(limit) : 20
@@ -180,7 +180,7 @@ export function pageSourceRows(rows, page, limit) {
  * @param {Array<object>} sourceRows The source's rows.
  * @param {{carry?: Array<string>, idPath?: string}} source The option's source.
  * @return {Array<object>} The rows, annotated where a source row matches.
- * @spec openspec/changes/sidebar-sort-source/specs/index-page/spec.md#requirement-a-row-field-the-source-supplies-reaches-every-order
+ * @spec openspec/changes/archive/2026-12-05-sidebar-sort-source/specs/index-page/spec.md#requirement-a-row-field-the-source-supplies-reaches-every-order
  */
 export function annotateRows(rows, sourceRows, source = {}) {
 	const carry = Array.isArray(source.carry) ? source.carry : []

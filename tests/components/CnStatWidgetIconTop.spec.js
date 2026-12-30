@@ -8,7 +8,7 @@
  * key keeps the glyph before the label (dossiq), and `"end"` keeps the
  * DqDashboard circle at the right of the label row.
  *
- * @spec openspec/changes/board-stat-tile-icon-top/specs/stat-tile-board-look/spec.md
+ * @spec openspec/specs/stat-tile-board-look/spec.md
  */
 
 import axios from '@nextcloud/axios'

@@ -7,7 +7,7 @@
  * of those tabs is open ("Keuzelijst: Soort bouwwerk" and "Moedertype"
  * beside Velden). Entries without `tabs` show beside every tab.
  *
- * @spec openspec/changes/detail-side-cards-per-tab/specs/detail-page/spec.md#requirement-a-side-card-can-follow-the-open-tab
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-side-card-can-follow-the-open-tab
  */
 import { flushPromises, mount, shallowMount } from '@vue/test-utils'
 import { nextTick } from 'vue'

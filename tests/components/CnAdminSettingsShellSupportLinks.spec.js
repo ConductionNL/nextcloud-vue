@@ -8,7 +8,7 @@
  * link-in-text-block). Found live on stackiq's admin page once the library
  * stylesheet was linked.
  *
- * @spec openspec/changes/admin-shell-support-end/specs/settings-board-look/spec.md#requirement-support-can-be-its-own-card-at-the-end
+ * @spec openspec/specs/settings-board-look/spec.md#requirement-support-can-be-its-own-card-at-the-end
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { post: jest.fn() } }))
 jest.mock('@nextcloud/dialogs', () => ({ showSuccess: jest.fn(), showError: jest.fn() }))

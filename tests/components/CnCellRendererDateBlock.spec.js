@@ -6,7 +6,7 @@
  * day number over the short month, beside the weekday and the time range to a
  * second field (screens-date-tile-cell).
  *
- * @spec openspec/changes/screens-date-tile-cell/specs/data-table/spec.md
+ * @spec openspec/specs/data-table/spec.md
  */
 const { mount } = require('@vue/test-utils')
 const { registerTranslations } = require('../../src/l10n/index.js')

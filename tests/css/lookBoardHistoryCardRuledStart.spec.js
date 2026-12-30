@@ -5,7 +5,7 @@
  * DqTaak: a history card with stacked rows opens on its first row's hairline
  * 6px under the title. Read from the stylesheet text.
  *
- * @spec openspec/changes/board-history-card-ruled-start/specs/board-history-card-ruled-start/spec.md#requirement-a-board-history-card-with-stacked-rows-opens-on-its-first-rule
+ * @spec openspec/specs/board-history-card-ruled-start/spec.md#requirement-a-board-history-card-with-stacked-rows-opens-on-its-first-rule
  */
 const fs = require('fs')
 const path = require('path')

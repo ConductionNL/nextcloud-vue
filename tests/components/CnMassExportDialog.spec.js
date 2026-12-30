@@ -89,3 +89,30 @@ describe('CnMassExportDialog — entities picker (export launcher, Wave 1)', () 
 		expect(wrapper.emitted('confirm')[0][0]).toEqual({ format: 'excel' })
 	})
 })
+
+describe('CnMassExportDialog — leave out personal data (dossiq#5323)', () => {
+	const switchStubs = {
+		...stubs,
+		NcCheckboxRadioSwitch: { name: 'NcCheckboxRadioSwitch', props: ['modelValue'], template: '<div class="switch"><slot /><slot name="helper" /></div>' },
+	}
+
+	it('shows no switch and sends no flag by default', () => {
+		const wrapper = mount(CnMassExportDialog, { stubs: switchStubs })
+		expect(wrapper.find('[data-testid="cn-mass-export-exclude-personal"]').exists()).toBe(false)
+		wrapper.vm.executeExport()
+		expect(wrapper.emitted('confirm')[0][0]).toEqual({ format: 'excel' })
+	})
+
+	it('offers the switch and sends its value', async () => {
+		const wrapper = mount(CnMassExportDialog, { stubs: switchStubs, propsData: { personalDataOption: true } })
+		const toggle = wrapper.findComponent({ name: 'NcCheckboxRadioSwitch' })
+		expect(toggle.exists()).toBe(true)
+		expect(toggle.text()).toContain('Leave out personal data')
+		wrapper.vm.executeExport()
+		expect(wrapper.emitted('confirm')[0][0]).toEqual({ format: 'excel', excludePersonal: false })
+		toggle.vm.$emit('update:modelValue', true)
+		await wrapper.vm.$nextTick()
+		wrapper.vm.executeExport()
+		expect(wrapper.emitted('confirm')[1][0]).toEqual({ format: 'excel', excludePersonal: true })
+	})
+})

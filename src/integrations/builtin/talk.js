@@ -22,17 +22,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnTalkCard = lazyComponent(() => import('./talk/CnTalkCard.vue'), 'CnTalkCard')
-const CnTalkTab = lazyComponent(() => import('./talk/CnTalkTab.vue'), 'CnTalkTab')
+const CnTalkCard = lazyLoader(() => import('./talk/CnTalkCard.vue'), 'CnTalkCard')
+const CnTalkTab = lazyLoader(() => import('./talk/CnTalkTab.vue'), 'CnTalkTab')
 
 /**
  * `talk` integration descriptor.
  *
  * @type {object}
  */
-export const talkIntegration = {
+export const talkIntegration = withLazyComponents({
 	id: 'talk',
 	label: t('nextcloud-vue', 'Chat'),
 	icon: 'ChatOutline',
@@ -46,6 +46,6 @@ export const talkIntegration = {
 	// CnIntegrationWidget contract — exemplar accent (NC Talk brand blue).
 	accentColor: '#0082c9',
 	appName: 'Talk',
-}
+})
 
 export default talkIntegration

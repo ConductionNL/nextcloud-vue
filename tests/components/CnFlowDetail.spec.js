@@ -261,6 +261,47 @@ describe('CnFlowDetail', () => {
 		})
 	})
 
+	describe('a dragged step keeps its place', () => {
+		/**
+		 * THE DRAG THAT NEVER SAVED.
+		 *
+		 * Vue Flow 1.48 sends drag frames with `dragging: true` and a position,
+		 * and the drag's end with `dragging: false` and no position at all. The
+		 * handler skipped the first kind and found nothing to write in the
+		 * second, so a step moved on the canvas went back to its old place on
+		 * the next load. Seen live: a BPMN import, one step dragged 190 px,
+		 * Save, and the PUT carried the original coordinates.
+		 */
+		it('commits the last drag frame when the drag ends without a position', async () => {
+			const { wrapper, store } = await mountDetail({
+				flow: { nodes: [{ id: 'a', type: 'openregister.set-fields', position: { x: 0, y: 0 } }], edges: [] },
+			})
+			const moveNode = jest.spyOn(store, 'moveNode')
+
+			wrapper.vm.onNodesChange([{ id: 'a', type: 'position', dragging: true, position: { x: 40, y: 20 } }])
+			wrapper.vm.onNodesChange([{ id: 'a', type: 'position', dragging: true, position: { x: 190, y: 90 } }])
+			expect(moveNode).not.toHaveBeenCalled()
+
+			wrapper.vm.onNodesChange([{ id: 'a', type: 'position', dragging: false }])
+			expect(moveNode).toHaveBeenCalledTimes(1)
+			expect(moveNode).toHaveBeenCalledWith({ id: 'a', x: 190, y: 90 })
+
+			// The frame is spent: a second settle without a position writes nothing.
+			wrapper.vm.onNodesChange([{ id: 'a', type: 'position', dragging: false }])
+			expect(moveNode).toHaveBeenCalledTimes(1)
+		})
+
+		it('writes a settled change that carries its own position', async () => {
+			const { wrapper, store } = await mountDetail({
+				flow: { nodes: [{ id: 'a', type: 'openregister.set-fields', position: { x: 0, y: 0 } }], edges: [] },
+			})
+			const moveNode = jest.spyOn(store, 'moveNode')
+
+			wrapper.vm.onNodesChange([{ id: 'a', type: 'position', dragging: false, position: { x: 12, y: 34 } }])
+			expect(moveNode).toHaveBeenCalledWith({ id: 'a', x: 12, y: 34 })
+		})
+	})
+
 	describe('persisted node positions', () => {
 		/**
 		 * THE FLOW THAT LOADED AS AN EMPTY CANVAS.

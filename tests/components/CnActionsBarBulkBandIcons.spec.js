@@ -7,7 +7,7 @@
  * (DqZaken, DqZakenSorteren, DqFilterInMenu). The band dropped the icon the
  * manifest declared.
  *
- * @spec openspec/changes/bulk-band-action-icons/specs/bulk-band/spec.md#requirement-a-bulk-actions-icon-draws-in-the-band
+ * @spec openspec/specs/bulk-band/spec.md#requirement-a-bulk-actions-icon-draws-in-the-band
  */
 import { mount } from '@vue/test-utils'
 import CnActionsBar from '../../src/components/CnActionsBar/CnActionsBar.vue'

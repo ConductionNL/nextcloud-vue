@@ -2,7 +2,7 @@
  * Tests for CnNavCardGrid — the built-in v2 widget rendering a grid of
  * navigation-link cards (ADR-044 §4 cards-collapse).
  *
- * Covers openspec/changes/cn-nav-card-grid:
+ * Covers openspec/changes/archive/2026-12-05-cn-nav-card-grid:
  * - label/description/icon render
  * - route vs href mutual exclusion in rendered output
  * - count:"auto" resolution via injected cnManifest + cnMenuCounts

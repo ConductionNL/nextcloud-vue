@@ -58,17 +58,18 @@ describe('CnCellRenderer — declarative format', () => {
 				format: { style: 'currency', currency: 'EUR', minorUnits: true },
 			})
 			expect(wrapper.text()).toContain('€')
-			expect(wrapper.text().replace(/[^\d-]/g, '')).toBe('-990')
+			// A negative amount leads with U+2212 ahead of the currency ("−€ 9,90").
+			expect(wrapper.text().replace(/[^\d−]/g, '')).toBe('−990')
 			expect(wrapper.text()).toMatch(/9[,.]90/)
 		})
 
-		it('renders an em-dash for an empty value', () => {
+		it('renders an empty cell for an empty value', () => {
 			const wrapper = mountRenderer({
 				value: null,
 				property: { type: 'number' },
 				format: { style: 'currency' },
 			})
-			expect(wrapper.text()).toBe('—')
+			expect(wrapper.text()).toBe('')
 		})
 
 		it('falls back to plain text for a non-numeric value', () => {

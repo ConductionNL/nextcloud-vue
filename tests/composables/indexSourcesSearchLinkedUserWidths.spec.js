@@ -8,7 +8,7 @@
  * of cutting it at 140. A kind opts in with `linkedUser`; the page sets the
  * widths with `sourceConfig.columnWidths`.
  *
- * @spec openspec/changes/search-linked-user-and-widths/specs/search-linked-user-and-widths/spec.md
+ * @spec openspec/specs/search-linked-user-and-widths/spec.md
  */
 const mockGet = jest.fn()
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a) } }))

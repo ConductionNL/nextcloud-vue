@@ -9,7 +9,7 @@ const { mount } = require('@vue/test-utils')
  * underlined 2px in the primary colour on the strip's rule. Read from the
  * stylesheet text; the root class is checked on the mounted component.
  *
- * @spec openspec/changes/board-index-sidebar-tabs/specs/board-index-sidebar-tabs/spec.md#requirement-the-board-index-side-panel-draws-the-boards-header-and-tab-row
+ * @spec openspec/specs/board-index-sidebar-tabs/spec.md#requirement-the-board-index-side-panel-draws-the-boards-header-and-tab-row
  */
 const fs = require('fs')
 const path = require('path')

@@ -1,0 +1,5 @@
+- [x] CnWidgetWrapper `--cn-widget-single-row-title-grow` hook (default 1)
+- [x] docs/components/cn-widget-wrapper.md
+- [x] CnWidgetWrapperSingleRow.spec.js
+- [x] launchpad kvk registratie team strip sets the hook to 0 (launchpad change)
+  - Shipped (5 Dec 2026, app lane launchpad, overflow): data/demo-seed/kvk-boards.json:821 `--cn-widget-single-row-title-grow: 0`; launchpad development 26e4569f, lock @conduction/nextcloud-vue 2.312.0-dev.21 (carries it).

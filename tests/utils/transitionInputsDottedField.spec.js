@@ -6,7 +6,7 @@
  * (`municipalityFeedback.masRoute`), required on its own, as learniq's
  * "Record municipality feedback" asks the MAS route and a note.
  *
- * @spec openspec/changes/transition-inputs-dotted-field/specs/transition-inputs/spec.md
+ * @spec openspec/specs/transition-inputs/spec.md
  */
 import { initialInputValues, normaliseInputs, readTransitionInputs, resolveInputFields } from '../../src/utils/transitionInputs.js'
 

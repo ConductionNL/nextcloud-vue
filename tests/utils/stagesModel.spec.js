@@ -113,7 +113,7 @@ describe('stageSavePayload', () => {
 })
 
 /**
- * @spec openspec/changes/stages-off-path/specs/stages-widget/spec.md#requirement-a-side-status-stays-off-the-strip-unless-it-is-current
+ * @spec openspec/specs/stages-widget/spec.md#requirement-a-side-status-stays-off-the-strip-unless-it-is-current
  */
 describe('normalizeStages: side statuses', () => {
 	const rows = [

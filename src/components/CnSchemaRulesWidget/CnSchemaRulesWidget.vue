@@ -103,7 +103,7 @@ import { evaluateRule, fetchRuleVocabulary, fetchSchemaRules, kindsByName, trace
  * The inventory is an admin read: a refusal is said in one sentence instead
  * of an empty table that would read as "nothing is checked".
  *
- * @spec openspec/changes/schema-rules-widget/specs/schema-rules-widget/spec.md
+ * @spec openspec/specs/schema-rules-widget/spec.md
  */
 export default {
 	name: 'CnSchemaRulesWidget',

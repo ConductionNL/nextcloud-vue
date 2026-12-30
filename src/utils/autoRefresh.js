@@ -11,7 +11,7 @@
  * The `autoRefresh` prop with its defaults: every 5 minutes, outdated after
  * 10, with a button. `null`, `false` or anything else turns it off.
  *
- * @spec openspec/changes/dashboard-auto-refresh/specs/dashboard-page/spec.md#requirement-a-dashboard-reads-its-widgets-again-on-a-timer
+ * @spec openspec/specs/dashboard-page/spec.md#requirement-a-dashboard-reads-its-widgets-again-on-a-timer
  * @param {boolean|object|null} value The prop.
  * @return {{intervalSeconds: number, staleAfterSeconds: number, button: boolean}|null}
  */

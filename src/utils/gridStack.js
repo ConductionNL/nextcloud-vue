@@ -65,7 +65,7 @@ export function readGridGeometry(items) {
  * pipelinq's size-to-content banner grew from two rows to three, the
  * full-width card under the stat tiles landed below the lists.
  *
- * @spec openspec/changes/dashboard-growth-keeps-order/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
+ * @spec openspec/specs/dashboard-grid/spec.md#requirement-a-growing-cell-keeps-the-order-of-the-cards-under-it
  * The growing item is never among the items it moves, also when `nodes`
  * holds another reference to it (a proxy of the same node, matched by `el`).
  *
@@ -106,7 +106,7 @@ export function planGrowth(nodes, node, h) {
  * the shorter one (DqMijnWerk, DqMijnTeam). A clear item moved earlier counts
  * for a later clear row.
  *
- * @spec openspec/changes/dashboard-clear-row/specs/dashboard-grid/spec.md
+ * @spec openspec/specs/dashboard-grid/spec.md
  * @param {Array<{x: number, y: number, w: number, h: number, row: number, clear: boolean}>} nodes The grid's items, each with its layout row (`row`) and whether it clears (`clear`).
  * @return {Array<{node: object, y: number}>} The clear items to move and their new row, top first.
  */
@@ -130,12 +130,60 @@ export function planClearRows(nodes) {
 }
 
 /**
+ * Where every card of a layout goes so the authored row order holds with the
+ * heights the cards have now: in row order (then column), each card starts on
+ * its layout row, or under the cards placed before it in its columns when
+ * those reach lower. A card's own height is kept. On a page whose cards stand
+ * where they belong this plans nothing; it repairs the order GridStack's
+ * collision pushes leave when cards grow, shrink, leave or come back in one
+ * go (dossiq's supervision plan on a year change drew its schedule above the
+ * forecast).
+ *
+ * @spec openspec/specs/dashboard-grid/spec.md#requirement-the-cards-keep-their-row-order-after-a-change
+ * On a packing grid (`pack`, GridStack `float: false`) a card does not wait
+ * for its layout row: it goes right under the cards placed before it, so a
+ * card that shrank to its content, or one that is not shown, leaves no band
+ * (the contact centre dashboard, PqDashboard). The order still holds.
+ *
+ * @param {Array<{x: number, y: number, w: number, h: number, row: number}>} nodes The grid's cards, each with its layout row in grid rows (`row`).
+ * @param {number} columns The grid's column count.
+ * @param {{pack?: boolean}} [options] `pack`: close the gaps above the cards instead of keeping their layout rows.
+ * @return {{down: Array<{node: object, y: number}>, up: Array<{node: object, y: number}>}} The moves: down bottom-most first, then up top-most first.
+ */
+export function planRowOrder(nodes, columns, options = {}) {
+	const pack = Boolean(options && options.pack)
+	const skyline = new Array(Math.max(1, columns)).fill(0)
+	const down = []
+	const up = []
+	const ordered = [...nodes].sort((a, b) => (a.row - b.row) || (a.x - b.x))
+	for (const n of ordered) {
+		const from = Math.max(0, n.x)
+		const to = Math.min(skyline.length, n.x + n.w)
+		let y = pack ? 0 : Math.max(0, n.row)
+		for (let c = from; c < to; c++) {
+			y = Math.max(y, skyline[c])
+		}
+		for (let c = from; c < to; c++) {
+			skyline[c] = y + n.h
+		}
+		if (y > n.y) {
+			down.push({ node: n, y })
+		} else if (y < n.y) {
+			up.push({ node: n, y })
+		}
+	}
+	down.sort((a, b) => b.y - a.y)
+	up.sort((a, b) => a.y - b.y)
+	return { down, up }
+}
+
+/**
  * The height each `sameHeight` card of a layout row stretches to: the
  * tallest card on its row, for every shorter card there. A card alone on its
  * row, and the tallest card itself, keep their own height (null), so the
  * tallest still follows its content.
  *
- * @spec openspec/changes/dashboard-row-same-height/specs/dashboard-grid/spec.md
+ * @spec openspec/specs/dashboard-grid/spec.md
  * @param {Array<{row: number, height: number}>} cards The cards, each with its layout row and its content height in pixels.
  * @return {Array<number|null>} Per card, the height to stretch to, or null.
  */

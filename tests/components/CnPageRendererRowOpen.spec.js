@@ -258,7 +258,7 @@ describe('the record carries the list it was opened from', () => {
 	// attached; what the detail page does with it is
 	// tests/composables/useListNavigation.spec.js.
 	//
-	// @spec openspec/changes/case-page-and-list-as-a-place/specs/index-page/spec.md
+	// @spec openspec/specs/index-page/spec.md
 
 	/**
 	 * Mount the renderer on an index page whose address carries list state.

@@ -10,8 +10,10 @@
 - [x] 2.1 Confirm `CnRelatedObjectsWidget` resolves register/schema/id from `objectData['@self']` on the runtime detail and fetches `/uses`, `/used`, `/relations`.
 - [x] 2.2 Render every non-empty group (objects = uses∪used, files, leaf groups); keep hidden-when-empty only for empty groups.
 - [x] 2.3 Regression test: fixture object with reverse relations (e.g. a pet referenced by visits) renders an "objects" group with ≥1 item.
-- [ ] 2.4 Rebuild the styleguide partial if props/slots change (prebuild:docs); jsdoc baseline unchanged or bumped. — not run: the orchestrator regenerates docs/components/_generated at the end
+- [x] 2.4 Rebuild the styleguide partial if props/slots change (prebuild:docs); jsdoc baseline unchanged or bumped.
+      > 5 Dec, development 4259cde8 or later: `cd docusaurus && npm run prebuild:docs` leaves docs/components/_generated unchanged (partials fresh); `npm run check:jsdoc`: all 461 components at baseline.
 
 ## 3. Verification
-- [ ] 3.1 — not run: needs a live instance. Live (OpenBuild Pet Store): the pet detail Files widget uploads a photo to the pet object and lists it; the Related widget shows the pet's visits/orders.
-- [ ] 3.2 — check:jsdoc not run: needs docusaurus deps. `npm test` + `npm run check:docs` + `npm run check:jsdoc` green.
+- [ ] 3.1 — not run: needs a live instance (OpenBuild Pet Store with OpenRegister; no lane runs one). Live (OpenBuild Pet Store): the pet detail Files widget uploads a photo to the pet object and lists it; the Related widget shows the pet's visits/orders.
+- [x] 3.2 `npm test` + `npm run check:docs` + `npm run check:jsdoc` green.
+      > 5 Dec: check:docs and check:jsdoc green with docusaurus deps installed; the change's suites (CnObjectFilesWidget, CnRelatedObjectsWidget*, CnFilesWidget*, CnDetailPage*) 109 suites / 758 tests green.

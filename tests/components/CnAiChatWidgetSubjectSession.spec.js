@@ -6,7 +6,7 @@
  * session about the page's record, with its pending approvals
  * (DqZaakAssistent: the question, the answer and "Voorstel: taak aanmaken").
  *
- * @spec openspec/changes/ai-chat-opens-the-subject-session/specs/ai-companion/spec.md
+ * @spec openspec/specs/ai-companion/spec.md
  */
 import { flushPromises, mount } from '@vue/test-utils'
 

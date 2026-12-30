@@ -7,7 +7,7 @@
  * DqContacten "Geheimhouding"): 2px 8px, radius 10, 12px at 600, 18px tall,
  * 4px apart. Read from the stylesheet text.
  *
- * @spec openspec/changes/badge-list-labels-and-tags/specs/badge-cell-list/spec.md#requirement-a-badge-list-draws-the-boards-small-tags
+ * @spec openspec/specs/badge-cell-list/spec.md#requirement-a-badge-list-draws-the-boards-small-tags
  */
 const fs = require('fs')
 const path = require('path')

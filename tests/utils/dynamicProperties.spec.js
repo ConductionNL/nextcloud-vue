@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 
 import {
+	dateAfter,
 	definitionIdFromKey,
 	definitionQueryParams,
 	DYNAMIC_KEY_PREFIX,
@@ -324,6 +325,22 @@ describe('prefillValues', () => {
 		expect(prefillValues({ tags: [] }, { fields: { labels: 'tags' } })).toEqual({})
 	})
 
+	it('turns a duration into the date that long after today for a dateAfter source', () => {
+		// dossiq#5327: the case type's processing term fills the planned end date.
+		const term = { fields: { plannedEndDate: { from: 'processingDeadline', as: 'dateAfter' }, title: 'title' } }
+		const today = new Date(2026, 11, 8)
+		expect(prefillValues({ title: 'Woo-verzoek', processingDeadline: 'P28D' }, term, today))
+			.toEqual({ title: 'Woo-verzoek', plannedEndDate: '2027-01-05' })
+	})
+
+	it('yields nothing for a dateAfter source the record cannot answer as a duration', () => {
+		const term = { fields: { plannedEndDate: { from: 'processingDeadline', as: 'dateAfter' } } }
+		const today = new Date(2026, 11, 8)
+		expect(prefillValues({ processingDeadline: '' }, term, today)).toEqual({})
+		expect(prefillValues({ processingDeadline: '28 days' }, term, today)).toEqual({})
+		expect(prefillValues({ processingDeadline: 'P28D' }, { fields: { plannedEndDate: { from: 'processingDeadline' } } }, today)).toEqual({})
+	})
+
 	it('returns nothing without a record or a fields map', () => {
 		expect(prefillValues(null, config)).toEqual({})
 		expect(prefillValues({ title: 'x' }, {})).toEqual({})
@@ -514,5 +531,60 @@ describe('propertiesFromDefinitions: a definition\'s own label and order', () =>
 			{ id: 'w', name: 'plain', propertyType: 'enum', enumValues: ['a'] },
 		])
 		expect(Object.values(properties).map((prop) => prop.enumLabels)).toEqual([{ papier: 'Papier', digitaal: 'Digitaal' }, undefined])
+	})
+})
+
+describe('dateAfter', () => {
+	const today = new Date(2026, 11, 8)
+
+	it('counts days, weeks, months and years from today', () => {
+		expect(dateAfter('P28D', today)).toBe('2027-01-05')
+		expect(dateAfter('P6W', today)).toBe('2027-01-19')
+		expect(dateAfter('P1M', today)).toBe('2027-01-08')
+		expect(dateAfter('P1Y2M', today)).toBe('2028-02-08')
+		expect(dateAfter('P8WT0H', today)).toBe('2027-02-02')
+	})
+
+	it('lands a month after the 31st on the last day of a shorter month', () => {
+		expect(dateAfter('P1M', new Date(2027, 0, 31))).toBe('2027-02-28')
+	})
+
+	it('answers undefined for anything that is no date duration', () => {
+		expect(dateAfter('', today)).toBeUndefined()
+		expect(dateAfter('P', today)).toBeUndefined()
+		expect(dateAfter('PT8H', today)).toBeUndefined()
+		expect(dateAfter(28, today)).toBeUndefined()
+		expect(dateAfter(null, today)).toBeUndefined()
+	})
+})
+
+describe('propertiesFromDefinitions: a registry-backed field (dossiq#3188)', () => {
+	const config = { map: { 'x-openregister-property-source': 'propertySource' } }
+
+	it('binds a definition naming a provider to that provider, and the form draws the type-ahead', () => {
+		const { properties } = propertiesFromDefinitions([
+			{ id: 'adres', name: 'adres', propertyType: 'string', propertySource: 'bag' },
+			{ id: 'plain', name: 'plain', propertyType: 'string', propertySource: '' },
+		], config)
+		expect(properties[DYNAMIC_KEY_PREFIX + 'adres']['x-openregister-property-source']).toEqual({ provider: 'bag' })
+		expect(properties[DYNAMIC_KEY_PREFIX + 'plain']['x-openregister-property-source']).toBeUndefined()
+		const fields = fieldsFromSchema({ properties })
+		const adres = fields.find((field) => field.key === DYNAMIC_KEY_PREFIX + 'adres')
+		expect(adres.widget).toBe('property-source')
+		expect(adres.propertySource).toEqual({ provider: 'bag', mode: 'live', config: {} })
+	})
+
+	it('copies a full declaration and ignores one without a provider', () => {
+		const { properties } = propertiesFromDefinitions([
+			{ id: 'k', name: 'kvk', propertySource: { provider: 'kvk', mode: 'default', config: { field: 'kvkNummer' } } },
+			{ id: 'x', name: 'x', propertySource: { mode: 'live' } },
+		], config)
+		expect(properties[DYNAMIC_KEY_PREFIX + 'k']['x-openregister-property-source']).toEqual({ provider: 'kvk', mode: 'default', config: { field: 'kvkNummer' } })
+		expect(properties[DYNAMIC_KEY_PREFIX + 'x']['x-openregister-property-source']).toBeUndefined()
+	})
+
+	it('does not bind without the role in the map', () => {
+		const { properties } = propertiesFromDefinitions([{ id: 'adres', name: 'adres', propertySource: 'bag' }])
+		expect(properties[DYNAMIC_KEY_PREFIX + 'adres']['x-openregister-property-source']).toBeUndefined()
 	})
 })

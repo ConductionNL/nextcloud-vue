@@ -7,7 +7,7 @@
  * every row control is a named button reachable with the keyboard, and the
  * picker carries its label.
  *
- * @spec openspec/changes/ordered-list-field/specs/ordered-list-field/spec.md#requirement-a-user-keeps-an-ordered-list-with-the-keyboard
+ * @spec openspec/specs/ordered-list-field/spec.md#requirement-a-user-keeps-an-ordered-list-with-the-keyboard
  */
 
 const { expectAccessible } = require('../../src/testing/a11y.js')

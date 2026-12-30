@@ -50,6 +50,8 @@ Custom action items can be injected into the overflow menu:
 | `objectCount` | Number | `0` | Number of currently visible items |
 | `selectable` | Boolean | `true` | Whether rows/cards can be selected |
 | `selectedIds` | Array | `[]` | Currently selected item IDs — controls disabled state of mass actions |
+| `allMatchingTotal` | Number | `0` | How many rows match the list, when the strip may offer **Select all N matching** (`CnIndexPage` sets it once the whole page is ticked and more rows match). `0` offers nothing |
+| `allMatchingSelected` | Boolean | `false` | The selection is widened to every matching row; the strip reads "All N matching selected" and offers the way back |
 | `addLabel` | String | `'Add'` | Label for the primary Add button |
 | `addIcon` | String | `''` | MDI icon name for the Add button (falls back to Plus) |
 | `showAdd` | Boolean | `true` | Whether to show the Add button |
@@ -93,6 +95,8 @@ Custom action items can be injected into the overflow menu:
 | `show-copy` | — | Copy selected action triggered |
 | `show-delete` | — | Delete selected action triggered |
 | `clear-selection` | — | Selection strip's Clear control clicked; the host should empty its selection (`CnIndexPage` does this and re-emits `select` with `[]`) |
+| `select-all-matching` | — | **Select all N matching** clicked; the host widens its selection to the list's query |
+| `select-page-only` | — | The way back clicked; the host narrows the selection to the ticked page |
 
 ### Slots
 
@@ -137,6 +141,10 @@ The tables below are generated from the SFC source via `vue-docgen-cli`. They re
 ## `showCount` and `showActionsMenu`
 
 `showCount` (default `true`): `false` drops the "Showing 20 of 258" line. `showActionsMenu` (default `true`): `false` drops the overflow Actions menu (Refresh, Import, Export, mass actions, header actions), for a page that offers its actions as buttons elsewhere (CnIndexPage `headerButtons`).
+
+## On a phone
+
+At 640px window width or less the bar keeps Add, search and the view switch, and folds the rest into the one Actions menu: the inline action count drops to 0, and the sort select (`showSortSelect`) becomes a "Sort by" radio group in that menu, emitting `sort-change` as the select does. Both come back when the window widens. Without an Actions menu (`showActionsMenu: false`) the sort stays a select. Buttons in the `#actions` slot are the host's own markup and stay in the bar; declare an action as a header action to have it fold into the menu.
 
 ## Board layout
 

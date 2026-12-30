@@ -8,7 +8,7 @@
  * renders them as NcButton secondary, which is filled. jsdom draws no layout,
  * so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-conflict-card-outline-buttons/specs/board-conflict-card-outline-buttons/spec.md#requirement-a-board-conflict-cards-choices-are-34px-outline-buttons
+ * @spec openspec/specs/board-conflict-card-outline-buttons/spec.md#requirement-a-board-conflict-cards-choices-are-34px-outline-buttons
  */
 const fs = require('fs')
 const path = require('path')

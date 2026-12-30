@@ -9,7 +9,7 @@
  * rgb(213, 43, 30), so the age reads the tag's ink token first. Read from the
  * stylesheet text.
  *
- * @spec openspec/changes/board-list-lead-cell/specs/board-list-lead-cell/spec.md#requirement-a-board-list-rows-leading-cell-is-14px-bold
+ * @spec openspec/specs/board-list-lead-cell/spec.md#requirement-a-board-list-rows-leading-cell-is-14px-bold
  */
 const fs = require('fs')
 const path = require('path')

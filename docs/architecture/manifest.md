@@ -233,6 +233,31 @@ The `sidebar` and `header-actions` slot constraints are enforced by the v2 JSON 
 
 When `type` is omitted, the Ajv instance (compiled with `useDefaults: true`) fills in `"handler"` for back-compatibility with v1.3.0 action declarations.
 
+### Connector adapters (`connectors`)
+
+The optional top-level `connectors` array lists the connector adapters an app ships (ADR-024), one entry per adapter, so a consuming app can find an adapter without reading PHP. It is inert in `nextcloud-vue`: the app's own backend reads it. Per ADR-031 the entry is the contract, so the adapter reads its capabilities and auth modes from it instead of a PHP constant.
+
+Every entry needs `id` (kebab-case slot slug), `category`, `subCategory`, `adapterClass` (fully qualified PHP class), `label` (a translation key), `icon`, `authModes`, `capabilities`, `rateLimits` (`requestsPerSecond`, `burst`, `dailyQuota`, an integer or `null` for unlimited), `pollingMode` (`pull`, `push`, `hybrid`), `schemaDiscovery` (`introspection`, `manifest`, `none`) and `documentationUrl`. An entry missing a field is refused as `connectors[<id>]: missing required field "<field>"`, and ids are unique.
+
+```json
+"connectors": [
+	{
+		"id": "data-infra-s3",
+		"category": "data-infra",
+		"subCategory": "objectstore",
+		"adapterClass": "OCA\\Integriq\\Service\\Adapter\\DataInfra\\S3Adapter",
+		"label": "S3-compatible object storage",
+		"icon": "Bucket",
+		"authModes": ["aws-sigv4"],
+		"capabilities": ["read", "write"],
+		"rateLimits": { "requestsPerSecond": null, "burst": null, "dailyQuota": null },
+		"pollingMode": "pull",
+		"schemaDiscovery": "none",
+		"documentationUrl": "https://docs.aws.amazon.com/AmazonS3/latest/API/Welcome.html"
+	}
+]
+```
+
 ### MCP visibility hints (`mcp`)
 
 The optional top-level `mcp` block carries **advisory MCP tool visibility/UX hints only** — it is inert in `nextcloud-vue` (no renderer, composable, or component reads `manifest.mcp`). It exists so an app manifest can declare, next to the pages it describes, which of its OpenRegister-derived MCP tools are contextually relevant where.

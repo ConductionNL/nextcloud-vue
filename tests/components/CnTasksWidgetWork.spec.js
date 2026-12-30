@@ -6,8 +6,8 @@
  * opened table row, completing through an app route, claim behind a
  * capability, and a task's form.
  *
- * @spec openspec/changes/task-widget-on-the-record/specs/task-widget-on-the-record/spec.md#requirement-the-first-open-task-can-be-worked-on-in-place
- * @spec openspec/changes/task-widget-on-the-record/specs/task-widget-on-the-record/spec.md#requirement-claim-follows-a-capability
+ * @spec openspec/specs/task-widget-on-the-record/spec.md#requirement-the-first-open-task-can-be-worked-on-in-place
+ * @spec openspec/specs/task-widget-on-the-record/spec.md#requirement-claim-follows-a-capability
  */
 var mockRefetch = jest.fn(() => Promise.resolve())
 var mockState = { data: null, loading: false, error: '' }

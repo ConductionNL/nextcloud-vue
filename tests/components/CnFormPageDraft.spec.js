@@ -107,7 +107,7 @@ describe('CnFormPage draft recovery', () => {
 
 // A failed submit with "Saved just now" beside the error reads as if the record
 // was saved. After a failure the indicator says where the draft lives instead.
-// @spec openspec/changes/cell-labels-and-draft-indicator/specs/cell-labels-and-draft-indicator/spec.md#requirement-the-draft-indicator-never-reads-as-a-server-save-after-a-failed-save
+// @spec openspec/specs/cell-labels-and-draft-indicator/spec.md#requirement-the-draft-indicator-never-reads-as-a-server-save-after-a-failed-save
 describe('CnFormPage draft indicator after a failed submit', () => {
 	beforeEach(() => window.localStorage.clear())
 
@@ -138,7 +138,7 @@ describe('CnFormPage draft indicator after a failed submit', () => {
 	})
 })
 
-// @spec openspec/changes/form-draft-on-change-and-help-text-spacing/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-belongs-to-the-signed-in-user
+// @spec openspec/specs/form-draft-on-change-and-help-text-spacing/spec.md#requirement-a-draft-belongs-to-the-signed-in-user
 describe('CnFormPage draft owner', () => {
 	beforeEach(() => {
 		window.localStorage.clear()

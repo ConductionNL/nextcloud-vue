@@ -558,7 +558,7 @@ export default {
 
 /* The colour repeats the word beside it and never replaces it. */
 .cn-offline-queue__status--failed {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-offline-queue__status--conflict {
@@ -570,7 +570,7 @@ export default {
 }
 
 .cn-offline-queue__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	margin: 4px 0 0 0;
 }
 </style>

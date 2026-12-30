@@ -7,7 +7,7 @@
  * PqWerkplekKlant the in-call tile row, grown as soon as it was added, was
  * pushed below every column card added after it.
  *
- * @spec openspec/changes/dashboard-layout-swap-keeps-order/specs/dashboard-grid/spec.md#requirement-cards-a-layout-change-adds-keep-their-authored-order
+ * @spec openspec/specs/dashboard-grid/spec.md#requirement-cards-a-layout-change-adds-keep-their-authored-order
  */
 import { mount } from '@vue/test-utils'
 import CnDashboardGrid from '../../src/components/CnDashboardGrid/CnDashboardGrid.vue'

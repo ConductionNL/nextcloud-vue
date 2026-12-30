@@ -96,7 +96,7 @@ let uid = 0
  * new entry is checked against `pattern` first, trimmed, optionally lowercased,
  * and refused when it is already there.
  *
- * @spec openspec/changes/abstract-chips-field/specs/chips-field/spec.md
+ * @spec openspec/specs/chips-field/spec.md
  */
 export default {
 	name: 'CnChipsFieldWidget',
@@ -330,7 +330,7 @@ export default {
 		 * Check the draft and add it.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/abstract-chips-field/specs/chips-field/spec.md#requirement-an-entry-is-checked-before-it-is-added
+		 * @spec openspec/specs/chips-field/spec.md#requirement-an-entry-is-checked-before-it-is-added
 		 */
 		async add() {
 			let value = String(this.draft ?? '').trim()

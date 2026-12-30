@@ -13,17 +13,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnFilesCard = lazyComponent(() => import('../../components/CnFilesCard/CnFilesCard.vue'), 'CnFilesCard')
-const CnFilesTab = lazyComponent(() => import('../../components/CnObjectSidebar/CnFilesTab.vue'), 'CnFilesTab')
+const CnFilesCard = lazyLoader(() => import('../../components/CnFilesCard/CnFilesCard.vue'), 'CnFilesCard')
+const CnFilesTab = lazyLoader(() => import('../../components/CnObjectSidebar/CnFilesTab.vue'), 'CnFilesTab')
 
 /**
  * `files` integration descriptor — pass to `integrations.register()`.
  *
  * @type {object}
  */
-export const filesIntegration = {
+export const filesIntegration = withLazyComponents({
 	id: 'files',
 	label: t('nextcloud-vue', 'Files'),
 	icon: 'Paperclip',
@@ -34,6 +34,6 @@ export const filesIntegration = {
 	tab: CnFilesTab,
 	widget: CnFilesCard,
 	defaultSize: { w: 4, h: 3 },
-}
+})
 
 export default filesIntegration

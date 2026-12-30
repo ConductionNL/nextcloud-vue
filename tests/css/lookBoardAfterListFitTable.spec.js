@@ -10,7 +10,7 @@
  * the index table's own; a fit table keeps the auto layout. Read from the
  * stylesheet text.
  *
- * @spec openspec/changes/after-list-fit-table-auto-layout/specs/narrow-object-table-widgets/spec.md
+ * @spec openspec/specs/narrow-object-table-widgets/spec.md
  */
 const fs = require('fs')
 const path = require('path')

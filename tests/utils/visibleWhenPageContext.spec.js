@@ -7,7 +7,7 @@ import { resolveObjectTokenContext } from '../../src/utils/detailObjectContext.j
  * can read `@context.<name>` (the records the page's conditions name, such as
  * the case type), which the object context carries apart from the record.
  *
- * @spec openspec/changes/header-actions-read-page-context/specs/detail-page/spec.md#requirement-a-header-action-can-gate-on-the-pages-context-records
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-header-action-can-gate-on-the-pages-context-records
  */
 import { evaluateVisibleWhen } from '../../src/utils/visibleWhen.js'
 

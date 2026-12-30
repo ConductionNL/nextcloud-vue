@@ -8,7 +8,7 @@
  * widget menu there too, and in the board look it also drops the Add footer
  * of the list widgets. Without the board look the footer stays.
  *
- * @spec openspec/changes/screens-dashboard-legacy-widgets/specs/dashboard-page/spec.md
+ * @spec openspec/specs/dashboard-page/spec.md
  */
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })
 jest.mock('gridstack/dist/gridstack.min.css', () => ({}), { virtual: true })

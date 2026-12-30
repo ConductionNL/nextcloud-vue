@@ -49,7 +49,7 @@ const visibleLabels = item.labels.filter(
 
 ## Reference
 
-- Spec: `openspec/changes/add-features-roadmap-menu/specs/features-roadmap-component/spec.md`
+- Spec: `openspec/specs/features-roadmap-component/spec.md`
   → Requirement "ROADMAP_LABEL_BLOCKLIST"
 - Implementation: [src/utils/roadmapLabelBlocklist.js](../../src/utils/roadmapLabelBlocklist.js)
 - Used by: [CnRoadmapItem](../components/cn-roadmap-item.md)

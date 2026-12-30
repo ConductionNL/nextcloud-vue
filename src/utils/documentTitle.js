@@ -7,7 +7,7 @@
  * (WCAG 2.1 criterion 2.4.2 Page titled).
  *
  * @module utils/documentTitle
- * @spec openspec/changes/page-titles-name-the-page/specs/page-titles/spec.md#requirement-the-tab-title-names-the-page-req-pgt-001
+ * @spec openspec/specs/page-titles/spec.md#requirement-the-tab-title-names-the-page-req-pgt-001
  */
 
 import { ENVIRONMENT_TITLE_PREFIX } from './environment.js'
@@ -17,7 +17,7 @@ import { ENVIRONMENT_TITLE_PREFIX } from './environment.js'
  *
  * @param {string} title A document title.
  * @return {string} `[DEV]`, `[TEST]`, `[ACC]` or ''.
- * @spec openspec/changes/page-titles-name-the-page/specs/page-titles/spec.md#requirement-the-environment-prefix-stays-in-front-req-pgt-003
+ * @spec openspec/specs/page-titles/spec.md#requirement-the-environment-prefix-stays-in-front-req-pgt-003
  */
 export function environmentPrefixOf(title) {
 	const text = typeof title === 'string' ? title : ''
@@ -29,7 +29,7 @@ export function environmentPrefixOf(title) {
  *
  * @param {string} title A document title.
  * @return {string} The title as Nextcloud rendered it.
- * @spec openspec/changes/page-titles-name-the-page/specs/page-titles/spec.md#requirement-the-environment-prefix-stays-in-front-req-pgt-003
+ * @spec openspec/specs/page-titles/spec.md#requirement-the-environment-prefix-stays-in-front-req-pgt-003
  */
 export function withoutEnvironmentPrefix(title) {
 	const text = typeof title === 'string' ? title : ''
@@ -47,8 +47,8 @@ export function withoutEnvironmentPrefix(title) {
  * @param {string} parts.base The title Nextcloud rendered, without a prefix.
  * @param {string} [current] The document title now, for its prefix.
  * @return {string} The title to set.
- * @spec openspec/changes/page-titles-name-the-page/specs/page-titles/spec.md#requirement-the-tab-title-names-the-page-req-pgt-001
- * @spec openspec/changes/page-titles-name-the-page/specs/page-titles/spec.md#requirement-a-detail-page-names-its-record-req-pgt-002
+ * @spec openspec/specs/page-titles/spec.md#requirement-the-tab-title-names-the-page-req-pgt-001
+ * @spec openspec/specs/page-titles/spec.md#requirement-a-detail-page-names-its-record-req-pgt-002
  */
 export function composeDocumentTitle({ record = '', page = '', base = '' } = {}, current = '') {
 	const clean = (value) => (typeof value === 'string' ? value.trim() : '')
@@ -65,7 +65,7 @@ export function composeDocumentTitle({ record = '', page = '', base = '' } = {},
  *
  * @param {object} parts See {@link composeDocumentTitle}.
  * @return {void}
- * @spec openspec/changes/page-titles-name-the-page/specs/page-titles/spec.md#requirement-the-tab-title-names-the-page-req-pgt-001
+ * @spec openspec/specs/page-titles/spec.md#requirement-the-tab-title-names-the-page-req-pgt-001
  */
 export function applyDocumentTitle(parts) {
 	if (typeof document === 'undefined') {

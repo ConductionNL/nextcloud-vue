@@ -294,4 +294,27 @@ describe('CnFlowDetail — the canvas message area', () => {
 			expect(ids.indexOf('missing-ends')).toBeLessThan(ids.indexOf('unsaved'))
 		})
 	})
+
+	describe('a publish refused for a step that cannot run', () => {
+		it('says so, and points at Check, instead of the generic refusal', async () => {
+			const { wrapper } = await mountDetail({
+				flow: { name: 'Mandaatbesluit', lifecycleStatus: 'draft', nodes: [], edges: [] },
+				lifecycleRefusal: { reason: 'blocking-findings', lifecycleStatus: 'draft' },
+			})
+
+			expect(wrapper.vm.refusalText).toBe('This version cannot be published while a step cannot run. Use Check to see which step and why.')
+		})
+
+		it.each([
+			['unknown-changed-field', 'This version cannot be published while a trigger watches a field its schema does not have. That trigger would never start.'],
+			['runs-in-flight', 'This flow cannot be deleted while one of its runs has not finished. Wait for the run to finish or cancel it first.'],
+		])('names the %s refusal in its own words', async (reason, text) => {
+			const { wrapper } = await mountDetail({
+				flow: { name: 'Mandaatbesluit', lifecycleStatus: 'draft', nodes: [], edges: [] },
+				lifecycleRefusal: { reason, lifecycleStatus: 'draft' },
+			})
+
+			expect(wrapper.vm.refusalText).toBe(text)
+		})
+	})
 })

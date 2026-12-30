@@ -4,7 +4,7 @@
  *
  * The mail card's header buttons are the board's 40px control (DqZaakEmail r31). Read from the stylesheet.
  *
- * @spec openspec/changes/board-mail-header-buttons-40/specs/board-mail-header-buttons-40/spec.md
+ * @spec openspec/specs/board-mail-header-buttons-40/spec.md
  */
 const fs = require('fs')
 const path = require('path')

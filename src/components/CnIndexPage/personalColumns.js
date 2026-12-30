@@ -5,7 +5,7 @@
  * A person's own column layout for one list: which columns, in what order, and
  * how many are pinned. Held in their Nextcloud preferences, per list.
  *
- * @spec openspec/changes/index-column-order-and-pinning/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-12-05-index-column-order-and-pinning/tasks.md#task-4
  */
 
 /**

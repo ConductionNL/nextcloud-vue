@@ -5,7 +5,7 @@
  * facts-row-inline: a row with `inline: true` spans both columns as one line,
  * so a masked BSN keeps its Show button beside it (DqContact "Identiteit").
  *
- * @spec openspec/changes/facts-row-inline/specs/facts-widget/spec.md#requirement-a-facts-row-can-be-one-line-across-both-columns
+ * @spec openspec/changes/archive/2026-12-05-facts-row-inline/specs/facts-widget/spec.md#requirement-a-facts-row-can-be-one-line-across-both-columns
  */
 import { mount } from '@vue/test-utils'
 import CnFactsWidget from '../../src/components/CnFactsWidget/CnFactsWidget.vue'

@@ -35,6 +35,7 @@
 import { computed, onBeforeUnmount, shallowRef } from 'vue'
 import { LIB_INTEGRATION_COMPONENTS } from '../integrations/libComponents.js'
 import { integrations as defaultRegistry, sharedRegistryIfInstalled } from '../integrations/registry.js'
+import { materializeLazyLoader } from '../utils/lazyLoader.js'
 
 /**
  * Subscribe to the integration registry and expose a reactive
@@ -96,7 +97,9 @@ export function useIntegrationRegistry(registry) {
 				return libEntry.tab
 			}
 		}
-		return entry && entry.tab ? entry.tab : null
+		// A Vue-free lazyLoader marker stored by a registering bundle becomes
+		// this bundle's component.
+		return entry && entry.tab ? materializeLazyLoader(entry.tab) : null
 	}
 
 	/**
@@ -132,7 +135,7 @@ export function useIntegrationRegistry(registry) {
 				}
 			}
 		}
-		return target.resolveWidget(id, surface)
+		return materializeLazyLoader(target.resolveWidget(id, surface))
 	}
 
 	/**
@@ -163,7 +166,7 @@ export function useIntegrationRegistry(registry) {
 				return libEntry.widget
 			}
 		}
-		return entry.widget || null
+		return materializeLazyLoader(entry.widget || null)
 	}
 
 	return {

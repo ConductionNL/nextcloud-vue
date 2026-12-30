@@ -256,7 +256,7 @@ let lastUid = 0
  * @event cell-change One changed cell: `{ rowId, columnKey, value, previous }`.
  * @event score-change With `pickPerRow`, on mount and on every change: `{ score, max, complete }`.
  *
- * @spec openspec/changes/choice-matrix/specs/choice-matrix/spec.md
+ * @spec openspec/specs/choice-matrix/spec.md
  */
 export default {
 	name: 'CnChoiceMatrix',
@@ -334,7 +334,7 @@ export default {
 		/**
 		 * The grid's rows after the heads' filters, in the heads' sort.
 		 *
-		 * @spec openspec/changes/choice-matrix-sort-filter-pills/specs/choice-matrix/spec.md#requirement-a-column-head-sorts-the-rows
+		 * @spec openspec/specs/choice-matrix/spec.md#requirement-a-column-head-sorts-the-rows
 		 * @return {Array<object>}
 		 */
 		shownRows() {
@@ -439,7 +439,7 @@ export default {
 		/**
 		 * Keep or drop one value in a column's filter.
 		 *
-		 * @spec openspec/changes/choice-matrix-sort-filter-pills/specs/choice-matrix/spec.md#requirement-a-column-head-filters-the-rows
+		 * @spec openspec/specs/choice-matrix/spec.md#requirement-a-column-head-filters-the-rows
 		 * @param {string} key The column key.
 		 * @param {string} value The value.
 		 * @return {void}
@@ -601,7 +601,7 @@ export default {
 		/**
 		 * @param {object} row A row.
 		 * @return {boolean} Whether the row shows a Remove button.
-		 * @spec openspec/changes/choice-matrix-removable-rows/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-choice-matrix-removable-rows/tasks.md#task-1
 		 */
 		removable(row) {
 			return this.removableRows && !this.readOnly && row.removable !== false
@@ -621,7 +621,7 @@ export default {
 		 *
 		 * @param {object} row A row.
 		 * @return {void}
-		 * @spec openspec/changes/choice-matrix-removable-rows/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-choice-matrix-removable-rows/tasks.md#task-1
 		 */
 		removeRow(row) {
 			const rowId = this.rowId(row)

@@ -98,7 +98,7 @@ const VARIANT_COLORS = Object.freeze({
 	default: 'var(--color-primary-element)',
 	success: 'var(--color-success)',
 	warning: 'var(--color-warning)',
-	error: 'var(--color-error)',
+	error: 'var(--color-element-error, var(--color-error))',
 })
 
 /**
@@ -204,7 +204,7 @@ export default {
 		 * - `facts` — rows under the caption: `[{ label, field }]` reads a property; a row with `text` (a template, or a list of candidates of which the first that fills wins, e.g. `"{statutoryTerm|termDuration}, until {statutoryDeadline|date}"`) or `cases` (`[{ when, text }]`, the first whose `when` holds on the record) writes a sentence instead, and `visibleWhen` (a condition over the record) leaves a row out where it does not hold. A row without a value is left out.
 		 * - `extendedField` — property on the record that is truthy once the term has been extended.
 		 * - `states` — per state (`onTrack`, `warning`, `danger`, `overdue`, `extended`) a `{ headline?, caption?, notice?: { lead?, text?, type? } }`; texts take `{date}` and `{count}` and run through the host's translate.
-		 * - `actions` — several manifest actions under the card, each with an optional `disabledIn` (greyed out) and `hiddenIn` (left out) list of states.
+		 * - `actions` — several manifest actions under the card, each with an optional `disabledIn` (greyed out) and `hiddenIn` (left out) list of states, and an optional `visibleWhen` (a condition over the record; the action is left out where it does not hold).
 		 *
 		 * @type {{ field?: string, label?: string, icon?: string, thresholds?: {warn?: number, danger?: number}, showDate?: boolean, settledField?: string, settledLabel?: string, daysLabel?: {one?: string, other?: string}, caption?: string, startField?: string, action?: object, emptyLabel?: string, emptyCaption?: string, emptyDateField?: string, facts?: Array<{label: string, field?: string, text?: string|string[], cases?: Array<{when: object, text: string|string[]}>, visibleWhen?: object}>, extendedField?: string, states?: object, actions?: Array<object> }}
 		 */
@@ -222,6 +222,17 @@ export default {
 		objectData: {
 			type: Object,
 			default: null,
+		},
+
+		/**
+		 * A miniature in a widget picker: reads the date from
+		 * `content.sampleRecord` instead of a bound record.
+		 *
+		 * @type {boolean}
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
 		},
 	},
 
@@ -243,6 +254,10 @@ export default {
 		 * @return {object|null} The bound record, or null.
 		 */
 		record() {
+			// A miniature counts down to its sample record and reads nothing.
+			if (this.preview) {
+				return this.content?.sampleRecord || null
+			}
 			if (this.objectData) {
 				return this.objectData
 			}
@@ -288,7 +303,7 @@ export default {
 		 * Whether the record says its work is done (`settledField` is truthy).
 		 *
 		 * @return {boolean} True for a settled record.
-		 * @spec openspec/changes/countdown-settled-record/specs/countdown-settled-record/spec.md#requirement-a-settled-record-never-reads-as-overdue
+		 * @spec openspec/specs/countdown-settled-record/spec.md#requirement-a-settled-record-never-reads-as-overdue
 		 */
 		isSettled() {
 			const field = this.content?.settledField
@@ -302,7 +317,7 @@ export default {
 		 * Whether the date has passed on a record still open.
 		 *
 		 * @return {boolean} True when overdue.
-		 * @spec openspec/changes/countdown-settled-record/specs/countdown-settled-record/spec.md#requirement-a-settled-record-never-reads-as-overdue
+		 * @spec openspec/specs/countdown-settled-record/spec.md#requirement-a-settled-record-never-reads-as-overdue
 		 */
 		isOverdue() {
 			return !this.isSettled && this.daysRemaining !== null && this.daysRemaining < 0
@@ -312,7 +327,7 @@ export default {
 		 * The headline: the remaining time in words.
 		 *
 		 * @return {string} The headline text.
-		 * @spec openspec/changes/countdown-settled-record/specs/countdown-settled-record/spec.md#requirement-a-settled-record-never-reads-as-overdue
+		 * @spec openspec/specs/countdown-settled-record/spec.md#requirement-a-settled-record-never-reads-as-overdue
 		 */
 		headline() {
 			if (this.isSettled) {
@@ -353,7 +368,7 @@ export default {
 		 * Whether the app takes the board look: no icon circle.
 		 *
 		 * @return {boolean} True in the board look.
-		 * @spec openspec/changes/countdown-board-look/specs/countdown-board-look/spec.md#requirement-the-countdown-draws-the-boards-term-card
+		 * @spec openspec/specs/countdown-board-look/spec.md#requirement-the-countdown-draws-the-boards-term-card
 		 */
 		isBoardLook() {
 			return normalizeLook(this.cnLook) === 'board'
@@ -365,7 +380,7 @@ export default {
 		 * start.
 		 *
 		 * @return {number|null} The share passed.
-		 * @spec openspec/changes/countdown-board-look/specs/countdown-board-look/spec.md#requirement-the-countdown-draws-the-boards-term-card
+		 * @spec openspec/specs/countdown-board-look/spec.md#requirement-the-countdown-draws-the-boards-term-card
 		 */
 		progress() {
 			const field = this.content?.startField
@@ -390,7 +405,7 @@ export default {
 		 * their values read off the record; a row without a value is left out.
 		 *
 		 * @return {Array<{label: string, value: string}>} The rows.
-		 * @spec openspec/changes/countdown-board-look/specs/countdown-board-look/spec.md#requirement-the-countdown-draws-the-boards-term-card
+		 * @spec openspec/specs/countdown-board-look/spec.md#requirement-the-countdown-draws-the-boards-term-card
 		 */
 		facts() {
 			const rows = Array.isArray(this.content?.facts) ? this.content.facts : []
@@ -406,7 +421,7 @@ export default {
 		 * Whether the record says its term has been extended (`extendedField`).
 		 *
 		 * @return {boolean} True for an extended term.
-		 * @spec openspec/changes/countdown-term-states/specs/countdown-term-states/spec.md#requirement-a-term-card-reads-per-state
+		 * @spec openspec/specs/countdown-term-states/spec.md#requirement-a-term-card-reads-per-state
 		 */
 		isExtended() {
 			const field = this.content?.extendedField
@@ -418,7 +433,7 @@ export default {
 		 * `onTrack`; null while the date is unset or the record is settled.
 		 *
 		 * @return {string|null} The state.
-		 * @spec openspec/changes/countdown-term-states/specs/countdown-term-states/spec.md#requirement-a-term-card-reads-per-state
+		 * @spec openspec/specs/countdown-term-states/spec.md#requirement-a-term-card-reads-per-state
 		 */
 		termState() {
 			if (this.daysRemaining === null || this.isSettled) {
@@ -442,7 +457,7 @@ export default {
 		 * threshold or the date outranks it.
 		 *
 		 * @return {string[]} The states.
-		 * @spec openspec/changes/countdown-term-states/specs/countdown-term-states/spec.md#requirement-an-action-can-be-greyed-out-per-state
+		 * @spec openspec/specs/countdown-term-states/spec.md#requirement-an-action-can-be-greyed-out-per-state
 		 */
 		activeStates() {
 			if (this.isSettled) {
@@ -458,7 +473,7 @@ export default {
 		 * The `states` entry of the current state, or an empty object.
 		 *
 		 * @return {{headline?: string, caption?: string, notice?: object}} The entry.
-		 * @spec openspec/changes/countdown-term-states/specs/countdown-term-states/spec.md#requirement-a-term-card-reads-per-state
+		 * @spec openspec/specs/countdown-term-states/spec.md#requirement-a-term-card-reads-per-state
 		 */
 		stateConfig() {
 			const states = this.content?.states
@@ -470,7 +485,7 @@ export default {
 		 * The notice of the current state, its texts filled in, or null.
 		 *
 		 * @return {{lead: string, text: string, type: string}|null} The notice.
-		 * @spec openspec/changes/countdown-term-states/specs/countdown-term-states/spec.md#requirement-a-term-card-reads-per-state
+		 * @spec openspec/specs/countdown-term-states/spec.md#requirement-a-term-card-reads-per-state
 		 */
 		stateNotice() {
 			const notice = this.stateConfig.notice
@@ -489,17 +504,20 @@ export default {
 		 * The buttons under the card: `content.actions`, or `content.action`
 		 * alone, each greyed out while a state its `disabledIn` names holds and
 		 * left out while one its `hiddenIn` names holds (`settled` once the
-		 * record is done).
+		 * record is done), or while its `visibleWhen` (a condition over the
+		 * record, as on `facts`) does not hold.
 		 *
 		 * @return {Array<{index: number, label: string, primary: boolean, disabled: boolean, action: object}>} The buttons.
-		 * @spec openspec/changes/countdown-term-states/specs/countdown-term-states/spec.md#requirement-an-action-can-be-greyed-out-per-state
+		 * @spec openspec/specs/countdown-term-states/spec.md#requirement-an-action-can-be-greyed-out-per-state
 		 */
 		actionButtons() {
 			const list = Array.isArray(this.content?.actions) ? this.content.actions : [this.content?.action]
+			const record = this.record || {}
 			return list
 				.map((action, index) => ({ action, index }))
 				.filter(({ action }) => action && typeof action === 'object' && typeof action.label === 'string' && action.label !== '')
 				.filter(({ action }) => !(Array.isArray(action.hiddenIn) && action.hiddenIn.some((state) => this.activeStates.includes(state))))
+				.filter(({ action }) => !action.visibleWhen || evaluateVisibleWhenLocal(action.visibleWhen, record))
 				.map(({ action, index }) => ({
 					index,
 					label: this.translate(action.label),
@@ -545,7 +563,7 @@ export default {
 		 * The threshold band this date falls in.
 		 *
 		 * @return {string} One of default / success / warning / error.
-		 * @spec openspec/changes/countdown-settled-record/specs/countdown-settled-record/spec.md#requirement-a-settled-record-never-reads-as-overdue
+		 * @spec openspec/specs/countdown-settled-record/spec.md#requirement-a-settled-record-never-reads-as-overdue
 		 */
 		variant() {
 			const days = this.daysRemaining
@@ -597,7 +615,7 @@ export default {
 		 * @param {object} row The row config.
 		 * @param {object} record The bound record.
 		 * @return {string} The value, '' when nothing fills.
-		 * @spec openspec/changes/countdown-facts-templates/specs/countdown-facts-templates/spec.md#requirement-a-term-card-row-can-write-a-sentence-from-the-record
+		 * @spec openspec/specs/countdown-facts-templates/spec.md#requirement-a-term-card-row-can-write-a-sentence-from-the-record
 		 */
 		factValue(row, record) {
 			const found = Array.isArray(row.cases)
@@ -631,7 +649,7 @@ export default {
 		 *
 		 * @param {string} text The text.
 		 * @return {string} The filled text.
-		 * @spec openspec/changes/countdown-term-states/specs/countdown-term-states/spec.md#requirement-a-term-card-reads-per-state
+		 * @spec openspec/specs/countdown-term-states/spec.md#requirement-a-term-card-reads-per-state
 		 */
 		fillStateText(text) {
 			const date = this.targetDate ? this.targetDate.toLocaleDateString(userLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) : ''
@@ -645,7 +663,7 @@ export default {
 		 *
 		 * @param {object} [action] The action; `content.action` when left out.
 		 * @return {unknown}
-		 * @spec openspec/changes/countdown-term-states/specs/countdown-term-states/spec.md#requirement-an-action-can-be-greyed-out-per-state
+		 * @spec openspec/specs/countdown-term-states/spec.md#requirement-an-action-can-be-greyed-out-per-state
 		 */
 		runAction(action = this.content?.action) {
 			if (!action || typeof action !== 'object') {
@@ -653,9 +671,9 @@ export default {
 			}
 			const ctx = resolveObjectTokenContext(this.cnObjectContextInjected, this.cnDetailObjectContextInjected) || {}
 			const tokenCtx = { ...ctx, object: this.record || ctx.object || null, objectId: this.record?.id ?? ctx.objectId ?? null }
-			const { disabledIn, hiddenIn, ...declared } = action
+			const { disabledIn, hiddenIn, visibleWhen, ...declared } = action
 			const holds = (states) => Array.isArray(states) && states.some((state) => this.activeStates.includes(state))
-			if (holds(disabledIn) || holds(hiddenIn)) {
+			if (holds(disabledIn) || holds(hiddenIn) || (visibleWhen && !evaluateVisibleWhenLocal(visibleWhen, this.record || {}))) {
 				return undefined
 			}
 			const resolved = resolveDeepTokens(declared, tokenCtx)

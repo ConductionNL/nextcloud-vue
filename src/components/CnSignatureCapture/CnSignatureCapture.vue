@@ -1,65 +1,76 @@
 <template>
 	<div class="cn-signature-capture" data-testid="cn-signature-capture">
-		<!-- Mode picker (typed | drawn) when both are allowed. -->
-		<div v-if="allowTyped && allowDrawn" class="cn-signature-capture__mode-picker">
-			<label class="cn-signature-capture__mode-option" :class="{'cn-signature-capture__mode-option--active': mode === 'typed'}">
-				<input v-model="mode" type="radio" value="typed">
-				<span>{{ typedModeLabel }}</span>
-			</label>
-			<label class="cn-signature-capture__mode-option" :class="{'cn-signature-capture__mode-option--active': mode === 'drawn'}">
-				<input v-model="mode" type="radio" value="drawn">
-				<span>{{ drawnModeLabel }}</span>
-			</label>
-		</div>
-
-		<!-- Typed signature. -->
-		<div v-if="mode === 'typed'" class="cn-signature-capture__typed">
-			<input
-				v-model="typedValue"
-				type="text"
-				:placeholder="typedPlaceholder"
-				:aria-label="typedAriaLabel"
-				class="cn-signature-capture__typed-input"
-				@input="onTypedInput">
-			<div class="cn-signature-capture__typed-preview" :style="{ fontFamily: typedFont }" aria-hidden="true">
-				{{ typedValue || typedPlaceholder }}
+		<!-- A signature the record already holds, until the user signs again. -->
+		<div v-if="showsStored" class="cn-signature-capture__stored">
+			<img :src="value" :alt="storedAlt" class="cn-signature-capture__stored-image">
+			<div class="cn-signature-capture__actions">
+				<button type="button" class="cn-signature-capture__sign-again" @click="signAgain">
+					{{ signAgainLabel }}
+				</button>
 			</div>
 		</div>
+		<template v-else>
+			<!-- Mode picker (typed | drawn) when both are allowed. -->
+			<div v-if="allowTyped && allowDrawn" class="cn-signature-capture__mode-picker">
+				<label class="cn-signature-capture__mode-option" :class="{'cn-signature-capture__mode-option--active': mode === 'typed'}">
+					<input v-model="mode" type="radio" value="typed">
+					<span>{{ typedModeLabel }}</span>
+				</label>
+				<label class="cn-signature-capture__mode-option" :class="{'cn-signature-capture__mode-option--active': mode === 'drawn'}">
+					<input v-model="mode" type="radio" value="drawn">
+					<span>{{ drawnModeLabel }}</span>
+				</label>
+			</div>
 
-		<!-- Drawn signature canvas. -->
-		<div v-else class="cn-signature-capture__drawn">
-			<canvas
-				ref="canvas"
-				:width="canvasWidth"
-				:height="canvasHeight"
-				class="cn-signature-capture__canvas"
-				:aria-label="drawnAriaLabel"
-				role="img"
-				@mousedown="startStroke"
-				@mousemove="continueStroke"
-				@mouseup="endStroke"
-				@mouseleave="endStroke"
-				@touchstart.prevent="startStrokeTouch"
-				@touchmove.prevent="continueStrokeTouch"
-				@touchend.prevent="endStroke" />
-			<small class="cn-signature-capture__hint">{{ drawnHint }}</small>
-		</div>
+			<!-- Typed signature. -->
+			<div v-if="mode === 'typed'" class="cn-signature-capture__typed">
+				<input
+					v-model="typedValue"
+					type="text"
+					:placeholder="typedPlaceholder"
+					:aria-label="typedAriaLabel"
+					class="cn-signature-capture__typed-input"
+					@input="onTypedInput">
+				<div class="cn-signature-capture__typed-preview" :style="{ fontFamily: typedFont }" aria-hidden="true">
+					{{ typedValue || typedPlaceholder }}
+				</div>
+			</div>
 
-		<!-- Affirmation checkbox (consent / "I declare …"). -->
-		<label v-if="affirmation" class="cn-signature-capture__affirmation">
-			<input v-model="affirmed" type="checkbox">
-			<span>{{ affirmation }}</span>
-		</label>
+			<!-- Drawn signature canvas. -->
+			<div v-else class="cn-signature-capture__drawn">
+				<canvas
+					ref="canvas"
+					:width="canvasWidth"
+					:height="canvasHeight"
+					class="cn-signature-capture__canvas"
+					:aria-label="drawnAriaLabel"
+					role="img"
+					@mousedown="startStroke"
+					@mousemove="continueStroke"
+					@mouseup="endStroke"
+					@mouseleave="endStroke"
+					@touchstart.prevent="startStrokeTouch"
+					@touchmove.prevent="continueStrokeTouch"
+					@touchend.prevent="endStroke" />
+				<small class="cn-signature-capture__hint">{{ drawnHint }}</small>
+			</div>
 
-		<!-- Actions row. -->
-		<div class="cn-signature-capture__actions">
-			<button type="button"
-				class="cn-signature-capture__clear"
-				:disabled="!hasContent"
-				@click="clear">
-				{{ clearLabel }}
-			</button>
-		</div>
+			<!-- Affirmation checkbox (consent / "I declare …"). -->
+			<label v-if="affirmation" class="cn-signature-capture__affirmation">
+				<input v-model="affirmed" type="checkbox">
+				<span>{{ affirmation }}</span>
+			</label>
+
+			<!-- Actions row. -->
+			<div class="cn-signature-capture__actions">
+				<button type="button"
+					class="cn-signature-capture__clear"
+					:disabled="!hasContent"
+					@click="clear">
+					{{ clearLabel }}
+				</button>
+			</div>
+		</template>
 	</div>
 </template>
 
@@ -181,6 +192,18 @@ export default {
 		drawnModeLabel: { type: String, default: 'Draw' },
 		/** Clear-button label. */
 		clearLabel: { type: String, default: 'Clear' },
+		/**
+		 * A signature the record already holds (an image URL, such as the
+		 * PNG `data:` URL a form stored). It is shown as that image with a
+		 * Sign again button instead of an empty pad; empty shows the pad.
+		 *
+		 * @type {string}
+		 */
+		value: { type: String, default: '' },
+		/** Label of the button that replaces a stored signature. */
+		signAgainLabel: { type: String, default: 'Sign again' },
+		/** Alternative text of the stored signature image. */
+		storedAlt: { type: String, default: 'Signature' },
 	},
 
 	emits: ['change'],
@@ -193,10 +216,22 @@ export default {
 			lastX: 0,
 			lastY: 0,
 			hasDrawnContent: false,
+			// Only a value present when the field opens is a stored one; a
+			// value this capture emits must not swap the pad for an image.
+			storedShown: typeof this.value === 'string' && this.value !== '',
 		}
 	},
 
 	computed: {
+		/**
+		 * Whether the stored signature is shown instead of the pad.
+		 *
+		 * @return {boolean} True while a stored value is shown.
+		 */
+		showsStored() {
+			return this.storedShown && typeof this.value === 'string' && this.value !== ''
+		},
+
 		/**
 		 * Whether the current capture has any content (typed text or
 		 * a non-blank canvas).
@@ -395,6 +430,16 @@ export default {
 		},
 
 		/**
+		 * Leave the stored signature and open the pad to sign again.
+		 *
+		 * @return {void}
+		 */
+		signAgain() {
+			this.storedShown = false
+			this.$nextTick(() => this.prepareCanvas())
+		},
+
+		/**
 		 * Clear both modes' content + reset affirmation. Emits change
 		 * so the parent sees an empty payload.
 		 *
@@ -540,12 +585,22 @@ export default {
 	align-items: flex-start;
 }
 
+.cn-signature-capture__stored-image {
+	display: block;
+	max-width: 100%;
+	height: auto;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius);
+	background: var(--color-main-background);
+}
+
 .cn-signature-capture__actions {
 	display: flex;
 	justify-content: flex-end;
 }
 
-.cn-signature-capture__clear {
+.cn-signature-capture__clear,
+.cn-signature-capture__sign-again {
 	background: none;
 	border: 1px solid var(--color-border);
 	border-radius: var(--border-radius);

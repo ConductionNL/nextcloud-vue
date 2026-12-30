@@ -5,7 +5,7 @@
  * Every linked mail carries a "more actions" menu (DqZaakEmail draws one per
  * mail): open it in Mail, or unlink it from the record.
  *
- * @spec openspec/changes/board-linked-mail-rows/specs/board-linked-mail-rows/spec.md
+ * @spec openspec/specs/board-linked-mail-rows/spec.md
  */
 const { flushPromises, mount } = require('@vue/test-utils')
 const CnEmailTab = require('../../src/integrations/builtin/email/CnEmailTab.vue').default

@@ -4,7 +4,7 @@
  *
  * Tests for CnGuardianHome — the guardian/parent portal surface pattern.
  *
- * @spec openspec/changes/guardian-portal-surface-pattern/specs/guardian-portal-surface/spec.md
+ * @spec openspec/specs/guardian-portal-surface/spec.md
  */
 
 import { mount } from '@vue/test-utils'

@@ -7,9 +7,9 @@
  * secret that can be removed (`clearable`), and key-to-value rows whose value
  * is chosen from OpenRegister objects (`valueSource`).
  *
- * @spec openspec/changes/settings-fields-admin-growth/specs/settings-fields-section/spec.md#requirement-an-action-can-open-a-page-or-ask-first
- * @spec openspec/changes/settings-fields-admin-growth/specs/settings-fields-section/spec.md#requirement-a-stored-secret-can-be-removed
- * @spec openspec/changes/settings-fields-admin-growth/specs/settings-fields-section/spec.md#requirement-a-pairs-value-can-be-chosen-from-objects
+ * @spec openspec/specs/settings-fields-section/spec.md#requirement-an-action-can-open-a-page-or-ask-first
+ * @spec openspec/specs/settings-fields-section/spec.md#requirement-a-stored-secret-can-be-removed
+ * @spec openspec/specs/settings-fields-section/spec.md#requirement-a-pairs-value-can-be-chosen-from-objects
  */
 import axios from '@nextcloud/axios'
 import { showConfirmation } from '@nextcloud/dialogs'

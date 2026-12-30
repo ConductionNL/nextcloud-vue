@@ -6,7 +6,7 @@
  * shape the Zuiddrecht case page uses for its parts. The default strip is
  * untouched.
  *
- * @spec openspec/changes/zuiddrecht-pixel-gaps/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-tabs-widget-renders-a-segmented-strip
+ * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-a-tabs-widget-renders-a-segmented-strip
  */
 import { mount } from '@vue/test-utils'
 import CnTabsWidget from '../../src/components/CnTabsWidget/CnTabsWidget.vue'

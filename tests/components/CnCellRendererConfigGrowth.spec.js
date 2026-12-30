@@ -6,7 +6,7 @@
  * widget with a unit and a flag, OpenRegister's withheld marker, and a badge
  * tooltip that depends on the row.
  *
- * @spec openspec/changes/cell-config-growth/specs/cell-config-growth/spec.md
+ * @spec openspec/specs/cell-config-growth/spec.md
  */
 
 import { mount } from '@vue/test-utils'

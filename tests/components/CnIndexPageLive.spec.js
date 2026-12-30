@@ -6,7 +6,7 @@
  * subscribes to those object types, reads the list again shortly after a
  * change arrives, and lets go when it leaves.
  *
- * @spec openspec/changes/pl4-index-live/specs/pl4-index-live/spec.md#requirement-an-index-page-follows-live-changes
+ * @spec openspec/specs/pl4-index-live/spec.md#requirement-an-index-page-follows-live-changes
  */
 
 const CnIndexPage = require('../../src/components/CnIndexPage/CnIndexPage.vue').default

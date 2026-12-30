@@ -27,7 +27,7 @@ import CnActionButtons from '../components/CnActionButtons/CnActionButtons.vue'
  * @param {object} action The `open-form` action (`register`, `schema`, ...).
  * @param {{setup?: function(object): void}} [options] `setup` receives the Vue app before it mounts.
  * @return {Promise<object|null>} The created object, or null.
- * @spec openspec/changes/open-action-form/specs/open-action-form/spec.md
+ * @spec openspec/specs/open-action-form/spec.md
  */
 export function openActionForm(action, options = {}) {
 	return new Promise((resolve) => {

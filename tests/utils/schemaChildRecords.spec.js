@@ -2,8 +2,8 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/form-child-records-table/tasks.md#task-1
- * @spec openspec/changes/child-records-totals/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-12-05-form-child-records-table/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-child-records-totals/tasks.md#task-4
  */
 import { fieldsFromSchema } from '../../src/utils/schema.js'
 

@@ -6,7 +6,7 @@
  * weighted criteria, the weighted total per bidder, a rank, and the leading
  * row tinted.
  *
- * @spec openspec/changes/data-matrix-weights/specs/data-matrix-weights/spec.md
+ * @spec openspec/specs/data-matrix-weights/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnDataMatrix from '../../src/components/CnDataMatrix/CnDataMatrix.vue'

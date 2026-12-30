@@ -6,7 +6,7 @@
  * the main text colour. Without a colour of its own it took Nextcloud's plain
  * button ink, the deep primary. Read from the component's stylesheet.
  *
- * @spec openspec/changes/facts-reveal-button-ink/specs/facts-reveal-button-ink/spec.md
+ * @spec openspec/specs/facts-reveal-button-ink/spec.md
  */
 const fs = require('fs')
 const path = require('path')

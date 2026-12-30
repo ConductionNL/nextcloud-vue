@@ -5,7 +5,7 @@
  * stepProgress: the state of each step (done, current, missed, todo) and the
  * summary a step progress cell reads.
  *
- * @spec openspec/changes/step-progress/specs/step-progress/spec.md
+ * @spec openspec/specs/step-progress/spec.md
  */
 import { deadlinePassed, missedWhenSkipped, stepRowFacts, stepStates, stepSummary } from '../../src/utils/stepProgress.js'
 
@@ -68,6 +68,33 @@ describe('stepRowFacts and deadlinePassed', () => {
 		expect(deadlinePassed('', NOW)).toBe(false)
 		expect(deadlinePassed('not a date', NOW)).toBe(false)
 		expect(deadlinePassed('2026-11-30T11:00:00', NOW)).toBe(true)
+	})
+})
+
+describe('steps reached out of order (reachedField)', () => {
+	const milestones = () => [
+		{ id: 'm1', label: 'Ontvangen', reached: true },
+		{ id: 'm2', label: 'Compleet', reached: false },
+		{ id: 'm3', label: 'Advies', reached: true },
+		{ id: 'm4', label: 'Besluit', reached: false },
+	]
+
+	it('reads a reached step as done wherever it lies, and the last reached as current', () => {
+		expect(stepStates(milestones(), null).map((s) => s.state)).toEqual(['done', 'todo', 'current', 'todo'])
+	})
+
+	it('keeps an explicit current step', () => {
+		expect(stepStates(milestones(), 'm4').map((s) => s.state)).toEqual(['done', 'todo', 'done', 'current'])
+	})
+
+	it('draws nothing current when nothing is reached', () => {
+		const none = milestones().map((m) => ({ ...m, reached: false }))
+		expect(stepStates(none, null).map((s) => s.state)).toEqual(['todo', 'todo', 'todo', 'todo'])
+	})
+
+	it('reads the flag only with a reachedField', () => {
+		expect(stepRowFacts({ hit: 1 }, { reachedField: 'hit' })).toEqual({ missed: false, deadline: undefined, reached: true })
+		expect(stepRowFacts({ hit: true }, {})).not.toHaveProperty('reached')
 	})
 })
 

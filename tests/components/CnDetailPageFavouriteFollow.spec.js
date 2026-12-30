@@ -5,8 +5,8 @@
  * The one Follow control beside the title of a schema-driven detail page (no
  * star since `one-follow-control`), and the `@self.can` extend on its object read.
  *
- * @spec openspec/changes/record-favourite-and-follow/tasks.md#task-3
- * @spec openspec/changes/one-follow-control/specs/record-follow/spec.md#requirement-one-follow-control-with-a-notifications-switch
+ * @spec openspec/changes/archive/2026-12-05-record-favourite-and-follow/tasks.md#task-3
+ * @spec openspec/specs/record-follow/spec.md#requirement-one-follow-control-with-a-notifications-switch
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { reactive } from 'vue'

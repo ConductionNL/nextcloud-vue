@@ -8,7 +8,7 @@
  * That is how a list over an app endpoint restores, revokes or files a row
  * behind a confirm (CnActionDialog) that shows the server's refusal sentence.
  *
- * @spec openspec/changes/index-row-open-modal/specs/index-page/spec.md#requirement-a-row-action-can-open-a-modal-on-the-row
+ * @spec openspec/changes/archive/2026-12-05-index-row-open-modal/specs/index-page/spec.md#requirement-a-row-action-can-open-a-modal-on-the-row
  */
 
 var mockGet = jest.fn(() => Promise.resolve({ data: { results: [{ id: 'c-1', title: 'Case 1' }] } }))

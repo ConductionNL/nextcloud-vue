@@ -5,7 +5,7 @@
  * A header figure's note or caption with a colour variant keeps that colour;
  * the header's muted rule covers only lines without a variant.
  *
- * @spec openspec/changes/header-figure-note-variant/specs/header-figure-note-variant/spec.md
+ * @spec openspec/specs/header-figure-note-variant/spec.md
  */
 import { readFileSync } from 'fs'
 import { join } from 'path'

@@ -5,7 +5,7 @@
  * A map in a board card has the board's control corners (DqZaak "Locaties").
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-map-rounded/specs/board-look/spec.md
+ * @spec openspec/specs/board-look/spec.md
  */
 const fs = require('fs')
 const path = require('path')

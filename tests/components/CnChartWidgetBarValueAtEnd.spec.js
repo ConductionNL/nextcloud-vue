@@ -6,7 +6,7 @@
  * bar's end (DqProcesanalyse "Doorlooptijd per status"); the dashboard hands
  * the option through.
  *
- * @spec openspec/changes/chart-bar-list-value-at-end/specs/chart-bar-list-value-at-end/spec.md#requirement-a-bar-list-can-put-each-value-at-its-bars-end
+ * @spec openspec/specs/chart-bar-list-value-at-end/spec.md#requirement-a-bar-list-can-put-each-value-at-its-bars-end
  */
 import { mount } from '@vue/test-utils'
 import fs from 'fs'

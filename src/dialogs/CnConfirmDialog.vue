@@ -228,7 +228,7 @@ export default {
 		 * (dialog-shell REQ-DG-026).
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
+		 * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
 		 */
 		isDanger() {
 			return this.variant === 'danger' || this.variant === 'error'
@@ -238,7 +238,7 @@ export default {
 		 * The confirm button's NcButton variant: `error` for a danger confirm.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
+		 * @spec openspec/changes/archive/2026-12-12-dialog-shell/specs/dialog-system/spec.md#requirement-req-dg-026-the-danger-variant-for-destructive-confirms
 		 */
 		buttonVariant() {
 			return this.isDanger ? 'error' : this.variant

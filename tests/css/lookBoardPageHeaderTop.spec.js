@@ -7,7 +7,7 @@
  * title is at 96 and the line under it at 142 (DqZaken, DqMijnWerk, DqZaak).
  * jsdom draws no layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-page-header-top/specs/board-page-header-top/spec.md#requirement-a-board-page-title-sits-4px-under-the-content-top
+ * @spec openspec/specs/board-page-header-top/spec.md#requirement-a-board-page-title-sits-4px-under-the-content-top
  */
 const fs = require('fs')
 const path = require('path')

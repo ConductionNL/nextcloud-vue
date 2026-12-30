@@ -138,6 +138,7 @@ export const SUPPORT_DIALOG_STORAGE_PREFIX: string
  * Exported so a spec can assert against a saved `storageState` directly.
  */
 export const WALKTHROUGH_STORAGE_PREFIX: string
+export const SETUP_WIZARD_STORAGE_PREFIX: string
 
 /** `[role="dialog"]` selectors that are NC / nc-vue chrome, not the app's modal. */
 export const CHROME_DIALOG_SELECTORS: string[]
@@ -176,6 +177,14 @@ export function seedWalkthroughSeen(target: CnSeedTarget, appId?: string | strin
 
 /** Both first-visit overlays at once. Prefer the BrowserContext form in a global-setup. */
 export function seedFirstVisitOverlaysSeen(target: CnSeedTarget, appId?: string | string[]): Promise<void>
+
+/**
+ * Mark CnAppRoot's non-gating setup wizard as dismissed for every manifest setup.version.
+ * Page only (the read shim writes no key, so it cannot ride in storageState).
+ *
+ * @throws When `page` is a BrowserContext or `appId` is `'*'` or omitted.
+ */
+export function seedSetupWizardDismissed(page: CnTestPage, appId: string | string[]): Promise<void>
 
 export function dismissWalkthrough(page: CnTestPage, options?: CnDismissOptions): Promise<boolean>
 export function dismissSupportDialog(page: CnTestPage, options?: CnDismissOptions): Promise<number>

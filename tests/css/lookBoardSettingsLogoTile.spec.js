@@ -5,7 +5,7 @@
  * In the board look a settings image field's tile is 56px, radius 10, no
  * edge, 16px before its button. Read as text: jsdom draws no layout.
  *
- * @spec openspec/changes/board-settings-logo-tile/specs/board-settings-logo-tile/spec.md
+ * @spec openspec/specs/board-settings-logo-tile/spec.md
  */
 const fs = require('fs')
 const path = require('path')

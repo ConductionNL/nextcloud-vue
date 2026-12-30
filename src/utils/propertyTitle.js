@@ -27,7 +27,7 @@ export function readerLanguage() {
  * @param {string} key The property key.
  * @param {string} [language] The language; default the reader's.
  * @return {string} The name.
- * @spec openspec/changes/schema-titles-per-language/specs/schema-titles-per-language/spec.md#requirement-a-field-is-named-in-the-readers-language
+ * @spec openspec/specs/schema-titles-per-language/spec.md#requirement-a-field-is-named-in-the-readers-language
  */
 export function propertyTitle(prop, key, language = readerLanguage()) {
 	const titles = prop && prop.titles && typeof prop.titles === 'object' ? prop.titles : null

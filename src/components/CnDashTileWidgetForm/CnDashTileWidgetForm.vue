@@ -93,7 +93,7 @@ const DEFAULT_CONTENT = Object.freeze({
  * `iconType` to `url`, an SVG path to `svg`, otherwise `class`. The `iconType`
  * select stays visible so authors can override (e.g. to `emoji`).
  *
- * @spec openspec/changes/cn-widget-library/specs/cn-widget-library/spec.md
+ * @spec openspec/specs/cn-widget-library/spec.md
  */
 export default {
 	name: 'CnDashTileWidgetForm',

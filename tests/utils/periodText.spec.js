@@ -6,7 +6,7 @@
  * description (DqProcesanalyse "Afgehandelde zaken januari tot en met
  * september 2026").
  *
- * @spec openspec/changes/description-period-from-filter/specs/description-period-from-filter/spec.md#requirement-a-dashboard-description-reads-the-active-period-of-a-page-filter
+ * @spec openspec/specs/description-period-from-filter/spec.md#requirement-a-dashboard-description-reads-the-active-period-of-a-page-filter
  */
 import { periodText } from '../../src/utils/periodOptions.js'
 

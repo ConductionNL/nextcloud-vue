@@ -358,6 +358,20 @@ describe('CnAddWidgetModal', () => {
 		expect(wrapper.emitted('submit')).toBeFalsy()
 	})
 
+	it('the Cancel button emits cancel, then close; the close button and Esc emit only close (launchpad#3500)', () => {
+		const { CnAddWidgetModal } = loadModal({ label: {} })
+		const wrapper = mount(CnAddWidgetModal, { propsData: { show: true, preselectedType: 'label' } })
+		wrapper.vm.onCancelButton()
+		expect(wrapper.emitted('cancel')).toHaveLength(1)
+		expect(wrapper.emitted('close')).toHaveLength(1)
+
+		const other = mount(CnAddWidgetModal, { propsData: { show: true } })
+		other.vm.onKeydown({ key: 'Escape' })
+		other.findComponent({ name: 'NcDialog' }).vm.$emit('closing')
+		expect(other.emitted('close')).toHaveLength(2)
+		expect(other.emitted('cancel')).toBeFalsy()
+	})
+
 	it('a click on the backdrop closes the dialog: NcDialog is told to close on an outside click', () => {
 		const { CnAddWidgetModal } = loadModal({ label: {} })
 		const wrapper = mount(CnAddWidgetModal, { propsData: { show: true } })

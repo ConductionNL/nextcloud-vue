@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/files-preview-in-place/tasks.md#task-1
+ * @spec openspec/specs/files-preview/spec.md
  */
 import { previewKindOf, useFileOpener } from '../../src/composables/useFileOpener.js'
 

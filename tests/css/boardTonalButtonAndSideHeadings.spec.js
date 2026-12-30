@@ -71,9 +71,9 @@ describe('self-titled side cards', () => {
 	for (const heading of ['.cn-timeline-widget__title', '.cn-side-heading']) {
 		it(`draws ${heading} in a side card as the 15px muted label`, () => {
 			const rule = rulesFor(css, `.cn-look-board .cn-detail-page__side ${heading}`)
-			expect(rule).toContain('color: var(--color-text-maxcontrast) !important')
+			expect(rule).toContain('color: var(--cn-board-side-heading-color) !important')
 			expect(rule).toContain('font-size: var(--cn-board-side-heading-size)')
-			expect(rule).toContain('font-weight: 600')
+			expect(rule).toContain('font-weight: var(--cn-board-side-heading-weight)')
 			expect(rule).toContain('line-height: normal')
 		})
 	}

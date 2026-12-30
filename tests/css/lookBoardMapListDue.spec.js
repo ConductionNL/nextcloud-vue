@@ -6,7 +6,7 @@
  * semibold in the soft text colour (DqZakenKaart). jsdom draws no layout, so
  * the template and the rules are read as text.
  *
- * @spec openspec/changes/board-map-list-due-clock/specs/board-map-list-due-clock/spec.md#requirement-a-board-map-list-rows-date-carries-a-clock
+ * @spec openspec/specs/board-map-list-due-clock/spec.md#requirement-a-board-map-list-rows-date-carries-a-clock
  */
 const fs = require('fs')
 const path = require('path')

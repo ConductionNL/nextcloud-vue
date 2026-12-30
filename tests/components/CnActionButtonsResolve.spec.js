@@ -5,7 +5,7 @@
  * A header action with a `resolve` block is disabled with its reason, or
  * hidden, while no record matches; a navigate action links to the record.
  *
- * @spec openspec/changes/screens-action-resolve/specs/manifest-actions/spec.md#requirement-an-action-can-name-a-looked-up-record
+ * @spec openspec/specs/manifest-actions/spec.md#requirement-an-action-can-name-a-looked-up-record
  */
 jest.mock('../../src/utils/actionResolve.js', () => ({
 	...jest.requireActual('../../src/utils/actionResolve.js'),

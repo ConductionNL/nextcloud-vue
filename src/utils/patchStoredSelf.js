@@ -6,7 +6,7 @@
  * object the object store already holds, so a list showing the same object
  * agrees with the toggle that changed it.
  *
- * @spec openspec/changes/record-favourite-and-follow/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-12-05-record-favourite-and-follow/tasks.md#task-1
  */
 import { useObjectStore } from '../store/useObjectStore.js'
 

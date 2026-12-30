@@ -94,11 +94,11 @@ test.describe('CnDataTable header affordances', () => {
 
 	test('the sort and filter controls are buttons with names, reached with Tab', async ({ page }) => {
 		await openHarness(page)
-		await expect(header(page, 'Case').getByRole('button', { name: 'Case', exact: true })).toBeVisible()
+		await expect(header(page, 'Case').getByRole('button', { name: 'Sort by Case', exact: true })).toBeVisible()
 		await expect(header(page, 'Case').getByRole('button', { name: 'Filter by Case' })).toBeVisible()
 		await expect(header(page, 'Status').getByRole('button', { name: 'Filter by Status, active' })).toBeVisible()
 
-		await header(page, 'Case').getByRole('button', { name: 'Case', exact: true }).focus()
+		await header(page, 'Case').getByRole('button', { name: 'Sort by Case', exact: true }).focus()
 		await page.keyboard.press('Tab')
 		const focused = await page.evaluate(() => document.activeElement.getAttribute('aria-label'))
 		expect(focused).toBe('Filter by Case')

@@ -7,7 +7,7 @@
  * normal weight. A lead takes `size` for the tile and `initialsFrom: "title"`
  * to take the initials from the name it shows (a user id has none of its own).
  *
- * @spec openspec/changes/facts-lead-person-chip/specs/facts-widget/spec.md
+ * @spec openspec/specs/facts-widget/spec.md
  */
 import { mount } from '@vue/test-utils'
 import fs from 'fs'

@@ -6,10 +6,10 @@
  * locale, the month once when both ends share it. Several values read as a
  * list in that locale.
  *
- * @spec openspec/changes/index-filter-labels/specs/active-filter-line-board-look/spec.md#requirement-a-range-is-one-chip
- * @spec openspec/changes/index-filter-labels/specs/active-filter-line-board-look/spec.md#requirement-several-values-read-as-a-list
- * @spec openspec/changes/index-filter-labels/specs/active-filter-line-board-look/spec.md#requirement-a-range-from-today-is-named-in-words
- * @spec openspec/changes/range-chip-reads-today-tokens/specs/range-chip-reads-today-tokens/spec.md
+ * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-range-is-one-chip
+ * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-several-values-read-as-a-list
+ * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-range-from-today-is-named-in-words
+ * @spec openspec/specs/range-chip-reads-today-tokens/spec.md
  */
 import { listText, rangeChipText, rangeEnds, relativeRangeText } from '../../src/utils/filterRangeLabel.js'
 

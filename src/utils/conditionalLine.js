@@ -33,7 +33,7 @@ import { evaluateVisibleWhenLocal } from './visibleWhen.js'
  * @param {(text: string) => string} [translate] Applied to each text before it is filled.
  * @param {{config?: object, formatters?: object}|null} [context] Passed on to `fillTemplate`.
  * @return {string} The line, or '' when none applies.
- * @spec openspec/changes/dq-abstract-record-widgets/specs/record-widgets/spec.md#requirement-a-line-can-be-chosen-by-condition
+ * @spec openspec/specs/record-widgets/spec.md#requirement-a-line-can-be-chosen-by-condition
  */
 export function conditionalLine(candidates, row, translate = (text) => text, context = null) {
 	const list = Array.isArray(candidates) ? candidates : [candidates]

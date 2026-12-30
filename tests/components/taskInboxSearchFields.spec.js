@@ -30,7 +30,7 @@ import { nextTick, ref } from 'vue'
 const { useNamedSource } = require('../../src/components/CnIndexPage/useNamedSource.js')
 const { indexSources } = require('../../src/composables/indexSources.js')
 const { filtersFromSchema } = require('../../src/utils/schema.js')
-const { searchFieldParams } = require('../../src/utils/searchFieldParams.js')
+const { narrowRangesWithinLens, searchFieldParams } = require('../../src/utils/searchFieldParams.js')
 
 /** @return {object} The params of the most recent GET. */
 function lastParams() {
@@ -225,6 +225,44 @@ describe('a sidebar choice reaches the server', () => {
 		expect(lastParams().dueAfter).toBe('2026-09-21T00:00:00Z')
 		expect(lastParams().dueBefore).toBe('2026-09-25T23:59:59Z')
 		expect(lastParams().dueAt).toBeUndefined()
+	})
+
+	it('keeps a lens\'s week inside the default month window, so its count and its list agree (dossiq#5393)', async () => {
+		const activeIndex = ref(0)
+		const filters = ref({ dueAt: { from: '2026-11-01', to: '2026-11-30' } })
+		const quickFilters = [{ label: 'This week', filter: { dueAfter: '2026-11-10', dueBefore: '2026-11-17' } }]
+		mountHost({ entitySource: 'tasks', objects: [], quickFilters, sourceConfig: null }, activeIndex, filters)
+		await flushPromises()
+
+		expect(lastParams().dueAfter).toBe('2026-11-10')
+		expect(lastParams().dueBefore).toBe('2026-11-17')
+
+		// A window chosen in the panel still narrows within the lens.
+		filters.value = { dueAt: { from: '2026-11-12', to: '2026-11-14' } }
+		await flushPromises()
+		expect(lastParams().dueAfter).toBe('2026-11-12')
+		expect(lastParams().dueBefore).toBe('2026-11-14')
+	})
+})
+
+describe('narrowRangesWithinLens', () => {
+	const declared = { dueAt: { range: ['dueAfter', 'dueBefore'] }, priority: { single: true } }
+
+	it('takes the later lower bound and the earlier upper bound', () => {
+		expect(narrowRangesWithinLens(
+			{ dueAfter: '2026-11-10', dueBefore: '2026-11-17' },
+			{ dueAfter: '2026-11-01', dueBefore: '2026-11-30', priority: 'high' },
+			declared,
+		)).toEqual({ dueAfter: '2026-11-10', dueBefore: '2026-11-17', priority: 'high' })
+	})
+
+	it('leaves a bound only one side sets, and one that is not a moment, as the field has it', () => {
+		expect(narrowRangesWithinLens({ dueBefore: '2026-11-17' }, { dueAfter: '2026-11-01' }, declared))
+			.toEqual({ dueAfter: '2026-11-01' })
+		expect(narrowRangesWithinLens({ dueAfter: '@unknown' }, { dueAfter: '2026-11-01' }, declared))
+			.toEqual({ dueAfter: '2026-11-01' })
+		expect(narrowRangesWithinLens({ priority: 'low' }, { priority: 'high' }, declared)).toEqual({ priority: 'high' })
+		expect(narrowRangesWithinLens(null, { a: 1 }, declared)).toEqual({ a: 1 })
 	})
 })
 

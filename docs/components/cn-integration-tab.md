@@ -47,5 +47,5 @@ window.OCA.OpenRegister.integrations.register({
 ## See also
 
 - [`CnIntegrationCard`](./cn-integration-card.md) — the matching widget for dashboard / detail / single-entity surfaces
-- [`leafIntegrations`](../utilities/leaf-integrations.md) — the 18 leaf descriptors that use this component
+- [`leafIntegrations`](../utilities/leaf-integrations.md) — the 20 leaf descriptors that use this component
 - [Pluggable integration registry guide](../integrations/registry.md)

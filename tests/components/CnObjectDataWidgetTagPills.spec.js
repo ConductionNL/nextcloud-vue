@@ -5,7 +5,7 @@
  * DqZaak "Zaakgegevens": the labels read as pills, each with a remove button,
  * then "+ Label", and a muted hint under them.
  *
- * @spec openspec/changes/data-widget-tag-pills/specs/data-widget/spec.md
+ * @spec openspec/specs/data-widget/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnObjectDataWidget from '../../src/components/CnObjectDataWidget/CnObjectDataWidget.vue'

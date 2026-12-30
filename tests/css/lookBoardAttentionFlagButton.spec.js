@@ -6,7 +6,7 @@
  * button (DqZaak and the case tab boards, 14 boards); NcButton draws 34px.
  * jsdom draws no layout, so the rule is read from the stylesheet text.
  *
- * @spec openspec/changes/board-attention-flag-button-height/specs/board-attention-flag-button-height/spec.md#requirement-the-attention-flags-buttons-are-40px
+ * @spec openspec/specs/board-attention-flag-button-height/spec.md#requirement-the-attention-flags-buttons-are-40px
  */
 const fs = require('fs')
 const path = require('path')

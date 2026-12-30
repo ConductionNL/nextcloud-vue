@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/map-image-layer/tasks.md#task-1
+ * @spec openspec/specs/manifest-map-widget/spec.md
  */
 import { fromImagePoint, hasImagePosition, imageBounds, paddedImageBounds, toImagePoint } from '../../src/components/CnMapWidget/imageCoordinates.js'
 

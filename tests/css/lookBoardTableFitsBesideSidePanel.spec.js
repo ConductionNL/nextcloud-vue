@@ -8,7 +8,7 @@
  * configured column widths, 1123px in a 758px scroll box. jsdom draws no
  * layout, so the rules are read as text.
  *
- * @spec openspec/changes/board-table-fits-beside-side-panel/specs/board-table-fits-beside-side-panel/spec.md#requirement-the-table-fits-its-column-beside-the-open-side-panel
+ * @spec openspec/specs/board-table-fits-beside-side-panel/spec.md#requirement-the-table-fits-its-column-beside-the-open-side-panel
  */
 const fs = require('fs')
 const path = require('path')

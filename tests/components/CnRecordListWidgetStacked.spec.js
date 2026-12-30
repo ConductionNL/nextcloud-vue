@@ -7,7 +7,7 @@
  * layout, so the class is checked on the list and the rules are read from the
  * component and the board sheet.
  *
- * @spec openspec/changes/record-list-stacked-density/specs/record-list-stacked-density/spec.md#requirement-a-record-list-can-stack-its-rows
+ * @spec openspec/specs/record-list-stacked-density/spec.md#requirement-a-record-list-can-stack-its-rows
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'

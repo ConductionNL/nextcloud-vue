@@ -6,7 +6,7 @@
  * of its own, 12px between its parts, the heading 17px/700 (DqZaakEmail r26c:
  * title inset 35 vs 23, 16px vs 17px). Read from the stylesheet.
  *
- * @spec openspec/changes/board-mail-tab-in-card/specs/board-mail-tab-in-card/spec.md
+ * @spec openspec/specs/board-mail-tab-in-card/spec.md
  */
 const fs = require('fs')
 const path = require('path')

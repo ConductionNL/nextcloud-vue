@@ -87,7 +87,7 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { NcButton, NcTextField } from '@nextcloud/vue'
 import CnApiOperation from './CnApiOperation.vue'
 import CnApiSchema from './CnApiSchema.vue'
@@ -186,7 +186,7 @@ export default {
 			if (this.shownOperations.length === 0) {
 				return t('nextcloud-vue', 'No call matches this filter.')
 			}
-			return t('nextcloud-vue', '{shown} of {total} calls', { shown: this.shownOperations.length, total: this.allOperations.length })
+			return n('nextcloud-vue', '{shown} of {total} call', '{shown} of {total} calls', this.allOperations.length, { shown: this.shownOperations.length, total: this.allOperations.length })
 		},
 
 		models() {

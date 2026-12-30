@@ -128,7 +128,7 @@
  * in the DOM (hidden, not destroyed) — switching tabs never re-fires a
  * host widget's own `mounted()` fetch.
  *
- * Spec: `openspec/changes/guardian-portal-surface-pattern/specs/guardian-portal-surface/spec.md`.
+ * Spec: `openspec/specs/guardian-portal-surface/spec.md`.
  */
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcCheckboxRadioSwitch, NcEmptyContent } from '@nextcloud/vue'

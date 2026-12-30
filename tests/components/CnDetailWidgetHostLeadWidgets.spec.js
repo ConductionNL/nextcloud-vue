@@ -6,7 +6,7 @@
  * inside the card, before its own content (DqZaakDocumenten: the review
  * summary inside the Files card).
  *
- * @spec openspec/changes/widget-lead-widgets-in-card/specs/widget-lead-widgets/spec.md#requirement-a-card-can-lead-with-other-widgets
+ * @spec openspec/specs/widget-lead-widgets/spec.md#requirement-a-card-can-lead-with-other-widgets
  */
 import { mount } from '@vue/test-utils'
 import CnDetailWidgetHost from '../../src/components/CnDetailWidgetHost/CnDetailWidgetHost.vue'

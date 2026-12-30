@@ -10,7 +10,7 @@
 // WHY PLAYWRIGHT: the handler runs on a real board fed by real list requests,
 // the drag is a real HTML5 drag, and the faded column is computed style.
 //
-// @spec openspec/changes/board-move-block-reasons/specs/board-view/spec.md
+// @spec openspec/specs/board-view/spec.md
 
 import { expect, test } from '@playwright/test'
 

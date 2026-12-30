@@ -6,7 +6,7 @@
  * square is a link that opens the app in edit mode; with an editor it stays
  * the in-page menu. CnAppRoot enters edit mode from that link's `cn_edit=1`.
  *
- * @spec openspec/changes/admin-buildiq-square/specs/admin-buildiq-square/spec.md
+ * @spec openspec/specs/admin-buildiq-square/spec.md
  */
 import { mount } from '@vue/test-utils'
 import CnAppRoot from '../../src/components/CnAppRoot/CnAppRoot.vue'

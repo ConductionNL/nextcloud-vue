@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/index-copy-with-relations/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-12-05-index-copy-with-relations/tasks.md#task-3
  */
 import { mount } from '@vue/test-utils'
 import CnMassCopyDialog from '../../src/components/CnMassCopyDialog/CnMassCopyDialog.vue'

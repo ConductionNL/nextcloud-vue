@@ -6,7 +6,7 @@
  * PqLeads' Winkans column as configuration: a bar with its percentage, toned
  * by thresholds, with fallback fields and an age badge.
  *
- * @spec openspec/changes/abstract-progress-cell/specs/progress-cell/spec.md
+ * @spec openspec/specs/progress-cell/spec.md
  */
 const { mount } = require('@vue/test-utils')
 const CnCellRenderer = require('../../src/components/CnCellRenderer/CnCellRenderer.vue').default

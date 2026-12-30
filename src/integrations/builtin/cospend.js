@@ -31,17 +31,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnCospendCard = lazyComponent(() => import('./cospend/CnCospendCard.vue'), 'CnCospendCard')
-const CnCospendTab = lazyComponent(() => import('./cospend/CnCospendTab.vue'), 'CnCospendTab')
+const CnCospendCard = lazyLoader(() => import('./cospend/CnCospendCard.vue'), 'CnCospendCard')
+const CnCospendTab = lazyLoader(() => import('./cospend/CnCospendTab.vue'), 'CnCospendTab')
 
 /**
  * `cospend` integration descriptor.
  *
  * @type {object}
  */
-export const cospendIntegration = {
+export const cospendIntegration = withLazyComponents({
 	id: 'cospend',
 	label: t('nextcloud-vue', 'Costs'),
 	appName: t('nextcloud-vue', 'Cospend'),
@@ -53,6 +53,6 @@ export const cospendIntegration = {
 	tab: CnCospendTab,
 	widget: CnCospendCard,
 	defaultSize: { w: 3, h: 3 },
-}
+})
 
 export default cospendIntegration

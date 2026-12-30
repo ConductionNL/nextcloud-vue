@@ -6,7 +6,7 @@
  * a group heading and `separator` a rule, as board DcVergaderingen draws "Ga
  * naar" and "Selectie". A mark is drawn only when an entry follows it.
  *
- * @spec openspec/changes/screens-index-header-menu-headings/specs/index-header/spec.md#requirement-the-header-actions-menu-can-draw-group-headings-and-separators
+ * @spec openspec/specs/index-header/spec.md#requirement-the-header-actions-menu-can-draw-group-headings-and-separators
  */
 import { mount } from '@vue/test-utils'
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'

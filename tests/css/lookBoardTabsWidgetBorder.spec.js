@@ -6,7 +6,7 @@
  * and the card it opens onto meet in one line. jsdom draws no layout, so the
  * rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-tabs-widget-border/specs/board-tabs-widget-border/spec.md#requirement-board-folder-tabs-draw-the-widget-card-border
+ * @spec openspec/specs/board-tabs-widget-border/spec.md#requirement-board-folder-tabs-draw-the-widget-card-border
  */
 const fs = require('fs')
 const path = require('path')
@@ -35,20 +35,20 @@ const CARD = '.cn-look-board .cn-detail-page .cn-widget-wrapper'
 
 describe('look-board-detail.css: folder tabs share the widget card border', () => {
 	it('draws the card in the border token the tabs use', () => {
-		expect(bodyOf(CARD)).toContain('border: 1px solid var(--color-border);')
+		expect(bodyOf(CARD)).toContain('border: 1px solid var(--cn-board-hairline);')
 	})
 
 	it('draws a tab\'s outline in the card border token', () => {
-		expect(bodyOf(TAB)).toContain('border: 1px solid var(--color-border);')
+		expect(bodyOf(TAB)).toContain('border: 1px solid var(--cn-board-hairline);')
 	})
 
 	it('draws the open tab\'s top edge in the card border token', () => {
-		expect(bodyOf(`${TAB}.cn-tabs__nav-item--active`)).toContain('border-top: 1px solid var(--color-border);')
+		expect(bodyOf(`${TAB}.cn-tabs__nav-item--active`)).toContain('border-top: 1px solid var(--cn-board-hairline);')
 	})
 
 	it('keeps the card border on a hovered or clicked tab, over core\'s darker button border', () => {
 		const nav = '.cn-look-board .cn-tabs--board .cn-tabs__nav .cn-tabs__nav-item'
-		expect(bodyOf(`${nav}:is(:hover, :focus)`)).toContain('border-color: var(--color-border);')
+		expect(bodyOf(`${nav}:is(:hover, :focus)`)).toContain('border-color: var(--cn-board-hairline);')
 		expect(bodyOf(`${nav}.cn-tabs__nav-item--active:is(:hover, :focus)`)).toContain('border-bottom-color: var(--color-main-background);')
 	})
 

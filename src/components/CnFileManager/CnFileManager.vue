@@ -510,7 +510,7 @@ export default {
 }
 
 .cn-file-manager__action--delete {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 
 .cn-file-manager__action:disabled {

@@ -5,7 +5,7 @@
  * The `create-form` widget: a dashboard card that creates one object from the
  * fields its manifest declares (PqLoyaliteit "Aanmelding loyaliteit").
  *
- * @spec openspec/changes/create-form-widget/specs/create-form-widget/spec.md#requirement-a-dashboard-card-can-create-an-object-from-declared-fields
+ * @spec openspec/specs/create-form-widget/spec.md#requirement-a-dashboard-card-can-create-an-object-from-declared-fields
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { reactive } from 'vue'

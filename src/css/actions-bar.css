@@ -17,6 +17,14 @@
 	container: cn-actions-bar / inline-size;
 }
 
+/* With the page header visually hidden the bar is the first thing under the
+   Nextcloud navigation toggle (34px, overlaid on the content's top-left):
+   clear it, as the visible header does, so the toggle never covers the
+   counter's first letters. */
+.cn-page-header--visually-hidden + .cn-actions-bar {
+	padding-inline-start: 56px;
+}
+
 .cn-actions-bar__info {
 	font-weight: 500;
 	font-size: var(--default-font-size);
@@ -29,10 +37,17 @@
 	gap: calc(2 * var(--default-grid-baseline));
 	flex: 1 1 220px;
 	min-width: 0;
+	/* Wrap instead of squeezing: a long translation ("Toont 3 van 3") or many
+	   quick-filter chips must move to a second row, not crush the counter or
+	   slide under the view toggle. */
+	flex-wrap: wrap;
 }
 
 .cn-actions-bar__count {
 	color: var(--color-text-maxcontrast);
+	/* Never crush the counter into a column of one word per line. */
+	flex-shrink: 0;
+	white-space: nowrap;
 }
 
 /* Beside the inline search (`showCountWithSearch`): the search field shrinks

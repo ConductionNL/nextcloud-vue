@@ -64,7 +64,7 @@ byte-identical no-op.
 
 | # | Transform | File | What it does |
 |---|-----------|------|--------------|
-| 2.1 | `convergeTypedWidgets` | `src/cli/transforms/convergeTypedWidgets.js` | Folds dialect-B `config.widgets[]` (or top-level `widgets:[{id,type}]`) + `config.layout[]` into canonical `widgets[]`: `type`→`widgetKey`, grid folded inline, `config.layout`/`config.widgets` removed. Accepts both `gridWidth/gridHeight` and terse `w/h`. |
+| 2.1 | `convergeTypedWidgets` | `src/cli/transforms/convergeTypedWidgets.js` | Folds dialect-B `config.widgets[]` (or top-level `widgets:[{id,type}]`) + `config.layout[]` into canonical `widgets[]`: `type`→`widgetKey`, grid folded inline, `config.layout`/`config.widgets` removed. Accepts both `gridWidth/gridHeight` and terse `w/h`. A kebab-case `id` and the `widgetEntry` fields (`visibleWhen`, `roles`, `requiredApp`, `_note`, …) stay on the entry; the def's own `props` are merged into `props`, never nested; an `integration` def's `integrationId` becomes `props.only`. |
 | 2.2 | `renameDataSourceKeys` | `src/cli/transforms/renameDataSourceKeys.js` | Renames entry-level `content.source` / bare `source` → `dataSource`. Never touches `props.source`. |
 | 2.3 | `normalizeSidebarShapes` | `src/cli/transforms/normalizeSidebarShapes.js` | Lifts `sidebarProps.tabs` / `sidebarTabs` / `sidebar.tabs` widget-bearing tabs → `slot:"sidebar"` + `tabGroup`. Component-only tabs are **flagged for manual review and retained** — never dropped. |
 | 2.4 | `promoteCustomDashboard` | `src/cli/transforms/promoteCustomDashboard.js` | Promotes `type:"custom"` pages whose component is a known bespoke dashboard (`Dashboard`, `DashboardIndex`, `DashboardView`, `DashboardCustomView`, `ScholiqDashboards` — the literal component name shipped in Learniq's manifests, matched as data and so left unrenamed) to `type:"dashboard"`. Bespoke logic with no manifest-widget expression is flagged (component name preserved), never silently dropped. |
@@ -97,6 +97,15 @@ converged.
 > around body-slot widgets (or `CnDetailPage` consumes canonical `slot:"body"`
 > widgets directly). Track this as renderer reconciliation task 4.1; do not
 > merge a per-app detail-page convergence PR before it lands.
+>
+> **Status (Dec 2026).** The chrome half is fixed (#1265): a `detail` or
+> `dashboard` page now mounts its typed component and hosts the body grid in
+> its `body` slot. One gap remains before a detail page converges at parity:
+> `CnWidgetGrid` does not evaluate a body entry's `visibleWhen`, while the
+> legacy detail host does. A converged widget that is conditional on the
+> record (integriq's workspace device and session lists, the per-target call
+> chart) would then always render. Converge such a page only once the grid
+> honours `visibleWhen`.
 
 Once a shape is retired fleet-wide, its `page.config` alias keys are promoted in
 `app-manifest-v2.schema.json` from `additionalProperties:true` to enumerated

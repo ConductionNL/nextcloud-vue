@@ -1,7 +1,7 @@
 /**
  * `x-help` on a schema property becomes the field's `help`.
  *
- * @spec openspec/changes/field-help-in-place/tasks.md#task-1
+ * @spec openspec/specs/field-help-in-place/spec.md
  */
 import { fieldsFromSchema } from '../../src/utils/schema.js'
 

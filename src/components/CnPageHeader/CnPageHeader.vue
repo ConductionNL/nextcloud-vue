@@ -10,6 +10,9 @@
 			</slot>
 		</div>
 		<div class="cn-page-header__text">
+			<p v-if="eyebrow && !visuallyHidden" class="cn-page-header__eyebrow" data-testid="cn-page-eyebrow">
+				{{ resolvedEyebrow }}
+			</p>
 			<h1 class="cn-page-header__title" data-testid="cn-page-title">
 				{{ resolvedTitle }}
 			</h1>
@@ -92,6 +95,18 @@ export default {
 			required: true,
 		},
 
+		/**
+		 * A short line over the title, such as the app and team the list
+		 * belongs to ("Dossiq · Dienstverlening"). Run through the host
+		 * translate function. Empty (the default) draws none.
+		 *
+		 * @spec openspec/changes/page-header-eyebrow/specs/page-header/spec.md#requirement-a-page-header-can-carry-a-line-over-its-title
+		 */
+		eyebrow: {
+			type: String,
+			default: '',
+		},
+
 		/** Optional description shown below the title */
 		description: {
 			type: String,
@@ -105,7 +120,7 @@ export default {
 		 * header row.
 		 *
 		 * @type {object|Array<object>|null}
-		 * @spec openspec/changes/page-header-breadcrumb/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
 		 */
 		breadcrumb: {
 			type: [Object, Array],
@@ -116,7 +131,7 @@ export default {
 		 * A note after the breadcrumb and a middle dot, such as "12 open". Run
 		 * through the host translate function.
 		 *
-		 * @spec openspec/changes/page-header-breadcrumb/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-list-dashboard-or-settings-page-can-show-a-breadcrumb-and-a-meta-note
 		 */
 		meta: {
 			type: String,
@@ -185,6 +200,16 @@ export default {
 		 */
 		resolvedDescription() {
 			return this.description ? this.effectiveTranslate(this.description) : this.description
+		},
+
+		/**
+		 * The eyebrow run through the host translate function.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/page-header-eyebrow/specs/page-header/spec.md#requirement-a-page-header-can-carry-a-line-over-its-title
+		 */
+		resolvedEyebrow() {
+			return this.eyebrow ? this.effectiveTranslate(this.eyebrow) : ''
 		},
 
 		/**

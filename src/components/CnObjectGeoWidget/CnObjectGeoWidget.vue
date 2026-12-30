@@ -13,7 +13,12 @@
   `{ latitude, longitude }` object are all accepted.
 -->
 <template>
+	<CnMapPreviewFrame
+		v-if="preview"
+		:pins="previewPins"
+		data-testid="cn-object-geo-widget-preview" />
 	<CnWidgetWrapper
+		v-else
 		:title="title"
 		:widgetId="widgetId || 'object-geo'"
 		:documentationUrl="documentationUrl"
@@ -99,7 +104,9 @@ import { NcButton, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
 import ContentSave from 'vue-material-design-icons/ContentSave.vue'
 import Magnify from 'vue-material-design-icons/Magnify.vue'
 import MapMarkerOff from 'vue-material-design-icons/MapMarkerOff.vue'
+import CnMapPreviewFrame from '../CnMapWidget/CnMapPreviewFrame.vue'
 import CnMapWidget from '../CnMapWidget/CnMapWidget.vue'
+import { discardResponseBody } from '../../utils/discardResponseBody.js'
 // Aliased: the methods below are also called parseGeoPoint/finitePoint (kept for
 // backwards compatibility), and an unaliased call inside them would read like recursion.
 import { finitePoint as finitePointUtil, parseGeoPoint as parseGeoPointUtil } from '../../utils/geo.js'
@@ -180,6 +187,7 @@ export default {
 
 	components: {
 		CnWidgetWrapper,
+		CnMapPreviewFrame,
 		CnMapWidget,
 		NcButton,
 		NcLoadingIcon,
@@ -190,6 +198,26 @@ export default {
 	},
 
 	props: {
+		/**
+		 * The widget's stored content. Only read in `preview`: `samplePins`.
+		 *
+		 * @type {{samplePins?: Array<{x: number, y: number}>}|null}
+		 */
+		content: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * The widget is a miniature in a widget picker: it draws a still map
+		 * frame with `content.samplePins` (`[{ x, y }]`, fractions of the
+		 * frame) and loads no Leaflet, tile or object.
+		 */
+		preview: {
+			type: Boolean,
+			default: false,
+		},
+
 		/** Widget title shown in the header. */
 		title: {
 			type: String,
@@ -352,6 +380,15 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The pins a preview draws.
+		 *
+		 * @return {Array<{x: number, y: number}>}
+		 */
+		previewPins() {
+			return Array.isArray(this.content?.samplePins) ? this.content.samplePins : []
+		},
+
 		/** The object-data record, guaranteed to be a plain object (prop may be null while loading). */
 		safeObjectData() {
 			return (this.objectData && typeof this.objectData === 'object') ? this.objectData : {}
@@ -534,6 +571,7 @@ export default {
 				const url = `${NOMINATIM_URL}?format=jsonv2&limit=5&q=${encodeURIComponent(q)}`
 				const response = await fetch(url)
 				if (!response.ok) {
+					discardResponseBody(response)
 					throw new Error(`HTTP ${response.status}`)
 				}
 				const json = await response.json()
@@ -675,7 +713,7 @@ export default {
 				return
 			}
 			if (!this.resolvedRegister || !this.resolvedSchema || !this.resolvedId) {
-				this.error = t('nextcloud-vue', 'Cannot save — the object is not fully loaded yet.')
+				this.error = t('nextcloud-vue', 'Cannot save: the object is not fully loaded yet.')
 				return
 			}
 			this.saving = true
@@ -693,6 +731,7 @@ export default {
 					body: JSON.stringify({ '@self': { geo: newGeo } }),
 				})
 				if (!response.ok) {
+					discardResponseBody(response)
 					throw new Error(`${response.status}`)
 				}
 				this.localGeo = newGeo
@@ -778,7 +817,7 @@ export default {
 .cn-object-geo-widget__error {
 	margin: 0;
 	padding: calc(2 * var(--default-grid-baseline, 4px));
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 	font-size: 0.85em;
 }
 

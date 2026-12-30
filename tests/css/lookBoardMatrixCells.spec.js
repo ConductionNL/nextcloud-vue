@@ -8,7 +8,7 @@
  * theme that forces the body ink onto spans its ink goes to
  * --nldesign-color-on-surface. Read from the stylesheet and component text.
  *
- * @spec openspec/changes/board-matrix-cells/specs/board-matrix-cells/spec.md#requirement-a-board-matrix-takes-the-boards-type
+ * @spec openspec/specs/board-matrix-cells/spec.md#requirement-a-board-matrix-takes-the-boards-type
  */
 const fs = require('fs')
 const path = require('path')

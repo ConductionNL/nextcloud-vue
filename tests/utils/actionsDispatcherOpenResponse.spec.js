@@ -5,7 +5,7 @@
  * An api-call can open what the call answered (`openResponse`), as a row's
  * "Conversation in Talk" opens the room the endpoint just made.
  *
- * @spec openspec/changes/api-call-open-response/specs/api-call-open-response/spec.md
+ * @spec openspec/specs/api-call-open-response/spec.md
  */
 import axios from '@nextcloud/axios'
 import { dispatchAction, resolveOpenResponse } from '../../src/utils/actionsDispatcher.js'

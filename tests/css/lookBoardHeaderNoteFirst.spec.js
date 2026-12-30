@@ -7,7 +7,7 @@
  * them (DqZaakTaken "Wat hierna komt": "2 gepland" then "+ Toevoegen"; r30
  * drew the button first). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-header-note-first/specs/widget-header/spec.md
+ * @spec openspec/specs/widget-header/spec.md
  */
 const fs = require('fs')
 const path = require('path')

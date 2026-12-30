@@ -6,7 +6,7 @@
  * object, and the row shows the file's URL instead of `src="[object Object]"`
  * (larpinq map page, 25 Nov 2026).
  *
- * @spec openspec/changes/data-widget-file-image/specs/data-widget/spec.md
+ * @spec openspec/specs/data-widget/spec.md
  */
 
 import { shallowMount } from '@vue/test-utils'

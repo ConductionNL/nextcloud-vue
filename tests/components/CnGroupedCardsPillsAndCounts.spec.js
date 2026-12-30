@@ -7,7 +7,7 @@
  * Afgerond, or Te laat in the error tone), and the card says "2 doelen,
  * 3 interventies" under its title.
  *
- * @spec openspec/changes/grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md
+ * @spec openspec/changes/archive/2026-12-05-grouped-cards-pills-and-counts/specs/grouped-cards-widget/spec.md
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'

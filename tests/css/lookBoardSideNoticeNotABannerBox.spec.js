@@ -8,7 +8,7 @@
  * (DqZaak "Advies gevraagd"; COMPDIFF r25: border 1, width 268 vs 300).
  * Read from the stylesheet text.
  *
- * @spec openspec/changes/board-side-notice-flat-note/specs/board-side-notice-flat-note/spec.md#requirement-a-side-notices-banner-is-not-the-banner-box
+ * @spec openspec/specs/board-side-notice-flat-note/spec.md#requirement-a-side-notices-banner-is-not-the-banner-box
  */
 const fs = require('fs')
 const path = require('path')

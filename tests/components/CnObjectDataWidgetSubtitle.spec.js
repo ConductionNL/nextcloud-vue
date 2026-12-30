@@ -4,7 +4,7 @@
 /*
  * A data card shows its subtitle (DqZaakContact "Ontvangstbevestiging").
  *
- * @spec openspec/changes/data-widget-subtitle/specs/data-widget-subtitle/spec.md
+ * @spec openspec/specs/data-widget-subtitle/spec.md
  */
 
 import { shallowMount } from '@vue/test-utils'

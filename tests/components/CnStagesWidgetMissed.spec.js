@@ -7,7 +7,7 @@
  * whose deadline passed (`deadlineField`). Red, and the word "Missed" beside
  * it, so the colour is not the only signal.
  *
- * @spec openspec/changes/step-progress/specs/step-progress/spec.md#requirement-the-stages-widget-shows-a-missed-step
+ * @spec openspec/specs/step-progress/spec.md#requirement-the-stages-widget-shows-a-missed-step
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn(), put: jest.fn(), patch: jest.fn() } }))
 jest.mock('@nextcloud/router', () => ({ __esModule: true, generateUrl: jest.fn((path) => path) }))

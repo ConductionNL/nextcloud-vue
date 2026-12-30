@@ -10,8 +10,14 @@
  * of an app that serves a manifest delta (dossiq: a 720 KB manifest and a
  * 600-byte delta). The verdict is keyed by a fingerprint of the whole
  * resolved manifest and of the library build, so any change to the manifest,
- * the delta, a substituted value or the validator means a fresh check. Only
- * a pass is remembered; a failure is checked again every time.
+ * the delta, a substituted value or the validator means a fresh check.
+ *
+ * A failure is remembered the same way, with its error list: validation is a
+ * pure function of the manifest and the library build, so the same
+ * fingerprint fails the same way again. An app whose manifest uses a field the
+ * installed library's schema does not know yet (dossiq on 5 Dec 2026: the
+ * year filter's `ahead`) otherwise loaded the 1.6 MB validator chunk and ran
+ * ~55 ms of validation on every page load to reach the same verdict.
  *
  * @module utils/manifestVerdict
  */
@@ -19,6 +25,10 @@
 import { BOARD_LOOK_BUILT } from './boardLookSheet.js'
 
 const PREFIX = 'cn-manifest-valid:'
+const FAIL_PREFIX = 'cn-manifest-invalid:'
+
+/** At most this many error lines are kept with a remembered failure. */
+const MAX_KEPT_ERRORS = 50
 
 /**
  * localStorage, or null where it cannot be used.
@@ -80,6 +90,77 @@ export function hasRememberedPass(appId) {
 }
 
 /**
+ * Whether a verdict, pass or failure, is remembered for this app at all
+ * (whatever manifest): the same manifest is then likely again, so the
+ * validator chunk need not load before the fingerprint is known.
+ *
+ * @param {string} appId The app id.
+ * @return {boolean} True when one is.
+ * @spec openspec/changes/manifest-failure-verdict-remembered/specs/app-manifest/spec.md
+ */
+export function hasRememberedVerdict(appId) {
+	if (hasRememberedPass(appId)) {
+		return true
+	}
+	const store = storage()
+	try {
+		return !!(store && store.getItem(FAIL_PREFIX + appId))
+	} catch {
+		return false
+	}
+}
+
+/**
+ * The errors of a remembered failure of the manifest with this fingerprint.
+ *
+ * @param {string} appId The app id.
+ * @param {string|null} fingerprint From {@link manifestFingerprint}.
+ * @return {Array<string>|null} The error lines, or null when no failure of this manifest is remembered.
+ * @spec openspec/changes/manifest-failure-verdict-remembered/specs/app-manifest/spec.md
+ */
+export function failedBefore(appId, fingerprint) {
+	const store = storage()
+	if (!store || !fingerprint) {
+		return null
+	}
+	try {
+		const kept = JSON.parse(store.getItem(FAIL_PREFIX + appId) || 'null')
+		if (kept && kept.fingerprint === fingerprint && Array.isArray(kept.errors) && kept.errors.length > 0) {
+			return kept.errors.map(String)
+		}
+	} catch {
+		// Unreadable entry: validate again.
+	}
+	return null
+}
+
+/**
+ * Remember that the manifest with this fingerprint failed validation, with
+ * its error lines (at most {@link MAX_KEPT_ERRORS}). Drops a remembered pass.
+ *
+ * @param {string} appId The app id.
+ * @param {string|null} fingerprint From {@link manifestFingerprint}.
+ * @param {Array<string>} errors The validator's error lines.
+ * @return {void}
+ * @spec openspec/changes/manifest-failure-verdict-remembered/specs/app-manifest/spec.md
+ */
+export function rememberFailure(appId, fingerprint, errors) {
+	forgetPass(appId)
+	const store = storage()
+	if (!store || !fingerprint || !Array.isArray(errors) || errors.length === 0) {
+		return
+	}
+	try {
+		store.setItem(FAIL_PREFIX + appId, JSON.stringify({
+			fingerprint,
+			errors: errors.slice(0, MAX_KEPT_ERRORS).map(String),
+		}))
+	} catch {
+		// Storage full or blocked: the next load validates again.
+	}
+}
+
+/**
  * Whether the manifest with this fingerprint passed validation before.
  *
  * @param {string} appId The app id.
@@ -99,7 +180,8 @@ export function passedBefore(appId, fingerprint) {
 }
 
 /**
- * Remember that the manifest with this fingerprint passed validation.
+ * Remember that the manifest with this fingerprint passed validation. Drops a
+ * remembered failure.
  *
  * @param {string} appId The app id.
  * @param {string|null} fingerprint From {@link manifestFingerprint}.
@@ -111,6 +193,7 @@ export function rememberPass(appId, fingerprint) {
 		return
 	}
 	try {
+		store.removeItem(FAIL_PREFIX + appId)
 		store.setItem(PREFIX + appId, fingerprint)
 	} catch {
 		// Storage full or blocked: the next load validates again.
@@ -128,6 +211,23 @@ export function forgetPass(appId) {
 	try {
 		if (store) {
 			store.removeItem(PREFIX + appId)
+		}
+	} catch {
+		// Nothing to forget.
+	}
+}
+
+/**
+ * Forget the remembered failure of an app (in tests).
+ *
+ * @param {string} appId The app id.
+ * @return {void}
+ */
+export function forgetFailure(appId) {
+	const store = storage()
+	try {
+		if (store) {
+			store.removeItem(FAIL_PREFIX + appId)
 		}
 	} catch {
 		// Nothing to forget.

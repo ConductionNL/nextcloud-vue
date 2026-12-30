@@ -7,6 +7,7 @@ import { normalizeFacets } from '../utils/facets.js'
 import { buildHeaders, buildQueryString, capitalize, prefixUrl } from '../utils/headers.js'
 import { extractId } from '../utils/id.js'
 import { readLensReports } from '../utils/lensAvailability.js'
+import { forgetRelatedReads, offerRelatedRead, runningRelatedRead } from '../utils/readRelatedOnce.js'
 import { dispatchObjectCreated } from '../utils/walkthroughSignals.js'
 import { mergePluginActions, mergePluginGetters, mergePluginState } from './pluginMerge.js'
 import { liveUpdatesPlugin } from './plugins/liveUpdates.js'
@@ -132,7 +133,7 @@ function sharedSchemaReads() {
  * list widget and again from a form widget). The caller gets its read's own
  * answer or rejection; the store sees null for a failed read, which is not kept.
  *
- * @spec openspec/changes/options-and-schema-reads-shared/specs/object-store/spec.md#requirement-a-schema-read-outside-the-store-is-shared-with-it
+ * @spec openspec/specs/object-store/spec.md#requirement-a-schema-read-outside-the-store-is-shared-with-it
  * @param {string} register The register slug ('' when none).
  * @param {string} schema The schema slug.
  * @param {function(): Promise<object|null>} read Reads the schema.
@@ -226,7 +227,7 @@ function baseState(baseUrl = DEFAULT_BASE_URL) {
 		 * describes the page on screen.
 		 *
 		 * @type {{string: object}}
-		 * @spec openspec/changes/lens-says-why-it-is-empty/specs/personal-lens-availability/spec.md#requirement-a-list-response-carries-the-report-of-the-lenses-it-was-asked-for
+		 * @spec openspec/specs/personal-lens-availability/spec.md#requirement-a-list-response-carries-the-report-of-the-lenses-it-was-asked-for
 		 */
 		lenses: {},
 		/** @type {{baseUrl: string, organisationUuidGetter: (() => string|null)|null, languageGetter: (() => string|null)|null, targetLanguageGetter: (() => string|null)|null}} */
@@ -388,28 +389,26 @@ const baseActions = {
 	 */
 	registerObjectType(slug, schemaId, registerId, slugs = {}) {
 		const { registerSlug = null, schemaSlug = null, collectionUrl = null } = slugs
-		// Replace entire objects so Vue 2 reactivity detects the change
-		// (Vue 2 cannot track new properties added to existing reactive objects)
-		this.objectTypeRegistry = {
-			...this.objectTypeRegistry,
-			[slug]: {
-				schema: schemaId,
-				register: registerId,
-				registerSlug,
-				schemaSlug,
-				...(collectionUrl ? { collectionUrl } : {}),
-			},
+		// Vue 3 tracks a key added to a reactive object, so each map gets the
+		// key in place. Copying every map per registration was quadratic: an
+		// app registering ~70 types at boot spent ~15 ms of main thread here.
+		this.objectTypeRegistry[slug] = {
+			schema: schemaId,
+			register: registerId,
+			registerSlug,
+			schemaSlug,
+			...(collectionUrl ? { collectionUrl } : {}),
 		}
-		this.collections = { ...this.collections, [slug]: [] }
-		this.objects = { ...this.objects, [slug]: {} }
-		this.loading = { ...this.loading, [slug]: false }
-		this.errors = { ...this.errors, [slug]: null }
-		this.pagination = { ...this.pagination, [slug]: { total: 0, page: 1, pages: 1, limit: 20 } }
-		this.searchTerms = { ...this.searchTerms, [slug]: '' }
-		this.schemas = { ...this.schemas, [slug]: null }
-		this.registers = { ...this.registers, [slug]: null }
-		this.facets = { ...this.facets, [slug]: {} }
-		this.lenses = { ...this.lenses, [slug]: {} }
+		this.collections[slug] = []
+		this.objects[slug] = {}
+		this.loading[slug] = false
+		this.errors[slug] = null
+		this.pagination[slug] = { total: 0, page: 1, pages: 1, limit: 20 }
+		this.searchTerms[slug] = ''
+		this.schemas[slug] = null
+		this.registers[slug] = null
+		this.facets[slug] = {}
+		this.lenses[slug] = {}
 	},
 
 	/**
@@ -418,7 +417,7 @@ const baseActions = {
 	 * `resolveObjectOpType` for a schema title it kebab-cased, with the
 	 * title as written. A type that is not registered is left alone.
 	 *
-	 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-schema-title-falls-back-to-its-written-form
+	 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-schema-title-falls-back-to-its-written-form
 	 * @param {string} slug The type slug
 	 * @param {string} schema The fallback schema path segment
 	 */
@@ -678,7 +677,7 @@ const baseActions = {
 	 * fallback becomes the type's schema, so later calls go straight to it;
 	 * when it does not, the first answer is returned and nothing changes.
 	 *
-	 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-schema-title-falls-back-to-its-written-form
+	 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-schema-title-falls-back-to-its-written-form
 	 * @param {string} type The type slug
 	 * @param {function((string|null)): string} makeUrl Builds the URL; called with
 	 *   null for the type's own schema, or with the fallback segment.
@@ -750,7 +749,7 @@ const baseActions = {
 	 * Fetch the schema definition for a registered type.
 	 * Uses cache — only fetches once per type per session.
 	 *
-	 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-schema-title-falls-back-to-its-written-form
+	 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-schema-title-falls-back-to-its-written-form
 	 * @param {string} type The registered type slug
 	 * @return {Promise<object|null>} The schema object or null on error
 	 */
@@ -791,7 +790,7 @@ const baseActions = {
 	/**
 	 * Read a type's schema from the API; null on any failure.
 	 *
-	 * @spec openspec/changes/zuiddrecht-pixel-gaps-2/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-schema-title-falls-back-to-its-written-form
+	 * @spec openspec/specs/zuiddrecht-pixel-gaps-2/spec.md#requirement-a-schema-title-falls-back-to-its-written-form
 	 * @param {string} type The registered type slug
 	 * @param {object} config The type's registry entry
 	 * @return {Promise<object|null>} The schema object or null
@@ -881,7 +880,7 @@ const baseActions = {
 	 * @param {boolean} [options.append] Add the fetched page after the rows already stored instead of replacing them. Dropped when the stored rows are no longer the page before it, or when `options.isCurrent()` returns false (the query changed meanwhile).
 	 * @param {() => boolean} [options.isCurrent] With `append`: asked once the page arrives; false drops it.
 	 * @return {Promise<Array>} The fetched collection (also stored in state, unless a newer non-append fetch for the type started meanwhile)
-	 * @spec openspec/changes/list-keeps-its-newest-query/specs/list-keeps-its-newest-query/spec.md#requirement-the-newest-list-query-decides-what-the-list-shows
+	 * @spec openspec/specs/list-keeps-its-newest-query/spec.md#requirement-the-newest-list-query-decides-what-the-list-shows
 	 */
 	async fetchCollection(type, params = {}, options = {}) {
 		const outcome = (options && typeof options.outcome === 'object' && options.outcome) || null
@@ -1167,7 +1166,7 @@ const baseActions = {
 	 * lookup of the same object waits for it instead of asking again (a
 	 * detail page read its case type whole, then again for the type's title).
 	 *
-	 * @spec openspec/changes/detail-ref-label-from-row/specs/object-store/spec.md#requirement-a-label-lookup-reuses-a-whole-row-read-in-flight
+	 * @spec openspec/specs/object-store/spec.md#requirement-a-label-lookup-reuses-a-whole-row-read-in-flight
 	 * @param {Promise<object|Array<object>|null>} read The read, answering a row or rows.
 	 * @return {Promise<object|Array<object>|null>} The same read.
 	 */
@@ -1230,10 +1229,12 @@ const baseActions = {
 	},
 
 	/**
-	 * Forget every remembered row of this store's pinia (after a write).
+	 * Forget every remembered row of this store's pinia, and the page's shared
+	 * related-record reads (after a write).
 	 */
 	forgetKnownRows() {
 		knownRowsOf(this).clear()
+		forgetRelatedReads()
 	},
 
 	/**
@@ -1259,13 +1260,52 @@ const baseActions = {
 		if (existing) {
 			return existing
 		}
-		const request = this._requestObject(type, id, url, extend)
+		const request = extend.length > 0
+			? this._requestObject(type, id, url, extend)
+			: this._joinOrRequestObject(type, id, url)
 		_inflightObjectFetches.set(key, request)
 		try {
 			return await request
 		} finally {
 			_inflightObjectFetches.delete(key)
 		}
+	},
+
+	/**
+	 * Fetch-by-id without `_extend`, shared with the page's related-record
+	 * reads (utils/readRelatedOnce): a data card reading the same record by
+	 * UUID while this runs joins it, and this joins a card's read that is
+	 * still running. A joined read that fails or answers nothing falls back
+	 * to this store's own request.
+	 *
+	 * @param {string} type The registered type slug
+	 * @param {string} id The object id
+	 * @param {string} url The pre-built request URL
+	 * @return {Promise<object|null>} The object or null on error
+	 * @spec openspec/specs/data-widget/spec.md#requirement-a-related-record-is-read-once-per-page-open
+	 */
+	async _joinOrRequestObject(type, id, url) {
+		const running = runningRelatedRead(String(id))
+		if (running) {
+			const body = await running.catch(() => null)
+			const data = body && typeof body === 'object' && !Array.isArray(body) && !Array.isArray(body.results) ? body : null
+			if (data !== null) {
+				this.objects = {
+					...this.objects,
+					[type]: { ...(this.objects[type] || {}), [id]: data },
+				}
+				return data
+			}
+			return this._requestObject(type, id, url)
+		}
+		const request = this._requestObject(type, id, url)
+		offerRelatedRead(String(id), request.then((data) => {
+			if (data === null || data === undefined) {
+				throw new Error('no record')
+			}
+			return data
+		}))
+		return request
 	},
 
 	/**
@@ -1356,7 +1396,7 @@ const baseActions = {
 	 * @param {string} id The object id
 	 * @param {object} changes The keys to write, with their new values
 	 * @return {Promise<object|null>} The saved object or null on error
-	 * @spec openspec/changes/forms-save-edited-keys/specs/object-store/spec.md#requirement-an-edit-writes-only-the-keys-it-changed
+	 * @spec openspec/specs/object-store/spec.md#requirement-an-edit-writes-only-the-keys-it-changed
 	 */
 	async patchObject(type, id, changes) {
 		this.forgetKnownRows()

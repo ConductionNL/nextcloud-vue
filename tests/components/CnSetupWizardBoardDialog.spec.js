@@ -6,7 +6,7 @@
  * stepper and the step, a done step as tall as its 28px circle, and no second heading over a choice whose title is
  * already the dialog's heading (the legend stays for assistive tech).
  *
- * @spec openspec/changes/board-setup-wizard/specs/board-setup-wizard/spec.md#requirement-the-board-setup-wizard-reads-as-the-board-draws-it
+ * @spec openspec/specs/board-setup-wizard/spec.md#requirement-the-board-setup-wizard-reads-as-the-board-draws-it
  */
 const fs = require('fs')
 const path = require('path')

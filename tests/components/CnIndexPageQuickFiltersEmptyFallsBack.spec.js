@@ -6,7 +6,7 @@
  * page with its own lenses (DqTeamwachtrij, a view of the case list) sets
  * `quickFilters: []` and draws its case type tabs instead of the page's.
  *
- * @spec openspec/changes/index-quick-filters-from/specs/index-page/spec.md#requirement-quick-filters-can-come-from-a-field-s-values
+ * @spec openspec/changes/archive/2026-12-05-index-quick-filters-from/specs/index-page/spec.md#requirement-quick-filters-can-come-from-a-field-s-values
  */
 import { flushPromises, shallowMount } from '@vue/test-utils'
 

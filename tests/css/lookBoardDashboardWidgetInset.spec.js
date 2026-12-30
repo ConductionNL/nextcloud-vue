@@ -6,7 +6,7 @@
  * stat tile in a detail side card sits on the card's inset. jsdom draws no
  * layout, so the rules are read from the stylesheet text.
  *
- * @spec openspec/changes/board-dashboard-widget-inset/specs/board-dashboard-widget-inset/spec.md#requirement-a-board-dashboard-widget-keeps-the-cards-side-inset
+ * @spec openspec/specs/board-dashboard-widget-inset/spec.md#requirement-a-board-dashboard-widget-keeps-the-cards-side-inset
  */
 const fs = require('fs')
 const path = require('path')
@@ -65,7 +65,7 @@ describe('look-board.css: widgets on a board dashboard card keep its side inset'
 	 * DqProcesanalyse). The table used to run to the card's edge with its first
 	 * and last column padded to the inset.
 	 *
-	 * @spec openspec/changes/board-dashboard-table-inset/specs/board-dashboard-table-inset/spec.md#requirement-a-board-dashboard-table-sits-inside-the-cards-inset
+	 * @spec openspec/specs/board-dashboard-table-inset/spec.md#requirement-a-board-dashboard-table-sits-inside-the-cards-inset
 	 */
 	it('puts a widget table inside the inset, its outer columns at the table\'s own 12px', () => {
 		expect(bodyOf(board, `${CARD} .cn-widget-object-table`)).toContain('padding: 0 22px 20px;')
@@ -77,7 +77,7 @@ describe('look-board.css: widgets on a board dashboard card keep its side inset'
 })
 
 /**
- * @spec openspec/changes/board-dashboard-widget-inset/specs/board-dashboard-widget-inset/spec.md#requirement-a-stat-tile-in-a-detail-side-card-keeps-the-cards-inset
+ * @spec openspec/specs/board-dashboard-widget-inset/spec.md#requirement-a-stat-tile-in-a-detail-side-card-keeps-the-cards-inset
  */
 describe('look-board-detail.css: a stat tile in a side card', () => {
 	const detail = sheet('look-board-detail.css')

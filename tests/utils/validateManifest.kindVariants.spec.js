@@ -5,8 +5,8 @@
  * detail-record-kind-variants in the manifest schema: a crumb takes
  * `visibleWhen`, and `nextStep` takes `variants`.
  *
- * @spec openspec/changes/detail-record-kind-variants/specs/detail-page/spec.md#requirement-a-crumb-can-show-for-one-kind-of-record
- * @spec openspec/changes/detail-record-kind-variants/specs/detail-page/spec.md#requirement-the-next-step-can-differ-per-kind-of-record
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-crumb-can-show-for-one-kind-of-record
+ * @spec openspec/specs/detail-page/spec.md#requirement-the-next-step-can-differ-per-kind-of-record
  */
 import { validateManifest } from '../../src/utils/validateManifest.js'
 

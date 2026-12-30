@@ -6,7 +6,7 @@
  * counts, chart groups and table rows, an error row for a failed widget, the
  * byte order mark, quoting and the file name.
  *
- * @spec openspec/changes/dashboard-download-csv/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
+ * @spec openspec/specs/dashboard-download-csv/spec.md#requirement-a-dashboard-can-be-downloaded-as-csv
  */
 
 import { csvCell, downloadFileName, downloadPlanEntry, fetchTableRecords, readDownloadRows, recordLabel, toCsv } from '@/utils/dashboardDownload.js'

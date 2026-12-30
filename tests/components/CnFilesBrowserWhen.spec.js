@@ -6,7 +6,7 @@ import CnFilesBrowser from '../../src/components/CnFilesBrowser/CnFilesBrowser.v
  * `when` on a files browser column or action, and `rowProps` on a modal
  * action (DqZaakDocumenten "Beoordelen").
  *
- * @spec openspec/changes/files-review-row-when/specs/files-review-row-when/spec.md
+ * @spec openspec/specs/files-review-row-when/spec.md
  */
 import { hostActionApplies } from '../../src/components/CnFilesBrowser/filesBrowser.js'
 import { normaliseFileColumns } from '../../src/components/CnFilesBrowser/filesBrowserColumns.js'

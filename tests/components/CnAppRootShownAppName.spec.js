@@ -7,7 +7,7 @@
  * "dossiq"), while NcContent keeps the name that keys the stored list-pane
  * width (`pane-list-size-<appName>`).
  *
- * @spec openspec/changes/app-shown-name-in-chrome/specs/app-root/spec.md#requirement-the-app-chrome-shows-the-apps-localised-name
+ * @spec openspec/specs/app-root/spec.md#requirement-the-app-chrome-shows-the-apps-localised-name
  */
 var mockApps = []
 

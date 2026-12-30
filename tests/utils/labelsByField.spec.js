@@ -4,7 +4,7 @@
  *
  * labelsByField: label records matched on a field other than their id.
  *
- * @spec openspec/changes/quick-filters-from-value-field/specs/index-page/spec.md#requirement-quick-filter-tabs-can-name-a-record-matched-on-another-field
+ * @spec openspec/specs/index-page/spec.md
  */
 import { labelsByField } from '../../src/utils/labelsByField.js'
 

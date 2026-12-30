@@ -31,7 +31,8 @@ jest.mock('@nextcloud/axios', () => ({
 	},
 }))
 
-jest.mock('@nextcloud/router', () => ({ generateUrl: (u) => u }))
+// Shaped like the real router: generateUrl puts /index.php in front.
+jest.mock('@nextcloud/router', () => ({ generateUrl: (u) => `/index.php${u}`, generateOcsUrl: (u) => `/ocs/v2.php/${u}` }))
 
 /**
  * Mount the editor over a step whose config is given.
@@ -197,6 +198,20 @@ describe('the principal picker', () => {
 		expect(types).toContain('group')
 	})
 
+	it('🔴 asks the OCS autocomplete route, not one under /index.php', async () => {
+		const axios = (await import('@nextcloud/axios')).default
+		const wrapper = await mountEditor({ assignee: '' })
+		await wrapper.vm.searchPrincipals('be')
+		await wrapper.vm.loadUsers()
+
+		// generateUrl('/ocs/v2.php/...') yields /index.php/ocs/v2.php/..., which
+		// 404s on an instance without front-controller rewriting: the picker
+		// then stays empty and Run as offers only the signed-in user.
+		const urls = axios.get.mock.calls.map(([url]) => url)
+		expect(urls.length).toBeGreaterThan(0)
+		urls.forEach((url) => expect(url).toBe('/ocs/v2.php/core/autocomplete/get'))
+	})
+
 	it('a failed lookup does not clear what is already picked', async () => {
 		const wrapper = await mountEditor({
 			assignee: { type: 'group', id: 'bezwaar' },
@@ -210,5 +225,56 @@ describe('the principal picker', () => {
 		// lookup, so an unreachable endpoint cannot empty the field.
 		expect(wrapper.vm.principalOptions('assignee')).toHaveLength(1)
 		expect(wrapper.vm.draft.config.assignee).toEqual({ type: 'group', id: 'bezwaar' })
+	})
+})
+
+describe('the principal types the server declares (flow-typed-principals 5.3)', () => {
+	beforeEach(() => {
+		mockRows = [
+			{ id: 'alice', label: 'Alice', source: 'users' },
+			{ id: 'bezwaar', label: 'Bezwaarcommissie', source: 'groups' },
+		]
+		jest.clearAllMocks()
+	})
+
+	it('keeps people and groups when the field declares no types', async () => {
+		const wrapper = await mountEditor({ assignee: '' })
+		await wrapper.vm.searchPrincipals('be')
+
+		expect(wrapper.vm.principalTypesFor('assignee')).toEqual(['user', 'group'])
+		expect(wrapper.vm.principalChoicesFor('assignee').map((o) => o.type)).toEqual(['user', 'group'])
+	})
+
+	it('offers a declared app type for what the author typed', async () => {
+		const wrapper = await mountEditor({ candidates: [] }, [
+			{ key: 'candidates', type: 'principal', principalTypes: ['group', 'position', 'user'] },
+		])
+		await wrapper.vm.searchPrincipals('voorzitter')
+
+		const offered = wrapper.vm.principalChoicesFor('candidates')
+		expect(offered.map((o) => o.type)).toEqual(['user', 'group', 'position'])
+		expect(offered[2]).toEqual({ id: 'position:voorzitter', type: 'position', value: 'voorzitter', label: 'voorzitter (position)' })
+
+		wrapper.vm.setPrincipals('candidates', [offered[2]])
+		expect(wrapper.vm.draft.config.candidates).toEqual([{ type: 'position', id: 'voorzitter' }])
+	})
+
+	it('leaves out a looked-up type the field does not declare', async () => {
+		const wrapper = await mountEditor({ candidates: [] }, [
+			{ key: 'candidates', type: 'principal', principalTypes: ['user', 'role'] },
+		])
+		await wrapper.vm.searchPrincipals('be')
+
+		const types = wrapper.vm.principalChoicesFor('candidates').map((o) => o.type)
+		expect(types).not.toContain('group')
+		expect(types).toEqual(['user', 'role'])
+	})
+
+	it('offers no typed reference before anything is typed', async () => {
+		const wrapper = await mountEditor({ candidates: [] }, [
+			{ key: 'candidates', type: 'principal', principalTypes: ['position'] },
+		])
+
+		expect(wrapper.vm.principalChoicesFor('candidates')).toEqual([])
 	})
 })

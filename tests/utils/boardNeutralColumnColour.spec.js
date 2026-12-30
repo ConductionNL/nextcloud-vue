@@ -6,7 +6,7 @@
  * from several referenced rows takes the first colour somebody chose, and the
  * neutral colour only when every row holds it. Unset, the first row decides.
  *
- * @spec openspec/changes/board-neutral-column-colour/specs/board-view/spec.md
+ * @spec openspec/specs/board-view/spec.md
  */
 
 import { buildReferenceStages, mergedColumnColor } from '../../src/utils/boardReferenceColumns.js'

@@ -4,7 +4,7 @@
  */
 
 import { isOptionsFrom, loadOptionsFrom } from '../utils/optionsFrom.js'
-import { generatedPageFilterOptions } from '../utils/periodOptions.js'
+import { generatedPageFilterDefault, generatedPageFilterOptions } from '../utils/periodOptions.js'
 
 /**
  * Page-level filters (manifest `config.pageFilters`), shared by CnDashboardPage
@@ -16,7 +16,7 @@ import { generatedPageFilterOptions } from '../utils/periodOptions.js'
  * (the reactive bag it provides as `cnWorkspaceContext`) and
  * `effectiveTranslate` (the host app's translate).
  *
- * @spec openspec/changes/detail-page-filters/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-page-filters-that-its-widgets-read
+ * @spec openspec/specs/detail-page/spec.md#requirement-a-detail-page-can-draw-page-filters-that-its-widgets-read
  */
 export const pageFilters = {
 	data() {
@@ -46,7 +46,8 @@ export const pageFilters = {
 					continue
 				}
 				const listed = Array.isArray(pf.options) ? pf.options : generatedPageFilterOptions(pf)
-				const fallback = (listed && listed.length && pf.clearable !== true) ? listed[0].value : undefined
+				const generated = Array.isArray(pf.options) ? null : generatedPageFilterDefault(pf)
+				const fallback = (listed && listed.length && pf.clearable !== true) ? (generated ?? listed[0].value) : undefined
 				const value = pf.default !== undefined ? pf.default : fallback
 				if (value !== undefined) {
 					this.workspaceContext[pf.key] = value
@@ -73,7 +74,7 @@ export const pageFilters = {
 		 * A page filter's options, labels through the host translate: the
 		 * segments of a segmented filter and the options of a select.
 		 *
-		 * @spec openspec/changes/dashboard-board-termijnen/specs/dashboard-page/spec.md#requirement-a-page-filter-as-a-segmented-group-on-the-description-line
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-page-filter-as-a-segmented-group-on-the-description-line
 		 * @param {object} pf The page-filter descriptor.
 		 * @return {Array<{value: (string|number), label: string}>}
 		 */
@@ -87,7 +88,7 @@ export const pageFilters = {
 		 * a filter that is not clearable with its first option when it has no
 		 * value yet.
 		 *
-		 * @spec openspec/changes/page-filter-options-from/specs/dashboard-page/spec.md#requirement-a-page-filter-can-read-its-options
+		 * @spec openspec/specs/dashboard-page/spec.md#requirement-a-page-filter-can-read-its-options
 		 * @return {Promise<void>}
 		 */
 		async loadPageFilterOptions() {

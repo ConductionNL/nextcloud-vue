@@ -3,7 +3,7 @@ import { describeSchema, detectOpenApiVersion, filterOperations, groupByTag, lis
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/openapi-reference-component/tasks.md#task-1
+ * @spec openspec/specs/api-reference/spec.md
  */
 import oas from '../fixtures/openapi/vergunningen.oas.json'
 

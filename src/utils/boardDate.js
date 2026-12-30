@@ -16,11 +16,12 @@
  * locale is only used when it is a region of that same language.
  *
  * @module utils/boardDate
- * @spec openspec/changes/screens-cell-date-parity/specs/cell-date-age/spec.md
+ * @spec openspec/specs/cell-date-age/spec.md
  */
 
 import { getCanonicalLocale, getLanguage, translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { parseDateValue } from './dateVariant.js'
+import { dateTimeFormat } from './intlCache.js'
 import { compareVisibleWhen } from './visibleWhen.js'
 
 const MS_PER_HOUR = 3600000
@@ -50,7 +51,7 @@ function readTag(getter) {
  * language itself.
  *
  * @return {string|undefined} The tag, or undefined to let Intl choose.
- * @spec openspec/changes/screens-cell-date-parity/specs/cell-date-age/spec.md#requirement-a-board-date-cell-reads-day-and-short-month-in-the-user-language
+ * @spec openspec/specs/cell-date-age/spec.md#requirement-a-board-date-cell-reads-day-and-short-month-in-the-user-language
  */
 export function boardDateLocale() {
 	const language = readTag(getLanguage)
@@ -70,7 +71,7 @@ export function boardDateLocale() {
  * @param {Date} [now] The reference moment (defaults to the current time).
  * @param {string} [locale] BCP 47 tag (defaults to `boardDateLocale()`).
  * @return {string} The short date, or '' when the value is not a date.
- * @spec openspec/changes/screens-cell-date-parity/specs/cell-date-age/spec.md#requirement-a-board-date-cell-reads-day-and-short-month-in-the-user-language
+ * @spec openspec/specs/cell-date-age/spec.md#requirement-a-board-date-cell-reads-day-and-short-month-in-the-user-language
  */
 export function formatBoardDate(value, now = new Date(), locale = boardDateLocale()) {
 	const date = parseDateValue(value)
@@ -82,9 +83,9 @@ export function formatBoardDate(value, now = new Date(), locale = boardDateLocal
 		options.year = 'numeric'
 	}
 	try {
-		return new Intl.DateTimeFormat(locale, options).format(date)
+		return dateTimeFormat(locale, options).format(date)
 	} catch {
-		return new Intl.DateTimeFormat(undefined, options).format(date)
+		return dateTimeFormat(undefined, options).format(date)
 	}
 }
 
@@ -99,7 +100,7 @@ export function formatBoardDate(value, now = new Date(), locale = boardDateLocal
  * @param {boolean} [options.today] Put "Today, " before today's date.
  * @param {string} [options.locale] BCP 47 tag (defaults to `boardDateLocale()`).
  * @return {string} The date, or '' when the value is not a date.
- * @spec openspec/changes/screens-cell-date-parity/specs/cell-date-age/spec.md#requirement-a-board-date-cell-reads-day-and-short-month-in-the-user-language
+ * @spec openspec/specs/cell-date-age/spec.md#requirement-a-board-date-cell-reads-day-and-short-month-in-the-user-language
  */
 export function formatBoardWeekday(value, now = new Date(), options = {}) {
 	const date = parseDateValue(value)
@@ -112,9 +113,9 @@ export function formatBoardWeekday(value, now = new Date(), options = {}) {
 	}
 	let text
 	try {
-		text = new Intl.DateTimeFormat(options.locale || boardDateLocale(), parts).format(date)
+		text = dateTimeFormat(options.locale || boardDateLocale(), parts).format(date)
 	} catch {
-		text = new Intl.DateTimeFormat(undefined, parts).format(date)
+		text = dateTimeFormat(undefined, parts).format(date)
 	}
 	if (options.today === true && ageInDays(date, now) === 0) {
 		return t('nextcloud-vue', 'Today, {date}', { date: text })
@@ -129,7 +130,7 @@ export function formatBoardWeekday(value, now = new Date(), options = {}) {
  * @param {unknown} value The date.
  * @param {Date} [now] The reference moment.
  * @return {number|null} The day count.
- * @spec openspec/changes/screens-cell-date-parity/specs/cell-date-age/spec.md#requirement-an-age-cell-says-how-long-something-has-waited
+ * @spec openspec/specs/cell-date-age/spec.md#requirement-an-age-cell-says-how-long-something-has-waited
  */
 export function ageInDays(value, now = new Date()) {
 	const date = parseDateValue(value)
@@ -150,7 +151,7 @@ export function ageInDays(value, now = new Date()) {
  *
  * @param {Date} date The moment.
  * @return {string} The time of day.
- * @spec openspec/changes/screens-relative-dates/specs/relative-dates/spec.md#requirement-a-relative-date-reads-today-yesterday-then-a-short-date
+ * @spec openspec/specs/relative-dates/spec.md#requirement-a-relative-date-reads-today-yesterday-then-a-short-date
  */
 export function formatTimeOfDay(date) {
 	const pad = (v) => String(v).padStart(2, '0')
@@ -169,7 +170,7 @@ export function formatTimeOfDay(date) {
  * @param {boolean} [options.withTime] Add the time of day after the day: "today, 09.42".
  * @param {Date} [options.now] The reference moment (defaults to the current time).
  * @return {string} The text, or '' when the value is not a date.
- * @spec openspec/changes/screens-relative-dates/specs/relative-dates/spec.md#requirement-a-relative-date-reads-today-yesterday-then-a-short-date
+ * @spec openspec/specs/relative-dates/spec.md#requirement-a-relative-date-reads-today-yesterday-then-a-short-date
  */
 export function formatRelativeDate(value, options = {}) {
 	const now = options.now || new Date()
@@ -192,6 +193,38 @@ export function formatRelativeDate(value, options = {}) {
 }
 
 /**
+ * A date as a widget row reads it within the week: "Today", "Tomorrow",
+ * "Yesterday", a short weekday with the date inside the current ISO week
+ * ("Fri 18 Dec") and the board's short date outside it. `today` and `overdue`
+ * (a past day) let the cell add `cn-cell--today` / `cn-cell--overdue`.
+ *
+ * @param {unknown} value A Date, a timestamp or an ISO string.
+ * @param {Date} [now] The reference moment.
+ * @return {{text: string, iso: string, today: boolean, overdue: boolean}|null} The reading, or null when the value is not a date.
+ * @spec openspec/changes/widget-chrome/specs/widget-chrome/spec.md#requirement-empty-cells-are-empty-dates-within-the-week-are-relative
+ */
+export function formatWeekRelativeDate(value, now = new Date()) {
+	const date = parseDateValue(value)
+	if (date === null) {
+		return null
+	}
+	const days = ageInDays(date, now)
+	let text
+	if (days === 0) {
+		text = t('nextcloud-vue', 'Today')
+	} else if (days === -1) {
+		text = t('nextcloud-vue', 'Tomorrow')
+	} else if (days === 1) {
+		text = t('nextcloud-vue', 'Yesterday')
+	} else if (Math.abs(days) < 7 && isoWeek(date) === isoWeek(now)) {
+		text = formatBoardWeekday(date, now)
+	} else {
+		text = formatBoardDate(date, now)
+	}
+	return { text, iso: date.toISOString(), today: days === 0, overdue: days > 0 }
+}
+
+/**
  * How long ago a past moment was, as people say it: "just now", "10 min ago",
  * "2 hours ago", then "this morning", "this afternoon" or "this evening" for
  * the rest of today, "yesterday", the weekday for two to six days back
@@ -201,7 +234,7 @@ export function formatRelativeDate(value, options = {}) {
  * @param {unknown} value The moment.
  * @param {Date} [now] The reference moment.
  * @return {string} The text, or '' when the value is not a date.
- * @spec openspec/changes/relative-ago-formatter/specs/relative-ago-formatter/spec.md#requirement-a-template-reads-a-past-moment-as-how-long-ago-it-was
+ * @spec openspec/specs/relative-ago-formatter/spec.md#requirement-a-template-reads-a-past-moment-as-how-long-ago-it-was
  */
 export function formatAgo(value, now = new Date()) {
 	const date = parseDateValue(value)
@@ -236,9 +269,9 @@ export function formatAgo(value, now = new Date()) {
 	}
 	if (days < 7) {
 		try {
-			return new Intl.DateTimeFormat(boardDateLocale(), { weekday: 'long' }).format(date)
+			return dateTimeFormat(boardDateLocale(), { weekday: 'long' }).format(date)
 		} catch {
-			return new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(date)
+			return dateTimeFormat(undefined, { weekday: 'long' }).format(date)
 		}
 	}
 	return formatBoardDate(date, now)
@@ -253,7 +286,7 @@ export function formatAgo(value, now = new Date()) {
  * @param {unknown} value The moment.
  * @param {Date} [now] The reference moment.
  * @return {string} The text, or '' when the value is not a date.
- * @spec openspec/changes/soon-date-format/specs/soon-date-format/spec.md#requirement-a-template-reads-a-coming-moment-as-when-it-is-due
+ * @spec openspec/specs/soon-date-format/spec.md#requirement-a-template-reads-a-coming-moment-as-when-it-is-due
  */
 export function formatSoon(value, now = new Date()) {
 	const date = parseDateValue(value)
@@ -269,9 +302,9 @@ export function formatSoon(value, now = new Date()) {
 	}
 	if (days <= -2 && days >= -6) {
 		try {
-			return new Intl.DateTimeFormat(boardDateLocale(), { weekday: 'long' }).format(date)
+			return dateTimeFormat(boardDateLocale(), { weekday: 'long' }).format(date)
 		} catch {
-			return new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(date)
+			return dateTimeFormat(undefined, { weekday: 'long' }).format(date)
 		}
 	}
 	return formatBoardDate(date, now)
@@ -283,7 +316,7 @@ export function formatSoon(value, now = new Date()) {
  *
  * @param {Date} date The date.
  * @return {number} The week, 1 to 53.
- * @spec openspec/changes/description-today-week/specs/description-today-week/spec.md#requirement-a-template-can-name-a-dates-week-and-a-dashboard-description-can-read-today
+ * @spec openspec/specs/description-today-week/spec.md#requirement-a-template-can-name-a-dates-week-and-a-dashboard-description-can-read-today
  */
 export function isoWeek(date) {
 	const day = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
@@ -302,7 +335,7 @@ export function isoWeek(date) {
  * @param {unknown} value The moment the wait started.
  * @param {Date} [now] The reference moment.
  * @return {string} The age, or '' when the value is not a date.
- * @spec openspec/changes/screens-cell-date-parity/specs/cell-date-age/spec.md#requirement-an-age-cell-says-how-long-something-has-waited
+ * @spec openspec/specs/cell-date-age/spec.md#requirement-an-age-cell-says-how-long-something-has-waited
  */
 export function formatAge(value, now = new Date()) {
 	const date = parseDateValue(value)
@@ -326,7 +359,7 @@ export function formatAge(value, now = new Date()) {
  * @param {unknown} value The moment the wait started.
  * @param {Date} [now] The reference moment.
  * @return {number|null} The day count, or null when the value is not a date.
- * @spec openspec/changes/screens-cell-date-parity/specs/cell-date-age/spec.md#requirement-an-age-cell-turns-red-past-its-threshold
+ * @spec openspec/specs/cell-date-age/spec.md#requirement-an-age-cell-turns-red-past-its-threshold
  */
 export function shownAgeDays(value, now = new Date()) {
 	const date = parseDateValue(value)
@@ -350,7 +383,7 @@ export function shownAgeDays(value, now = new Date()) {
  * @param {Array<{op: string, value: number, variant: string}>} rules The rules.
  * @param {Date} [now] The reference moment.
  * @return {string} `success | warning | error | default`, or ''.
- * @spec openspec/changes/screens-cell-date-parity/specs/cell-date-age/spec.md#requirement-an-age-cell-turns-red-past-its-threshold
+ * @spec openspec/specs/cell-date-age/spec.md#requirement-an-age-cell-turns-red-past-its-threshold
  */
 export function resolveAgeVariant(value, rules, now = new Date()) {
 	if (!Array.isArray(rules) || rules.length === 0) {

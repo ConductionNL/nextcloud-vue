@@ -27,7 +27,7 @@
   SPDX-FileCopyrightText: 2026 Conduction B.V.
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:name="dialogTitle"
 		size="normal"
 		data-testid="cn-openproject-create"
@@ -84,7 +84,7 @@
 		</form>
 
 		<template #actions>
-			<NcButton @click="onClose">
+			<NcButton data-cn-dialog-cancel @click="onClose">
 				{{ t('nextcloud-vue', 'Cancel') }}
 			</NcButton>
 			<NcButton
@@ -95,7 +95,7 @@
 				{{ t('nextcloud-vue', 'Create work package') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
@@ -111,15 +111,16 @@
  * @see ADR-019 (pluggable integrations) and ADR-022 (sidebar tabs)
  */
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcDialog, NcEmptyContent, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcEmptyContent, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
 import Briefcase from 'vue-material-design-icons/Briefcase.vue'
 import CogOutline from 'vue-material-design-icons/CogOutline.vue'
+import CnDialog from '../CnDialog/CnDialog.vue'
 import { buildHeaders, prefixUrl } from '../../utils/index.js'
 
 export default {
 	name: 'CnOpenProjectCreate',
 
-	components: { NcButton, NcDialog, NcEmptyContent, NcNoteCard, NcSelect, NcTextField, Briefcase, CogOutline },
+	components: { NcButton, CnDialog, NcEmptyContent, NcNoteCard, NcSelect, NcTextField, Briefcase, CogOutline },
 
 	props: {
 		/** Base API URL for OR. */

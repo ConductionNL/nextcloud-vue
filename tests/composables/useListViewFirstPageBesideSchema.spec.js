@@ -9,7 +9,7 @@
  * before (list-waits-for-its-schema). A `@myTeam` filter is never sent as the
  * literal token: the read waits for the team.
  *
- * @spec openspec/changes/list-waits-for-its-schema/specs/list-waits-for-its-schema/spec.md
+ * @spec openspec/specs/list-waits-for-its-schema/spec.md
  */
 
 import { mount } from '@vue/test-utils'

@@ -6,7 +6,7 @@
  * the views as a tree with the defaults first, the sections, the labels,
  * counts and access. Presentational only; the page owns fetching and writes.
  *
- * @spec openspec/changes/saved-views-manage-and-defaults/tasks.md#task-6
+ * @spec openspec/changes/archive/2026-12-05-saved-views-manage-and-defaults/tasks.md#task-6
  */
 import { translate as t } from '@nextcloud/l10n'
 import { buildViewTree, labelsInUse, VIEW_GROUPS } from '../utils/buildViewTree.js'
@@ -84,7 +84,7 @@ export const savedViewsList = {
 		 * Shared with me.
 		 *
 		 * @return {Array<{key: string, label: string, rows: Array<object>}>} The sections.
-		 * @spec openspec/changes/saved-views-shared-by-role/tasks.md#task-1
+		 * @spec openspec/changes/archive/2026-12-05-saved-views-shared-by-role/tasks.md#task-1
 		 */
 		sections() {
 			const shared = this.rows.filter((r) => r.group !== VIEW_GROUPS.SEEDED && this.accessOf(r) !== 'owner')

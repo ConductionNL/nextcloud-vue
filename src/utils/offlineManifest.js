@@ -48,7 +48,7 @@ function configOf(page) {
  *
  * A page whose manifest has none never opens the offline database.
  *
- * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-index-and-detail-pages-read-from-the-device-when-offline
+ * @spec openspec/specs/manifest-offline/spec.md#requirement-index-and-detail-pages-read-from-the-device-when-offline
  * @param {object|null} manifest The manifest.
  * @return {boolean} True when `manifest.offline` is an object.
  */
@@ -88,7 +88,7 @@ export function registersBySchema(manifest) {
  * when there is none or more than one it keeps an empty register (the
  * validator refuses that manifest, and the downloader skips the entry).
  *
- * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-the-manifest-declares-what-goes-offline
+ * @spec openspec/specs/manifest-offline/spec.md#requirement-the-manifest-declares-what-goes-offline
  * @param {object|null} manifest The manifest.
  * @return {Array<{register: string, schema: string, filter: object, limit: number, ttlHours: number}>} The entries.
  */
@@ -156,7 +156,7 @@ export function isObjectUrlFor(endpoint, register, schema) {
  * schema. Pages the validator would refuse are left out, so a broken
  * manifest never queues anything.
  *
- * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
+ * @spec openspec/specs/manifest-offline/spec.md#requirement-an-offline-form-queues-its-submission-and-the-root-sends-it
  * @param {object|null} manifest The manifest.
  * @return {Array<{id: string, register: string, schema: string}>} The offline forms.
  */
@@ -184,7 +184,7 @@ export function offlineForms(manifest) {
  * so it must name the register and schema it writes, use no handler (code
  * the queue cannot replay) and post nowhere but that schema's object URL.
  *
- * @spec openspec/changes/manifest-offline-block/specs/manifest-offline/spec.md#requirement-the-manifest-declares-what-goes-offline
+ * @spec openspec/specs/manifest-offline/spec.md#requirement-the-manifest-declares-what-goes-offline
  * @param {object} page A `type: form` page.
  * @return {string|null} The reason, or null.
  */

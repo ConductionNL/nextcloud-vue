@@ -8,7 +8,7 @@
  * 10px under the title, the explanation on the normal line (COMPDIFF r35
  * Status gapBelowTitle 7.7 vs 10). Read from the stylesheet text.
  *
- * @spec openspec/changes/board-side-lead-and-status-gaps/specs/board-side-lead-and-status-gaps/spec.md
+ * @spec openspec/specs/board-side-lead-and-status-gaps/spec.md
  */
 const fs = require('fs')
 const path = require('path')

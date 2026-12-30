@@ -38,7 +38,7 @@ describe('destructive row action ink', () => {
 	it('colours the button and the link inside the action, not only the list item', () => {
 		const css = strip('context-menu.css')
 		for (const inner of ['.action-button', '.action-link']) {
-			expect(ruleFor(css, `.cn-row-action--destructive > ${inner}`)).toContain('color: var(--color-error) !important;')
+			expect(ruleFor(css, `.cn-row-action--destructive > ${inner}`)).toContain('color: var(--color-error-text, var(--color-error)) !important;')
 		}
 	})
 

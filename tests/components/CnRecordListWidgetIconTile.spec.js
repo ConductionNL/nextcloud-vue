@@ -6,7 +6,7 @@
  * (`iconTile`), as DqZaakTaken draws "Wat hierna komt" (r31: the text sat at
  * the card inset with no tile).
  *
- * @spec openspec/changes/record-list-row-icon-tile/specs/record-list/spec.md
+ * @spec openspec/specs/record-list/spec.md
  */
 var mockGet = jest.fn()
 

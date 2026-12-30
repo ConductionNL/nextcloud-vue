@@ -5,7 +5,7 @@
  * The loaded shipped sets, each removable after a confirm: the admin page's
  * "Example data" list (learniq), shared by every app with a setup wizard.
  *
- * @spec openspec/changes/shipped-configuration-remove-set/specs/shipped-configuration-section/spec.md
+ * @spec openspec/specs/shipped-configuration-section/spec.md
  */
 var mockGet = jest.fn()
 var mockPost = jest.fn()

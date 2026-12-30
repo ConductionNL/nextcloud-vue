@@ -6,7 +6,7 @@
  * (DqZaaktypeStatussen "Statussen", "Resultaten"). jsdom draws no layout, so
  * the rule is read from the stylesheet text.
  *
- * @spec openspec/changes/board-card-table-gap/specs/board-card-table-gap/spec.md#requirement-a-board-cards-table-starts-12px-below-its-title
+ * @spec openspec/specs/board-card-table-gap/spec.md#requirement-a-board-cards-table-starts-12px-below-its-title
  */
 const fs = require('fs')
 const path = require('path')

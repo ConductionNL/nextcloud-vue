@@ -10,7 +10,7 @@
  * list and form in each of them. Runs the real @nextcloud/l10n through
  * registerTranslations, so an untranslated string shows as its English key.
  *
- * @spec openspec/changes/people-new-colleagues/specs/people-widget/spec.md
+ * @spec openspec/specs/people-widget/spec.md
  */
 
 import { translate as t } from '@nextcloud/l10n'

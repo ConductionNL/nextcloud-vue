@@ -6,7 +6,7 @@
  * is on screen, and its path says "version 4 · changes apply to new cases"
  * (board DqFlow) instead of the trigger and step count.
  *
- * @spec openspec/changes/flow-board-save-as-version/specs/flow-board/spec.md#requirement-a-flow-page-can-save-edits-as-the-next-version
+ * @spec openspec/specs/flow-board/spec.md#requirement-a-flow-page-can-save-edits-as-the-next-version
  */
 jest.mock('@nextcloud/axios', () => ({
 	__esModule: true,
