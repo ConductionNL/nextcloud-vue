@@ -1707,6 +1707,7 @@ import { withPersonalLenses } from '../../utils/personalLenses.js'
 import { primeCellNameLookups } from '../../utils/primeCellNames.js'
 import { getDotted } from '../../utils/propertySourceFill.js'
 import { propertyTitle } from '../../utils/propertyTitle.js'
+import { positionChanges } from '../../utils/reorderPositions.js'
 import { dropOptionalUnresolved, MY_TEAM_TOKEN, resolveDeepTokens, resolveFilterTokens, resolveFilterValue } from '../../utils/resolveFilterTokens.js'
 import { resolveRowActions } from '../../utils/resolveRowActions.js'
 import { heldDefaultFilters, resolveFilterMap, resolveQueryFilters } from '../../utils/routeFilters.js'
@@ -3697,6 +3698,20 @@ export default {
 			default: '',
 		},
 
+		/**
+		 * Row reorder saved on the records (`config.reorder`): `{ field }`
+		 * names the position field. Moving a row writes the new positions of
+		 * the rows that changed place and reloads the list, so the order is
+		 * the same for everyone. Stands down while a sort is active.
+		 *
+		 * @type {{field: string}|null}
+		 * @spec openspec/changes/computed-fields-and-buckets/specs/computed-fields/spec.md
+		 */
+		reorder: {
+			type: Object,
+			default: null,
+		},
+
 		/** Currently selected IDs */
 		selectedIds: {
 			type: Array,
@@ -5565,6 +5580,7 @@ export default {
 		'split-close',
 		'split-saved',
 		'manual-order-change',
+		'record-order-change',
 	],
 
 	setup(props) {
@@ -6866,7 +6882,17 @@ export default {
 		 * @spec openspec/specs/index-page/spec.md#requirement-a-person-orders-their-own-lists-and-their-own-navigation
 		 */
 		rowsDraggable() {
-			return this.manualOrder === true && !this.effectiveSortKey
+			return (this.manualOrder === true || this.recordReorderField !== '') && !this.effectiveSortKey
+		},
+
+		/**
+		 * The position field a row move writes to (`reorder.field`), '' when
+		 * the order is not saved on the records.
+		 *
+		 * @return {string}
+		 */
+		recordReorderField() {
+			return this.reorder && typeof this.reorder.field === 'string' ? this.reorder.field : ''
 		},
 
 		/**
@@ -13158,7 +13184,8 @@ export default {
 		 * @spec openspec/specs/index-page/spec.md
 		 */
 		moveRowByHand(id, delta) {
-			return this.persistManualOrder(moveInOrder(visibleIdsOf(this.displayObjects, this.rowKey), id, delta))
+			const ids = moveInOrder(visibleIdsOf(this.displayObjects, this.rowKey), id, delta)
+			return this.recordReorderField ? this.persistRecordOrder(ids) : this.persistManualOrder(ids)
 		},
 
 		/**
@@ -13170,7 +13197,42 @@ export default {
 		 * @spec openspec/specs/index-page/spec.md
 		 */
 		dropRowByHand(id, toIndex) {
-			return this.persistManualOrder(dropInOrder(visibleIdsOf(this.displayObjects, this.rowKey), id, toIndex))
+			const ids = dropInOrder(visibleIdsOf(this.displayObjects, this.rowKey), id, toIndex)
+			return this.recordReorderField ? this.persistRecordOrder(ids) : this.persistManualOrder(ids)
+		},
+
+		/**
+		 * Write the new order onto the records (`reorder.field`): each row
+		 * that changed place gets its new position, then the list reloads.
+		 *
+		 * @param {Array<string>} ids The row ids in their new order.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/computed-fields-and-buckets/specs/computed-fields/spec.md
+		 */
+		async persistRecordOrder(ids) {
+			const field = this.recordReorderField
+			const changes = positionChanges(this.displayObjects, ids, field, this.rowKey)
+			if (changes.length === 0) {
+				return
+			}
+			try {
+				for (const change of changes) {
+					const url = objectUrlOf(this.register, this.exportSchemaSlug, change.id)
+					if (url === '') {
+						throw new Error('no object url')
+					}
+					await patchObject(url, { [field]: change.value })
+				}
+				/**
+				 * @event record-order-change Emitted when a row move was saved on the records (`reorder`). Payload is the row ids in their new order.
+				 * @type {Array<string>}
+				 */
+				this.$emit('record-order-change', ids)
+			} catch {
+				const { showError } = await import('@nextcloud/dialogs')
+				showError(t('nextcloud-vue', 'The new order could not be saved.'))
+			}
+			this.onRefreshEvent()
 		},
 
 		/**

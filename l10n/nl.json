@@ -1776,6 +1776,7 @@
         "{count} / {capacity}": "{count} / {capacity}",
         "{column} is full: {count} of {capacity}.": "{column} is vol: {count} van {capacity}.",
         "This card cannot move to that column.": "Deze kaart kan niet naar die kolom.",
+        "The new order could not be saved.": "De nieuwe volgorde kon niet worden opgeslagen.",
         "Nobody": "Niemand",
         "{label}:": "{label}:",
         "Application name": "Naam van de app",

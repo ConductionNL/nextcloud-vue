@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.259.0",
+	"version": "2.260.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -5548,6 +5548,15 @@
 							"enum": [1, 2],
 							"default": 1,
 							"description": "How many columns the page's built-in Add/Edit form flows its fields into. Pair 2 with formSize 'large', or the two columns are merely two narrow ones. CnFormDialog collapses back to one column below 700px, and a textarea or JSON editor spans both columns regardless. Maps to CnIndexPage / CnDetailPage `formColumns`."
+						},
+						"reorder": {
+							"type": "object",
+							"description": "Let the user move rows up and down, and save the order on the records: `field` is the position field. A move writes the new position of every row that changed place and reloads the list, so everyone sees the same order. Unlike `manualOrder`, which is held per person. Stands down while a sort is active. Maps to CnIndexPage `reorder`.",
+							"required": ["field"],
+							"additionalProperties": false,
+							"properties": {
+								"field": { "type": "string", "minLength": 1 }
+							}
 						},
 						"dateBuckets": {
 							"type": "object",

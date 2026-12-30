@@ -1575,7 +1575,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.257.0: the `loadAction` description follows the checkbox step and its footer Load.
 		// 2.258.0: an index page's `dateBuckets` shows its rows under date bucket headings.
 		// 2.259.0: a related widget's `content.inlineCreate` adds a linked record from a row under it.
-		expect(schema.version).toBe('2.259.0')
+		// 2.260.0: an index page's `reorder.field` saves a row move on the records.
+		expect(schema.version).toBe('2.260.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
@@ -1842,12 +1843,15 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		expect(validateManifestV2(index({ folderSidebar: { scopeViews: [] } })).valid).toBe(false)
 	})
 
-	it('accepts an index page dateBuckets and a related widget inlineCreate, and refuses malformed ones (2.258.0, 2.259.0)', () => {
+	it('accepts an index page dateBuckets and a related widget inlineCreate, and refuses malformed ones (2.258.0, 2.259.0, 2.260.0)', () => {
 		const withPage = (page) => ({ ...MINIMAL_V2, pages: [page] })
 		const index = (config) => withPage({ id: 'work', route: '/work', type: 'index', title: 'Work', config: { register: 'r', schema: 's', ...config } })
 		const buckets = [{ key: 'overdue', label: 'Overdue', before: 0 }, { key: 'week', label: 'This week', before: 7 }, { key: 'later', label: 'Later' }]
 		expect(validateManifestV2(index({ dateBuckets: { field: 'due', buckets, noDateLabel: 'No date' } })).valid).toBe(true)
 		expect(validateManifestV2(index({ dateBuckets: { field: 'due', buckets: [] } })).valid).toBe(false)
+		expect(validateManifestV2(index({ reorder: { field: 'position' } })).valid).toBe(true)
+		expect(validateManifestV2(index({ reorder: { field: '' } })).valid).toBe(false)
+		expect(validateManifestV2(index({ reorder: 'position' })).valid).toBe(false)
 		expect(validateManifestV2(index({ dateBuckets: { buckets } })).valid).toBe(false)
 		expect(validateManifestV2(index({ dateBuckets: { field: 'due', buckets: [{ key: 'x', label: 'X', before: 'soon' }] } })).valid).toBe(false)
 		const related = (content) => withPage({ id: 'project', route: '/projects/:id', type: 'detail', title: 'Project', config: { register: 'r', schema: 's' }, widgets: [{ id: 'tasks', widgetKey: 'related', slot: 'body', gridX: 0, gridY: 0, gridWidth: 4, gridHeight: 2, props: { content } }] })
