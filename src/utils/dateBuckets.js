@@ -97,3 +97,28 @@ export function groupByDateBuckets(rows, field, buckets, now = new Date(), noDat
 
 	return [...byKey.values(), none].filter((section) => section.rows.length > 0)
 }
+
+/**
+ * Bucket sections as the `{ rows, heads }` a table renders: the rows in
+ * section order and, by the key of each section's first row, its head.
+ *
+ * @param {Array<{key: string, label: string, rows: Array<object>}>} sections The sections from `groupByDateBuckets`.
+ * @param {string} rowKey The field that identifies a row.
+ * @return {{rows: Array<object>, heads: Object<string, {key: string, id: string, title: string, description: string, meta: string, count: number}>}} The rows and heads.
+ */
+export function bucketSectionsToTable(sections, rowKey) {
+	const rows = []
+	const heads = {}
+	for (const section of sections) {
+		heads[String(section.rows[0][rowKey])] = {
+			key: section.key,
+			id: `cn-table-group-${String(section.key).replace(/[^A-Za-z0-9_-]/g, '-')}`,
+			title: section.label,
+			description: '',
+			meta: String(section.rows.length),
+			count: section.rows.length,
+		}
+		rows.push(...section.rows)
+	}
+	return { rows, heads }
+}

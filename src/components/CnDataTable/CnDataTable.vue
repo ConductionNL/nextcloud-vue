@@ -631,6 +631,7 @@ import innerHeading from '../../mixins/innerHeading.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { clearedColumnFilterParams, columnFilterDef, columnFilterParams, columnFilterState, isColumnFilterActive, isColumnSortable } from '../../utils/columnFilters.js'
 import { computeField } from '../../utils/computeField.js'
+import { bucketSectionsToTable, groupByDateBuckets } from '../../utils/dateBuckets.js'
 import { fillTemplate, firstFilled, joinTemplateParts } from '../../utils/fillTemplate.js'
 import { listText } from '../../utils/filterRangeLabel.js'
 import { lensUnavailableText, readLensReports } from '../../utils/lensAvailability.js'
@@ -1304,6 +1305,21 @@ export default {
 		},
 
 		/**
+		 * Show the rows in date buckets (`groupBy` on an index page):
+		 * `{ field, buckets: [{ key, label, before? }], noDateLabel? }`. A
+		 * bucket ends `before` days after the start of today (0: before today,
+		 * 7: before the same day next week); one without `before` takes the
+		 * rest. Ignored when `rowGroups` is set or the table is `reorderable`.
+		 *
+		 * @spec openspec/changes/computed-fields-and-buckets/specs/computed-fields/spec.md#requirement-an-index-can-group-rows-into-buckets
+		 * @type {{field: string, buckets: Array<{key: string, label: string, before: number}>, noDateLabel: string}|null}
+		 */
+		dateBuckets: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * Hide the column-header row (`<thead>`). Useful for compact dashboard
 		 * list widgets that want a plain bordered-row list without column labels.
 		 */
@@ -1844,6 +1860,11 @@ export default {
 		 * @return {{rows: Array<object>, heads: object}}
 		 */
 		rowSections() {
+			if (this.dateBuckets && this.dateBuckets.field && !this.reorderable && !(this.rowGroups && this.rowGroups.field)) {
+				const labelled = (this.dateBuckets.buckets || []).map((bucket) => ({ ...bucket, label: this.translateLabel(bucket.label || bucket.key) }))
+				const noDate = this.dateBuckets.noDateLabel ? this.translateLabel(this.dateBuckets.noDateLabel) : ''
+				return bucketSectionsToTable(groupByDateBuckets(this.effectiveRows, this.dateBuckets.field, labelled, new Date(), noDate), this.rowKey)
+			}
 			if (!this.rowGroups || !this.rowGroups.field || this.reorderable) {
 				return { rows: this.effectiveRows, heads: {} }
 			}
