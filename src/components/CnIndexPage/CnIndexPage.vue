@@ -1012,6 +1012,7 @@
 					:rowIndicatorCap="rowIndicatorCap"
 					:rows="displayObjects"
 					:rowGroups="rowGroups"
+					:dateBuckets="groupBy"
 					:sortKey="effectiveSortKey"
 					:sortOrder="effectiveSortOrder"
 					:sortKeys="effectiveSortKeys"
@@ -3458,6 +3459,20 @@ export default {
 		 * @spec openspec/changes/archive/2026-12-05-table-row-groups/specs/index-page/spec.md#requirement-a-table-can-show-its-rows-in-sections-by-a-field
 		 */
 		rowGroups: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * Show the table rows under date bucket headings (CnDataTable
+		 * `dateBuckets`): `{ field, buckets: [{ key, label, before? }],
+		 * noDateLabel? }`, e.g. Overdue, This week and Later. Manifest:
+		 * `config.groupBy`.
+		 *
+		 * @spec openspec/changes/computed-fields-and-buckets/specs/computed-fields/spec.md#requirement-an-index-can-group-rows-into-buckets
+		 * @type {{field: string, buckets: Array<{key: string, label: string, before: number}>, noDateLabel: string}|null}
+		 */
+		groupBy: {
 			type: Object,
 			default: null,
 		},
