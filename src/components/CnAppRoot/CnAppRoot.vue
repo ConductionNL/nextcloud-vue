@@ -742,8 +742,7 @@
 				:is="activeModalComponent"
 				v-if="activeModalComponent"
 				v-bind="activeModalProps"
-				@close="activeModalKey = null"
-				@update:open="activeModalKey = null" />
+				v-on="activeModalListeners" />
 		</template>
 	</NcContent>
 </template>
@@ -807,6 +806,7 @@ import { countFilterParams } from '../../utils/fetchFilterCounts.js'
 import { DEFAULT_FORGE, resolveForge } from '../../utils/forge.js'
 import { BUILT_IN_KB_PROVIDERS } from '../../utils/kbSearchProviders.js'
 import { appCatalogHas, createManifestTranslate } from '../../utils/manifestTranslate.js'
+import { resolveModalNavigateTarget } from '../../utils/modalNavigateOn.js'
 import { installModalStack, uninstallModalStack } from '../../utils/modalStack.js'
 import { loadMyTeam } from '../../utils/myTeam.js'
 import { OBJECTS_CHANGED_EVENT } from '../../utils/objectSignals.js'
@@ -3551,6 +3551,32 @@ export default {
 			}
 			const entry = resolveModalEntry(this.registry, this.activeModalKey)
 			return (entry && entry.component) ? entry.component : null
+		},
+
+		/**
+		 * Listeners for the open registry modal: it closes on `close` and
+		 * `update:open`, and an entry with `navigateOn` also closes it and
+		 * opens that page when the named event arrives.
+		 *
+		 * @return {object}
+		 */
+		activeModalListeners() {
+			const close = () => {
+				this.activeModalKey = null
+			}
+			const listeners = { close, 'update:open': close }
+			const entry = this.activeModalKey ? resolveModalEntry(this.registry, this.activeModalKey) : null
+			const navigateOn = entry && entry.navigateOn
+			if (navigateOn && typeof navigateOn.event === 'string' && navigateOn.event !== '') {
+				listeners[navigateOn.event] = (payload) => {
+					close()
+					const target = resolveModalNavigateTarget(navigateOn, payload)
+					if (target && this.$router && typeof this.$router.push === 'function') {
+						this.$router.push(target)
+					}
+				}
+			}
+			return listeners
 		},
 	},
 
