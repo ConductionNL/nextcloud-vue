@@ -37,6 +37,8 @@ Mounted automatically by `CnPageRenderer` when a manifest page declares `type: "
 | `translate` | Function | `null` | Optional translation function applied to section titles + field labels |
 | `customComponents` | Object | `null` | Explicit custom-component registry. Takes precedence over the injected `cnCustomComponents` (from CnAppRoot). Use this when mounting CnSettingsPage outside a CnAppRoot tree. |
 
+A section `component` (and a `{ type: "component", componentName }` widget) is looked up in `customComponents`, else the injected `cnCustomComponents`, else the app's v2 registry (`cnRegistry`, the `registry` prop of CnAppRoot), where it resolves to the entry's `component`. So an app that registers `{ kind: 'section', component }` in its registry and passes no `customComponents` can mount that section from a settings page. On the same name the custom-component map wins.
+
 ## Section schema
 
 ```ts
