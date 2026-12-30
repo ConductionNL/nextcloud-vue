@@ -200,3 +200,51 @@ describe('CnFilesPage show-field action', () => {
 		expect(wrapper.find('.dialog-stub').text()).toBe('Encrypted PDF')
 	})
 })
+
+describe('CnFilesPage dialog action', () => {
+	const share = { id: 'share', label: 'Share by link', dialog: 'LinksDialog', dialogProp: 'file', whenPresent: ['objectUuid'] }
+	const LinksDialog = {
+		template: '<div class="links-dialog" @click="$emit(\'close\')">{{ file.fileName }}</div>',
+		props: ['file'],
+		emits: ['close'],
+	}
+
+	function mountShare(rowActions = [share]) {
+		axios.mockReset()
+		axios.get.mockReset()
+		axios.get.mockResolvedValue({ data: { results: [], total: 0 } })
+		return mount(CnFilesPage, {
+			props: { folder: '/x', source, rowActions },
+			global: { stubs, provide: { cnCustomComponents: { LinksDialog } } },
+		})
+	}
+
+	it('opens the registered component with the row, and closes on its close event', async () => {
+		const wrapper = mountShare()
+		await flushPromises()
+
+		await wrapper.vm.runAction(share, { id: 3, fileName: 'c.pdf', objectUuid: 'u-1' })
+
+		expect(axios).not.toHaveBeenCalled()
+		expect(wrapper.find('.links-dialog').text()).toBe('c.pdf')
+		await wrapper.find('.links-dialog').trigger('click')
+		expect(wrapper.find('.links-dialog').exists()).toBe(false)
+	})
+
+	it('shows the action only on rows where the listed fields are filled', async () => {
+		const wrapper = mountShare()
+		await flushPromises()
+
+		expect(wrapper.vm.actionsFor({ id: 1, objectUuid: 'u-1' })).toEqual([share])
+		expect(wrapper.vm.actionsFor({ id: 2, objectUuid: null })).toEqual([])
+	})
+
+	it('opens nothing when the named component is not registered', async () => {
+		const wrapper = mountShare()
+		await flushPromises()
+
+		await wrapper.vm.runAction({ ...share, dialog: 'Missing' }, { id: 3, objectUuid: 'u-1' })
+
+		expect(wrapper.find('.links-dialog').exists()).toBe(false)
+	})
+})

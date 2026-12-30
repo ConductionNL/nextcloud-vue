@@ -121,6 +121,13 @@
 			@closing="shownField = null">
 			<pre class="cn-files-page__field-text">{{ shownField.text }}</pre>
 		</NcDialog>
+
+		<component
+			:is="openedDialog.component"
+			v-if="openedDialog"
+			v-bind="{ [openedDialog.prop]: openedDialog.row }"
+			data-testid="cn-files-page-row-dialog"
+			@close="openedDialog = null" />
 	</div>
 </template>
 
@@ -183,6 +190,10 @@ export default {
 		CnDataTable,
 		CnFilterBar,
 		CnPageHeader,
+	},
+
+	inject: {
+		cnCustomComponents: { default: null },
 	},
 
 	props: {
@@ -327,9 +338,14 @@ export default {
 		 * page reads its `source` again. Rights are checked by the server
 		 * route the action calls. An action with `show` instead of `url`
 		 * opens the named field of the row in a dialog, for example
-		 * `show: 'extractionError'` for a "View error".
+		 * `show: 'extractionError'` for a "View error". An action with
+		 * `dialog` instead opens the registered component of that name
+		 * (from the app's custom components) with the row as the prop named
+		 * by `dialogProp` (default `row`); it closes on the component's
+		 * `close` event. `whenPresent` lists row fields that must be filled
+		 * for the action to show.
 		 *
-		 * @type {Array<{id: string, label: string, url?: string, show?: string, method?: string, when?: object}>}
+		 * @type {Array<{id: string, label: string, url?: string, show?: string, dialog?: string, dialogProp?: string, whenPresent?: string[], method?: string, when?: object}>}
 		 */
 		rowActions: {
 			type: Array,
@@ -370,6 +386,7 @@ export default {
 			searchTerm: '',
 			searchTimer: null,
 			shownField: null,
+			openedDialog: null,
 		}
 	},
 
@@ -484,7 +501,8 @@ export default {
 		 */
 		actionsFor(row) {
 			return this.rowActions.filter((action) => Object.entries(action.when || {})
-				.every(([field, value]) => row[field] === value))
+				.every(([field, value]) => row[field] === value)
+				&& (action.whenPresent || []).every((field) => Boolean(row[field])))
 		},
 
 		/**
@@ -495,6 +513,13 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async runAction(action, row) {
+			if (action.dialog) {
+				const component = this.cnCustomComponents && this.cnCustomComponents[action.dialog]
+				if (component && typeof component === 'object') {
+					this.openedDialog = { component, prop: action.dialogProp || 'row', row }
+				}
+				return
+			}
 			if (action.show) {
 				this.shownField = { label: action.label, text: String(row[action.show] ?? '') }
 				return
