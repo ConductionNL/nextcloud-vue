@@ -1761,6 +1761,7 @@ import { parseDispositionFilename, triggerBlobDownload } from './selfModeIO.js'
 import { applyRowPatches, normalisePaneWidth, rowIdOf, splitLayoutFor } from './splitView.js'
 import { declaredSearchFields, useNamedSource } from './useNamedSource.js'
 import { BOARD_PAGE_SIZE, mapPlotAllLimitOf, resolveInitialQuickFilterIndex, useSelfFetchList } from './useSelfFetchList.js'
+import { useUnionSources } from './useUnionSources.js'
 
 // Dialogs and the alternate list views render only once opened or chosen, so
 // they load on first render instead of riding in the index page's chunk.
@@ -3492,6 +3493,17 @@ export default {
 		 * register/schema. See `src/composables/indexSources.js`.
 		 */
 		entitySource: { type: String, default: '' },
+
+		/**
+		 * Several schemas listed as one index: their rows sorted together,
+		 * each with its type (the source's `label`, else its schema) under
+		 * `_sourceType`, which a column can show and the type filter narrows.
+		 * A source without `register` uses the page's `register`. Non-empty
+		 * `:objects` still wins.
+		 *
+		 * @type {Array<{register?: string, schema: string, label?: string, limit?: number}>}
+		 */
+		sources: { type: Array, default: () => [] },
 
 		/**
 		 * Route name a clicked row opens, overriding a named source's own
@@ -5616,7 +5628,23 @@ export default {
 			namedFirstLoad,
 		} = useNamedSource(props, { activeQuickFilterIndex, activeFilters: namedActiveFilters, paging: namedPaging, searchTerm: namedSearchTerm, sort: namedSort })
 
+		const unionTranslate = inject('cnTranslate', null)
+		const {
+			isUnionSource,
+			unionRowsShown,
+			unionLoading,
+			unionTypes,
+			unionType,
+			unionReload,
+		} = useUnionSources(props, { translate: (text) => (typeof unionTranslate === 'function' ? unionTranslate(text) : text) })
+
 		return {
+			isUnionSource,
+			unionRowsShown,
+			unionLoading,
+			unionTypes,
+			unionType,
+			unionReload,
 			isBoard: isBoardLook,
 			isBoardLook,
 			lookClass,
@@ -6511,6 +6539,9 @@ export default {
 		effectiveObjects() {
 			if (this.takeAlongActive) {
 				return searchAndSortLocally(this.takeAlongSet.rows, { search: this.effectiveSearchValue, sortKey: this.effectiveSortKey, sortOrder: this.effectiveSortOrder })
+			}
+			if (this.isUnionSource) {
+				return this.unionRowsShown
 			}
 			if (this.isNamedSource) {
 				const sortsRows = !!(this.namedSource && this.namedSource.sortsRows === true)
