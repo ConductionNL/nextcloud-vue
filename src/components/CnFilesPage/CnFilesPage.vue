@@ -113,6 +113,14 @@
 				</CnDataTable>
 			</div>
 		</slot>
+
+		<NcDialog
+			v-if="shownField"
+			:name="shownField.label"
+			data-testid="cn-files-page-field-dialog"
+			@closing="shownField = null">
+			<pre class="cn-files-page__field-text">{{ shownField.text }}</pre>
+		</NcDialog>
 	</div>
 </template>
 
@@ -122,6 +130,7 @@ import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
+	NcDialog,
 	NcEmptyContent,
 	NcLoadingIcon,
 } from '@nextcloud/vue'
@@ -165,6 +174,7 @@ export default {
 
 	components: {
 		NcButton,
+		NcDialog,
 		NcEmptyContent,
 		NcLoadingIcon,
 		OpenInNew,
@@ -315,9 +325,11 @@ export default {
 		 * action only on rows whose fields equal the given values, for
 		 * example `{ status: 'failed' }` for a retry. After an action the
 		 * page reads its `source` again. Rights are checked by the server
-		 * route the action calls.
+		 * route the action calls. An action with `show` instead of `url`
+		 * opens the named field of the row in a dialog, for example
+		 * `show: 'extractionError'` for a "View error".
 		 *
-		 * @type {Array<{id: string, label: string, url: string, method?: string, when?: object}>}
+		 * @type {Array<{id: string, label: string, url?: string, show?: string, method?: string, when?: object}>}
 		 */
 		rowActions: {
 			type: Array,
@@ -357,6 +369,7 @@ export default {
 			filterValues: {},
 			searchTerm: '',
 			searchTimer: null,
+			shownField: null,
 		}
 	},
 
@@ -482,6 +495,10 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async runAction(action, row) {
+			if (action.show) {
+				this.shownField = { label: action.label, text: String(row[action.show] ?? '') }
+				return
+			}
 			this.busyRow = row.id
 			try {
 				const method = (action.method || 'post').toLowerCase()
@@ -585,6 +602,11 @@ export default {
 	display: flex;
 	justify-content: flex-end;
 	gap: 8px;
+}
+
+.cn-files-page__field-text {
+	white-space: pre-wrap;
+	word-break: break-word;
 }
 
 .cn-files-page__filters {

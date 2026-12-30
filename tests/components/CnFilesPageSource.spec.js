@@ -181,3 +181,22 @@ describe('CnFilesPage declared filters', () => {
 		expect(wrapper.find('.cn-files-page__filters').exists()).toBe(false)
 	})
 })
+
+describe('CnFilesPage show-field action', () => {
+	it('opens the named field of the row in a dialog without calling a route', async () => {
+		axios.mockReset()
+		axios.get.mockReset()
+		axios.get.mockResolvedValue({ data: [{ id: 2, status: 'failed', extractionError: 'Encrypted PDF' }] })
+		const viewError = { id: 'view-error', label: 'View error', show: 'extractionError', when: { status: 'failed' } }
+		const wrapper = mount(CnFilesPage, {
+			props: { folder: '/x', source, rowActions: [viewError] },
+			global: { stubs: { ...stubs, NcDialog: { template: '<div class="dialog-stub"><slot /></div>', props: ['name'] } } },
+		})
+		await flushPromises()
+
+		await wrapper.vm.runAction(viewError, { id: 2, extractionError: 'Encrypted PDF' })
+
+		expect(axios).not.toHaveBeenCalled()
+		expect(wrapper.find('.dialog-stub').text()).toBe('Encrypted PDF')
+	})
+})
