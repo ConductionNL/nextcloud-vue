@@ -381,6 +381,22 @@ export function bucketValuesOn(keys, groups, missing) {
 }
 
 /**
+ * One series per value of a field, laid onto the sorted union of every
+ * value's bucket keys. A key a value has no group for stays null, a gap
+ * and not a zero.
+ *
+ * @param {Array<{name: string, groups: Array<{key: string, value: number}>}>} perValue The groups of every value.
+ * @return {{keys: string[], series: Array<{name: string, data: Array<number|null>}>}}
+ */
+export function mergeSeriesGroups(perValue) {
+	const keys = [...new Set(perValue.flatMap((entry) => entry.groups.map((g) => String(g.key))))].sort()
+	return {
+		keys,
+		series: perValue.map((entry) => ({ name: entry.name, data: bucketValuesOn(keys, entry.groups, null) })),
+	}
+}
+
+/**
  * A theme colour by CSS variable name, as a literal: ApexCharts writes colours
  * into SVG attributes, where `var()` does not resolve.
  *
@@ -3229,6 +3245,20 @@ export default {
 					{ axios, generateUrl },
 					{ source, bucket, from: rangeFrom, to: rangeTo },
 				)
+				if (typeof b.seriesField === 'string' && b.seriesField !== '' && !Array.isArray(ds.bucket.seriesFields)) {
+					const values = await this.fetchSeriesValues({ axios, generateUrl }, ds, b.seriesField)
+					const perValue = await Promise.all(values.map(async (value) => ({
+						name: value,
+						groups: await fetchGroups({ ...ds, filter: { ...(ds.filter || {}), [b.seriesField]: value } }, b, from, to),
+					})))
+					const merged = mergeSeriesGroups(perValue)
+					if (requestKey !== this.bucketKey) {
+						return
+					}
+					const labels = merged.keys.map((key) => this.formatBucketKey(key, b.interval))
+					this.bucketData = { series: merged.series, categories: labels, labels }
+					return
+				}
 				const groups = await fetchGroups(ds, b, from, to)
 				const keys = groups.map((g) => String(g.key))
 				const categories = groups.map((g) => this.formatBucketKey(g.key, b.interval))
@@ -3259,6 +3289,24 @@ export default {
 					this.bucketData = null
 				}
 			}
+		},
+
+		/**
+		 * The distinct values of a field on the chart's schema, from /grouped.
+		 *
+		 * @param {{axios: object, generateUrl: (path: string, params: object) => string}} http The lazily imported http helpers.
+		 * @param {object} source The data source (register, schema, filter).
+		 * @param {string} field The field whose values become series.
+		 * @return {Promise<string[]>}
+		 */
+		async fetchSeriesValues({ axios, generateUrl }, source, field) {
+			const url = generateUrl(
+				'/apps/openregister/api/objects/aggregations/{register}/{schema}/grouped',
+				{ register: source.register, schema: source.schema },
+			)
+			const res = await getAggregation(axios, url, { kind: 'grouped', register: source.register, schema: source.schema }, { groupBy: field, metric: 'count' })
+			const groups = (res && res.data && res.data.groups) || []
+			return groups.map((g) => String(g.key)).filter((key) => key !== '')
 		},
 
 		/**
