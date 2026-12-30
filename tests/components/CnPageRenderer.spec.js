@@ -545,6 +545,18 @@ describe('CnPageRenderer', () => {
 			})
 		})
 
+		it('forwards tabRoutes on a detail page, and only there', () => {
+			const manifest = {
+				...sampleManifest,
+				pages: [
+					{ id: 'project', route: '/projects/:id', type: 'detail', title: 'app.project', tabRoutes: true },
+					{ id: 'projects', route: '/projects', type: 'index', title: 'app.projects', tabRoutes: true },
+				],
+			}
+			expect(mountRenderer('project', { manifest }).vm.resolvedProps).toMatchObject({ tabRoutes: true })
+			expect('tabRoutes' in mountRenderer('projects', { manifest }).vm.resolvedProps).toBe(false)
+		})
+
 		it('still forwards the top-level title when a page has no config', () => {
 			const wrapper = mountRenderer('home-detail')
 			expect(wrapper.vm.resolvedProps).toEqual({ title: 'app.detail' })

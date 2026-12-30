@@ -1387,6 +1387,9 @@ export default {
 			if (detail.tabInAddress === true) {
 				props.tabInAddress = true
 			}
+			if (detail.tabRoutes === true) {
+				props.tabRoutes = true
+			}
 			if (detail.primaryAction) {
 				props.primaryAction = detail.primaryAction
 			}
@@ -1619,6 +1622,9 @@ export default {
 			const isDetail = page?.type === 'detail'
 			if (isDetail && page.tabInAddress === true) {
 				topLevel.tabInAddress = true
+			}
+			if (isDetail && page.tabRoutes === true) {
+				topLevel.tabRoutes = true
 			}
 			if (isDetail && page.primaryAction) {
 				topLevel.primaryAction = page.primaryAction
