@@ -53,4 +53,21 @@ describe('CnIndexPage sources', () => {
 		await wrapper.find('[data-testid="cn-index-page-union-type-Letter"]').trigger('click')
 		expect(wrapper.vm.effectiveObjects.map((row) => row.id)).toEqual(['l1'])
 	})
+
+	it('lists the source of the tab the user switches to', async () => {
+		axios.get.mockImplementation((url) => Promise.resolve({ data: { results: ROWS[url.split('/').pop()] || [] } }))
+		const wrapper = mount(CnIndexPage, {
+			props: {
+				title: 'Post',
+				register: 'mail',
+				quickFilters: [{ id: 'mail', label: 'Mail', schema: 'email' }, { id: 'post', label: 'Post', schema: 'letter' }],
+				columns: [{ key: 'title', label: 'Title' }],
+			},
+		})
+		await flushPromises()
+		expect(wrapper.vm.effectiveObjects.map((row) => row.id)).toEqual(['e1', 'e2'])
+		wrapper.vm.activeQuickFilterIndex = 1
+		await flushPromises()
+		expect(wrapper.vm.effectiveObjects.map((row) => row.id)).toEqual(['l1'])
+	})
 })

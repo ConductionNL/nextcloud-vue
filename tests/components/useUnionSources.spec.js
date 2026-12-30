@@ -9,7 +9,7 @@
  */
 const { mount, flushPromises } = require('@vue/test-utils')
 const { defineComponent, h, nextTick } = require('vue')
-const { useUnionSources } = require('../../src/components/CnIndexPage/useUnionSources.js')
+const { tabSources, useUnionSources } = require('../../src/components/CnIndexPage/useUnionSources.js')
 const { UNION_TYPE_KEY } = require('../../src/utils/unionSources.js')
 
 const ROWS = {
@@ -17,11 +17,11 @@ const ROWS = {
 	letter: [{ id: 'l1', title: 'Notice', received: '2026-10-03' }],
 }
 
-function mountUnion(props, read = (source) => Promise.resolve(ROWS[source.schema] || [])) {
+function mountUnion(props, read = (source) => Promise.resolve(ROWS[source.schema] || []), activeTab = () => null) {
 	let state
 	const Host = defineComponent({
 		setup() {
-			state = useUnionSources(props, { read })
+			state = useUnionSources(props, { read, activeTab })
 			return () => h('div')
 		},
 	})
@@ -37,7 +37,7 @@ describe('useUnionSources', () => {
 		expect(state().isUnionSource).toBe(true)
 		expect(rows.map((row) => row.id)).toEqual(['e2', 'l1', 'e1'])
 		expect(rows.map((row) => row[UNION_TYPE_KEY])).toEqual(['E-mail', 'letter', 'E-mail'])
-		expect(state().unionTypes).toEqual([{ value: 'E-mail', label: 'E-mail' }, { value: 'letter', label: 'letter' }])
+		expect(state().unionTypes.value).toEqual([{ value: 'E-mail', label: 'E-mail' }, { value: 'letter', label: 'letter' }])
 	})
 
 	it('narrows the rows to the chosen type', async () => {
@@ -69,5 +69,29 @@ describe('useUnionSources', () => {
 		expect(mountUnion({ sources: [{ schema: 'email' }], objects: [{ id: 'x' }] }, read)().isUnionSource).toBe(false)
 		await flushPromises()
 		expect(read).not.toHaveBeenCalled()
+	})
+
+	it('lists the active tab\'s own source and follows a tab switch', async () => {
+		const { ref } = require('vue')
+		const active = ref(0)
+		const quickFilters = [{ label: 'Mail', schema: 'email' }, { label: 'Post', register: 'post', schema: 'letter' }]
+		const read = jest.fn((source) => Promise.resolve(ROWS[source.schema] || []))
+		const state = mountUnion({ register: 'mail', quickFilters }, read, () => quickFilters[active.value])
+		await flushPromises()
+		expect(state().isUnionSource).toBe(true)
+		expect(state().unionRowsShown.value.map((row) => row.id)).toEqual(['e1', 'e2'])
+		active.value = 1
+		await flushPromises()
+		expect(state().unionRowsShown.value.map((row) => row.id)).toEqual(['l1'])
+		expect(read.mock.calls[1][0]).toMatchObject({ register: 'post', schema: 'letter' })
+	})
+})
+
+describe('tabSources', () => {
+	it('reads a tab\'s sources, else its own schema, else nothing', () => {
+		expect(tabSources({ sources: [{ schema: 'a' }, { label: 'no schema' }] })).toEqual([{ schema: 'a' }])
+		expect(tabSources({ register: 'r', schema: 'b', typeLabel: 'B' })).toEqual([{ register: 'r', schema: 'b', label: 'B', limit: undefined }])
+		expect(tabSources({ label: 'Open', filter: { status: 'open' } })).toEqual([])
+		expect(tabSources(null)).toEqual([])
 	})
 })

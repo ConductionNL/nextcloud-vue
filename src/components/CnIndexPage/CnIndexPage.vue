@@ -5658,7 +5658,10 @@ export default {
 			unionTypes,
 			unionType,
 			unionReload,
-		} = useUnionSources(props, { translate: (text) => (typeof unionTranslate === 'function' ? unionTranslate(text) : text) })
+		} = useUnionSources(props, {
+			translate: (text) => (typeof unionTranslate === 'function' ? unionTranslate(text) : text),
+			activeTab: () => (withPersonalLenses(props.quickFilters, props.personalLenses) || [])[activeQuickFilterIndex.value] || null,
+		})
 
 		return {
 			isUnionSource,
