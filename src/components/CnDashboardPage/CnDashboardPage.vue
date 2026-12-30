@@ -7404,8 +7404,10 @@ export default {
 	}
 }
 
-/* `autoRefresh`: the outdated-data warning above the grid. */
+/* `autoRefresh`: the outdated-data warning above the grid. Its warning edge is
+   a straight bar that stops where the corner curve starts. */
 .cn-dashboard-page__stale {
+	position: relative;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -7413,9 +7415,17 @@ export default {
 	margin: 0 0 calc(3 * var(--default-grid-baseline, 4px));
 	padding: calc(2 * var(--default-grid-baseline, 4px)) calc(3 * var(--default-grid-baseline, 4px));
 	border-radius: var(--border-radius-large);
-	border-inline-start: 4px solid var(--color-warning);
 	background: var(--color-background-hover);
 	color: var(--color-main-text);
+}
+
+.cn-dashboard-page__stale::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius-large, 10px);
+	border-inline-start: 4px solid var(--color-warning);
+	pointer-events: none;
 }
 
 .cn-dashboard-page {
