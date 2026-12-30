@@ -331,6 +331,9 @@ export function useSelfFetchList(props, instance, inject, extras = {}) {
 		// getter so a reactive change re-scopes the next fetch, matching how
 		// `fixedFilters` is read.
 		extend: () => (Array.isArray(props.extend) ? props.extend : []),
+		// A ranked page without a chosen sort is ordered by the rank on the
+		// server, so page 2 continues where page 1 stops.
+		fallbackOrder: () => (props.rankField ? { [props.rankField]: 'asc' } : null),
 		// `pages[].config.searchHandler`, resolved by the page from the app's
 		// registry when the search runs, so a late registry still counts.
 		searchInterpreter: props.searchHandler

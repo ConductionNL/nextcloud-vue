@@ -27,3 +27,9 @@ An index page whose config names `rankField` MUST order its rows by that field a
 - **GIVEN** the manifest schema
 - **WHEN** a manifest uses `rankField` on an index page
 - **THEN** it validates, and the docs page lists the option
+
+#### Scenario: A list over several pages loads in rank order from the server
+- **GIVEN** a self-fetched index page with `rankField` set, no sort chosen and more rows than one page holds
+- **WHEN** a page loads
+- **THEN** the request orders by the rank field ascending, so each page continues the rank order of the one before
+- **AND** when a person chooses a sort, that sort is sent instead

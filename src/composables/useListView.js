@@ -27,6 +27,7 @@ import { MY_TEAM_TOKEN } from '../utils/resolveFilterTokens.js'
  * @param {object} [options.defaultActiveFilters] Initial facet-filter map, e.g. to restore filters persisted in the route query on mount.
  * @param {string} [options.defaultSearchTerm] Initial search term, e.g. to restore `_search` from the route query on mount.
  * @param {object|(() => object)} [options.fixedFilters] A filter map (or getter returning one) merged into every fetch AFTER the user's facet filters, so the fixed entries always win. Used e.g. by `CnIndexPage` to apply a route-param-scoped `pages[].config.filter`. Default `{}` — omitting it is behaviourally identical to before.
+ * @param {object|(() => (object|null))} [options.fallbackOrder] An `_order` map (or getter returning one) sent only while no sort is chosen, e.g. `{ rank: 'asc' }` so a ranked list keeps its order across pages. Default none: no `_order` is sent without a sort, as before.
  * @param {Array<string>|(() => Array<string>)} [options.extend] OpenRegister `_extend[]` values (or a getter returning them) forwarded on every fetch, e.g. `['calculations']` so a schema's `materialise: false` calculations are evaluated and can be shown as columns. Default `[]` — omitting it sends no `_extend` at all, exactly as before.
  * @param {(term: string) => (SearchReading|null|Promise<SearchReading|null>)} [options.searchInterpreter] Reads a typed search before it is sent, e.g. a phone number becomes a filter on a normalised field. Its answer `{ search?, filters?, note? }` replaces `_search` with `search` (none when empty), adds `filters` and gives the page `searchNote`; `null` (or a throw) sends the term as typed.
  * @return {object} Reactive state and event handlers
@@ -203,6 +204,13 @@ export function useListView(objectTypeOrOptions, options) {
 			// normalizeOrderParameter` / `MagicMapper`'s ordering loop). A
 			// single active key produces byte-identical output to before.
 			params._order = Object.fromEntries(sortKeys.value.map((k) => [k.key, k.order]))
+		} else {
+			// No chosen sort: the page's fallback order, so a paged list keeps
+			// one order across its pages (e.g. a `rankField`).
+			const fallback = typeof opts.fallbackOrder === 'function' ? opts.fallbackOrder() : opts.fallbackOrder
+			if (fallback && typeof fallback === 'object' && Object.keys(fallback).length > 0) {
+				params._order = { ...fallback }
+			}
 		}
 
 		for (const [key, values] of Object.entries(activeFilters.value)) {
