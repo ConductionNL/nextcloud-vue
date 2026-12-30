@@ -675,6 +675,7 @@ export default {
 			const fromProps = {}
 			for (const key of [
 				'cards',
+				'cardSource',
 				'categories',
 				'description',
 				'title',

@@ -54,6 +54,17 @@ describe('CnReportsPage cardSource', () => {
 		expect(w.vm.hrefFor(cards[0])).toBe('/r/ReportDetail/d1')
 	})
 
+	it('reads the source when CnPageRenderer hands it over as a flattened prop, without a page', async () => {
+		axios.get.mockResolvedValue({ data: { results: [{ id: 'd1', title: 'Quality' }] } })
+		const w = mount(CnReportsPage, {
+			props: { cardSource: CONFIG.cardSource },
+			global: { mocks: { $router: { push: () => Promise.resolve(), resolve: () => ({ href: '/x' }) } } },
+		})
+		await flushPromises()
+
+		expect(w.vm.resolvedCards.map((c) => c.id)).toEqual(['d1'])
+	})
+
 	it('keeps the declared cards next to the object cards', async () => {
 		axios.get.mockResolvedValue({ data: { results: [{ id: 'd1', title: 'Quality' }] } })
 		const w = mountPage({ ...CONFIG, cards: [{ id: 'own', label: 'Own', route: 'Own' }] })
