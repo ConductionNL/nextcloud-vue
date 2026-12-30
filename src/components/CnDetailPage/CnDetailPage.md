@@ -478,7 +478,7 @@ A widget in the body can show cards about what is selected in it in the side col
 
 ## The record as a place
 
-`listNavigation`, `primaryAction` and `tabInAddress` make a record somewhere a handler stays. All three are off by default. See [the reference page](../../../docs/components/cn-detail-page.md#the-record-as-a-place).
+`listNavigation`, `primaryAction`, `tabInAddress` and `tabRoutes` make a record somewhere a handler stays. All four are off by default. `tabRoutes` puts the tab in the path (`/projects/12/board`) instead of `?_tab=`. See [the reference page](../../../docs/components/cn-detail-page.md#the-record-as-a-place).
 
 `previousTo` and `nextTo` (default `null`) take `useListNavigation`'s `previousRoute` / `nextRoute` and turn the previous and next controls into real links, so they can be opened in a new tab. The link navigates by itself; `previous-record` / `next-record` are still emitted, with `{ event, to }`, and `goPrevious` / `goNext` do not push again when they receive that payload.
 
