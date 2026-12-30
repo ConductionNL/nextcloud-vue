@@ -440,6 +440,64 @@ Sections follow the order of the records, then groups no record describes
 values. The table stays one `<tbody>`, so columns line up across sections.
 Grouping is off while `reorderable` is on.
 
+## Work queues: computed columns, date buckets and a shared order
+
+A work queue is manifest config. A column with `compute` shows a value derived
+from the row (here the days since a task was opened), `dateBuckets` puts the
+rows under Overdue, This week and Later by their due date. On a list without
+buckets, `"reorder": { "field": "position" }` saves a row moved up or down on
+the records themselves, so everyone sees the same order. On the detail page, a related widget with `inlineCreate` adds a task
+linked to the project without leaving the page.
+
+```json
+{
+  "id": "tasks",
+  "route": "/tasks",
+  "type": "index",
+  "title": "Tasks",
+  "config": {
+    "register": "planninq",
+    "schema": "task",
+    "columns": [
+      "title",
+      { "key": "age", "label": "Open for", "compute": { "kind": "duration", "from": "created", "unit": "days" } }
+    ],
+    "dateBuckets": {
+      "field": "dueDate",
+      "buckets": [
+        { "key": "overdue", "label": "Overdue", "before": 0 },
+        { "key": "week", "label": "This week", "before": 7 },
+        { "key": "later", "label": "Later" }
+      ],
+      "noDateLabel": "No due date"
+    }
+  }
+}
+```
+
+```json
+{
+  "id": "project-tasks",
+  "widgetKey": "related",
+  "props": {
+    "content": {
+      "inlineCreate": {
+        "register": "planninq",
+        "schema": "task",
+        "linkField": "project",
+        "fields": [{ "key": "title", "label": "Title", "required": true }]
+      }
+    }
+  }
+}
+```
+
+The buckets stand down while the rows can be dragged (`reorder` or
+`manualOrder`) or use `rowGroups`, and a drag order stands down while a sort is
+active. `manualOrder` is the
+per-person alternative: it keeps an order of the person's own and never writes
+it onto the records.
+
 ## Saved views: the tree, the labels and what a view is called
 
 `savedViewTree` on an index page turns the flat Views dropdown into a tree.
