@@ -222,29 +222,30 @@ describe('CnWidgetWrapper — default Request-a-feature handler (widget-wrapper-
 		jest.restoreAllMocks()
 	})
 
-	// The in-product modal is gone (team decision 2026-09-04): the default
-	// opens the forge's feature-request issue FORM, exactly like Report a
-	// bug, with the widget surface as the English headline.
-	it('links to the feature-request issue form with the widget surface headline', () => {
+	// The item opens the issue report dialog, which builds the forge's
+	// feature-request link with the widget surface as the English headline.
+	it('opens the issue report dialog with the widget surface headline', async () => {
+		const openSpy = jest.spyOn(window, 'open').mockImplementation(() => null)
 		const wrapper = mountWrapper({ widgetId: 'outgoing-calls-daily', specRef: 'call-logs' })
 		const item = wrapper.find('[data-testid="cn-widget-wrapper-action-request-feature"]')
-
-		expect(item.element.tagName).toBe('A')
-		const u = new URL(item.attributes('href'))
+		expect(item.element.tagName).toBe('BUTTON')
+		await item.trigger('click')
+		const dialog = wrapper.findComponent({ name: 'CnIssueReportDialog' })
+		expect(dialog.props('kind')).toBe('feature')
+		expect(openSpy).not.toHaveBeenCalled()
+		const u = new URL(dialog.vm.report.url)
 		expect(u.origin + u.pathname).toBe('https://github.com/ConductionNL/pipelinq/issues/new')
 		expect(u.searchParams.get('template')).toBe('feature-request.yml')
 		expect(u.searchParams.get('title')).toBe('[FEATURE] widget:outgoing-calls-daily')
-		expect(item.attributes('target')).toBe('_blank')
 	})
 
-	it('host preventDefault cancels the link', async () => {
+	it('host preventDefault keeps the dialog closed', async () => {
 		const onRequest = jest.fn((_payload, event) => event.preventDefault())
 		const wrapper = mountWrapper({ widgetId: 'outgoing-calls-daily' }, { attrs: { onRequestFeature: onRequest } })
-		const click = new MouseEvent('click', { bubbles: true, cancelable: true })
-		wrapper.find('[data-testid="cn-widget-wrapper-action-request-feature"]').element.dispatchEvent(click)
+		await wrapper.find('[data-testid="cn-widget-wrapper-action-request-feature"]').trigger('click')
 		await wrapper.vm.$nextTick()
 		expect(onRequest).toHaveBeenCalled()
-		expect(click.defaultPrevented).toBe(true)
+		expect(wrapper.findComponent({ name: 'CnIssueReportDialog' }).exists()).toBe(false)
 	})
 
 	it('warns and opens nothing when no cnFeatureRequestRepo inject', async () => {
