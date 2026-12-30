@@ -138,3 +138,27 @@ describe('CnStoreSection meta chips', () => {
 		expect(chips).toEqual(['acme', '0', 'GitHub', 'SMTP'])
 	})
 })
+
+describe('CnStoreSection server search', () => {
+	beforeEach(() => {
+		jest.useFakeTimers()
+		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ results: [{ id: 'g1', title: 'Timesheets' }] }) })
+	})
+
+	afterEach(() => {
+		jest.useRealTimers()
+	})
+
+	it('sends the search text under queryParam and does not narrow the cards itself', async () => {
+		const wrapper = mount(CnStoreSection, {
+			props: { section: { id: 'github', title: 'GitHub', url: '/apps/buildiq/api/shop/github/search', queryParam: 'q' } },
+		})
+		await jest.runAllTimersAsync()
+		expect(global.fetch).toHaveBeenCalledTimes(1)
+		await wrapper.setProps({ query: 'invoice' })
+		await jest.advanceTimersByTimeAsync(300)
+		expect(global.fetch).toHaveBeenCalledTimes(2)
+		expect(global.fetch.mock.calls[1][0]).toContain('q=invoice')
+		expect(wrapper.findAll('[data-testid="store-section-card"]')).toHaveLength(1)
+	})
+})

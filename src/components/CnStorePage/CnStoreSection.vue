@@ -103,7 +103,9 @@ export default {
 		 * route such as `/apps/buildiq/api/templates`; `itemsPath` names the list
 		 * in the response (`results` by default); `fields` maps card fields
 		 * (`key`, `title`, `description`, `category`, `version`) onto item paths,
-		 * and `fields.meta` lists item paths shown as chips on the card.
+		 * and `fields.meta` lists item paths shown as chips on the card. With
+		 * `queryParam` the search text is sent to the route under that name
+		 * instead of narrowing the cards in the browser.
 		 */
 		section: { type: Object, required: true },
 		/** Whether this reader sees the card action. The app's route still decides. */
@@ -119,7 +121,7 @@ export default {
 	emits: ['select', 'loaded'],
 
 	data() {
-		return { items: [], loading: true, failed: false }
+		return { items: [], loading: true, failed: false, queryTimer: null }
 	},
 
 	computed: {
@@ -135,7 +137,7 @@ export default {
 
 		/** The items as cards, narrowed by the category and the search. */
 		visibleItems() {
-			const needle = this.query.trim().toLowerCase()
+			const needle = this.section.queryParam ? '' : this.query.trim().toLowerCase()
 			return this.items.filter((item) => {
 				if (this.category !== '' && item.category !== this.category) {
 					return false
@@ -173,8 +175,23 @@ export default {
 		},
 	},
 
+	watch: {
+		/** A section with `queryParam` searches on the server: read again shortly after typing stops. */
+		query() {
+			if (!this.section.queryParam) {
+				return
+			}
+			clearTimeout(this.queryTimer)
+			this.queryTimer = setTimeout(() => this.load(), 300)
+		},
+	},
+
 	mounted() {
 		this.load()
+	},
+
+	beforeUnmount() {
+		clearTimeout(this.queryTimer)
 	},
 
 	methods: {
@@ -186,7 +203,11 @@ export default {
 		requestUrl() {
 			const url = String(this.section.url || '')
 			const base = url.startsWith('/apps/') ? generateUrl(url) : url
-			const params = new URLSearchParams(this.section.params || {}).toString()
+			const query = this.query.trim()
+			const params = new URLSearchParams({
+				...(this.section.params || {}),
+				...(this.section.queryParam && query !== '' ? { [this.section.queryParam]: query } : {}),
+			}).toString()
 			if (params === '') {
 				return base
 			}
