@@ -116,6 +116,8 @@ A tab can show a count, and a strip can keep to a few tabs and put the rest unde
 | `default` | a tab | `true` opens the strip on this tab, so an Overview tab can stay first while the page opens on another. A route hash naming a tab wins over it, and a marked tab under "More" is not opened. |
 | `showTitle` | a tab | `true` heads a single widget's panel with the widget's title even when the widget has no description (board PqMailinglijst "Lijstgegevens"). A title equal to the tab's label is still not repeated. Off by default: a title alone stays out of the panel. |
 | `widget` + `fill` | a tab | `widget` names a component in the app's registry, so the tab hosts it without an entry in `widgets[]`; `fill: true` draws it bare over the panel's full width and height, with no heading. The component gets `object`, `objectId` and `routeParams`; the tab's own `props` add to or override them. A name with no registry entry shows the missing-widget empty state. |
+| `bleed` | a tab | A fill tab whose component may use the whole content area, such as a lesson player or a canvas: while it is open the strip gives up its own padding. Implies `fill`. |
+| `path` | a tab | On a detail page with `tabRoutes`, the path segment that names this tab (`/projects/12/board`). A tab without one is named by its id. |
 | `maxVisibleTabs` | `content` | The most tabs the strip shows. Later tabs go under "More". A tab that is already there does not use up a place. |
 | `hideEmpty` | `content` | Moves a tab whose count is 0 under "More". A tab without a count is never moved. |
 | `moreLabel` | `content` | Names the menu. Defaults to "More". |
@@ -209,7 +211,7 @@ cards in `overviewCards` so gets them in its own order:
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `content` | `Object` | `{}` | The widget config: `{ tabs, ariaLabel, variant? }`. `variant: "segmented"` draws the strip as a pill switch (CnTabs' segmented variant); the default is the line strip. `tabs[]` entries are `{ widgetId, label?, icon? }` or `{ widgetIds, label?, icon?, columns?, layout?, sections?, orderFrom? }`, or `{ widget, fill?, props?, label?, icon? }` for a registered component, or a bare widget-id string. |
+| `content` | `Object` | `{}` | The widget config: `{ tabs, ariaLabel, variant? }`. `variant: "segmented"` draws the strip as a pill switch (CnTabs' segmented variant); the default is the line strip. `tabs[]` entries are `{ widgetId, label?, icon? }` or `{ widgetIds, label?, icon?, columns?, layout?, sections?, orderFrom? }`, or `{ widget, fill?, bleed?, path?, props?, label?, icon? }` for a registered component, or a bare widget-id string. |
 | `preview` | `Boolean` | `false` | Widget picker miniature: draws the strip of `content.tabs[]` (labels, static counts) and leaves the page alone: no request, no header strip, no tab address or hash. |
 | `availableWidgets` | `Array` | `[]` | Every widget definition on the surface, so `content.tabs[]` can reference siblings by id. |
 | `objectId` | `String \| Number` | `''` | The bound record's id. |
