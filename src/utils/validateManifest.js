@@ -1447,6 +1447,8 @@ function isPlainObject(value) {
 // and the form-page set, which also accepts `file` and the three device
 // fields (see validateFieldsArray).
 const FORM_FIELD_TYPES = ['boolean', 'number', 'string', 'enum', 'password', 'json']
+/** Field types a settings section that declares an `endpoint` may use besides the plain ones. */
+const SETTINGS_ENDPOINT_FIELD_TYPES = [...FORM_FIELD_TYPES, 'text', 'textarea', 'select', 'switch', 'secret', 'action', 'status', 'note', 'heading']
 const FORM_PAGE_FIELD_TYPES = [...FORM_FIELD_TYPES, 'file', 'scan', ...DEVICE_FIELD_TYPES]
 
 /**
@@ -2505,7 +2507,19 @@ function validateSettingsSection(section, pathSlash, pathBracket, errors) {
 	// `manifest-config-refs` REQ-MCR — when fields[] body is used,
 	// each entry must match the formField $def shape.
 	if (hasFields) {
-		validateFieldsArray(section.fields, `${pathSlash}/fields`, errors)
+		const hasEndpoint = isPlainObject(section.endpoint)
+		validateFieldsArray(section.fields, `${pathSlash}/fields`, errors, hasEndpoint ? SETTINGS_ENDPOINT_FIELD_TYPES : FORM_FIELD_TYPES)
+	}
+	if (section.endpoint !== undefined) {
+		if (!isPlainObject(section.endpoint)) {
+			errors.push(`${pathSlash}/endpoint: must be an object { load, save }`)
+		} else {
+			['load', 'save'].forEach((key) => {
+				if (section.endpoint[key] !== undefined && (typeof section.endpoint[key] !== 'string' || section.endpoint[key] === '')) {
+					errors.push(`${pathSlash}/endpoint/${key}: must be a non-empty string`)
+				}
+			})
+		}
 	}
 }
 

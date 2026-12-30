@@ -107,6 +107,7 @@ Consumer-provided widget types may also still be referenced via the legacy `widg
 | `@error` | the underlying error | When the PUT fails |
 | `@input` | `{ key, value }` | On every field change inside a `fields[]` section |
 | `@widget-event` | `{ widgetType, widgetIndex, sectionIndex, name, args }` | Emitted whenever a widget mounted via `widgets[]` or `component` re-emits one of its own events. The manifest can't carry inline JS, so this is the documented event-wiring escape hatch — wire one handler at the CnAppRoot level and dispatch by `widgetType` / `name`. For `{ type: "component", componentName: "X" }` widgets, `widgetType` is the resolved `componentName`. |
+| `@scope-change` | `{ key, value }` | An endpoint section's `onChange: "switch"` select was switched and the choice POSTed. |
 | `@tab-change` | `{ tabId, tabIndex }` | Emitted when the user clicks a different tab button. Use this to persist the active tab into a preference store or URL hash. Only fires in tabs orchestration mode. |
 
 ## Manifest configuration
@@ -130,6 +131,35 @@ Consumer-provided widget types may also still be referenced via the legacy `widg
       }
     ],
     "saveEndpoint": "/index.php/apps/myapp/api/settings"
+  }
+}
+```
+
+### Endpoint section (load and save through an app endpoint)
+
+A section that declares `endpoint: { load, save }` and `fields[]` renders as a `CnSettingsFieldsSection`: its fields are read from `load` and saved to `save` (the `load` URL when absent), and it keeps its own form state, so the page save button does not carry it. Besides the plain field types it accepts `text`, `textarea`, `select`, `switch`, `secret` and `action` fields, with these keys:
+
+| Key | Meaning |
+| --- | --- |
+| `type: "action"`, `url`, `method` | A button that calls `url` (default `POST`). |
+| `reveal: "once"`, `secretPath` | The secret the answer carries (default `secret`) shows once with Copy and Hide buttons and is dropped from the page state when hidden. |
+| `type: "select"`, `onChange: "switch"`, `url` | Choosing an option POSTs it to `url` at once and emits `scope-change` (and a `cn:scope-change` event on the window) so the app reloads for the new scope. |
+
+```json
+{
+  "id": "my-booking-link",
+  "route": "/settings/booking",
+  "type": "settings",
+  "title": "myapp.booking.title",
+  "config": {
+    "sections": [{
+      "title": "Booking link",
+      "endpoint": { "load": "/apps/myapp/api/booking", "save": "/apps/myapp/api/booking" },
+      "fields": [
+        { "key": "slug", "label": "Link name", "type": "string" },
+        { "key": "link", "label": "Share the link", "type": "action", "url": "/apps/myapp/api/booking/reveal", "reveal": "once" }
+      ]
+    }]
   }
 }
 ```
