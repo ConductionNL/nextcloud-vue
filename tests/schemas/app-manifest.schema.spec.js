@@ -1704,3 +1704,24 @@ describe('column compute declaration (computed-fields-and-buckets)', () => {
 		expect(result.valid).toBe(true)
 	})
 })
+
+describe('index page dateBuckets (computed-fields-and-buckets)', () => {
+	const withBuckets = (dateBuckets) => validateManifest({
+		version: '1.0.0',
+		menu: [],
+		pages: [{ id: 'work', route: '/work', type: 'index', title: 'Work', config: { register: 'r', schema: 's', dateBuckets } }],
+	})
+
+	it('accepts Overdue, This week and Later on a date field', () => {
+		const result = withBuckets({ field: 'due', buckets: [{ key: 'overdue', label: 'Overdue', before: 0 }, { key: 'week', label: 'This week', before: 7 }, { key: 'later', label: 'Later' }], noDateLabel: 'No date' })
+		expect(result.errors).toEqual([])
+		expect(result.valid).toBe(true)
+	})
+
+	it('refuses buckets without a field, an empty list or a bucket without a label', () => {
+		expect(withBuckets({ buckets: [{ key: 'later', label: 'Later' }] }).valid).toBe(false)
+		expect(withBuckets({ field: 'due', buckets: [] }).valid).toBe(false)
+		expect(withBuckets({ field: 'due', buckets: [{ key: 'later' }] }).valid).toBe(false)
+		expect(withBuckets({ field: 'due', buckets: [{ key: 'week', label: 'This week', before: 'soon' }] }).valid).toBe(false)
+	})
+})

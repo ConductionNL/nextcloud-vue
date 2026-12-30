@@ -216,6 +216,37 @@ export type TManifestCompute =
 	| { kind: 'formula', formula: string, vars: Record<string, string> }
 	| { kind: 'band', field: string, bands: Array<{ min?: number, label: string }> }
 
+/**
+ * An index page's `config.dateBuckets`: the rows sit under date bucket
+ * headings such as Overdue, This week and Later (`utils/dateBuckets.js`).
+ */
+export interface TManifestDateBuckets {
+	/** The date field of a row. */
+	field: string
+	/** The buckets in order; one without `before` takes everything later. */
+	buckets: Array<{
+		key: string
+		label: string
+		/** The bucket ends this many days after the start of today (0: before today). */
+		before?: number
+	}>
+	/** Heading of the rows without a usable date, which come last. */
+	noDateLabel?: string
+}
+
+/**
+ * A related widget's `content.inlineCreate`: a row that creates a record
+ * linked to the page record without leaving the page (`utils/inlineCreate.js`).
+ */
+export interface TManifestInlineCreate {
+	register: string
+	schema: string
+	/** The field of the new record that holds the page record's id. */
+	linkField: string
+	/** The inputs of the row; a required one must be filled first. */
+	fields: Array<{ key: string, label: string, required?: boolean }>
+}
+
 /** The list and one open record, side by side. Declared on an index page. */
 export interface TManifestSplitView {
 	/** Whether opening a row opens it beside the list. */

@@ -47,6 +47,8 @@ export type { TNotification, TNotificationType, TNotificationPriority } from './
 export type {
 	TManifest,
 	TManifestCompute,
+	TManifestDateBuckets,
+	TManifestInlineCreate,
 	TManifestMenuItem,
 	TManifestMenuItemLeaf,
 	TManifestPage,
