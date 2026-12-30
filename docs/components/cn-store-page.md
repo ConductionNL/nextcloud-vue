@@ -35,6 +35,7 @@ every key below can be written in the manifest.
 | `pageSize` | Number | `0` | Board look: cards per page with a Previous / Page x of y / Next pager; 0 shows them all. |
 | `banner` | Object | `null` | Board look: the register banner, `{ settingsUrl?, settingsLabel?, installNote? }`. Names `registry: { name, url }` from the items response, its address, Last checked and Connected / Not reachable; the install note for whoever may not install; without a register a line that none is connected with a link to `settingsUrl`. |
 | `publishable` | Boolean | `false` | The app accepts a publish at `/api/store/publish`: Publish opens the publish dialog instead of following `publishRoute`. |
+| `sections` | Array | `[]` | More sources, each its own titled section under the registry results: `[{ id, title, description?, url, params?, itemsPath?, fields?, emptyLabel?, hideWhenEmpty?, actionLabel? }]`. `url` is an app route; `itemsPath` names the list in the response (`results` by default); `fields` maps `key`, `title`, `description`, `category` and `version` onto item paths. Also read from `page.config.sections`. |
 
 The engine stamps the chosen target only where the app's manifest declares it: `store.installTarget: { "property": "setting", "schemas": ["larping_skill"] }` writes the id into `setting` on every installed object of those schemas (manifest schema 2.196.0). A `target` the manifest does not declare is refused by the engine.
 
@@ -111,3 +112,7 @@ Under the board look the catalogue cards lay out on the same 260px track and tak
 ### Marketplace item fields the board look reads (contract)
 
 `installed` (boolean, "Installed" pill), `updateAvailable` (boolean, "Update" pill and action), `openUrl` (string, target of Open for an installed item) and `icon` (registered icon name for the icon chip; a package icon without it).
+
+## Sections
+
+A section card's action does not install anything itself. The page emits `section-select` with `{ section, item }` (the section id and the item as its route returned it), and the app performs the action, because install is not generalised (ADR-080 Decision 3). The card action shows only for a reader the app lets install. The page's search text narrows the section cards too. A section that cannot be read says so; one declared `hideWhenEmpty` with nothing to show is left out.

@@ -1,0 +1,98 @@
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * A store page's other sources, each drawn as its own section.
+ *
+ * @spec openspec/specs/store-page/spec.md#requirement-a-store-page-draws-its-other-sources-as-sections
+ */
+
+import { mount } from '@vue/test-utils'
+import CnStoreSection from '../../src/components/CnStorePage/CnStoreSection.vue'
+
+const results = [
+	{ id: 't1', title: 'Case intake', summary: 'Take in cases', meta: { group: 'Cases' }, version: '1.0.0' },
+	{ id: 't2', title: 'Room booking', summary: 'Book a room', meta: { group: 'Facilities' }, version: '' },
+]
+
+const section = {
+	id: 'catalogue',
+	title: 'Shared catalogue',
+	url: '/apps/buildiq/api/catalogue',
+	params: { limit: 50 },
+	itemsPath: 'data.items',
+	fields: { description: 'summary', category: 'meta.group' },
+	actionLabel: 'Use template',
+}
+
+async function flush() {
+	await new Promise((resolve) => setTimeout(resolve, 0))
+	await new Promise((resolve) => setTimeout(resolve, 0))
+}
+
+async function factory(props = {}) {
+	const wrapper = mount(CnStoreSection, { props: { section, canAct: true, ...props } })
+	await flush()
+	return wrapper
+}
+
+describe('CnStoreSection', () => {
+	beforeEach(() => {
+		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ data: { items: results } }) })
+	})
+
+	it('reads its own URL with its params and maps the item fields onto cards', async () => {
+		const wrapper = await factory()
+		const [url] = global.fetch.mock.calls[0]
+		expect(url).toContain('/apps/buildiq/api/catalogue')
+		expect(url).toContain('limit=50')
+		const cards = wrapper.findAll('[data-testid="store-section-card"]')
+		expect(cards).toHaveLength(2)
+		expect(cards[0].text()).toContain('Case intake')
+		expect(cards[0].text()).toContain('Take in cases')
+		expect(cards[0].text()).toContain('Cases')
+		expect(cards[0].text()).toContain('Version 1.0.0')
+		expect(cards[1].text()).not.toContain('Version')
+		expect(wrapper.find('h2').text()).toBe('Shared catalogue')
+	})
+
+	it('narrows its cards by category and by the search text', async () => {
+		const wrapper = await factory({ category: 'Facilities' })
+		expect(wrapper.findAll('[data-testid="store-section-card"]')).toHaveLength(1)
+		await wrapper.setProps({ category: '', query: 'intake' })
+		const cards = wrapper.findAll('[data-testid="store-section-card"]')
+		expect(cards).toHaveLength(1)
+		expect(cards[0].text()).toContain('Case intake')
+	})
+
+	it('hands the chosen item to the host instead of acting itself', async () => {
+		const wrapper = await factory()
+		await wrapper.find('[data-testid="store-section-action"]').trigger('click')
+		expect(wrapper.emitted('select')[0][0]).toEqual({ section: 'catalogue', item: results[0] })
+		expect(global.fetch).toHaveBeenCalledTimes(1)
+	})
+
+	it('hides the action from a reader who may not act', async () => {
+		const wrapper = await factory({ canAct: false })
+		expect(wrapper.find('[data-testid="store-section-action"]').exists()).toBe(false)
+	})
+
+	it('reports the categories its items carry', async () => {
+		const wrapper = await factory()
+		expect(wrapper.emitted('loaded')[0][0]).toEqual({ id: 'catalogue', categories: ['Cases', 'Facilities'], failed: false })
+	})
+
+	it('says so when the read fails, and leaves itself out when told to hide an empty section', async () => {
+		global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 503, json: async () => ({}) })
+		const failing = await factory()
+		expect(failing.find('[data-testid="store-section-catalogue-failed"]').exists()).toBe(true)
+		const hidden = await factory({ section: { ...section, hideWhenEmpty: true } })
+		expect(hidden.find('[data-testid="store-section-catalogue"]').exists()).toBe(false)
+	})
+
+	it('shows its empty label when the source has no items', async () => {
+		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ data: { items: [] } }) })
+		const wrapper = await factory({ section: { ...section, emptyLabel: 'No catalogue templates yet' } })
+		expect(wrapper.find('[data-testid="store-section-catalogue-empty"]').text()).toBe('No catalogue templates yet')
+	})
+})
