@@ -96,11 +96,12 @@ describe('CnDashboardPage — page-level Actions menu', () => {
 		expect(emitOnBus).toHaveBeenCalledWith('cn:page:refresh', { widgetId: 'overview', title: 'Overview', waitUntil: expect.any(Function) })
 	})
 
-	// The in-product modal is gone (team decision 2026-09-04): the surface
-	// slug now travels as the English headline of the forge issue-form link.
+	// The surface slug travels as the English headline of the forge
+	// issue-form link the menu's issue report dialog builds on.
 	it('forwards the dashboard surface into the feature-request link', () => {
 		const wrapper = mountPage({ pageId: 'overview' })
-		const u = new URL(wrapper.find('[data-testid="cn-dashboard-page-action-request-feature"]').attributes('href'))
+		expect(wrapper.find('[data-testid="cn-dashboard-page-action-request-feature"]').exists()).toBe(true)
+		const u = new URL(wrapper.findComponent({ name: 'CnActionsMenu' }).vm.resolvedRequestFeatureUrl)
 		expect(u.searchParams.get('template')).toBe('feature-request.yml')
 		expect(u.searchParams.get('title')).toBe('[FEATURE] dashboard:overview')
 	})
