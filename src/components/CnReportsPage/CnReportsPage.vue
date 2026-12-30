@@ -408,6 +408,20 @@ export default {
 		},
 
 		/**
+		 * Read the cards from a list of objects instead of, or next to,
+		 * `cards`: `{ url, responsePath?, fields?: { id?, label?, description?,
+		 * category?, count? }, route, param?, countLabel? }`. Each object
+		 * becomes a card that opens `route` with the object's id as `param`
+		 * (default `id`); `countLabel` formats `fields.count` with `{count}`.
+		 *
+		 * @type {object|null}
+		 */
+		cardSource: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * Category key/label pairs, flattened out of `config`.
 		 *
 		 * @type {object|null}
@@ -626,6 +640,8 @@ export default {
 			activeCategory: 'all',
 			// The per-card state `config.cardState` answers, keyed by card id.
 			cardStates: {},
+			// The cards `config.cardSource` read, or null when it declares none.
+			sourcedCards: null,
 			// `<card id>:<action id>` while a card action runs, else ''.
 			runningAction: '',
 		}
@@ -662,6 +678,7 @@ export default {
 			const fromProps = {}
 			for (const key of [
 				'cards',
+				'cardSource',
 				'categories',
 				'description',
 				'title',
@@ -831,7 +848,9 @@ export default {
 		 * @spec openspec/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
 		 */
 		resolvedCards() {
-			const declared = this.config.cards
+			const declared = Array.isArray(this.config.cards) || this.sourcedCards !== null
+				? [...(Array.isArray(this.config.cards) ? this.config.cards : []), ...(this.sourcedCards || [])]
+				: null
 			if (!Array.isArray(declared)) {
 				return []
 			}
@@ -852,6 +871,24 @@ export default {
 		},
 
 		/**
+		 * The declared categories, plus each category a sourced card carries
+		 * that the config does not name, labelled by its own key, so a card
+		 * read from `config.cardSource` is never filtered out of every
+		 * section.
+		 *
+		 * @return {object} Category key/label pairs.
+		 */
+		knownCategories() {
+			const known = { ...(this.config.categories || {}) }
+			for (const card of this.sourcedCards || []) {
+				if (card.category && !(card.category in known)) {
+					known[card.category] = card.category
+				}
+			}
+			return known
+		},
+
+		/**
 		 * Category value/label pairs, offered only for categories that hold a
 		 * card. A filter listing empty categories teaches the reader that the
 		 * app has reports it does not have.
@@ -859,7 +896,7 @@ export default {
 		 * @return {Array<object>} The options.
 		 */
 		categoryOptions() {
-			const declared = this.config.categories || {}
+			const declared = this.knownCategories
 			const used = new Set(this.resolvedCards.map((card) => card.category).filter(Boolean))
 			const options = [{ value: 'all', label: this.allLabel }]
 
@@ -879,7 +916,7 @@ export default {
 		 * @return {Array<{key: string, label: string, cards: Array<object>}>} The sections.
 		 */
 		boardSections() {
-			const declared = this.config.categories || {}
+			const declared = this.knownCategories
 			const sections = []
 			const loose = this.resolvedCards.filter((card) => !card.category || !Object.hasOwn(declared, card.category))
 			if (loose.length > 0) {
@@ -1049,6 +1086,7 @@ export default {
 
 	mounted() {
 		this.loadCardStates()
+		this.loadSourcedCards()
 	},
 
 	methods: {
@@ -1115,7 +1153,7 @@ export default {
 		 * @return {string} The label, or an empty string.
 		 */
 		categoryName(card) {
-			const declared = this.config.categories || {}
+			const declared = this.knownCategories
 
 			return this.tr((card.category && declared[card.category]) || '')
 		},
@@ -1197,6 +1235,77 @@ export default {
 			} catch {
 				this.cardStates = {}
 			}
+		},
+
+		/**
+		 * Read `config.cardSource` (`{ url, responsePath?, fields?, route,
+		 * param? }`): one card per object the url answers, its label,
+		 * description, category and count read from the object at the paths
+		 * `fields` names (defaults `title`, `description`, `category`, none),
+		 * opening `route` with the object's id as the `param` (default `id`).
+		 * A failed read leaves only the declared cards.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/reports-page-card-source/specs/reports-page-card-source/spec.md#requirement-a-reports-page-can-read-its-cards-from-a-list-of-objects
+		 */
+		async loadSourcedCards() {
+			const source = this.config.cardSource
+			if (!source || typeof source.url !== 'string' || source.url === '' || !source.route) {
+				return
+			}
+			try {
+				const [{ default: axios }, { generateUrl }] = await Promise.all([import('@nextcloud/axios'), import('@nextcloud/router')])
+				const response = await axios.get(/^https?:\/\//i.test(source.url) ? source.url : generateUrl(source.url))
+				const data = source.responsePath ? readPath(response.data, source.responsePath) : response.data
+				this.sourcedCards = Array.isArray(data) ? data.map((row) => this.cardFromObject(row, source)).filter(Boolean) : []
+			} catch {
+				this.sourcedCards = []
+			}
+		},
+
+		/**
+		 * One report card for an object of `config.cardSource`, or null when
+		 * the object has no id or no title.
+		 *
+		 * @param {object} row The object.
+		 * @param {object} source The card source.
+		 * @return {object|null} The card.
+		 */
+		cardFromObject(row, source) {
+			if (!row || typeof row !== 'object') {
+				return null
+			}
+			const fields = source.fields || {}
+			const text = (path) => {
+				const value = path ? readPath(row, path) : undefined
+				return value === null || value === undefined ? '' : String(value)
+			}
+			const id = text(fields.id || 'id') || text('uuid') || text('@self.id')
+			const label = text(fields.label || 'title')
+			if (id === '' || label === '') {
+				return null
+			}
+			const card = {
+				id,
+				label,
+				description: text(fields.description || 'description'),
+				route: source.route,
+				params: { [source.param || 'id']: id },
+			}
+			const category = text(fields.category || 'category')
+			if (category !== '') {
+				card.category = category
+			}
+			if (fields.count) {
+				const counted = readPath(row, fields.count)
+				const count = Array.isArray(counted) ? counted.length : counted
+				if (count !== null && count !== undefined && count !== '') {
+					card.meta = source.countLabel
+						? String(source.countLabel).replace('{count}', String(count))
+						: String(count)
+				}
+			}
+			return card
 		},
 
 		/**
@@ -1287,11 +1396,18 @@ export default {
 		 * The router location of a card: its route name and optional query.
 		 *
 		 * @param {object} card The card.
-		 * @return {{name: string, query: (object|undefined)}} The location.
+		 * @return {{name: string, params: (object|undefined), query: (object|undefined)}} The location.
 		 * @spec openspec/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
 		 */
 		locationOf(card) {
-			return card.query ? { name: card.route, query: card.query } : { name: card.route }
+			const location = { name: card.route }
+			if (card.params) {
+				location.params = card.params
+			}
+			if (card.query) {
+				location.query = card.query
+			}
+			return location
 		},
 	},
 }

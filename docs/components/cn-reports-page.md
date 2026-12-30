@@ -85,6 +85,22 @@ with the card's `icon` in a 44px tile, its title at 17px and its description at 
 
 A card whose `requiresApp` is missing offers no actions.
 
+## Cards read from a list of objects
+
+`config.cardSource` makes one card per object a url answers, next to any declared `cards`. `fields` names where each card's `label` (default `title`), `description`, `category` and `count` sit in the object, and `id` its id (default `id`, then `uuid`). The card opens `route` with the id as `param` (default `id`); `countLabel` formats the count, with `{count}` for the number or the length of a list. A category only the objects name is offered in the filter under its own key. A failed read leaves the declared cards. OpenRegister lists its report dashboards this way:
+
+```json
+{
+  "cardSource": {
+    "url": "/apps/openregister/api/objects/reports/dashboard",
+    "responsePath": "results",
+    "fields": { "label": "title", "description": "description", "category": "category", "count": "widgets" },
+    "route": "ReportDetail",
+    "countLabel": "{count} widgets"
+  }
+}
+```
+
 ## Related
 
 - [CnLinkCardsPage](./cn-link-cards-page.md) for grouped link cards that are not reports.

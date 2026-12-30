@@ -1,0 +1,3 @@
+- [x] `CnReportsPage` reads `config.cardSource` into cards, with a field mapping
+- [x] Unit tests (`tests/components/CnReportsPageCardSource.spec.js`)
+- [x] Docs (`docs/components/cn-reports-page.md`)
