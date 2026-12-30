@@ -4,9 +4,10 @@
   Renders the canonical action set that appears on every Conduction
   surface — Refresh, then the mandatory trio Request a feature / Report a
   bug / Documentation — inside a single NcActions overflow. Request a
-  feature opens the forge's feature-request issue form directly, exactly
-  like Report a bug (team decision 2026-09-04: the in-product suggestion
-  modal is gone — the forge is where the conversation happens, in English).
+  feature and Report a bug open CnIssueReportDialog first: the user writes
+  a description, picks which data to include, reads a redacted preview and
+  the warning that the report is public on the forge, then continues to the
+  prefilled issue form.
   Used by CnWidgetWrapper (widgets) and the page-level headers of
   CnDetailPage / CnDashboardPage so the three surfaces stay in lockstep.
 
@@ -22,6 +23,7 @@
 	     vue-frag <Fragment>) so NcActions stays in its host's flex/grid flow. -->
 	<template v-if="hasOverflowMenu">
 		<NcActions
+			ref="actions"
 			:forceMenu="true"
 			:forceName="true"
 			:menuName="iconOnly ? undefined : actionsMenuLabel"
@@ -102,23 +104,11 @@
 				</template>
 				{{ documentationLabel }}
 			</NcActionLink>
-			<!-- A real link whenever the form's URL is known, so it can be
-			     middle-clicked or copied; a button only for a host with no
-			     URL that handles @request-feature itself. -->
-			<NcActionLink
-				v-if="showRequestFeature && resolvedRequestFeatureUrl"
-				:href="resolvedRequestFeatureUrl"
-				target="_blank"
-				:data-testid="`${testidBase}-action-request-feature`"
-				:closeAfterClick="true"
-				@click="onRequestFeatureClick">
-				<template #icon>
-					<LightbulbOutline :size="20" />
-				</template>
-				{{ requestFeatureLabel }}
-			</NcActionLink>
+			<!-- Request a feature and Report a bug open CnIssueReportDialog
+			     first: the user writes, picks the data, reads the preview and
+			     the public-report warning before the forge form opens. -->
 			<NcActionButton
-				v-else-if="showRequestFeature"
+				v-if="showRequestFeature"
 				:data-testid="`${testidBase}-action-request-feature`"
 				:closeAfterClick="true"
 				@click="onRequestFeatureClick">
@@ -128,8 +118,8 @@
 				{{ requestFeatureLabel }}
 			</NcActionButton>
 			<NcActionLink
-				v-if="showReportBug && resolvedReportBugUrl"
-				:href="resolvedReportBugUrl"
+				v-if="showReportBug && reportBugUrl"
+				:href="reportBugUrl"
 				target="_blank"
 				:data-testid="`${testidBase}-action-report-bug`"
 				:closeAfterClick="true">
@@ -138,12 +128,30 @@
 				</template>
 				{{ reportBugLabel }}
 			</NcActionLink>
+			<NcActionButton
+				v-else-if="showReportBug && resolvedReportBugUrl"
+				:data-testid="`${testidBase}-action-report-bug`"
+				:closeAfterClick="true"
+				@click="onReportBugClick">
+				<template #icon>
+					<BugOutline :size="20" />
+				</template>
+				{{ reportBugLabel }}
+			</NcActionButton>
 			<!-- @slot action-items Additional NcActionButton-family items
 			     rendered inside the overflow menu, after the built-in
 			     Refresh + Request-a-feature / Report-a-bug / Documentation
 			     group. -->
 			<slot name="action-items" />
 		</NcActions>
+		<CnIssueReportDialog
+			v-if="issueDialog"
+			:kind="issueDialog.kind"
+			:forge="cnFeatureRequestForge"
+			:repo="issueDialog.repo"
+			:headline="issueDialog.headline"
+			:page="issueDialog.page"
+			@close="onIssueDialogClose" />
 	</template>
 </template>
 
@@ -159,7 +167,9 @@ import EyeOffOutline from 'vue-material-design-icons/EyeOffOutline.vue'
 import LightbulbOutline from 'vue-material-design-icons/LightbulbOutline.vue'
 import Refresh from 'vue-material-design-icons/Refresh.vue'
 import TuneVariant from 'vue-material-design-icons/TuneVariant.vue'
+import CnIssueReportDialog from '../../dialogs/CnIssueReportDialog.vue'
 import { buildBugReportUrl, buildFeatureRequestUrl, DEFAULT_FORGE } from '../../utils/forge.js'
+import { sanitizePath } from '../../utils/redact.js'
 import { stripTrailingSlashes } from '../../utils/trailingSlashes.js'
 
 /**
@@ -287,6 +297,7 @@ export default {
 		LightbulbOutline,
 		BookOpenVariant,
 		BugOutline,
+		CnIssueReportDialog,
 	},
 
 	inject: {
@@ -326,6 +337,13 @@ export default {
 		 * to the surface slug.
 		 */
 		cnWidgetTitleSource: { default: () => () => '' },
+		/**
+		 * Resolver for a widget's manifest type, `(widgetId) => string`,
+		 * provided by CnDashboardPage. A bug report names it.
+		 */
+		cnWidgetTypeSource: { default: () => () => '' },
+		/** The app manifest, whose `version` a report falls back on. */
+		cnManifest: { default: null },
 		/**
 		 * App-wide documentation base URL (e.g.
 		 * `https://pipelinq.conduction.nl/docs`), provided by CnAppRoot from
@@ -644,6 +662,8 @@ export default {
 			refreshPending: false,
 			/** Close the menu once the host's `refreshing` falls back to false. */
 			closeWhenIdle: false,
+			/** The open issue report dialog's props, null while closed. */
+			issueDialog: null,
 		}
 	},
 
@@ -906,35 +926,114 @@ export default {
 		},
 
 		/**
-		 * Request-a-feature click — emits `@request-feature`. The item is a
-		 * link to the forge's feature-request form, so the browser opens it
-		 * unless a host called `event.preventDefault()`, which then cancels
-		 * the link. With no `cnFeatureRequestRepo` the item is a button and
-		 * this only warns.
+		 * Request-a-feature click: emits `@request-feature`, then opens the
+		 * issue report dialog unless a host called `event.preventDefault()`.
+		 * With no `cnFeatureRequestRepo` this only warns.
 		 *
-		 * @param {Event} [nativeEvent] The link's click event.
 		 * @return {void}
+		 * @spec openspec/specs/issue-report-dialog/spec.md#requirement-report-a-bug-and-request-a-feature-open-a-dialog-first
 		 */
-		onRequestFeatureClick(nativeEvent) {
+		onRequestFeatureClick() {
 			const ev = createSyntheticEvent()
 			/**
 			 * @event request-feature User clicked the Request a feature
 			 * item. Payload: `{ widgetId, title }`. Handlers may call the
 			 * second arg's `preventDefault()` to suppress the built-in
-			 * default (opening the forge's feature-request issue form).
+			 * default (opening the issue report dialog).
 			 * @type {{ widgetId: string, title: string }}
 			 */
 			this.$emit('request-feature', { widgetId: this.widgetId, title: this.title }, ev)
 			if (ev.defaultPrevented) {
-				if (nativeEvent && typeof nativeEvent.preventDefault === 'function') {
-					nativeEvent.preventDefault()
-				}
 				return
 			}
 			if (!this.resolvedRequestFeatureUrl) {
 				// eslint-disable-next-line no-console
 				console.warn('[CnActionsMenu] Cannot open the feature-request form: missing cnFeatureRequestRepo inject (mount under CnAppRoot or bind a custom @request-feature listener).')
+				return
 			}
+			this.openIssueDialog('feature')
+		},
+
+		/**
+		 * Report-a-bug click: opens the issue report dialog.
+		 *
+		 * @return {void}
+		 * @spec openspec/specs/issue-report-dialog/spec.md#requirement-report-a-bug-and-request-a-feature-open-a-dialog-first
+		 */
+		onReportBugClick() {
+			this.openIssueDialog('bug')
+		},
+
+		/**
+		 * Open CnIssueReportDialog for a bug report or a feature request,
+		 * with where the menu sits: app, page path without ids or query
+		 * values, and the widget.
+		 *
+		 * @param {string} kind `bug` or `feature`.
+		 * @return {void}
+		 * @spec openspec/specs/issue-report-dialog/spec.md#requirement-report-a-bug-and-request-a-feature-open-a-dialog-first
+		 */
+		openIssueDialog(kind) {
+			const repo = String(this.cnFeatureRequestRepo || '').trim()
+			if (!repo) {
+				return
+			}
+			let widgetType = ''
+			if (this.widgetId && typeof this.cnWidgetTypeSource === 'function') {
+				try {
+					widgetType = String(this.cnWidgetTypeSource(this.widgetId) || '')
+				} catch {
+					widgetType = ''
+				}
+			}
+			const manifest = this.cnManifest
+			this.issueDialog = {
+				kind,
+				repo,
+				headline: this.sourceTitle || this.surface || this.widgetId,
+				page: {
+					appId: String(this.cnAppId || ''),
+					appVersion: String((manifest && manifest.version) || ''),
+					route: this.currentRoutePath(),
+					widgetType,
+					widgetTitle: this.sourceTitle,
+					surface: this.surface || this.widgetId,
+				},
+			}
+		},
+
+		/**
+		 * The page the menu sits on, without ids, tokens or query values: the
+		 * route's name and path pattern when a router is present, else the
+		 * browser path with its ids replaced.
+		 *
+		 * @return {string} For example `case-detail (/cases/:id)`.
+		 * @spec openspec/specs/issue-report-dialog/spec.md#requirement-report-a-bug-and-request-a-feature-open-a-dialog-first
+		 */
+		currentRoutePath() {
+			const route = this.$route
+			const matched = route && Array.isArray(route.matched) ? route.matched[route.matched.length - 1] : null
+			if (matched && typeof matched.path === 'string' && matched.path !== '') {
+				return route.name ? `${String(route.name)} (${matched.path})` : matched.path
+			}
+			return typeof window !== 'undefined' && window.location ? sanitizePath(window.location.pathname) : ''
+		},
+
+		/**
+		 * Close the issue report dialog and give focus back to the menu trigger.
+		 *
+		 * @return {void}
+		 * @spec openspec/specs/issue-report-dialog/spec.md#requirement-report-a-bug-and-request-a-feature-open-a-dialog-first
+		 */
+		onIssueDialogClose() {
+			this.issueDialog = null
+			this.$nextTick(() => {
+				const root = this.$refs.actions && this.$refs.actions.$el
+				const trigger = root && typeof root.querySelector === 'function' ? root.querySelector('button') : null
+				if (trigger && typeof trigger.focus === 'function') {
+					trigger.focus()
+				}
+			})
 		},
 	},
 }
