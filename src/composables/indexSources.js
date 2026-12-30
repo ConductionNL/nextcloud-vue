@@ -924,7 +924,7 @@ function attachedParts(body, attach) {
  *
  * @type {Array<string>}
  */
-const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets']
+const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets', 'queryParams']
 
 /**
  * The endpoint source: rows from an app's own endpoint
@@ -980,6 +980,9 @@ function endpointSource(declared = {}, context = {}) {
 	const translate = typeof context.translate === 'function' ? context.translate : (text) => text
 	const searchParam = typeof declared.searchParam === 'string' && declared.searchParam !== '' ? declared.searchParam : null
 	const searchFields = declared.searchFields && typeof declared.searchFields === 'object' && !Array.isArray(declared.searchFields) ? declared.searchFields : null
+	const queryParams = Array.isArray(declared.queryParams)
+		? declared.queryParams.filter((key) => typeof key === 'string' && key !== '')
+		: []
 	const facetDeclarations = Array.isArray(declared.facets)
 		? declared.facets.filter((facet) => facet && typeof facet.field === 'string' && facet.field !== '' && typeof facet.path === 'string' && facet.path !== '')
 		: []
@@ -1048,6 +1051,33 @@ function endpointSource(declared = {}, context = {}) {
 	}
 
 	/**
+	 * The request for a config: its url with every `{key}` filled from the
+	 * parameters (and that key then left out of the query), so an app route
+	 * that takes an id in its path, such as `/apps/x/api/documents/{fileId}/versions`
+	 * with `fileId` read from the page's address (`queryParams`), is read as well.
+	 * Null when the url names a key the parameters do not hold: nothing is requested
+	 * rather than a path with a literal `{fileId}` in it.
+	 *
+	 * @param {object} config The config.
+	 * @return {{url: string, params: object}|null} The request, or null.
+	 * @spec openspec/changes/endpoint-url-from-route/specs/index-page/spec.md#requirement-an-endpoint-source-may-fill-its-url-from-the-page-address
+	 */
+	const requestOf = (config) => {
+		const params = paramsOf(config)
+		let missing = false
+		const url = String(config.url).replace(/\{([A-Za-z0-9_]+)\}/g, (match, key) => {
+			if (!Object.hasOwn(params, key)) {
+				missing = true
+				return match
+			}
+			const value = encodeURIComponent(String(params[key]))
+			delete params[key]
+			return value
+		})
+		return missing ? null : { url, params }
+	}
+
+	/**
 	 * One request as a key: the url and its parameters in a fixed order.
 	 *
 	 * @param {string} url The app path.
@@ -1104,6 +1134,8 @@ function endpointSource(declared = {}, context = {}) {
 	}
 
 	return {
+		// The page address keys the endpoint reads: a `{key}` in its url, or a query parameter.
+		queryParams,
 		/**
 		 * The parameter the page's search term is sent as, or null when this
 		 * endpoint takes no search.
@@ -1127,7 +1159,7 @@ function endpointSource(declared = {}, context = {}) {
 		 * @return {Promise<void>} Resolves when loaded or refused; a failed request leaves no rows and rethrows.
 		 */
 		load: async (config) => {
-			const { url, rowsPath, totalPath, notePath, noteText, refusedText } = config || {}
+			const { rowsPath, totalPath, notePath, noteText, refusedText } = config || {}
 			const mine = ++seq
 			if (!requestable(config)) {
 				state.rows = []
@@ -1140,18 +1172,24 @@ function endpointSource(declared = {}, context = {}) {
 				}
 				return
 			}
-			const params = paramsOf(config)
+			const request = requestOf(config)
+			if (request === null) {
+				state.rows = []
+				state.total = 0
+				return
+			}
+			const { params } = request
 			state.loading = true
 			try {
 				const { default: axios } = await import('@nextcloud/axios')
-				const res = await axios.get(generateUrl(url), { params })
+				const res = await axios.get(generateUrl(request.url), { params })
 				const body = res ? res.data : null
 				const rows = Array.isArray(body) ? body : readRowsPath(body, rowsPath || 'results')
 				if (mine === seq) {
 					state.rows = Array.isArray(rows) ? rows : []
 					const total = totalOf(body, state.rows, totalPath)
 					state.total = Number.isFinite(total) ? total : state.rows.length
-					answered = { key: requestKeyOf(url, params), total: state.total }
+					answered = { key: requestKeyOf(request.url, params), total: state.total }
 					state.refusal = ''
 					state.failed = false
 					state.note = noteOf(body, notePath, noteText)
@@ -1192,8 +1230,12 @@ function endpointSource(declared = {}, context = {}) {
 			if (!requestable(config)) {
 				return Number.NaN
 			}
-			const { url, rowsPath, totalPath } = config
-			const params = paramsOf(config)
+			const { rowsPath, totalPath } = config
+			const request = requestOf(config)
+			if (request === null) {
+				return Number.NaN
+			}
+			const { url, params } = request
 			if (answered !== null && answered.key === requestKeyOf(url, params)) {
 				return answered.total
 			}
