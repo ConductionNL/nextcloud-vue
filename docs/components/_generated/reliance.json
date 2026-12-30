@@ -269,7 +269,7 @@
 		},
 		"CnAppRoot": {
 			"direct": 11,
-			"transitive": 288,
+			"transitive": 289,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1209,7 +1209,7 @@
 		},
 		"CnDashboardPage": {
 			"direct": 4,
-			"transitive": 261,
+			"transitive": 262,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1502,7 +1502,7 @@
 		},
 		"CnDetailPage": {
 			"direct": 17,
-			"transitive": 260,
+			"transitive": 261,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2295,7 +2295,7 @@
 		},
 		"CnFlowsPage": {
 			"direct": 3,
-			"transitive": 259,
+			"transitive": 260,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2839,7 +2839,7 @@
 		},
 		"CnIndexListWidget": {
 			"direct": 0,
-			"transitive": 258,
+			"transitive": 259,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2963,7 +2963,7 @@
 			"page": "cn-index-list-widget"
 		},
 		"CnIndexPage": {
-			"direct": 17,
+			"direct": 18,
 			"transitive": 253,
 			"tier": "heavy",
 			"via": [
@@ -4458,7 +4458,7 @@
 		},
 		"CnPageRenderer": {
 			"direct": 7,
-			"transitive": 279,
+			"transitive": 280,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -5062,7 +5062,7 @@
 		},
 		"CnReportsPage": {
 			"direct": 0,
-			"transitive": 262,
+			"transitive": 263,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -6696,7 +6696,7 @@
 		},
 		"CnWidgetGrid": {
 			"direct": 0,
-			"transitive": 258,
+			"transitive": 259,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
