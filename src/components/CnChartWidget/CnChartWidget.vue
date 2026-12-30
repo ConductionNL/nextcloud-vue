@@ -345,6 +345,28 @@ export function shiftYears(value, years) {
 }
 
 /**
+ * A bucket with `seriesFields` read as one metric field per series: the first
+ * field becomes the bucket's own `metricField` and every further field an extra
+ * source on the same schema. A bucket without `seriesFields` is returned as is.
+ *
+ * @param {object} bucket The `dataSource.bucket` shorthand.
+ * @return {object} The bucket to fetch.
+ */
+export function expandSeriesFields(bucket) {
+	const fields = Array.isArray(bucket?.seriesFields) ? bucket.seriesFields.filter((f) => typeof f === 'string' && f !== '') : []
+	if (fields.length === 0) {
+		return bucket
+	}
+	const [first, ...rest] = fields
+	return {
+		...bucket,
+		metricField: first,
+		name: bucket.name || first,
+		sources: [...rest.map((field) => ({ metricField: field, name: field })), ...(Array.isArray(bucket.sources) ? bucket.sources : [])],
+	}
+}
+
+/**
  * The values of a query's groups read on another query's bucket keys, in
  * that order; a key the groups do not have gets `missing`.
  *
@@ -3169,7 +3191,7 @@ export default {
 		 */
 		async fetchTimeBucket() {
 			const ds = this.dataSource || {}
-			const b = ds.bucket
+			const b = ds.bucket ? expandSeriesFields(ds.bucket) : ds.bucket
 			if (!b || !b.field || !ds.schema) {
 				this.bucketData = null
 				return
