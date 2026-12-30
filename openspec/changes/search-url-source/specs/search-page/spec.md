@@ -12,7 +12,7 @@ A `CnSearchPage` source with a `url` SHALL be searched by a GET on that path und
 
 ### Requirement: A search result opens the page its route picks
 
-A source's `route` SHALL be a page name that opens with the row's id, or a route object whose name is `name` or the `nameMap` entry for the row's `nameField` value (`*` for every other value), with `params` and `query` filled from the row. A param without a value SHALL leave the result without a route; a query value without one SHALL be dropped.
+A source's `route` SHALL be a page name that opens with the row's id, or a route object whose name is `name` or the `nameMap` entry for the row's `nameField` value (`*` for every other value; an entry may be a route object with its own `params` and `query`), with `params` and `query` filled from the row. A param without a value SHALL leave the result without a route; a query value without one SHALL be dropped.
 
 #### Scenario: a local and a federated result
 - **GIVEN** the route `{ nameField: "@self.directory", nameMap: { local: "PublicationDetail", "*": "FederatedPublication" }, query: { catalog: "{@self.catalogs.0.slug}" } }`

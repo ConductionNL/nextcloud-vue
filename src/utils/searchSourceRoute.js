@@ -45,7 +45,9 @@ function fill(template, row) {
  * The route a found row opens. A string `route` names the page and passes the
  * row's id as `id`. An object `{ name?, nameField?, nameMap?, params?, query? }`
  * picks the page by name, or by the value of `nameField` on the row through
- * `nameMap` (`'*'` for every other value), and fills `params` and `query` from
+ * `nameMap` (`'*'` for every other value; an entry is a page name or a
+ * `{ name, params?, query? }` that replaces the shared `params` and `query`
+ * for that value), and fills `params` and `query` from
  * the row with `{path}` placeholders (`{id}` is the row's id). A required
  * param without a value leaves the result without a route; a query value
  * without one is dropped.
@@ -67,15 +69,22 @@ export function searchSourceRoute(route, row) {
 		return null
 	}
 	let name = route.name
+	let shape = route
 	if (typeof route.nameField === 'string' && route.nameMap && typeof route.nameMap === 'object') {
 		const key = rowValue(row, route.nameField)
-		name = Object.hasOwn(route.nameMap, key) ? route.nameMap[key] : route.nameMap['*']
+		const picked = Object.hasOwn(route.nameMap, key) ? route.nameMap[key] : route.nameMap['*']
+		if (picked && typeof picked === 'object') {
+			name = picked.name
+			shape = { params: picked.params ?? route.params, query: picked.query ?? route.query }
+		} else {
+			name = picked
+		}
 	}
 	if (typeof name !== 'string' || name === '') {
 		return null
 	}
 	const location = { name }
-	const params = route.params && typeof route.params === 'object' ? route.params : { id: '{id}' }
+	const params = shape.params && typeof shape.params === 'object' ? shape.params : { id: '{id}' }
 	location.params = {}
 	for (const [key, template] of Object.entries(params)) {
 		const value = fill(template, row)
@@ -84,9 +93,9 @@ export function searchSourceRoute(route, row) {
 		}
 		location.params[key] = value
 	}
-	if (route.query && typeof route.query === 'object') {
+	if (shape.query && typeof shape.query === 'object') {
 		const query = {}
-		for (const [key, template] of Object.entries(route.query)) {
+		for (const [key, template] of Object.entries(shape.query)) {
 			const value = fill(template, row)
 			if (value !== null && value !== '') {
 				query[key] = value

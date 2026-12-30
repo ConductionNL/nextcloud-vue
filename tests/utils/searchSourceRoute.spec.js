@@ -37,4 +37,18 @@ describe('searchSourceRoute', () => {
 		const route = { name: 'Detail', query: { catalog: '{catalog}', tab: 'files' } }
 		expect(searchSourceRoute(route, { id: '1' })).toEqual({ name: 'Detail', params: { id: '1' }, query: { tab: 'files' } })
 	})
+	it('takes the params and query of a nameMap entry that is a route object', () => {
+		const route = {
+			nameField: '@self.directory',
+			nameMap: {
+				local: { name: 'PublicationDetail', params: { catalogSlug: '{@self.catalogs.0.slug}', id: '{id}' }, query: {} },
+				'*': 'FederatedPublication',
+			},
+			query: { catalog: '{@self.catalogs.0.slug}' },
+		}
+		const local = { id: 'p-1', '@self': { directory: 'local', catalogs: [{ slug: 'woo' }] } }
+		expect(searchSourceRoute(route, local)).toEqual({ name: 'PublicationDetail', params: { catalogSlug: 'woo', id: 'p-1' } })
+		expect(searchSourceRoute(route, { id: 'p-2', '@self': { directory: 'peer.nl' } })).toEqual({ name: 'FederatedPublication', params: { id: 'p-2' } })
+		expect(searchSourceRoute(route, { id: 'p-3', '@self': { directory: 'local' } })).toBeNull()
+	})
 })
