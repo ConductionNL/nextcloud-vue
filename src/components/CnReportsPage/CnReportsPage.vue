@@ -1301,7 +1301,7 @@ export default {
 				const count = Array.isArray(counted) ? counted.length : counted
 				if (count !== null && count !== undefined && count !== '') {
 					card.meta = source.countLabel
-						? String(source.countLabel).replace('{count}', String(count))
+						? this.tr(String(source.countLabel)).replace('{count}', String(count))
 						: String(count)
 				}
 			}

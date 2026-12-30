@@ -52,6 +52,20 @@ describe('CnReportsPage cardSource', () => {
 		expect(cards[1].category).toBeUndefined()
 	})
 
+	it('translates the count label before it fills in the count', async () => {
+		axios.get.mockResolvedValue({ data: { results: [{ id: 'd1', title: 'Audit', widgets: [{}, {}] }] } })
+		const w = mount(CnReportsPage, {
+			props: {
+				page: { id: 'Reports', title: 'Reports', config: { cardSource: SOURCE } },
+				translate: (key) => (key === '{count} widgets' ? '{count} widgets (nl)' : key),
+			},
+			global: { mocks: { $router: { push: () => Promise.resolve(), resolve: () => ({ href: '/r' }) } } },
+		})
+		await flushPromises()
+
+		expect(w.vm.resolvedCards[0].meta).toBe('2 widgets (nl)')
+	})
+
 	it('opens the detail route with the object id', async () => {
 		axios.get.mockResolvedValue({ data: { results: [{ id: 'd1', title: 'Audit' }] } })
 		const w = mountPage({ cardSource: SOURCE })
