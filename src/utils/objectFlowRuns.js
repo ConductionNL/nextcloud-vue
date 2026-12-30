@@ -10,6 +10,8 @@
  * @spec openspec/specs/object-flow-runs-widget/spec.md#requirement-a-detail-page-lists-the-flow-runs-that-changed-its-object
  */
 
+import axios from '@nextcloud/axios'
+import { generateUrl } from '@nextcloud/router'
 import { flowRunOutcome } from './flowRunStatus.js'
 
 /**
@@ -184,4 +186,40 @@ export function objectAddress(context) {
 		register: firstSet(context?.register, self.register),
 		schema: firstSet(context?.schema, self.schema),
 	}
+}
+
+/**
+ * GET an app path; null when it does not answer.
+ *
+ * @param {string} path The path, such as `/apps/openregister/api/v1/flows/7`.
+ * @return {Promise<object|null>} The response body, or null.
+ * @spec openspec/specs/object-flow-runs-widget/spec.md#requirement-a-detail-page-lists-the-flow-runs-that-changed-its-object
+ */
+async function readQuietly(path) {
+	try {
+		const response = await axios.get(generateUrl(path))
+		return response?.data || null
+	} catch {
+		return null
+	}
+}
+
+/**
+ * Read an object's audit rows and describe the runs they name; none when the
+ * address is incomplete.
+ *
+ * @param {{objectId: string, register: string, schema: string}} address The object.
+ * @param {string} base OpenRegister's app path, such as `/apps/openregister`.
+ * @return {Promise<Array<object>>} The described runs, newest first.
+ * @spec openspec/specs/object-flow-runs-widget/spec.md#requirement-a-detail-page-lists-the-flow-runs-that-changed-its-object
+ */
+export async function loadObjectFlowRuns({ objectId, register, schema }, base) {
+	if (!objectId || !register || !schema) {
+		return []
+	}
+	const trail = await readQuietly(`${base}/api/objects/${register}/${schema}/${objectId}/audit-trails?limit=500&_sort[created]=DESC`)
+	return describeFlowRuns(flowRunsOf(trail?.results), {
+		run: (uuid) => readQuietly(`${base}/api/v1/flow-runs/${uuid}`),
+		flow: (id) => readQuietly(`${base}/api/v1/flows/${id}`),
+	})
 }

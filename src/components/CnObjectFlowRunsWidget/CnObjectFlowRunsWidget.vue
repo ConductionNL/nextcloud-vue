@@ -50,30 +50,13 @@
 </template>
 
 <script>
-import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { unref } from 'vue'
 import { flowRunStatuses } from '../../utils/flowRunStatus.js'
-import { describeFlowRuns, flowRunsOf, objectAddress } from '../../utils/objectFlowRuns.js'
+import { loadObjectFlowRuns, objectAddress } from '../../utils/objectFlowRuns.js'
 import { userLocale } from '../../utils/userLocale.js'
 import { CnStatusBadge } from '../CnStatusBadge/index.js'
-
-/**
- * GET an app path; null when it does not answer.
- *
- * @param {string} path The path, such as `/apps/openregister/api/v1/flows/7`.
- * @return {Promise<object|null>} The response body, or null.
- * @spec openspec/specs/object-flow-runs-widget/spec.md#requirement-a-detail-page-lists-the-flow-runs-that-changed-its-object
- */
-async function readQuietly(path) {
-	try {
-		const response = await axios.get(generateUrl(path))
-		return response?.data || null
-	} catch {
-		return null
-	}
-}
 
 export default {
 	name: 'CnObjectFlowRunsWidget',
@@ -129,10 +112,22 @@ export default {
 			return this.content?.apiBase || '/apps/openregister'
 		},
 
+		/**
+		 * The heading when the placement names none.
+		 *
+		 * @spec openspec/specs/object-flow-runs-widget/spec.md#requirement-a-detail-page-lists-the-flow-runs-that-changed-its-object
+		 * @return {string} The words.
+		 */
 		runsLabel() {
 			return t('nextcloud-vue', 'Runs')
 		},
 
+		/**
+		 * The mark on a run retention removed.
+		 *
+		 * @spec openspec/specs/object-flow-runs-widget/spec.md#requirement-a-detail-page-lists-the-flow-runs-that-changed-its-object
+		 * @return {string} The words.
+		 */
 		prunedLabel() {
 			return t('nextcloud-vue', 'No longer kept')
 		},
@@ -161,17 +156,7 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async load() {
-			const { objectId, register, schema } = this.target
-			if (!objectId || !register || !schema) {
-				this.runs = []
-				return
-			}
-			const base = this.apiBase
-			const trail = await readQuietly(`${base}/api/objects/${register}/${schema}/${objectId}/audit-trails?limit=500&_sort[created]=DESC`)
-			this.runs = await describeFlowRuns(flowRunsOf(trail?.results), {
-				run: (uuid) => readQuietly(`${base}/api/v1/flow-runs/${uuid}`),
-				flow: (id) => readQuietly(`${base}/api/v1/flows/${id}`),
-			})
+			this.runs = await loadObjectFlowRuns(this.target, this.apiBase)
 		},
 
 		/**

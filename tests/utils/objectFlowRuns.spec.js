@@ -8,7 +8,7 @@
  * @spec openspec/specs/object-flow-runs-widget/spec.md#requirement-a-detail-page-lists-the-flow-runs-that-changed-its-object
  */
 
-import { describeFlowRuns, flowRunsOf, objectAddress } from '../../src/utils/objectFlowRuns.js'
+import { describeFlowRuns, flowRunsOf, loadObjectFlowRuns, objectAddress } from '../../src/utils/objectFlowRuns.js'
 
 describe('flowRunsOf', () => {
 	it('groups rows by run, newest run first, nodes in step order', () => {
@@ -153,5 +153,11 @@ describe('objectAddress', () => {
 		expect(objectAddress({ objectId: 'o', register: 'r', schema: 's' })).toEqual({ objectId: 'o', register: 'r', schema: 's' })
 		expect(objectAddress({ object: { '@self': { id: 'o', register: 5, schema: 7 } } })).toEqual({ objectId: 'o', register: '5', schema: '7' })
 		expect(objectAddress(null)).toEqual({ objectId: '', register: '', schema: '' })
+	})
+})
+
+describe('loadObjectFlowRuns', () => {
+	it('reads nothing for an object without a full address', async () => {
+		await expect(loadObjectFlowRuns({ objectId: 'o', register: '', schema: 's' }, '/apps/openregister')).resolves.toEqual([])
 	})
 })
