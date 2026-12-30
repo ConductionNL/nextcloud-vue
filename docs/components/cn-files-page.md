@@ -30,6 +30,8 @@ Mounted automatically by `CnPageRenderer` when a manifest page declares `type: "
 | `source` | `{ url, params? }`\|null | `null` | Where the page reads its rows itself. `url` is app-relative; `params` go as the query. The answer is a list or `{ results: [...] }`. When set, `files` and `allowedTypes` are not used and rows are keyed on `id`. `refresh()` reads it again. |
 | `columns` | `Array<Object>` | `[]` | Column definitions as `CnDataTable` takes them. Empty → the folder columns (name, size, modified, type). |
 | `rowActions` | `Array<Object>` | `[]` | Actions on each row: `{ id, label, url, method?, when? }`. `url` takes `{id}`; `method` defaults to `post`; `when` shows the action only on rows whose fields equal the given values. After an action the page reads `source` again. |
+| `filters` | `Array<Object>` | `[]` | With a `source`: filters drawn above the table, as `CnFilterBar` takes them (without `value`). A chosen value goes to the source as the query parameter named by the filter's `key`. |
+| `searchParam` | String | `''` | With a `source`: the query parameter the search text is sent as, for example `search`. Empty draws no search field. |
 
 ## Events
 
@@ -79,6 +81,10 @@ A page can list records the app serves, such as extracted files, with a retry on
     "columns": [
       { "key": "fileName", "label": "File name" },
       { "key": "status", "label": "Status" }
+    ],
+    "searchParam": "search",
+    "filters": [
+      { "key": "status", "label": "Status", "type": "select", "options": [{ "value": "failed", "label": "Failed" }] }
     ],
     "rowActions": [
       { "id": "retry", "label": "Retry", "url": "/apps/myapp/api/v1/files/{id}/extract", "when": { "status": "failed" } }

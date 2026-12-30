@@ -130,3 +130,54 @@ describe('CnFilesPage with a declared source', () => {
 		expect(wrapper.find('.cn-files-page__empty').exists()).toBe(true)
 	})
 })
+
+describe('CnFilesPage declared filters', () => {
+	const filters = [{ key: 'status', label: 'Status', type: 'select', options: [{ value: 'failed', label: 'Failed' }] }]
+
+	beforeEach(() => {
+		axios.mockReset()
+		axios.get.mockReset()
+		axios.get.mockResolvedValue({ data: rows })
+	})
+
+	it('sends a chosen filter as a query parameter and reads the source again', async () => {
+		const wrapper = mountWithSource({ filters })
+		await flushPromises()
+
+		await wrapper.vm.onFilterChange({ key: 'status', value: { value: 'failed', label: 'Failed' } })
+		await flushPromises()
+
+		expect(axios.get).toHaveBeenLastCalledWith('/index.php/apps/openregister/api/v1/files', { params: { limit: 20, status: 'failed' } })
+	})
+
+	it('sends the search text under the declared parameter once typing pauses', async () => {
+		jest.useFakeTimers()
+		const wrapper = mountWithSource({ searchParam: 'search' })
+		await flushPromises()
+
+		wrapper.vm.onSearch('report')
+		expect(axios.get).toHaveBeenCalledTimes(1)
+		jest.advanceTimersByTime(300)
+		await flushPromises()
+		jest.useRealTimers()
+
+		expect(axios.get).toHaveBeenLastCalledWith('/index.php/apps/openregister/api/v1/files', { params: { limit: 20, search: 'report' } })
+	})
+
+	it('clears the filters and the search text', async () => {
+		const wrapper = mountWithSource({ filters, searchParam: 'search' })
+		await flushPromises()
+		await wrapper.vm.onFilterChange({ key: 'status', value: 'failed' })
+
+		await wrapper.vm.clearFilters()
+		await flushPromises()
+
+		expect(axios.get).toHaveBeenLastCalledWith('/index.php/apps/openregister/api/v1/files', { params: { limit: 20 } })
+	})
+
+	it('draws no filter bar without a source', () => {
+		const wrapper = mount(CnFilesPage, { props: { folder: '/x', filters }, global: { stubs } })
+
+		expect(wrapper.find('.cn-files-page__filters').exists()).toBe(false)
+	})
+})

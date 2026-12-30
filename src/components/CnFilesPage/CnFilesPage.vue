@@ -61,6 +61,15 @@
 			:error="shownError"
 			:refresh="refresh">
 			<div class="cn-files-page__body">
+				<CnFilterBar
+					v-if="source && (filters.length > 0 || searchParam)"
+					class="cn-files-page__filters"
+					:filters="shownFilters"
+					:showSearch="Boolean(searchParam)"
+					:searchValue="searchTerm"
+					@search="onSearch"
+					@filterChange="onFilterChange"
+					@clearAll="clearFilters" />
 				<div v-if="isLoading" class="cn-files-page__loading">
 					<NcLoadingIcon :size="32" />
 				</div>
@@ -120,6 +129,7 @@ import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue
 import FolderOutline from 'vue-material-design-icons/FolderOutline.vue'
 import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
 import { CnDataTable } from '../CnDataTable/index.js'
+import { CnFilterBar } from '../CnFilterBar/index.js'
 import { CnPageHeader } from '../CnPageHeader/index.js'
 
 /**
@@ -161,6 +171,7 @@ export default {
 		FolderOutline,
 		AlertCircleOutline,
 		CnDataTable,
+		CnFilterBar,
 		CnPageHeader,
 	},
 
@@ -312,6 +323,27 @@ export default {
 			type: Array,
 			default: () => [],
 		},
+
+		/**
+		 * Filters drawn above the table when a `source` is set, as CnFilterBar
+		 * takes them (without `value`). A chosen value is sent to the source as
+		 * the query parameter named by the filter's `key`.
+		 *
+		 * @type {Array<{key: string, label: string, type: 'select'|'text'|'checkbox', options?: Array}>}
+		 */
+		filters: {
+			type: Array,
+			default: () => [],
+		},
+
+		/**
+		 * The query parameter the search text is sent as when a `source` is
+		 * set, for example `search`. Empty draws no search field.
+		 */
+		searchParam: {
+			type: String,
+			default: '',
+		},
 	},
 
 	emits: ['action-done', 'action-failed'],
@@ -322,6 +354,9 @@ export default {
 			sourceLoading: false,
 			sourceError: null,
 			busyRow: null,
+			filterValues: {},
+			searchTerm: '',
+			searchTimer: null,
 		}
 	},
 
@@ -348,6 +383,25 @@ export default {
 		 */
 		openInFilesUrl() {
 			return generateUrl('/apps/files/files?dir={dir}', { dir: this.folder })
+		},
+
+		/** The declared filters with the values chosen so far. */
+		shownFilters() {
+			return this.filters.map((filter) => ({ ...filter, value: this.filterValues[filter.key] ?? null }))
+		},
+
+		/** The source's query: its own params, the chosen filters and the search text. */
+		sourceQuery() {
+			const query = { ...(this.source?.params || {}) }
+			for (const [key, value] of Object.entries(this.filterValues)) {
+				if (value !== null && value !== '' && value !== false && value !== undefined) {
+					query[key] = value
+				}
+			}
+			if (this.searchParam && this.searchTerm !== '') {
+				query[this.searchParam] = this.searchTerm
+			}
+			return query
 		},
 
 		/** The rows the table shows: the source's rows, or the filtered files. */
@@ -398,7 +452,7 @@ export default {
 			this.sourceLoading = true
 			this.sourceError = null
 			try {
-				const response = await axios.get(generateUrl(this.source.url), { params: this.source.params || {} })
+				const response = await axios.get(generateUrl(this.source.url), { params: this.sourceQuery })
 				const data = response.data
 				this.sourceRows = Array.isArray(data) ? data : (Array.isArray(data?.results) ? data.results : [])
 			} catch (e) {
@@ -449,6 +503,41 @@ export default {
 			}
 		},
 
+		/**
+		 * Keep a filter's chosen value and read the source again. A select
+		 * option object is reduced to its `value`.
+		 *
+		 * @param {{key: string, value: unknown}} change The filter and its value.
+		 * @return {Promise<void>}
+		 */
+		onFilterChange({ key, value }) {
+			const plain = (value && typeof value === 'object' && 'value' in value) ? value.value : value
+			this.filterValues = { ...this.filterValues, [key]: plain }
+			return this.loadSource()
+		},
+
+		/**
+		 * Keep the search text and read the source again once typing pauses.
+		 *
+		 * @param {string} term The search text.
+		 */
+		onSearch(term) {
+			this.searchTerm = term || ''
+			clearTimeout(this.searchTimer)
+			this.searchTimer = setTimeout(() => this.loadSource(), 300)
+		},
+
+		/**
+		 * Clear every filter and the search text, and read the source again.
+		 *
+		 * @return {Promise<void>}
+		 */
+		clearFilters() {
+			this.filterValues = {}
+			this.searchTerm = ''
+			return this.loadSource()
+		},
+
 		matchesAllowedTypes(mime) {
 			if (!mime) {
 				return false
@@ -496,6 +585,10 @@ export default {
 	display: flex;
 	justify-content: flex-end;
 	gap: 8px;
+}
+
+.cn-files-page__filters {
+	margin-bottom: 8px;
 }
 
 .cn-files-page__row-actions {
