@@ -4305,7 +4305,12 @@
         "Exposure": "Belichtingstijd",
         "Aperture": "Diafragma",
         "ISO": "ISO",
-        "Focal length": "Brandpuntsafstand"
+        "Focal length": "Brandpuntsafstand",
+        "Show photos of {album}": "Foto's van {album} tonen",
+        "Photos in {album}": "Foto's in {album}",
+        "This album has no photos": "Dit album heeft geen foto's",
+        "Photo": "Foto",
+        "Could not load the photos of this album.": "Kon de foto's van dit album niet laden."
     },
     "plurals": {
         "{count} page found": [
