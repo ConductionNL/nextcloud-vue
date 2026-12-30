@@ -674,6 +674,7 @@
 			ref="renderer"
 			v-bind="rendererProps"
 			@header="onRendererHeader"
+			@dirty="onDirty"
 			@selectObject="onSelectObject" />
 
 		<!-- No renderer resolves: render nothing, which is what CnDetailPage has
@@ -1042,7 +1043,7 @@ export default {
 		},
 	},
 
-	emits: ['geo-saved', 'open-integration', 'select-object', 'panel-header'],
+	emits: ['geo-saved', 'open-integration', 'select-object', 'panel-header', 'dirty'],
 
 	setup() {
 		// Every integration component this host renders goes through the
@@ -2319,6 +2320,23 @@ export default {
 			 * @type {string}
 			 */
 			this.$emit('open-integration', integrationId)
+		},
+
+		/**
+		 * Pass a registered component's unsaved-changes state up, so the tab
+		 * strip around it can ask the page's leave guard first.
+		 *
+		 * @param {boolean} dirty Whether the component has unsaved changes.
+		 * @spec openspec/changes/page-shell-custom-widget/specs/page-shell/spec.md#requirement-a-dirty-component-is-guarded-on-leave
+		 */
+		onDirty(dirty) {
+			/**
+			 * A registered component reported whether it has unsaved changes.
+			 *
+			 * @event dirty
+			 * @type {boolean}
+			 */
+			this.$emit('dirty', dirty === true)
 		},
 
 		/**

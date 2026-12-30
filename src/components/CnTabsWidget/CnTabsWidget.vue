@@ -219,6 +219,7 @@
 						:surface="surface"
 						:integrationContext="integrationContext"
 						:cnRegistry="cnRegistry"
+						@dirty="onTabDirty(entry.id, $event)"
 						@geoSaved="onGeoSaved"
 						@openIntegration="onOpenIntegration"
 						@selectObject="onSelectObject" />

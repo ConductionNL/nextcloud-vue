@@ -81,4 +81,28 @@ describe('CnTabsWidget leave guard', () => {
 
 		expect(w.vm.activeTab.id).toBe('notes')
 	})
+
+	it('hears dirty from the registered component through the host', async () => {
+		const Dirtying = { name: 'Dirtying', emits: ['dirty'], template: '<button class="dirtying" @click="$emit(\'dirty\', true)" />' }
+		const w = mount(CnTabsWidget, {
+			props: {
+				content: { tabs: [{ id: 'edit', label: 'Edit', widget: 'Dirtying', fill: true }] },
+				availableWidgets: [],
+				objectId: '3',
+				objectData: { id: '3' },
+				cnRegistry: { Dirtying },
+			},
+			global: {
+				mocks: { $route: { name: 'thing', params: { id: '3' }, query: {} } },
+				provide: { cnRegistry: { Dirtying } },
+			},
+		})
+		await w.vm.$nextTick()
+		const button = w.find('.dirtying')
+		expect(button.exists()).toBe(true)
+
+		await button.trigger('click')
+
+		expect(w.vm.dirtyTabs).toEqual({ edit: true })
+	})
 })
