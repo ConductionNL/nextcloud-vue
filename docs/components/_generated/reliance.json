@@ -107,9 +107,14 @@
 		},
 		"CnActionsMenu": {
 			"direct": 1,
-			"transitive": 0,
-			"tier": "light",
-			"via": [],
+			"transitive": 18,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": "cn-actions-menu"
 		},
 		"CnAddressSearch": {
@@ -269,7 +274,7 @@
 		},
 		"CnAppRoot": {
 			"direct": 11,
-			"transitive": 289,
+			"transitive": 290,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1209,7 +1214,7 @@
 		},
 		"CnDashboardPage": {
 			"direct": 4,
-			"transitive": 262,
+			"transitive": 263,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1502,7 +1507,7 @@
 		},
 		"CnDetailPage": {
 			"direct": 17,
-			"transitive": 261,
+			"transitive": 262,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1627,7 +1632,7 @@
 		},
 		"CnDetailWidgetHost": {
 			"direct": 2,
-			"transitive": 163,
+			"transitive": 164,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -1698,7 +1703,7 @@
 		},
 		"CnDeviceFramesWidget": {
 			"direct": 0,
-			"transitive": 165,
+			"transitive": 166,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -2295,7 +2300,7 @@
 		},
 		"CnFlowsPage": {
 			"direct": 3,
-			"transitive": 260,
+			"transitive": 261,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2441,7 +2446,7 @@
 		},
 		"CnFollowingWidgetHost": {
 			"direct": 0,
-			"transitive": 164,
+			"transitive": 165,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -2839,7 +2844,7 @@
 		},
 		"CnIndexListWidget": {
 			"direct": 0,
-			"transitive": 259,
+			"transitive": 260,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2964,7 +2969,7 @@
 		},
 		"CnIndexPage": {
 			"direct": 18,
-			"transitive": 253,
+			"transitive": 254,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -3121,7 +3126,7 @@
 		},
 		"CnIntegrationWidget": {
 			"direct": 8,
-			"transitive": 125,
+			"transitive": 126,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3797,7 +3802,7 @@
 		},
 		"CnNavCardGrid": {
 			"direct": 1,
-			"transitive": 17,
+			"transitive": 19,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3984,7 +3989,7 @@
 		},
 		"CnObjectDataWidget": {
 			"direct": 9,
-			"transitive": 145,
+			"transitive": 146,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4056,7 +4061,7 @@
 		},
 		"CnObjectGeoWidget": {
 			"direct": 3,
-			"transitive": 18,
+			"transitive": 20,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4326,7 +4331,7 @@
 		},
 		"CnObjectSidebar": {
 			"direct": 17,
-			"transitive": 144,
+			"transitive": 145,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4458,7 +4463,7 @@
 		},
 		"CnPageRenderer": {
 			"direct": 7,
-			"transitive": 280,
+			"transitive": 281,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4997,7 +5002,7 @@
 		},
 		"CnRelatedObjectsWidget": {
 			"direct": 8,
-			"transitive": 131,
+			"transitive": 132,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5062,7 +5067,7 @@
 		},
 		"CnReportsPage": {
 			"direct": 0,
-			"transitive": 263,
+			"transitive": 264,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -5483,7 +5488,7 @@
 		},
 		"CnSectionsWidget": {
 			"direct": 0,
-			"transitive": 165,
+			"transitive": 166,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6068,7 +6073,7 @@
 		},
 		"CnTabsWidget": {
 			"direct": 1,
-			"transitive": 165,
+			"transitive": 166,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6602,7 +6607,7 @@
 		},
 		"CnWidgetCardGrid": {
 			"direct": 0,
-			"transitive": 24,
+			"transitive": 25,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6638,7 +6643,7 @@
 		},
 		"CnWidgetFormRenderer": {
 			"direct": 0,
-			"transitive": 144,
+			"transitive": 145,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6696,7 +6701,7 @@
 		},
 		"CnWidgetGrid": {
 			"direct": 0,
-			"transitive": 259,
+			"transitive": 260,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -6821,7 +6826,7 @@
 		},
 		"CnWidgetMapViewer": {
 			"direct": 0,
-			"transitive": 18,
+			"transitive": 20,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6842,7 +6847,7 @@
 		},
 		"CnWidgetObjectTable": {
 			"direct": 3,
-			"transitive": 32,
+			"transitive": 33,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6881,7 +6886,7 @@
 		},
 		"CnWidgetWrapper": {
 			"direct": 0,
-			"transitive": 17,
+			"transitive": 19,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
