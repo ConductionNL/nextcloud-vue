@@ -60,7 +60,7 @@ describe('CnIndexPage sources', () => {
 			props: {
 				title: 'Post',
 				register: 'mail',
-				quickFilters: [{ id: 'mail', label: 'Mail', schema: 'email' }, { id: 'post', label: 'Post', schema: 'letter' }],
+				quickFilters: [{ id: 'mail', label: 'Mail', schema: 'email' }, { id: 'post', label: 'Post', schema: 'letter', columns: [{ key: 'title', label: 'Subject' }, 'received'] }],
 				columns: [{ key: 'title', label: 'Title' }],
 			},
 		})
@@ -69,5 +69,7 @@ describe('CnIndexPage sources', () => {
 		wrapper.vm.activeQuickFilterIndex = 1
 		await flushPromises()
 		expect(wrapper.vm.effectiveObjects.map((row) => row.id)).toEqual(['l1'])
+		expect(wrapper.vm.renderedColumns.map((col) => col.key)).toEqual(['_sourceType', 'title', 'received'])
+		expect(wrapper.vm.renderedColumns[1].label).toBe('Subject')
 	})
 })

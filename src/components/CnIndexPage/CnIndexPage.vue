@@ -1783,7 +1783,7 @@ import { parseDispositionFilename, triggerBlobDownload } from './selfModeIO.js'
 import { applyRowPatches, normalisePaneWidth, rowIdOf, splitLayoutFor } from './splitView.js'
 import { declaredSearchFields, useNamedSource } from './useNamedSource.js'
 import { BOARD_PAGE_SIZE, mapPlotAllLimitOf, resolveInitialQuickFilterIndex, useSelfFetchList } from './useSelfFetchList.js'
-import { useUnionSources } from './useUnionSources.js'
+import { tabSources, useUnionSources } from './useUnionSources.js'
 
 // Dialogs and the alternate list views render only once opened or chosen, so
 // they load on first render instead of riding in the index page's chunk.
@@ -8415,6 +8415,24 @@ export default {
 		},
 
 		/**
+		 * The columns the active tab declares for its own source (`columns` on
+		 * a tab that carries a `schema` or `sources`), as `{ key, label }`; null otherwise.
+		 *
+		 * @return {Array<object>|null}
+		 * @spec openspec/changes/multi-source-index-timeline/specs/index-sources/spec.md
+		 */
+		activeTabColumns() {
+			if (!this.isUnionSource) {
+				return null
+			}
+			const tab = (this.tabStripEntries || [])[this.activeQuickFilterIndex]
+			if (!tab || !Array.isArray(tab.columns) || tab.columns.length === 0 || tabSources(tab).length === 0) {
+				return null
+			}
+			return tab.columns.map((col) => (typeof col === 'string' ? { key: col, label: col } : col)).filter((col) => col && col.key)
+		},
+
+		/**
 		 * Columns handed to CnDataTable: `tableColumns`, with each reference
 		 * column that has a `labelField` rendered through the `refLabel` cell
 		 * widget. Such a column is sortable only with `sortByLabel: true`
@@ -8424,7 +8442,7 @@ export default {
 		 * @spec openspec/changes/archive/2026-12-05-index-ref-column-labels/tasks.md#task-2
 		 */
 		renderedColumns() {
-			let cols = this.tableColumns
+			let cols = this.activeTabColumns || this.tableColumns
 			if (this.refLookSpecs.length > 0) {
 				const lookKeys = new Set(this.refLookSpecs.map((spec) => spec.key))
 				cols = cols.map((col) => (col && typeof col === 'object' && lookKeys.has(col.key)
