@@ -777,11 +777,20 @@ export default {
 	opacity: 0.6;
 }
 
-/* A late card. The label carries the meaning; the edge helps a sighted
-   reader find it. An inset shadow, so the card keeps its size. */
+/* A late card. The label carries the meaning; the bar helps a sighted reader
+   find it. It is straight and stops where the corner curve starts. */
 .cn-object-kanban__card--overdue {
+	position: relative;
 	border-color: var(--color-error);
-	box-shadow: inset 3px 0 0 var(--color-error);
+}
+
+.cn-object-kanban__card--overdue::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius, 8px);
+	border-inline-start: 3px solid var(--color-error);
+	pointer-events: none;
 }
 
 .cn-object-kanban__due {

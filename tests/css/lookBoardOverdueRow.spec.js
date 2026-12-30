@@ -13,9 +13,11 @@ const path = require('path')
 const css = fs.readFileSync(path.join(__dirname, '../../src/css/look-board-index.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
 
 describe('look-board-index.css: overdue rows', () => {
-	it('draws a 4px error edge on the first cell of a row marked cn-row--overdue', () => {
-		const at = css.indexOf('.cn-look-board .cn-data-table tr.cn-row--overdue > td:first-child:not(.cn-look-nextcloud *) {')
+	it('draws a 4px error bar on the first cell of a row marked cn-row--overdue', () => {
+		const at = css.indexOf('.cn-look-board .cn-data-table tr.cn-row--overdue > td:first-child:not(.cn-look-nextcloud *)::before {')
 		expect(at).toBeGreaterThan(-1)
-		expect(css.slice(at, css.indexOf('}', at))).toContain('box-shadow: inset 4px 0 0 var(--color-error);')
+		const rule = css.slice(at, css.indexOf('}', at))
+		expect(rule).toContain('border-inline-start: 4px solid var(--color-error);')
+		expect(rule).not.toContain('box-shadow')
 	})
 })

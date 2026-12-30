@@ -1853,12 +1853,21 @@ export default {
 	display: block;
 }
 
-/* A late card: an edge in the error colour, drawn as an inset shadow so the
-   card keeps its size and its rounded corners. The label below carries the
-   meaning; the edge only helps a sighted reader find it. */
+/* A late card: a straight bar in the error colour that stops where the corner
+   curve starts. The label below carries the meaning; the bar only helps a
+   sighted reader find it. */
 .cn-board-view__card--overdue {
+	position: relative;
 	border-color: var(--color-error);
-	box-shadow: inset 3px 0 0 var(--color-error);
+}
+
+.cn-board-view__card--overdue::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius, 8px);
+	border-inline-start: 3px solid var(--color-error);
+	pointer-events: none;
 }
 
 .cn-board-view__due {
