@@ -223,4 +223,65 @@ describe('CnStoreSection availability and setup note', () => {
 		expect(shown.find('[data-testid="store-section-c"]').exists()).toBe(true)
 		expect(shown.find('[data-testid="store-section-c-setup"]').exists()).toBe(false)
 	})
+	it('draws a note the answer calls for and stays drawn when it has no cards', async () => {
+		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ outcome: 'store_unreachable', data: { items: [] } }) })
+		const wrapper = await factory({
+			section: {
+				...section,
+				hideWhenEmpty: true,
+				setupNote: { text: 'Connect a catalogue' },
+				notes: [
+					{ when: 'outcome', equals: 'store_unreachable', text: 'The catalogue could not be reached.' },
+					{ when: 'outcome', equals: 'rate_limited', type: 'info', text: 'Rate-limited' },
+				],
+			},
+		})
+		const notes = wrapper.findAll('[data-testid="store-section-catalogue-note"]')
+		expect(notes).toHaveLength(1)
+		expect(notes[0].text()).toBe('The catalogue could not be reached.')
+		expect(wrapper.find('[data-testid="store-section-catalogue"]').exists()).toBe(true)
+		expect(wrapper.find('[data-testid="store-section-catalogue-setup"]').exists()).toBe(false)
+	})
+
+	it('without a matching note an empty section is still left out for its setup note', async () => {
+		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ outcome: 'not_configured', data: { items: [] } }) })
+		const wrapper = await factory({
+			section: {
+				...section,
+				hideWhenEmpty: true,
+				setupNote: { text: 'Connect a catalogue' },
+				notes: [{ when: 'outcome', equals: 'store_unreachable', text: 'Down' }],
+			},
+		})
+		expect(wrapper.find('[data-testid="store-section-catalogue-note"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="store-section-catalogue"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="store-section-catalogue-setup"]').text()).toContain('Connect a catalogue')
+	})
+
+	it('a note without equals shows when its value is truthy, next to the cards', async () => {
+		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ rateLimited: true, data: { items: results } }) })
+		const wrapper = await factory({ section: { ...section, notes: [{ when: 'rateLimited', text: 'Rate-limited' }] } })
+		expect(wrapper.find('[data-testid="store-section-catalogue-note"]').text()).toBe('Rate-limited')
+		expect(wrapper.findAll('[data-testid="store-section-card"]')).toHaveLength(2)
+	})
+
+	it('drops the notes of an earlier answer and of a failed read', async () => {
+		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ rateLimited: true, data: { items: results } }) })
+		const wrapper = await factory({ section: { ...section, notes: [{ when: 'rateLimited', text: 'Rate-limited' }] } })
+		global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 500 })
+		await wrapper.vm.load()
+		expect(wrapper.find('[data-testid="store-section-catalogue-note"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="store-section-catalogue-failed"]').exists()).toBe(true)
+	})
+
+	it('adds a badge to each card whose item matches', async () => {
+		global.fetch = jest.fn().mockResolvedValue({
+			ok: true,
+			json: async () => ({ data: { items: [{ ...results[0], isSeeded: true }, { ...results[1], isSeeded: false }] } }),
+		})
+		const wrapper = await factory({ section: { ...section, badges: [{ when: 'isSeeded', equals: false, label: 'Organisation template' }] } })
+		const cards = wrapper.findAll('[data-testid="store-section-card"]')
+		expect(cards[0].find('[data-testid="store-section-badge"]').exists()).toBe(false)
+		expect(cards[1].find('[data-testid="store-section-badge"]').text()).toBe('Organisation template')
+	})
 })

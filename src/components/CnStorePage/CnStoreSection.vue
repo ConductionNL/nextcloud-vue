@@ -32,6 +32,14 @@
 			{{ tr(section.description) }}
 		</p>
 
+		<template v-if="!loading">
+			<NcNoteCard v-for="(note, index) in answerNotes"
+				:key="`note-${index}`"
+				:type="note.type === 'info' ? 'info' : 'warning'"
+				:data-testid="`store-section-${section.id}-note`">
+				{{ tr(note.text) }}
+			</NcNoteCard>
+		</template>
 		<NcLoadingIcon v-if="loading" :size="32" />
 		<NcNoteCard v-else-if="failed"
 			type="warning"
@@ -52,6 +60,10 @@
 					{{ item.title }}
 				</h3>
 				<span v-if="item.category" class="cn-store-section__pill">{{ item.category }}</span>
+				<span v-for="badge in item.badges"
+					:key="badge"
+					class="cn-store-section__pill"
+					data-testid="store-section-badge">{{ tr(badge) }}</span>
 				<span v-if="!item.available"
 					class="cn-store-section__pill cn-store-section__pill--unavailable"
 					data-testid="store-section-unavailable">{{ unavailableText }}</span>
@@ -104,6 +116,22 @@ function readPath(source, path) {
 	return path.split('.').reduce((value, part) => (value === null || value === undefined ? undefined : value[part]), source)
 }
 
+/**
+ * Whether a rule `{ when, equals? }` holds for an object: the value at the
+ * path `when` equals `equals`, or, without `equals`, is truthy.
+ *
+ * @param {object} source The object.
+ * @param {object} rule The rule.
+ * @return {boolean} Whether it holds.
+ */
+function holds(source, rule) {
+	if (!rule || typeof rule.when !== 'string') {
+		return false
+	}
+	const value = readPath(source, rule.when)
+	return Object.hasOwn(rule, 'equals') ? value === rule.equals : Boolean(value)
+}
+
 export default {
 	name: 'CnStoreSection',
 
@@ -125,7 +153,13 @@ export default {
 		 * the action and shows `unavailableLabel`. `setupNote`
 		 * (`{ text, linkLabel?, linkRoute? }`) is drawn in place of a section
 		 * that `hideWhenEmpty` leaves out, with a button to `linkRoute`; the app
-		 * sets it only for a reader who may do that setup.
+		 * sets it only for a reader who may do that setup. `notes`
+		 * (`[{ when, equals?, type?, text }]`) are drawn above the cards when
+		 * the response's value at the path `when` equals `equals` (or, without
+		 * `equals`, is truthy), for an answer such as "the catalogue could not
+		 * be reached" or "rate-limited"; a section showing such a note is not
+		 * left out by `hideWhenEmpty`. `badges` (`[{ when, equals?, label }]`)
+		 * add a pill to each card whose item matches.
 		 */
 		section: { type: Object, required: true },
 		/** Whether this reader sees the card action. The app's route still decides. */
@@ -141,7 +175,7 @@ export default {
 	emits: ['select', 'loaded'],
 
 	data() {
-		return { items: [], loading: true, failed: false, queryTimer: null }
+		return { items: [], answerNotes: [], loading: true, failed: false, queryTimer: null }
 	},
 
 	computed: {
@@ -171,7 +205,7 @@ export default {
 
 		/** A section with `hideWhenEmpty` and nothing to show (or a failed read) is left out. */
 		hidden() {
-			return this.section.hideWhenEmpty === true && this.loading === false && (this.failed || this.items.length === 0)
+			return this.section.hideWhenEmpty === true && this.loading === false && this.answerNotes.length === 0 && (this.failed || this.items.length === 0)
 		},
 
 		/** The note drawn in place of a left-out section, or null. */
@@ -266,6 +300,10 @@ export default {
 				category: String(readPath(raw, this.fields.category) ?? ''),
 				version: String(readPath(raw, this.fields.version) ?? ''),
 				meta: this.metaOf(raw),
+				badges: (Array.isArray(this.section.badges) ? this.section.badges : [])
+					.filter((badge) => typeof badge?.label === 'string' && holds(raw, badge))
+					.map((badge) => badge.label),
+
 				available: typeof this.fields.available !== 'string' || readPath(raw, this.fields.available) !== false,
 				raw,
 			}
@@ -304,9 +342,13 @@ export default {
 				}
 				const body = await response.json()
 				const list = Array.isArray(body) ? body : readPath(body, this.section.itemsPath || 'results')
+				this.answerNotes = Array.isArray(body) || !Array.isArray(this.section.notes)
+					? []
+					: this.section.notes.filter((note) => typeof note?.text === 'string' && holds(body, note))
 				this.items = Array.isArray(list) ? list.map((raw, index) => this.toCard(raw, index)) : []
 			} catch {
 				this.items = []
+				this.answerNotes = []
 				this.failed = true
 			} finally {
 				this.loading = false
