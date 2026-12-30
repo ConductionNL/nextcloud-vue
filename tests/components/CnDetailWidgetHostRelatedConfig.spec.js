@@ -47,8 +47,14 @@ describe('CnDetailWidgetHost: a related widget follows its content', () => {
 		expect(p.groupByRelation).toBe(true)
 	})
 
+	it('hands over the inline create row', () => {
+		const inlineCreate = { register: 'planninq', schema: 'task', linkField: 'project', fields: [{ key: 'title', label: 'Title', required: true }] }
+		expect(relatedProps({ inlineCreate }).inlineCreate).toEqual(inlineCreate)
+	})
+
 	it('keeps the widget defaults when the content says nothing', () => {
 		const p = relatedProps({})
+		expect(p.inlineCreate).toBeNull()
 		expect(p.showObjects).toBe(true)
 		expect(p.showFiles).toBe(true)
 		expect(p.referenceSections).toEqual([])
