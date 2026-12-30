@@ -892,6 +892,31 @@ function readRowsPath(body, path) {
 }
 
 /**
+ * Rows of a grouped answer, one row per child: `rowsFlatten` names the list on
+ * each group (`members` of `{ role, members: [...] }`), and a child row keeps
+ * the group's own plain fields (`role`) unless it carries a field of that name.
+ *
+ * @param {Array} rows The groups read at `rowsPath`.
+ * @param {string} [key] The child list on each group; empty keeps the rows as they are.
+ * @return {Array} The child rows, or the rows unchanged.
+ */
+function flattenRows(rows, key) {
+	if (!key || !Array.isArray(rows)) {
+		return rows
+	}
+	return rows.flatMap((group) => {
+		const children = group && Array.isArray(group[key]) ? group[key] : []
+		const parent = {}
+		for (const [field, value] of Object.entries(group || {})) {
+			if (field !== key && (value === null || typeof value !== 'object')) {
+				parent[field] = value
+			}
+		}
+		return children.map((child) => ({ ...parent, ...child }))
+	})
+}
+
+/**
  * The parts of an answer a detail page's `sourceConfig.attach` puts on its
  * record: record key to dot-path in the answer. A path the answer does not
  * hold is left out, so it never overwrites a field of the record with nothing.
@@ -924,7 +949,7 @@ function attachedParts(body, attach) {
  *
  * @type {Array<string>}
  */
-const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets']
+const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets', 'rowsFlatten']
 
 /**
  * The endpoint source: rows from an app's own endpoint
@@ -1127,7 +1152,7 @@ function endpointSource(declared = {}, context = {}) {
 		 * @return {Promise<void>} Resolves when loaded or refused; a failed request leaves no rows and rethrows.
 		 */
 		load: async (config) => {
-			const { url, rowsPath, totalPath, notePath, noteText, refusedText } = config || {}
+			const { url, rowsPath, rowsFlatten, totalPath, notePath, noteText, refusedText } = config || {}
 			const mine = ++seq
 			if (!requestable(config)) {
 				state.rows = []
@@ -1146,7 +1171,7 @@ function endpointSource(declared = {}, context = {}) {
 				const { default: axios } = await import('@nextcloud/axios')
 				const res = await axios.get(generateUrl(url), { params })
 				const body = res ? res.data : null
-				const rows = Array.isArray(body) ? body : readRowsPath(body, rowsPath || 'results')
+				const rows = flattenRows(Array.isArray(body) ? body : readRowsPath(body, rowsPath || 'results'), rowsFlatten)
 				if (mine === seq) {
 					state.rows = Array.isArray(rows) ? rows : []
 					const total = totalOf(body, state.rows, totalPath)
@@ -1192,7 +1217,7 @@ function endpointSource(declared = {}, context = {}) {
 			if (!requestable(config)) {
 				return Number.NaN
 			}
-			const { url, rowsPath, totalPath } = config
+			const { url, rowsPath, rowsFlatten, totalPath } = config
 			const params = paramsOf(config)
 			if (answered !== null && answered.key === requestKeyOf(url, params)) {
 				return answered.total
@@ -1200,7 +1225,7 @@ function endpointSource(declared = {}, context = {}) {
 			const { default: axios } = await import('@nextcloud/axios')
 			const res = await axios.get(generateUrl(url), { params })
 			const body = res ? res.data : null
-			const rows = Array.isArray(body) ? body : readRowsPath(body, rowsPath || 'results')
+			const rows = flattenRows(Array.isArray(body) ? body : readRowsPath(body, rowsPath || 'results'), rowsFlatten)
 			return totalOf(body, rows, totalPath)
 		},
 
