@@ -92,7 +92,9 @@ export default {
 	props: {
 		/**
 		 * The section: `{ id, title, description?, url, params?, itemsPath?,
-		 * fields?, emptyLabel?, hideWhenEmpty?, actionLabel? }`. `url` is an app
+		 * fields?, emptyLabel?, hideWhenEmpty?, actionLabel?, actionRoute? }`.
+		 * `actionRoute` is a path such as `/templates/{key}/use`: the card action
+		 * goes there, with `{key}` or any `{itemPath}` filled from the item. `url` is an app
 		 * route such as `/apps/buildiq/api/templates`; `itemsPath` names the list
 		 * in the response (`results` by default); `fields` maps card fields
 		 * (`key`, `title`, `description`, `category`, `version`) onto item paths.
@@ -260,6 +262,27 @@ export default {
 			 * @type {{ section: string, item: object }}
 			 */
 			this.$emit('select', { section: this.section.id, item: item.raw })
+			const path = this.actionPath(item)
+			if (path !== '' && this.$router) {
+				this.$router.push(path)
+			}
+		},
+
+		/**
+		 * The section's `actionRoute` filled from a card: `{key}` is the card key,
+		 * any other `{path}` reads the item. Every value is URL-encoded.
+		 *
+		 * @param {object} item The card.
+		 * @return {string} The path, or '' when the section declares none.
+		 */
+		actionPath(item) {
+			if (typeof this.section.actionRoute !== 'string' || this.section.actionRoute === '') {
+				return ''
+			}
+			return this.section.actionRoute.replace(/\{([\w.]+)\}/g, (match, path) => {
+				const value = path === 'key' ? item.key : readPath(item.raw, path)
+				return encodeURIComponent(value === undefined || value === null ? '' : String(value))
+			})
 		},
 	},
 }

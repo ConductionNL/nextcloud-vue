@@ -18,7 +18,7 @@
 | `pageSize` | Number | `0` | Board look: cards per page, with a pager; 0 shows all |
 | `banner` | Object | `null` | Board look: the register banner `{ settingsUrl?, settingsLabel?, installNote? }` over `registry: { name, url }` from the items response |
 | `publishable` | Boolean | `false` | The app accepts a publish: Publish opens the publish dialog instead of following `publishRoute` |
-| `sections` | Array | `[]` | More sources, each its own titled section under the registry results: `[{ id, title, description?, url, params?, itemsPath?, fields?, emptyLabel?, hideWhenEmpty?, actionLabel? }]`. `url` is an app route; `itemsPath` names the list in the response (`results` by default); `fields` maps `key`, `title`, `description`, `category` and `version` onto item paths. Also read from `page.config.sections`. |
+| `sections` | Array | `[]` | More sources, each its own titled section under the registry results: `[{ id, title, description?, url, params?, itemsPath?, fields?, emptyLabel?, hideWhenEmpty?, actionLabel?, actionRoute? }]`. `url` is an app route; `actionRoute` (for example `/templates/{key}/use`) is where a card action goes, filled from the item; `itemsPath` names the list in the response (`results` by default); `fields` maps `key`, `title`, `description`, `category` and `version` onto item paths. Also read from `page.config.sections`. |
 
 See the component source for the title and description props.
 

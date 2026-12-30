@@ -96,3 +96,30 @@ describe('CnStoreSection', () => {
 		expect(wrapper.find('[data-testid="store-section-catalogue-empty"]').text()).toBe('No catalogue templates yet')
 	})
 })
+
+describe('CnStoreSection actionRoute', () => {
+	beforeEach(() => {
+		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ data: { items: results } }) })
+	})
+
+	it('goes to the action route filled from the item, encoding each value', async () => {
+		const push = jest.fn()
+		const wrapper = mount(CnStoreSection, {
+			props: { section: { ...section, actionRoute: '/templates/{key}/use?group={meta.group}' }, canAct: true },
+			global: { mocks: { $router: { push } } },
+		})
+		await flush()
+		await wrapper.findAll('[data-testid="store-section-action"]')[1].trigger('click')
+		expect(push).toHaveBeenCalledWith('/templates/t2/use?group=Facilities')
+		expect(wrapper.emitted('select')[0][0].item).toEqual(results[1])
+	})
+
+	it('only emits when the section declares no action route', async () => {
+		const push = jest.fn()
+		const wrapper = mount(CnStoreSection, { props: { section, canAct: true }, global: { mocks: { $router: { push } } } })
+		await flush()
+		await wrapper.find('[data-testid="store-section-action"]').trigger('click')
+		expect(push).not.toHaveBeenCalled()
+		expect(wrapper.vm.actionPath({ key: 'x', raw: { id: 'x' } })).toBe('')
+	})
+})
