@@ -2168,6 +2168,11 @@ describe('case-page-and-list-as-a-place — the keys are refused off their page 
 		expect(validateManifestV2(manifest).valid).toBe(false)
 	})
 
+	it('accepts tabRoutes on a detail page and refuses it on an index page', () => {
+		expect(validateManifestV2(detail({ tabRoutes: true })).valid).toBe(true)
+		expect(validateManifestV2(page({ tabRoutes: true })).valid).toBe(false)
+	})
+
 	it('accepts tabInAddress on a detail page and refuses it on an index page', () => {
 		expect(validateManifestV2(detail({ tabInAddress: true })).valid).toBe(true)
 		expect(validateManifestV2(page({ tabInAddress: true })).valid).toBe(false)

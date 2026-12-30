@@ -196,6 +196,8 @@ export interface TManifestPage {
 	 * so a link points at a tab of a record rather than at the record.
 	 */
 	tabInAddress?: boolean
+	/** Detail pages only: the active tab is a `:tab` path segment named by the tab's `path`. */
+	tabRoutes?: boolean
 	/**
 	 * Lets a reference on this page show a summary of the record it points
 	 * at, on focus and on hover, without leaving the page.

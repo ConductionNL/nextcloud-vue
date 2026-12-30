@@ -4680,6 +4680,11 @@
 					"default": false,
 					"description": "Detail pages only. Puts the active tab in the address as ?_tab=<id> so a link points at a tab of a record rather than at the record. The underscore prefix keeps it out of resolveQueryFilters(), which reads every other query key as a filter. Refused on any other page type."
 				},
+				"tabRoutes": {
+					"type": "boolean",
+					"default": false,
+					"description": "Detail pages only. Puts the active tab in the path as a :tab segment named by the tab's path (/projects/12/board), so switching tabs changes the path and Back returns to the previous tab. A ?_tab=<id> link still opens its tab. buildManifestRoutes adds the optional :tab? segment. Refused on any other page type."
+				},
 				"menuEntry": {
 					"type": "string",
 					"minLength": 1,
@@ -7089,6 +7094,18 @@
 					},
 					"then": {
 						"not": { "required": ["tabInAddress"] }
+					}
+				},
+				{
+					"description": "tabRoutes puts the active tab of a record in the path. Only a detail page has a record and a tab strip, so the key is refused elsewhere rather than validating into a no-op (page-shell-custom-widget).",
+					"if": {
+						"not": {
+							"properties": { "type": { "const": "detail" } },
+							"required": ["type"]
+						}
+					},
+					"then": {
+						"not": { "required": ["tabRoutes"] }
 					}
 				},
 				{
