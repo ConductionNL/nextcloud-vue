@@ -123,3 +123,18 @@ describe('CnStoreSection actionRoute', () => {
 		expect(wrapper.vm.actionPath({ key: 'x', raw: { id: 'x' } })).toBe('')
 	})
 })
+
+describe('CnStoreSection meta chips', () => {
+	it('shows the non-empty values of the meta paths as chips, one per list entry', async () => {
+		global.fetch = jest.fn().mockResolvedValue({
+			ok: true,
+			json: async () => ({ results: [{ id: 'g1', title: 'Timesheets', owner: 'acme', stars: 0, version: '', credentials: ['GitHub', 'SMTP'] }] }),
+		})
+		const wrapper = mount(CnStoreSection, {
+			props: { section: { id: 'github', title: 'GitHub', url: '/apps/buildiq/api/shop/github/search', fields: { meta: ['owner', 'stars', 'version', 'credentials', 'missing'] } } },
+		})
+		await flush()
+		const chips = wrapper.findAll('.cn-store-section__chip').map((chip) => chip.text())
+		expect(chips).toEqual(['acme', '0', 'GitHub', 'SMTP'])
+	})
+})

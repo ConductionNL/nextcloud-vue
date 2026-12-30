@@ -43,6 +43,11 @@
 				<p v-if="item.description" class="cn-store-section__card-text">
 					{{ item.description }}
 				</p>
+				<ul v-if="item.meta.length > 0" class="cn-store-section__meta" data-testid="store-section-meta">
+					<li v-for="chip in item.meta" :key="chip" class="cn-store-section__chip">
+						{{ chip }}
+					</li>
+				</ul>
 				<div class="cn-store-section__card-foot">
 					<span v-if="item.version">{{ versionLine(item) }}</span>
 					<NcButton v-if="showAction"
@@ -97,7 +102,8 @@ export default {
 		 * goes there, with `{key}` or any `{itemPath}` filled from the item. `url` is an app
 		 * route such as `/apps/buildiq/api/templates`; `itemsPath` names the list
 		 * in the response (`results` by default); `fields` maps card fields
-		 * (`key`, `title`, `description`, `category`, `version`) onto item paths.
+		 * (`key`, `title`, `description`, `category`, `version`) onto item paths,
+		 * and `fields.meta` lists item paths shown as chips on the card.
 		 */
 		section: { type: Object, required: true },
 		/** Whether this reader sees the card action. The app's route still decides. */
@@ -202,8 +208,25 @@ export default {
 				description: String(readPath(raw, this.fields.description) ?? ''),
 				category: String(readPath(raw, this.fields.category) ?? ''),
 				version: String(readPath(raw, this.fields.version) ?? ''),
+				meta: this.metaOf(raw),
 				raw,
 			}
+		},
+
+		/**
+		 * The chips of a card: the non-empty values of the section's `meta` paths
+		 * (`fields.meta`, a list of item paths); a list value adds one chip each.
+		 *
+		 * @param {object} raw The item.
+		 * @return {string[]} The chips.
+		 */
+		metaOf(raw) {
+			const paths = Array.isArray(this.fields.meta) ? this.fields.meta : []
+			return paths.flatMap((path) => {
+				const value = readPath(raw, path)
+				const values = Array.isArray(value) ? value : [value]
+				return values.filter((entry) => entry !== undefined && entry !== null && entry !== '').map(String)
+			})
 		},
 
 		/**
@@ -337,6 +360,23 @@ export default {
 .cn-store-section__card-text {
 	margin: 0;
 	flex: 1;
+}
+
+.cn-store-section__meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--default-grid-baseline);
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+
+.cn-store-section__chip {
+	padding: 0 calc(var(--default-grid-baseline) * 2);
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-pill);
+	font-size: 0.85em;
+	color: var(--color-text-maxcontrast);
 }
 
 .cn-store-section__card-foot {
