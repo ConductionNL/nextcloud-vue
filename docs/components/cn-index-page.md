@@ -607,6 +607,8 @@ Below `breakpoint` the same address renders the record on its own, so a link sen
 | `split-close` | | The pane was closed. |
 | `split-saved` | `object` | A record saved in the pane was written onto its row. |
 | `manual-order-change` | `Array<string>` | This person reordered the list. Payload is the row ids in their order. |
+| `record-order-change` | `Array<string>` | A row move was saved on the records (`reorder`). Payload is the row ids in their new order. |
+| `cell-edit` | `{ id, key, value }` | An `inlineEdit` cell was saved on its record. The list reloads after it. |
 
 A manual order is stored against the person and the list, never onto the records, so two people ordering one shared list do not fight and an export carries no ordering field. The order stands down while a sort is active, because a sort the person just chose is them asking for a different order.
 

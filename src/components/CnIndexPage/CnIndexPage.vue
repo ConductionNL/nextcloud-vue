@@ -1040,6 +1040,7 @@
 					@sort="onSortEvent"
 					@select="onSelect"
 					@rowMove="onTableRowMove"
+					@cellEdit="onTableCellEdit"
 					@rowClick="onRowClick"
 					@rowAuxClick="onRowAuxClick"
 					@rowContextMenu="onRowContextMenu">
@@ -5581,6 +5582,7 @@ export default {
 		'split-saved',
 		'manual-order-change',
 		'record-order-change',
+		'cell-edit',
 	],
 
 	setup(props) {
@@ -13242,6 +13244,37 @@ export default {
 		 * @return {Promise<void>|undefined}
 		 * @spec openspec/specs/index-page/spec.md#requirement-a-person-orders-their-own-lists-and-their-own-navigation
 		 */
+		/**
+		 * An `inlineEdit` cell changed: write the value onto the record, tell
+		 * the host and reload the list; a failed write says so.
+		 *
+		 * @param {{row: object, key: string, value: string}} edit The table's `cell-edit` payload.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/computed-fields-and-buckets/specs/computed-fields/spec.md
+		 */
+		async onTableCellEdit({ row, key, value } = {}) {
+			if (!row || !key) {
+				return
+			}
+			const id = row[this.rowKey] ?? row.id ?? row['@self']?.id
+			const url = objectUrlOf(this.register, this.exportSchemaSlug, id)
+			try {
+				if (url === '') {
+					throw new Error('no object url')
+				}
+				await patchObject(url, { [key]: value })
+				/**
+				 * @event cell-edit Emitted when an `inlineEdit` cell was saved. Payload is the row id, the field and the value.
+				 * @type {{id: string, key: string, value: string}}
+				 */
+				this.$emit('cell-edit', { id: String(id), key, value })
+			} catch {
+				const { showError } = await import('@nextcloud/dialogs')
+				showError(t('nextcloud-vue', 'The change could not be saved.'))
+			}
+			this.onRefreshEvent()
+		},
+
 		onTableRowMove({ row, to } = {}) {
 			if (!this.rowsDraggable || !row) {
 				return undefined

@@ -482,8 +482,20 @@
 								     falls back to formatValue(). Columns with `aggregate` get a
 								     count of related objects (see cellValue/loadAggregates). The
 								     #column-{key} slot still wins. -->
+									<!-- A column with `inlineEdit: true` is a text input in the row;
+									     a changed value is emitted as `cell-edit` for the host to save. -->
+									<input
+										v-if="col.inlineEdit === true"
+										class="cn-table-cell__inline-edit"
+										type="text"
+										:value="inlineEditValue(row, col)"
+										:aria-label="translateLabel(col.label || col.key)"
+										data-testid="cn-cell-inline-edit"
+										@click.stop
+										@keydown.enter.prevent="$event.target.blur()"
+										@change="onInlineEdit(row, col, $event.target.value)">
 									<span
-										v-if="isTextZero(row, col)"
+										v-else-if="isTextZero(row, col)"
 										class="cn-table-cell__zero"
 										data-testid="cn-cell-zero">{{ cellValue(row, col) }}</span>
 									<span
@@ -1568,7 +1580,7 @@ export default {
 		},
 	},
 
-	emits: ['row-click', 'row-aux-click', 'row-context-menu', 'row-move', 'select', 'select-all', 'sort', 'view-all', 'column-filter', 'notice-action', 'notice-dismiss', 'row-check'],
+	emits: ['row-click', 'row-aux-click', 'row-context-menu', 'row-move', 'select', 'select-all', 'sort', 'view-all', 'column-filter', 'notice-action', 'notice-dismiss', 'row-check', 'cell-edit'],
 
 	setup() {
 		// Tell a deliberate row click apart from a text-selection drag.
@@ -2204,6 +2216,37 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The stored value an `inlineEdit` cell starts from, '' when empty.
+		 *
+		 * @param {object} row The row.
+		 * @param {object} col The column.
+		 * @return {string} The value as text.
+		 */
+		inlineEditValue(row, col) {
+			const value = row ? row[col.key] : undefined
+			return value === null || value === undefined ? '' : String(value)
+		},
+
+		/**
+		 * An `inlineEdit` cell lost focus with a changed value.
+		 *
+		 * @param {object} row The row.
+		 * @param {object} col The column.
+		 * @param {string} value The typed value.
+		 * @return {void}
+		 */
+		onInlineEdit(row, col, value) {
+			if (value === this.inlineEditValue(row, col)) {
+				return
+			}
+			/**
+			 * @event cell-edit Emitted when an `inlineEdit` cell is changed. Payload is the row, the column key and the typed value.
+			 * @type {{row: object, key: string, value: string}}
+			 */
+			this.$emit('cell-edit', { row, key: col.key, value })
+		},
+
 		/**
 		 * Follow the empty-state link in the app's router; a modified click
 		 * or a plain URL is left to the browser.

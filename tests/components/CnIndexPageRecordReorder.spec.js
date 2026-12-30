@@ -69,3 +69,16 @@ describe('CnIndexPage reorder saved on the records', () => {
 		expect(patchObject).not.toHaveBeenCalled()
 	})
 })
+
+describe('CnIndexPage inline edit saved on the record', () => {
+	beforeEach(() => patchObject.mockClear())
+
+	it('writes a cell-edit from the table onto the record and tells the host', async () => {
+		const w = mountPage()
+		await flush()
+		w.findComponent(CnDataTable).vm.$emit('cell-edit', { row: OBJECTS[1], key: 'title', value: 'Second' })
+		await flush()
+		expect(patchObject.mock.calls.map(([url, patch]) => [url.split('/').pop(), patch])).toEqual([['b', { title: 'Second' }]])
+		expect(w.emitted('cell-edit')[0][0]).toEqual({ id: 'b', key: 'title', value: 'Second' })
+	})
+})
