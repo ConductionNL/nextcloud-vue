@@ -132,7 +132,8 @@ export function forgeDisplayName(type) {
  * to ask, and asking for English belongs in that form (the org-level
  * feature-request.yml), which every requester sees.
  *
- * Only `template` and `title` are prefilled. A query parameter REPLACES an
+ * Only `template` and `title` are prefilled; the issue report dialog adds the
+ * field content through utils/issueReport.js. A query parameter REPLACES an
  * issue-form field's default value rather than appending to it, so
  * prefilling any content field would wipe the form's own skeleton (see
  * buildBugReportUrl for the history of that lesson). The headline is the
@@ -204,6 +205,7 @@ export function buildFeatureRequestUrl(forge, repo, payload = {}) {
  * @param {string} [payload.surface] Stable surface slug, e.g. `dashboard:secrets`.
  *   Used as the headline only when no authored title can be recovered.
  * @return {string} Absolute URL safe to pass to window.open.
+ * @spec openspec/specs/issue-report-dialog/spec.md#requirement-the-prefilled-link-maps-the-report-onto-the-issue-form
  */
 export function buildBugReportUrl(forge, repo, payload = {}) {
 	const { type, baseUrl } = resolveForge(forge)
@@ -220,7 +222,9 @@ export function buildBugReportUrl(forge, repo, payload = {}) {
 	}
 	params.set('title', headline ? `[BUG] ${headline}` : '[BUG] ')
 
-	// NOTHING ELSE is prefilled, deliberately. An earlier cut filled the form's
+	// NOTHING ELSE is prefilled here. This is the bare link; the issue report
+	// dialog fills `description`, `environment` and `logs` with the user's own
+	// text and the data they ticked (utils/issueReport.js). An earlier cut filled the form's
 	// `environment` field with the app id, route, surface slug, UI language and
 	// localized screen title: it doubled the URL to ~400 characters of visible
 	// percent-encoding, and every line was either implied by where the issue
