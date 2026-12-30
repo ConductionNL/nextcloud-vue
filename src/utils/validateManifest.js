@@ -1455,6 +1455,32 @@ const FORM_FIELD_TYPES = ['boolean', 'number', 'string', 'enum', 'password', 'js
 const FORM_PAGE_FIELD_TYPES = [...FORM_FIELD_TYPES, 'file', 'scan', ...DEVICE_FIELD_TYPES]
 
 /**
+ * Validate an index page's `config.dateBuckets`: the row's date field and at
+ * least one bucket with a key and a label, `before` a whole number of days.
+ *
+ * @param {object|null} cfg The page's config.
+ * @param {string} pathSlash JSON-path style prefix of the config.
+ * @param {string} pathBracket Bracket style prefix of the config.
+ * @param {string[]} errors The error array to push to (mutated).
+ */
+function validateDateBuckets(cfg, pathSlash, pathBracket, errors) {
+	if (!cfg || cfg.dateBuckets === undefined) {
+		return
+	}
+	const value = cfg.dateBuckets
+	const buckets = isPlainObject(value) ? value.buckets : null
+	const wellFormed = isPlainObject(value)
+		&& typeof value.field === 'string' && value.field !== ''
+		&& Array.isArray(buckets) && buckets.length > 0
+		&& buckets.every((bucket) => isPlainObject(bucket)
+			&& typeof bucket.key === 'string' && typeof bucket.label === 'string'
+			&& (bucket.before === undefined || Number.isInteger(bucket.before)))
+	if (!wellFormed) {
+		errors.push(`${pathSlash}/dateBuckets (${pathBracket}.dateBuckets) must be { field, buckets: [{ key, label, before? }] } with at least one bucket`)
+	}
+}
+
+/**
  * Validate a page's `config` object against per-type rules for the
  * built-in extended types: `logs`, `settings`, `chat`, `files`, `map`.
  *
@@ -1491,6 +1517,7 @@ function validateTypeConfig(page, index, errors) {
 			// error paths (consumer typo in actions.<key> surfaces with
 			// the path rather than a JSON Schema enum mismatch).
 			validateIndexActionToggles(cfg, pathSlash, pathBracket, errors)
+			validateDateBuckets(cfg, pathSlash, pathBracket, errors)
 			break
 		}
 		case 'detail': {
