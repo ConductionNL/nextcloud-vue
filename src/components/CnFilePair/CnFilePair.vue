@@ -84,9 +84,11 @@ function isFileId(value) {
  * redacted copy with its kept and rejected counts. It names no procedure: the
  * record, the file fields and the findings endpoint come from `content`.
  *
+ * On a detail page the widget reads the page's loaded object (`objectData`),
+ * so `content` only names the file fields and the findings:
+ *
  * ```json
  * { "type": "file-pair", "content": {
- *   "load": { "url": "/apps/openregister/api/objects/woo/assessment/@route.docId" },
  *   "files": [
  *     { "key": "redacted", "label": "Redacted version", "path": "anonymizedDocument" },
  *     { "key": "original", "label": "Original", "path": "document" }
@@ -110,20 +112,32 @@ export default {
 		/**
 		 * The widget configuration.
 		 *
-		 * - `load` — `{ url, params? }`: GET of the record; or `record` to pass it in.
 		 * - `record` — the record itself, when the host has it.
+		 * - `load` — `{ url, params? }`: GET of the record. Without `record` and `load`
+		 *   the widget uses `objectData`.
 		 * - `files` — `[{ key, label, path }]`: the file ids of the record, by dot-path. The first is shown first.
 		 * - `findings` — `{ url, file?, param?, rowsPath?, labelField?, statusField?, keptValues?,
 		 *   rejectedValues?, link? }`: GET with the shown-first (or `file`) file id as `param`
 		 *   (default `fileId`); rows at `rowsPath` (default `results`); `link` fills `{path}` from a row.
 		 * - Texts: `switchLabel`, `openLabel`, `noFileText`, `findingsTitle`, `countsText`
-		 *   (`{kept}` and `{rejected}`), `findingLinkLabel`, `loadErrorText`.
+		 *   (`{kept}` and `{rejected}`), `findingLinkLabel`, `loadErrorText`, `findingsErrorText`.
 		 *
 		 * @type {object}
 		 */
 		content: {
 			type: Object,
 			default: () => ({}),
+		},
+
+		/**
+		 * The object a detail page loaded, passed in by the widget grid. Used as
+		 * the record when `content` names neither `record` nor `load`.
+		 *
+		 * @type {object|null}
+		 */
+		objectData: {
+			type: Object,
+			default: null,
 		},
 	},
 
@@ -191,6 +205,12 @@ export default {
 			},
 
 			deep: true,
+		},
+
+		objectData() {
+			if (!this.content.record && !(this.content.load && this.content.load.url)) {
+				this.load()
+			}
 		},
 	},
 
@@ -277,6 +297,8 @@ export default {
 				} finally {
 					this.loading = false
 				}
+			} else if (this.objectData && typeof this.objectData === 'object') {
+				this.record = this.objectData
 			}
 			if (!this.shownKey && this.files[0]) {
 				this.shownKey = this.files[0].key

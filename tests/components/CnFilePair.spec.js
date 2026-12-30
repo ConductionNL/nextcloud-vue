@@ -99,4 +99,22 @@ describe('CnFilePair', () => {
 		await flush()
 		expect(wrapper.text()).toContain('The files could not be loaded.')
 	})
+
+	it('uses the object a detail page loaded when content names no record or load', async () => {
+		const content = { files: CONTENT.files, findings: CONTENT.findings }
+		const wrapper = mount(CnFilePair, { props: { content, objectData: { anonymizedDocument: 42, document: 41 } } })
+		await flush()
+		expect(wrapper.find('img').attributes('src')).toContain('fileId=42')
+		expect(axios.get).toHaveBeenCalledTimes(1)
+		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/openregister/api/entity-relations', { params: { fileId: '42' } })
+	})
+
+	it('shows the file once the detail page object arrives', async () => {
+		const wrapper = mount(CnFilePair, { props: { content: { files: CONTENT.files }, objectData: null } })
+		await flush()
+		expect(wrapper.find('[data-testid="cn-file-pair-none"]').exists()).toBe(true)
+		await wrapper.setProps({ objectData: { anonymizedDocument: 7 } })
+		await flush()
+		expect(wrapper.find('img').attributes('src')).toContain('fileId=7')
+	})
 })
