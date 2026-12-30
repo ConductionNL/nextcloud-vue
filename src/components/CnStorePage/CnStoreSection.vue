@@ -9,7 +9,19 @@
   section emits `select` and the host decides.
 -->
 <template>
-	<section v-if="!hidden"
+	<NcNoteCard v-if="hidden && setupNote"
+		type="info"
+		class="cn-store-section__setup"
+		:data-testid="`store-section-${section.id}-setup`">
+		<p>{{ tr(setupNote.text) }}</p>
+		<NcButton v-if="setupNote.linkRoute"
+			variant="secondary"
+			:data-testid="`store-section-${section.id}-setup-open`"
+			@click="openSetup">
+			{{ setupLabel }}
+		</NcButton>
+	</NcNoteCard>
+	<section v-else-if="!hidden"
 		class="cn-store-section"
 		:aria-labelledby="headingId"
 		:data-testid="`store-section-${section.id}`">
@@ -40,6 +52,9 @@
 					{{ item.title }}
 				</h3>
 				<span v-if="item.category" class="cn-store-section__pill">{{ item.category }}</span>
+				<span v-if="!item.available"
+					class="cn-store-section__pill cn-store-section__pill--unavailable"
+					data-testid="store-section-unavailable">{{ unavailableText }}</span>
 				<p v-if="item.description" class="cn-store-section__card-text">
 					{{ item.description }}
 				</p>
@@ -50,7 +65,7 @@
 				</ul>
 				<div class="cn-store-section__card-foot">
 					<span v-if="item.version">{{ versionLine(item) }}</span>
-					<NcButton v-if="showAction"
+					<NcButton v-if="showAction && item.available"
 						variant="secondary"
 						data-testid="store-section-action"
 						@click="select(item)">
@@ -105,7 +120,12 @@ export default {
 		 * (`key`, `title`, `description`, `category`, `version`) onto item paths,
 		 * and `fields.meta` lists item paths shown as chips on the card. With
 		 * `queryParam` the search text is sent to the route under that name
-		 * instead of narrowing the cards in the browser.
+		 * instead of narrowing the cards in the browser. `fields.available` names
+		 * an item path: an item where it reads `false` keeps its card but drops
+		 * the action and shows `unavailableLabel`. `setupNote`
+		 * (`{ text, linkLabel?, linkRoute? }`) is drawn in place of a section
+		 * that `hideWhenEmpty` leaves out, with a button to `linkRoute`; the app
+		 * sets it only for a reader who may do that setup.
 		 */
 		section: { type: Object, required: true },
 		/** Whether this reader sees the card action. The app's route still decides. */
@@ -152,6 +172,22 @@ export default {
 		/** A section with `hideWhenEmpty` and nothing to show (or a failed read) is left out. */
 		hidden() {
 			return this.section.hideWhenEmpty === true && this.loading === false && (this.failed || this.items.length === 0)
+		},
+
+		/** The note drawn in place of a left-out section, or null. */
+		setupNote() {
+			const note = this.section.setupNote
+			return note && typeof note.text === 'string' && note.text !== '' ? note : null
+		},
+
+		/** The label of the setup note's button. */
+		setupLabel() {
+			return this.setupNote?.linkLabel ? this.tr(this.setupNote.linkLabel) : t('nextcloud-vue', 'Open the setup')
+		},
+
+		/** The badge of a card whose item is not available. */
+		unavailableText() {
+			return this.section.unavailableLabel ? this.tr(this.section.unavailableLabel) : t('nextcloud-vue', 'Not available')
 		},
 
 		/** Whether a card offers its action. */
@@ -230,6 +266,7 @@ export default {
 				category: String(readPath(raw, this.fields.category) ?? ''),
 				version: String(readPath(raw, this.fields.version) ?? ''),
 				meta: this.metaOf(raw),
+				available: typeof this.fields.available !== 'string' || readPath(raw, this.fields.available) !== false,
 				raw,
 			}
 		},
@@ -293,6 +330,17 @@ export default {
 		 */
 		versionLine(item) {
 			return t('nextcloud-vue', 'Version {version}', { version: item.version })
+		},
+
+		/**
+		 * Go to the route the setup note names.
+		 *
+		 * @return {void}
+		 */
+		openSetup() {
+			if (this.$router && typeof this.setupNote?.linkRoute === 'string') {
+				this.$router.push(this.setupNote.linkRoute)
+			}
 		},
 
 		/**
@@ -376,6 +424,11 @@ export default {
 	border-radius: var(--border-radius-pill);
 	background: var(--color-background-dark);
 	font-size: 0.85em;
+}
+
+.cn-store-section__pill--unavailable {
+	background: var(--color-warning);
+	color: var(--color-warning-text);
 }
 
 .cn-store-section__card-text {
