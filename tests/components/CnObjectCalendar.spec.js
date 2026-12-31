@@ -113,3 +113,36 @@ describe('CnObjectCalendar — range-change + navigation', () => {
 		expect(wrapper.emitted('object-click')[0]).toEqual([object])
 	})
 })
+
+describe('CnObjectCalendar — groupBy chips', () => {
+	const objects = [
+		{ id: '1', dueDate: '2026-07-15', title: 'Board A', room: 'Hall' },
+		{ id: '2', dueDate: '2026-07-15', title: 'Board B', room: 'Hall' },
+		{ id: '3', dueDate: '2026-07-15', title: 'Board C', room: 'Hall' },
+		{ id: '4', dueDate: '2026-07-15', title: 'Solo', room: 'Attic' },
+	]
+
+	it('folds the events of one day that share the value into one chip with their count', () => {
+		const wrapper = mountCalendar({ objects, dateField: 'dueDate', visibleDate: '2026-07-10', groupBy: 'room' })
+		const cell = wrapper.find('[data-iso="2026-07-15"]')
+		const chip = cell.find('.cn-object-calendar__event--group')
+		expect(chip.text()).toContain('Hall')
+		expect(chip.find('.cn-object-calendar__group-count').text()).toBe('3')
+		// A value only one event has stays a plain event.
+		expect(cell.findAll('.cn-object-calendar__event').length).toBe(2)
+		expect(cell.text()).toContain('Solo')
+	})
+
+	it('selects the day when the chip is clicked', async () => {
+		const wrapper = mountCalendar({ objects, dateField: 'dueDate', visibleDate: '2026-07-10', groupBy: 'room' })
+		await wrapper.find('[data-iso="2026-07-15"] .cn-object-calendar__event--group').trigger('click')
+		expect(wrapper.emitted('day-select')[0]).toEqual(['2026-07-15'])
+	})
+
+	it('shows every event alone without groupBy', () => {
+		const wrapper = mountCalendar({ objects, dateField: 'dueDate', visibleDate: '2026-07-10', maxEventsPerDay: 5 })
+		const cell = wrapper.find('[data-iso="2026-07-15"]')
+		expect(cell.find('.cn-object-calendar__event--group').exists()).toBe(false)
+		expect(cell.findAll('.cn-object-calendar__event').length).toBe(4)
+	})
+})
