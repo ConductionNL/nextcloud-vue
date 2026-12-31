@@ -1384,10 +1384,10 @@ import { widgetHeaderLink } from '../../utils/contentHeaderLink.js'
 import { downloadFileName, downloadPlanEntry, readDownloadRows, saveTextFile, toCsv } from '../../utils/dashboardDownload.js'
 import { getDashboardColumnOpts } from '../../utils/dashboardPlacement.js'
 import { pickDeclaredProps } from '../../utils/declaredProps.js'
+import { fillConfigTokens } from '../../utils/fillConfigTokens.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { HEADING_LEVEL } from '../../utils/headingLevel.js'
 import { generatedPageFilterOptions, periodText, rangePeriodText } from '../../utils/periodOptions.js'
-import { isOptionalUnresolved, resolveFilterValue } from '../../utils/resolveFilterTokens.js'
 import { resolveWidgetPlaceholder } from '../../utils/resolveWidgetPlaceholder.js'
 import { userLocale } from '../../utils/userLocale.js'
 import { compareVisibleWhen, evaluateVisibleWhen, evaluateWorkspaceCondition, isComposition, isWorkspaceCondition, namesConditionSubject, readVisibleWhenValue } from '../../utils/visibleWhen.js'
@@ -1544,36 +1544,6 @@ const CHART_PROP_KEYS = [
  * }]
  * ```
  */
-
-/**
- * A widget's content with each `@config.<key>` string (at any depth) filled
- * from the app config; an unset optional token (`@config.<key>?`) becomes ''
- * and an unset required one stays as written. Content without a token comes
- * back as the same object, so the widget is not handed a new one each render.
- *
- * @param {unknown} value The content, or a part of it.
- * @param {object} config The app config.
- * @return {unknown} The content with the config values in.
- * @spec openspec/specs/pl4-dashboard-config/spec.md#requirement-a-dashboard-widget-can-name-an-app-setting
- */
-function fillConfigTokens(value, config) {
-	if (typeof value === 'string') {
-		if (!value.startsWith('@config.')) {
-			return value
-		}
-		const resolved = resolveFilterValue(value, { config })
-		return isOptionalUnresolved(resolved) ? '' : resolved
-	}
-	if (Array.isArray(value)) {
-		const filled = value.map((entry) => fillConfigTokens(entry, config))
-		return filled.some((entry, index) => entry !== value[index]) ? filled : value
-	}
-	if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
-		const entries = Object.entries(value).map(([key, entry]) => [key, fillConfigTokens(entry, config)])
-		return entries.some(([key, entry]) => entry !== value[key]) ? Object.fromEntries(entries) : value
-	}
-	return value
-}
 
 const listenersByPage = new WeakMap()
 
