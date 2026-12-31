@@ -180,6 +180,17 @@ describe('a dragged bar saves its new dates, and a refused save puts it back', (
 		expect(wrapper.emitted('row-click')).toBeUndefined()
 	})
 
+	it('opens a record on the next click when the drop landed outside the bar', async () => {
+		const wrapper = mountGantt({ editable: true, save: jest.fn().mockResolvedValue({}) })
+
+		// No click follows a drop outside the bar; the next real click starts with a pointerdown.
+		await drag(wrapper, 'a', 30)
+		await bar(wrapper, 'b').trigger('pointerdown', { button: 2 })
+		await bar(wrapper, 'b').trigger('click')
+
+		expect(wrapper.emitted('row-click')[0][0].id).toBe('b')
+	})
+
 	it('does not move anything when the chart is not editable', async () => {
 		const save = jest.fn().mockResolvedValue({})
 		const wrapper = mountGantt({ save })

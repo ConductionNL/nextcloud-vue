@@ -540,6 +540,7 @@ export default {
 		 * @return {void}
 		 */
 		onBarKeydown(bar, event) {
+			this.clearStaleDrag()
 			if (!this.canMove || !['ArrowLeft', 'ArrowRight'].includes(event.key)) {
 				return
 			}
@@ -559,6 +560,7 @@ export default {
 		 * @return {void}
 		 */
 		onPointerDown(bar, event) {
+			this.clearStaleDrag()
 			if (!this.canMove || event.button !== 0 || this.savingKey === bar.key) {
 				return
 			}
@@ -610,6 +612,19 @@ export default {
 			}
 			this.drag = { moved: true }
 			await this.move(drag.bar, drag.delta, drag.base)
+		},
+
+		/**
+		 * Forget the "a drag just ended" mark when no click consumed it, for
+		 * instance because the bar was dropped outside itself, so the next
+		 * click still opens a record.
+		 *
+		 * @return {void}
+		 */
+		clearStaleDrag() {
+			if (this.drag && !this.drag.bar) {
+				this.drag = null
+			}
 		},
 
 		/**
