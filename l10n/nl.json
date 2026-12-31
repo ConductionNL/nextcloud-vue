@@ -1686,6 +1686,7 @@
         "A name cannot contain a slash": "Een naam kan geen schuine streep bevatten",
         "Actions for {name}": "Acties voor {name}",
         "Download": "Downloaden",
+        "Download the result": "Het resultaat downloaden",
         "Drop files here, or use New": "Sleep bestanden hierheen, of gebruik Nieuw",
         "Folder name": "Mapnaam",
         "Modified": "Gewijzigd",
