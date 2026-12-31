@@ -391,9 +391,21 @@ export default {
 	border-radius: 0 var(--border-radius) var(--border-radius) 0;
 }
 
-/* Accent border */
+/* Accent edge: a straight bar that stops where the corner curve starts. A
+   horizontal item rounds all four corners, so a border here would bend into
+   them. */
 .cn-detail-grid--accent .cn-detail-grid__item {
-	border-left: 3px solid var(--color-primary-element);
+	position: relative;
+	padding-inline-start: calc(3 * var(--default-grid-baseline, 4px) + 3px);
+}
+
+.cn-detail-grid--accent .cn-detail-grid__item::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius, 8px);
+	border-inline-start: 3px solid var(--color-primary-element);
+	pointer-events: none;
 }
 
 /* Horizontal item: row direction */
