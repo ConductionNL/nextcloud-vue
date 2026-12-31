@@ -96,6 +96,32 @@ export function declaredSearchFields(source, configSearchFields) {
 }
 
 /**
+ * The page's register and schema, for an endpoint source whose url names them
+ * as path tokens (`/api/objects/duplicates/{register}/{schema}`). Only the
+ * tokens the url names are given, so no other endpoint gains a parameter;
+ * a `sourceConfig` key of the same name wins.
+ *
+ * @param {object} props The page's props.
+ * @return {object} `{ register?, schema? }`.
+ * @spec openspec/changes/index-endpoint-path-tokens/specs/index-page/spec.md#requirement-an-endpoint-source-fills-the-path-tokens-of-its-url
+ */
+export function pagePathValues(props) {
+	const url = props.entitySource === 'endpoint' && props.sourceConfig ? props.sourceConfig.url : null
+	if (typeof url !== 'string') {
+		return {}
+	}
+	const schema = typeof props.schema === 'string' ? props.schema : ((props.schema && props.schema.slug) || '')
+	const values = {}
+	if (url.includes('{register}') && props.register) {
+		values.register = String(props.register)
+	}
+	if (url.includes('{schema}') && schema) {
+		values.schema = schema
+	}
+	return values
+}
+
+/**
  * Third data mode for CnIndexPage: a NAMED source.
  *
  * The page already knew two ways to get rows — fetch OpenRegister objects from
@@ -264,7 +290,7 @@ export function useNamedSource(props, options = {}) {
 		// A declared range is the exception: where the lens and the field
 		// both set a bound, the field narrows WITHIN the lens's window, so a
 		// default "Due by" month cannot widen "Due this week" (dossiq#5393).
-		const { searchFields: configSearchFields, ...sourceConfig } = props.sourceConfig || {}
+		const { searchFields: configSearchFields, ...sourceConfig } = { ...pagePathValues(props), ...(props.sourceConfig || {}) }
 		const ctx = tokenCtx()
 		const declared = declaredSearchFields(source, configSearchFields)
 		const lensFilter = (tab && tab.filter) || {}
@@ -364,6 +390,9 @@ export function useNamedSource(props, options = {}) {
 	if (vm && vm.$route && Array.isArray(source.queryParams) && source.queryParams.length > 0) {
 		watch(() => JSON.stringify(routeQueryParams(source, routeQuery())), reloadFromFirstPage)
 	}
+
+	// A new register or schema chosen for an endpoint whose url names them is a new query.
+	watch(() => JSON.stringify(pagePathValues(props)), reloadFromFirstPage)
 
 	// A new order is a new query: back to page 1.
 	if (sort) {
