@@ -1850,6 +1850,7 @@
         "Link related object": "Gerelateerd object koppelen",
         "{type} parts": "Onderdelen van {type}",
         "Cannot save: this record has no id, so the edit would create a duplicate instead of updating it.": "Opslaan kan niet: dit record heeft geen id, dus de wijziging zou een kopie maken in plaats van het record bij te werken.",
+        "Sort by rank, clear the filters and show the whole list on one page to reorder rows.": "Sorteer op rang, wis de filters en toon de hele lijst op één pagina om rijen te herordenen.",
         "Save failed": "Opslaan is mislukt",
         "Modules": "Modules",
         "In the menu": "In het menu",

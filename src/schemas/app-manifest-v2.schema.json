@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.266.0",
+	"version": "2.267.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -4702,6 +4702,11 @@
 					"default": false,
 					"description": "Index pages only. Lets a person drag the rows into an order of their own, held per user and per list in their Nextcloud preferences and never written onto the records. Refused on any other page type."
 				},
+				"rankField": {
+					"type": "string",
+					"minLength": 1,
+					"description": "Index pages only. The field on each record that holds its rank. The rows are ordered by it while no sort is chosen and no filter hides rows, and a person can drag a row, or use Move up and Move down, to a new place: the moved record's rank is written so it sorts between its new neighbours, and only the records whose rank changed are saved. A refused save puts the rows back. Unlike manualOrder, the order belongs to the records and is the same for everyone. Refused on any other page type."
+				},
 				"tabInAddress": {
 					"type": "boolean",
 					"default": false,
@@ -7096,6 +7101,7 @@
 							"anyOf": [
 								{ "required": ["splitView"] },
 								{ "required": ["manualOrder"] },
+								{ "required": ["rankField"] },
 								{ "required": ["savedViewTree"] },
 								{ "required": ["board"] },
 								{ "required": ["dateAxis"] }
