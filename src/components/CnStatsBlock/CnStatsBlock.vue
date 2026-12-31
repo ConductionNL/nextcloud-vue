@@ -578,7 +578,7 @@ export default {
 	color: var(--cn-kpi-accent, var(--color-primary-element));
 }
 
-.cn-stats-block__breakdown-value--invalid { color: var(--color-element-warning); }
+.cn-stats-block__breakdown-value--invalid { color: var(--color-warning-text); }
 
 .cn-stats-block__breakdown-value--deleted { color: var(--color-element-error); }
 

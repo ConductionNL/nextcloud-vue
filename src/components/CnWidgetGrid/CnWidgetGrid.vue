@@ -81,6 +81,7 @@
 <script>
 import CnWidgetWrapper from '../CnWidgetWrapper/CnWidgetWrapper.vue'
 import CnUnknownWidget from './CnUnknownWidget.vue'
+import { pickDeclaredProps } from '../../utils/declaredProps.js'
 import { reportDiagnosticOnce } from '../../utils/diagnostics.js'
 import { fillConfigTokens } from '../../utils/fillConfigTokens.js'
 import { cnGridCellStyle, hasGridRow } from '../../utils/grid.js'
@@ -94,6 +95,23 @@ import { dashboardWidgetRegistry, getWidgetTypeEntry } from './dashboardWidgetRe
 // Per-slot column counts and slot→columns resolution now live in
 // src/utils/resolveSlotColumns.js (shared with validateManifest so the grid
 // bound the validator enforces matches what this component renders).
+
+/**
+ * The keys of a widget entry's `props.content` that its renderer declares as
+ * props, so a converted typed widget gets them bound as the typed host does.
+ *
+ * @param {object|((...args: unknown[]) => unknown)} component The widget's renderer.
+ * @param {object|undefined} props The entry's `props`.
+ * @param {string} key The widget key, for the warning.
+ * @return {object} The declared content bindings, `{}` without a content object.
+ */
+function contentProps(component, props, key) {
+	const content = props && props.content
+	if (!content || typeof content !== 'object' || Array.isArray(content)) {
+		return {}
+	}
+	return pickDeclaredProps(component, content, key)
+}
 
 export default {
 	name: 'CnWidgetGrid',
@@ -410,6 +428,8 @@ export default {
 					? { dataSource: fillConfigTokens(widget.dataSource, this.appConfigValues) }
 					: {}
 
+				const filledProps = fillConfigTokens(widget.props ?? {}, this.appConfigValues)
+
 				result.push({
 					id: widget.id,
 					widgetKey: key,
@@ -429,7 +449,12 @@ export default {
 						...(widget.documentationUrl ? { documentationUrl: widget.documentationUrl } : {}),
 						// Maker code: the entry's top-level `code` block and its id.
 						...(key === 'code-frame' && widget.code ? { code: widget.code, widgetId: String(widget.id || '') } : {}),
-						...fillConfigTokens(widget.props ?? {}, this.appConfigValues),
+						// A typed widget's `content` reaches its renderer as `content` and,
+						// for the keys the renderer declares, as props of their own, the
+						// way CnDashboardPage binds it; a converted entry keeps it in
+						// `props.content`, so it gets the same binding here.
+						...contentProps(component, filledProps, key),
+						...filledProps,
 					},
 					gridX: typeof widget.gridX === 'number' ? widget.gridX : 0,
 					gridY: typeof widget.gridY === 'number' ? widget.gridY : 0,
