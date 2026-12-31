@@ -5,7 +5,7 @@
  * A detail grid widget gated on `readerGroups` is drawn for members of a
  * listed group only; the server still decides on every call it makes.
  *
- * @spec openspec/changes/endpoint-source-crud/specs/endpoint-source-crud/spec.md
+ * @spec openspec/changes/endpoint-source-crud/specs/index-page/spec.md
  */
 import axios from '@nextcloud/axios'
 import { flushPromises, shallowMount } from '@vue/test-utils'
@@ -58,7 +58,7 @@ function mountPage(object, extra = {}, provide = {}) {
 const ids = (w) => w.vm.bodyGridLayout.map((i) => i.widgetId)
 
 /**
- * Mount a singleton detail page for a reader in these groups and wait for the lookup.
+ * Mount a detail page for a reader in these groups and wait for the lookup.
  *
  * @param {string} user The signed-in user id (the group lookup is cached per user).
  * @param {string[]} groups The reader's group ids.

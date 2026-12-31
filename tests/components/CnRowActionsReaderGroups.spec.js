@@ -5,7 +5,7 @@
  * A row action gated on `readerGroups` is drawn for members of a listed group
  * only, and for nobody until the reader's groups are known.
  *
- * @spec openspec/changes/endpoint-source-crud/specs/endpoint-source-crud/spec.md
+ * @spec openspec/changes/endpoint-source-crud/specs/index-page/spec.md
  */
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'
