@@ -4389,7 +4389,9 @@
         "Nothing to place on a time scale": "Niets om op een tijdschaal te plaatsen",
         "Unplanned": "Niet ingepland",
         "{name}, {from} to {to}": "{name}, {from} tot {to}",
-        "{name}, no dates": "{name}, geen datums"
+        "{name}, no dates": "{name}, geen datums",
+        "Hide the rows under this row": "Verberg de rijen onder deze rij",
+        "Show the rows under this row": "Toon de rijen onder deze rij"
     },
     "plurals": {
         "{count} page found": [
