@@ -5622,6 +5622,11 @@
 							"additionalProperties": true,
 							"description": "type='index': seed values for the page's built-in create dialog, never applied on edit. Resolves `@me`/`@now`/`@today` at any depth; `@object.*`/`@workspace.*`/`@config.*` need a context the page does not carry and pass through unchanged. Maps to CnIndexPage `createDefaults`."
 						},
+						"createQueryFields": {
+							"type": "array",
+							"items": { "type": "string" },
+							"description": "type='index': field names the address may seed into the create dialog (`?action=create&<field>=<value>`). A value the field's enum does not list is ignored. Maps to CnIndexPage `createQueryFields`."
+						},
 						"createSuccessRoute": {
 							"oneOf": [
 								{ "type": "string" },

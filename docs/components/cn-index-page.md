@@ -135,6 +135,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `formSize` | String | `'normal'` | NcDialog size for the built-in Add/Edit form dialog (`'small'`/`'normal'`/`'large'`) |
 | `formColumns` | Number | `1` | How many columns the built-in Add/Edit form flows its fields into (`1` or `2`) |
 | `createDefaults` | Object | `null` | Seed values for the built-in create dialog only (never edit). Resolves `@me`/`@now`/`@today` at any depth; `@object.*`/`@workspace.*`/`@config.*` are not resolved here and pass through unchanged. |
+| `createQueryFields` | Array | `[]` | Field names the address may seed into the create dialog: `?action=create&<field>=<value>` opens it with that field set and removes the key from the address. A value the field's `enum` does not list is ignored. |
 | `createSuccessRoute` | String \| Object | `null` | Route opened after a successful create from the built-in Add dialog; the created object's id is merged into the params. |
 | `createSuccessMessage` | String | `''` | Toast shown after a successful create from the built-in Add dialog. |
 | `showAdd` | Boolean | `true` | Show the Add button in the actions bar |
