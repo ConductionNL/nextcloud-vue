@@ -28,7 +28,7 @@ import { searchNextcloudGroups, searchNextcloudUsers } from '../../utils/userAut
  * groups, used by a form page field of `type: "user"` or `type: "group"`.
  * It searches as the person types and sends the picked ids, never the names.
  *
- * @spec openspec/changes/form-page-action-mode/design.md
+ * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-a-form-field-can-pick-a-nextcloud-user-or-group
  */
 export default {
 	name: 'CnDirectoryPicker',

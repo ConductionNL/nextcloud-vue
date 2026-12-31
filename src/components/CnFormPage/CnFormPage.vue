@@ -1007,10 +1007,11 @@ export default {
 			return first && typeof first === 'object' ? Object.keys(first).map(normalizeColumn) : []
 		},
 
-		/** @return {string} The link of a download result, or ''. */
+		/** @return {string} The link of a download result: an http(s) or same-site address, else ''. */
 		resultDownloadUrl() {
 			const url = readPath(this.actionResult, (this.result && this.result.urlKey) || 'url')
-			return typeof url === 'string' ? url : ''
+			// Only web addresses become a link, so an answer cannot plant a `javascript:` href.
+			return typeof url === 'string' && /^(https?:\/\/|\/(?!\/))/i.test(url.trim()) ? url.trim() : ''
 		},
 
 		/**

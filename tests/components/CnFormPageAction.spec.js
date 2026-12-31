@@ -97,6 +97,14 @@ describe('CnFormPage action mode', () => {
 		expect(link.text()).toBe('Get the export')
 	})
 
+	it('draws no download link for an address that is not a web address', async () => {
+		axios.post.mockResolvedValue({ data: { url: 'javascript:alert(1)' } })
+		const wrapper = mountForm({ result: { type: 'download' } })
+		await submit(wrapper)
+
+		expect(wrapper.find('[data-testid="cn-form-page-result-download"]').exists()).toBe(false)
+	})
+
 	it('lists the answer\'s own keys when no result is declared', async () => {
 		axios.post.mockResolvedValue({ data: { imported: 3 } })
 		const wrapper = mountForm({})
