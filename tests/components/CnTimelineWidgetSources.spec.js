@@ -84,4 +84,14 @@ describe('CnTimelineWidget: sources', () => {
 		expect(w.findAll('.cn-timeline-widget__detail').map((n) => n.text())).toEqual(['Ship'])
 		expect(w.text()).toContain('Part of the timeline could not load')
 	})
+
+	it('keeps the could-not-load note for a source on a timeline with an object', async () => {
+		axios.get.mockImplementation((url) => (url.endsWith('/task') ? Promise.reject(new Error('403')) : Promise.resolve({ data: { results: [] } })))
+		const w = mount(CnTimelineWidget, {
+			props: { objectId: 'p1', register: 'projects', schema: 'project', content: { sources: [{ schema: 'task', dateField: 'doneAt', label: 'Task' }] } },
+			global: { stubs: { NcButton: { emits: ['click'], template: '<button v-bind="$attrs" @click="$emit(\'click\')"><slot /></button>' } } },
+		})
+		await flushPromises()
+		expect(w.text()).toContain('Part of the timeline could not load')
+	})
 })

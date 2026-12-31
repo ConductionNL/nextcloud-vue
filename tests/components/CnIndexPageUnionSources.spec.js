@@ -72,4 +72,27 @@ describe('CnIndexPage sources', () => {
 		expect(wrapper.vm.renderedColumns.map((col) => col.key)).toEqual(['_sourceType', 'title', 'received'])
 		expect(wrapper.vm.renderedColumns[1].label).toBe('Subject')
 	})
+
+	it('asks each source for its first rows in the page sort', async () => {
+		mountPage()
+		await flushPromises()
+		expect(axios.get.mock.calls.map(([, options]) => options.params)).toEqual([
+			{ _limit: 50, '_order[received]': 'desc' },
+			{ _limit: 50, '_order[received]': 'desc' },
+		])
+	})
+
+	it('reads every source again on refresh', async () => {
+		const wrapper = mountPage()
+		await flushPromises()
+		ROWS.letter.push({ id: 'l2', title: 'Reminder', received: '2026-10-05' })
+		try {
+			await wrapper.vm.onRefreshEvent()
+			await flushPromises()
+			expect(axios.get).toHaveBeenCalledTimes(4)
+			expect(wrapper.vm.effectiveObjects.map((row) => row.id)).toEqual(['l2', 'e2', 'l1', 'e1'])
+		} finally {
+			ROWS.letter.pop()
+		}
+	})
 })
