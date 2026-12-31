@@ -9,7 +9,7 @@
  * carries no `share` field; and a schema lookup that fails leaves the toggle
  * off, so a hiccup never starts auto-sharing uploads.
  *
- * @spec openspec/specs/publication-attachment-defaults/spec.md
+ * @spec openspec/specs/files-browser/spec.md
  */
 
 const { flushPromises, mount } = require('@vue/test-utils')
