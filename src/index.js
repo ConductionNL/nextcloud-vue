@@ -284,6 +284,7 @@ export {
 	CnObjectCard,
 	CnObjectDataWidget,
 	CnObjectFilesWidget,
+	CnObjectFlowRunsWidget,
 	CnObjectGeoWidget,
 	CnObjectKanban,
 	CnObjectLinksWidget,
