@@ -2693,6 +2693,13 @@
 			"via": [],
 			"page": "cn-form-widget-base"
 		},
+		"CnGanttView": {
+			"direct": 0,
+			"transitive": 0,
+			"tier": "none",
+			"via": [],
+			"page": "cn-gantt-view"
+		},
 		"CnGaugeWidget": {
 			"direct": 0,
 			"transitive": 11,
