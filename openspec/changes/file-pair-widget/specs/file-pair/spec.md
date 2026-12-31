@@ -19,3 +19,13 @@ With `findings` the widget SHALL request the findings of the configured file wit
 - **GIVEN** three findings of file 42, two confirmed and one rejected
 - **WHEN** the widget opens
 - **THEN** it SHALL list three findings and read "2 kept · 1 rejected"
+
+### Requirement: A detail page loads the record its `idParam` names
+
+A `type: "detail"` page whose `config.idParam` names a route param SHALL load the record that param names, also when the route has an `:id` param for a parent record. Without `idParam` it SHALL keep falling back to `:objectId`, then `:id`.
+
+#### Scenario: a document under a batch
+@e2e exclude covered by tests/components/CnPageRenderer.spec.js::type=detail loads the record config.idParam names, not the parent :id (jest)
+- **GIVEN** a detail page on `/batches/:id/documents/:docId` with `config.idParam` `@route.docId`
+- **WHEN** it opens on `/batches/batch-1/documents/doc-9`
+- **THEN** the page SHALL load the record `doc-9`, not `batch-1`
