@@ -16,16 +16,21 @@ import { filterUnionType, unionRows, unionTypeOptions } from '../../utils/unionS
  *
  * @param {{register?: string, schema: string, limit?: number}} source The source.
  * @param {string} register The page's register, used when the source names none.
+ * @param {{sortKey?: string, order?: ('asc'|'desc')}} [sort] The page sort, so the server returns the first rows of that order.
  * @return {Promise<Array<object>>} The rows.
  */
-export async function readSourceRows(source, register) {
+export async function readSourceRows(source, register, sort = {}) {
 	const [{ default: axios }, { generateUrl }] = await Promise.all([
 		import('@nextcloud/axios'),
 		import('@nextcloud/router'),
 	])
 	const limit = Number(source.limit) > 0 ? Number(source.limit) : 50
 	const url = generateUrl(`/apps/openregister/api/objects/${source.register || register}/${source.schema}`)
-	const response = await axios.get(url, { params: { _limit: limit } })
+	const params = { _limit: limit }
+	if (sort && sort.sortKey) {
+		params[`_order[${sort.sortKey}]`] = sort.order === 'desc' ? 'desc' : 'asc'
+	}
+	const response = await axios.get(url, { params })
 	const data = response && response.data
 	const found = (data && (data.results || data)) || []
 	return Array.isArray(found) ? found : []
@@ -86,7 +91,7 @@ export function resolveRouteSources(sources, params) {
  * @spec openspec/changes/multi-source-index-timeline/specs/index-sources/spec.md#requirement-an-index-page-can-list-the-union-of-several-schemas
  * @param {object} props The page props: `sources`, `quickFilters`, `register`, `objects`, `sortKey`, `sortOrder`.
  * @param {object} [options] Options.
- * @param {(source: object, register: string) => Promise<Array<object>>} [options.read] Reads one source's rows; `readSourceRows` by default.
+ * @param {(source: object, register: string, sort: object) => Promise<Array<object>>} [options.read] Reads one source's rows; `readSourceRows` by default.
  * @param {(text: string) => string} [options.translate] Translates a type label.
  * @param {() => (object|null)} [options.activeTab] The active tab, whose own sources replace the page's.
  * @param {() => (object|null)} [options.routeParams] The route parameters `:<name>` placeholders read; a change reads the sources again.
@@ -130,7 +135,8 @@ export function useUnionSources(props, options = {}) {
 		const reading = sources.value
 		unionLoading.value = true
 		let failed = false
-		const rows = await Promise.all(reading.map((source) => read(source, props.register).catch(() => {
+		const sort = { sortKey: props.sortKey || '', order: props.sortOrder === 'desc' ? 'desc' : 'asc' }
+		const rows = await Promise.all(reading.map((source) => read(source, props.register, sort).catch(() => {
 			failed = true
 			return []
 		})))
