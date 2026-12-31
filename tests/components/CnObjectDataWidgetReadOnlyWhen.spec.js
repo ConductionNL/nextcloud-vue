@@ -52,4 +52,27 @@ describe('CnObjectDataWidget conditional read-only', () => {
 		const w = mountWith({ appType: 'hybrid', slug: 'pipelinq', name: 'Pipelinq' })
 		expect(w.vm.isEditable(fieldByKey(w.vm, 'name'))).toBe(true)
 	})
+
+	describe('the `{ field, op }` grammar', () => {
+		const opSchema = {
+			properties: {
+				originSystem: { type: 'string' },
+				publishTarget: { type: 'string', 'x-openregister-readonly-when': { field: 'originSystem', op: 'notEmpty' } },
+			},
+		}
+		const mountOp = (objectData) => shallowMount(CnObjectDataWidget, {
+			propsData: { schema: opSchema, objectData },
+			mocks: { t: (app, s) => s },
+		})
+
+		it('locks the field while the op condition holds', () => {
+			const w = mountOp({ originSystem: 'jira', publishTarget: 'x' })
+			expect(w.vm.isEditable(fieldByKey(w.vm, 'publishTarget'))).toBe(false)
+		})
+
+		it('keeps the field editable when the op condition does not hold', () => {
+			const w = mountOp({ originSystem: '', publishTarget: 'x' })
+			expect(w.vm.isEditable(fieldByKey(w.vm, 'publishTarget'))).toBe(true)
+		})
+	})
 })

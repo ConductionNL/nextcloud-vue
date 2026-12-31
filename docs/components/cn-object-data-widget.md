@@ -186,6 +186,8 @@ particular state (e.g. a hybrid app's `slug`/`name`/`description`/
 "slug": { "type": "string", "x-openregister-readonly-when": { "field": "appType", "in": ["hybrid", "managed"] } }
 ```
 
+The rule may also use the `{ field, op, value }` grammar of `visibleWhen`, for example `{ "field": "originSystem", "op": "notEmpty" }`. A property can add `x-openregister-readonly-hint`, the reason `CnFormDialog` shows under a field it has locked.
+
 An unconditional `"readOnly": true` on the property locks the field in every
 state (still shown, never editable). Both are honoured by `isEditable`; a
 per-field `overrides[key].editable` still takes priority. Read-only here is a UI
