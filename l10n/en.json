@@ -3438,7 +3438,10 @@
         "Left": "Left",
         "left": "left",
         "right": "right",
-        "Could not load the {side} side.": "Could not load the {side} side."
+        "Could not load the {side} side.": "Could not load the {side} side.",
+        "No group": "No group",
+        "Hide the rows under this row": "Hide the rows under this row",
+        "Show the rows under this row": "Show the rows under this row"
     },
     "plurals": {
         "{count} page found": [

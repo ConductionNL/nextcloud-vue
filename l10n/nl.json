@@ -4385,12 +4385,15 @@
         "No group": "Geen groep",
         "This record cannot be moved.": "Dit record kan niet worden verplaatst.",
         "the change was refused": "de wijziging is geweigerd",
-        "{name} moved to {from} to {to}": "{name} verplaatst naar {from} tot {to}",
+        "{name} now runs from {from} to {to}": "{name} loopt nu van {from} tot {to}",
+        "waits on {names}": "wacht op {names}",
         "{name} was not moved: {reason}": "{name} is niet verplaatst: {reason}",
         "Nothing to place on a time scale": "Niets om op een tijdschaal te plaatsen",
         "Unplanned": "Niet ingepland",
         "{name}, {from} to {to}": "{name}, {from} tot {to}",
-        "{name}, no dates": "{name}, geen datums"
+        "{name}, no dates": "{name}, geen datums",
+        "Hide the rows under this row": "Verberg de rijen onder deze rij",
+        "Show the rows under this row": "Toon de rijen onder deze rij"
     },
     "plurals": {
         "{count} page found": [
