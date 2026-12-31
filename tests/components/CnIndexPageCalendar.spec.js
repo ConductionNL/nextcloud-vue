@@ -266,4 +266,18 @@ describe('CnIndexPage calendar week view', () => {
 		expect(lastParams().start).toBe('2026-10-19')
 		wrapper.unmount()
 	})
+
+	it('reads an object source up to the end of the last day of the week', async () => {
+		const wrapper = mount(CnIndexPage, {
+			propsData: { title: 'Bookings', register: 'book', schema: 'booking', viewMode: 'calendar', viewModes: ['table', 'calendar'], calendar: WEEK },
+			stubs,
+			mocks: { $route: { params: {}, query: {} }, $router: { push: jest.fn(), replace: jest.fn() } },
+		})
+		await tick()
+		wrapper.vm.onCalendarWeek(new Date(2026, 9, 12))
+		await tick()
+		expect(lastParams()['start[gte]']).toBe('2026-10-12')
+		expect(lastParams()['start[lte]']).toBe('2026-10-16T23:59:59')
+		wrapper.unmount()
+	})
 })
