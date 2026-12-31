@@ -328,7 +328,7 @@ export function resolveCreateOverrideHandler(name, registry, customComponents) {
  * `saved['@self'].id`). Returns `null` when no route name is resolvable, so
  * the caller can skip the navigation.
  *
- * @param {(string|{name: string, paramField?: string, objectParam?: string})} onSuccessRoute The action's onSuccessRoute config.
+ * @param {(string|{name: string, paramField?: string, objectParam?: string, idField?: string})} onSuccessRoute The action's onSuccessRoute config.
  * @param {object} saved The saved OpenRegister object.
  * @return {{name: string, params: object}|null} The router push location, or null.
  */
@@ -348,6 +348,25 @@ export function buildOnSuccessRoute(onSuccessRoute, saved) {
 		params[spec.objectParam] = saved
 	}
 	return { name: spec.name, params }
+}
+
+/**
+ * The object an api-call's `onSuccessRoute` takes its route id from: with an
+ * `idField` dot-path on the route, the answer's value at that path as `{ id }`
+ * (a POST that makes a record answers that record's id under its own key);
+ * without one, null, so the route keeps the current page's params.
+ *
+ * @param {(string|object)} onSuccessRoute The action's onSuccessRoute config.
+ * @param {unknown} data The call's answer.
+ * @return {{id: (string|number)}|null} The id source, or null.
+ */
+export function answerRouteSource(onSuccessRoute, data) {
+	const field = onSuccessRoute && typeof onSuccessRoute === 'object' ? onSuccessRoute.idField : null
+	if (typeof field !== 'string' || field === '' || !data || typeof data !== 'object') {
+		return null
+	}
+	const value = field.split('.').reduce((obj, key) => (obj === null || obj === undefined ? obj : obj[key]), data)
+	return (typeof value === 'string' && value !== '') || typeof value === 'number' ? { id: value } : null
 }
 
 /**
@@ -566,7 +585,7 @@ async function executeApiCall(action, context) {
 		// A call that ends the page's record (a DELETE) leaves for
 		// `onSuccessRoute` instead of refreshing a page that is gone.
 		const leaveTo = !isDownload && action.onSuccessRoute && context.router && typeof context.router.push === 'function'
-			? buildOnSuccessRoute(action.onSuccessRoute, null)
+			? buildOnSuccessRoute(action.onSuccessRoute, answerRouteSource(action.onSuccessRoute, outcome.data))
 			: null
 		const shouldRefresh = isDownload ? action.refresh === true : action.refresh !== false
 		if (leaveTo) {
