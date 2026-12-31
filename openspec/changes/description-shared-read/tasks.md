@@ -1,5 +1,5 @@
 ## 1. Read through the cache
-- [x] 1.1 `CnDashboardPage.readDescriptionSource()` reads through `resolveEndpointRequest` and `fetchSharedResponse`
+- [x] 1.1 `CnDashboardPage.readDescriptionSource()` reads through `fetchSharedResponse` (delivered by #3719, kept here)
 - [x] 1.2 Re-read when the resolved url changes; a refresh forces a fresh read
 - [x] 1.3 `sharedDescriptionRead(url)` keeps working for header components
 

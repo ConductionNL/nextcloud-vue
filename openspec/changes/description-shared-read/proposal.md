@@ -4,6 +4,6 @@ A dashboard whose header sentence and a widget come from one endpoint sent two r
 
 ## What changes
 
-- `CnDashboardPage` reads `descriptionSource` through `resolveEndpointRequest` and `fetchSharedResponse`, so a widget on the same url (tokens resolved) shares the request.
-- A changed url (a workspace token) is read through the cache; a refresh event reads fresh.
+- `CnDashboardPage` reads `descriptionSource` through `fetchSharedResponse`, so a widget on the same url (tokens resolved) shares the request. This code arrived on development first through #3719 (change `description-source-shared-cache`, story #3718); this change keeps that implementation.
+- This change adds the scenarios #3719 did not cover: a workspace token in the description url is filled and read again when the scope changes, and an unreadable answer keeps the manifest description.
 - `sharedDescriptionRead(url)` keeps working for header components. The `descriptionSource` shape `{url, path?}` is unchanged.
