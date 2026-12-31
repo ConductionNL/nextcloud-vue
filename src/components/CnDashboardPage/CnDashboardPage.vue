@@ -1370,7 +1370,7 @@ import CnWidgetIcon from '../CnWidgetGrid/CnWidgetIcon.vue'
 import CnWidgetRefItem from '../CnWidgetRefItem/CnWidgetRefItem.vue'
 import CnWidgetRenderer from '../CnWidgetRenderer/CnWidgetRenderer.vue'
 import CnWidgetWrapper from '../CnWidgetWrapper/CnWidgetWrapper.vue'
-import { interpolateUrlTokens } from '../../composables/useEndpointSource.js'
+import { fetchSharedResponse, interpolateUrlTokens } from '../../composables/useEndpointSource.js'
 import { useIntegrationRegistry } from '../../composables/useIntegrationRegistry.js'
 import { normalizeLook } from '../../composables/useLook.js'
 import { pageFilters } from '../../mixins/pageFilters.js'
@@ -1725,6 +1725,8 @@ export default {
 		 * on created() and watched for prop changes. Reset on beforeUnmount().
 		 */
 		cnAiContext: { default: null },
+		/** The app manifest, provided by CnAppRoot; its `runtime.user.primaryRole` picks the `descriptionByRole` line. */
+		cnManifest: { default: null },
 		/**
 		 * Consumer widget registry provided by CnAppRoot — the SAME injection
 		 * CnWidgetGrid and CnDetailPage read, so an app-registered widget
@@ -1872,6 +1874,19 @@ export default {
 		description: {
 			type: String,
 			default: '',
+		},
+
+		/**
+		 * The description line per role (manifest `config.descriptionByRole`):
+		 * `{ <role>: text }`, read against `manifest.runtime.user.primaryRole`.
+		 * The reader's role line replaces `description`; a role without an
+		 * entry keeps `description`.
+		 *
+		 * @type {{[role: string]: string}}
+		 */
+		descriptionByRole: {
+			type: Object,
+			default: () => ({}),
 		},
 
 		/**
@@ -3258,7 +3273,7 @@ export default {
 		},
 
 		subtitleText() {
-			const description = this.description || this.fetchedDescription !== '' ? this.resolvedDescription : ''
+			const description = this.baseDescription || this.fetchedDescription !== '' ? this.resolvedDescription : ''
 			const dateOnly = this.greeting === 'date'
 			const greeting = this.greetingLine
 			if (greeting === '' && !dateOnly) {
@@ -3340,19 +3355,31 @@ export default {
 		 *
 		 * @return {string}
 		 */
+		/**
+		 * The description before its tokens are filled: the reader's
+		 * `descriptionByRole` line, else the page's `description`.
+		 *
+		 * @return {string}
+		 */
+		baseDescription() {
+			const role = this.cnManifest?.runtime?.user?.primaryRole
+			const line = typeof role === 'string' ? this.descriptionByRole?.[role] : undefined
+			return typeof line === 'string' && line !== '' ? line : this.description
+		},
+
 		resolvedDescription() {
 			if (this.fetchedDescription !== '') {
 				return this.fetchedDescription
 			}
-			if (!this.description) {
-				return this.description
+			if (!this.baseDescription) {
+				return this.baseDescription
 			}
 			// `{filter.<key>}`: the page filter's active choice, read as a period
 			// (DqProcesanalyse "Afgehandelde zaken januari tot en met september 2026").
 			// `{dateRange}`: the dashboard's active date range, read as a period
 			// (DqDashboard "Hoe het team ervoor staat · oktober 2026"); `{today|<format>}`:
 			// today through a row template format (DqTermijnen "Week 41 · alle teams").
-			return this.effectiveTranslate(this.description)
+			return this.effectiveTranslate(this.baseDescription)
 				.replace(/\{filter\.([\w-]+)\}/g, (token, key) => this.pageFilterPeriodText(key))
 				.replace(/\{dateRange\}/g, () => this.dateRangePeriodText())
 				.replace(/\{today\|([\w:]+)\}/g, (token, format) => fillTemplate(`{today|${format}}`, { today: new Date().toISOString() }))
@@ -4399,25 +4426,21 @@ export default {
 
 		/**
 		 * The page's `descriptionSource` body, read once per load and shared:
-		 * the description and any header component asking the same url get
-		 * the same request.
+		 * the description, any header component asking the same url and any
+		 * widget whose `endpointSource` GETs that url get the same request.
 		 *
 		 * @spec openspec/specs/dashboard-description-source/spec.md#requirement-a-component-on-the-page-reuses-the-descriptions-read
+		 * @param {{force?: boolean}} [opts] `force: true` reads past the shared cache (a refresh).
 		 * @return {Promise<object>} The endpoint's answer body.
 		 */
-		readDescriptionSource() {
+		readDescriptionSource(opts) {
 			const sourceUrl = this.descriptionSourceUrl
 			if (this.descriptionRead === null || this.descriptionReadUrl !== sourceUrl) {
 				this.descriptionReadUrl = sourceUrl
-				this.descriptionRead = (async () => {
-					const [{ default: axios }, { generateUrl }] = await Promise.all([
-						import('@nextcloud/axios'),
-						import('@nextcloud/router'),
-					])
-					const url = /^https?:/.test(sourceUrl) ? sourceUrl : generateUrl(sourceUrl.replace(/^\/index\.php/, ''))
-					const { data } = await axios.get(url)
-					return data
-				})()
+				// Through the widgets' shared endpoint cache, so a widget whose
+				// endpointSource GETs the same url without params reuses this read
+				const url = /^https?:/i.test(sourceUrl) ? sourceUrl : sourceUrl.replace(/^\/index\.php/, '')
+				this.descriptionRead = fetchSharedResponse({ method: 'GET', url, params: {} }, opts)
 			}
 			return this.descriptionRead
 		},
@@ -4452,16 +4475,17 @@ export default {
 		 */
 		refreshDescription() {
 			this.descriptionRead = null
-			return this.loadDescription()
+			return this.loadDescription({ force: true })
 		},
 
 		/**
 		 * Read the description from `descriptionSource`, once.
 		 *
 		 * @spec openspec/specs/dashboard-description-source/spec.md#requirement-a-dashboards-description-can-come-from-an-endpoint
+		 * @param {{force?: boolean}} [opts] `force: true` reads past the shared cache (a refresh).
 		 * @return {Promise<void>}
 		 */
-		async loadDescription() {
+		async loadDescription(opts) {
 			const source = this.descriptionSource
 			if (!source || typeof source.url !== 'string' || source.url === '') {
 				return
@@ -4471,7 +4495,7 @@ export default {
 				return
 			}
 			try {
-				const data = await this.readDescriptionSource()
+				const data = await this.readDescriptionSource(opts)
 				const text = String(source.path || 'text').split('.').reduce((value, key) => (value && typeof value === 'object' ? value[key] : undefined), data)
 				if (typeof text === 'string' && url === this.descriptionSourceUrl) {
 					this.fetchedDescription = text

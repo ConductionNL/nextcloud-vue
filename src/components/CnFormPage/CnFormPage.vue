@@ -171,9 +171,20 @@
 			</div>
 		</NcNoteCard>
 
+		<!-- The record a `loadEndpoint` form edits: loading, or refused. -->
+		<div v-if="recordLoading" class="cn-form-page__loading" data-testid="cn-form-page-record-loading">
+			<NcLoadingIcon :size="32" />
+		</div>
+		<NcNoteCard
+			v-else-if="recordRefusal"
+			type="error"
+			data-testid="cn-form-page-record-refused">
+			{{ recordRefusal }}
+		</NcNoteCard>
+
 		<!-- Form body -->
 		<form
-			v-if="!submitted || mode !== 'public'"
+			v-if="(!submitted || mode !== 'public') && !recordLoading && !recordRefusal"
 			class="cn-form-page__form"
 			@submit.prevent="submit">
 			<!-- Spam protection: a field no person sees or reaches. A filled one
@@ -760,6 +771,43 @@ export default {
 			default: '',
 		},
 
+		/**
+		 * App endpoint the form reads the record it edits from
+		 * (`/apps/<app>/api/<path>`; `:param` segments are filled from the
+		 * route). The fields open with the record at `recordPath`. On submit
+		 * a loaded record with an `id` is PUT to `submitEndpoint` with
+		 * `{id}` filled in; without one the values are POSTed to
+		 * `createEndpoint` (else `submitEndpoint` without its `/{id}`), and
+		 * the answer becomes the record the form edits. Empty (default):
+		 * the form loads nothing.
+		 */
+		loadEndpoint: {
+			type: String,
+			default: '',
+		},
+
+		/**
+		 * Dot path of the record in the `loadEndpoint` answer (`policy`,
+		 * `results.0`). Empty (default): the whole answer is the record. An
+		 * empty or missing value means there is no record yet.
+		 */
+		recordPath: {
+			type: String,
+			default: '',
+		},
+
+		/** Endpoint a `loadEndpoint` form POSTs to when it has no record yet. Empty: `submitEndpoint` without its `/{id}`. */
+		createEndpoint: {
+			type: String,
+			default: '',
+		},
+
+		/** What a refused (403) `loadEndpoint` load says when the endpoint gave no message of its own. */
+		refusedText: {
+			type: String,
+			default: '',
+		},
+
 		/** HTTP method for endpoint mode. POST | PUT | PATCH. */
 		submitMethod: {
 			type: String,
@@ -910,6 +958,12 @@ export default {
 
 	data() {
 		return {
+			/** A `loadEndpoint` form is reading its record. */
+			recordLoading: this.loadEndpoint !== '',
+			/** The sentence a refused or failed record load is shown with, or ''. */
+			recordRefusal: '',
+			/** The record a `loadEndpoint` form edits, once loaded or created; null when there is none. */
+			loadedRecord: null,
 			formData: this.initialWithDefaults(),
 			/** The values the form opened with (initial values plus defaults), to tell a changed form from a fresh one. */
 			baseline: JSON.stringify(this.initialWithDefaults()),
@@ -1306,6 +1360,9 @@ export default {
 		}
 		if (this.formDraftKey) {
 			this.draftOffer = readDraft(this.formDraftKey)
+		}
+		if (this.loadEndpoint !== '') {
+			this.loadRecord()
 		}
 	},
 
@@ -2403,7 +2460,9 @@ export default {
 				return true
 			}
 			try {
-				if (this.submitEndpoint) {
+				if (this.loadEndpoint !== '') {
+					await this.submitLoadedRecord()
+				} else if (this.submitEndpoint) {
 					await this.submitViaEndpoint()
 				} else if (this.submitHandler) {
 					await this.submitViaHandler()
@@ -2482,6 +2541,89 @@ export default {
 		 */
 		onConnectionChange() {
 			this.deviceOffline = typeof navigator !== 'undefined' && navigator.onLine === false
+		},
+
+		/**
+		 * An app path made absolute with `generateUrl`, its `:param`
+		 * segments filled from the route and `{id}` from `id`.
+		 *
+		 * @param {string} path The app path (`/apps/hermiq/api/policies/{id}`) or a full URL.
+		 * @param {string} [id] The record id for `{id}`.
+		 * @return {string} The URL.
+		 */
+		recordUrl(path, id = '') {
+			let url = resolveParams(path, this.$route?.params || {})
+			url = url.replace(/\{id\}/g, encodeURIComponent(String(id)))
+			return url.startsWith('/apps/') ? generateUrl(url) : url
+		},
+
+		/**
+		 * Read the record this form edits from `loadEndpoint` and open the
+		 * fields with it. A 403 shows the endpoint's message (else
+		 * `refusedText`) and no form; any other failure says the record
+		 * could not be loaded.
+		 *
+		 * @spec openspec/changes/form-page-endpoint-record/specs/manifest-form-page-type/spec.md
+		 * @return {Promise<void>}
+		 */
+		async loadRecord() {
+			this.recordLoading = true
+			this.recordRefusal = ''
+			try {
+				const response = await axios.get(this.recordUrl(this.loadEndpoint))
+				const body = response ? response.data : null
+				const record = this.recordPath === ''
+					? body
+					: this.recordPath.split('.').reduce((value, key) => (value === null || value === undefined ? undefined : value[key]), body)
+				this.takeRecord(record && typeof record === 'object' && !Array.isArray(record) ? record : null)
+			} catch (err) {
+				const status = err?.response?.status
+				const message = err?.response?.data?.message
+				if (status === 403) {
+					this.recordRefusal = (typeof message === 'string' && message !== '') ? message : (this.refusedText ? this.resolveLabel(this.refusedText) : t('nextcloud-vue', 'You may not see this record.'))
+				} else {
+					this.recordRefusal = t('nextcloud-vue', 'The record could not be loaded.')
+				}
+			} finally {
+				this.recordLoading = false
+			}
+		},
+
+		/**
+		 * Make `record` the one this form edits: the fields open with its
+		 * values over the initial values and defaults.
+		 *
+		 * @param {object|null} record The record, or null for none yet.
+		 * @return {void}
+		 */
+		takeRecord(record) {
+			this.loadedRecord = record
+			this.formData = { ...this.initialWithDefaults(), ...(record || {}) }
+			this.baseline = JSON.stringify(this.formData)
+			this.handEdited = {}
+		},
+
+		/**
+		 * Save a `loadEndpoint` form: PUT the record it edits to
+		 * `submitEndpoint` with `{id}` filled, or POST a new one to
+		 * `createEndpoint` (else `submitEndpoint` without `/{id}`) and edit
+		 * the record the endpoint answers with from then on.
+		 *
+		 * @spec openspec/changes/form-page-endpoint-record/specs/manifest-form-page-type/spec.md
+		 * @return {Promise<void>}
+		 */
+		async submitLoadedRecord() {
+			const id = this.loadedRecord ? (this.loadedRecord.id ?? this.loadedRecord.uuid ?? '') : ''
+			if (id !== '' && id !== null) {
+				await axios.put(this.recordUrl(this.submitEndpoint, id), this.effectivePayload)
+				return
+			}
+			const target = this.createEndpoint !== '' ? this.createEndpoint : this.submitEndpoint.replace(/\/?\{id\}$/, '')
+			const response = await axios.post(this.recordUrl(target), this.effectivePayload)
+			const created = response ? response.data : null
+			if (created && typeof created === 'object' && !Array.isArray(created)) {
+				this.loadedRecord = created
+			}
 		},
 
 		async submitViaEndpoint() {
