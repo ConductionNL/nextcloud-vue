@@ -4,7 +4,7 @@
  *
  * The user and group picker of a form page field.
  *
- * @spec openspec/changes/form-page-action-mode/design.md
+ * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md
  */
 
 jest.mock('@/utils/userAutocomplete.js', () => ({
