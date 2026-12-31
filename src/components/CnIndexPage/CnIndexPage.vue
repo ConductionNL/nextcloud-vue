@@ -14244,8 +14244,10 @@ export default {
 			} else {
 				showError(t('nextcloud-vue', '{succeeded} succeeded, {failed} failed.', { succeeded, failed }))
 			}
-			if (this.isSelfFetchMode && this.list && typeof this.list.refresh === 'function') {
-				this.list.refresh(1)
+			// Read the list again as a row api-call does: a self-fetched list, an
+			// endpoint source, and a host that feeds the rows through `refresh`.
+			if (entry.refresh !== false) {
+				await this.onRefreshEvent()
 			}
 			return failed === 0 ? { ok: true } : { ok: false, error: new Error(t('nextcloud-vue', '{succeeded} succeeded, {failed} failed.', { succeeded, failed })) }
 		},

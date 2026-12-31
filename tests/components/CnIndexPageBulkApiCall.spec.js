@@ -77,6 +77,8 @@ describe('an index page runs an api-call bulk action', () => {
 		expect(dispatchAction.mock.calls.map((c) => c[0].url)).toEqual(['/apps/x/api/items/row-7/approve', '/apps/x/api/items/row-8/approve'])
 		expect(showSuccess).toHaveBeenCalledTimes(1)
 		expect(showError).not.toHaveBeenCalled()
+		// A host that feeds the rows is asked to read them again.
+		expect(w.emitted('refresh')).toBeTruthy()
 	})
 
 	it('runs at once when the action asks for no confirmation', async () => {
@@ -126,5 +128,12 @@ describe('an index page runs an api-call bulk action', () => {
 		await w.vm.onBulkApiCallConfirm({ reason: 'No invoice' })
 
 		expect(dispatchAction.mock.calls.map((c) => c[1].reason)).toEqual(['No invoice', 'No invoice'])
+	})
+
+	it('does not read the list again when the action says refresh: false', async () => {
+		const w = mountPage([{ ...APPROVE, confirm: false, refresh: false }])
+		await w.vm.startBulkApiCall(w.vm.mergedBulkActions[0], ['row-7'])
+		expect(dispatchAction).toHaveBeenCalledTimes(1)
+		expect(w.emitted('refresh')).toBeFalsy()
 	})
 })
