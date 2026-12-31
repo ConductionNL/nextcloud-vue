@@ -723,3 +723,29 @@ The index page passes `objects` as the rows currently loaded, which on a paged l
 - **All slots documented:** `#icon`, `#extra` (PageHeader); `#action-items`, `#mass-actions`, `#header-actions` (ActionsBar); `#actions` (MassActionBar); `#search-above`, `#search-extra`, `#columns-extra`, `#tabs` (IndexSidebar).
 - **All events documented:** `@add`, `@refresh`, `@view-mode-change`, `@show-import`, `@show-export`, `@show-copy`, `@show-delete` (ActionsBar); `@search`, `@filter-change`, `@clear-all` (FilterBar, FacetSidebar); `@mass-import`, `@mass-export`, `@mass-copy`, `@mass-delete` (MassActionBar); `@search`, `@filter-change`, `@columns-change`, `@tab-change`, `@update:open` (IndexSidebar).
 - **All props documented:** Including `iconSize` (PageHeader), `inlineActionCount` (ActionsBar), `menuLabelTemplate` (MassActionBar), `loading`/`userIsAdmin` (FacetSidebar), `defaultTab`/`facetData`/`activeFilters`/`columnGroups`/`showMetadata`/`propertiesGroupLabel` (IndexSidebar).
+
+### Requirement: A menu label can name the reader's team
+
+CnAppNav SHALL fill `{myTeam}` in an entry's resolved label (after translation)
+with the reader's team name from the app's registered team name source, the way
+the index page count line does. A part in square brackets that holds `{myTeam}`
+SHALL be left out while the reader has no team. A label without `{myTeam}`
+SHALL render exactly as before.
+
+#### Scenario: A caption names the reader's team
+
+- **GIVEN** a team name source answering "Dienstverlening"
+- **WHEN** a caption with the label `{myTeam}` renders
+- **THEN** the caption reads "Dienstverlening"
+
+#### Scenario: No team leaves the bracketed part out
+
+- **GIVEN** a team name source answering no team
+- **WHEN** an entry with the label `Team[ {myTeam}]` renders
+- **THEN** the entry reads "Team"
+
+#### Scenario: Other labels are unchanged
+
+- **GIVEN** a label without `{myTeam}`
+- **WHEN** the menu renders
+- **THEN** the label is the translated label, as before

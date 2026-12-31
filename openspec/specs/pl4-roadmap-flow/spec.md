@@ -19,6 +19,20 @@ that is not http(s) or same-origin SHALL render no link. Without `compareUrl` th
 - **WHEN** the reader's language is `nl`
 - **THEN** the link opens `https://pipelinq.conduction.nl/nl/compare` in a new tab
 
+### Requirement: The roadmap page reads its categories from initial state
+
+CnFeaturesAndRoadmapPage SHALL group the board look's features by `config.categories` when the manifest sets it, else by
+the object the app provisions as `features_roadmap_categories` initial state, else not at all. A provisioned value that
+is not a plain object SHALL be ignored. This lets an app that keeps its curated list server-side declare the page as
+`type: "roadmap"` without a wrapper component.
+
+#### Scenario: Categories provisioned by the server
+
+- **GIVEN** a `type: "roadmap"` page without `config.categories`
+- **AND** the app provisions `features_roadmap_categories` as `{ "sales": "Sales" }`
+- **WHEN** the page renders
+- **THEN** the view receives `{ "sales": "Sales" }` as its categories
+
 ### Requirement: A flow page mounts the flow sidebar by default
 
 A `flow` or `flow-detail` page that names no `sidebarComponent` SHALL mount CnFlowSidebar in the app sidebar. A page
