@@ -3433,7 +3433,11 @@
     "right": "right",
     "Could not load the {side} side.": "Could not load the {side} side.",
     "There is nothing to choose from.": "There is nothing to choose from.",
-    "Sort by rank, clear the filters and show the whole list on one page to reorder rows.": "Sort by rank, clear the filters and show the whole list on one page to reorder rows."
+    "Sort by rank, clear the filters and show the whole list on one page to reorder rows.": "Sort by rank, clear the filters and show the whole list on one page to reorder rows.",
+    "Commit": "Commit",
+    "Loading preview …": "Loading preview …",
+    "The preview could not be loaded.": "The preview could not be loaded.",
+    "{succeeded} succeeded, {failed} failed.": "{succeeded} succeeded, {failed} failed."
   },
   "plurals": {
     "{count} page found": [
@@ -3774,6 +3778,10 @@
     "{count} package · {installed} installed": [
       "{count} package · {installed} installed",
       "{count} packages · {installed} installed"
+    ],
+    "%n action completed.": [
+      "%n action completed.",
+      "%n actions completed."
     ]
   }
 }

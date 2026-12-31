@@ -4385,7 +4385,11 @@
     "Nothing to place on a time scale": "Niets om op een tijdschaal te plaatsen",
     "Unplanned": "Niet ingepland",
     "{name}, {from} to {to}": "{name}, {from} tot {to}",
-    "{name}, no dates": "{name}, geen datums"
+    "{name}, no dates": "{name}, geen datums",
+    "Commit": "Doorvoeren",
+    "Loading preview …": "Voorbeeld laden …",
+    "The preview could not be loaded.": "Het voorbeeld kon niet worden geladen.",
+    "{succeeded} succeeded, {failed} failed.": "{succeeded} geslaagd, {failed} mislukt."
   },
   "plurals": {
     "{count} page found": [
@@ -4807,6 +4811,10 @@
     "Draft · {count} change": [
       "Concept · {count} wijziging",
       "Concept · {count} wijzigingen"
+    ],
+    "%n action completed.": [
+      "%n actie voltooid.",
+      "%n acties voltooid."
     ]
   }
 }
