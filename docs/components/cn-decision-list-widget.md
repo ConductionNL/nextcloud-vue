@@ -49,6 +49,25 @@ Recording a retain posts `{ answer: "retain", reason, newArchiefactiedatum: "203
 | `reason` | `{ label?, required?, field? }`, required by default and sent as `field` (default `reason`); `false` drops it |
 | `submit` | `{ label?, request: { method?, url, body? } }`; `url` and `body` are templates filled from the row |
 | `emptyText`, `errorTitle` | Texts for an empty list and a failed read |
+| `dateParam` | A request parameter for the day. A date picker above the rows starts on the route query's value under this name, else today, sends the day as `YYYY-MM-DD` and keeps a picked day in the route query, so a reload shows the same day |
+| `dateLabel` | The date picker's label (default "Day") |
+| `total` | `{ path, label? }`: the value at `path` in the whole response, shown above the rows after `label` and a colon (the value alone without a label). Read the rows with `itemsPath` (not `source.responsePath`) so the rest of the response stays readable |
+
+### A worklist per day
+
+Humaniq's close-my-day page reads the rows of one day and shows the minutes still to book:
+
+```json
+{
+  "source": { "url": "/apps/humaniq/api/my-day/close" },
+  "itemsPath": "rows",
+  "idField": "object",
+  "dateParam": "date",
+  "total": { "path": "proposedMinutes", "label": "Minutes to book" }
+}
+```
+
+The widget asks `/apps/humaniq/api/my-day/close?date=2026-12-30` and shows `Minutes to book: 140` above the rows. Picking another day reads that day and writes `?date=` into the page URL.
 
 ## Props
 
