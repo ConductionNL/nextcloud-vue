@@ -1413,6 +1413,8 @@
         "Nothing to show yet": "Nothing to show yet",
         "The numbers could not be loaded.": "The numbers could not be loaded.",
         "Date field": "Date field",
+        "Series field": "Series field",
+        "One line per value of this property": "One line per value of this property",
         "Title field": "Title field",
         "Extra fields under the title (comma separated)": "Extra fields under the title (comma separated)",
         "Days shown": "Days shown",
@@ -1687,6 +1689,9 @@
         "Not run yet": "Not run yet",
         "On a schedule": "On a schedule",
         "Run by hand": "Run by hand",
+        "Webhook": "Webhook",
+        "Sub-flow": "Sub-flow",
+        "Object event": "Object event",
         "Paused": "Paused",
         "With errors": "With errors",
         "Flow": "Flow",
@@ -3411,7 +3416,9 @@
         "You continue on {forge}, in a new tab.": "You continue on {forge}, in a new tab.",
         "You need a {forge} account and must be signed in.": "You need a {forge} account and must be signed in.",
         "What you send is public. Anyone can read it.": "What you send is public. Anyone can read it.",
-        "Continue to {forge}": "Continue to {forge}"
+        "Continue to {forge}": "Continue to {forge}",
+        "Pick a register and a schema": "Pick a register and a schema",
+        "The list shows the objects of the register and schema you pick above.": "The list shows the objects of the register and schema you pick above."
     },
     "plurals": {
         "{count} page found": [

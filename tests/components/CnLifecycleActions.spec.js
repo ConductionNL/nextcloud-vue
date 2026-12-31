@@ -38,6 +38,11 @@ jest.mock('@nextcloud/router', () => ({
 import axios from '@nextcloud/axios'
 import { mount } from '@vue/test-utils'
 import CnLifecycleActions from '../../src/components/CnLifecycleActions/CnLifecycleActions.vue'
+import { peekCurrentUserGroups } from '../../src/utils/userGroupsPeek.js'
+
+jest.mock('../../src/utils/userGroupsPeek.js', () => ({
+	peekCurrentUserGroups: jest.fn(() => []),
+}))
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -214,6 +219,45 @@ describe('CnLifecycleActions', () => {
 			const buttons = wrapper.findAll('[data-testid^="cn-lifecycle-action-"]')
 			expect(buttons.length).toBe(1)
 			expect(wrapper.find('[data-testid="cn-lifecycle-action-close"]').text()).toBe('Close shift')
+		})
+
+		describe('a transition limited to groups', () => {
+			const mountWithGroups = () => mount(CnLifecycleActions, {
+				propsData: {
+					objectId: 'a1',
+					object: { status: 'open' },
+					config: {
+						field: 'status',
+						transitions: [
+							{ from: 'open', to: 'merged', action: 'merge', label: 'Merge', groups: ['hr', 'compliance-officers'] },
+							{ from: 'open', to: 'closed', action: 'close', label: 'Close' },
+						],
+					},
+				},
+				stubs,
+			})
+			const actions = (wrapper) => wrapper.findAll('[data-testid^="cn-lifecycle-action-"]').map((b) => b.attributes('data-testid'))
+
+			it('draws no button for a reader in none of the groups', async () => {
+				peekCurrentUserGroups.mockReturnValue(['sales'])
+				const wrapper = mountWithGroups()
+				await wrapper.vm.$nextTick()
+				expect(actions(wrapper)).toEqual(['cn-lifecycle-action-close'])
+			})
+
+			it('draws the button for a reader in one of the groups', async () => {
+				peekCurrentUserGroups.mockReturnValue(['hr'])
+				const wrapper = mountWithGroups()
+				await wrapper.vm.$nextTick()
+				expect(actions(wrapper)).toEqual(['cn-lifecycle-action-merge', 'cn-lifecycle-action-close'])
+			})
+
+			it('keeps the button hidden while the reader groups are loading', async () => {
+				peekCurrentUserGroups.mockReturnValue(null)
+				const wrapper = mountWithGroups()
+				await wrapper.vm.$nextTick()
+				expect(actions(wrapper)).toEqual(['cn-lifecycle-action-close'])
+			})
 		})
 
 		it('puts a declared description on the tooltip, never on the button', async () => {
