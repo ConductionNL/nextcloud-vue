@@ -603,7 +603,8 @@ export default {
 		 * - `emptyTitle` — a title drawn above that line when nothing is listed
 		 *   ("No tasks for today"). Default: none.
 		 * - `dueWithin` — `"today"` lists only the tasks due by the end of
-		 *   today, overdue ones included, and counts those. Default: every
+		 *   today, overdue ones included, and counts all of those (the read
+		 *   is asked for the tasks due before tomorrow). Default: every
 		 *   open task.
 		 * - `variant` — `list` draws a checkbox list: a checkbox that completes
 		 *   the viewer's own task, the title, the subject on a second muted
@@ -736,6 +737,10 @@ export default {
 			// widget lists a record's work, done included (`includeDone`).
 			if (content.includeDone !== true) {
 				params.isTerminal = 'false'
+			}
+			// Ask the server for the tasks due by the end of today, so its total is the honest count.
+			if (content.dueWithin === 'today') {
+				params.dueBefore = startOfTomorrow().toISOString()
 			}
 			return { url: FLOW_TASKS_URL, method: 'GET', params }
 		}
@@ -1095,7 +1100,7 @@ export default {
 			const end = new Date()
 			end.setHours(23, 59, 59, 999)
 			return results.filter((task) => {
-				const time = Date.parse(task?.dueAt || task?.dueDate || '')
+				const time = parseDue(task?.dueAt || task?.dueDate || '')
 				return Number.isFinite(time) && time <= end.getTime()
 			})
 		},
@@ -1106,9 +1111,11 @@ export default {
 		 * @return {number} The open-task total (never negative).
 		 */
 		total() {
-			// A narrowed card counts what it kept: the server total spans every deadline.
+			// A narrowed card asked the server for the tasks due by today, so its total counts them all;
+			// the rows kept are the floor when the server answers without one.
 			if (this.content.dueWithin === 'today') {
-				return this.dueRows.length
+				const dueTotal = Number(this.payload && this.payload.total)
+				return Math.max(this.dueRows.length, Number.isFinite(dueTotal) ? dueTotal : 0)
 			}
 			const total = Number((this.payload && this.payload.total) ?? this.rows.length)
 			if (Number.isFinite(total) === false) {
@@ -1970,6 +1977,32 @@ function normaliseLimit(raw) {
 		return 6
 	}
 	return Math.min(50, Math.round(n))
+}
+
+/**
+ * The first instant of tomorrow in the reader's timezone.
+ *
+ * @return {Date} Local midnight at the end of today.
+ */
+function startOfTomorrow() {
+	const at = new Date()
+	at.setHours(0, 0, 0, 0)
+	at.setDate(at.getDate() + 1)
+	return at
+}
+
+/**
+ * A deadline as a timestamp; a bare `YYYY-MM-DD` is the reader's local date, not UTC midnight.
+ *
+ * @param {string} value The deadline as the endpoint returns it.
+ * @return {number} Milliseconds since the epoch, NaN when it is not a date.
+ */
+function parseDue(value) {
+	const bare = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value).trim())
+	if (bare !== null) {
+		return new Date(Number(bare[1]), Number(bare[2]) - 1, Number(bare[3])).getTime()
+	}
+	return Date.parse(value)
 }
 
 /**

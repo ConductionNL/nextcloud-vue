@@ -325,6 +325,7 @@ import ShapeOutline from 'vue-material-design-icons/ShapeOutline.vue'
 import CnActionButtons from '../CnActionButtons/CnActionButtons.vue'
 import CnCodeFrameWidget from '../CnCodeFrameWidget/CnCodeFrameWidget.vue'
 import CnDependencyMissing from '../CnDependencyMissing/CnDependencyMissing.vue'
+import CnIndexSourcePage from '../CnIndexSourcePage/CnIndexSourcePage.vue'
 import CnRegisterSchemaSelect from '../CnRegisterSchemaSelect/CnRegisterSchemaSelect.vue'
 import { useListNavigation } from '../../composables/useListNavigation.js'
 import { useObjectSubscription } from '../../composables/useObjectSubscription.js'
@@ -1491,6 +1492,10 @@ export default {
 					return null
 				}
 				return resolved
+			}
+			if (page.type === 'index' && page.config && typeof page.config === 'object' && page.config.sourcePicker === true) {
+				// The reader picks the register and schema (index-page-source-picker).
+				return CnIndexSourcePage
 			}
 			const component = this.effectivePageTypes[page.type]
 			if (!component) {
