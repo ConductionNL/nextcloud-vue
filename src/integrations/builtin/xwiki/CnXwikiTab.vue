@@ -526,6 +526,7 @@ export default {
 }
 
 .cn-xwiki-tab__banner {
+	position: relative;
 	display: flex;
 	align-items: flex-start;
 	gap: 10px;
@@ -538,7 +539,16 @@ export default {
 .cn-xwiki-tab__banner--unconfigured {
 	background: var(--color-background-hover);
 	color: var(--color-main-text);
-	border-left: 3px solid var(--color-primary-element, #21468B);
+}
+
+/* The edge stops where the corner curve starts: a straight bar, never one that bends into the radius. */
+.cn-xwiki-tab__banner--unconfigured::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius);
+	border-inline-start: 3px solid var(--color-primary-element, #21468B);
+	pointer-events: none;
 }
 
 .cn-xwiki-tab__banner--auth,

@@ -18,6 +18,7 @@
 | `pageSize` | Number | `0` | Board look: cards per page, with a pager; 0 shows all |
 | `banner` | Object | `null` | Board look: the register banner `{ settingsUrl?, settingsLabel?, installNote? }` over `registry: { name, url }` from the items response |
 | `publishable` | Boolean | `false` | The app accepts a publish: Publish opens the publish dialog instead of following `publishRoute` |
+| `sections` | Array | `[]` | More sources, each its own titled section under the registry results: `[{ id, title, description?, url, params?, itemsPath?, fields?, emptyLabel?, hideWhenEmpty?, actionLabel?, actionRoute? }]`. `url` is an app route; `actionRoute` (for example `/templates/{key}/use`) is where a card action goes, filled from the item; `itemsPath` names the list in the response (`results` by default); `fields` maps `key`, `title`, `description`, `category` and `version` onto item paths, and `fields.meta` lists item paths shown as chips on the card. With `queryParam` the search text goes to the route under that name instead of narrowing the cards in the browser. Also read from `page.config.sections`. |
 
 See the component source for the title and description props.
 
@@ -44,3 +45,7 @@ With `publishable`, Publish opens `CnStorePublishDialog`. The dialog has these f
 - a title (the slug is made from it), a description, a version (1.0.0 by default) and a publisher.
 
 It posts `{item, objects}` to `POST /apps/<app>/api/store/publish` and names the remedy for each outcome. OpenRegister's store plane decides who may publish and sends only the fields the app declared. After a publish the page searches again.
+
+## Sections
+
+A section card's action does not install anything itself. The page emits `section-select` with `{ section, item }` (the section id and the item as its route returned it), and the app performs the action, because install is not generalised (ADR-080 Decision 3). The card action shows only for a reader the app lets install. The page's search text narrows the section cards too, or is sent to the section's route when it declares `queryParam`. A section that cannot be read says so; one declared `hideWhenEmpty` with nothing to show is left out.

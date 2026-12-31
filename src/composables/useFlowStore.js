@@ -107,6 +107,27 @@ function cachedCatalogLoad(store, kind, force, load) {
 	return promise
 }
 
+/**
+ * The nodes of a flow after `caller` took over its runAs declaration: every
+ * trigger that names a runAs account is declared by `caller`, or carries no
+ * declarer when `caller` is that account, as the server writes it.
+ *
+ * @param {Array<object>} nodes The flow's nodes.
+ * @param {string} caller The uid that took the declaration over.
+ * @return {Array<object>} The nodes, with the declarations changed.
+ */
+export function redeclaredNodes(nodes, caller) {
+	return (Array.isArray(nodes) ? nodes : []).map((node) => {
+		const runAs = String(node?.config?.runAs ?? '').trim()
+		if (runAs === '') {
+			return node
+		}
+
+		const { runAsDeclaredBy, ...config } = node.config
+		return { ...node, config: runAs === caller ? config : { ...config, runAsDeclaredBy: caller } }
+	})
+}
+
 function emptyFlow() {
 	return {
 		name: '',
@@ -2188,6 +2209,41 @@ export const useFlowStore = defineStore('cnFlow', {
 		 */
 		dismissWebhookSecrets() {
 			this.issuedWebhookSecrets = {}
+		},
+
+		/**
+		 * Take over the runAs declaration of the named flows for the signed-in user.
+		 * The server writes each flow in place, without a new version, and answers
+		 * per flow. The open flow and the list rows follow every flow taken over.
+		 *
+		 * @spec openspec/changes/flow-runas-takeover/specs/flow-node-editor/spec.md#requirement-a-runas-declaration-can-be-taken-over-from-the-editor-and-the-flow-list
+		 * @param {Array<string>} flowIds The flow uuids.
+		 * @param {string} caller The uid of the signed-in user.
+		 * @return {Promise<Array<{flow: string, status: string, reason: string|null, detail: string|null}>>} One result per flow.
+		 */
+		async redeclareRunAs(flowIds, caller) {
+			const flows = [...new Set((flowIds || []).map(String).filter(Boolean))]
+			if (flows.length === 0) {
+				return []
+			}
+
+			let results
+			try {
+				const response = await axios.post(generateUrl('/apps/openregister/api/flows/redeclare'), { flows })
+				results = Array.isArray(response?.data?.results) ? response.data.results : []
+			} catch (error) {
+				const detail = error?.response?.data?.error || t('nextcloud-vue', 'The request failed.')
+				return flows.map((flow) => ({ flow, status: 'refused', reason: 'request-failed', detail }))
+			}
+
+			const taken = new Set(results.filter((result) => result.status === 'ok').map((result) => String(result.flow)))
+			const follow = (flow) => (taken.has(String(flow?.uuid || flow?.id || ''))
+				? { ...flow, nodes: redeclaredNodes(flow.nodes, caller) }
+				: flow)
+			this.flows = (this.flows || []).map(follow)
+			this.flow = follow(this.flow)
+
+			return results
 		},
 
 		/**

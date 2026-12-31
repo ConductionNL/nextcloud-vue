@@ -363,11 +363,13 @@ export default {
 .cn-flow-canvas-messages__item {
 	/* The half of the pointer contract that gives it back. */
 	pointer-events: auto;
+	position: relative;
 	display: flex;
 	flex-direction: row;
 	align-items: flex-start;
 	gap: 8px;
 	padding: calc(2 * var(--default-grid-baseline, 4px));
+	padding-inline-start: calc(2 * var(--default-grid-baseline, 4px) + var(--default-grid-baseline, 4px));
 	/* NcNoteCard's own severity tokens, so a canvas message and a sidebar note
 	   card are plainly the same object, and both follow the theme.
 
@@ -380,13 +382,22 @@ export default {
 	   (caught by `flow-ports-and-lines.e2e.js`, not by any unit test). Mixing a
 	   little of the severity colour into the main background derives a pale tint
 	   from any token set, in either theme, and keeps the body text legible. */
-	border-inline-start: var(--default-grid-baseline, 4px) solid var(--note-theme);
 	border-radius: var(--border-radius-small, 4px);
 	background-color: var(--color-main-background);
 	background-color: color-mix(in srgb, var(--note-theme) 12%, var(--color-main-background));
 	color: var(--color-main-text);
 	box-shadow: 0 2px 8px var(--color-box-shadow);
 	animation: cn-flow-canvas-messages-in 150ms ease-out;
+}
+
+/* The severity edge is a straight bar that stops where the corner curve starts. */
+.cn-flow-canvas-messages__item::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius-small, 4px);
+	border-inline-start: var(--default-grid-baseline, 4px) solid var(--note-theme);
+	pointer-events: none;
 }
 
 /* An animation is a nice-to-have; motion sickness is not. */

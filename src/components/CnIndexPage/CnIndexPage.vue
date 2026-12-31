@@ -22,7 +22,7 @@
 				:title="shownTitle"
 				:description="headerDescription"
 				:icon="showTitleIcon && !isBoardLook ? resolvedIcon : ''"
-				:eyebrow="presented('eyebrow')"
+				:eyebrow="eyebrowText"
 				:breadcrumb="presented('breadcrumb')"
 				:meta="headerMetaText"
 				:visuallyHidden="!showTitle">
@@ -2455,9 +2455,11 @@ export default {
 
 		/**
 		 * A short line over the page title (manifest `config.eyebrow`), such
-		 * as "Dossiq · Dienstverlening". Empty draws none.
+		 * as "Dossiq · Dienstverlening". Empty draws none. `{source}` is the
+		 * value `headerMetaSource` answers, such as the reader's team; a part
+		 * in `[...]` is left out while that value is unknown ("Dossiq[ · {source}]").
 		 *
-		 * @spec openspec/changes/page-header-eyebrow/specs/page-header/spec.md#requirement-a-page-header-can-carry-a-line-over-its-title
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-page-header-can-carry-a-line-over-its-title
 		 */
 		eyebrow: {
 			type: String,
@@ -10952,6 +10954,31 @@ export default {
 		},
 
 		/**
+		 * The eyebrow as drawn: `config.eyebrow` with `{source}` filled from the
+		 * `headerMetaSource` answer. A part in `[...]` holding `{source}` is
+		 * left out while the value is unknown; a bare `{source}` without a value
+		 * is dropped with the separator before it. Without the token the
+		 * string is handed on untranslated, as before.
+		 *
+		 * @return {string}
+		 * @spec openspec/specs/page-header/spec.md#requirement-the-eyebrow-can-name-a-value-an-endpoint-answers
+		 */
+		eyebrowText() {
+			const eyebrow = this.presented('eyebrow')
+			if (typeof eyebrow !== 'string' || !eyebrow.includes('{source}')) {
+				return eyebrow
+			}
+			const value = this.headerMetaSourceValue
+			const known = (typeof value === 'string' || typeof value === 'number') && value !== ''
+			const text = this.cnTranslate(eyebrow)
+				.replace(/\[([^\]]*)\]/g, (match, part) => (part.includes('{source}') && !known ? '' : part))
+			if (known) {
+				return text.replace(/\{source\}/g, String(value))
+			}
+			return text.replace(/\s*[·|\-–—:]?\s*\{source\}/g, '').trim()
+		},
+
+		/**
 		 * Whether the header note carries a count, so the board leaves out its
 		 * own "{shown} of {total}" line (DqPrivacy, DqContracten).
 		 *
@@ -11924,6 +11951,15 @@ export default {
 				}
 			},
 		},
+
+		// A link such as `/tickets?new=1` opens the same dialog.
+		'$route.query.new': {
+			handler(val) {
+				if (val === '1') {
+					this.maybeOpenCreateFromQuery()
+				}
+			},
+		},
 	},
 
 	/**
@@ -12137,7 +12173,7 @@ export default {
 		 * Start the grouped read of every row-count column in the table view
 		 * before the list answers, so the counts do not wait for the rows.
 		 *
-		 * @spec openspec/changes/row-count-beside-the-list/specs/index-page/spec.md#requirement-a-row-count-column-is-read-beside-the-list
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-row-count-column-is-read-beside-the-list
 		 */
 		prefetchRowCounts() {
 			if (this.currentViewMode !== 'table') {
@@ -16528,7 +16564,8 @@ export default {
 		},
 
 		/**
-		 * Open the built-in create dialog when the route carries `?action=create`.
+		 * Open the built-in create dialog when the route carries `?action=create`
+		 * or `?new=1` (the latter only when the user may add).
 		 * Called on `mounted()` and whenever `$route.query.action` changes, so it
 		 * works both on initial navigation and on same-page deep-links (e.g. a
 		 * "New Case" button on a sibling page that routes here with the query).
@@ -16540,20 +16577,32 @@ export default {
 		 * absent / not `'create'`.
 		 */
 		maybeOpenCreateFromQuery() {
-			if (!this.$route || !this.$route.query || this.$route.query.action !== 'create') {
+			const query = (this.$route && this.$route.query) || {}
+			const fromAction = query.action === 'create'
+			const fromNewLink = query.new === '1'
+			if (!fromAction && !fromNewLink) {
 				return
 			}
-			if (!this.openCreateModal()) {
-				if (!this.showFormDialog) {
-					return
+			// `?new=1` only opens the dialog for a user who may add; the
+			// parameter is dropped either way so a reload shows the plain list.
+			const mayOpen = fromAction || this.effectiveShowAdd !== false
+			let opened = false
+			if (mayOpen) {
+				opened = this.openCreateModal()
+				if (!opened && this.showFormDialog) {
+					this.openFormDialog(null)
+					opened = true
 				}
-				this.openFormDialog(null)
 			}
-			// Clear the query param; guard against redundant navigation errors.
+			if (!opened && !fromNewLink) {
+				return
+			}
+			// Clear the query params; guard against redundant navigation errors.
 			if (this.$router) {
-				const query = { ...this.$route.query }
-				delete query.action
-				const nav = this.$router.replace({ query })
+				const next = { ...this.$route.query }
+				delete next.action
+				delete next.new
+				const nav = this.$router.replace({ query: next })
 				// $router.replace returns a Promise in Vue Router 3 but may
 				// return undefined in mocked / legacy environments — guard.
 				if (nav && typeof nav.catch === 'function') {

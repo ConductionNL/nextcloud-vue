@@ -721,3 +721,40 @@ describe('CnRelatedObjectsWidget — object rows name the object', () => {
 		expect(rowsOf(wrapper)).toEqual([{ label: 'A thing', meta: '' }])
 	})
 })
+
+describe('CnRelatedObjectsWidget — schema handed over as an object', () => {
+	beforeEach(() => {
+		integrations.__resetForTests()
+		jest.clearAllMocks()
+		global.OC = { requestToken: 'tok' }
+	})
+
+	afterEach(() => {
+		delete global.fetch
+		delete global.OC
+	})
+
+	it('asks for the sub-resources by the schema slug when a detail page passes the loaded schema', async () => {
+		global.fetch = jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }))
+		mount(CnRelatedObjectsWidget, {
+			propsData: { objectId: 'L1', register: 'crm', schema: { id: 7, slug: 'lead', title: 'Lead' }, objectData: {} },
+			stubs,
+		})
+		await flush()
+		const urls = global.fetch.mock.calls.map(([url]) => String(url))
+		expect(urls.length).toBeGreaterThan(0)
+		expect(urls.every((url) => url.includes('/api/objects/crm/lead/L1/'))).toBe(true)
+		expect(urls.some((url) => url.includes('object%20Object'))).toBe(false)
+	})
+
+	it('falls back to the schema id when the loaded schema has no slug', async () => {
+		global.fetch = jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }))
+		mount(CnRelatedObjectsWidget, {
+			propsData: { objectId: 'L1', register: 'crm', schema: { id: 7 }, objectData: {} },
+			stubs,
+		})
+		await flush()
+		const urls = global.fetch.mock.calls.map(([url]) => String(url))
+		expect(urls.every((url) => url.includes('/api/objects/crm/7/L1/'))).toBe(true)
+	})
+})

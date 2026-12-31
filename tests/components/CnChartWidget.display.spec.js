@@ -99,6 +99,13 @@ describe('CnChartWidget — display passthrough', () => {
 			expect(out.length).toBeLessThan(8)
 		})
 
+		it('divides each value by the object form divisor before formatting', () => {
+			const wrapper = mountChart({ ...barProps, valueFormat: { name: 'number', divisor: 100 } })
+			expect(wrapper.vm.mergedOptions.tooltip.y.formatter(281700)).toMatch(/^2.?817$/)
+			const noDivisor = mountChart({ ...barProps, valueFormat: { name: 'number', divisor: 0 } })
+			expect(noDivisor.vm.mergedOptions.tooltip.y.formatter(42)).toBe('42')
+		})
+
 		it('percent appends the percent sign', () => {
 			const wrapper = mountChart({ ...barProps, valueFormat: 'percent' })
 			expect(wrapper.vm.mergedOptions.tooltip.y.formatter(83.3)).toMatch(/83.*%$/)
