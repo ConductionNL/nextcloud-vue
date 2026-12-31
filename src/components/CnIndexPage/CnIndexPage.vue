@@ -1292,6 +1292,7 @@
 					:objects="galleryObjects"
 					:schema="galleryCardSchema"
 					:cardFields="galleryFields"
+					:imageFallbackIcon="resolvedIcon || 'ImageOutline'"
 					:clickToView="rowClickOpens"
 					:rowKey="rowKey"
 					@click="onRowClick(recordOfCard($event))" />

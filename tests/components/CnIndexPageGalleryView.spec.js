@@ -56,3 +56,12 @@ describe('the gallery view of CnIndexPage', () => {
 		expect(CnIndexPage.methods.recordOfCard(card)).toEqual({ id: 'r1' })
 	})
 })
+
+describe('the gallery template of CnIndexPage', () => {
+	it('hands the schema icon to the cards as the empty-cover fallback', () => {
+		const source = require('fs').readFileSync(require.resolve('../../src/components/CnIndexPage/CnIndexPage.vue'), 'utf8')
+		const gallery = source.slice(source.indexOf('class="cn-index-page__gallery"'), source.indexOf('<CnObjectCalendar'))
+		expect(gallery).toContain(':imageFallbackIcon="resolvedIcon || \'ImageOutline\'"')
+		expect(computed.resolvedIcon.call({ icon: '', effectiveSchema: { icon: 'Bridge' } })).toBe('Bridge')
+	})
+})
