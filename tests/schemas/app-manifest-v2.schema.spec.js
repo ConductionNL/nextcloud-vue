@@ -1574,11 +1574,12 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.256.0: an example-sets step may set `runOptions` (password, daily, hardening).
 		// 2.257.0: the `loadAction` description follows the checkbox step and its footer Load.
 		// 2.258.0: `config.eyebrow` may carry `{source}` (eyebrow-source-tasks-today).
-		// 2.259.0: an example-sets step may set `runAction`, the action that reports a queued run.
-		expect(schema.version).toBe('2.259.0')
+		// 2.259.0: a detail page may name its record by `config.lookupField`.
+		// 2.260.0: an example-sets step may set `runAction`, the action that reports a queued run.
+		expect(schema.version).toBe('2.260.0')
 	})
 
-	it('accepts runAction on an example-sets step as a non-empty string (2.259.0)', () => {
+	it('accepts runAction on an example-sets step as a non-empty string (2.260.0)', () => {
 		const withStep = (runAction) => ({
 			...MINIMAL_V2,
 			setup: { steps: [{ id: 'examples', type: 'example-sets', loadAction: 'load-example-set', runAction }] },

@@ -1,0 +1,492 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 Conduction B.V.
+  - SPDX-License-Identifier: EUPL-1.2
+-->
+
+<template>
+	<div class="cn-data-matrix-widget" data-testid="cn-data-matrix-widget">
+		<fieldset v-if="columnsPicker && allColumns.length > 0"
+			class="cn-data-matrix-widget__picker"
+			data-testid="cn-data-matrix-widget-picker">
+			<legend class="cn-data-matrix-widget__picker-legend">
+				{{ pickerLabel }}
+			</legend>
+			<label v-for="col in allColumns"
+				:key="col.key"
+				class="cn-data-matrix-widget__picker-option">
+				<input type="checkbox"
+					:value="col.key"
+					:checked="isShown(col.key)"
+					:data-testid="`cn-data-matrix-widget-pick-${col.key}`"
+					@change="toggleColumn(col.key, $event.target.checked)">
+				{{ col.label }}
+			</label>
+		</fieldset>
+		<CnDataMatrix :title="tr(content.title || '')"
+			:rowHeader="tr(content.rowHeader || '')"
+			:rows="matrixRows"
+			:columns="shownColumns"
+			:readOnly="readOnly"
+			:emptyLabel="emptyLabel"
+			@cellEdit="onCellEdit">
+			<template v-if="rowActions.length > 0" #row-actions="{ row }">
+				<NcActions :aria-label="actionsLabel(row.label)"
+					class="cn-data-matrix-widget__actions"
+					:data-testid="`cn-data-matrix-widget-row-actions-${row.id}`">
+					<NcActionButton v-for="item in rowActions"
+						:key="item.id"
+						:data-testid="`cn-data-matrix-widget-row-action-${item.id}`"
+						@click="run(item, { row })">
+						{{ item.label }}
+					</NcActionButton>
+				</NcActions>
+			</template>
+			<template v-if="columnActions.length > 0" #column-actions="{ column }">
+				<NcActions :aria-label="actionsLabel(column.label)"
+					class="cn-data-matrix-widget__actions"
+					:data-testid="`cn-data-matrix-widget-column-actions-${column.key}`">
+					<NcActionButton v-for="item in columnActions"
+						:key="item.id"
+						:data-testid="`cn-data-matrix-widget-column-action-${item.id}`"
+						@click="run(item, { column })">
+						{{ item.label }}
+					</NcActionButton>
+				</NcActions>
+			</template>
+		</CnDataMatrix>
+		<NcNoteCard v-if="notice" type="error" data-testid="cn-data-matrix-widget-notice">
+			{{ notice }}
+		</NcNoteCard>
+	</div>
+</template>
+
+<script>
+import { translate as t } from '@nextcloud/l10n'
+import { NcActionButton, NcActions, NcNoteCard } from '@nextcloud/vue'
+import CnDataMatrix from '../CnDataMatrix/CnDataMatrix.vue'
+import { dispatchAction } from '../../utils/actionsDispatcher.js'
+import { prefixUrl } from '../../utils/headers.js'
+import { objectUrlOf, patchObject, writeFields } from '../../utils/objectWrite.js'
+import { readPath } from '../../utils/readPath.js'
+import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
+
+/**
+ * The address key of a row or column with its cell.
+ *
+ * @param {string} rowId The row id.
+ * @param {string} colKey The column key.
+ * @return {string} The key.
+ */
+function cellKey(rowId, colKey) {
+	return `${rowId}\u0000${colKey}`
+}
+
+/**
+ * CnDataMatrixWidget — the `data-matrix` widget: a `CnDataMatrix` whose rows,
+ * columns and cells come from the manifest, so a gradebook or a compliance
+ * matrix is config.
+ *
+ * - `rows` — static rows `[{ id, label }]`, or `rowSource` `{ register, schema, filter?, idField?, labelField? }`.
+ * - `columns` — static columns `[{ key, label, type? }]`, or `columnSource` `{ register, schema, filter?, keyField?, labelField? }`; every column takes `cellType` (`number`, `string` or `tristate`) unless it names its own.
+ * - `cells` — `{ register, schema, filter?, rowField, columnField, valueField }`: one record per cell.
+ *
+ * Editing a cell saves at once: the cell's record is PATCHed, a missing one is
+ * created, or with `save` (`{ url, method?, payload? }`, tokens `{value}`,
+ * `{object.row}`, `{object.column}`, `{object.cell.<path>}`) the app's own
+ * endpoint is called. A refused save puts the cell back and shows the server's
+ * words. `columnsPicker: true` lets the reader choose the columns; the choice
+ * is kept in the address (`?columns=a,b`).
+ *
+ * `rowActions` and `columnActions` (`[{ id, label, action }]`) open a menu
+ * beside each row or column label; the action is dispatched through the
+ * page's dispatcher, else the shared one, with the row or column in context.
+ *
+ * Filters take `@objectId` and `@object.<path>` tokens from the page record.
+ *
+ * @spec openspec/changes/data-matrix-page-widget/specs/data-matrix-page-widget/spec.md
+ */
+export default {
+	name: 'CnDataMatrixWidget',
+
+	components: { CnDataMatrix, NcActionButton, NcActions, NcNoteCard },
+
+	inject: {
+		cnTranslate: { default: () => (key) => key },
+		/** The page's action dispatcher (CnPageRenderer), so `open-form` and `open-modal` open their dialogs. */
+		cnDispatchAction: { default: null },
+	},
+
+	props: {
+		/**
+		 * The widget configuration: `rows` / `rowSource`, `columns` / `columnSource`,
+		 * `cellType`, `cells`, `save`, `columnsPicker`, `title`, `rowHeader`,
+		 * `readOnly`, `emptyText`, `rowActions` and `columnActions`
+		 * (`[{ id, label, action }]`, dispatched with the row or column).
+		 *
+		 * @type {object}
+		 */
+		content: {
+			type: Object,
+			default: () => ({}),
+		},
+
+		/** The current detail-page object, for `@object.<path>` tokens. */
+		objectData: {
+			type: Object,
+			default: null,
+		},
+
+		/** The current object id, for `@objectId` tokens. */
+		objectId: {
+			type: [String, Number],
+			default: '',
+		},
+	},
+
+	emits: ['saved'],
+
+	data() {
+		return {
+			sourcedRows: [],
+			sourcedColumns: [],
+			/** The cell records by cell key. */
+			cellRecords: {},
+			/** Values written but not yet confirmed, by cell key. */
+			pending: {},
+			/** The picked columns when there is no router. */
+			localPick: null,
+			notice: '',
+		}
+	},
+
+	computed: {
+		readOnly() {
+			return this.content.readOnly === true
+		},
+
+		columnsPicker() {
+			return this.content.columnsPicker === true
+		},
+
+		emptyLabel() {
+			return this.tr(this.content.emptyText || 'Nothing listed yet')
+		},
+
+		pickerLabel() {
+			return t('nextcloud-vue', 'Columns')
+		},
+
+		rowActions() {
+			return this.actionList(this.content.rowActions)
+		},
+
+		columnActions() {
+			return this.actionList(this.content.columnActions)
+		},
+
+		cells() {
+			return this.content.cells && typeof this.content.cells === 'object' ? this.content.cells : null
+		},
+
+		rows() {
+			const configured = (Array.isArray(this.content.rows) ? this.content.rows : [])
+				.filter((row) => row && row.id !== undefined)
+				.map((row) => ({ id: String(row.id), label: this.tr(row.label || String(row.id)) }))
+			return [...configured, ...this.sourcedRows]
+		},
+
+		allColumns() {
+			const cellType = this.content.cellType || 'string'
+			const configured = (Array.isArray(this.content.columns) ? this.content.columns : [])
+				.filter((col) => col && col.key !== undefined)
+				.map((col) => ({ ...col, key: String(col.key), label: this.tr(col.label || String(col.key)), type: col.type || cellType }))
+			return [...configured, ...this.sourcedColumns.map((col) => ({ ...col, type: cellType }))]
+		},
+
+		/** The picked column keys, or null for all of them. */
+		picked() {
+			if (!this.columnsPicker) {
+				return null
+			}
+			const query = this.$route && this.$route.query ? this.$route.query.columns : undefined
+			if (typeof query === 'string') {
+				return query === '' ? [] : query.split(',')
+			}
+			return this.localPick
+		},
+
+		shownColumns() {
+			return this.picked === null ? this.allColumns : this.allColumns.filter((col) => this.picked.includes(col.key))
+		},
+
+		matrixRows() {
+			return this.rows.map((row) => {
+				const out = { id: row.id, label: row.label }
+				for (const col of this.allColumns) {
+					out[col.key] = this.valueOf(row.id, col.key)
+				}
+				return out
+			})
+		},
+	},
+
+	watch: {
+		objectData() {
+			this.load()
+		},
+	},
+
+	created() {
+		this.load()
+	},
+
+	methods: {
+		tr(text) {
+			if (typeof text !== 'string' || text === '') {
+				return ''
+			}
+			return typeof this.cnTranslate === 'function' ? this.cnTranslate(text) : text
+		},
+
+		/**
+		 * A filter with its page tokens resolved, or null while one is unresolved.
+		 *
+		 * @param {object} filter The filter.
+		 * @return {object|null}
+		 */
+		resolveFilter(filter) {
+			const object = this.objectData || {}
+			const params = {}
+			for (const [key, raw] of Object.entries(filter || {})) {
+				let value = raw
+				if (raw === '@objectId') {
+					value = this.objectId || object.id
+				} else if (typeof raw === 'string' && raw.startsWith('@object.')) {
+					value = readPath(object, raw.slice('@object.'.length))
+				}
+				if (value === undefined || value === null || value === '') {
+					return null
+				}
+				params[key] = value
+			}
+			return params
+		},
+
+		/**
+		 * List the records a source names.
+		 *
+		 * @param {object} source `{ register, schema, filter? }`.
+		 * @return {Promise<Array<object>>}
+		 */
+		async list(source) {
+			if (!source || !source.register || !source.schema) {
+				return []
+			}
+			const params = this.resolveFilter(source.filter)
+			if (params === null) {
+				return []
+			}
+			const { default: axios } = await import('@nextcloud/axios')
+			const url = `/apps/openregister/api/objects/${encodeURIComponent(source.register)}/${encodeURIComponent(source.schema)}`
+			const { data } = await axios.get(prefixUrl(url), { params: { _limit: 1000, ...params } })
+			return Array.isArray(data && data.results) ? data.results : []
+		},
+
+		/**
+		 * Read rows, columns and cells.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/data-matrix-page-widget/specs/data-matrix-page-widget/spec.md#requirement-a-matrix-widget-reads-and-saves-its-cells
+		 */
+		async load() {
+			try {
+				const rowSource = this.content.rowSource
+				const columnSource = this.content.columnSource
+				const [rows, columns, cells] = await Promise.all([
+					this.list(rowSource),
+					this.list(columnSource),
+					this.list(this.cells),
+				])
+				this.sourcedRows = rows.map((record) => ({
+					id: String(readPath(record, rowSource.idField || 'id')),
+					label: String(readPath(record, rowSource.labelField || 'name') ?? readPath(record, rowSource.idField || 'id')),
+				}))
+				this.sourcedColumns = columns.map((record) => ({
+					key: String(readPath(record, columnSource.keyField || 'id')),
+					label: String(readPath(record, columnSource.labelField || 'name') ?? readPath(record, columnSource.keyField || 'id')),
+				}))
+				const byCell = {}
+				for (const record of cells) {
+					const rowId = readPath(record, this.cells.rowField)
+					const colKey = readPath(record, this.cells.columnField)
+					if (rowId === undefined || rowId === null || colKey === undefined || colKey === null) {
+						continue
+					}
+					const key = cellKey(String(rowId), String(colKey))
+					if (!Object.hasOwn(byCell, key)) {
+						byCell[key] = record
+					}
+				}
+				this.cellRecords = byCell
+			} catch (e) {
+				this.notice = serverErrorMessage(e)
+			}
+		},
+
+		/**
+		 * The value a cell shows: what is being written, else its record's value.
+		 *
+		 * @param {string} rowId The row id.
+		 * @param {string} colKey The column key.
+		 * @return {unknown}
+		 */
+		valueOf(rowId, colKey) {
+			const key = cellKey(rowId, colKey)
+			if (Object.hasOwn(this.pending, key)) {
+				return this.pending[key]
+			}
+			const record = this.cellRecords[key]
+			return record && this.cells ? readPath(record, this.cells.valueField) : undefined
+		},
+
+		/**
+		 * The declared actions that can run, labels translated.
+		 *
+		 * @param {Array<object>} list The declared actions.
+		 * @return {Array<object>}
+		 */
+		actionList(list) {
+			return (Array.isArray(list) ? list : [])
+				.filter((item) => item && item.action && typeof item.action === 'object')
+				.map((item, index) => ({ ...item, id: String(item.id || index), label: this.tr(item.label || String(item.id || index)) }))
+		},
+
+		actionsLabel(name) {
+			return t('nextcloud-vue', 'Actions for {name}', { name: String(name) })
+		},
+
+		/**
+		 * Dispatch a row or column action with that row or column in context.
+		 *
+		 * @param {object} item The declared action.
+		 * @param {object} context `{ row }` or `{ column }`.
+		 * @return {unknown}
+		 * @spec openspec/changes/data-matrix-page-widget/specs/data-matrix-page-widget/spec.md#requirement-row-and-column-actions-dispatch-through-the-shared-dispatcher
+		 */
+		run(item, context) {
+			if (typeof this.cnDispatchAction === 'function') {
+				return this.cnDispatchAction(item.action, context)
+			}
+			return dispatchAction(item.action, { router: this.$router || null, ...context })
+		},
+
+		isShown(colKey) {
+			return this.picked === null || this.picked.includes(colKey)
+		},
+
+		/**
+		 * Show or hide one column and keep the choice in the address.
+		 *
+		 * @param {string} colKey The column key.
+		 * @param {boolean} shown Whether it shows.
+		 * @return {void}
+		 * @spec openspec/changes/data-matrix-page-widget/specs/data-matrix-page-widget/spec.md#requirement-a-reader-can-choose-the-columns
+		 */
+		toggleColumn(colKey, shown) {
+			const current = this.picked === null ? this.allColumns.map((col) => col.key) : [...this.picked]
+			const next = shown
+				? this.allColumns.map((col) => col.key).filter((key) => key === colKey || current.includes(key))
+				: current.filter((key) => key !== colKey)
+			this.localPick = next
+			if (this.$router && this.$route) {
+				const query = { ...this.$route.query, columns: next.join(',') }
+				const pushed = this.$router.replace({ query })
+				if (pushed && typeof pushed.catch === 'function') {
+					pushed.catch(() => {})
+				}
+			}
+		},
+
+		/**
+		 * Save an edited cell; a refused save puts the cell back.
+		 *
+		 * @param {{rowId: string, colKey: string, value: unknown}} edit The edit.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/data-matrix-page-widget/specs/data-matrix-page-widget/spec.md#requirement-a-matrix-widget-reads-and-saves-its-cells
+		 */
+		async onCellEdit({ rowId, colKey, value }) {
+			const cells = this.cells
+			if (this.readOnly || !cells || !cells.valueField) {
+				return
+			}
+			const key = cellKey(String(rowId), String(colKey))
+			const record = this.cellRecords[key]
+			this.notice = ''
+			this.pending = { ...this.pending, [key]: value }
+			try {
+				let saved
+				if (this.content.save && this.content.save.url) {
+					saved = await writeFields('', { [cells.valueField]: value }, {
+						save: this.content.save,
+						object: { row: String(rowId), column: String(colKey), cell: record || null },
+					})
+				} else if (record && record.id !== undefined) {
+					saved = await patchObject(objectUrlOf(cells.register, cells.schema, record.id), { [cells.valueField]: value })
+				} else {
+					const { default: axios } = await import('@nextcloud/axios')
+					const url = `/apps/openregister/api/objects/${encodeURIComponent(cells.register)}/${encodeURIComponent(cells.schema)}`
+					const { data } = await axios.post(prefixUrl(url), {
+						...(this.resolveFilter(cells.filter) || {}),
+						[cells.rowField]: String(rowId),
+						[cells.columnField]: String(colKey),
+						[cells.valueField]: value,
+					})
+					saved = data
+				}
+				const stored = saved && typeof saved === 'object' && Object.keys(saved).length > 0
+					? saved
+					: { ...(record || {}), [cells.rowField]: String(rowId), [cells.columnField]: String(colKey), [cells.valueField]: value }
+				this.cellRecords = { ...this.cellRecords, [key]: { ...(record || {}), ...stored, [cells.valueField]: value } }
+				/**
+				 * @event saved Emitted after a cell is saved.
+				 * @type {{rowId: string, colKey: string, value: unknown}}
+				 */
+				this.$emit('saved', { rowId: String(rowId), colKey: String(colKey), value })
+			} catch (e) {
+				this.notice = serverErrorMessage(e)
+			} finally {
+				const rest = { ...this.pending }
+				delete rest[key]
+				this.pending = rest
+			}
+		},
+	},
+}
+</script>
+
+<style scoped>
+.cn-data-matrix-widget__picker {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+	margin: 0 0 8px;
+	padding: 0;
+	border: 0;
+}
+
+.cn-data-matrix-widget__picker-legend {
+	font-weight: bold;
+	margin-bottom: 4px;
+}
+
+.cn-data-matrix-widget__actions {
+	display: inline-flex;
+	vertical-align: middle;
+}
+
+.cn-data-matrix-widget__picker-option {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+</style>
