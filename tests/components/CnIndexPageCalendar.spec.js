@@ -250,6 +250,16 @@ describe('CnIndexPage calendar week view', () => {
 		wrapper.unmount()
 	})
 
+	it('hands the clicked record, not the grid entry, to the row click', () => {
+		const rows = [{ id: 'a', title: 'Intake', start: '2026-10-12T09:15:00' }]
+		const wrapper = mountPage({ objects: rows, selectable: false, viewMode: 'calendar', viewModes: ['table', 'calendar'], calendar: WEEK })
+		const grid = wrapper.findComponent({ name: 'CnWeekGrid' })
+		const entry = grid.props('items')[0]
+		grid.vm.$emit('item-click', entry, new MouseEvent('click'))
+		expect(wrapper.emitted('row-click')[0][0]).toEqual(rows[0])
+		wrapper.unmount()
+	})
+
 	it('asks an endpoint source for the week as start and end, again when the week moves', async () => {
 		const wrapper = mount(CnIndexPage, {
 			propsData: { title: 'Bookings', register: 'book', schema: 'booking', collectionUrl: '/apps/book/api/agenda', viewMode: 'calendar', viewModes: ['table', 'calendar'], calendar: WEEK },

@@ -1300,7 +1300,7 @@
 					:items="calendarWeekItems"
 					:loading="effectiveLoading"
 					@weekChange="onCalendarWeek"
-					@itemClick="onRowClick" />
+					@itemClick="onCalendarWeekItemClick" />
 				<!-- Gallery view (index-page-gallery-view): the rows as cards with their cover image. -->
 				<CnCardGrid
 					v-else-if="currentViewMode === 'gallery' && gallery"
@@ -16886,6 +16886,17 @@ export default {
 		onCalendarWeek(monday) {
 			this.calendarWeek = monday
 			this.onCalendarRange(weekRange(monday, this.viewCalendar.days === 7 ? 7 : 5))
+		},
+
+		/**
+		 * A week-grid entry was clicked: open its record, as a row click does.
+		 * The grid hands back the entry it was given, so the record is its `source`.
+		 *
+		 * @param {object} entry The week-grid entry.
+		 * @param {MouseEvent} event The click.
+		 */
+		onCalendarWeekItemClick(entry, event) {
+			this.onRowClick(entry?.source ?? entry, event)
 		},
 
 		/**
