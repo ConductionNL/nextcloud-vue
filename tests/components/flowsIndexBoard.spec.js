@@ -25,7 +25,7 @@ jest.mock('@nextcloud/axios', () => ({
 
 const { flushPromises, mount } = require('@vue/test-utils')
 const { createPinia, setActivePinia } = require('pinia')
-const { flowRunStatuses, flowTriggerCell, indexSources, startOfWeek } = require('../../src/composables/indexSources.js')
+const { flowRunStatuses, flowRunTriggerLabel, flowTriggerCell, indexSources, startOfWeek } = require('../../src/composables/indexSources.js')
 const CnCellRenderer = require('../../src/components/CnCellRenderer/CnCellRenderer.vue').default
 
 const FLOWS = [
@@ -233,6 +233,48 @@ describe('the flows source reads its run figures from the summary', () => {
 		expect(source.columns.map((column) => column.key)).toContain('subjectLabel')
 		expect(source.counters().map((tile) => tile.count)).toEqual([1, 1, 0, 0, 1])
 		expect(source.rows()[0]).toMatchObject({ subjectLabel: 'c1', subjectRoles: 'case' })
+	})
+
+	it('shows duration, trigger kind, run-as user and the error of a failed run', () => {
+		const source = indexSources.flowRuns()
+		source.store.flows = FLOWS
+		source.store.recentRuns = [
+			{ uuid: 'r1', flowId: 'f1', status: 'failed', error: 'Mail server refused', created: '2026-10-16T08:41:00+00:00', updated: '2026-10-16T08:41:02+00:00', trigger: 'object.created', runAs: 'pieter' },
+			{ uuid: 'r2', flowId: 'f2', status: 'completed', created: '2026-10-16T09:00:00+00:00', updated: '2026-10-16T09:00:00.096+00:00', trigger: 'schedule', runAs: 'anna', error: 'ignored' },
+		]
+
+		const rows = source.rows()
+
+		expect(rows[0]).toMatchObject({ durationLabel: '2 s', triggerLabel: 'Object event', triggerDetail: 'object.created', runAsLabel: 'pieter', errorText: 'Mail server refused' })
+		expect(rows[1]).toMatchObject({ durationLabel: '96 ms', triggerLabel: 'On a schedule', triggerDetail: '', runAsLabel: 'anna', errorText: '' })
+		expect(source.columns.map((column) => column.key)).toEqual(expect.arrayContaining(['durationLabel', 'triggerLabel', 'runAsLabel']))
+		expect(source.columns.find((column) => column.key === 'flowName').secondary).toBe('errorText')
+	})
+
+	it('names the five ways a run starts', () => {
+		const label = (trigger) => flowRunTriggerLabel({ trigger })
+
+		expect([label('schedule'), label('manual'), label(''), label('webhook'), label('sub-flow'), label('object.updated')])
+			.toEqual(['On a schedule', 'Run by hand', 'Run by hand', 'Webhook', 'Sub-flow', 'Object event'])
+	})
+
+	it('lists only failed and stopped runs on the Failed filter, and counts them', async () => {
+		const source = indexSources.flowRuns()
+		await source.load({ app: 'pipelinq', state: 'failed' })
+		source.store.recentRuns = [
+			{ uuid: 'r1', flowId: 'f1', status: 'completed' },
+			{ uuid: 'r2', flowId: 'f1', status: 'failed', error: 'boom' },
+			{ uuid: 'r3', flowId: 'f2', status: 'stopped', outcome: 'stopped' },
+			{ uuid: 'r4', flowId: 'f2', status: 'dead_letter' },
+		]
+
+		expect(source.rows().map((row) => row.id)).toEqual(['r2', 'r3', 'r4'])
+		expect(source.tabCounts()).toEqual({ 0: 4, 1: 3 })
+		expect(source.quickFilters.map((tab) => tab.filter.state)).toEqual(['all', 'failed'])
+
+		await source.load({ app: 'pipelinq', state: 'all' })
+		source.store.recentRuns = [{ uuid: 'r1', flowId: 'f1', status: 'completed' }, { uuid: 'r2', flowId: 'f1', status: 'failed' }]
+		expect(source.rows()).toHaveLength(2)
 	})
 
 	it('narrows the run history to one flow', async () => {

@@ -22,6 +22,7 @@ import Undo from 'vue-material-design-icons/Undo.vue'
 import { formatRelativeDate } from '../utils/boardDate.js'
 import { fetchReferenceObjects } from '../utils/boardReferenceColumns.js'
 import { fillTemplate } from '../utils/fillTemplate.js'
+import { flowRunDurationMs, formatFlowDuration } from '../utils/flowRunLog.js'
 import { FLOW_RUN_ERROR_STATUSES, flowRunCounters, flowRunOutcome, flowRunStatuses, flowRunSubjects } from '../utils/flowRunStatus.js'
 import { fetchGroupMembers, fetchPresence, fetchStatuses, fetchStatusesOf, fetchUsers } from '../utils/nextcloudDirectory.js'
 import { readPath } from '../utils/readPath.js'
@@ -382,6 +383,45 @@ function flowsSource(config = {}) {
 }
 
 /**
+ * How a run started, as a label a debugger reads.
+ *
+ * The engine stores `schedule`, `manual`, `webhook` and `sub-flow` (a flow
+ * started by another flow) as the run's `trigger`; anything else is the id of
+ * the object event that fired it (`object.created`).
+ *
+ * @param {object} run The run row.
+ * @return {string} The trigger label.
+ */
+export function flowRunTriggerLabel(run) {
+	const trigger = String(run?.trigger || '')
+	if (trigger === 'schedule') {
+		return t('nextcloud-vue', 'On a schedule')
+	}
+	if (trigger === '' || trigger === 'manual') {
+		return t('nextcloud-vue', 'Run by hand')
+	}
+	if (trigger === 'webhook') {
+		return t('nextcloud-vue', 'Webhook')
+	}
+	if (trigger === 'sub-flow' || trigger === 'sub_flow' || trigger === 'subflow') {
+		return t('nextcloud-vue', 'Sub-flow')
+	}
+	return t('nextcloud-vue', 'Object event')
+}
+
+/**
+ * Whether a run counts as failed on the run list: it failed, went to the dead
+ * letter queue, or stopped before its End step.
+ *
+ * @param {object} run The run row.
+ * @return {boolean} True for a failed or stopped run.
+ */
+export function flowRunFailed(run) {
+	const outcome = flowRunOutcome(run)
+	return FLOW_RUN_ERROR_STATUSES.includes(outcome) || outcome === 'stopped'
+}
+
+/**
  * The flow runs source: this week's runs of the app's flows, newest first.
  *
  * The second tab of a flow list. Reads the same run history the flow
@@ -398,7 +438,7 @@ function flowsSource(config = {}) {
  */
 function flowRunsSource(config = {}) {
 	const store = useFlowStore()
-	const view = reactive({ runsRoute: '/flow-runs', flowsRoute: '/flows' })
+	const view = reactive({ runsRoute: '/flow-runs', flowsRoute: '/flows', state: 'all' })
 	const statuses = flowRunStatuses()
 	const statusColors = {}
 	Object.values(statuses).forEach((entry) => {
@@ -431,6 +471,7 @@ function flowRunsSource(config = {}) {
 		load: async (config) => {
 			view.runsRoute = config?.runsRoute || '/flow-runs'
 			view.flowsRoute = config?.flowsRoute || '/flows'
+			view.state = config?.state === 'failed' ? 'failed' : 'all'
 			const since = startOfWeek()
 			await store.load({ app: config?.app, runSummarySince: config?.flowId ? null : since })
 			const ids = config?.flowId ? [config.flowId] : (store.flows || []).map((flow) => flow.id || flow.uuid)
@@ -448,12 +489,17 @@ function flowRunsSource(config = {}) {
 			;(store.flows || []).forEach((flow) => {
 				names[flow.id || flow.uuid] = flow.name
 			})
-			return (store.recentRuns || []).map((run) => ({
+			return (store.recentRuns || []).filter((run) => view.state !== 'failed' || flowRunFailed(run)).map((run) => ({
 				...run,
 				id: run.uuid,
 				flowName: names[run.flowId] || run.flowId,
 				statusLabel: (statuses[flowRunOutcome(run)] && statuses[flowRunOutcome(run)].label) || flowRunOutcome(run),
 				startedAt: formatRelativeDate(run.created, { withTime: true }),
+				durationLabel: formatFlowDuration(flowRunDurationMs(run)),
+				triggerLabel: flowRunTriggerLabel(run),
+				triggerDetail: flowRunTriggerLabel(run) === t('nextcloud-vue', 'Object event') ? String(run.trigger || '') : '',
+				runAsLabel: String(run.runAs || ''),
+				errorText: flowRunFailed(run) ? String(run.error || '') : '',
 				subjectLabel: flowRunSubjects(run).map((subject) => subject.uuid).join(', '),
 				subjectRoles: flowRunSubjects(run).map((subject) => subject.role).filter(Boolean).join(', '),
 			}))
@@ -470,12 +516,29 @@ function flowRunsSource(config = {}) {
 		loading: () => !!store.loading || !!store.recentRunsLoading,
 
 		columns: [
-			{ key: 'flowName', label: t('nextcloud-vue', 'Flow'), secondary: 'error' },
+			{ key: 'flowName', label: t('nextcloud-vue', 'Flow'), secondary: 'errorText' },
 			...(config.counters === true ? [{ key: 'subjectLabel', label: t('nextcloud-vue', 'Subject'), secondary: 'subjectRoles' }] : []),
 			{ key: 'statusLabel', label: t('nextcloud-vue', 'Status'), widget: 'badge', widgetProps: { colorMap: statusColors } },
 			{ key: 'startedAt', label: t('nextcloud-vue', 'Started') },
-			{ key: 'trigger', label: t('nextcloud-vue', 'Trigger') },
+			{ key: 'durationLabel', label: t('nextcloud-vue', 'Duration') },
+			{ key: 'triggerLabel', label: t('nextcloud-vue', 'Trigger'), secondary: 'triggerDetail' },
+			{ key: 'runAsLabel', label: t('nextcloud-vue', 'Run as') },
 		],
+
+		quickFilters: [
+			{ label: t('nextcloud-vue', 'All'), filter: { state: 'all' }, default: true },
+			{ label: t('nextcloud-vue', 'Failed'), filter: { state: 'failed' } },
+		],
+
+		/**
+		 * The number on each quick filter, by tab index, from the loaded runs.
+		 *
+		 * @return {Record<number, number>} The counts.
+		 */
+		tabCounts: () => {
+			const runs = store.recentRuns || []
+			return { 0: runs.length, 1: runs.filter(flowRunFailed).length }
+		},
 
 		pageTabs: () => [
 			{ id: 'flows', label: t('nextcloud-vue', 'Flows'), to: view.flowsRoute, count: (store.flows || []).length },
@@ -944,6 +1007,14 @@ function attachedParts(body, attach) {
 }
 
 /**
+ * The record key a detail page reads for a `sourceConfig.singleton` endpoint,
+ * whose url names the one record without an id.
+ *
+ * @type {string}
+ */
+export const SINGLETON_RECORD = '@singleton'
+
+/**
  * A path token in an endpoint source's url: `{register}` takes the config's
  * `register`.
  *
@@ -957,7 +1028,7 @@ const PATH_TOKEN = /\{(\w+)\}/g
  *
  * @type {Array<string>}
  */
-const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets', 'rowsFlatten']
+const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets', 'rowsFlatten', 'pages', 'queryParams', 'deleteEndpoint', 'singleton']
 
 /**
  * The endpoint source: rows from an app's own endpoint
@@ -1013,6 +1084,11 @@ function endpointSource(declared = {}, context = {}) {
 	const translate = typeof context.translate === 'function' ? context.translate : (text) => text
 	const searchParam = typeof declared.searchParam === 'string' && declared.searchParam !== '' ? declared.searchParam : null
 	const searchFields = declared.searchFields && typeof declared.searchFields === 'object' && !Array.isArray(declared.searchFields) ? declared.searchFields : null
+	const queryParams = Array.isArray(declared.queryParams)
+		// The source's own keys (`url`, the paths, the texts) are never read
+		// from the address: `?url=` would otherwise replace the source's url.
+		? declared.queryParams.filter((key) => typeof key === 'string' && key !== '' && !ENDPOINT_SOURCE_KEYS.includes(key))
+		: []
 	const facetDeclarations = Array.isArray(declared.facets)
 		? declared.facets.filter((facet) => facet && typeof facet.field === 'string' && facet.field !== '' && typeof facet.path === 'string' && facet.path !== '')
 		: []
@@ -1172,6 +1248,18 @@ function endpointSource(declared = {}, context = {}) {
 	}
 
 	return {
+		// The page address keys the endpoint reads: a `{key}` in its url, or a query parameter.
+		queryParams,
+		/**
+		 * Whether the page pages this endpoint (`sourceConfig.pages: true`):
+		 * it then draws its pager and sends the page as `limit` and `offset`,
+		 * 20 rows a page unless `sourceConfig.limit` sets another, and reads
+		 * the total at `totalPath`.
+		 *
+		 * @spec openspec/changes/index-endpoint-source-pages/specs/index-page/spec.md#requirement-an-endpoint-index-can-page
+		 */
+		pages: declared.pages === true,
+
 		/**
 		 * The parameter the page's search term is sent as, or null when this
 		 * endpoint takes no search.
@@ -1347,7 +1435,8 @@ function endpointSource(declared = {}, context = {}) {
 		loadRecord: async (id) => {
 			const key = String(id)
 			const template = recordConfig && typeof recordConfig.url === 'string' ? recordConfig.url : ''
-			if (template === '' || !template.includes('{id}')) {
+			const singleton = recordConfig?.singleton === true && key === SINGLETON_RECORD
+			if (template === '' || (!singleton && !template.includes('{id}'))) {
 				// eslint-disable-next-line no-console
 				console.error('[CnDetailPage] entitySource "endpoint" needs a sourceConfig url with {id}; no record is read.')
 				state.recordErrors = { ...state.recordErrors, [key]: 404 }
@@ -1356,7 +1445,7 @@ function endpointSource(declared = {}, context = {}) {
 			state.loading = true
 			try {
 				const { default: axios } = await import('@nextcloud/axios')
-				const res = await axios.get(generateUrl(template.replace(/\{id\}/g, encodeURIComponent(key))))
+				const res = await axios.get(generateUrl(singleton ? template : template.replace(/\{id\}/g, encodeURIComponent(key))))
 				const body = res ? res.data : null
 				const found = recordConfig.recordPath ? readRowsPath(body, recordConfig.recordPath) : body
 				if (!found || typeof found !== 'object' || Array.isArray(found)) {
@@ -1387,6 +1476,33 @@ function endpointSource(declared = {}, context = {}) {
 		 * @return {number|null} The HTTP status of a failed read of this id, or null.
 		 */
 		recordError: (id) => state.recordErrors[String(id)] ?? null,
+
+		...endpointDelete(declared.deleteEndpoint),
+	}
+}
+
+/**
+ * The `deleteRow` hook of an endpoint source, when `sourceConfig.deleteEndpoint`
+ * names a url with `{id}` (`/apps/filinq/api/dictionary/{id}`): the row is
+ * DELETEd there, and the server decides. Without it the source has no
+ * `deleteRow`, so the page draws no Delete action.
+ *
+ * @param {string|undefined} template The declared delete url.
+ * @return {{deleteRow?: Function}} The hook, or nothing.
+ */
+export function endpointDelete(template) {
+	if (typeof template !== 'string' || !template.includes('{id}')) {
+		return {}
+	}
+	return {
+		deleteRow: async (row) => {
+			const id = row?.id ?? row?.uuid
+			if (id === undefined || id === null || id === '') {
+				throw new Error('The row has no id to delete')
+			}
+			const { default: axios } = await import('@nextcloud/axios')
+			await axios.delete(generateUrl(template.replace(/\{id\}/g, encodeURIComponent(String(id)))))
+		},
 	}
 }
 

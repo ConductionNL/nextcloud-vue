@@ -441,6 +441,15 @@
 								"type": "object",
 								"additionalProperties": true,
 								"properties": {
+									"endpoint": {
+										"type": "object",
+										"description": "Load and save the section's fields through an app endpoint: `{ load, save }`. Enables the `text`, `select`, `switch`, `secret`, `action` field types on this section.",
+										"additionalProperties": false,
+										"properties": {
+											"load": { "type": "string", "description": "URL the values are read from." },
+											"save": { "type": "string", "description": "URL the values are saved to; the load URL when absent." }
+										}
+									},
 									"fields": {
 										"type": "array",
 										"description": "Flat field-body for this section. Each item references the `formField` $def.",
@@ -961,7 +970,7 @@
 				},
 				"type": {
 					"type": "string",
-					"enum": ["boolean", "number", "string", "enum", "password", "json", "file", "signature", "audio", "location", "scan"],
+					"enum": ["boolean", "number", "string", "enum", "password", "json", "file", "signature", "audio", "location", "scan", "text", "textarea", "select", "switch", "secret", "action", "status", "note", "heading"],
 					"description": "Field value type. Closed enum: \"boolean\" (checkbox), \"number\" (NcTextField type=number), \"string\" (NcTextField), \"enum\" (NcSelect), \"password\" (NcPasswordField), \"json\" (CnJsonViewer), \"file\" (CnFileField). A \"file\" field holds the picked file as a `data:` URL, never a path or URL, so the receiver of the payload decides where it is stored; OpenRegister stores it in the object's own folder for a schema property of type file. \"file\" is valid on type='form' pages only: a type='settings' page saves to app config and the FE validator rejects it there. \"signature\" (a PNG `data:` URL, drawn or typed), \"audio\" (a recorded clip as a `data:` URL) and \"location\" (writes `latField`, `lngField` and `accuracyField`) are form-page only too."
 				},
 				"required": {
@@ -984,6 +993,18 @@
 					"type": "string",
 					"description": "Optional help / tooltip text shown next to the field. i18n key resolved at render time."
 				},
+				"url": { "type": "string", "description": "type='action' and onChange='switch': the endpoint the action or switch calls." },
+				"method": { "type": "string", "description": "type='action': the HTTP method (default POST)." },
+				"reveal": { "type": "string", "enum": ["once"], "description": "type='action': show the secret the endpoint returns once, with a Copy button, and do not keep it in the page state." },
+				"secretPath": { "type": "string", "description": "type='action' with reveal 'once': where the secret sits in the answer (default `secret`)." },
+				"onChange": { "type": "string", "enum": ["switch"], "description": "type='select': POST the choice to `url` at once and emit a scope change event." },
+				"options": { "type": "array", "description": "type='select': the options, strings or `{ value, label }`." },
+				"optionsEndpoint": { "type": "string", "pattern": "^/apps/", "description": "type='enum' on a type='form' page: an `/apps/` path the page reads the field's options from once when it opens, in place of `enum` / `options`. A failed or empty answer leaves the field without options and says so." },
+				"optionsPath": { "type": "string", "description": "Dot path of the option list in the `optionsEndpoint` answer. Empty: the answer is the list." },
+				"optionValue": { "type": "string", "description": "Key of an `optionsEndpoint` entry whose value the field submits. Default `value`." },
+				"optionLabel": { "type": "string", "description": "Key of an `optionsEndpoint` entry the option shows. Default `label`; the value when the entry has none." },
+				"confirm": { "description": "type='action': ask before running it." },
+				"placement": { "type": "string", "description": "type='action': where the action button sits (`save` puts it beside the save button)." },
 				"accept": {
 					"type": "string",
 					"description": "type='file' only. File types the picker offers, in HTML `accept` syntax: extensions (\".pdf\"), MIME types (\"application/pdf\") and wildcards (\"image/*\"), comma-separated. Checked again after the pick. The server still decides what it accepts."
