@@ -76,6 +76,15 @@
  */
 
 /*!
+ * The cards of a gallery view: each record with its cover thumbnail, and the
+ * schema CnObjectCard reads the card title and cover from.
+ *
+ * @spec openspec/changes/index-page-gallery-view
+ * @license EUPL-1.2
+ * @copyright 2026 Conduction B.V.
+ */
+
+/*!
  * The view mode a saved view was saved with.
  *
  * OpenRegister stores a view's presentation as `{ viewType, kanban?, calendar?,
