@@ -4317,6 +4317,8 @@
         "the change was refused": "de wijziging is geweigerd",
         "{name} moved to {from} to {to}": "{name} verplaatst naar {from} tot {to}",
         "{name} was not moved: {reason}": "{name} is niet verplaatst: {reason}",
+        "You may not see this record.": "Je mag dit record niet zien.",
+        "The record could not be loaded.": "Het record kon niet worden geladen.",
         "Why, or who benefits?": "Waarom, of wie heeft er baat bij?",
         "Choose what to include": "Kies wat je meestuurt",
         "Collecting app data …": "App-gegevens ophalen …",
