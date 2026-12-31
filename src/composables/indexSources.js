@@ -1028,7 +1028,7 @@ const PATH_TOKEN = /\{(\w+)\}/g
  *
  * @type {Array<string>}
  */
-const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets', 'rowsFlatten', 'pages', 'queryParams', 'deleteEndpoint']
+const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets', 'rowsFlatten', 'pages', 'queryParams', 'deleteEndpoint', 'singleton']
 
 /**
  * The endpoint source: rows from an app's own endpoint

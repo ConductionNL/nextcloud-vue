@@ -58,4 +58,12 @@ describe('endpoint source delete', () => {
 
 		expect(mockGet).toHaveBeenCalledWith('/index.php/apps/x/api/y', { params: { kind: 'a' } })
 	})
+	it('does not send singleton as a query parameter', async () => {
+		mockGet.mockResolvedValue({ data: [] })
+		const source = resolveIndexSource('endpoint')
+
+		await source.load({ url: '/apps/x/api/y', singleton: true, kind: 'a' })
+
+		expect(mockGet).toHaveBeenCalledWith('/index.php/apps/x/api/y', { params: { kind: 'a' } })
+	})
 })
