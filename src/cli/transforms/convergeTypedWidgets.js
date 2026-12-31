@@ -62,9 +62,18 @@ function convergeTypedWidgets(page) {
 		? page.config
 		: null
 
-	const configWidgets = cfg && Array.isArray(cfg.widgets) ? cfg.widgets : []
+	const allConfigWidgets = cfg && Array.isArray(cfg.widgets) ? cfg.widgets : []
 	const configLayout = cfg && Array.isArray(cfg.layout) ? cfg.layout : []
 	const topWidgets = Array.isArray(page.widgets) ? page.widgets : []
+
+	// A widget a dashboard's `config.kpiRow` names and that no layout cell
+	// places is drawn by the KPI row from its definition. It keeps that
+	// definition in `config.widgets` and gets no body cell, so it shows once.
+	const kpiRowIds = new Set(cfg && Array.isArray(cfg.kpiRow) ? cfg.kpiRow : [])
+	const placedIds = new Set(configLayout.map((item) => (item && typeof item === 'object' ? (item.widgetId ?? item.i ?? item.id) : undefined)))
+	const isKpiRowOnly = (def) => def && typeof def === 'object' && kpiRowIds.has(def.id) && !placedIds.has(def.id)
+	const kpiRowDefs = allConfigWidgets.filter(isKpiRowOnly)
+	const configWidgets = allConfigWidgets.filter((def) => !isKpiRowOnly(def))
 
 	// A top-level entry is dialect-B when it has a `type` but no `widgetKey`.
 	const isDialectB = (w) => w && typeof w === 'object'
@@ -103,11 +112,12 @@ function convergeTypedWidgets(page) {
 
 	const mergedWidgets = [...canonicalTop, ...converted]
 
-	// Strip config.widgets and config.layout from config.
+	// Strip config.widgets and config.layout from config; the KPI row's own
+	// definitions stay in config.widgets.
 	let updatedConfig = cfg
 	if (cfg) {
 		const { widgets: _w, layout: _l, ...restConfig } = cfg
-		updatedConfig = restConfig
+		updatedConfig = kpiRowDefs.length > 0 ? { ...restConfig, widgets: kpiRowDefs } : restConfig
 	}
 
 	const updatedPage = { ...page, widgets: mergedWidgets }
@@ -162,8 +172,14 @@ function convertDef(def, layoutById, nextRow, advanceRow) {
 	if (typeof id === 'string' && ENTRY_ID_PATTERN.test(id)) {
 		entry.id = id
 	}
+	// A `custom` def has no widget type of its own: the app draws it, and
+	// the typed form found it by id (the `#widget-<id>` slot). `custom` is no
+	// registry key, so the converted entry is looked up by that id instead,
+	// where the app registers its component; otherwise the grid names the id
+	// in its "Widget unavailable" cell rather than the useless word `custom`.
+	const customKey = (type === 'custom' && typeof id === 'string' && ENTRY_ID_PATTERN.test(id)) ? id : undefined
 	Object.assign(entry, {
-		widgetKey: widgetKey || type || id,
+		widgetKey: widgetKey || customKey || type || id,
 		slot: slot || 'body',
 		gridX,
 		gridY,
@@ -174,6 +190,13 @@ function convertDef(def, layoutById, nextRow, advanceRow) {
 	// inside `props` they would be forwarded to the component and ignored.
 	for (const [k, v] of entryLevel) {
 		entry[k] = v
+	}
+	// The layout entry's own placement flags (sizeToContent, sameHeight, …)
+	// survive too; a key the def itself sets wins.
+	for (const k of ENTRY_LEVEL_KEYS) {
+		if (layout[k] !== undefined && entry[k] === undefined) {
+			entry[k] = layout[k]
+		}
 	}
 
 	const props = {}
