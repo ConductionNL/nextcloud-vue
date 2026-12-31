@@ -527,6 +527,21 @@ let legacyWarned = false
 const schemaTitleCache = new Map()
 
 /**
+ * The slug a register or schema goes by in an OpenRegister URL. A detail page
+ * hands the widget the loaded schema object, not its slug; a string is used as is.
+ *
+ * @param {string|object|null|undefined} value - A slug, or an object with a `slug` or an `id`.
+ * @return {string} The slug or id, or '' when there is none.
+ */
+function slugOf(value) {
+	if (value && typeof value === 'object') {
+		const named = value.slug || value.id
+		return named ? String(named) : ''
+	}
+	return value ? String(value) : ''
+}
+
+/**
  * Whether a value is a bare number, the way OpenRegister names a schema by id.
  *
  * @param {string|number|undefined|null} value The value.
@@ -696,17 +711,17 @@ export default {
 		 * tabbed self-fetch path.
 		 */
 		register: {
-			type: String,
+			type: [String, Object],
 			default: '',
 		},
 
 		/**
-		 * OpenRegister schema slug. When omitted, derived from
+		 * OpenRegister schema slug (a loaded schema object is accepted too). When omitted, derived from
 		 * `objectData['@self'].schema`. Required (with `register`) for the
 		 * tabbed self-fetch path.
 		 */
 		schema: {
-			type: String,
+			type: [String, Object],
 			default: '',
 		},
 
@@ -1162,13 +1177,13 @@ export default {
 		/** Resolved register slug — explicit prop wins, else from `@self`. */
 		resolvedRegister() {
 			const self = this.safeObjectData['@self'] || {}
-			return this.register || self.register || ''
+			return slugOf(this.register) || slugOf(self.register)
 		},
 
 		/** Resolved schema slug — explicit prop wins, else from `@self`. */
 		resolvedSchema() {
 			const self = this.safeObjectData['@self'] || {}
-			return this.schema || self.schema || ''
+			return slugOf(this.schema) || slugOf(self.schema)
 		},
 
 		/** True when the tabbed self-fetch path is usable. */

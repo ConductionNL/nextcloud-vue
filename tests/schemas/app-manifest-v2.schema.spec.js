@@ -1573,10 +1573,11 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.255.0: a flow page's `config.layout` may be `full` (flow-full-canvas).
 		// 2.256.0: an example-sets step may set `runOptions` (password, daily, hardening).
 		// 2.257.0: the `loadAction` description follows the checkbox step and its footer Load.
-		// 2.258.0: an index page's `dateBuckets` shows its rows under date bucket headings.
-		// 2.259.0: a related widget's `content.inlineCreate` adds a linked record from a row under it.
-		// 2.260.0: an index page's `reorder.field` saves a row move on the records.
-		expect(schema.version).toBe('2.260.0')
+		// 2.258.0: `config.eyebrow` may carry `{source}` (eyebrow-source-tasks-today).
+		// 2.267.0: an index page's `dateBuckets` shows its rows under date bucket headings; a related
+		// widget's `content.inlineCreate` adds a linked record from a row under it; an index page's
+		// `reorder.field` saves a row move on the records.
+		expect(schema.version).toBe('2.267.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
@@ -1843,7 +1844,7 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		expect(validateManifestV2(index({ folderSidebar: { scopeViews: [] } })).valid).toBe(false)
 	})
 
-	it('accepts an index page dateBuckets and a related widget inlineCreate, and refuses malformed ones (2.258.0, 2.259.0, 2.260.0)', () => {
+	it('accepts an index page dateBuckets and a related widget inlineCreate, and refuses malformed ones (2.267.0)', () => {
 		const withPage = (page) => ({ ...MINIMAL_V2, pages: [page] })
 		const index = (config) => withPage({ id: 'work', route: '/work', type: 'index', title: 'Work', config: { register: 'r', schema: 's', ...config } })
 		const buckets = [{ key: 'overdue', label: 'Overdue', before: 0 }, { key: 'week', label: 'This week', before: 7 }, { key: 'later', label: 'Later' }]

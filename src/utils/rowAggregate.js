@@ -286,7 +286,7 @@ async function fetchGroupedCount(agg, link) {
  *
  * @param {object} agg The declaration.
  * @return {boolean} True when a read was started.
- * @spec openspec/changes/row-count-beside-the-list/specs/index-page/spec.md#requirement-a-row-count-column-is-read-beside-the-list
+ * @spec openspec/specs/index-page/spec.md#requirement-a-row-count-column-is-read-beside-the-list
  */
 export function prefetchRowCounts(agg) {
 	const link = groupableLink(agg)
