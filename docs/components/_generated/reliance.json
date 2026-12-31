@@ -274,7 +274,7 @@
 		},
 		"CnAppRoot": {
 			"direct": 11,
-			"transitive": 293,
+			"transitive": 295,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -340,6 +340,7 @@
 				"CnIntegrationWidget",
 				"CnInteractionFormWidget",
 				"CnKbSearchWidget",
+				"CnLinkCardsPage",
 				"CnLogsPage",
 				"CnMacrosWidget",
 				"CnMapPoiPicker",
@@ -1223,8 +1224,8 @@
 			"page": null
 		},
 		"CnDashboardPage": {
-			"direct": 4,
-			"transitive": 266,
+			"direct": 5,
+			"transitive": 267,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1532,7 +1533,7 @@
 		},
 		"CnDetailPage": {
 			"direct": 17,
-			"transitive": 265,
+			"transitive": 266,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2335,7 +2336,7 @@
 		},
 		"CnFlowsPage": {
 			"direct": 3,
-			"transitive": 264,
+			"transitive": 265,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2692,6 +2693,13 @@
 			"via": [],
 			"page": "cn-form-widget-base"
 		},
+		"CnGanttView": {
+			"direct": 0,
+			"transitive": 0,
+			"tier": "none",
+			"via": [],
+			"page": "cn-gantt-view"
+		},
 		"CnGaugeWidget": {
 			"direct": 0,
 			"transitive": 11,
@@ -2882,7 +2890,7 @@
 		},
 		"CnIndexListWidget": {
 			"direct": 0,
-			"transitive": 263,
+			"transitive": 264,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -3009,7 +3017,7 @@
 			"page": "cn-index-list-widget"
 		},
 		"CnIndexPage": {
-			"direct": 18,
+			"direct": 19,
 			"transitive": 257,
 			"tier": "heavy",
 			"via": [
@@ -3144,7 +3152,7 @@
 		},
 		"CnIndexSourcePage": {
 			"direct": 3,
-			"transitive": 263,
+			"transitive": 264,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -3620,7 +3628,7 @@
 			"page": "cn-link-button-widget-form"
 		},
 		"CnLinkCardsPage": {
-			"direct": 0,
+			"direct": 1,
 			"transitive": 40,
 			"tier": "heavy",
 			"via": [
@@ -4642,7 +4650,7 @@
 		},
 		"CnPageRenderer": {
 			"direct": 11,
-			"transitive": 285,
+			"transitive": 287,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4706,6 +4714,7 @@
 				"CnIntegrationWidget",
 				"CnInteractionFormWidget",
 				"CnKbSearchWidget",
+				"CnLinkCardsPage",
 				"CnLogsPage",
 				"CnMacrosWidget",
 				"CnMapPoiPicker",
@@ -5250,7 +5259,7 @@
 		},
 		"CnReportsPage": {
 			"direct": 0,
-			"transitive": 267,
+			"transitive": 268,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -6887,7 +6896,7 @@
 		},
 		"CnWidgetGrid": {
 			"direct": 0,
-			"transitive": 263,
+			"transitive": 264,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",

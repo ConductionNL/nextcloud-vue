@@ -1577,8 +1577,37 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.259.0: a detail page may name its record by `config.lookupField`.
 		// 2.260.0: an endpoint source's `sourceConfig.rowsFlatten` lists one row per child (endpoint-rows-flatten).
 		// 2.261.0: a decision-list widget may set `dateParam`, `dateLabel` and `total`.
-		// 2.262.0: an index page may list several schemas as one list (`sources`).
-		expect(schema.version).toBe('2.262.0')
+		// 2.262.0: a widget entry may name the tabs widget that hosts it (`hostedBy`).
+		// 2.263.0: a links page may group its cards in `sections` (links-page-sections).
+		// 2.264.0: an index page's `config.gallery` is typed by galleryView (index-page-gallery-view).
+		// 2.265.0: an api-call's `onSuccessRoute` takes `idField`, the answer field that is the route id.
+		// 2.266.0: index pages take `rankField`, an order written onto the records.
+		// 2.267.0: an index page may type `config.gantt` (ganttView).
+		// 2.268.0: an api-call may be a batch bulk action (bulk), show a preview before it commits (preview; endpoint-verb-actions) and, as a header action, be drawn as a ribbon button beside the status pill (ribbon).
+		// 2.269.0: an index calendar may be a week grid (`view`, `days`, `dayStart`, `dayEnd`, `availabilityField`).
+		// 2.271.0: an index page may name a `parentField`, so child rows fold under their parent (index-grouping).
+		// 2.273.0: the endpoint `sourceConfig` names `deleteEndpoint` and `singleton`.
+		// 2.274.0: an index page may list several schemas as one list (`sources`).
+		expect(schema.version).toBe('2.274.0')
+	})
+
+	it('accepts bulk and preview on an api-call action and refuses an unknown bulk mode (2.268.0)', () => {
+		const withAction = (extra) => ({
+			...MINIMAL_V2,
+			pages: [{ id: 'items', route: '/items', type: 'index', title: 'Items', config: { register: 'r', schema: 's', bulkActions: [{ id: 'approve', label: 'Approve', type: 'api-call', url: '/apps/x/api/items/approve', confirm: true, ...extra }] } }],
+		})
+		expect(validateManifestV2(withAction({ bulk: 'batch', preview: { url: '/apps/x/api/items/approve?dryRun=1', commitLabel: 'Approve all' } })).valid).toBe(true)
+		expect(validateManifestV2(withAction({ bulk: 'sometimes' })).valid).toBe(false)
+		expect(validateManifestV2(withAction({ preview: {} })).valid).toBe(false)
+		expect(validateManifestV2(withAction({ ribbon: true })).valid).toBe(true)
+		expect(validateManifestV2(withAction({ ribbon: 'yes' })).valid).toBe(false)
+	})
+
+	it('accepts parentField on an index page as a string (2.271.0)', () => {
+		const index = (parentField) => ({ ...MINIMAL_V2, pages: [{ id: 'projects', route: '/projects', type: 'index', title: 'Projects', config: { register: 'r', schema: 's', parentField } }] })
+		expect(validateManifestV2(index('parent')).valid).toBe(true)
+		expect(validateManifestV2(index('links.up')).valid).toBe(true)
+		expect(validateManifestV2(index(3)).valid).toBe(false)
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
