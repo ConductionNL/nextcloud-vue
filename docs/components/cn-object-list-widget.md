@@ -282,6 +282,26 @@ is shown in the Add's place to say why, through the app's translate.
 "lockedNote": "This quote is sent and cannot be edited. Create a new version to make changes."
 ```
 
+#### Filter chips with counts: `filterChips`
+
+`content.filterChips` draws a chip row above the table: All, then one chip per
+entry with the number of loaded rows its `when` condition holds for (the
+`visibleWhen` shape, `all` and `any` included). Picking a chip narrows the
+rendered rows to those, client-side; Clear filter on an empty result returns
+to All. `label` names the chip row for assistive technology (default
+"Filter"), `allLabel` replaces "All"; every label goes through the app's
+translate (stackiq board SkStandards).
+
+```json
+"filterChips": {
+  "label": "Support",
+  "chips": [
+    { "id": "verified", "label": "Verified", "when": { "all": [{ "field": "verifiedBy", "op": "notEmpty" }, { "field": "result", "op": "neq", "value": "does-not-meet" }] } },
+    { "id": "claimed", "label": "Claimed", "when": { "all": [{ "field": "verifiedBy", "op": "empty" }, { "field": "result", "op": "neq", "value": "does-not-meet" }] } }
+  ]
+}
+```
+
 #### A roll-up line: `summary`
 
 `content.summary` is one line under the rows. `{total}` is the number of
