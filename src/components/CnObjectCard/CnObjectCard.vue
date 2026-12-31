@@ -144,6 +144,13 @@
 					:src="imageUrl"
 					:alt="title"
 					class="cn-object-card__image">
+				<span
+					v-else-if="imageFallbackIcon"
+					class="cn-object-card__image cn-object-card__image--icon"
+					data-testid="cn-object-card-image-fallback"
+					aria-hidden="true">
+					<CnIcon :name="imageFallbackIcon" :size="32" />
+				</span>
 
 				<div class="cn-object-card__title-area">
 					<h3 class="cn-object-card__title">
@@ -369,6 +376,18 @@ export default {
 		leading: {
 			type: Object,
 			default: null,
+		},
+
+		/**
+		 * An MDI icon name drawn in the image's place when the card has no
+		 * image (its `objectImageField` is empty). A gallery passes the schema
+		 * icon here; empty (the default) draws nothing, as before.
+		 *
+		 * @spec openspec/changes/index-page-gallery-view
+		 */
+		imageFallbackIcon: {
+			type: String,
+			default: '',
 		},
 
 		/**
@@ -1201,6 +1220,14 @@ export default {
 	border-radius: var(--border-radius);
 	object-fit: cover;
 	flex-shrink: 0;
+}
+
+.cn-object-card__image--icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--color-background-dark);
+	color: var(--color-text-maxcontrast);
 }
 
 .cn-object-card__title-area {
