@@ -417,6 +417,14 @@ export default {
 		 * @type {object}
 		 */
 		cnCustomComponents: { default: () => ({}) },
+		/**
+		 * The app's v2 registry (`{ name: { kind, component, ... } }`) from
+		 * CnAppRoot. A section or `component` widget whose name is not in the
+		 * custom-component map resolves to the registry entry's `component`.
+		 *
+		 * @type {object|null}
+		 */
+		cnRegistry: { default: null },
 	},
 
 	props: {
@@ -730,12 +738,20 @@ export default {
 		/**
 		 * Effective custom-component registry. Explicit prop wins over
 		 * the injected value (mirrors CnPageRenderer's resolution
-		 * order).
+		 * order); a name in neither resolves to the component of the app's
+		 * v2 registry entry, so an app that passes only `registry` can
+		 * mount its registered sections.
 		 *
 		 * @return {object}
 		 */
 		effectiveCustomComponents() {
-			return this.customComponents ?? this.cnCustomComponents ?? {}
+			const fromRegistry = {}
+			for (const [name, entry] of Object.entries(this.cnRegistry || {})) {
+				if (entry && typeof entry === 'object' && entry.component) {
+					fromRegistry[name] = entry.component
+				}
+			}
+			return { ...fromRegistry, ...(this.customComponents ?? this.cnCustomComponents ?? {}) }
 		},
 
 		/**
