@@ -42,6 +42,8 @@ export const useOrganisationStore = defineStore('cnOrganisations', {
 	state: () => ({
 		/** @type {Array<object>} The viewer's organisations, as the list endpoint returned them. */
 		organisations: [],
+		/** @type {string|null} The uuid of the viewer's active organisation, from the list response. */
+		activeUuid: null,
 		/** @type {boolean} Whether the list load is in flight. */
 		loading: false,
 		/** @type {string|null} The last list failure, for the console trail. */
@@ -65,9 +67,11 @@ export const useOrganisationStore = defineStore('cnOrganisations', {
 			try {
 				const response = await axios.get(generateUrl(ORGANISATIONS_URL))
 				this.organisations = Array.isArray(response.data?.results) ? response.data.results : []
+				this.activeUuid = response.data?.active?.uuid ?? null
 			} catch (error) {
 				this.error = error?.message || String(error)
 				this.organisations = []
+				this.activeUuid = null
 				// eslint-disable-next-line no-console
 				console.error('[useOrganisationStore] Loading the organisations failed', error)
 			} finally {
