@@ -67,12 +67,24 @@ describe('CnDataTable parentField', () => {
 		expect(rowIds(wrapper)).toEqual(['p1', 'c1', 'p2', 'c2', 'p3'])
 	})
 
-	it('does not select or open the row when the toggle is clicked', async () => {
+	it('does not open the row when the toggle is clicked', async () => {
 		const wrapper = mountTable({ parentField: 'parent' })
 
 		await all(wrapper, '[data-testid="cn-row-fold"]')[0].trigger('click')
 
-		expect(wrapper.emitted('rowClick')).toBeUndefined()
+		expect(wrapper.emitted('row-click')).toBeUndefined()
+		// Control: a click on the row itself does open it, so the assertion above can fail.
+		await all(wrapper, '[data-testid="cn-object-row"]')[0].trigger('click')
+		expect(wrapper.emitted('row-click')).toHaveLength(1)
+	})
+
+	it('does not select the row when the toggle is clicked', async () => {
+		const wrapper = mountTable({ parentField: 'parent', selectable: true })
+
+		await all(wrapper, '[data-testid="cn-row-fold"]')[0].trigger('click')
+
+		expect(wrapper.emitted('select')).toBeUndefined()
+		expect(wrapper.emitted('row-click')).toBeUndefined()
 	})
 
 	it('lists the rows plainly without parentField', () => {
