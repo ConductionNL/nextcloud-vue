@@ -93,6 +93,11 @@ const WIDGET_REFRESH_CHANNEL = 'cn:widget:refresh'
  */
 const responseCache = new Map()
 
+// Per cache key: when a `refreshInterval` poll last forced a fresh read. The
+// other widgets on that source that poll in the same round read that answer
+// instead of sending their own request.
+const pollReads = new Map()
+
 /**
  * Read a dot-path off an object (e.g. `"data.totalLeads"`, `"series.0.value"`).
  * Returns the object itself for an empty path and `undefined` when any
@@ -212,6 +217,7 @@ export function endpointCacheKey(request) {
  */
 export function invalidateEndpointSourceCache() {
 	responseCache.clear()
+	pollReads.clear()
 }
 
 /**
@@ -706,9 +712,19 @@ export function useEndpointSource(source, options) {
 			return
 		}
 		pollTimer = setInterval(() => {
-			if (!awaitingRequest.value && !loading.value) {
-				load(true)
+			if (awaitingRequest.value || loading.value) {
+				return
 			}
+			// One forced read per source per round: a widget whose source was
+			// polled less than half an interval ago reads that answer.
+			const current = read(source)
+			const key = current && current.url ? endpointCacheKey(resolveEndpointRequest(current, readCtx())) : null
+			const last = key !== null ? pollReads.get(key) : undefined
+			const shared = last !== undefined && Date.now() - last < (seconds * 1000) / 2
+			if (key !== null && !shared) {
+				pollReads.set(key, Date.now())
+			}
+			load(!shared)
 		}, seconds * 1000)
 	}
 	watch(body, (answer) => {

@@ -664,6 +664,22 @@ describe('useEndpointSource — refreshInterval with stopWhen', () => {
 		scope.stop()
 	})
 
+	it('sends one request per round when several widgets poll the same source', async () => {
+		jest.useFakeTimers()
+		axios.get.mockResolvedValue({ data: { status: 'running', a: 1, b: 2, c: 3 } })
+		const scope = require('vue').effectScope()
+		scope.run(() => {
+			['a', 'b', 'c'].forEach((responsePath) => useEndpointSource({ url: '/api/job', refreshInterval: 5, responsePath }))
+		})
+		await jest.advanceTimersByTimeAsync(0)
+		expect(axios.get).toHaveBeenCalledTimes(1)
+		await jest.advanceTimersByTimeAsync(5000 + MIN_FORCED_LOADING_MS)
+		expect(axios.get).toHaveBeenCalledTimes(2)
+		await jest.advanceTimersByTimeAsync(5000)
+		expect(axios.get).toHaveBeenCalledTimes(3)
+		scope.stop()
+	})
+
 	it('evaluates stopWhen operators', () => {
 		expect(endpointStopWhenHolds({ path: 'a.b', value: 1 }, { a: { b: 1 } })).toBe(true)
 		expect(endpointStopWhenHolds({ path: 'a', op: 'in', value: ['x', 'y'] }, { a: 'y' })).toBe(true)
