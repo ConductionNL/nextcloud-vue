@@ -180,6 +180,39 @@ describe('convergeTypedWidgets', () => {
 		expect(JSON.stringify(second)).toBe(JSON.stringify(first))
 	})
 
+	it('gives a custom widget the component its page slot names', () => {
+		const page = {
+			id: 'p',
+			type: 'dashboard',
+			slots: { 'widget-billing': 'BillingCategoryWidget', 'header-actions': 'HeaderButtons' },
+			config: {
+				widgets: [
+					{ id: 'billing', type: 'custom', title: 'Hours by billing category' },
+					{ id: 'loose', type: 'custom', title: 'No slot' },
+				],
+				layout: [{ widgetId: 'billing', gridX: 0, gridY: 0, gridWidth: 6, gridHeight: 4 }],
+			},
+		}
+		const { page: out } = convergeTypedWidgets(page)
+		expect(out.widgets[0].widgetKey).toBe('BillingCategoryWidget')
+		expect(out.widgets[0].props.title).toBe('Hours by billing category')
+		expect(out.widgets[1].widgetKey).toBe('loose')
+		expect(out.slots).toEqual({ 'header-actions': 'HeaderButtons' })
+		expect(page.slots['widget-billing']).toBe('BillingCategoryWidget')
+	})
+
+	it('drops the slots map once every slot went to a widget', () => {
+		const page = {
+			id: 'p',
+			type: 'dashboard',
+			slots: { 'widget-a': 'AWidget' },
+			config: { widgets: [{ id: 'a', type: 'custom' }] },
+		}
+		const { page: out } = convergeTypedWidgets(page)
+		expect(out.widgets[0].widgetKey).toBe('AWidget')
+		expect(out.slots).toBeUndefined()
+	})
+
 	describe('config.kpiRow widgets', () => {
 		const kpiPage = () => ({
 			id: 'ARAging',
@@ -219,6 +252,50 @@ describe('convergeTypedWidgets', () => {
 
 		it('is idempotent on the converted page', () => {
 			const { page: once } = convergeTypedWidgets(kpiPage())
+			const { page: twice, count } = convergeTypedWidgets(once)
+			expect(count).toBe(0)
+			expect(twice).toBe(once)
+		})
+	})
+
+	describe('config.sideColumn widgets', () => {
+		const sidePage = () => ({
+			id: 'TaskDetail',
+			type: 'detail',
+			config: {
+				sideColumn: ['task-status', { id: 'task-own', type: 'note' }, 'task-dates'],
+				widgets: [
+					{ id: 'task-status', type: 'stat', title: 'Status' },
+					{ id: 'task-dates', type: 'data', title: 'Dates' },
+					{ id: 'task-data', type: 'data', title: 'Task' },
+				],
+				layout: [{ widgetId: 'task-data', gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 4 }],
+			},
+		})
+
+		it('gives a widget the side column names and no layout cell places no body cell', () => {
+			const { page: out, count } = convergeTypedWidgets(sidePage())
+			expect(count).toBe(1)
+			expect(out.widgets.map((w) => w.id)).toEqual(['task-data'])
+			expect(out.config.layout).toBeUndefined()
+		})
+
+		it('keeps the side column widgets defined, so the side column still finds them', () => {
+			const { page: out } = convergeTypedWidgets(sidePage())
+			expect(out.config.sideColumn).toEqual(['task-status', { id: 'task-own', type: 'note' }, 'task-dates'])
+			expect(out.config.widgets.map((w) => w.id)).toEqual(['task-status', 'task-dates'])
+		})
+
+		it('still places a side column widget that a layout cell places', () => {
+			const page = sidePage()
+			page.config.layout.push({ widgetId: 'task-dates', gridX: 0, gridY: 4, gridWidth: 6, gridHeight: 2 })
+			const { page: out } = convergeTypedWidgets(page)
+			expect(out.widgets.map((w) => w.id)).toEqual(['task-dates', 'task-data'])
+			expect(out.config.widgets.map((w) => w.id)).toEqual(['task-status'])
+		})
+
+		it('is idempotent on the converted page', () => {
+			const { page: once } = convergeTypedWidgets(sidePage())
 			const { page: twice, count } = convergeTypedWidgets(once)
 			expect(count).toBe(0)
 			expect(twice).toBe(once)
