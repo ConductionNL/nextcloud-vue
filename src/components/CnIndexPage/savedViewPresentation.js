@@ -31,3 +31,16 @@ export function viewModeOfPresentation(presentation, offered) {
 	const mode = MODE_OF_VIEW_TYPE[type] ?? type
 	return Array.isArray(offered) && offered.includes(mode) ? mode : null
 }
+
+/**
+ * The settings a saved view's presentation carries for one view, such as its
+ * calendar's `dateField`; an empty object when it carries none.
+ *
+ * @param {object|null} presentation The saved view's `presentation`.
+ * @param {string} key The settings block, for example `calendar` or `gallery`.
+ * @return {object}
+ */
+export function settingsOfPresentation(presentation, key) {
+	const block = presentation && presentation[key]
+	return block && typeof block === 'object' && !Array.isArray(block) ? block : {}
+}

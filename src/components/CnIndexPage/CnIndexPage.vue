@@ -1287,9 +1287,9 @@
 				<CnObjectCalendar
 					v-else-if="currentViewMode === 'calendar'"
 					:objects="displayObjects"
-					:dateField="calendar.dateField || ''"
-					:endDateField="calendar.endDateField || null"
-					:titleField="calendar.titleField || null"
+					:dateField="viewCalendar.dateField || ''"
+					:endDateField="viewCalendar.endDateField || null"
+					:titleField="viewCalendar.titleField || null"
 					:rowKey="rowKey"
 					:loading="effectiveLoading"
 					@rangeChange="onCalendarRange"
@@ -1755,7 +1755,7 @@ import { dispatchAction } from './manifestActionDispatch.js'
 import { applyManualOrder, dropInOrder, manualOrderKey, moveInOrder, visibleIdsOf } from './manualOrder.js'
 import { orderColumns, personalColumnsKey, reconcilePersonalColumns } from './personalColumns.js'
 import { rowsToCsv } from './rowsToCsv.js'
-import { viewModeOfPresentation } from './savedViewPresentation.js'
+import { settingsOfPresentation, viewModeOfPresentation } from './savedViewPresentation.js'
 import { resolveSegmentIndex, SEGMENT_QUERY_KEY, segmentEntriesOf } from './segmentFilters.js'
 import { createSelfModeActions, resolveRowTarget, rowPairUnknown } from './selfModeActions.js'
 import { parseDispositionFilename, triggerBlobDownload } from './selfModeIO.js'
@@ -5742,6 +5742,8 @@ export default {
 			savedViewCounts: null,
 			// The id (or slug) of the saved view that is applied; its chip shows selected under the board look.
 			appliedSavedViewId: '',
+			/** The applied saved view's `presentation`, whose settings the board, calendar and gallery read first, or null. */
+			appliedPresentation: null,
 			/** Whether the reader picked a lens chip after the applied view (then their chip shows). */
 			lensChosenByHand: false,
 			// The sort option the applied view's `overrides.sortOption` selected, so leaving the view can undo it.
@@ -6687,7 +6689,7 @@ export default {
 		 * @return {object} The filter conditions, or an empty object.
 		 */
 		calendarRangeFilter() {
-			const cal = this.calendar || {}
+			const cal = this.viewCalendar
 			if (this.currentViewMode !== 'calendar' || !cal.dateField || !this.calendarRange) {
 				return {}
 			}
@@ -6956,7 +6958,7 @@ export default {
 					return Boolean(this.dateAxis?.startField) && Boolean(this.dateAxis?.endField)
 				}
 				if (mode === 'calendar') {
-					return Boolean(this.calendar?.dateField)
+					return Boolean(this.viewCalendar.dateField)
 				}
 				if (mode === 'tree') {
 					return this.treeAvailable
@@ -7033,6 +7035,17 @@ export default {
 		 * @return {Array<string>} The modes.
 		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-the-address-opens-a-view-mode-that-arrives-later
 		 */
+		/**
+		 * The calendar settings: the applied saved view's own `presentation.calendar`
+		 * over the page's `calendar` config.
+		 *
+		 * @return {{dateField?: string, endDateField?: string, titleField?: string}}
+		 * @spec openspec/changes/index-page-saved-view-presentation/specs/index-page/spec.md
+		 */
+		viewCalendar() {
+			return { ...(this.calendar || {}), ...settingsOfPresentation(this.appliedPresentation, 'calendar') }
+		},
+
 		routeViewModes() {
 			return [...this.effectiveToggleModes, ...(this.showMapSegment ? ['map'] : [])]
 		},
@@ -14182,6 +14195,7 @@ export default {
 			// Clearing the view brings the person's own columns back.
 			this.appliedViewColumns = null
 			this.appliedSavedViewId = ''
+			this.appliedPresentation = null
 			this.applyViewSortOption(null)
 			if (this.isNamedSource && Object.keys(this.namedActiveFilters || {}).length > 0) {
 				this.namedActiveFilters = {}
@@ -16468,7 +16482,7 @@ export default {
 		 * @param {string} iso The day, `YYYY-MM-DD`.
 		 */
 		onCalendarDaySelect(iso) {
-			const cal = this.calendar || {}
+			const cal = this.viewCalendar
 			if (this.isSelfFetchMode && cal.dateField) {
 				const next = { ...this.list.activeFilters.value }
 				if (cal.endDateField) {
@@ -16753,7 +16767,8 @@ export default {
 			const viewColumns = view && view.query && Array.isArray(view.query.columns) ? view.query.columns.map(String) : []
 			this.appliedViewColumns = viewColumns.length > 0 ? viewColumns : null
 			// A view saved in a presentation opens in it; a legacy view keeps the reader's mode.
-			const savedMode = viewModeOfPresentation(view && view.presentation, this.routeViewModes)
+			this.appliedPresentation = view && view.presentation && typeof view.presentation === 'object' ? view.presentation : null
+			const savedMode = viewModeOfPresentation(this.appliedPresentation, this.routeViewModes)
 			if (savedMode !== null) {
 				this.currentViewMode = savedMode
 			}
@@ -17031,6 +17046,7 @@ export default {
 		 */
 		leaveSavedView() {
 			this.appliedSavedViewId = ''
+			this.appliedPresentation = null
 			this.appliedViewColumns = null
 			this.applyViewSortOption(null)
 		},

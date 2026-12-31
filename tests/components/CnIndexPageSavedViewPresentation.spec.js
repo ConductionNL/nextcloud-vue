@@ -1,4 +1,4 @@
-import { viewModeOfPresentation } from '../../src/components/CnIndexPage/savedViewPresentation.js'
+import { settingsOfPresentation, viewModeOfPresentation } from '../../src/components/CnIndexPage/savedViewPresentation.js'
 
 describe('viewModeOfPresentation', () => {
 	const offered = ['table', 'cards', 'board', 'calendar', 'gallery']
@@ -22,5 +22,11 @@ describe('viewModeOfPresentation', () => {
 
 	it('keeps the reader mode when the page does not offer the saved mode', () => {
 		expect(viewModeOfPresentation({ viewType: 'tree' }, offered)).toBeNull()
+	})
+
+	it('reads one settings block of a presentation, empty when absent', () => {
+		expect(settingsOfPresentation({ calendar: { dateField: 'due' } }, 'calendar')).toEqual({ dateField: 'due' })
+		expect(settingsOfPresentation({ calendar: ['x'] }, 'calendar')).toEqual({})
+		expect(settingsOfPresentation(null, 'calendar')).toEqual({})
 	})
 })

@@ -22,12 +22,13 @@ const VIEWS = {
 	'as-cards': { id: 11, name: 'As cards', query: { filters: {} }, presentation: { viewType: 'cards' } },
 	legacy: { id: 12, name: 'Legacy', query: { filters: {} } },
 	'as-tree': { id: 13, name: 'As tree', query: { filters: {} }, presentation: { viewType: 'tree' } },
+	'by-deadline': { id: 14, name: 'By deadline', query: { filters: {} }, presentation: { viewType: 'calendar', calendar: { dateField: 'deadline', endDateField: 'closedAt' } } },
 }
 
 describe('CnIndexPage applies a saved view\'s presentation', () => {
 	const flush = () => new Promise((resolve) => setTimeout(resolve))
-	const mountPage = () => mount(CnIndexPage, {
-		propsData: { title: 'Cases', register: 'dossiq', schema: { slug: 'case', properties: {} }, objects: [], allowSavedViews: true, viewModes: ['table', 'cards'] },
+	const mountPage = (props = {}) => mount(CnIndexPage, {
+		propsData: { title: 'Cases', register: 'dossiq', schema: { slug: 'case', properties: {} }, objects: [], allowSavedViews: true, viewModes: ['table', 'cards'], ...props },
 		stubs: { CnDataTable: true, CnCardGrid: true, CnPagination: true, CnPageHeader: true, CnIcon: true },
 		mocks: { $route: { name: 'Cases', params: {}, query: {} }, $router: { push: jest.fn(), replace: jest.fn().mockReturnValue(Promise.resolve()) } },
 	})
@@ -71,5 +72,32 @@ describe('CnIndexPage applies a saved view\'s presentation', () => {
 		w.vm.onViewModeChange('table')
 		await w.vm.$nextTick()
 		expect(w.vm.currentViewMode).toBe('table')
+	})
+
+	it('opens a calendar view on the date property the view was saved with', async () => {
+		const w = mountPage({ viewModes: ['table', 'calendar'], calendar: { dateField: 'startDate', titleField: 'title' } })
+		await flush()
+		w.vm.onApplySavedView(view(w, 'by-deadline'))
+		await w.vm.$nextTick()
+		expect(w.vm.currentViewMode).toBe('calendar')
+		expect(w.vm.viewCalendar).toEqual({ dateField: 'deadline', endDateField: 'closedAt', titleField: 'title' })
+	})
+
+	it('offers the calendar for a saved calendar view on a page without calendar config', async () => {
+		const w = mountPage({ viewModes: ['table', 'calendar'] })
+		await flush()
+		expect(w.vm.routeViewModes).not.toContain('calendar')
+		w.vm.onApplySavedView(view(w, 'by-deadline'))
+		await w.vm.$nextTick()
+		expect(w.vm.currentViewMode).toBe('calendar')
+	})
+
+	it('falls back to the page calendar once a view without a presentation is applied', async () => {
+		const w = mountPage({ viewModes: ['table', 'calendar'], calendar: { dateField: 'startDate' } })
+		await flush()
+		w.vm.onApplySavedView(view(w, 'by-deadline'))
+		w.vm.onApplySavedView(view(w, 'legacy'))
+		await w.vm.$nextTick()
+		expect(w.vm.viewCalendar).toEqual({ dateField: 'startDate' })
 	})
 })
