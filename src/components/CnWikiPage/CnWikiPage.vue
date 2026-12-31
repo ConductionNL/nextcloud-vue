@@ -670,11 +670,13 @@ export default {
 
 <style>
 @media print {
-	#app-navigation,
-	#app-sidebar,
-	#header,
-	.app-navigation,
-	.cn-wiki-page__sidebar {
+	/* Only while a book is on the page: this sheet is global, so unscoped
+	   selectors would hide the chrome when printing any page of the app. */
+	body:has(.cn-wiki-page--book) #app-navigation,
+	body:has(.cn-wiki-page--book) #app-sidebar,
+	body:has(.cn-wiki-page--book) #header,
+	body:has(.cn-wiki-page--book) .app-navigation,
+	.cn-wiki-page--book .cn-wiki-page__sidebar {
 		display: none !important;
 	}
 
