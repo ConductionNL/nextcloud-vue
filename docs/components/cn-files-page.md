@@ -96,7 +96,7 @@ A page can list records the app serves, such as extracted files, with a retry on
 
 ## Custom-fallback notes
 
-- **No bundled WebDAV client.** The component does NOT fetch the folder listing on its own — it expects either a consumer-supplied `files` prop, or a `#files-view` slot that brings its own data fetch (e.g. via the consumer's existing `filesPlugin`). When neither is set, the empty-state renders. This keeps `@conduction/nextcloud-vue` zero-dep on `webdav`.
+- **No bundled WebDAV client.** The component does NOT fetch the folder listing on its own — it expects either a consumer-supplied `files` prop, or a `#files-view` slot that brings its own data fetch (e.g. via the consumer's existing `filesPlugin`). When neither is set, the empty-state renders. With `source` set, the component does fetch: it reads its rows from that URL itself (see "A page that reads its own rows"); the folder listing still has no fetch of its own. This keeps `@conduction/nextcloud-vue` zero-dep on `webdav`.
 - **No upload, no rename, no delete.** v1 ships a read-only listing. Use the "Open in Files" button (links to `/apps/files/files?dir={folder}`) for the full UX, or fill the `#files-view` slot with a custom file picker (e.g. wrapping `OC.dialogs.filepicker`).
 - **`allowedTypes` only filters the default listing.** Custom `#files-view` implementations are responsible for honouring the prop themselves; the slot scope exposes the array for that purpose.
 - **The "Open in Files" button uses `/apps/files/files?dir={dir}`** — the URL shape is stable on Nextcloud 26+. Older releases need a custom `#actions` slot.
