@@ -746,6 +746,7 @@ export function validateManifestV2(manifest, options = {}) {
 
 			validateSmartPaste(config, pathBase, errors)
 			validateFormRecordEndpoint(config, pathBase, errors)
+			validateFormOptionsEndpoint(config, pathBase, errors)
 
 			const fieldList = Array.isArray(config.fields) ? config.fields : []
 			const declaredKeys = new Set(fieldList
@@ -1448,6 +1449,8 @@ function isPlainObject(value) {
 // and the form-page set, which also accepts `file` and the three device
 // fields (see validateFieldsArray).
 const FORM_FIELD_TYPES = ['boolean', 'number', 'string', 'enum', 'password', 'json']
+/** Field types a settings section that declares an `endpoint` may use besides the plain ones. */
+const SETTINGS_ENDPOINT_FIELD_TYPES = [...FORM_FIELD_TYPES, 'text', 'textarea', 'select', 'switch', 'secret', 'action', 'status', 'note', 'heading']
 const FORM_PAGE_FIELD_TYPES = [...FORM_FIELD_TYPES, 'file', 'scan', 'user', 'group', ...DEVICE_FIELD_TYPES]
 
 /**
@@ -1656,6 +1659,7 @@ function validateTypeConfig(page, index, errors) {
 			}
 
 			validateFormRecordEndpoint(cfg, pathSlash, errors)
+			validateFormOptionsEndpoint(cfg, pathSlash, errors)
 			validateConfigMode(cfg, pathSlash, pathBracket, errors)
 			validateSmartPaste(cfg, pathSlash, errors)
 			break
@@ -2134,6 +2138,37 @@ function validateFormRecordEndpoint(cfg, pathSlash, errors) {
 }
 
 /**
+ * A form field that reads its choices from an app endpoint
+ * (form-field-options-from-endpoint): `optionsEndpoint`, `optionsPath`,
+ * `optionValue` and `optionLabel` are strings, and `optionsEndpoint` is an
+ * `/apps/` path, so the page reads only from an app of this Nextcloud.
+ *
+ * @param {object|null} cfg The form page config.
+ * @param {string} pathSlash The config's path, for the messages.
+ * @param {Array<string>} errors The error list to add to.
+ * @return {void}
+ */
+function validateFormOptionsEndpoint(cfg, pathSlash, errors) {
+	if (!cfg || !Array.isArray(cfg.fields)) {
+		return
+	}
+	cfg.fields.forEach((field, index) => {
+		if (!isPlainObject(field)) {
+			return
+		}
+		const fieldPath = `${pathSlash}/fields/${index}`
+		for (const key of ['optionsEndpoint', 'optionsPath', 'optionValue', 'optionLabel']) {
+			if (field[key] !== undefined && typeof field[key] !== 'string') {
+				errors.push(`${fieldPath}/${key}: must be a string`)
+			}
+		}
+		if (typeof field.optionsEndpoint === 'string' && !field.optionsEndpoint.startsWith('/apps/')) {
+			errors.push(`${fieldPath}/optionsEndpoint: must be an /apps/ path`)
+		}
+	})
+}
+
+/**
  * Validate `config.smartPaste` on a form page (form-smart-paste).
  *
  * Every `fields` entry must name a declared `config.fields[].key`; `enabled`
@@ -2536,7 +2571,19 @@ function validateSettingsSection(section, pathSlash, pathBracket, errors) {
 	// `manifest-config-refs` REQ-MCR — when fields[] body is used,
 	// each entry must match the formField $def shape.
 	if (hasFields) {
-		validateFieldsArray(section.fields, `${pathSlash}/fields`, errors)
+		const hasEndpoint = isPlainObject(section.endpoint)
+		validateFieldsArray(section.fields, `${pathSlash}/fields`, errors, hasEndpoint ? SETTINGS_ENDPOINT_FIELD_TYPES : FORM_FIELD_TYPES)
+	}
+	if (section.endpoint !== undefined) {
+		if (!isPlainObject(section.endpoint)) {
+			errors.push(`${pathSlash}/endpoint: must be an object { load, save }`)
+		} else {
+			['load', 'save'].forEach((key) => {
+				if (section.endpoint[key] !== undefined && (typeof section.endpoint[key] !== 'string' || section.endpoint[key] === '')) {
+					errors.push(`${pathSlash}/endpoint/${key}: must be a non-empty string`)
+				}
+			})
+		}
 	}
 }
 

@@ -128,6 +128,13 @@
 								</template>
 							</CnStatusBadge>
 						</div>
+						<!-- Ribbon of `api-call` header actions that say `ribbon: true`,
+						     drawn beside the status pill instead of in the Actions menu. -->
+						<CnActionButtons
+							v-if="ribbonActionList.length > 0 && !isBoard"
+							class="cn-detail-page__ribbon"
+							:actions="ribbonActionList"
+							data-testid="cn-detail-page-ribbon" />
 						<!-- Type name as a small eyebrow above the record name, so
 						     the header reads "the record" not "the kind of record"
 						     (ADR-062). Only shown once the object resolves to a
@@ -379,8 +386,8 @@
 				     instance draws nothing itself; it owns the dialogs the
 				     actions open and feeds the menu through `entries`. -->
 				<CnActionButtons
-					v-if="effectiveHeaderActions.length > 0"
-					:actions="effectiveHeaderActions"
+					v-if="menuHeaderActionList.length > 0"
+					:actions="menuHeaderActionList"
 					display="menu"
 					data-testid="cn-detail-page-header-actions"
 					@entries="menuHeaderActions = $event"
@@ -592,6 +599,13 @@
 						</template>
 					</CnStatusBadge>
 				</div>
+				<!-- Ribbon of `api-call` header actions that say `ribbon: true`,
+					     drawn beside the status pill instead of in the Actions menu. -->
+				<CnActionButtons
+					v-if="ribbonActionList.length > 0 && isBoard"
+					class="cn-detail-page__ribbon"
+					:actions="ribbonActionList"
+					data-testid="cn-detail-page-ribbon" />
 				<CnBreadcrumbs
 					v-if="breadcrumbInRow2"
 					class="cn-detail-page__breadcrumbs cn-detail-page__breadcrumbs--row2"
@@ -1640,6 +1654,7 @@ import { interpolateUrlTokens } from '../../utils/interpolateUrlTokens.js'
 import { languageMapText } from '../../utils/languageMapText.js'
 import { lazyComponent } from '../../utils/lazyComponent.js'
 import { followLinkClick } from '../../utils/linkNavigation.js'
+import { routeSection, scrollToSection, sectionElement } from '../../utils/pageSection.js'
 import { parentCrumb } from '../../utils/parentCrumb.js'
 import { patchStoredSelf } from '../../utils/patchStoredSelf.js'
 import { setReadState } from '../../utils/recordInteractions.js'
@@ -4675,7 +4690,28 @@ export default {
 		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-detail-header-is-two-rows-on-the-ground
 		 */
 		showsHeaderRow2() {
-			return this.headerPills.length > 0 || this.breadcrumbInRow2 || this.hasHeaderMeta
+			return this.headerPills.length > 0 || this.breadcrumbInRow2 || this.hasHeaderMeta || this.ribbonActionList.length > 0
+		},
+
+		/**
+		 * The `api-call` header actions that say `ribbon: true`: drawn as one
+		 * row of buttons beside the status pill, not listed in the Actions menu.
+		 *
+		 * @return {Array<object>} The ribbon actions.
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-a-detail-page-shows-its-lifecycle-api-call-actions-as-one-ribbon
+		 */
+		ribbonActionList() {
+			return this.effectiveHeaderActions.filter((action) => action && action.type === 'api-call' && action.ribbon === true)
+		},
+
+		/**
+		 * The header actions that go to the Actions menu: all but the ribbon's.
+		 *
+		 * @return {Array<object>} The menu actions.
+		 */
+		menuHeaderActionList() {
+			const ribbon = new Set(this.ribbonActionList)
+			return ribbon.size === 0 ? this.effectiveHeaderActions : this.effectiveHeaderActions.filter((action) => !ribbon.has(action))
 		},
 
 		/**
@@ -7664,6 +7700,7 @@ export default {
 		// is guaranteed by mounted() but not by created().
 		this.fetchObjectIfNeeded()
 		this.scheduleCellOverflowAudit()
+		this.openOnRouteSection()
 
 		// `cn:page:refresh` is the channel a successful write announces itself
 		// on — the manifest `refresh` and `api-call` actions bump it, and so do
@@ -7719,6 +7756,21 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Scroll to the widget the route's `?section=<widget id>` names, once it
+		 * has rendered. A notification link uses it to open the page on the
+		 * part it is about, such as a publication's Tables.
+		 *
+		 * @return {Promise<boolean>|undefined} Whether the widget was found.
+		 */
+		openOnRouteSection() {
+			const section = routeSection(this.$route)
+			if (section === '') {
+				return undefined
+			}
+			return scrollToSection(() => sectionElement(this.$el, section, this.effectiveLayout), { tries: 40 })
+		},
+
 		/**
 		 * Read the layout leaf for the record `key` names and keep the first
 		 * answered layout. No key, a failing read or no item leaves the manifest

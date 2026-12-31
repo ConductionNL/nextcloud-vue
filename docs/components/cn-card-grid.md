@@ -32,6 +32,7 @@ Responsive CSS grid layout for CnObjectCard instances. Auto-fills with `minmax(3
 | `rowKey` | String | `'id'` | Unique identifier field |
 | `emptyText` | String | `'No items found'` | |
 | `accentOf` | Function | `null` | `(object) => { variant, icon?, label? } \| null`, each default card's `accent` (see [CnObjectCard](./cn-object-card.md)) |
+| `imageFallbackIcon` | String | `''` | The icon each default card draws when it has no image (see [CnObjectCard](./cn-object-card.md) `imageFallbackIcon`) |
 
 ## Events
 

@@ -325,6 +325,7 @@ import ShapeOutline from 'vue-material-design-icons/ShapeOutline.vue'
 import CnActionButtons from '../CnActionButtons/CnActionButtons.vue'
 import CnCodeFrameWidget from '../CnCodeFrameWidget/CnCodeFrameWidget.vue'
 import CnDependencyMissing from '../CnDependencyMissing/CnDependencyMissing.vue'
+import CnIndexSourcePage from '../CnIndexSourcePage/CnIndexSourcePage.vue'
 import CnRegisterSchemaSelect from '../CnRegisterSchemaSelect/CnRegisterSchemaSelect.vue'
 import { useListNavigation } from '../../composables/useListNavigation.js'
 import { useObjectSubscription } from '../../composables/useObjectSubscription.js'
@@ -1492,6 +1493,10 @@ export default {
 				}
 				return resolved
 			}
+			if (page.type === 'index' && page.config && typeof page.config === 'object' && page.config.sourcePicker === true) {
+				// The reader picks the register and schema (index-page-source-picker).
+				return CnIndexSourcePage
+			}
 			const component = this.effectivePageTypes[page.type]
 			if (!component) {
 				// eslint-disable-next-line no-console
@@ -1646,6 +1651,9 @@ export default {
 				topLevel.splitId = this.currentSplitId || ''
 				topLevel.splitCloseRoute = page.id
 			}
+			if (isIndex && typeof page?.rankField === 'string' && page.rankField !== '') {
+				topLevel.rankField = page.rankField
+			}
 			if (isIndex && page?.manualOrder === true) {
 				topLevel.manualOrder = true
 				topLevel.manualOrderId = page.id
@@ -1706,7 +1714,13 @@ export default {
 				if (normalizedConfig.objectType === undefined && typeof normalizedConfig.schema === 'string' && normalizedConfig.schema.length > 0) {
 					normalizedConfig = { ...normalizedConfig, objectType: normalizedConfig.schema }
 				}
-				if (params.objectId === undefined && typeof params.id === 'string' && params.id.length > 0) {
+				// A page whose record is named by another route param (`config.idParam`,
+				// e.g. `@route.docId` on `/woo/:id/documents/:docId`) loads that record,
+				// not the parent the `:id` param names.
+				const configuredId = normalizedConfig.idParam
+				if (params.objectId === undefined && typeof configuredId === 'string' && configuredId.length > 0) {
+					params.objectId = configuredId
+				} else if (params.objectId === undefined && typeof params.id === 'string' && params.id.length > 0) {
 					params.objectId = params.id
 				}
 				// A `config.lookupField` page reads the record its address resolved to.

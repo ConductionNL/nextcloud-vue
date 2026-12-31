@@ -401,3 +401,25 @@ A settings record that an app keeps behind its own controller (one per organisat
 ```
 
 The validator refuses a `loadEndpoint` without a `submitEndpoint`.
+
+## Choices read from an app endpoint
+
+An `enum` field can read its options from an app endpoint instead of a fixed `enum` list, for choices that depend on the signed-in user:
+
+```json
+{
+  "key": "organisation",
+  "label": "Organisation",
+  "type": "enum",
+  "optionsEndpoint": "/apps/hermiq/api/guardrail-policies/organisations",
+  "optionsPath": "organisations",
+  "optionValue": "id",
+  "optionLabel": "label"
+}
+```
+
+The page reads each `optionsEndpoint` once when it opens. Every entry of the list at `optionsPath` (the whole answer when it is empty) becomes one option: it shows the entry's `optionLabel` key (default `label`, else the value) and submits its `optionValue` key (default `value`). Entries without a value are left out.
+
+When the endpoint fails or answers an empty list, the field has no options and says "There is nothing to choose from." under it. The rest of the form still renders.
+
+The validator requires `optionsEndpoint` to be an `/apps/` path and the four keys to be strings.
