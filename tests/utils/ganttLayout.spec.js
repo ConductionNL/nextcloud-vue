@@ -9,6 +9,7 @@ import {
 	buildGanttLayout,
 	DAY,
 	dependencyIdsOf,
+	instantOf,
 	paddedWindow,
 	storedDateOf,
 	ticksOf,
@@ -145,5 +146,14 @@ describe('a moved date is stored in the shape it was read in', () => {
 		expect(storedDateOf('2026-03-02T09:00:00Z', at('2026-03-03') + 9 * 3600 * 1000)).toBe('2026-03-03T09:00:00.000Z')
 		expect(storedDateOf(null, at('2026-03-03'))).toBe('2026-03-03T00:00:00.000Z')
 		expect(DAY).toBe(86400000)
+	})
+
+	it('reads a datetime without an offset as the wall time entered and writes it back without one', () => {
+		expect(instantOf('2026-01-05T00:00')).toBe(at('2026-01-05'))
+		expect(instantOf('2026-01-05 09:30:15')).toBe(Date.parse('2026-01-05T09:30:15Z'))
+		expect(instantOf('2026-01-05T00:00:00+01:00')).toBe(Date.parse('2026-01-04T23:00:00Z'))
+		expect(storedDateOf('2026-01-05T00:00', at('2026-01-06'))).toBe('2026-01-06T00:00')
+		expect(storedDateOf('2026-01-05T09:30:15', Date.parse('2026-01-06T09:30:15Z'))).toBe('2026-01-06T09:30:15')
+		expect(storedDateOf('2026-01-05 09:30', Date.parse('2026-01-06T09:30:00Z'))).toBe('2026-01-06 09:30')
 	})
 })

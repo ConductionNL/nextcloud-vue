@@ -201,6 +201,48 @@ describe('a dragged bar saves its new dates, and a refused save puts it back', (
 	})
 })
 
+describe('a datetime without an offset keeps the day that was entered', () => {
+	const stamped = () => [
+		{ id: 'a', title: 'Design', project: 'Alpha', from: '2026-01-05T00:00', to: '2026-01-08T00:00' },
+	]
+
+	it('names the entered day on the bar and the announcement, and saves in the same shape', async () => {
+		const save = jest.fn().mockResolvedValue({})
+		const wrapper = mountGantt({ rows: stamped(), editable: true, save })
+
+		expect(bar(wrapper, 'a').attributes('aria-label')).toBe('Design, 2026-01-05 to 2026-01-08')
+
+		await bar(wrapper, 'a').trigger('keydown', { key: 'ArrowRight' })
+		await flushPromises()
+
+		expect(save.mock.calls[0][0]).toMatchObject({ startValue: '2026-01-06T00:00', endValue: '2026-01-09T00:00' })
+		expect(wrapper.find('[data-testid="cn-gantt-announce"]').text()).toBe('Design moved to 2026-01-06 to 2026-01-09')
+	})
+})
+
+describe('a cancelled touch drag puts the bar back', () => {
+	it('restores the bar, saves nothing and removes the window listeners', async () => {
+		const save = jest.fn().mockResolvedValue({})
+		const wrapper = mountGantt({ editable: true, save })
+		const removed = jest.spyOn(window, 'removeEventListener')
+
+		bar(wrapper, 'a').element.parentElement.getBoundingClientRect = () => ({ width: 210 })
+		await bar(wrapper, 'a').trigger('pointerdown', { button: 0, clientX: 100 })
+		window.dispatchEvent(Object.assign(new Event('pointermove'), { clientX: 130 }))
+		await wrapper.vm.$nextTick()
+		expect(bar(wrapper, 'a').attributes('aria-label')).toBe('Design, 2026-03-05 to 2026-03-08')
+
+		window.dispatchEvent(new Event('pointercancel'))
+		await flushPromises()
+
+		expect(save).not.toHaveBeenCalled()
+		expect(bar(wrapper, 'a').attributes('aria-label')).toBe('Design, 2026-03-02 to 2026-03-05')
+		const names = removed.mock.calls.map((call) => call[0])
+		expect(names).toEqual(expect.arrayContaining(['pointermove', 'pointerup', 'pointercancel']))
+		removed.mockRestore()
+	})
+})
+
 describe('a keyboard user moves a focused bar with the arrow keys and hears the dates', () => {
 	it('moves a day with an arrow key and a week with Shift', async () => {
 		const save = jest.fn().mockResolvedValue({})
