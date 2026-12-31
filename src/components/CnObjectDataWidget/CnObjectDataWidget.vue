@@ -2426,6 +2426,9 @@ export default {
 			if (!rule || !rule.field) {
 				return false
 			}
+			if (Object.hasOwn(rule, 'op')) {
+				return evaluateVisibleWhenLocal(rule, this.objectData || {})
+			}
 			const current = this.objectData ? this.objectData[rule.field] : undefined
 			if (Array.isArray(rule.in)) {
 				return rule.in.includes(current)
