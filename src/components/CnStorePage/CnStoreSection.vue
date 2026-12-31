@@ -198,10 +198,15 @@ export default {
 		/**
 		 * The request URL of the section, with its params.
 		 *
-		 * @return {string} The URL.
+		 * @return {string} The URL, or '' when the section names no path on this Nextcloud.
 		 */
 		requestUrl() {
 			const url = String(this.section.url || '')
+			// Only a path on this Nextcloud is read: the request carries the
+			// reader's request token, which must never reach another host.
+			if (!url.startsWith('/') || url.startsWith('//')) {
+				return ''
+			}
 			const base = url.startsWith('/apps/') ? generateUrl(url) : url
 			const query = this.query.trim()
 			const params = new URLSearchParams({
@@ -259,7 +264,11 @@ export default {
 			this.loading = true
 			this.failed = false
 			try {
-				const response = await fetch(this.requestUrl(), {
+				const url = this.requestUrl()
+				if (url === '') {
+					throw new Error('not a path on this Nextcloud')
+				}
+				const response = await fetch(url, {
 					headers: { requesttoken: window.OC?.requestToken, Accept: 'application/json' },
 				})
 				if (response.ok !== true) {

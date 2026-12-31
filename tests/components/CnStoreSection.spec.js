@@ -90,6 +90,15 @@ describe('CnStoreSection', () => {
 		expect(hidden.find('[data-testid="store-section-catalogue"]').exists()).toBe(false)
 	})
 
+	it('reads no URL outside this Nextcloud, so the request token stays here', async () => {
+		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ data: { items: results } }) })
+		for (const url of ['https://example.com/api/items', '//example.com/api/items', 'example.com/api/items']) {
+			const wrapper = await factory({ section: { ...section, url } })
+			expect(wrapper.find('[data-testid="store-section-catalogue-failed"]').exists()).toBe(true)
+		}
+		expect(global.fetch).not.toHaveBeenCalled()
+	})
+
 	it('shows its empty label when the source has no items', async () => {
 		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ data: { items: [] } }) })
 		const wrapper = await factory({ section: { ...section, emptyLabel: 'No catalogue templates yet' } })
