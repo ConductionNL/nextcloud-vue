@@ -1586,8 +1586,9 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.268.0: an api-call may be a batch bulk action (bulk), show a preview before it commits (preview; endpoint-verb-actions) and, as a header action, be drawn as a ribbon button beside the status pill (ribbon).
 		// 2.269.0: an index calendar may be a week grid (`view`, `days`, `dayStart`, `dayEnd`, `availabilityField`).
 		// 2.271.0: an index page may name a `parentField`, so child rows fold under their parent (index-grouping).
-		// 2.272.0: a form-page field may be a consent `gate` and may read its default from `defaultFrom`.
-		expect(schema.version).toBe('2.272.0')
+		// 2.273.0: the endpoint `sourceConfig` names `deleteEndpoint` and `singleton`.
+		// 2.274.0: a form-page field may be a consent `gate` and may read its default from `defaultFrom`.
+		expect(schema.version).toBe('2.274.0')
 	})
 
 	it('accepts bulk and preview on an api-call action and refuses an unknown bulk mode (2.268.0)', () => {

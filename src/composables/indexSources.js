@@ -1007,6 +1007,14 @@ function attachedParts(body, attach) {
 }
 
 /**
+ * The record key a detail page reads for a `sourceConfig.singleton` endpoint,
+ * whose url names the one record without an id.
+ *
+ * @type {string}
+ */
+export const SINGLETON_RECORD = '@singleton'
+
+/**
  * A path token in an endpoint source's url: `{register}` takes the config's
  * `register`.
  *
@@ -1020,7 +1028,7 @@ const PATH_TOKEN = /\{(\w+)\}/g
  *
  * @type {Array<string>}
  */
-const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets', 'rowsFlatten', 'pages', 'queryParams']
+const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets', 'rowsFlatten', 'pages', 'queryParams', 'deleteEndpoint', 'singleton']
 
 /**
  * The endpoint source: rows from an app's own endpoint
@@ -1077,7 +1085,9 @@ function endpointSource(declared = {}, context = {}) {
 	const searchParam = typeof declared.searchParam === 'string' && declared.searchParam !== '' ? declared.searchParam : null
 	const searchFields = declared.searchFields && typeof declared.searchFields === 'object' && !Array.isArray(declared.searchFields) ? declared.searchFields : null
 	const queryParams = Array.isArray(declared.queryParams)
-		? declared.queryParams.filter((key) => typeof key === 'string' && key !== '')
+		// The source's own keys (`url`, the paths, the texts) are never read
+		// from the address: `?url=` would otherwise replace the source's url.
+		? declared.queryParams.filter((key) => typeof key === 'string' && key !== '' && !ENDPOINT_SOURCE_KEYS.includes(key))
 		: []
 	const facetDeclarations = Array.isArray(declared.facets)
 		? declared.facets.filter((facet) => facet && typeof facet.field === 'string' && facet.field !== '' && typeof facet.path === 'string' && facet.path !== '')
@@ -1425,7 +1435,8 @@ function endpointSource(declared = {}, context = {}) {
 		loadRecord: async (id) => {
 			const key = String(id)
 			const template = recordConfig && typeof recordConfig.url === 'string' ? recordConfig.url : ''
-			if (template === '' || !template.includes('{id}')) {
+			const singleton = recordConfig?.singleton === true && key === SINGLETON_RECORD
+			if (template === '' || (!singleton && !template.includes('{id}'))) {
 				// eslint-disable-next-line no-console
 				console.error('[CnDetailPage] entitySource "endpoint" needs a sourceConfig url with {id}; no record is read.')
 				state.recordErrors = { ...state.recordErrors, [key]: 404 }
@@ -1434,7 +1445,7 @@ function endpointSource(declared = {}, context = {}) {
 			state.loading = true
 			try {
 				const { default: axios } = await import('@nextcloud/axios')
-				const res = await axios.get(generateUrl(template.replace(/\{id\}/g, encodeURIComponent(key))))
+				const res = await axios.get(generateUrl(singleton ? template : template.replace(/\{id\}/g, encodeURIComponent(key))))
 				const body = res ? res.data : null
 				const found = recordConfig.recordPath ? readRowsPath(body, recordConfig.recordPath) : body
 				if (!found || typeof found !== 'object' || Array.isArray(found)) {
@@ -1465,6 +1476,33 @@ function endpointSource(declared = {}, context = {}) {
 		 * @return {number|null} The HTTP status of a failed read of this id, or null.
 		 */
 		recordError: (id) => state.recordErrors[String(id)] ?? null,
+
+		...endpointDelete(declared.deleteEndpoint),
+	}
+}
+
+/**
+ * The `deleteRow` hook of an endpoint source, when `sourceConfig.deleteEndpoint`
+ * names a url with `{id}` (`/apps/filinq/api/dictionary/{id}`): the row is
+ * DELETEd there, and the server decides. Without it the source has no
+ * `deleteRow`, so the page draws no Delete action.
+ *
+ * @param {string|undefined} template The declared delete url.
+ * @return {{deleteRow?: Function}} The hook, or nothing.
+ */
+export function endpointDelete(template) {
+	if (typeof template !== 'string' || !template.includes('{id}')) {
+		return {}
+	}
+	return {
+		deleteRow: async (row) => {
+			const id = row?.id ?? row?.uuid
+			if (id === undefined || id === null || id === '') {
+				throw new Error('The row has no id to delete')
+			}
+			const { default: axios } = await import('@nextcloud/axios')
+			await axios.delete(generateUrl(template.replace(/\{id\}/g, encodeURIComponent(String(id)))))
+		},
 	}
 }
 

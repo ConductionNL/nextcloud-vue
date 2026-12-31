@@ -1788,6 +1788,7 @@ import { listText, rangeChipText, rangeEnds, relativeRangeText } from '../../uti
 import { filterTokenWords, isFilterToken } from '../../utils/filterTokenWords.js'
 import { folderRowsInFlight, shareFolderRows } from '../../utils/folderRowsInFlight.js'
 import { unwrapAppConfig } from '../../utils/formatMetric.js'
+import { schemaFromFormFields } from '../../utils/formFieldsSchema.js'
 import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
 import { prefixUrl } from '../../utils/headers.js'
 import { buildHeaders } from '../../utils/headers.js'
@@ -4699,6 +4700,20 @@ export default {
 		 * @type {{create?: string, update?: string, updateMethod?: ('PATCH'|'PUT'|'POST'), fields?: Array<string>, errorField?: string}|null}
 		 */
 		saveEndpoint: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * The built-in form's fields for a page without an OpenRegister schema,
+		 * such as a list over the app's own endpoint (manifest `config.form`).
+		 * Each of `fields` is `{key, label?, type?, required?, description?,
+		 * enum?, format?, widget?, default?}`; the form shows them in this
+		 * order. A schema, when the page has one, still wins. Absent: unchanged.
+		 *
+		 * @type {{fields: Array<{key: string, label?: string, type?: string, required?: boolean, description?: string, enum?: Array, format?: string, widget?: string, default?: (string|number|boolean|Array|object|null)}>}|null}
+		 */
+		form: {
 			type: Object,
 			default: null,
 		},
@@ -9616,7 +9631,15 @@ export default {
 
 		/** The form dialog's schema: the edited row's own when it is of another pair. */
 		formSchema() {
-			return this.rowFormTarget ? this.rowFormSchema : this.effectiveSchema
+			if (this.rowFormTarget) {
+				return this.rowFormSchema
+			}
+			return this.effectiveSchema || this.manifestFormSchema
+		},
+
+		/** The form schema built from the manifest `form.fields`, or null. */
+		manifestFormSchema() {
+			return schemaFromFormFields(this.form?.fields)
 		},
 
 		/** The form dialog's register, following `formSchema`. */
