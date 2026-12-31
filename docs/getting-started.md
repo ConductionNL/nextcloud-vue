@@ -65,6 +65,8 @@ Stay inside the ranges above. They are not advisory: a version outside them is
 a version the library has not been built against, and `marked` in particular
 has had breaking changes across majors.
 
+The Nextcloud packages the library shares with your app (`@nextcloud/l10n`, `@nextcloud/auth`, `@nextcloud/router`) are peers too. `@nextcloud/l10n` is supported at `^2.0.0 || ^3.0.0 || ^4.0.0`. Version 4 is ESM only and drops `detectLocale`, the `loadTranslations` callback and the number-plus-placeholders form of `t()`; the library uses none of them.
+
 #### Why these five and not others
 
 They are all singletons — a database layer, a sanitizer, a composable store,
