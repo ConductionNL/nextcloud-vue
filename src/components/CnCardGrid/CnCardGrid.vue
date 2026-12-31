@@ -44,6 +44,7 @@
 						:leading="leadingOf ? leadingOf(object) : null"
 						:footerAction="footerActionOf ? footerActionOf(object) : null"
 						:accent="accentOf ? accentOf(object) : null"
+						:imageFallbackIcon="imageFallbackIcon"
 						v-on="cardListeners(object)">
 						<template v-if="$slots['card-actions']" #actions="{ object: obj }">
 							<slot name="card-actions" :object="obj" />
@@ -218,6 +219,12 @@ export default {
 		accentOf: {
 			type: Function,
 			default: null,
+		},
+
+		/** MDI icon drawn in a card's image place when it has no image. See CnObjectCard `imageFallbackIcon`. */
+		imageFallbackIcon: {
+			type: String,
+			default: '',
 		},
 
 		/** Text shown when there are no objects */
