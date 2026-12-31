@@ -503,6 +503,15 @@
 
 /* The action model and case surfaces (detail-action-model-and-case-surfaces) */
 
+/* The api-call actions marked `ribbon`, in one row beside the status pill. */
+.cn-detail-page__ribbon {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--default-grid-baseline, 4px);
+	margin-block: var(--default-grid-baseline, 4px);
+}
+
 /* Type and status pills above the title. */
 .cn-detail-page__pills {
 	align-items: center;
