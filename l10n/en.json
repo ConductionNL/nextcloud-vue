@@ -1963,6 +1963,10 @@
         "Whoever gets the view sees it under Shared with me. It is yours and stays yours.": "Whoever gets the view sees it under Shared with me. It is yours and stays yours.",
         "Whoever you share the view with sees the change at once.": "Whoever you share the view with sees the change at once.",
         "Reason": "Reason",
+        "Commit": "Commit",
+        "Loading preview …": "Loading preview …",
+        "The preview could not be loaded.": "The preview could not be loaded.",
+        "{succeeded} succeeded, {failed} failed.": "{succeeded} succeeded, {failed} failed.",
         "Could not be read": "Could not be read",
         "The action could not be completed.": "The action could not be completed.",
         "Whether this is ready could not be read.": "Whether this is ready could not be read.",
@@ -3640,6 +3644,10 @@
         "within %n day": [
             "within %n day",
             "within %n days"
+        ],
+        "%n action completed.": [
+            "%n action completed.",
+            "%n actions completed."
         ],
         "%n other": [
             "%n other",
