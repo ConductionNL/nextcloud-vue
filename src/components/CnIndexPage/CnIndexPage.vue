@@ -5594,6 +5594,8 @@ export default {
 		// The selected folder's own `{ schema, register? }`, or null. Written by
 		// onFolderSelect(); useSelfFetchList turns it into the loaded object type.
 		const activeFolderSchema = ref(null)
+		// The dimension keys `facetSource` answered with; they narrow the loaded rows and stay out of the server query.
+		const facetSourceKeys = ref([])
 
 		const {
 			isSelfFetch,
@@ -5605,7 +5607,7 @@ export default {
 			contentSearch,
 			selfFetchTokenCtx,
 			initialQueryFilterKeys,
-		} = useSelfFetchList(props, getCurrentInstance(), inject, { activeFolderSchema })
+		} = useSelfFetchList(props, getCurrentInstance(), inject, { activeFolderSchema, facetSourceKeys })
 
 		// The sidebar's chosen values on a NAMED-SOURCE page. Self-fetch keeps
 		// its own in `useSelfFetchList`; a named source had nowhere to put
@@ -5666,6 +5668,7 @@ export default {
 			selectedQuickFilterIndices,
 			contentSearch,
 			activeFolderSchema,
+			facetSourceKeys,
 			selfFetchTokenCtx,
 			initialQueryFilterKeys,
 		}
@@ -11156,7 +11159,7 @@ export default {
 		 */
 		resolvedSidebar() {
 			const declared = filtersToFields(this.declaredFilters)
-			if (Object.keys(declared).length > 0 && !(this.sidebar && this.sidebar.enabled === false)) {
+			if ((Object.keys(declared).length > 0 || this.facetSource) && !(this.sidebar && this.sidebar.enabled === false)) {
 				return { ...(this.sidebar || {}), enabled: true, fields: { ...declared, ...((this.sidebar && this.sidebar.fields) || {}) } }
 			}
 			if (this.sidebar && this.sidebar.enabled !== false && (this.sidebar.enabled || !this.allowSavedViews)) {
@@ -11332,6 +11335,14 @@ export default {
 	},
 
 	watch: {
+		/** The facet endpoint or its params changed (a reused page): read the dimensions again. */
+		facetSource: {
+			deep: true,
+			handler() {
+				this.loadFacetSource()
+			},
+		},
+
 		/** The visible page or the counting columns changed: count the rows again. */
 		rowCountRequest: {
 			handler() {
@@ -14866,6 +14877,7 @@ export default {
 			} catch {
 				this.facetSourceFacets = {}
 			}
+			this.facetSourceKeys = Object.keys(this.facetSourceFacets)
 		},
 
 		/**

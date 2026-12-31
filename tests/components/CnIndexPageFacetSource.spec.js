@@ -85,4 +85,25 @@ describe('CnIndexPage: facetSource', () => {
 
 		expect(w.vm.resolvedSidebar.enabled).toBe(false)
 	})
+
+	it('turns the side panel on for a facet source, also on a page with no sidebar config', async () => {
+		const w = await mountPage()
+
+		expect(w.vm.resolvedSidebar.enabled).toBe(true)
+	})
+
+	it('keeps the facet dimensions out of the server query', async () => {
+		const w = await mountPage()
+
+		expect(w.vm.facetSourceKeys).toEqual(['year'])
+	})
+
+	it('reads the endpoint again when its params change', async () => {
+		const w = await mountPage()
+		await w.setProps({ facetSource: { url: '/apps/x/api/facets', params: { register: 'other' } } })
+		await flushPromises()
+
+		expect(cnFetchJson).toHaveBeenCalledTimes(2)
+		expect(cnFetchJson.mock.calls[1][0]).toBe('/apps/x/api/facets?register=other')
+	})
 })
