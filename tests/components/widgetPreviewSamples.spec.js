@@ -188,10 +188,15 @@ describe('gallery samples drawn from this week and a container', () => {
 		expect(weekStripSampleItems(new Date(2026, 11, 13))[0].date).toBe('2026-12-07')
 	})
 
+	// Importing the whole library barrel takes over Jest's 5 s default on a cold transform cache, as in CI.
 	it('draws the week strip and the container samples with their text', async () => {
 		const { mount, flushPromises } = await import('@vue/test-utils')
 		const { dashboardWidgetRegistry } = await import('../../src/components/CnWidgetGrid/dashboardWidgetRegistry.js')
 		const { loadLazyComponent } = await import('../../src/utils/lazyComponent.js')
+		// The two registrations this test needs, not the whole barrel: loading
+		// src/index.js cold took most of jest's 5 s (nextcloud-vue#3672).
+		await import('../../src/components/CnWidgetGrid/registerDashboardWidgets.js')
+		await import('../../src/components/CnContainerWidget/index.js')
 		const strip = dashboardWidgetRegistry['week-strip']
 		const stripWrapper = mount(await loadLazyComponent(strip.renderer), { props: { content: strip.sampleContent, preview: true } })
 		await flushPromises()
@@ -200,7 +205,5 @@ describe('gallery samples drawn from this week and a container', () => {
 		const boxWrapper = mount(await loadLazyComponent(box.renderer), { props: { content: box.sampleContent, preview: true } })
 		await flushPromises()
 		expect(boxWrapper.text()).toContain('This week')
-		// Importing the whole barrel above transforms most of the library on a cold cache, which takes longer than
-		// jest's default 5 s on a loaded CI runner (measured with --no-cache on development too).
 	}, 30000)
 })

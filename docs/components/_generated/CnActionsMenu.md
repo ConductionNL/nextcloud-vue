@@ -2,7 +2,9 @@
 
 ### OpenRegister reliance
 
-**light**: this component touches OpenRegister lightly. 1 direct reference, 0 files reached through imports.
+**heavy**: this component cannot work without OpenRegister. 1 direct reference, 18 files reached through imports.
+
+Through: `CnActionDialog`, `CnAssignDialog`, `CnBulkJobProgress`, `CnIndexPage`.
 
 See the [reliance overview](./index.md#openregister-reliance) for the filterable list.
 
@@ -44,7 +46,7 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | Name              | Payload     | Description                                                                                                                                                                                                                                                                 |
 | ----------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `refresh`         | `undefined` | User clicked the Refresh item. Payload: `{ widgetId, title }`. Handlers may call the second arg's `preventDefault()` to suppress the built-in default (event-bus emit on `refreshChannel`), and its `waitUntil(promise)` to keep the item spinning until that work settles. |
-| `request-feature` | `undefined` | User clicked the Request a feature item. Payload: `{ widgetId, title }`. Handlers may call the second arg's `preventDefault()` to suppress the built-in default (opening the forge's feature-request issue form).                                                           |
+| `request-feature` | `undefined` | User clicked the Request a feature item. Payload: `{ widgetId, title }`. Handlers may call the second arg's `preventDefault()` to suppress the built-in default (opening the issue report dialog).                                                                          |
 | `configure`       | —           | User chose Customize widget. The host opens the widget's settings form. Payload: `{ widgetId, title }`.                                                                                                                                                                     |
 | `hide`            | —           | User chose Hide widget. The host hides the widget and saves its layout. Payload: `{ widgetId, title }`.                                                                                                                                                                     |
 
