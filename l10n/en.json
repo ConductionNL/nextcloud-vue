@@ -3379,6 +3379,7 @@
         "The same delivery id within 24 hours returns the same run.": "The same delivery id within 24 hours returns the same run.",
         "A wrong or missing signature answers 404 and starts no run.": "A wrong or missing signature answers 404 and starts no run.",
         "A wrong or missing key answers 401 and starts no run.": "A wrong or missing key answers 401 and starts no run.",
+        "Loading failed for: {sets}": "Loading failed for: {sets}",
         "Camera details": "Camera details",
         "No camera details": "No camera details",
         "Date taken": "Date taken",
