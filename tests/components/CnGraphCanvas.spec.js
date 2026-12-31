@@ -72,6 +72,38 @@ function mountNode(props = {}) {
 }
 
 describe('CnGraphCanvas', () => {
+	it('renders no node role description on a wrapper that has no role', async () => {
+		const wrapper = mount(CnGraphCanvas, { props: { nodes: NODES, edges: EDGES }, attachTo: document.body })
+		await new Promise((resolve) => setTimeout(resolve, 50))
+		const wrappers = wrapper.findAll('.vue-flow__node')
+
+		expect(wrappers).toHaveLength(NODES.length)
+		for (const node of wrappers) {
+			expect(node.attributes('role')).toBeUndefined()
+			expect(node.attributes('aria-roledescription')).toBeUndefined()
+		}
+		wrapper.unmount()
+	})
+
+	it('hands Vue Flow nodes that drop the wrapper\'s role description, without touching the host\'s', () => {
+		// Vue Flow gives a node wrapper role="group" only when it is focusable,
+		// but always aria-roledescription="node"; ours are not focusable.
+		const nodes = [{ id: 'a', type: 'default', position: { x: 1, y: 2 }, data: { label: 'Draft' }, domAttributes: { 'data-x': '1' } }]
+		const before = JSON.stringify(nodes)
+		const flow = mountCanvas({ nodes }).findComponent({ name: 'VueFlow' })
+		const rendered = flow.props('nodes')
+
+		expect(rendered).toHaveLength(1)
+		expect(rendered[0].id).toBe('a')
+		expect(rendered[0].position).toEqual({ x: 1, y: 2 })
+		expect(rendered[0].domAttributes).toEqual({ 'data-x': '1', 'aria-roledescription': undefined })
+		expect('aria-roledescription' in rendered[0].domAttributes).toBe(true)
+		expect(rendered[0].domAttributes['aria-roledescription']).toBeUndefined()
+		// The host's node is a different object and keeps its own attributes.
+		expect(rendered[0]).not.toBe(nodes[0])
+		expect(JSON.stringify(nodes)).toBe(before)
+	})
+
 	it('leaves Vue Flow\'s node wrapper out of the tab order (#1383)', () => {
 		// CnFlowNode is the step's one focusable control and owns its keys;
 		// the wrapper around it was a second, unnamed tab stop.

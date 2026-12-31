@@ -201,7 +201,8 @@ export default {
 
 		/**
 		 * Feature category key to caption, for the board look's groups.
-		 * Manifest `config.categories`.
+		 * Manifest `config.categories` > initialState
+		 * (`features_roadmap_categories`) > none (ungrouped).
 		 *
 		 * @type {object|null}
 		 */
@@ -356,7 +357,7 @@ export default {
 				suggestUrl: this.resolvedSuggestUrl,
 				documentationUrl: this.resolvedDocumentationUrl,
 				capabilityComparison: this.resolvedCapabilityComparison,
-				categories: this.categories || {},
+				categories: this.resolvedCategories,
 				board: this.board || {},
 				title: this.title,
 				appVersion: this.resolvedAppVersion,
@@ -446,6 +447,22 @@ export default {
 		resolvedSuggestUrl() {
 			return this.suggestUrl
 				|| readInitialState(this.effectiveAppId, 'features_roadmap_suggest_url', '')
+		},
+
+		/**
+		 * Effective feature categories. Manifest config > initialState
+		 * (`features_roadmap_categories`, which an app provisions when its
+		 * curated list is kept server-side) > {} (ungrouped).
+		 *
+		 * @spec openspec/specs/pl4-roadmap-flow/spec.md#requirement-the-roadmap-page-reads-its-categories-from-initial-state
+		 * @return {object}
+		 */
+		resolvedCategories() {
+			if (this.categories) {
+				return this.categories
+			}
+			const provisioned = readInitialState(this.effectiveAppId, 'features_roadmap_categories', null)
+			return provisioned && typeof provisioned === 'object' && !Array.isArray(provisioned) ? provisioned : {}
 		},
 
 		resolvedAppVersion() {

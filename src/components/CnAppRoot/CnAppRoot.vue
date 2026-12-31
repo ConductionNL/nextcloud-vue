@@ -811,11 +811,13 @@ import { installModalStack, uninstallModalStack } from '../../utils/modalStack.j
 import { loadMyTeam } from '../../utils/myTeam.js'
 import { OBJECTS_CHANGED_EVENT } from '../../utils/objectSignals.js'
 import { offlineForms } from '../../utils/offlineManifest.js'
+import { installBrowserErrorCapture } from '../../utils/recentErrors.js'
 import { resolveBrand } from '../../utils/resolveBrand.js'
 import { dropOptionalUnresolved, MY_TEAM_TOKEN, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { pageOffersSavedViews } from '../../utils/savedViewHelpers.js'
 import { normalizeSavedViewMenu, SAVED_VIEW_MENU_KEY, SAVED_VIEW_MENU_PREFIX, syncSavedViewMenu, toggleSavedViewMenuEntry, withSavedViewMenu } from '../../utils/savedViewMenu.js'
 import { thematiqDrawsTopBarBrand } from '../../utils/thematiqLightLayout.js'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 import { passesContextPredicates } from '../../utils/visibleIfContext.js'
 import { defaultPageSidebars } from '../CnPageRenderer/pageTypes.js'
 
@@ -903,6 +905,26 @@ function readFeatureState(appId) {
 		return loadState(appId, 'features', null)
 	} catch {
 		return null
+	}
+}
+
+/**
+ * The app config the server provisions as `config` initial state, for
+ * `@config.<key>` tokens on pages that are given no config of their own.
+ * Anything but a plain object reads as none.
+ *
+ * @param {string} appId The app id.
+ * @return {object}
+ */
+function readAppConfigState(appId) {
+	if (!appId) {
+		return {}
+	}
+	try {
+		const value = loadState(appId, 'config', {})
+		return value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+	} catch {
+		return {}
 	}
 }
 
@@ -1173,6 +1195,15 @@ export default {
 			 * wiring.
 			 */
 			cnAppId: this.appId,
+			/**
+			 * The app config `@config.<key>` tokens resolve against on pages
+			 * that set none (an index page's quick filters, footer note and
+			 * default filters), read once from the app's `config` initial
+			 * state. A dashboard or detail page providing its own wins below it.
+			 *
+			 * @spec openspec/specs/index-page/spec.md#requirement-an-index-page-reads-the-app-config-the-server-provisions
+			 */
+			cnAppConfig: readAppConfigState(this.appId),
 			/**
 			 * The app's labels for its notification rules, read by the
 			 * notification-preferences pane in the user-settings modal. A
@@ -3231,9 +3262,9 @@ export default {
 			const vars = { n: index + 1, m: steps.length }
 			const title = steps[index].title ? this.translate(steps[index].title) : ''
 			if (!title) {
-				return t('nextcloud-vue', 'You\'re at step {n} of {m}', vars, undefined, { escape: false })
+				return translateUnescaped('nextcloud-vue', 'You\'re at step {n} of {m}', vars)
 			}
-			return t('nextcloud-vue', 'You\'re at step {n} of {m}: {title}', { ...vars, title }, undefined, { escape: false })
+			return translateUnescaped('nextcloud-vue', 'You\'re at step {n} of {m}: {title}', { ...vars, title })
 		},
 
 		phase() {
@@ -3703,7 +3734,10 @@ export default {
 		this.syncFeatureFlags()
 	},
 
+	/** @spec openspec/specs/issue-report-dialog/spec.md#requirement-the-bug-report-can-carry-recent-errors-and-logs */
 	mounted() {
+		// Keep the page's last uncaught errors, which a bug report can include.
+		installBrowserErrorCapture()
 		// Nested modals: without this every `.modal-mask` in the app shares one
 		// z-index, so two open dialogs tie and the painting order falls back to
 		// DOM order between two nodes teleported to <body> — clicks aimed at the

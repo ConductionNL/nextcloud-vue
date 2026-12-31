@@ -41,7 +41,8 @@
 					:field="field"
 					:modelValue="form[field.key]"
 					:hint="field.hint"
-					@action="runAction(field)" />
+					@action="runAction(field)"
+					@hideSecret="hideSecret(field)" />
 			</div>
 			<div v-if="inlineSave"
 				class="cn-settings-fields__inline-row"
@@ -58,7 +59,8 @@
 						:hint="field.hint"
 						@update:modelValue="setValue(field, $event)"
 						@uploaded="onUploaded(field, $event)"
-						@action="runAction(field)" />
+						@action="runAction(field)"
+						@hideSecret="hideSecret(field)" />
 				</div>
 				<div class="cn-settings-fields__inline-save">
 					<NcButton
@@ -86,7 +88,8 @@
 					@update:modelValue="setValue(field, $event)"
 					@uploaded="onUploaded(field, $event)"
 					@clear="setClearing(field, $event)"
-					@action="runAction(field)" />
+					@action="runAction(field)"
+					@hideSecret="hideSecret(field)" />
 			</div>
 
 			<!-- The fields marked `advanced`, behind one disclosure after the
@@ -120,7 +123,8 @@
 						:hint="field.hint"
 						@update:modelValue="setValue(field, $event)"
 						@uploaded="onUploaded(field, $event)"
-						@action="runAction(field)" />
+						@action="runAction(field)"
+						@hideSecret="hideSecret(field)" />
 				</div>
 			</div>
 
@@ -143,7 +147,8 @@
 					class="cn-settings-fields__save-action"
 					:field="field"
 					:modelValue="form[field.key]"
-					@action="runAction(field)" />
+					@action="runAction(field)"
+					@hideSecret="hideSecret(field)" />
 				<NcButton
 					:variant="saveVariant"
 					type="submit"
@@ -549,6 +554,12 @@ export default {
 			default: '',
 		},
 
+		/** The section's endpoint as `{ load, save }`: `load` is read like `url`, `save` like `saveUrl`. */
+		endpoint: {
+			type: Object,
+			default: null,
+		},
+
 		/** Where the section saves; defaults to `url`. */
 		saveUrl: {
 			type: String,
@@ -640,7 +651,7 @@ export default {
 		},
 	},
 
-	emits: ['saved', 'save-error'],
+	emits: ['saved', 'save-error', 'scope-change'],
 
 	data() {
 		return {
@@ -708,12 +719,13 @@ export default {
 
 		/** @return {string} Where the settings are read: `url`, else the app's settings endpoint. */
 		readTarget() {
-			return this.resolveUrl(this.url || (this.appId ? `/apps/${this.appId}/api/settings` : ''))
+			return this.resolveUrl(this.url || (this.endpoint && this.endpoint.load) || (this.appId ? `/apps/${this.appId}/api/settings` : ''))
 		},
 
 		/** @return {string} Where the section saves: `saveUrl`, else the read target. */
 		writeTarget() {
-			return this.saveUrl ? this.resolveUrl(this.saveUrl) : this.readTarget
+			const save = this.saveUrl || (this.endpoint && this.endpoint.save) || ''
+			return save ? this.resolveUrl(save) : this.readTarget
 		},
 
 		/**
@@ -1054,6 +1066,10 @@ export default {
 				this.errors = rest
 			}
 			this.notice = null
+			if (field.onChange === 'switch') {
+				this.switchScope(field, value)
+				return
+			}
 			if (field.scope) {
 				this.load(true)
 				return
@@ -1062,6 +1078,43 @@ export default {
 				clearTimeout(this.autoSaveTimer)
 				const typed = ['text', 'textarea', 'lines', 'number', 'secret', 'password', undefined].includes(field.type)
 				this.autoSaveTimer = setTimeout(() => this.save(), typed ? 600 : 0)
+			}
+		},
+
+		/**
+		 * A field with `onChange: "switch"`: POST the chosen value to its `url` at
+		 * once, then tell the app the scope changed (the `scope-change` event and a
+		 * `cn:scope-change` event on the window).
+		 *
+		 * @param {object} field The field.
+		 * @param {unknown} value The chosen value (an option object is read by its `value`).
+		 * @return {Promise<void>}
+		 */
+		async switchScope(field, value) {
+			const chosen = value && typeof value === 'object' && 'value' in value ? value.value : value
+			const url = this.resolveUrl(field.url || this.writeTarget)
+			try {
+				await axios.request({ url: prefixUrl(url), method: 'post', data: { [field.key]: chosen }, ...ocsConfig(url) })
+				const detail = { key: field.key, value: chosen }
+				this.$emit('scope-change', detail)
+				if (typeof window !== 'undefined') {
+					window.dispatchEvent(new CustomEvent('cn:scope-change', { detail }))
+				}
+			} catch (error) {
+				this.notice = { type: 'error', text: refusalMessage(error) }
+			}
+		},
+
+		/**
+		 * Forget a revealed secret: the page no longer holds it.
+		 *
+		 * @param {object} field The action field.
+		 * @return {void}
+		 */
+		hideSecret(field) {
+			const state = this.actionStates[field.key]
+			if (state && state.result) {
+				this.actionStates = { ...this.actionStates, [field.key]: { ...state, result: { type: state.result.type, text: state.result.text } } }
 			}
 		},
 
@@ -1109,7 +1162,9 @@ export default {
 				const text = typeof said === 'string' && said !== ''
 					? said
 					: (interpolate(this.tr(fallback || ''), (name) => literalFirst(answer, name)) || t('nextcloud-vue', 'Done.'))
-				setState({ busy: false, result: { type: ok ? 'success' : 'error', text } })
+				// reveal-once: the secret is held only in this action's result, never in the form.
+				const secret = ok && field.reveal === 'once' ? literalFirst(answer, field.secretPath || 'secret') : null
+				setState({ busy: false, result: { type: ok ? 'success' : 'error', text, ...(typeof secret === 'string' && secret !== '' ? { secret } : {}) } })
 				if (ok && field.reload) {
 					await this.load(true)
 				}

@@ -234,3 +234,34 @@ describe('CnFormDialog: a condition group in a two-column form', () => {
 		expect(w.vm.fieldSpansBothColumns(audience)).toBe(false)
 	})
 })
+
+describe('CnFormDialog: a field locked by readOnlyWhen', () => {
+	const lockSchema = {
+		title: 'Case',
+		properties: {
+			originSystem: { type: 'string', title: 'Origin' },
+			publishTarget: {
+				type: 'string',
+				title: 'Publish target',
+				readOnlyWhen: { field: 'originSystem', op: 'notEmpty' },
+				readOnlyHint: 'Synced from another tracker.',
+			},
+		},
+	}
+	const field = (w) => w.vm.resolvedFields.find((f) => f.key === 'publishTarget')
+	const open = (item) => mount(CnFormDialog, { props: { schema: lockSchema, item }, global: { stubs } })
+
+	it('is read-only with its hint while the condition holds', async () => {
+		const w = open({ id: 'c1', originSystem: 'jira' })
+		await flush()
+		expect(field(w).readOnly).toBe(true)
+		expect(field(w).readOnlyReason).toBe('Synced from another tracker.')
+	})
+
+	it('stays editable without the condition', async () => {
+		const w = open({ id: 'c2' })
+		await flush()
+		expect(field(w).readOnly).toBeFalsy()
+		expect(field(w).readOnlyReason).toBeUndefined()
+	})
+})

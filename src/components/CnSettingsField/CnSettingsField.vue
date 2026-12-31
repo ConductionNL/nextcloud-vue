@@ -47,6 +47,19 @@
 				:role="field.actionResult.type === 'error' ? 'alert' : 'status'"
 				:data-testid="`cn-settings-field-action-result-${field.key}`">
 				{{ field.actionResult.text }}
+				<template v-if="field.actionResult.secret">
+					<code class="cn-settings-field__secret" :data-testid="`cn-settings-field-secret-${field.key}`">{{ field.actionResult.secret }}</code>
+					<NcButton variant="tertiary"
+						:data-testid="`cn-settings-field-secret-copy-${field.key}`"
+						@click="copySecret">
+						{{ t('nextcloud-vue', 'Copy') }}
+					</NcButton>
+					<NcButton variant="tertiary"
+						:data-testid="`cn-settings-field-secret-hide-${field.key}`"
+						@click="$emit('hide-secret')">
+						{{ t('nextcloud-vue', 'Hide') }}
+					</NcButton>
+				</template>
 			</NcNoteCard>
 		</div>
 		<fieldset v-else-if="kind === 'radio'"
@@ -400,7 +413,7 @@ export default {
 		},
 	},
 
-	emits: ['update:modelValue', 'uploaded', 'action', 'clear'],
+	emits: ['update:modelValue', 'uploaded', 'action', 'clear', 'hide-secret'],
 
 	data() {
 		fieldUid += 1
@@ -572,6 +585,18 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Copy the revealed secret to the clipboard.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async copySecret() {
+			const secret = this.field.actionResult && this.field.actionResult.secret
+			if (secret && typeof navigator !== 'undefined' && navigator.clipboard) {
+				await navigator.clipboard.writeText(secret)
+			}
+		},
+
 		/**
 		 * The "remove the stored value" switch of a secret changed.
 		 *
