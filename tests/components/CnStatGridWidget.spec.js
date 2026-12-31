@@ -56,6 +56,19 @@ describe('CnStatGridWidget', () => {
 		expect(ctx.remoteReads.get(DAY.url)).toBe(answer)
 	})
 
+	it('asks the shared cache again on every evaluation, so a refresh or an expired TTL reads the url again', async () => {
+		fetchSharedResponse.mockImplementation(() => Promise.resolve({ teacher: 3 }))
+		evaluateVisibleWhen.mockResolvedValue(true)
+		const condition = { endpoint: DAY.url, field: 'teacher', op: 'gt', value: 0 }
+		const gatedCells = [{ label: 'Opened', valueField: 'opened' }, { label: 'Teaching', valueField: 'teacher', visibleWhen: condition }]
+		const wrapper = await mountGrid({ endpointSource: DAY, cells: gatedCells })
+		await wrapper.setProps({ content: { endpointSource: DAY, cells: [...gatedCells, { label: 'Closed', valueField: 'closed', visibleWhen: condition }] } })
+		await flushPromises()
+		expect(fetchSharedResponse).toHaveBeenCalledTimes(2)
+		const [first, second] = evaluateVisibleWhen.mock.calls.map(([, ctx]) => ctx.remoteReads).filter((reads, i, all) => all.indexOf(reads) === i)
+		expect(first).not.toBe(second)
+	})
+
 	it('reads nothing for the conditions when no gated cell names the grid\'s url, or the grid\'s read has params', async () => {
 		evaluateVisibleWhen.mockResolvedValue(true)
 		await mountGrid({ endpointSource: DAY, cells: [{ label: 'Hours', valueField: 'hours', visibleWhen: { endpoint: HOURS.url, field: 'hours', op: 'gt', value: 0 } }] })
