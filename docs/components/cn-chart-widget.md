@@ -106,6 +106,15 @@ dataSource: {
 
 When mounted under a [`CnDashboardPage`](./cn-dashboard-page.md) with `dateRange.enabled`, the widget injects `cnDashboardDateRange` and uses the dashboard's currently-selected `{ from, to }` for the GraphQL variables — every chart on the page tracks the same range. If no dashboard range is available the widget falls back to `bucket.staticRange`; if neither is available no query is fired and the chart shows its fallback / unavailable state.
 
+#### A relative window, such as the next six months
+
+`bucket.relativeRange` fixes the window to calendar periods counted from today, whatever the date chip says: `{ unit, offset, count }` is `count` periods of `unit` (`day`, `week`, `month`, `quarter` or `year`, default `month`; weeks start on Monday), the first one `offset` periods after the current one (default `0`, negative looks back). The window runs from the start of the first period to the end of the last, in UTC, so it is the same on any day of the current period. It takes precedence over the dashboard range and `staticRange`.
+
+```js
+// The forecast for the current month and the five after it
+bucket: { field: 'closeDate', interval: 'month', metric: 'sum', metricField: 'amount', relativeRange: { unit: 'month', count: 6 } }
+```
+
 Non-count metrics are supported via `metric` (`'sum' | 'avg' | 'min' | 'max'`, case-insensitive) + a required `metricField`:
 
 ```js

@@ -284,6 +284,17 @@ A widget in the body can show cards about what is selected in it in the side col
 | `target` | A selector for the slot at the top of the side column, to `<Teleport>` the cards to. |
 | `claim(owner, on)` | Start (`true`) or stop (`false`) showing cards there. While any owner claims, the generic side cards stand aside; they come back when the last one lets go. Release on unmount. |
 
+## A record found by a property of its own
+
+A manifest detail page can name its record by a readable business key instead of its id. Set `config.lookupField` to the record property that holds the key, and use that value in the address:
+
+```json
+{ "id": "RegulationDetail", "route": "/compliance/regulations/:id", "type": "detail",
+  "config": { "register": "compliance", "schema": "regulation", "lookupField": "slug" } }
+```
+
+`/compliance/regulations/AVG` first tries the usual read (id, uuid, `@self.slug`, `@self.uri`). When that finds nothing, it asks for the one record whose `slug` is `AVG`. No match, or two, shows the not-found state. The lookup itself is `resolveDetailRecord` in `src/components/CnPageRenderer/detailLookup.js`.
+
 ## The record as a place
 
 These three are what make a record somewhere a handler stays, rather than somewhere they pass through. Each is off by default, so a page that declares none renders exactly as it does today.
@@ -703,7 +714,7 @@ The header carries the shared [`CnActionsMenu`](./cn-actions-menu.md) overflow `
 
 - **Refresh** emits `@refresh` and, unless the host calls `event.preventDefault()`, fires the `cn:page:refresh` event-bus channel with `{ widgetId, title }`.
 - **Documentation** renders only when `documentationUrl` is set, opening it in a new tab.
-- **Request a feature** opens the forge's feature-request issue form with the `detail:<id>` surface as its English headline, when mounted under `CnAppRoot`.
+- **Request a feature** opens the report dialog, then the forge's feature-request issue form with the `detail:<id>` surface as its English headline, when mounted under `CnAppRoot`.
 
 Set `:page-id` for a stable id/surface (it otherwise falls back to a slugified `title`). All the menu props are forwarded to [`CnActionsMenu`](./cn-actions-menu.md):
 
