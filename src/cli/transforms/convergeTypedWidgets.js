@@ -102,15 +102,37 @@ function convergeTypedWidgets(page) {
 	const canonicalTop = topWidgets.filter((w) => !isDialectB(w))
 	const typedDefs = [...configWidgets, ...dialectBTop]
 
+	// A typed `custom` widget gets its component from the page's `slots` map
+	// (`widget-<id>` → registry name). A canonical entry has no slot to fill, so
+	// the registry name becomes its widgetKey and the consumed slot is dropped.
+	const pageSlots = (page.slots && typeof page.slots === 'object' && !Array.isArray(page.slots))
+		? { ...page.slots }
+		: null
+	const slotComponent = (def) => {
+		if (!pageSlots || !def || def.type !== 'custom' || def.widgetKey || def.id === undefined) {
+			return null
+		}
+		const name = pageSlots['widget-' + def.id]
+		if (typeof name !== 'string' || name === '') {
+			return null
+		}
+		delete pageSlots['widget-' + def.id]
+		return name
+	}
+
 	const hostedBy = findTabHosts(typedDefs)
 
 	let autoRow = 0
-	const converted = typedDefs.map((def) => convertDef(def, layoutById, hostedBy, () => {
-		const row = autoRow
-		return row
-	}, (h) => {
-		autoRow += h
-	}))
+	const converted = typedDefs.map((def) => {
+		const component = slotComponent(def)
+		const source = component ? { ...def, widgetKey: component } : def
+		return convertDef(source, layoutById, hostedBy, () => {
+			const row = autoRow
+			return row
+		}, (h) => {
+			autoRow += h
+		})
+	})
 
 	const mergedWidgets = [...canonicalTop, ...converted]
 
@@ -123,6 +145,13 @@ function convergeTypedWidgets(page) {
 	}
 
 	const updatedPage = { ...page, widgets: mergedWidgets }
+	if (pageSlots) {
+		if (Object.keys(pageSlots).length > 0) {
+			updatedPage.slots = pageSlots
+		} else {
+			delete updatedPage.slots
+		}
+	}
 	if (cfg) {
 		updatedPage.config = updatedConfig
 	}

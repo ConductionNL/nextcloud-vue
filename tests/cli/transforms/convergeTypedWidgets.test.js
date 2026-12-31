@@ -233,6 +233,39 @@ describe('convergeTypedWidgets', () => {
 		expect(byId['receivables-tabs'].props.content.tabs).toHaveLength(2)
 	})
 
+	it('gives a custom widget the component its page slot names', () => {
+		const page = {
+			id: 'p',
+			type: 'dashboard',
+			slots: { 'widget-billing': 'BillingCategoryWidget', 'header-actions': 'HeaderButtons' },
+			config: {
+				widgets: [
+					{ id: 'billing', type: 'custom', title: 'Hours by billing category' },
+					{ id: 'loose', type: 'custom', title: 'No slot' },
+				],
+				layout: [{ widgetId: 'billing', gridX: 0, gridY: 0, gridWidth: 6, gridHeight: 4 }],
+			},
+		}
+		const { page: out } = convergeTypedWidgets(page)
+		expect(out.widgets[0].widgetKey).toBe('BillingCategoryWidget')
+		expect(out.widgets[0].props.title).toBe('Hours by billing category')
+		expect(out.widgets[1].widgetKey).toBe('loose')
+		expect(out.slots).toEqual({ 'header-actions': 'HeaderButtons' })
+		expect(page.slots['widget-billing']).toBe('BillingCategoryWidget')
+	})
+
+	it('drops the slots map once every slot went to a widget', () => {
+		const page = {
+			id: 'p',
+			type: 'dashboard',
+			slots: { 'widget-a': 'AWidget' },
+			config: { widgets: [{ id: 'a', type: 'custom' }] },
+		}
+		const { page: out } = convergeTypedWidgets(page)
+		expect(out.widgets[0].widgetKey).toBe('AWidget')
+		expect(out.slots).toBeUndefined()
+	})
+
 	describe('config.kpiRow widgets', () => {
 		const kpiPage = () => ({
 			id: 'ARAging',
