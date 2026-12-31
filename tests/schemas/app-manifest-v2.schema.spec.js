@@ -1579,8 +1579,10 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.261.0: a decision-list widget may set `dateParam`, `dateLabel` and `total`.
 		// 2.262.0: a widget entry may name the tabs widget that hosts it (`hostedBy`).
 		// 2.263.0: a links page may group its cards in `sections` (links-page-sections).
-		// 2.264.0: an index page may name a `parentField`, so child rows fold under their parent (index-grouping).
-		expect(schema.version).toBe('2.264.0')
+		// 2.264.0: an index page's `config.gallery` is typed by galleryView (index-page-gallery-view).
+		// 2.265.0: an api-call's `onSuccessRoute` takes `idField`, the answer field that is the route id.
+		// 2.267.0: an index page may name a `parentField`, so child rows fold under their parent (index-grouping).
+		expect(schema.version).toBe('2.267.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
