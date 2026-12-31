@@ -2461,12 +2461,6 @@ export default {
 		},
 
 		/**
-		 * Online submit of a form that names only its register and schema:
-		 * create through the object API, or update the route's record in edit mode.
-		 *
-		 * @return {Promise<void>}
-		 */
-		/**
 		 * The payload a dispatch sends: the effective payload, plus the
 		 * override flag when the user resends after a conflict.
 		 *
@@ -2490,6 +2484,12 @@ export default {
 			}
 		},
 
+		/**
+		 * Online submit of a form that names only its register and schema:
+		 * create through the object API, or update the route's record in edit mode.
+		 *
+		 * @return {Promise<void>}
+		 */
 		async submitToObjectApi() {
 			const base = generateUrl(`/apps/openregister/api/objects/${this.register}/${this.schema}`)
 			const targetId = this.editTargetId()
