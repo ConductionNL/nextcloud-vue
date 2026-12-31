@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.262.0",
+	"version": "2.263.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -2450,6 +2450,10 @@
 				"sameHeight": {
 					"type": "boolean",
 					"description": "`true` on placements that start on one row stretches the shorter size-to-content ones to the tallest of them (a fixed-height one counts but is not stretched), so the row reads as one band and the next row starts level (DqProcesanalyse KPI tiles and charts). Not in edit mode, not on a stacked narrow grid."
+				},
+				"hostedBy": {
+					"type": "string",
+					"description": "Id of the tabs widget that hosts this widget. A hosted widget is declared here so the tabs widget can resolve it by `widgetId`, but it is not drawn in the grid: the page renders it once, inside its tab. Set by manifest-migrate for a widget that had no cell in the old config.layout."
 				},
 				"sizeToContent": {
 					"type": ["boolean", "integer"],

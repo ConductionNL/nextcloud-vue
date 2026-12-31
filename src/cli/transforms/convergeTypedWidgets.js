@@ -123,11 +123,13 @@ function convergeTypedWidgets(page) {
 		return name
 	}
 
+	const hostedBy = findTabHosts(typedDefs)
+
 	let autoRow = 0
 	const converted = typedDefs.map((def) => {
 		const component = slotComponent(def)
 		const source = component ? { ...def, widgetKey: component } : def
-		return convertDef(source, layoutById, () => {
+		return convertDef(source, layoutById, hostedBy, () => {
 			const row = autoRow
 			return row
 		}, (h) => {
@@ -161,15 +163,45 @@ function convergeTypedWidgets(page) {
 }
 
 /**
+ * Map each widget id that a `tabs` def lists (`widgetId` or `widgetIds`, in its
+ * `content.tabs` as the old detail dialect writes it, or in `props`, `props.content`
+ * or on the def itself) to the id of that tabs def.
+ *
+ * @param {object[]} defs Typed widget defs
+ * @return {object} widgetId → tabs widget id
+ */
+function findTabHosts(defs) {
+	const hosted = {}
+	for (const def of defs) {
+		if (!def || typeof def !== 'object' || (def.widgetKey || def.type) !== 'tabs' || def.id === undefined) {
+			continue
+		}
+		const tabs = [def.content, def.props, def.props && def.props.content, def]
+			.map((holder) => (holder && typeof holder === 'object' && Array.isArray(holder.tabs) ? holder.tabs : null))
+			.find((list) => list !== null) || []
+		for (const tab of tabs) {
+			const ids = [tab && tab.widgetId, ...((tab && Array.isArray(tab.widgetIds)) ? tab.widgetIds : [])]
+			for (const hostedId of ids) {
+				if (typeof hostedId === 'string' && hostedId !== def.id) {
+					hosted[hostedId] = def.id
+				}
+			}
+		}
+	}
+	return hosted
+}
+
+/**
  * Convert a single dialect-B typed def to a canonical widget entry.
  *
  * @param {object} def Typed widget def `{ id, type, ... }`
  * @param {object} layoutById widgetId → layout entry map
+ * @param {object} hostedBy widgetId → id of the tabs widget that hosts it (only widgets without a layout cell)
  * @param {Function} nextRow Returns the current auto-placement row
  * @param {Function} advanceRow Advances the auto-placement row by a height
  * @return {object} Canonical widget entry
  */
-function convertDef(def, layoutById, nextRow, advanceRow) {
+function convertDef(def, layoutById, hostedBy, nextRow, advanceRow) {
 	const layout = (def && def.id !== undefined && layoutById[def.id]) || {}
 
 	const grid = readGrid(layout)
@@ -229,6 +261,12 @@ function convertDef(def, layoutById, nextRow, advanceRow) {
 		if (layout[k] !== undefined && entry[k] === undefined) {
 			entry[k] = layout[k]
 		}
+	}
+
+	// A widget a tabs widget hosts had no cell in the old layout: mark it so the
+	// grid skips it and the tabs widget still resolves it.
+	if (def && def.id !== undefined && !layoutById[def.id] && hostedBy[def.id] !== undefined) {
+		entry.hostedBy = hostedBy[def.id]
 	}
 
 	const props = {}
