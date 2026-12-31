@@ -745,6 +745,7 @@ export function validateManifestV2(manifest, options = {}) {
 			const pathBase = `/pages/${pIndex}/config`
 
 			validateSmartPaste(config, pathBase, errors)
+			validateFormRecordEndpoint(config, pathBase, errors)
 
 			const fieldList = Array.isArray(config.fields) ? config.fields : []
 			const declaredKeys = new Set(fieldList
@@ -1496,6 +1497,10 @@ function validateTypeConfig(page, index, errors) {
 		// id/label, duplicate ids, non-array shape) before that.
 			validateDetailSidebarTabs(cfg, pathSlash, pathBracket, errors)
 			validateSidebarTabGroupRefs(page, index, errors)
+			// detail-lookup-field: the record property the address may name.
+			if (cfg && cfg.lookupField !== undefined && (typeof cfg.lookupField !== 'string' || cfg.lookupField === '')) {
+				errors.push(`${pathSlash}/lookupField: ${pathBracket}.lookupField: must be a non-empty string`)
+			}
 			// `manifest-public-mode` — type='detail' supports the same
 			// mode enum (`edit | create | public`) as type='form'. The
 			// 'public' value marks unauthenticated token-scoped detail
@@ -1650,6 +1655,7 @@ function validateTypeConfig(page, index, errors) {
 				}
 			}
 
+			validateFormRecordEndpoint(cfg, pathSlash, errors)
 			validateConfigMode(cfg, pathSlash, pathBracket, errors)
 			validateSmartPaste(cfg, pathSlash, errors)
 			break
@@ -2101,6 +2107,31 @@ function validateConfigMode(cfg, pathSlash, pathBracket, errors) {
  * the schema's `pattern` on the `handler` property.
  */
 const HANDLER_PATTERN = /^(navigate|emit|none|[A-Za-z][A-Za-z0-9_]*)$/
+
+/**
+ * A form page that reads its record from an app endpoint
+ * (form-page-endpoint-record): its keys are strings, and a `loadEndpoint`
+ * needs a `submitEndpoint` to save the record to.
+ *
+ * @param {object|null} cfg The form page config.
+ * @param {string} pathSlash The config's path, for the messages.
+ * @param {Array<string>} errors The error list to add to.
+ * @return {void}
+ */
+function validateFormRecordEndpoint(cfg, pathSlash, errors) {
+	if (!cfg) {
+		return
+	}
+	for (const key of ['loadEndpoint', 'recordPath', 'createEndpoint', 'refusedText']) {
+		if (cfg[key] !== undefined && typeof cfg[key] !== 'string') {
+			errors.push(`${pathSlash}/${key}: must be a string`)
+		}
+	}
+	const hasEndpoint = typeof cfg.submitEndpoint === 'string' && cfg.submitEndpoint !== ''
+	if (typeof cfg.loadEndpoint === 'string' && cfg.loadEndpoint !== '' && !hasEndpoint) {
+		errors.push(`${pathSlash}/loadEndpoint: a form that loads its record needs a submitEndpoint to save it to`)
+	}
+}
 
 /**
  * Validate `config.smartPaste` on a form page (form-smart-paste).
