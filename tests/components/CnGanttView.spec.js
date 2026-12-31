@@ -243,7 +243,7 @@ describe('a datetime without an offset keeps the day that was entered', () => {
 		await flushPromises()
 
 		expect(save.mock.calls[0][0]).toMatchObject({ startValue: '2026-01-06T00:00', endValue: '2026-01-09T00:00' })
-		expect(wrapper.find('[data-testid="cn-gantt-announce"]').text()).toBe('Design moved to 2026-01-06 to 2026-01-09')
+		expect(wrapper.find('[data-testid="cn-gantt-announce"]').text()).toBe('Design now runs from 2026-01-06 to 2026-01-09')
 	})
 })
 
