@@ -22,13 +22,13 @@ const Player = {
  * @param {object} [router] A router double.
  * @return {object} The wrapper.
  */
-function mountPage(props = {}, router = null) {
+function mountPage(props = {}, router = null, route = null) {
 	return mount(CnToolPage, {
 		props: { title: 'Lesson player', component: 'Player', ...props },
 		global: {
 			provide: { cnCustomComponents: { Player }, cnTranslate: (key) => key },
 			stubs: { CnPageHeader: { props: ['title', 'description', 'breadcrumb'], template: '<h1 class="header">{{ title }}</h1>' }, CnDialog: { template: '<div class="dialog" data-testid="cn-leave-dialog"><slot /><slot name="actions" /></div>' } },
-			mocks: router ? { $router: router } : {},
+			mocks: { ...(router ? { $router: router } : {}), ...(route ? { $route: route } : {}) },
 		},
 	})
 }
@@ -41,6 +41,12 @@ describe('CnToolPage', () => {
 		const player = w.find('.player')
 		expect(player.attributes('data-lesson')).toBe('l1')
 		expect(player.attributes('data-route')).toBe('9')
+	})
+
+	it('reads the route params from the route when the renderer passes none', () => {
+		const w = mountPage({}, null, { name: 'player', params: { id: '42' }, query: {} })
+
+		expect(w.find('.player').attributes('data-route')).toBe('42')
 	})
 
 	it('draws each header action and emits its id on click', async () => {

@@ -30,7 +30,7 @@
 				:is="toolComponent"
 				v-if="toolComponent"
 				v-bind="componentProps"
-				:routeParams="routeParams"
+				:routeParams="forwardedRouteParams"
 				@dirty="onDirty" />
 			<p v-else
 				class="cn-tool-page__missing"
@@ -126,6 +126,20 @@ export default {
 				return this.component ? (this.cnCustomComponents[this.component] || null) : null
 			}
 			return this.component || null
+		},
+
+		/**
+		 * The route params for the component. CnPageRenderer spreads the
+		 * route's params as separate props rather than as `routeParams`, so
+		 * on a manifest page they are read from the current route.
+		 *
+		 * @return {object}
+		 */
+		forwardedRouteParams() {
+			if (this.routeParams && Object.keys(this.routeParams).length > 0) {
+				return this.routeParams
+			}
+			return { ...(this.$route?.params || {}) }
 		},
 
 		missingLabel() { return t('nextcloud-vue', 'This page has no component to show.') },
