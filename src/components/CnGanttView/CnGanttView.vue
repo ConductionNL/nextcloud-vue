@@ -95,13 +95,20 @@
 							data-testid="cn-gantt-bar"
 							:data-bar-id="line.bar.key"
 							:aria-label="barLabel(line.bar)"
-							:aria-describedby="editable ? hintId : null"
+							:aria-describedby="describedBy(line.bar)"
 							:style="barStyle(shown(line.bar))"
 							@click="onBarClick(line.bar, $event)"
 							@keydown="onBarKeydown(line.bar, $event)"
 							@pointerdown="onPointerDown(line.bar, $event)">
 							{{ nameOf(line.bar.row) }}
 						</button>
+						<span
+							v-if="line.type === 'bar' && waitsOnText(line.bar) !== ''"
+							:id="waitsOnId(line.bar)"
+							class="cn-gantt-view__sr"
+							data-testid="cn-gantt-waits-on">
+							{{ waitsOnText(line.bar) }}
+						</span>
 					</div>
 				</div>
 			</div>
@@ -296,6 +303,21 @@ export default {
 			return this.layout.arrows
 		},
 
+		/** @return {object} For each bar key, the names of the records it waits on. */
+		waitsOnByKey() {
+			const nameByKey = {}
+			for (const group of this.layout.groups) {
+				for (const bar of group.bars) {
+					nameByKey[bar.key] = this.nameOf(bar.row)
+				}
+			}
+			const waits = {}
+			for (const arrow of this.arrows) {
+				(waits[arrow.to] = waits[arrow.to] || []).push(nameByKey[arrow.from])
+			}
+			return waits
+		},
+
 		/** @return {Array<object>} The records without usable dates. */
 		unplanned() {
 			return this.layout.unplanned
@@ -444,10 +466,14 @@ export default {
 		arrowPath(arrow) {
 			const lines = Math.max(this.layout.lines.length, 1)
 			const y = (line) => ((line + 0.5) / lines) * 100
-			const fromBar = this.layout.lines[arrow.fromLine]?.bar
-			const toBar = this.layout.lines[arrow.toLine]?.bar
-			const x1 = this.percentOf(fromBar ? this.shown(fromBar).end : arrow.fromInstant)
-			const x2 = this.percentOf(toBar ? this.shown(toBar).start : arrow.toInstant)
+			const lineAt = (index) => this.layout.lines[index]
+			// A collapsed group is one summary bar: leave it at its far edge, enter it at its near edge.
+			const fromEnd = lineAt(arrow.fromLine)?.group?.summary?.end
+			const toStart = lineAt(arrow.toLine)?.group?.summary?.start
+			const fromBar = lineAt(arrow.fromLine)?.bar
+			const toBar = lineAt(arrow.toLine)?.bar
+			const x1 = this.percentOf(fromBar ? this.shown(fromBar).end : (fromEnd ?? arrow.fromInstant))
+			const x2 = this.percentOf(toBar ? this.shown(toBar).start : (toStart ?? arrow.toInstant))
 			const bend = Math.max(x1, x2 - 1)
 			return `M ${x1} ${y(arrow.fromLine)} H ${bend} V ${y(arrow.toLine)} H ${x2}`
 		},
@@ -486,6 +512,39 @@ export default {
 				from: this.dayOf(span.start),
 				to: this.dayOf(span.end),
 			})
+		},
+
+		/**
+		 * The names of the records a bar waits on, as one sentence; empty when it waits on none.
+		 *
+		 * @param {object} bar The bar.
+		 * @return {string} The sentence.
+		 */
+		waitsOnText(bar) {
+			const names = this.waitsOnByKey[bar.key]
+			return names?.length ? t('nextcloud-vue', 'waits on {names}', { names: names.join(', ') }) : ''
+		},
+
+		/**
+		 * The id of the element that holds a bar's dependencies.
+		 *
+		 * @param {object} bar The bar.
+		 * @return {string} The id.
+		 */
+		waitsOnId(bar) {
+			return this.hintId + '-waits-' + String(bar.key).replace(/[^\w-]/g, '_')
+		},
+
+		/**
+		 * The ids a bar is described by: its dependencies and, on an editable chart, the keyboard hint.
+		 *
+		 * @param {object} bar The bar.
+		 * @return {string|null} The ids, or null when there are none.
+		 */
+		describedBy(bar) {
+			const ids = [this.waitsOnText(bar) !== '' ? this.waitsOnId(bar) : '', this.editable ? this.hintId : '']
+			const joined = ids.filter(Boolean).join(' ')
+			return joined === '' ? null : joined
 		},
 
 		/**
@@ -694,7 +753,7 @@ export default {
 			}
 			try {
 				await this.save(move)
-				this.announcement = t('nextcloud-vue', '{name} moved to {from} to {to}', {
+				this.announcement = t('nextcloud-vue', '{name} now runs from {from} to {to}', {
 					name,
 					from: this.dayOf(start),
 					to: this.dayOf(end),
@@ -840,6 +899,7 @@ export default {
 	color: var(--color-text-maxcontrast);
 }
 
+.cn-gantt-view__sr,
 .cn-gantt-view__announce {
 	position: absolute;
 	inline-size: 1px;

@@ -56,31 +56,41 @@
 					<span class="cn-object-calendar__month-day">{{ day.dayNum }}</span>
 					<ul v-if="day.objects.length" class="cn-object-calendar__month-events">
 						<li
-							v-for="object in day.objects.slice(0, maxEventsPerDay)"
-							:key="objectKey(object) + '-' + day.iso"
+							v-for="entry in dayEntries(day).slice(0, maxEventsPerDay)"
+							:key="entry.key + '-' + day.iso"
 							class="cn-object-calendar__event-item">
 							<button
+								v-if="entry.group"
+								type="button"
+								class="cn-object-calendar__event cn-object-calendar__event--group"
+								:title="entry.label"
+								@click="$emit('day-select', day.iso)">
+								{{ entry.label }}
+								<span class="cn-object-calendar__group-count">{{ entry.objects.length }}</span>
+							</button>
+							<button
+								v-else
 								type="button"
 								class="cn-object-calendar__event"
-								:title="objectTitle(object)"
-								@click="onObjectClick(object)">
+								:title="objectTitle(entry.object)"
+								@click="onObjectClick(entry.object)">
 								<!-- @slot day-event Override a single day's event entry. -->
 								<!-- @binding {object} object The plotted object. -->
 								<!-- @binding {object} day The day cell ({ iso, dayNum, isToday, isOtherMonth }). -->
-								<slot name="day-event" :object="object" :day="day">
-									{{ objectTitle(object) }}
+								<slot name="day-event" :object="entry.object" :day="day">
+									{{ objectTitle(entry.object) }}
 								</slot>
 							</button>
 						</li>
 						<li
-							v-if="day.objects.length > maxEventsPerDay"
+							v-if="dayEntries(day).length > maxEventsPerDay"
 							class="cn-object-calendar__overflow-item">
 							<button
 								type="button"
 								class="cn-object-calendar__overflow"
 								:aria-label="overflowLabel(day)"
 								@click="$emit('day-select', day.iso)">
-								+{{ day.objects.length - maxEventsPerDay }}
+								+{{ dayEntries(day).length - maxEventsPerDay }}
 							</button>
 						</li>
 					</ul>
@@ -185,6 +195,16 @@ export default {
 		maxEventsPerDay: {
 			type: Number,
 			default: 3,
+		},
+
+		/**
+		 * Field whose value folds a day's events into one chip with their
+		 * count when two or more of them share it. Empty: every event is its
+		 * own entry. A chip click selects the day, as "+N" does.
+		 */
+		groupBy: {
+			type: String,
+			default: '',
 		},
 	},
 
@@ -379,6 +399,38 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * A day's entries: each event alone, or with `groupBy` set, the
+		 * events that share a value folded into one group entry.
+		 *
+		 * @param {object} day The day cell.
+		 * @return {Array<{key: string, group: boolean, label?: string, object?: object, objects?: object[]}>} The entries in first-seen order.
+		 */
+		dayEntries(day) {
+			if (!this.groupBy) {
+				return day.objects.map((object) => ({ key: String(this.objectKey(object)), group: false, object }))
+			}
+			const groups = new Map()
+			const order = []
+			for (const object of day.objects) {
+				const value = object?.[this.groupBy]
+				const id = value === undefined || value === null || value === '' ? null : String(value)
+				if (id === null) {
+					order.push({ key: String(this.objectKey(object)), group: false, object })
+					continue
+				}
+				if (!groups.has(id)) {
+					const entry = { key: 'g:' + id, group: true, label: id, objects: [] }
+					groups.set(id, entry)
+					order.push(entry)
+				}
+				groups.get(id).objects.push(object)
+			}
+			return order.map((entry) => (entry.group && entry.objects.length === 1
+				? { key: String(this.objectKey(entry.objects[0])), group: false, object: entry.objects[0] }
+				: entry))
+		},
+
 		t,
 
 		/**

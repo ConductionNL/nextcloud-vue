@@ -29,6 +29,10 @@ same whole number of days. While the save runs the bar shows its new place. A
 refused save (the promise rejects) puts the bar back. Every move, saved or
 refused, is announced in a live region, so a keyboard user hears the dates.
 
+The arrows are hidden from assistive technology, so a bar that waits on other
+records is described by them ("waits on Design"). An arrow into or out of a
+collapsed group touches the summary bar's edge.
+
 A moved date is written in the shape it was read in: a bare date stays
 `2026-03-04`, a datetime without an offset keeps its precision and gets none
 (`2026-03-04T09:00`), anything else becomes an ISO timestamp. A datetime

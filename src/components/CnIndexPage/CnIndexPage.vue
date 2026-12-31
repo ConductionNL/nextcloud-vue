@@ -655,10 +655,44 @@
 			ref="headerApiCallConfirmDialog"
 			:dialogTitle="cnTranslate(headerApiCallPending.confirmTitle || headerApiCallPending.label || '')"
 			:message="headerApiCallPending.confirmMessage ? cnTranslate(headerApiCallPending.confirmMessage) : t('nextcloud-vue', 'Are you sure you want to continue?')"
-			:confirmLabel="cnTranslate(headerApiCallPending.label || '')"
+			:confirmLabel="apiCallConfirmLabel(headerApiCallPending)"
+			:reasonLabel="apiCallReasonLabel(headerApiCallPending)"
+			:reasonRequired="apiCallReasonRequired(headerApiCallPending)"
 			data-testid="cn-index-header-api-call-confirm"
 			@confirm="onHeaderApiCallConfirm"
-			@close="headerApiCallPending = null" />
+			@close="headerApiCallPending = null">
+			<pre v-if="apiCallPreview" class="cn-index-page__api-call-preview" data-testid="cn-index-api-call-preview">{{ apiCallPreview.text }}</pre>
+		</CnConfirmDialog>
+
+		<!-- Confirmation of an api-call row action that asks for one. -->
+		<CnConfirmDialog
+			v-if="rowApiCallPending"
+			ref="rowApiCallConfirmDialog"
+			:dialogTitle="cnTranslate(rowApiCallPending.action.confirmTitle || rowApiCallPending.action.label || '')"
+			:message="rowApiCallPending.action.confirmMessage ? cnTranslate(rowApiCallPending.action.confirmMessage) : t('nextcloud-vue', 'Are you sure you want to continue?')"
+			:confirmLabel="apiCallConfirmLabel(rowApiCallPending.action)"
+			:reasonLabel="apiCallReasonLabel(rowApiCallPending.action)"
+			:reasonRequired="apiCallReasonRequired(rowApiCallPending.action)"
+			data-testid="cn-index-row-api-call-confirm"
+			@confirm="onRowApiCallConfirm"
+			@close="rowApiCallPending = null">
+			<pre v-if="apiCallPreview" class="cn-index-page__api-call-preview" data-testid="cn-index-api-call-preview">{{ apiCallPreview.text }}</pre>
+		</CnConfirmDialog>
+
+		<!-- Confirmation of an api-call bulk action that asks for one. -->
+		<CnConfirmDialog
+			v-if="bulkApiCallPending"
+			ref="bulkApiCallConfirmDialog"
+			:dialogTitle="cnTranslate(bulkApiCallPending.entry.confirmTitle || bulkApiCallPending.entry.label || '')"
+			:message="bulkApiCallPending.entry.confirmMessage ? cnTranslate(bulkApiCallPending.entry.confirmMessage) : t('nextcloud-vue', 'Are you sure you want to continue?')"
+			:confirmLabel="apiCallConfirmLabel(bulkApiCallPending.entry)"
+			:reasonLabel="apiCallReasonLabel(bulkApiCallPending.entry)"
+			:reasonRequired="apiCallReasonRequired(bulkApiCallPending.entry)"
+			data-testid="cn-index-bulk-api-call-confirm"
+			@confirm="onBulkApiCallConfirm"
+			@close="bulkApiCallPending = null">
+			<pre v-if="apiCallPreview" class="cn-index-page__api-call-preview" data-testid="cn-index-api-call-preview">{{ apiCallPreview.text }}</pre>
+		</CnConfirmDialog>
 
 		<!-- Delete-saved-view confirm (saved-views-ui) -->
 		<CnConfirmDialog
@@ -923,6 +957,14 @@
 					{{ takeAlongText }}
 				</p>
 
+				<!-- A rank field is set but a sort or a filter hides the order: say how to reorder. -->
+				<p v-if="rankHintVisible"
+					class="cn-index-page__rank-hint"
+					role="status"
+					data-testid="cn-index-page-rank-hint">
+					{{ t('nextcloud-vue', 'Sort by rank, clear the filters and show the whole list on one page to reorder rows.') }}
+				</p>
+
 				<!-- Loading state — initial fetch only; a background refresh keeps the table visible -->
 				<div v-if="showInitialLoader && !takeAlongActive" class="cn-index-page__loading">
 					<!-- name gives NcLoadingIcon a non-empty aria-label (WCAG role-img-alt); empty name ships an unlabeled role="img" -->
@@ -1012,6 +1054,7 @@
 					:rowIndicatorCap="rowIndicatorCap"
 					:rows="displayObjects"
 					:rowGroups="rowGroups"
+					:parentField="parentField"
 					:sortKey="effectiveSortKey"
 					:sortOrder="effectiveSortOrder"
 					:sortKeys="effectiveSortKeys"
@@ -1305,6 +1348,15 @@
 					calendarRangeFilter), so only that month is fetched. Reads
 					only: nothing here reschedules a record.
 				-->
+				<CnWeekGrid
+					v-else-if="currentViewMode === 'calendar' && viewCalendar.view === 'week'"
+					:week="calendarWeek"
+					:days="viewCalendar.days === 7 ? 7 : 5"
+					:rows="calendarWeekRows"
+					:items="calendarWeekItems"
+					:loading="effectiveLoading"
+					@weekChange="onCalendarWeek"
+					@itemClick="onCalendarWeekItemClick" />
 				<!-- Gallery view (index-page-gallery-view): the rows as cards with their cover image. -->
 				<CnCardGrid
 					v-else-if="currentViewMode === 'gallery' && gallery"
@@ -1323,6 +1375,7 @@
 					:dateField="viewCalendar.dateField || ''"
 					:endDateField="viewCalendar.endDateField || null"
 					:titleField="viewCalendar.titleField || null"
+					:groupBy="viewCalendar.groupBy || ''"
 					:rowKey="rowKey"
 					:loading="effectiveLoading"
 					@rangeChange="onCalendarRange"
@@ -1404,59 +1457,76 @@
 					</template>
 				</CnObjectList>
 
-				<!-- Card view -->
-				<CnCardGrid
+				<!-- Card view: one grid, or one grid under a heading per `rowGroups` section -->
+				<div
 					v-else
-					:objects="displayObjects"
-					:schema="effectiveSchema"
-					:selectable="selectable && !takeAlongActive"
-					:clickToView="rowClickOpens"
-					:cardFields="resolvedCardFields"
-					:cardLayout="cardLayout"
-					:pillLooks="refLooks"
-					:cardFieldColumns="cardFieldColumns"
-					:accentOf="cardAccent"
-					:selectedIds="internalSelectedIds"
-					:rowKey="rowKey"
-					:emptyText="emptyText"
-					@click="onRowClick"
-					@auxClick="onRowAuxClick"
-					@select="onSelect">
-					<!--
+					class="cn-index-card-sections"
+					data-testid="cn-index-card-sections">
+					<section
+						v-for="section in cardSections"
+						:key="section.key"
+						class="cn-index-card-section"
+						:class="{ 'cn-index-card-section--headed': section.head }">
+						<h3
+							v-if="section.head"
+							class="cn-index-card-section__title"
+							data-testid="cn-card-group">
+							{{ section.head.title }}
+							<span class="cn-index-card-section__count" data-testid="cn-card-group-count">{{ section.head.count }}</span>
+						</h3>
+						<CnCardGrid
+							:objects="section.rows"
+							:schema="effectiveSchema"
+							:selectable="selectable && !takeAlongActive"
+							:clickToView="rowClickOpens"
+							:cardFields="resolvedCardFields"
+							:cardLayout="cardLayout"
+							:pillLooks="refLooks"
+							:cardFieldColumns="cardFieldColumns"
+							:accentOf="cardAccent"
+							:selectedIds="internalSelectedIds"
+							:rowKey="rowKey"
+							:emptyText="emptyText"
+							@click="onRowClick"
+							@auxClick="onRowAuxClick"
+							@select="onSelect">
+							<!--
 						Card slot resolution priority (highest first):
 						1. Parent-provided `#card` scoped slot — App.vue overrides win.
 						2. `cardComponent` prop (or manifest `pages[].config.cardComponent`)
 						   resolved against the customComponents registry.
 						3. CnCardGrid's default CnObjectCard.
 					-->
-					<template v-if="$slots.card" #card="{ object, selected }">
-						<slot name="card" :object="object" :selected="selected" />
-					</template>
-					<template v-else-if="resolvedCardComponent" #card="{ object, selected }">
-						<component
-							:is="resolvedCardComponent"
-							:item="object"
-							:object="object"
-							:schema="effectiveSchema"
-							:register="register"
-							:selected="selected"
-							@click="(...args) => onRowClick(object, args.find(isDomEvent))"
-							@mousedown="onCustomItemMouseDown"
-							@auxclick="onCustomItemAuxClick(object, $event)"
-							@select="onSelect(toggleIdInArray(internalSelectedIds, object[rowKey]))" />
-					</template>
-					<template v-if="hasRowActions" #card-actions="{ object }">
-						<slot name="row-actions" :row="object">
-							<CnRowActions
-								:actions="rowMenuActionsFor(object)"
-								:row="object"
-								:rowLabel="rowTitleFor(object)"
-								:triggerLabel="isBoardLook ? t('nextcloud-vue', 'More actions for {name}', { name: rowTitleFor(object) }) : ''"
-								:inline="rowInlineActions"
-								@action="onRowAction" />
-						</slot>
-					</template>
-				</CnCardGrid>
+							<template v-if="$slots.card" #card="{ object, selected }">
+								<slot name="card" :object="object" :selected="selected" />
+							</template>
+							<template v-else-if="resolvedCardComponent" #card="{ object, selected }">
+								<component
+									:is="resolvedCardComponent"
+									:item="object"
+									:object="object"
+									:schema="effectiveSchema"
+									:register="register"
+									:selected="selected"
+									@click="(...args) => onRowClick(object, args.find(isDomEvent))"
+									@mousedown="onCustomItemMouseDown"
+									@auxclick="onCustomItemAuxClick(object, $event)"
+									@select="onSelect(toggleIdInArray(internalSelectedIds, object[rowKey]))" />
+							</template>
+							<template v-if="hasRowActions" #card-actions="{ object }">
+								<slot name="row-actions" :row="object">
+									<CnRowActions
+										:actions="rowMenuActionsFor(object)"
+										:row="object"
+										:rowLabel="rowTitleFor(object)"
+										:triggerLabel="isBoardLook ? t('nextcloud-vue', 'More actions for {name}', { name: rowTitleFor(object) }) : ''"
+										:inline="rowInlineActions"
+										@action="onRowAction" />
+								</slot>
+							</template>
+						</CnCardGrid>
+					</section>
+				</div>
 
 				<!-- Right-click context menu (positioned at cursor via CSS). Same per-row list as the row actions menu, so the two never drift. -->
 				<CnContextMenu
@@ -1686,7 +1756,8 @@ import { useSavedViewsApi } from '../../composables/useSavedViewsApi.js'
 import { METADATA_COLUMNS } from '../../constants/metadata.js'
 import { useObjectStore } from '../../store/useObjectStore.js'
 import { followItemActionLink, headerActionAsLink, resolveItemActionLink, routeHref } from '../../utils/actionLink.js'
-import { buildOnSuccessRoute, dispatchAction as dispatchSharedAction, isExternalActionTarget, resolveRegisteredHandler } from '../../utils/actionsDispatcher.js'
+import { buildOnSuccessRoute, dispatchAction as dispatchSharedAction, fetchApiCallPreview, isExternalActionTarget, resolveRegisteredHandler } from '../../utils/actionsDispatcher.js'
+import { asksBeforeRunning } from '../../utils/asksBeforeRunning.js'
 import {
 	buildReferenceStages,
 	buildValueStages,
@@ -1748,6 +1819,7 @@ import { prefetchRowCounts } from '../../utils/rowAggregate.js'
 import { isNewTabClick, isNewTabHandled, isRowMiddleClick, markNewTabHandled, preventMiddleClickAutoscroll } from '../../utils/rowAuxClick.js'
 import { compileRowClass } from '../../utils/rowClassRules.js'
 import { countColumnsOf, fillRowTokens } from '../../utils/rowCountColumns.js'
+import { rowGroupSections } from '../../utils/rowGroupSections.js'
 import { DEFAULT_ROW_INDICATOR_CAP } from '../../utils/rowIndicators.js'
 import { buildRouteQueryFromViewState, buildViewCreatePayload, defaultFilterViews, extractViewState, extractViewStateFromRouteQuery, normalizeSharedWith, pageOffersSavedViews, savedViewScope, schemaSlug, viewAccess, viewMatchesScope } from '../../utils/savedViewHelpers.js'
 import { savedViewIcon } from '../../utils/savedViewMenu.js'
@@ -1763,6 +1835,7 @@ import { stripTrailingSlashes } from '../../utils/trailingSlashes.js'
 import { userDisplayName } from '../../utils/userDisplayName.js'
 import { evaluateVisibleWhen } from '../../utils/visibleWhen.js'
 import { dispatchObjectCreated } from '../../utils/walkthroughSignals.js'
+import { mondayOf, weekHourRows, weekItems, weekRange } from '../../utils/weekCalendar.js'
 import { CnActionButtons } from '../CnActionButtons/index.js'
 import { CnActionsBar } from '../CnActionsBar/index.js'
 import { CnCardGrid } from '../CnCardGrid/index.js'
@@ -1780,6 +1853,7 @@ import { CnRowActions } from '../CnRowActions/index.js'
 import { CnSavedViewsControl } from '../CnSavedViewsControl/index.js'
 import { CnScanField } from '../CnScanField/index.js'
 import { applyAiContext } from './aiContext.js'
+import { batchActionOf, runBulkApiCall } from './bulkApiCall.js'
 import { buildDefaultActions } from './defaultActions.js'
 import { chosenFilterSelectValue, chosenSortSelectValue, declaredFilterSelectOptions, filterSelectControlEntriesOf, filterSelectEntriesOf } from './filterSelects.js'
 import { cardSize, galleryCardFields, galleryCards, gallerySchema, recordOfCard } from './galleryCards.js'
@@ -1788,6 +1862,7 @@ import { arrivedByHistoryStep, recallListScroll, rememberListScroll, restoreList
 import { dispatchAction } from './manifestActionDispatch.js'
 import { applyManualOrder, dropInOrder, manualOrderKey, moveInOrder, visibleIdsOf } from './manualOrder.js'
 import { orderColumns, personalColumnsKey, reconcilePersonalColumns } from './personalColumns.js'
+import { ranksAfterMove, sortByRank } from './rankOrder.js'
 import { rowsToCsv } from './rowsToCsv.js'
 import { boardOfPresentation, settingsOfPresentation, viewModeOfPresentation } from './savedViewPresentation.js'
 import { resolveSegmentIndex, SEGMENT_QUERY_KEY, segmentEntriesOf } from './segmentFilters.js'
@@ -1813,6 +1888,7 @@ const CnMassDeleteDialog = lazyComponent(() => import('../CnMassDeleteDialog/CnM
 const CnMassExportDialog = lazyComponent(() => import('../CnMassExportDialog/CnMassExportDialog.vue'), 'CnMassExportDialog')
 const CnMassImportDialog = lazyComponent(() => import('../CnMassImportDialog/CnMassImportDialog.vue'), 'CnMassImportDialog')
 const CnObjectCalendar = lazyComponent(() => import('../CnObjectCalendar/CnObjectCalendar.vue'), 'CnObjectCalendar')
+const CnWeekGrid = lazyComponent(() => import('../CnWeekGrid/CnWeekGrid.vue'), 'CnWeekGrid')
 const CnQuickEditDialog = lazyComponent(() => import('../../dialogs/CnQuickEditDialog.vue'), 'CnQuickEditDialog')
 const CnSaveViewDialog = lazyComponent(() => import('../CnSaveViewDialog/CnSaveViewDialog.vue'), 'CnSaveViewDialog')
 const CnSavedViewEditDialog = lazyComponent(() => import('../CnSavedViewEditDialog/CnSavedViewEditDialog.vue'), 'CnSavedViewEditDialog')
@@ -2323,6 +2399,7 @@ export default {
 		CnDateAxisView,
 		CnGanttView,
 		CnObjectCalendar,
+		CnWeekGrid,
 		CnMapWidget,
 		CnObjectList,
 		CnFolderSidebar,
@@ -3502,6 +3579,19 @@ export default {
 		},
 
 		/**
+		 * The row field that names a row's parent row (CnDataTable `parentField`):
+		 * a child row is shown under its parent and a parent folds its children.
+		 * Manifest: `config.parentField`.
+		 *
+		 * @spec openspec/changes/index-grouping/specs/index-page/spec.md#requirement-an-index-page-folds-child-rows-under-their-parent
+		 * @type {string}
+		 */
+		parentField: {
+			type: String,
+			default: '',
+		},
+
+		/**
 		 * Filters over a type's own declared fields, beside the search
 		 * (CnRelatedFieldFilters): `{ definitions: { register, schema, filter },
 		 * related: { schema, backref, definitionKey?, valueKey? } }`.
@@ -3710,6 +3800,22 @@ export default {
 		},
 
 		/**
+		 * Field on each record that holds its rank. With it the rows are ordered
+		 * by that field (ascending) while no sort is chosen and no filter or
+		 * search hides rows, and a person can drag a row, or press Move up or
+		 * Move down, to a new place: the moved record's rank is written so it
+		 * sorts between its new neighbours, and a refused save puts the rows
+		 * back. Unlike `manualOrder`, the order belongs to the records and is
+		 * the same for everyone.
+		 *
+		 * @type {string}
+		 */
+		rankField: {
+			type: String,
+			default: '',
+		},
+
+		/**
 		 * Stable id this list's manual order is held under. Defaults to the
 		 * object type or the schema, so two lists of one schema on different
 		 * pages share an order only when the host says they should.
@@ -3909,11 +4015,11 @@ export default {
 
 		/**
 		 * The calendar's configuration, mirroring the manifest
-		 * `config.calendar` block: `{ dateField, endDateField?, titleField? }`.
+		 * `config.calendar` block: `{ dateField, endDateField?, titleField?, groupBy? }`.
 		 * Offered only when `dateField` is named and `viewModes` lists
 		 * `calendar`. Only the visible month is fetched.
 		 *
-		 * @type {{dateField?: string, endDateField?: string, titleField?: string}}
+		 * @type {{dateField?: string, endDateField?: string, titleField?: string, groupBy?: string}}
 		 */
 		calendar: {
 			type: Object,
@@ -5791,6 +5897,8 @@ export default {
 			dialogHeaderRuns: [],
 			/** The visible calendar window `{ rangeStart, rangeEnd }` (ISO dates), or null outside calendar mode. */
 			calendarRange: null,
+			/** The Monday of the week the week view shows, or null for this week. */
+			calendarWeek: null,
 			/** The page size to restore when leaving calendar mode. */
 			calendarPrevPageSize: null,
 			// The table's page size while the board view holds the list at
@@ -5917,6 +6025,12 @@ export default {
 			viewPendingDelete: null,
 			/** An `api-call` header action waiting on its confirmation, or null. */
 			headerApiCallPending: null,
+			/** An `api-call` row action waiting on its confirmation (`{ action, row, run }`), or null. */
+			rowApiCallPending: null,
+			/** An `api-call` bulk action waiting on its confirmation (`{ entry, selectedIds }`), or null. */
+			bulkApiCallPending: null,
+			/** What the open api-call confirm's preview answered (`{ text }`), or null. */
+			apiCallPreview: null,
 			/** The own view whose audience is being changed (CnSavedViewShareDialog), or null. */
 			viewPendingShare: null,
 			/** The own view being renamed or re-filtered (CnSavedViewEditDialog), or null. */
@@ -5938,6 +6052,8 @@ export default {
 			// Manual order: the row ids this person dragged into an order, read
 			// from and written to their own preferences. Never on the records.
 			manualOrderIds: [],
+			// Ranks written by a move and not yet in the loaded rows: id to rank.
+			rankPatches: {},
 			// Personal column layout: `{ columns, pinned }` read from preferences
 			// or set by the sidebar, and the columns of an applied saved view.
 			personalLayout: null,
@@ -6765,8 +6881,26 @@ export default {
 		},
 
 		/**
+		 * The hour rows of the week view.
+		 *
+		 * @return {Array<object>} Rows for `CnWeekGrid`.
+		 */
+		calendarWeekRows() {
+			return weekHourRows(this.viewCalendar.dayStart, this.viewCalendar.dayEnd)
+		},
+
+		/**
+		 * The loaded rows as week-grid entries, availability blocks included.
+		 *
+		 * @return {Array<object>} Entries for `CnWeekGrid`.
+		 */
+		calendarWeekItems() {
+			return weekItems(this.displayObjects, this.viewCalendar, this.rowKey, t('nextcloud-vue', 'Available'))
+		},
+
+		/**
 		 * The month window as list-query conditions, only in calendar mode.
-		 * With an end field an entry counts when it overlaps the window;
+		 * An endpoint source (`collectionUrl`) gets `start` and `end`. With an end field an entry counts when it overlaps the window;
 		 * without one, when its date falls inside it. Read by
 		 * `useSelfFetchList`'s fixed-filter getter, and empty outside calendar
 		 * mode so the table is never narrowed after leaving.
@@ -6775,14 +6909,57 @@ export default {
 		 */
 		calendarRangeFilter() {
 			const cal = this.viewCalendar
-			if (this.currentViewMode !== 'calendar' || !cal.dateField || !this.calendarRange) {
+			// The week view has its window from the first render, before the grid
+			// is moved, so it starts on this week.
+			const range = this.calendarRange
+				|| (cal.view === 'week' ? weekRange(this.calendarWeek || mondayOf(new Date()), cal.days === 7 ? 7 : 5) : null)
+			if (this.currentViewMode !== 'calendar' || !cal.dateField || !range) {
 				return {}
 			}
-			const { rangeStart, rangeEnd } = this.calendarRange
-			if (cal.endDateField) {
-				return { [`${cal.dateField}[lte]`]: rangeEnd, [`${cal.endDateField}[gte]`]: rangeStart }
+			const { rangeStart, rangeEnd } = range
+			// An app endpoint is asked for the visible range as `start` and
+			// `end`; it decides itself which of its rows fall inside.
+			if (this.collectionUrl) {
+				return { start: rangeStart, end: rangeEnd }
 			}
-			return { [`${cal.dateField}[gte]`]: rangeStart, [`${cal.dateField}[lte]`]: rangeEnd }
+			// A week's rows carry a time, so its last day runs to the end of that day.
+			const endBound = cal.view === 'week' ? `${rangeEnd}T23:59:59` : rangeEnd
+			if (cal.endDateField) {
+				return { [`${cal.dateField}[lte]`]: endBound, [`${cal.endDateField}[gte]`]: rangeStart }
+			}
+			return { [`${cal.dateField}[gte]`]: rangeStart, [`${cal.dateField}[lte]`]: endBound }
+		},
+
+		/**
+		 * The card view's grids: one, or one per `rowGroups` section with the head
+		 * that names it. A group's title comes from an inline `groups` record, else
+		 * the raw value; rows without a value come last under `ungroupedTitle`.
+		 *
+		 * @spec openspec/changes/index-grouping/specs/index-page/spec.md#requirement-an-index-page-shows-its-cards-under-headings-by-a-field
+		 * @return {Array<{key: string, head: object|null, rows: Array<object>}>}
+		 */
+		cardSections() {
+			const rows = this.displayObjects
+			const config = this.rowGroups
+			if (!config || !config.field || !Array.isArray(rows) || rows.length === 0) {
+				return [{ key: '__all__', head: null, rows }]
+			}
+			const grouped = rowGroupSections({
+				rows,
+				rowKey: this.rowKey,
+				config: { ...config, ungroupedTitle: config.ungroupedTitle ? this.cnTranslate(config.ungroupedTitle) : t('nextcloud-vue', 'No group') },
+				records: Array.isArray(config.groups) ? config.groups : [],
+				fill: (template, record) => fillTemplate(this.cnTranslate(template), record),
+			})
+			const sections = []
+			for (const row of grouped.rows) {
+				const head = grouped.heads[String(row[this.rowKey])]
+				if (head || sections.length === 0) {
+					sections.push({ key: head ? head.key : '__all__', head: head || null, rows: [] })
+				}
+				sections[sections.length - 1].rows.push(row)
+			}
+			return sections
 		},
 
 		/**
@@ -6800,6 +6977,9 @@ export default {
 			// the loaded rows, in that order, so neither needs a refetch and
 			// neither writes anything onto the records.
 			const patched = applyRowPatches(this.sortedObjects, this.splitRowPatches, this.rowKey)
+			if (this.rankOrderActive) {
+				return sortByRank(this.withRankPatches(patched), this.rankField)
+			}
 			return this.manualOrderActive
 				? applyManualOrder(patched, this.manualOrderIds, this.rowKey)
 				: patched
@@ -6939,7 +7119,62 @@ export default {
 		 * @spec openspec/specs/index-page/spec.md#requirement-a-person-orders-their-own-lists-and-their-own-navigation
 		 */
 		rowsDraggable() {
-			return this.manualOrder === true && !this.effectiveSortKey
+			return (this.manualOrder === true || this.rankOrderReady) && !this.effectiveSortKey
+		},
+
+		/**
+		 * Whether rows are ordered by `rankField`: set, and no sort chosen.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/index-rank-field/specs/index-page/spec.md
+		 */
+		rankOrderActive() {
+			return Boolean(this.rankField) && !this.effectiveSortKey
+		},
+
+		/**
+		 * Whether the rank can be changed now: ordered by rank and nothing hides rows.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/index-rank-field/specs/index-page/spec.md
+		 */
+		rankOrderReady() {
+			return this.rankOrderActive
+				&& Object.keys(this.effectiveActiveFilters || {}).length === 0
+				&& !this.searchTermForRank
+				&& this.rankListFitsOnePage
+		},
+
+		/**
+		 * Whether the whole list is loaded: a rank is only computed from rows
+		 * that include both neighbours, so a list over several pages is not reorderable.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/index-rank-field/specs/index-page/spec.md
+		 */
+		rankListFitsOnePage() {
+			const pg = this.effectivePagination
+			return !pg || !(Number(pg.pages) > 1)
+		},
+
+		/**
+		 * Whether a hint says to sort by rank before reordering: a rank field is
+		 * set but a sort or a filter stands in the way.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/index-rank-field/specs/index-page/spec.md
+		 */
+		rankHintVisible() {
+			return Boolean(this.rankField) && !this.rankOrderReady
+		},
+
+		/**
+		 * The search text in use, '' when none.
+		 *
+		 * @return {string}
+		 */
+		searchTermForRank() {
+			return this.isSelfFetchMode ? (this.list.searchTerm.value || '') : (this.searchValue || '')
 		},
 
 		/**
@@ -9959,6 +10194,12 @@ export default {
 				openModal: typeof this.cnOpenModal === 'function' ? this.cnOpenModal : null,
 				// A row action of `type: "api-call"` reads the list again after it.
 				refresh: () => this.onRefreshEvent(),
+				// ...and one with `confirm: true` waits for the confirm dialog.
+				confirm: (action, row, run) => {
+					this.rowApiCallPending = { action, row, run }
+					this.loadApiCallPreview(action, { objectId: row && row[this.rowKey || 'id'], object: row })
+				},
+
 				// ...and an answer that asks for a notice shows above the list.
 				showNotice: (notice) => this.addPageNotice(notice),
 				// A row action of `type: "object-action"` runs on this schema.
@@ -11843,6 +12084,7 @@ export default {
 			let listSize = this.list.pageSize.value
 			if (previous === 'calendar') {
 				this.calendarRange = null
+				this.calendarWeek = null
 				listSize = this.calendarPrevPageSize || 20
 				this.calendarPrevPageSize = null
 			} else if (previous === 'board') {
@@ -13383,6 +13625,68 @@ export default {
 		},
 
 		/**
+		 * The rows with the ranks of moves not yet in the loaded data laid over them.
+		 *
+		 * @param {object[]} rows The rows.
+		 * @return {object[]} The rows, patched.
+		 */
+		withRankPatches(rows) {
+			const patches = this.rankPatches
+			if (Object.keys(patches).length === 0) {
+				return rows
+			}
+			return rows.map((row) => {
+				const id = row ? String(row[this.rowKey] ?? row.id) : ''
+				return Object.hasOwn(patches, id) ? { ...row, [this.rankField]: patches[id] } : row
+			})
+		},
+
+		/**
+		 * Move a row to an index and write the ranks that change. A refused
+		 * save puts the rows back and shows the shared error message.
+		 *
+		 * @param {string} id The row moved.
+		 * @param {number} to The index it ends at.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/index-rank-field/specs/index-page/spec.md
+		 */
+		async moveRowByRank(id, to) {
+			if (!this.rankOrderReady || !this.store || !this.objectType) {
+				return
+			}
+			const rows = this.displayObjects
+			const changes = ranksAfterMove(rows, id, to, this.rankField, this.rowKey)
+			const ids = Object.keys(changes)
+			if (ids.length === 0) {
+				return
+			}
+			const earlier = this.rankPatches
+			this.rankPatches = { ...earlier, ...changes }
+			const stored = {}
+			try {
+				for (const changedId of ids) {
+					const row = rows.find((r) => String(r[this.rowKey] ?? r.id) === changedId)
+					const saved = await this.store.saveObject(this.objectType, { ...row, [this.rankField]: changes[changedId] })
+					if (!saved) {
+						throw new Error('refused')
+					}
+					stored[changedId] = changes[changedId]
+				}
+				/**
+				 * @event rank-change Emitted when a move was saved. Payload is `{ id, ranks }`.
+				 * @type {{id: string, ranks: Object<string, number>}}
+				 */
+				this.$emit('rank-change', { id, ranks: changes })
+			} catch (err) {
+				// Ranks already stored stay on screen, so the list matches what a reload shows.
+				this.rankPatches = { ...earlier, ...stored }
+				const message = this.store.getError?.(this.objectType)?.message || (err && err.message !== 'refused' && err.message) || t('nextcloud-vue', 'Save failed')
+				const { showError } = await import('@nextcloud/dialogs')
+				showError(message)
+			}
+		},
+
+		/**
 		 * A table row dropped at another place: hold it there in this person's order.
 		 *
 		 * @param {{row: object, to: number}} move The table's `row-move` payload.
@@ -13392,6 +13696,9 @@ export default {
 		onTableRowMove({ row, to } = {}) {
 			if (!this.rowsDraggable || !row) {
 				return undefined
+			}
+			if (this.rankField) {
+				return this.moveRowByRank(String(row[this.rowKey]), to)
 			}
 			return this.dropRowByHand(String(row[this.rowKey]), to)
 		},
@@ -13556,6 +13863,8 @@ export default {
 
 			if (entry && entry.type === 'object-action') {
 				this.runBulkObjectAction(entry, selectedIds)
+			} else if (entry && entry.type === 'api-call') {
+				this.startBulkApiCall(entry, selectedIds)
 			} else if (entry) {
 				const handler = entry.handler
 				const scope = { actionId: id, selectedIds, count }
@@ -13943,8 +14252,9 @@ export default {
 			const id = payload && (payload.id ?? payload.action)
 			const entry = this.mergedHeaderActions.find((e) => e.id === id)
 			if (entry && entry.type === 'api-call') {
-				if (entry.confirm === true) {
+				if (asksBeforeRunning(entry)) {
 					this.headerApiCallPending = entry
+					this.loadApiCallPreview(entry, {})
 					return undefined
 				}
 				return this.runHeaderApiCall(entry)
@@ -13972,13 +14282,15 @@ export default {
 		 *
 		 * @spec openspec/specs/index-header/spec.md#requirement-an-index-page-runs-an-api-call-header-action
 		 * @param {object} entry The header action.
+		 * @param {{ reason?: string }} [confirmed] What the confirm dialog collected (a reason).
 		 * @return {Promise<{ok: boolean}>} The dispatcher's outcome.
 		 */
-		async runHeaderApiCall(entry) {
+		async runHeaderApiCall(entry, confirmed) {
 			const outcome = (await dispatchSharedAction(entry, {
 				router: this.$router || null,
 				translate: (text) => this.cnTranslate(text),
 				tokenCtx: {},
+				reason: confirmed && typeof confirmed.reason === 'string' ? confirmed.reason : undefined,
 			})) || { ok: false }
 			if (outcome.ok === true && entry.refresh !== false) {
 				this.onRefreshEvent()
@@ -13991,15 +14303,175 @@ export default {
 		 * report the outcome to the dialog.
 		 *
 		 * @spec openspec/specs/index-header/spec.md#requirement-an-index-page-runs-an-api-call-header-action
+		 * @param {{ reason?: string }} [confirmed] What the confirm dialog collected (a reason).
 		 * @return {Promise<void>}
 		 */
-		async onHeaderApiCallConfirm() {
+		async onHeaderApiCallConfirm(confirmed) {
 			const entry = this.headerApiCallPending
 			if (!entry) {
 				return
 			}
-			const outcome = await this.runHeaderApiCall(entry)
+			const outcome = await this.runHeaderApiCall(entry, confirmed)
 			const dialog = this.$refs.headerApiCallConfirmDialog
+			if (dialog && typeof dialog.setResult === 'function') {
+				dialog.setResult(outcome.ok === true
+					? { success: true }
+					: { error: (outcome.error && outcome.error.message) || t('nextcloud-vue', 'Action failed.') })
+			}
+		},
+
+		/**
+		 * The confirm button's label: the action's label, or `Commit` when the
+		 * dialog shows a preview first.
+		 *
+		 * @param {object|null} action The api-call action.
+		 * @return {string}
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-action-can-show-a-preview-before-it-commits
+		 */
+		apiCallConfirmLabel(action) {
+			if (action && action.preview && typeof action.preview === 'object' && action.preview.url) {
+				return action.preview.commitLabel ? this.cnTranslate(action.preview.commitLabel) : t('nextcloud-vue', 'Commit')
+			}
+			return this.cnTranslate((action && action.label) || '')
+		},
+
+		/**
+		 * Read an api-call's preview into the open confirm dialog. Does nothing
+		 * for an action without `preview.url`.
+		 *
+		 * @param {object} action The api-call action.
+		 * @param {object} tokenCtx The token context of the row it runs on.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-action-can-show-a-preview-before-it-commits
+		 */
+		async loadApiCallPreview(action, tokenCtx) {
+			this.apiCallPreview = null
+			if (!action || !action.preview || typeof action.preview !== 'object' || !action.preview.url) {
+				return
+			}
+			this.apiCallPreview = { text: t('nextcloud-vue', 'Loading preview …') }
+			const outcome = await fetchApiCallPreview(action, { tokenCtx })
+			const data = outcome.data
+			this.apiCallPreview = {
+				text: !outcome.ok
+					? t('nextcloud-vue', 'The preview could not be loaded.')
+					: (typeof data === 'string' ? data : JSON.stringify(data, null, 2)),
+			}
+		},
+
+		/**
+		 * The translated label of an `api-call` action's reason field, or ''
+		 * when the action asks for no reason.
+		 *
+		 * @param {object|null} action The api-call action.
+		 * @return {string}
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-action-can-ask-for-a-reason
+		 */
+		apiCallReasonLabel(action) {
+			const reason = action && action.reason
+			if (reason !== true && (!reason || typeof reason !== 'object')) {
+				return ''
+			}
+			return reason.label ? this.cnTranslate(reason.label) : t('nextcloud-vue', 'Reason')
+		},
+
+		/**
+		 * Whether an `api-call` action's reason must be filled in.
+		 *
+		 * @param {object|null} action The api-call action.
+		 * @return {boolean}
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-action-can-ask-for-a-reason
+		 */
+		apiCallReasonRequired(action) {
+			return this.apiCallReasonLabel(action) !== '' && action.reason !== true && action.reason.required === true
+		},
+
+		/**
+		 * Start an `api-call` bulk action: ask first when it says `confirm` or
+		 * asks for a reason, otherwise run it on the selection at once.
+		 *
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-bulk-action-runs-over-the-selected-rows
+		 * @param {object} entry The bulk entry (`type: "api-call"`).
+		 * @param {Array} selectedIds The selected ids.
+		 * @return {Promise<void>}
+		 */
+		async startBulkApiCall(entry, selectedIds) {
+			if (selectedIds.length === 0) {
+				return
+			}
+			if (asksBeforeRunning(entry)) {
+				this.bulkApiCallPending = { entry, selectedIds }
+				// A batch call's preview gets the same `ids` the call will send.
+				this.loadApiCallPreview(entry.bulk === 'batch' ? batchActionOf(entry, selectedIds) : entry, { objectId: selectedIds[0] })
+				return
+			}
+			await this.runBulkApiCallNow(entry, selectedIds, undefined)
+		},
+
+		/**
+		 * Run the bulk `api-call` over the selected rows, report how many calls
+		 * succeeded and failed in one toast, and read the list again.
+		 *
+		 * @param {object} entry The bulk entry.
+		 * @param {Array} selectedIds The selected ids.
+		 * @param {string|undefined} reason The reason the confirm collected.
+		 * @return {Promise<{ ok: boolean, error?: Error }>}
+		 */
+		async runBulkApiCallNow(entry, selectedIds, reason) {
+			const rowKey = this.rowKey || 'id'
+			const byId = new Map((this.displayObjects || []).map((row) => [String(row[rowKey]), row]))
+			const rows = selectedIds.map((id) => byId.get(String(id)) || { [rowKey]: id })
+			const { succeeded, failed } = await runBulkApiCall(entry, rows, { rowKey, translate: this.cnTranslate, reason })
+			const { showError, showSuccess } = await import('@nextcloud/dialogs')
+			if (failed === 0) {
+				showSuccess(n('nextcloud-vue', '%n action completed.', '%n actions completed.', succeeded))
+			} else {
+				showError(t('nextcloud-vue', '{succeeded} succeeded, {failed} failed.', { succeeded, failed }))
+			}
+			// Read the list again as a row api-call does: a self-fetched list, an
+			// endpoint source, and a host that feeds the rows through `refresh`.
+			if (entry.refresh !== false) {
+				await this.onRefreshEvent()
+			}
+			return failed === 0 ? { ok: true } : { ok: false, error: new Error(t('nextcloud-vue', '{succeeded} succeeded, {failed} failed.', { succeeded, failed })) }
+		},
+
+		/**
+		 * The confirmation of an `api-call` bulk action was given.
+		 *
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-bulk-action-runs-over-the-selected-rows
+		 * @param {{ reason?: string }} [confirmed] What the confirm dialog collected (a reason).
+		 * @return {Promise<void>}
+		 */
+		async onBulkApiCallConfirm(confirmed) {
+			const pending = this.bulkApiCallPending
+			if (!pending) {
+				return
+			}
+			const outcome = await this.runBulkApiCallNow(pending.entry, pending.selectedIds, confirmed && confirmed.reason)
+			const dialog = this.$refs.bulkApiCallConfirmDialog
+			if (dialog && typeof dialog.setResult === 'function') {
+				dialog.setResult(outcome.ok === true
+					? { success: true }
+					: { error: (outcome.error && outcome.error.message) || t('nextcloud-vue', 'Action failed.') })
+			}
+		},
+
+		/**
+		 * The confirmation of an `api-call` row action was given: run it and
+		 * report the outcome to the dialog.
+		 *
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-row-action-confirms-before-it-calls
+		 * @param {{ reason?: string }} [confirmed] What the confirm dialog collected (a reason).
+		 * @return {Promise<void>}
+		 */
+		async onRowApiCallConfirm(confirmed) {
+			const pending = this.rowApiCallPending
+			if (!pending) {
+				return
+			}
+			const outcome = (await pending.run(confirmed)) || { ok: false }
+			const dialog = this.$refs.rowApiCallConfirmDialog
 			if (dialog && typeof dialog.setResult === 'function') {
 				dialog.setResult(outcome.ok === true
 					? { success: true }
@@ -15427,10 +15899,40 @@ export default {
 		},
 
 		rowActionsFor(row) {
-			return withoutViewWhenRowOpensDetail(
-				availableRowActions(this.mergedActions, row, this.rowActionField),
-				this.rowOpensDetailFor(row),
-			)
+			return [
+				...withoutViewWhenRowOpensDetail(
+					availableRowActions(this.mergedActions, row, this.rowActionField),
+					this.rowOpensDetailFor(row),
+				),
+				...this.rankMoveActionsFor(row),
+			]
+		},
+
+		/**
+		 * Move up and Move down for a row, while `rankField` orders the rows and nothing hides them.
+		 *
+		 * @param {object} row The row.
+		 * @return {Array<object>} The two actions, or the one that can move, or none.
+		 * @spec openspec/changes/index-rank-field/specs/index-page/spec.md
+		 */
+		rankMoveActionsFor(row) {
+			if (!this.rankOrderReady || !row) {
+				return []
+			}
+			const rows = this.displayObjects
+			const id = String(row[this.rowKey] ?? row.id)
+			const at = rows.findIndex((r) => String(r[this.rowKey] ?? r.id) === id)
+			if (at === -1) {
+				return []
+			}
+			const actions = []
+			if (at > 0) {
+				actions.push({ id: 'rank-move-up', label: t('nextcloud-vue', 'Move up'), handler: () => this.moveRowByRank(id, at - 1) })
+			}
+			if (at < rows.length - 1) {
+				actions.push({ id: 'rank-move-down', label: t('nextcloud-vue', 'Move down'), handler: () => this.moveRowByRank(id, at + 1) })
+			}
+			return actions
 		},
 
 		/**
@@ -16742,6 +17244,27 @@ export default {
 			if (this.isSelfFetchMode && typeof this.list.refresh === 'function') {
 				this.list.refresh(1)
 			}
+		},
+
+		/**
+		 * The week view moved to another week: ask for that window.
+		 *
+		 * @param {Date} monday The Monday of the asked week.
+		 */
+		onCalendarWeek(monday) {
+			this.calendarWeek = monday
+			this.onCalendarRange(weekRange(monday, this.viewCalendar.days === 7 ? 7 : 5))
+		},
+
+		/**
+		 * A week-grid entry was clicked: open its record, as a row click does.
+		 * The grid hands back the entry it was given, so the record is its `source`.
+		 *
+		 * @param {object} entry The week-grid entry.
+		 * @param {MouseEvent} event The click.
+		 */
+		onCalendarWeekItemClick(entry, event) {
+			this.onRowClick(entry?.source ?? entry, event)
 		},
 
 		/**
