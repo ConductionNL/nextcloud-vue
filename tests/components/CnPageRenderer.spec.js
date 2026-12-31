@@ -437,6 +437,23 @@ describe('CnPageRenderer', () => {
 			expect(mountWith('dog').vm.pageRenderKey).toBe('dogs:app:dog')
 		})
 
+		it('pageRenderKey resolves a register and schema taken from the address', () => {
+			// `/objects/:register/:schema`: moving to another schema must give
+			// another key, or the page keeps listing the old schema's objects.
+			const PageStub = { name: 'PageStub', template: '<section />' }
+			const mountAt = (params) => shallowMount(CnPageRenderer, {
+				propsData: {},
+				provide: {
+					cnManifest: { pages: [{ id: 'objects', route: '/objects/:register/:schema', type: 'custom', title: 'Objects', component: 'ObjectsPage', config: { register: '@route.register', schema: '@route.schema' } }] },
+					cnRegistry: { ObjectsPage: { kind: 'page', component: PageStub } },
+					cnTranslate: (k) => k,
+				},
+				mocks: { $route: { name: 'objects', params } },
+			})
+			expect(mountAt({ register: 'zaken', schema: 'zaak' }).vm.pageRenderKey).toBe('objects:zaken:zaak')
+			expect(mountAt({ register: 'zaken', schema: 'besluit' }).vm.pageRenderKey).toBe('objects:zaken:besluit')
+		})
+
 		it('falls back to legacy customComponents when the v2 registry has no kind:"page" entry for the name', () => {
 			// ADR-036 backward-compat — until every fleet app migrates,
 			// CnPageRenderer MUST still resolve names from the legacy
@@ -604,6 +621,25 @@ describe('CnPageRenderer', () => {
 				id: 'abc-123',
 				objectId: 'abc-123',
 			})
+		})
+
+		it('type=detail loads the record config.idParam names, not the parent :id', () => {
+			const manifest = {
+				version: '1.0.0',
+				menu: [],
+				pages: [{
+					id: 'nested-detail',
+					route: '/batches/:id/documents/:docId',
+					type: 'detail',
+					title: 'app.doc',
+					config: { register: 'r', schema: 'doc', idParam: '@route.docId' },
+				}],
+			}
+			const wrapper = shallowMount(CnPageRenderer, {
+				provide: { cnManifest: manifest, cnCustomComponents: {}, cnTranslate: (k) => k },
+				mocks: { $route: { name: 'nested-detail', params: { id: 'batch-1', docId: 'doc-9' } } },
+			})
+			expect(wrapper.vm.resolvedProps.objectId).toBe('doc-9')
 		})
 
 		it('type=detail does not overwrite explicit objectType or objectId', () => {

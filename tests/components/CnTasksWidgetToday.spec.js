@@ -6,10 +6,11 @@
  * Mijn zaken's side card lists today's tasks, or "No tasks for today" above
  * its empty line.
  *
- * @spec openspec/changes/eyebrow-source-tasks-today/specs/cn-tasks-entity-source/spec.md#requirement-the-tasks-card-can-show-only-todays-tasks
- * @spec openspec/changes/eyebrow-source-tasks-today/specs/cn-tasks-entity-source/spec.md#requirement-the-empty-tasks-card-can-carry-a-title
+ * @spec openspec/specs/cn-tasks-entity-source/spec.md#requirement-the-tasks-card-can-show-only-todays-tasks
+ * @spec openspec/specs/cn-tasks-entity-source/spec.md#requirement-the-empty-tasks-card-can-carry-a-title
  */
 var mockRefetch = jest.fn(() => Promise.resolve())
+var mockSource = null
 var mockState = { data: null, loading: false, error: '' }
 var mockPost = jest.fn(() => Promise.resolve({ data: {} }))
 var mockUid = { uid: 'alice' }
@@ -17,12 +18,15 @@ var mockUid = { uid: 'alice' }
 jest.mock('../../src/composables/useEndpointSource.js', () => {
 	const { computed } = require('vue')
 	return {
-		useEndpointSource: () => ({
-			data: computed(() => mockState.data),
-			loading: computed(() => mockState.loading),
-			error: computed(() => mockState.error),
-			refetch: mockRefetch,
-		}),
+		useEndpointSource: (source) => {
+			mockSource = source
+			return {
+				data: computed(() => mockState.data),
+				loading: computed(() => mockState.loading),
+				error: computed(() => mockState.error),
+				refetch: mockRefetch,
+			}
+		},
 	}
 })
 
@@ -101,7 +105,8 @@ describe('CnTasksWidget today only', () => {
 			task({ uuid: 'later-1', displayTitle: 'Later een', dueAt: inDays(7) }),
 			task({ uuid: 'later-2', displayTitle: 'Later twee', dueAt: inDays(8) }),
 		]
-		const w = mountWidget({ payload: { results, total: 3 }, content: { dueWithin: 'today' } })
+		// The server filters on dueBefore, so its total counts what is due.
+		const w = mountWidget({ payload: { results, total: 1 }, content: { dueWithin: 'today' } })
 		const rows = w.findAll('.cn-tasks-widget__row')
 		expect(rows.length).toBe(1)
 		expect(w.text()).toContain('Bel aanvrager')
@@ -114,8 +119,43 @@ describe('CnTasksWidget today only', () => {
 			task({ uuid: 'overdue', dueAt: inDays(-2), overdue: true }),
 			task({ uuid: 'none', dueAt: null }),
 		]
-		const w = mountWidget({ payload: { results, total: 2 }, content: { dueWithin: 'today' } })
+		const w = mountWidget({ payload: { results, total: 1 }, content: { dueWithin: 'today' } })
 		expect(w.findAll('.cn-tasks-widget__row').length).toBe(1)
+	})
+
+	it('lists 6, counts 9 and says +3 more when more tasks are due than fit', () => {
+		const results = Array.from({ length: 6 }, (_, i) => task({ uuid: 'd' + i, displayTitle: 'Taak ' + i, dueAt: inDays(0) }))
+		const w = mountWidget({ payload: { results, total: 9 }, content: { dueWithin: 'today', limit: 6 } })
+		expect(w.findAll('.cn-tasks-widget__row').length).toBe(6)
+		expect(w.find('.cn-tasks-widget__count').text()).toContain('9')
+		expect(w.find('.cn-tasks-widget__more').text()).toContain('+3 more')
+	})
+
+	it('lists five due tasks whole and counts five', () => {
+		const results = Array.from({ length: 5 }, (_, i) => task({ uuid: 'd' + i, dueAt: inDays(0) }))
+		const w = mountWidget({ payload: { results, total: 5 }, content: { dueWithin: 'today', limit: 6 } })
+		expect(w.findAll('.cn-tasks-widget__row').length).toBe(5)
+		expect(w.find('.cn-tasks-widget__count').text()).toContain('5')
+		expect(w.find('.cn-tasks-widget__more').exists()).toBe(false)
+	})
+
+	it('asks the server for the tasks due before the start of tomorrow', () => {
+		mountWidget({ payload: { results: [], total: 0 }, content: { dueWithin: 'today' } })
+		const tomorrow = new Date()
+		tomorrow.setHours(0, 0, 0, 0)
+		tomorrow.setDate(tomorrow.getDate() + 1)
+		expect(mockSource().params.dueBefore).toBe(tomorrow.toISOString())
+		mountWidget({ payload: { results: [], total: 0 } })
+		expect(mockSource().params.dueBefore).toBeUndefined()
+	})
+
+	it('counts a date-only deadline of today as due today', () => {
+		const now = new Date()
+		const pad = (n) => String(n).padStart(2, '0')
+		const today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate())
+		const w = mountWidget({ payload: { results: [task({ uuid: 'bare', displayTitle: 'Datumtaak', dueAt: today })], total: 1 }, content: { dueWithin: 'today' } })
+		expect(w.findAll('.cn-tasks-widget__row').length).toBe(1)
+		expect(w.text()).toContain('Datumtaak')
 	})
 
 	it('lists every open task without dueWithin', () => {

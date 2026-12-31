@@ -108,7 +108,7 @@ the page just works.
 | `capabilityComparison` | Object | `null` | Optional capability comparison document, forwarded to the view. Manifest config wins, then the `features_roadmap_capabilities` initial state, then null. |
 | `compareUrl` | String \| Object | `''` | The app's comparison on its public site, linked above the page in a new tab with the host named beside it. A URL, or a map from language to URL with a `default` (`{ "default": "https://pipelinq.conduction.nl/compare", "nl": "https://pipelinq.conduction.nl/nl/compare" }`). Only http(s) and same-origin addresses render. Manifest `config.compareUrl`. |
 | `compareLabel` | String | `''` | The compare link's text, through the app's translate. Defaults to "How this app compares". Manifest `config.compareLabel`. |
-| `categories` | Object \| null | `null` | Feature category key to caption (translated through the app's translate function), the order of the groups in the board look. |
+| `categories` | Object \| null | `null` | Feature category key to caption (translated through the app's translate function), the order of the groups in the board look. Falls back to the `features_roadmap_categories` initial state. |
 | `board` | Object \| null | `null` | Board look options, see below. Ignored in the default look. |
 | `title` | String | `''` | The page title, lifted from the manifest page's `title`. Shown in the board look. |
 | `appVersion` | String | `''` | The app version for `{appVersion}` in the board subtitle. Manifest config wins, then the `features_roadmap_app_version` initial state. |
