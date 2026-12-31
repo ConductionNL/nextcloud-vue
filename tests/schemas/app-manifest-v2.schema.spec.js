@@ -1578,11 +1578,12 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.260.0: an endpoint source's `sourceConfig.rowsFlatten` lists one row per child (endpoint-rows-flatten).
 		// 2.261.0: a decision-list widget may set `dateParam`, `dateLabel` and `total`.
 		// 2.262.0: a widget entry may name the tabs widget that hosts it (`hostedBy`).
-		// 2.263.0: an api-call may be a batch bulk action (bulk), show a preview before it commits (preview; endpoint-verb-actions) and, as a header action, be drawn as a ribbon button beside the status pill (ribbon).
-		expect(schema.version).toBe('2.263.0')
+		// 2.263.0: a links page may group its cards in `sections` (links-page-sections).
+		// 2.264.0: an api-call may be a batch bulk action (bulk), show a preview before it commits (preview; endpoint-verb-actions) and, as a header action, be drawn as a ribbon button beside the status pill (ribbon).
+		expect(schema.version).toBe('2.264.0')
 	})
 
-	it('accepts bulk and preview on an api-call action and refuses an unknown bulk mode (2.263.0)', () => {
+	it('accepts bulk and preview on an api-call action and refuses an unknown bulk mode (2.264.0)', () => {
 		const withAction = (extra) => ({
 			...MINIMAL_V2,
 			pages: [{ id: 'items', route: '/items', type: 'index', title: 'Items', config: { register: 'r', schema: 's', bulkActions: [{ id: 'approve', label: 'Approve', type: 'api-call', url: '/apps/x/api/items/approve', confirm: true, ...extra }] } }],
