@@ -383,7 +383,9 @@
 						:is="item.tag"
 						v-else-if="presentation === 'rows'"
 						class="cn-record-list__row"
-						:class="{ 'cn-record-list__row--link': item.tag !== 'div', 'cn-record-list__row--chosen': item.chosen }"
+						:class="{ 'cn-record-list__row--link': item.tag !== 'div', 'cn-record-list__row--chosen': item.chosen, 'cn-record-list__row--highlighted': item.highlighted }"
+						:aria-current="item.highlighted ? 'true' : null"
+						:data-highlighted="item.highlighted ? 'true' : null"
 						v-bind="item.attrs"
 						v-on="item.chooses ? { click: () => chooseRow(item.key, item.row) } : {}">
 						<span v-if="item.leading"
@@ -1591,6 +1593,22 @@ export default {
 			return this.endpointActive ? JSON.stringify([this.epData, this.epLoading, this.epError]) : ''
 		},
 
+		/**
+		 * The id the page's route query names (`content.highlightFrom: { query }`), '' when the
+		 * list declares none or the query has no value.
+		 *
+		 * @return {string} The id of the row to highlight.
+		 */
+		highlightId() {
+			const name = this.content?.highlightFrom?.query
+			if (typeof name !== 'string' || name === '') {
+				return ''
+			}
+			const value = this.$route?.query?.[name]
+			const first = Array.isArray(value) ? value[0] : value
+			return typeof first === 'string' ? first : ''
+		},
+
 		/** @return {number} The fetch cap. */
 		/** @return {boolean} Whether a row chooses its record for the cards beside the list (`content.selects`). */
 		selects() {
@@ -1642,6 +1660,7 @@ export default {
 					attrs,
 					chooses,
 					chosen: chooses && key === this.selectedKey,
+					highlighted: this.highlightId !== '' && this.rowIdOf(row) === this.highlightId,
 					preview,
 					initials: this.initialsFor(row),
 					avatarIcon: this.avatarIconFor(row),
@@ -2342,6 +2361,11 @@ export default {
 			this.evaluateEmptyTexts()
 			this.loadAggregates()
 			this.keepChoice()
+			this.scrollToHighlighted()
+		},
+
+		highlightId() {
+			this.scrollToHighlighted()
 		},
 
 		footerDisabledKey: {
@@ -2877,6 +2901,20 @@ export default {
 		},
 
 		/**
+		 * What a dialog opened from a row is told about it: the row as
+		 * `object`, and its id (`rowIdField`, else `id`, else `@self.id`) as
+		 * `objectId` when it has one. An action's own props override both.
+		 *
+		 * @param {object} row The row.
+		 * @return {{object: object, objectId?: string}} The props.
+		 * @spec openspec/changes/record-list-dialog-row/specs/record-list/spec.md#requirement-a-rows-dialog-receives-the-row-and-its-id
+		 */
+		rowModalProps(row) {
+			const objectId = this.rowIdOf(row)
+			return objectId === null ? { object: row } : { object: row, objectId }
+		},
+
+		/**
 		 * The id of a row (`rowIdField`, else `id`, else `@self.id`), or null.
 		 *
 		 * @param {object} row The row.
@@ -3266,6 +3304,23 @@ export default {
 		},
 
 		/**
+		 * Bring the highlighted row (`highlightFrom`) into view once it is drawn.
+		 *
+		 * @return {void}
+		 */
+		scrollToHighlighted() {
+			if (this.highlightId === '') {
+				return
+			}
+			this.$nextTick(() => {
+				const row = this.$el?.querySelector?.('[data-highlighted="true"]')
+				if (row && typeof row.scrollIntoView === 'function') {
+					row.scrollIntoView({ block: 'nearest' })
+				}
+			})
+		},
+
+		/**
 		 * Send the typed text to the endpoint: an empty box drops the filter.
 		 *
 		 * @return {void}
@@ -3543,7 +3598,9 @@ export default {
 		 * Run one of `rowActions` for a row: an `endpoint` is called with the
 		 * row's `{field}` tokens and the page's `@objectId` filled in, then the
 		 * list reads again; a refusal shows the server's sentence. Any other
-		 * entry is a page action, dispatched as `rowAction` is.
+		 * entry is a page action, dispatched as `rowAction` is; an
+		 * `open-modal` entry's dialog also gets the row as `object` and its id
+		 * as `objectId`, unless the entry's props name them.
 		 *
 		 * @param {object} action The entry.
 		 * @param {object} row The row.
@@ -3559,7 +3616,7 @@ export default {
 				if (type === 'handler') {
 					wrapped = { ...declared, args: [...(declared.args || []), row] }
 				} else if (type === 'open-modal') {
-					wrapped = { ...declared, props: { ...resolveDeepTokens(declared.props || {}, this.tokenCtx), row } }
+					wrapped = { ...declared, props: { ...this.rowModalProps(row), ...resolveDeepTokens(declared.props || {}, this.tokenCtx), row } }
 				}
 				if (typeof this.cnDispatchAction === 'function') {
 					this.cnDispatchAction(wrapped)
@@ -4336,6 +4393,7 @@ button.cn-record-list__row {
 }
 
 button.cn-record-list__row:hover,
+.cn-record-list__row--highlighted,
 .cn-record-list__row--chosen {
 	background: var(--color-background-hover);
 }

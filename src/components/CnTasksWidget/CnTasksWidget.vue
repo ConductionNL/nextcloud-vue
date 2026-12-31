@@ -1082,7 +1082,7 @@ export default {
 		 * a task without a deadline leaves.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/eyebrow-source-tasks-today/specs/cn-tasks-entity-source/spec.md#requirement-the-tasks-card-can-show-only-todays-tasks
+		 * @spec openspec/specs/cn-tasks-entity-source/spec.md#requirement-the-tasks-card-can-show-only-todays-tasks
 		 */
 		dueRows() {
 			const results = (this.payload && this.payload.results) || []
@@ -1144,7 +1144,7 @@ export default {
 		 * empty line; empty draws none.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/eyebrow-source-tasks-today/specs/cn-tasks-entity-source/spec.md#requirement-the-empty-tasks-card-can-carry-a-title
+		 * @spec openspec/specs/cn-tasks-entity-source/spec.md#requirement-the-empty-tasks-card-can-carry-a-title
 		 */
 		emptyTitleLabel() {
 			const title = this.content.emptyTitle
