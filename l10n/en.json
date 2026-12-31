@@ -1645,6 +1645,7 @@
         "Link related object": "Link related object",
         "{type} parts": "{type} parts",
         "Cannot save: this record has no id, so the edit would create a duplicate instead of updating it.": "Cannot save: this record has no id, so the edit would create a duplicate instead of updating it.",
+        "Sort by rank, clear the filters and show the whole list on one page to reorder rows.": "Sort by rank, clear the filters and show the whole list on one page to reorder rows.",
         "Save failed": "Save failed",
         "Modules": "Modules",
         "In the menu": "In the menu",
