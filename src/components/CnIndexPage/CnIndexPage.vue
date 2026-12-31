@@ -14854,16 +14854,6 @@ export default {
 			return isGroupProp(this.effectiveSchema?.properties?.[key])
 		},
 
-		/**
-		 * Facets with the buckets of a group field labelled by the group's
-		 * display name ("Woo en informatie", not "zuiddrecht-woo-en-informatie").
-		 * A bucket that already carries its own label keeps it; an unknown name
-		 * is looked up once and fills in when it arrives.
-		 *
-		 * @param {object} facets `{ fieldName: { values: [...] } }`.
-		 * @return {object} The facets, group buckets labelled.
-		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-group-filter-is-named-by-the-groups-display-name
-		 */
 		/** Read the dimensions of `facetSource` once; an unreadable answer leaves the sidebar empty. */
 		async loadFacetSource() {
 			if (!this.facetSource || typeof this.facetSource.url !== 'string' || this.facetSource.url === '') {
@@ -14878,6 +14868,16 @@ export default {
 			}
 		},
 
+		/**
+		 * Facets with the buckets of a group field labelled by the group's
+		 * display name ("Woo en informatie", not "zuiddrecht-woo-en-informatie").
+		 * A bucket that already carries its own label keeps it; an unknown name
+		 * is looked up once and fills in when it arrives.
+		 *
+		 * @param {object} facets `{ fieldName: { values: [...] } }`.
+		 * @return {object} The facets, group buckets labelled.
+		 * @spec openspec/specs/active-filter-line-board-look/spec.md#requirement-a-group-filter-is-named-by-the-groups-display-name
+		 */
 		groupFacetsByName(facets) {
 			let out = facets
 			for (const [key, facet] of Object.entries(facets || {})) {
