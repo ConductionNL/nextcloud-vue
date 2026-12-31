@@ -944,6 +944,14 @@ function attachedParts(body, attach) {
 }
 
 /**
+ * A path token in an endpoint source's url: `{register}` takes the config's
+ * `register`.
+ *
+ * @type {RegExp}
+ */
+const PATH_TOKEN = /\{(\w+)\}/g
+
+/**
  * The `sourceConfig` keys the endpoint source reads itself; every other key
  * goes along as a query parameter.
  *
@@ -1054,17 +1062,43 @@ function endpointSource(declared = {}, context = {}) {
 	}
 
 	/**
+	 * The url with its path tokens (`{register}`, `{schema}`) filled from the
+	 * config's keys of the same name, each value encoded, and the keys it
+	 * used. A token without a value leaves the url unfillable.
+	 *
+	 * @param {object} config The config.
+	 * @return {{url: string, used: Array<string>}|null} The filled url, or null when a token has no value.
+	 * @spec openspec/changes/index-endpoint-path-tokens/specs/index-page/spec.md#requirement-an-endpoint-source-fills-the-path-tokens-of-its-url
+	 */
+	const pathOf = (config) => {
+		const used = []
+		let missing = false
+		const url = String(config.url).replace(PATH_TOKEN, (match, key) => {
+			const value = config[key]
+			if (value === undefined || value === null || value === '' || typeof value === 'object') {
+				missing = true
+				return match
+			}
+			used.push(key)
+			return encodeURIComponent(String(value))
+		})
+		return missing ? null : { url, used }
+	}
+
+	/**
 	 * The query parameters for a config: every key but the source's own
-	 * (`url`, the paths, the texts), empty values left out, a list joined by
-	 * commas.
+	 * (`url`, the paths, the texts) and the ones its url's path tokens took,
+	 * empty values left out, a list joined by commas.
 	 *
 	 * @param {object} config The config.
 	 * @return {object} The parameters.
 	 */
 	const paramsOf = (config) => {
 		const params = {}
+		const path = pathOf(config)
+		const used = path ? path.used : []
 		for (const [key, value] of Object.entries(config)) {
-			if (ENDPOINT_SOURCE_KEYS.includes(key) || value === undefined || value === null || value === '') {
+			if (ENDPOINT_SOURCE_KEYS.includes(key) || used.includes(key) || value === undefined || value === null || value === '') {
 				continue
 			}
 			params[key] = Array.isArray(value) ? value.join(',') : (typeof value === 'object' ? JSON.stringify(value) : value)
@@ -1092,6 +1126,15 @@ function endpointSource(declared = {}, context = {}) {
 		const url = config && config.url
 		return typeof url === 'string' && url !== '' && !Object.hasOwn(config, 'entitySource')
 	}
+
+	/**
+	 * Whether a requestable config still waits for a path token's value, such
+	 * as a register not chosen yet: nothing is requested and nothing is wrong.
+	 *
+	 * @param {object} config The config.
+	 * @return {boolean}
+	 */
+	const waiting = (config) => pathOf(config) === null
 
 	/**
 	 * The note read off an answer, in the page's sentence.
@@ -1152,7 +1195,7 @@ function endpointSource(declared = {}, context = {}) {
 		 * @return {Promise<void>} Resolves when loaded or refused; a failed request leaves no rows and rethrows.
 		 */
 		load: async (config) => {
-			const { url, rowsPath, rowsFlatten, totalPath, notePath, noteText, refusedText } = config || {}
+			const { rowsPath, rowsFlatten, totalPath, notePath, noteText, refusedText } = config || {}
 			const mine = ++seq
 			if (!requestable(config)) {
 				state.rows = []
@@ -1165,18 +1208,28 @@ function endpointSource(declared = {}, context = {}) {
 				}
 				return
 			}
+			if (waiting(config)) {
+				state.rows = []
+				state.total = 0
+				state.refusal = ''
+				state.failed = false
+				state.note = ''
+				answered = null
+				return
+			}
 			const params = paramsOf(config)
+			const path = pathOf(config).url
 			state.loading = true
 			try {
 				const { default: axios } = await import('@nextcloud/axios')
-				const res = await axios.get(generateUrl(url), { params })
+				const res = await axios.get(generateUrl(path), { params })
 				const body = res ? res.data : null
 				const rows = flattenRows(Array.isArray(body) ? body : readRowsPath(body, rowsPath || 'results'), rowsFlatten)
 				if (mine === seq) {
 					state.rows = Array.isArray(rows) ? rows : []
 					const total = totalOf(body, state.rows, totalPath)
 					state.total = Number.isFinite(total) ? total : state.rows.length
-					answered = { key: requestKeyOf(url, params), total: state.total }
+					answered = { key: requestKeyOf(path, params), total: state.total }
 					state.refusal = ''
 					state.failed = false
 					state.note = noteOf(body, notePath, noteText)
@@ -1214,16 +1267,17 @@ function endpointSource(declared = {}, context = {}) {
 		 * @spec openspec/specs/index-list-board-look/spec.md#requirement-a-named-source-counts-its-quick-filters
 		 */
 		count: async (config) => {
-			if (!requestable(config)) {
+			if (!requestable(config) || waiting(config)) {
 				return Number.NaN
 			}
-			const { url, rowsPath, rowsFlatten, totalPath } = config
+			const { rowsPath, rowsFlatten, totalPath } = config
 			const params = paramsOf(config)
-			if (answered !== null && answered.key === requestKeyOf(url, params)) {
+			const path = pathOf(config).url
+			if (answered !== null && answered.key === requestKeyOf(path, params)) {
 				return answered.total
 			}
 			const { default: axios } = await import('@nextcloud/axios')
-			const res = await axios.get(generateUrl(url), { params })
+			const res = await axios.get(generateUrl(path), { params })
 			const body = res ? res.data : null
 			const rows = flattenRows(Array.isArray(body) ? body : readRowsPath(body, rowsPath || 'results'), rowsFlatten)
 			return totalOf(body, rows, totalPath)
@@ -2215,7 +2269,11 @@ function organisationsSource() {
 		/**
 		 * @return {Array<object>} The rows, keyed on the organisation uuid.
 		 */
-		rows: () => (store.organisations || []).map(organisationRecord),
+		rows: () => (store.organisations || []).map((organisation) => ({
+			...organisationRecord(organisation),
+			// The viewer's active organisation, for `visibleWhen` on row actions.
+			isActive: Boolean(store.activeUuid) && organisation?.uuid === store.activeUuid,
+		})),
 
 		/**
 		 * @return {boolean} Whether a load is in flight.
