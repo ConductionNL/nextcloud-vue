@@ -5515,6 +5515,11 @@
 							"type": "string",
 							"description": "type='index': the dotted path on each row where the server lists the actions this caller may run on that record (default '@self.actions'). A row's menu is then the intersection of what `config.actions` declares and what the server allows: an action the server allows but the page does not declare stays out, and an action the page declares but the server refuses stays out with its reason kept. A row carrying nothing at this path leaves the declaration standing. Maps to CnIndexPage `rowActionField`."
 						},
+						"lookupField": {
+							"type": "string",
+							"minLength": 1,
+							"description": "type='detail': the record property the address may name instead of the id (detail-lookup-field). The usual read (id, uuid, @self.slug, @self.uri) runs first; when it finds nothing, the record whose property equals the address value is shown, and no match or two matches show the not-found state."
+						},
 						"editOpensDetail": {
 							"type": "boolean",
 							"description": "type='index': send the Edit row action to the record's detail page instead of opening the edit modal. OPT-IN — CnPageRenderer used to set this wherever a type='detail' page or config.rowRoute existed, and it no longer does: @edit-open is bound to the same navigation as a row click, so a routed Edit just repeats the row click (the split pane, or the detail page) and the form is no longer reachable from the list. Declare true per page when the modal cannot express the record. Maps to CnIndexPage `editOpensDetail`."

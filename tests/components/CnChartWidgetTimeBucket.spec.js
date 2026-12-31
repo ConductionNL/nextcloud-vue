@@ -112,6 +112,29 @@ describe('CnChartWidget — dataSource.bucket time series', () => {
 		})
 	})
 
+	it('sends a relative window of the next six months whatever the date chip says', async () => {
+		jest.useFakeTimers({ doNotFake: ['setTimeout', 'setImmediate', 'nextTick', 'queueMicrotask'] })
+		jest.setSystemTime(new Date('2026-12-27T10:00:00Z'))
+		try {
+			mountChart({
+				dataSource: {
+					...dataSource,
+					bucket: { ...dataSource.bucket, interval: 'month', relativeRange: { unit: 'month', count: 6 } },
+				},
+			}, ref({ ...LAST_7 }))
+			await flush()
+
+			expect(axios.get).toHaveBeenCalledTimes(1)
+			expect(axios.get.mock.calls[0][1].params).toMatchObject({
+				interval: 'MONTH',
+				from: '2026-12-01T00:00:00.000Z',
+				to: '2027-05-31T23:59:59.999Z',
+			})
+		} finally {
+			jest.useRealTimers()
+		}
+	})
+
 	it('falls back to bucket.staticRange when no range is injected', async () => {
 		mountChart({
 			dataSource: {
