@@ -258,6 +258,50 @@ describe('convergeTypedWidgets', () => {
 		})
 	})
 
+	describe('config.sideColumn widgets', () => {
+		const sidePage = () => ({
+			id: 'TaskDetail',
+			type: 'detail',
+			config: {
+				sideColumn: ['task-status', { id: 'task-own', type: 'note' }, 'task-dates'],
+				widgets: [
+					{ id: 'task-status', type: 'stat', title: 'Status' },
+					{ id: 'task-dates', type: 'data', title: 'Dates' },
+					{ id: 'task-data', type: 'data', title: 'Task' },
+				],
+				layout: [{ widgetId: 'task-data', gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 4 }],
+			},
+		})
+
+		it('gives a widget the side column names and no layout cell places no body cell', () => {
+			const { page: out, count } = convergeTypedWidgets(sidePage())
+			expect(count).toBe(1)
+			expect(out.widgets.map((w) => w.id)).toEqual(['task-data'])
+			expect(out.config.layout).toBeUndefined()
+		})
+
+		it('keeps the side column widgets defined, so the side column still finds them', () => {
+			const { page: out } = convergeTypedWidgets(sidePage())
+			expect(out.config.sideColumn).toEqual(['task-status', { id: 'task-own', type: 'note' }, 'task-dates'])
+			expect(out.config.widgets.map((w) => w.id)).toEqual(['task-status', 'task-dates'])
+		})
+
+		it('still places a side column widget that a layout cell places', () => {
+			const page = sidePage()
+			page.config.layout.push({ widgetId: 'task-dates', gridX: 0, gridY: 4, gridWidth: 6, gridHeight: 2 })
+			const { page: out } = convergeTypedWidgets(page)
+			expect(out.widgets.map((w) => w.id)).toEqual(['task-dates', 'task-data'])
+			expect(out.config.widgets.map((w) => w.id)).toEqual(['task-status'])
+		})
+
+		it('is idempotent on the converted page', () => {
+			const { page: once } = convergeTypedWidgets(sidePage())
+			const { page: twice, count } = convergeTypedWidgets(once)
+			expect(count).toBe(0)
+			expect(twice).toBe(once)
+		})
+	})
+
 	it('keeps entry-level flags of the layout entry on the converted widget', () => {
 		const page = {
 			id: 'p',
