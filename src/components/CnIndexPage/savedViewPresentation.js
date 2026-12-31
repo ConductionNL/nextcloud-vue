@@ -44,3 +44,22 @@ export function settingsOfPresentation(presentation, key) {
 	const block = presentation && presentation[key]
 	return block && typeof block === 'object' && !Array.isArray(block) ? block : {}
 }
+
+/**
+ * A saved kanban view's settings in the shape of CnIndexPage's `board` config:
+ * OpenRegister's `groupByField` is the board's `statusField`.
+ *
+ * @param {object|null} presentation The saved view's `presentation`.
+ * @return {object}
+ */
+export function boardOfPresentation(presentation) {
+	const kanban = settingsOfPresentation(presentation, 'kanban')
+	const board = {}
+	if (typeof kanban.groupByField === 'string' && kanban.groupByField !== '') {
+		board.statusField = kanban.groupByField
+	}
+	if (Array.isArray(kanban.cardFields) && kanban.cardFields.length > 0) {
+		board.cardFields = kanban.cardFields
+	}
+	return board
+}

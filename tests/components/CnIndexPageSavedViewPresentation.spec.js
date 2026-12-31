@@ -1,4 +1,4 @@
-import { settingsOfPresentation, viewModeOfPresentation } from '../../src/components/CnIndexPage/savedViewPresentation.js'
+import { boardOfPresentation, settingsOfPresentation, viewModeOfPresentation } from '../../src/components/CnIndexPage/savedViewPresentation.js'
 
 describe('viewModeOfPresentation', () => {
 	const offered = ['table', 'cards', 'board', 'calendar', 'gallery']
@@ -28,5 +28,11 @@ describe('viewModeOfPresentation', () => {
 		expect(settingsOfPresentation({ calendar: { dateField: 'due' } }, 'calendar')).toEqual({ dateField: 'due' })
 		expect(settingsOfPresentation({ calendar: ['x'] }, 'calendar')).toEqual({})
 		expect(settingsOfPresentation(null, 'calendar')).toEqual({})
+	})
+
+	it('reads a kanban presentation as board settings', () => {
+		expect(boardOfPresentation({ kanban: { groupByField: 'stage', cardFields: ['title'], columnOrder: ['a'] } })).toEqual({ statusField: 'stage', cardFields: ['title'] })
+		expect(boardOfPresentation({ kanban: { groupByField: '' } })).toEqual({})
+		expect(boardOfPresentation(null)).toEqual({})
 	})
 })

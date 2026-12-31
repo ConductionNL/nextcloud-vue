@@ -449,6 +449,13 @@ are the same. A view without a presentation, or one saved in a mode this page
 does not offer, keeps the mode the reader had. The reader can still switch
 modes afterwards; that choice lasts for the visit and does not change the view.
 
+The view's own settings come before the page's while it is applied: a calendar
+view's `dateField` and `endDateField` over `config.calendar`, and a kanban
+view's `groupByField` (as `statusField`) and `cardFields` over `config.board`.
+A saved calendar or kanban view so opens even on a page without that config
+block. Applying a view without a presentation, or clearing the view, brings the
+page's own settings back.
+
 ## Saved views: the tree, the labels and what a view is called
 
 `savedViewTree` on an index page turns the flat Views dropdown into a tree.

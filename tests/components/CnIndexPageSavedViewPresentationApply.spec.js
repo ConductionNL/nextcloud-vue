@@ -22,6 +22,7 @@ const VIEWS = {
 	'as-cards': { id: 11, name: 'As cards', query: { filters: {} }, presentation: { viewType: 'cards' } },
 	legacy: { id: 12, name: 'Legacy', query: { filters: {} } },
 	'as-tree': { id: 13, name: 'As tree', query: { filters: {} }, presentation: { viewType: 'tree' } },
+	'by-stage': { id: 15, name: 'By stage', query: { filters: {} }, presentation: { viewType: 'kanban', kanban: { groupByField: 'stage', cardFields: ['title'] } } },
 	'by-deadline': { id: 14, name: 'By deadline', query: { filters: {} }, presentation: { viewType: 'calendar', calendar: { dateField: 'deadline', endDateField: 'closedAt' } } },
 }
 
@@ -99,5 +100,14 @@ describe('CnIndexPage applies a saved view\'s presentation', () => {
 		w.vm.onApplySavedView(view(w, 'legacy'))
 		await w.vm.$nextTick()
 		expect(w.vm.viewCalendar).toEqual({ dateField: 'startDate' })
+	})
+
+	it('opens a kanban view as the board on the property the view groups by', async () => {
+		const w = mountPage({ viewModes: ['table', 'board'], board: { statusField: 'status', swimlaneField: 'assignee' } })
+		await flush()
+		w.vm.onApplySavedView(view(w, 'by-stage'))
+		await w.vm.$nextTick()
+		expect(w.vm.currentViewMode).toBe('board')
+		expect(w.vm.viewBoard).toEqual({ statusField: 'stage', swimlaneField: 'assignee', cardFields: ['title'] })
 	})
 })
