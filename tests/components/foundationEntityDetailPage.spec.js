@@ -133,13 +133,18 @@ describe('the widget grid of a foundation entity page', () => {
 				],
 				layout: [{ id: '0', widgetId: 'tabs', gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 6 }],
 			},
-			global: { mocks: MOCKS },
+			global: {
+				mocks: MOCKS,
+				// Render the grid's cells, so the widget hosts are there to inspect.
+				stubs: { CnDashboardGrid: { props: ['layout'], template: '<div><div v-for="item in layout" :key="item.id"><slot name="widget" :item="item" /></div></div>' } },
+			},
 		})
 		await flushPromises()
 
 		expect(wrapper.vm.currentObject).toEqual(ENTITY)
 		expect(wrapper.vm.resolvedObject).toEqual(ENTITY)
 		const hosts = wrapper.findAllComponents({ name: 'CnDetailWidgetHost' })
+		expect(hosts.length).toBeGreaterThan(0)
 		hosts.forEach((host) => {
 			expect(host.props('object')).toEqual(ENTITY)
 			expect(String(host.props('objectId'))).toBe('7')
