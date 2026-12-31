@@ -12,7 +12,9 @@ const mockGet = jest.fn()
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a) } }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (url) => `/index.php${url}` }))
 
-import { pagePathValues } from '../../src/components/CnIndexPage/useNamedSource.js'
+import { flushPromises, mount } from '@vue/test-utils'
+import { reactive, ref } from 'vue'
+import { pagePathValues, useNamedSource } from '../../src/components/CnIndexPage/useNamedSource.js'
 import { resolveIndexSource } from '../../src/composables/indexSources.js'
 
 const URL = '/apps/openregister/api/objects/duplicates/{register}/{schema}'
@@ -74,5 +76,26 @@ describe('pagePathValues', () => {
 		expect(pagePathValues({ entitySource: 'endpoint', sourceConfig: { url: '/apps/dossiq/api/postvak' }, register: 'woo', schema: 'besluit' })).toEqual({})
 		expect(pagePathValues({ entitySource: 'endpoint', sourceConfig: { url: URL }, register: '', schema: null })).toEqual({})
 		expect(pagePathValues({ entitySource: 'endpoint', register: 'woo' })).toEqual({})
+	})
+})
+
+describe('a page over an endpoint url with path tokens', () => {
+	it('requests the url filled from the page and reloads when the register changes', async () => {
+		mockGet.mockResolvedValue({ data: { results: [] } })
+		const props = reactive({ entitySource: 'endpoint', objects: [], quickFilters: null, register: 'woo', schema: 'besluit', sourceConfig: { url: URL } })
+		mount({
+			template: '<div />',
+			setup() {
+				return { named: useNamedSource(props, { activeQuickFilterIndex: ref(null), searchTerm: ref('') }) }
+			},
+		})
+		await flushPromises()
+		expect(mockGet.mock.calls[0][0]).toBe('/index.php/apps/openregister/api/objects/duplicates/woo/besluit')
+		expect(mockGet.mock.calls[0][1].params).toEqual({})
+
+		props.register = 'other'
+		await flushPromises()
+		expect(mockGet).toHaveBeenCalledTimes(2)
+		expect(mockGet.mock.calls[1][0]).toBe('/index.php/apps/openregister/api/objects/duplicates/other/besluit')
 	})
 })
