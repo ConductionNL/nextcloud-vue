@@ -27,7 +27,11 @@ Two modes, picked automatically:
   label, confirm?, variant? }]` array is given, the component filters it by the
   object's current `status` value itself (no extra request). Use this for static
   labelling / confirm prompts. Set `autoFetch: true` to force the server path
-  even with a `transitions` array present. A transition may carry `groups: [...]`
+  even with a `transitions` array present. A server-listed action keeps the
+  `confirm`, `variant` and `final` of the declared transition with the same
+  `action`, so the server decides which moves are offered (for example by the
+  transition's `authorization` groups) and the page still words the question.
+  A transition may carry `groups: [...]`
   (Nextcloud group ids): it is then drawn only for a reader in one of them, and
   stays hidden while the reader's groups load. The server still refuses it for
   anyone else; without `groups` nothing changes.
