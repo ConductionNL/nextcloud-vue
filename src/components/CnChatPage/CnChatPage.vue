@@ -532,6 +532,11 @@ export default {
 		}
 	},
 
+	beforeUnmount() {
+		// A page that is left stops reading a streamed answer.
+		this.streamAbort?.abort()
+	},
+
 	methods: {
 		/**
 		 * Read the thread list from `threadsEndpoint`, and open the first
@@ -636,6 +641,10 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async openThread(id) {
+			if (id !== this.activeThread) {
+				// The steps and citations of the earlier thread's answer belong to that thread only.
+				this.answer = null
+			}
 			this.activeThread = id
 			await this.loadMessages()
 		},
@@ -657,9 +666,13 @@ export default {
 			// Read back through `this` so the stream changes the reactive copy (Vue 3 proxies, Vue 2 observes in place).
 			const answer = this.answer
 			this.messages = [...this.messages, answer]
+			this.streamAbort?.abort()
+			const abort = typeof AbortController === 'function' ? new AbortController() : null
+			this.streamAbort = abort
 			try {
 				const response = await fetch(prefixUrl(url), {
 					method: 'POST',
+					signal: abort ? abort.signal : undefined,
 					headers: { ...buildHeaders(), Accept: 'text/event-stream' },
 					body: JSON.stringify({ message: text }),
 				})

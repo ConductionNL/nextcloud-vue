@@ -269,6 +269,36 @@ describe('CnChatPage streaming', () => {
 		expect(steps[0].text()).toContain('3 hits')
 		delete global.fetch
 	})
+
+	it('drops the steps of an answer when another thread opens, and stops reading when the page is left', async () => {
+		const chunks = ['event: tool_call\ndata: {"id":"c1","name":"search","input":null}\n\n']
+		const encoder = new TextEncoder()
+		let i = 0
+		let signal = null
+		global.fetch = jest.fn((url, options) => {
+			signal = options.signal
+			return Promise.resolve({ ok: true, status: 200, body: { getReader: () => ({ read: async () => (i < chunks.length ? { done: false, value: encoder.encode(chunks[i++]) } : { done: true }) }) } })
+		})
+		global.TextDecoder = global.TextDecoder || TextDecoder
+		const wrapper = mount(CnChatPage, {
+			propsData: { threadsEndpoint: '/apps/hermiq/api/threads', messagesEndpoint: '/apps/hermiq/api/threads/{thread}/messages', stream: true },
+			stubs,
+		})
+		await flushPromises()
+		wrapper.findComponent(ThreadStub).vm.$emit('send', 'Hi')
+		await flushPromises()
+		expect(wrapper.findAll('[data-testid="cn-chat-page-step"]')).toHaveLength(1)
+
+		const buttons = wrapper.findAll('[data-testid="cn-chat-page-thread"]')
+		await buttons[1].trigger('click')
+		await flushPromises()
+		expect(wrapper.findAll('[data-testid="cn-chat-page-step"]')).toHaveLength(0)
+
+		expect(signal.aborted).toBe(false)
+		wrapper.unmount()
+		expect(signal.aborted).toBe(true)
+		delete global.fetch
+	})
 })
 
 describe('CnChatPage feedback', () => {
