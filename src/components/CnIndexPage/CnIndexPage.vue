@@ -1794,7 +1794,7 @@ import { CnRowActions } from '../CnRowActions/index.js'
 import { CnSavedViewsControl } from '../CnSavedViewsControl/index.js'
 import { CnScanField } from '../CnScanField/index.js'
 import { applyAiContext } from './aiContext.js'
-import { runBulkApiCall } from './bulkApiCall.js'
+import { batchActionOf, runBulkApiCall } from './bulkApiCall.js'
 import { buildDefaultActions } from './defaultActions.js'
 import { chosenFilterSelectValue, chosenSortSelectValue, declaredFilterSelectOptions, filterSelectControlEntriesOf, filterSelectEntriesOf } from './filterSelects.js'
 import { cardSize, galleryCardFields, galleryCards, gallerySchema, recordOfCard } from './galleryCards.js'
@@ -14067,7 +14067,8 @@ export default {
 			}
 			if (asksBeforeRunning(entry)) {
 				this.bulkApiCallPending = { entry, selectedIds }
-				this.loadApiCallPreview(entry, { objectId: selectedIds[0] })
+				// A batch call's preview gets the same `ids` the call will send.
+				this.loadApiCallPreview(entry.bulk === 'batch' ? batchActionOf(entry, selectedIds) : entry, { objectId: selectedIds[0] })
 				return
 			}
 			await this.runBulkApiCallNow(entry, selectedIds, undefined)

@@ -32,6 +32,24 @@ function fillRowTokens(url, row) {
 }
 
 /**
+ * The action as one batch call: every selected id goes in the body under
+ * `ids`, in the payload when the action has one, else in its params. The
+ * preview of a batch action is read with the same body, so a dry run sees
+ * the selection it would act on.
+ *
+ * @param {object} action The bulk action.
+ * @param {Array} ids The selected ids.
+ * @return {object} The action with the ids in its body.
+ * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-bulk-action-runs-over-the-selected-rows
+ */
+export function batchActionOf(action, ids) {
+	const hasPayload = action.payload && typeof action.payload === 'object' && !Array.isArray(action.payload)
+	return hasPayload
+		? { ...action, payload: { ...action.payload, ids } }
+		: { ...action, params: { ...(action.params || {}), ids } }
+}
+
+/**
  * Run the bulk `api-call` and count how its calls went.
  *
  * @param {object} action The bulk action (`type: "api-call"`, `url`, `bulk?`).
@@ -51,11 +69,7 @@ export async function runBulkApiCall(action, rows, ctx = {}) {
 
 	if (action.bulk === 'batch') {
 		const ids = list.map((row) => row[rowKey])
-		const hasPayload = action.payload && typeof action.payload === 'object' && !Array.isArray(action.payload)
-		const outcome = await dispatchSharedAction(
-			hasPayload ? { ...base, payload: { ...action.payload, ids } } : { ...base, params: { ...(action.params || {}), ids } },
-			{ ...shared, tokenCtx: {} },
-		)
+		const outcome = await dispatchSharedAction(batchActionOf(base, ids), { ...shared, tokenCtx: {} })
 		return outcome && outcome.ok ? { succeeded: ids.length, failed: 0 } : { succeeded: 0, failed: ids.length }
 	}
 

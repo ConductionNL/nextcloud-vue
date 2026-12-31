@@ -8,7 +8,7 @@
  * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-bulk-action-runs-over-the-selected-rows
  */
 
-import { runBulkApiCall } from '../../src/components/CnIndexPage/bulkApiCall.js'
+import { batchActionOf, runBulkApiCall } from '../../src/components/CnIndexPage/bulkApiCall.js'
 import { dispatchAction as dispatchSharedAction } from '../../src/utils/actionsDispatcher.js'
 
 jest.mock('../../src/utils/actionsDispatcher.js', () => ({
@@ -61,5 +61,13 @@ describe('runBulkApiCall', () => {
 	it('does nothing for an empty selection', async () => {
 		expect(await runBulkApiCall(approve, [])).toEqual({ succeeded: 0, failed: 0 })
 		expect(dispatchSharedAction).not.toHaveBeenCalled()
+	})
+})
+
+describe('batchActionOf', () => {
+	it('puts the ids in the payload when the action has one, else in its params', () => {
+		expect(batchActionOf({ url: '/a', payload: { mode: 'all' } }, ['1', '2']).payload).toEqual({ mode: 'all', ids: ['1', '2'] })
+		expect(batchActionOf({ url: '/a', params: { dry: 1 } }, ['1']).params).toEqual({ dry: 1, ids: ['1'] })
+		expect(batchActionOf({ url: '/a' }, ['3']).params).toEqual({ ids: ['3'] })
 	})
 })

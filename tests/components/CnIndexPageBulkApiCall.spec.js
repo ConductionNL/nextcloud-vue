@@ -11,11 +11,12 @@ import { showError, showSuccess } from '@nextcloud/dialogs'
  */
 import { mount } from '@vue/test-utils'
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'
-import { dispatchAction } from '../../src/utils/actionsDispatcher.js'
+import { dispatchAction, fetchApiCallPreview } from '../../src/utils/actionsDispatcher.js'
 
 jest.mock('../../src/utils/actionsDispatcher.js', () => ({
 	...jest.requireActual('../../src/utils/actionsDispatcher.js'),
 	dispatchAction: jest.fn(() => Promise.resolve({ ok: true })),
+	fetchApiCallPreview: jest.fn(() => Promise.resolve({ ok: true, data: 'would approve 2' })),
 }))
 
 const APPROVE = { id: 'approve', type: 'api-call', label: 'Approve', url: '/apps/x/api/items/{id}/approve', confirm: true }
@@ -101,6 +102,18 @@ describe('an index page runs an api-call bulk action', () => {
 
 		expect(showError).toHaveBeenCalledTimes(1)
 		expect(showError.mock.calls[0][0]).toContain('1 succeeded, 1 failed')
+	})
+
+	it('previews a batch call with the ids it will send', async () => {
+		fetchApiCallPreview.mockClear()
+		const all = { ...APPROVE, bulk: 'batch', url: '/apps/x/api/items/approve', preview: { url: '/apps/x/api/items/approve?dryRun=1' } }
+		const w = mountPage([all])
+		w.vm.onBulkAction({ id: 'approve', selectedIds: ['row-7', 'row-8'] })
+		await w.vm.$nextTick()
+
+		expect(fetchApiCallPreview).toHaveBeenCalledTimes(1)
+		expect(fetchApiCallPreview.mock.calls[0][0].params.ids).toEqual(['row-7', 'row-8'])
+		expect(dispatchAction).not.toHaveBeenCalled()
 	})
 
 	it('asks for the reason and sends it with every call', async () => {
