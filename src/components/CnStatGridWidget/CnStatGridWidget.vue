@@ -18,6 +18,7 @@
 </template>
 
 <script>
+import { fetchSharedResponse, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
 import { evaluateVisibleWhen } from '../../utils/visibleWhen.js'
 import { CnStatWidget } from '../CnStatWidget/index.js'
 
@@ -129,9 +130,12 @@ export default {
 		 * Evaluate every gated cell's condition; a failed read hides the cell.
 		 *
 		 * @return {Promise<void>}
+		 * @spec openspec/specs/stat-grid-widget/spec.md#requirement-a-cell-can-show-only-while-a-condition-holds
+		 * @spec openspec/changes/stat-grid-conditions-reuse-grid-read/specs/stat-grid-widget/spec.md#requirement-a-cell-condition-on-the-grids-url-reads-the-grids-answer
 		 */
 		async evaluate() {
-			const ctx = { objectId: this.cnObjectContext?.objectId, object: this.cnObjectContext?.object }
+			const base = { objectId: this.cnObjectContext?.objectId, object: this.cnObjectContext?.object }
+			const ctx = { ...base, remoteReads: this.gridReads(base) }
 			await Promise.all(this.cells.filter((cell) => cell.gated).map(async (cell) => {
 				let shown
 				try {
@@ -141,6 +145,31 @@ export default {
 				}
 				this.allowed = { ...this.allowed, [cell.index]: shown }
 			}))
+		},
+
+		/**
+		 * The grid's own endpointSource read, keyed by its url, for the cell
+		 * conditions: a condition on that url reads the answer the figures draw
+		 * from (the shared endpoint-source cache) instead of a second GET. Only a
+		 * GET without params, which is what a condition url names.
+		 *
+		 * @param {object} base The token context.
+		 * @return {Map<string, Promise<unknown>>} The reads by url, empty when none.
+		 * @spec openspec/changes/stat-grid-conditions-reuse-grid-read/specs/stat-grid-widget/spec.md#requirement-a-cell-condition-on-the-grids-url-reads-the-grids-answer
+		 */
+		gridReads(base) {
+			const reads = new Map()
+			const source = this.content?.endpointSource
+			if (!source || typeof source !== 'object' || !source.url) {
+				return reads
+			}
+			const request = resolveEndpointRequest(source, base)
+			const named = this.cells.some((cell) => cell.gated && cell.condition?.endpoint === source.url)
+			if (!named || request.blocked || request.method !== 'GET' || Object.keys(request.params).length > 0) {
+				return reads
+			}
+			reads.set(request.url, fetchSharedResponse({ url: request.url, method: 'GET', params: {} }))
+			return reads
 		},
 	},
 }

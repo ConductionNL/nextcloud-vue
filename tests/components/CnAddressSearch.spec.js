@@ -123,6 +123,15 @@ describe('CnAddressSearch', () => {
 		expect(w.emitted('select')).toEqual([[null]])
 	})
 
+	it('says search is unavailable when the proxy answers 503, without throwing', async () => {
+		axios.get.mockRejectedValue({ response: { status: 503 } })
+		const w = mountField()
+		await type(w, 'Beukenlaan')
+		expect(w.find('[data-testid="cn-address-search-unavailable"]').exists()).toBe(true)
+		expect(w.emitted('unavailable')).toEqual([[true]])
+		expect(w.findComponent(SearchSelect).props('options')).toEqual([])
+	})
+
 	it('looks up a suggestion integriq normalised by its pdokId (dossiq#6052)', async () => {
 		const normalised = { pdokId: 'adr-2a8d', displayName: 'Dam 1, 1012JS Amsterdam', bagAddressId: null, location: null }
 		axios.get.mockImplementation((url) => {
