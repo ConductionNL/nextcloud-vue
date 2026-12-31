@@ -64,10 +64,16 @@ byte-identical no-op.
 
 | # | Transform | File | What it does |
 |---|-----------|------|--------------|
-| 2.1 | `convergeTypedWidgets` | `src/cli/transforms/convergeTypedWidgets.js` | Folds dialect-B `config.widgets[]` (or top-level `widgets:[{id,type}]`) + `config.layout[]` into canonical `widgets[]`: `type`→`widgetKey`, grid folded inline, `config.layout`/`config.widgets` removed. Accepts both `gridWidth/gridHeight` and terse `w/h`. A kebab-case `id` and the `widgetEntry` fields (`visibleWhen`, `roles`, `requiredApp`, `_note`, …) stay on the entry; the def's own `props` are merged into `props`, never nested; an `integration` def's `integrationId` becomes `props.only`. |
+| 2.1 | `convergeTypedWidgets` | `src/cli/transforms/convergeTypedWidgets.js` | Folds dialect-B `config.widgets[]` (or top-level `widgets:[{id,type}]`) + `config.layout[]` into canonical `widgets[]`: `type`→`widgetKey`, grid folded inline, `config.layout`/`config.widgets` removed. Accepts both `gridWidth/gridHeight` and terse `w/h`. A kebab-case `id` and the `widgetEntry` fields (`visibleWhen`, `roles`, `requiredApp`, `_note`, …) stay on the entry; the def's own `props` are merged into `props`, never nested; an `integration` def's `integrationId` becomes `props.only`; a `custom` def whose page `slots` map names a component for `widget-<id>` takes that registry name as its `widgetKey`, and the consumed slot leaves the map. |
 | 2.2 | `renameDataSourceKeys` | `src/cli/transforms/renameDataSourceKeys.js` | Renames entry-level `content.source` / bare `source` → `dataSource`. Never touches `props.source`. |
 | 2.3 | `normalizeSidebarShapes` | `src/cli/transforms/normalizeSidebarShapes.js` | Lifts `sidebarProps.tabs` / `sidebarTabs` / `sidebar.tabs` widget-bearing tabs → `slot:"sidebar"` + `tabGroup`. Component-only tabs are **flagged for manual review and retained** — never dropped. |
 | 2.4 | `promoteCustomDashboard` | `src/cli/transforms/promoteCustomDashboard.js` | Promotes `type:"custom"` pages whose component is a known bespoke dashboard (`Dashboard`, `DashboardIndex`, `DashboardView`, `DashboardCustomView`, `ScholiqDashboards` — the literal component name shipped in Learniq's manifests, matched as data and so left unrenamed) to `type:"dashboard"`. Bespoke logic with no manifest-widget expression is flagged (component name preserved), never silently dropped. |
+
+**KPI-row widgets.** A dashboard's `config.kpiRow` names widgets by id. When
+such a widget has no `config.layout[]` cell, `convergeTypedWidgets` gives it no
+body cell: its definition stays in `config.widgets`, where the KPI row reads it,
+so the tile shows once, above the grid. A KPI-row widget that a layout cell
+does place is converted like any other.
 
 Each transform is unit-tested for correct conversion, unconvertible-flagging,
 and idempotence (`tests/cli/transforms/*.test.js`); the fleet mixed-dialect

@@ -284,6 +284,17 @@ A widget in the body can show cards about what is selected in it in the side col
 | `target` | A selector for the slot at the top of the side column, to `<Teleport>` the cards to. |
 | `claim(owner, on)` | Start (`true`) or stop (`false`) showing cards there. While any owner claims, the generic side cards stand aside; they come back when the last one lets go. Release on unmount. |
 
+## A record found by a property of its own
+
+A manifest detail page can name its record by a readable business key instead of its id. Set `config.lookupField` to the record property that holds the key, and use that value in the address:
+
+```json
+{ "id": "RegulationDetail", "route": "/compliance/regulations/:id", "type": "detail",
+  "config": { "register": "compliance", "schema": "regulation", "lookupField": "slug" } }
+```
+
+`/compliance/regulations/AVG` first tries the usual read (id, uuid, `@self.slug`, `@self.uri`). When that finds nothing, it asks for the one record whose `slug` is `AVG`. No match, or two, shows the not-found state. The lookup itself is `resolveDetailRecord` in `src/components/CnPageRenderer/detailLookup.js`.
+
 ## The record as a place
 
 These three are what make a record somewhere a handler stays, rather than somewhere they pass through. Each is off by default, so a page that declares none renders exactly as it does today.
@@ -323,6 +334,15 @@ With `previousTo` and `nextTo` the two controls are links, so they can be opened
 Three refusals are deliberate. A record opened without list context offers no next and no previous, rather than inferring an order nobody chose. The first and the last record say so rather than wrapping. An address naming a tab that does not exist, or one this reader may not see, falls back to the first tab they can see and says so once.
 
 The tabless address is corrected with `replace`, not `push`, so the back button does not walk into the address the reader was just moved off (ADR-052). Later tab changes push, so back and forward walk the tabs they actually visited.
+
+## Opening the page on a widget
+
+A link can name the widget the page should open on, with `?section=<widget id>` in its
+query, for example `#/publications/abc?section=pub-tables`. Once the page has rendered,
+it scrolls that widget into view: a body-grid widget through its layout entry's
+`widgetId`, or a band widget. The id must be lowercase letters, digits and dashes. A
+section that is not on the page is ignored. OpenRegister's notification links use this
+through the `section` of an `object-detail` action target.
 
 ## Events
 
@@ -703,7 +723,7 @@ The header carries the shared [`CnActionsMenu`](./cn-actions-menu.md) overflow `
 
 - **Refresh** emits `@refresh` and, unless the host calls `event.preventDefault()`, fires the `cn:page:refresh` event-bus channel with `{ widgetId, title }`.
 - **Documentation** renders only when `documentationUrl` is set, opening it in a new tab.
-- **Request a feature** opens the forge's feature-request issue form with the `detail:<id>` surface as its English headline, when mounted under `CnAppRoot`.
+- **Request a feature** opens the report dialog, then the forge's feature-request issue form with the `detail:<id>` surface as its English headline, when mounted under `CnAppRoot`.
 
 Set `:page-id` for a stable id/surface (it otherwise falls back to a slugified `title`). All the menu props are forwarded to [`CnActionsMenu`](./cn-actions-menu.md):
 

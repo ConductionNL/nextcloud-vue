@@ -106,6 +106,15 @@ dataSource: {
 
 When mounted under a [`CnDashboardPage`](./cn-dashboard-page.md) with `dateRange.enabled`, the widget injects `cnDashboardDateRange` and uses the dashboard's currently-selected `{ from, to }` for the GraphQL variables — every chart on the page tracks the same range. If no dashboard range is available the widget falls back to `bucket.staticRange`; if neither is available no query is fired and the chart shows its fallback / unavailable state.
 
+#### A relative window, such as the next six months
+
+`bucket.relativeRange` fixes the window to calendar periods counted from today, whatever the date chip says: `{ unit, offset, count }` is `count` periods of `unit` (`day`, `week`, `month`, `quarter` or `year`, default `month`; weeks start on Monday), the first one `offset` periods after the current one (default `0`, negative looks back). The window runs from the start of the first period to the end of the last, in UTC, so it is the same on any day of the current period. It takes precedence over the dashboard range and `staticRange`.
+
+```js
+// The forecast for the current month and the five after it
+bucket: { field: 'closeDate', interval: 'month', metric: 'sum', metricField: 'amount', relativeRange: { unit: 'month', count: 6 } }
+```
+
 Non-count metrics are supported via `metric` (`'sum' | 'avg' | 'min' | 'max'`, case-insensitive) + a required `metricField`:
 
 ```js
@@ -310,7 +319,7 @@ Two chart kinds are drawn as plain rows instead of an ApexCharts canvas, as the 
 }
 ```
 
-`chartKind: "matrix"` draws one row per series and one column per category, each cell tinted in four steps by its share of the largest value (board DqProcesanalyse "Dagen per fase"). An endpoint with one row per series names them with `rowsPath`, `rowLabelPath` (default `label`) and `rowValuesPath` (default `values`); the columns come from `labelsPath`. `valueFormat: { "name": "number", "suffix": " d" }` reads "9 d". A text value in the rows (dossiq sends `"none"` for a phase a case type never passes) stays a text cell, through the host's translate, never "0 d"; a cell without a value shows `emptyCellLabel` when set, and stays blank otherwise.
+`chartKind: "matrix"` draws one row per series and one column per category, each cell tinted in four steps by its share of the largest value (board DqProcesanalyse "Dagen per fase"). An endpoint with one row per series names them with `rowsPath`, `rowLabelPath` (default `label`) and `rowValuesPath` (default `values`); the columns come from `labelsPath`. `valueFormat: { "name": "number", "suffix": " d" }` reads "9 d". Any object form also takes a `divisor` that divides each value before it is formatted, so amounts stored in euro cents show as euros: `{ "name": "currency-compact", "divisor": 100 }`. A text value in the rows (dossiq sends `"none"` for a phase a case type never passes) stays a text cell, through the host's translate, never "0 d"; a cell without a value shows `emptyCellLabel` when set, and stays blank otherwise.
 
 ```json
 {

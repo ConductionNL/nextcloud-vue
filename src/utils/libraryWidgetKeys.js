@@ -117,6 +117,7 @@ export const DASHBOARD_CATALOG_WIDGET_KEYS = Object.freeze([
 	'countdown',
 	'create-form',
 	'data',
+	'data-matrix',
 	'delta',
 	'device-frames',
 	'divider',
@@ -150,6 +151,7 @@ export const DASHBOARD_CATALOG_WIDGET_KEYS = Object.freeze([
 	'notepad',
 	// `news` was here until the widget moved to LaunchPad, which owns the feed
 	// fetching. An app that renders one now gets it from LaunchPad's registry.
+	'object-flow-runs',
 	'object-geo',
 	'object-links',
 	'object-list',

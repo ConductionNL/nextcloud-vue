@@ -58,6 +58,20 @@ const os = require('os')
 const onCi = Boolean(process.env.CI) && process.env.CI !== 'false'
 const cores = os.availableParallelism ? os.availableParallelism() : os.cpus().length
 
+// `@nextcloud/l10n` 4.x ships ESM only (an `import` condition, no `require`), so
+// jest's CommonJS resolver cannot find it. On 4.x the entry is mapped by path and
+// transformed by babel (`@nextcloud` is already outside transformIgnorePatterns).
+const l10nPackage = require('path').join(__dirname, 'node_modules/@nextcloud/l10n/package.json')
+const l10nMajor = require('fs').existsSync(l10nPackage)
+	? parseInt(JSON.parse(require('fs').readFileSync(l10nPackage, 'utf8')).version, 10)
+	: 0
+const l10nMapping = l10nMajor >= 4
+	? {
+			'^@nextcloud/l10n$': '<rootDir>/node_modules/@nextcloud/l10n/dist/index.js',
+			'^@nextcloud/l10n/gettext$': '<rootDir>/node_modules/@nextcloud/l10n/dist/gettext.js',
+		}
+	: {}
+
 module.exports = {
 	...(onCi ? {} : { maxWorkers: Math.max(1, Math.min(8, Math.floor(cores / 2))) }),
 	workerIdleMemoryLimit: '1GB',
@@ -97,6 +111,7 @@ module.exports = {
 		'/node_modules/(?!(@nextcloud|@vueuse|vue-material-design-icons|pinia|nostics|@vue/devtools-api|@vue/devtools-kit|@vue/devtools-shared|perfect-debounce|birpc|hookable|vue-codemirror6|codemirror|@codemirror|@ckpack|marked|gridstack)/)',
 	],
 	moduleNameMapper: {
+		...l10nMapping,
 		// pinia >= 4 loads @vue/devtools-api, which registers a devtools backend
 		// and leaves a handle open. Jest then exits non-zero on "A worker process
 		// has failed to exit gracefully" with every test passing. Devtools have

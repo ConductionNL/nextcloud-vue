@@ -33,7 +33,7 @@
 			</ul>
 		</section>
 		<VueFlow
-			:nodes="nodes"
+			:nodes="canvasNodes"
 			:edges="edges"
 			:minZoom="minZoom"
 			:maxZoom="maxZoom"
@@ -384,6 +384,24 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The host's nodes with the wrapper's node role description dropped.
+		 *
+		 * Vue Flow always sets `aria-roledescription="node"` on a node's wrapper
+		 * but gives it a role only when the node is focusable, and ours are not
+		 * (CnFlowNode carries the focus), so an assistive technology would meet a
+		 * role description on an element with no role. A copy per node carries
+		 * `domAttributes`, so the host's node objects are never mutated.
+		 *
+		 * @return {Array<object>} The nodes Vue Flow renders.
+		 */
+		canvasNodes() {
+			return this.nodes.map((node) => ({
+				...node,
+				domAttributes: { ...node.domAttributes, 'aria-roledescription': undefined },
+			}))
+		},
+
 		/**
 		 * The findings as drawn, errors first.
 		 *

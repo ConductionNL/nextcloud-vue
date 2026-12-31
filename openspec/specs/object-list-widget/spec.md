@@ -198,3 +198,17 @@ When the server refuses a create or an edit made in the list's form and the refu
 - GIVEN the same list
 - WHEN the quote's status is `draft`
 - THEN Add, the extra adds, Edit, Delete and reorder MUST be offered and no note shown
+
+### Requirement: A list can offer filter chips with counts
+An object list MAY declare `content.filterChips` (`{ label?, allLabel?, chips: [{ id, label, when }] }`). The list MUST then draw All followed by one chip per entry, each with the number of loaded rows its `when` condition (the `visibleWhen` shape, `all` and `any` included) holds for, and picking a chip MUST narrow the rendered rows to the rows it holds for, without a refetch. Labels go through the app's translate.
+
+#### Scenario: A standard's modules split into verified and claimed
+- GIVEN a list of four compliance claims declaring chips Verified and Claimed
+- WHEN the list renders
+- THEN it MUST show All 4, Verified with the verified count and Claimed with the claimed count
+- AND picking Claimed MUST show only the claimed rows
+
+#### Scenario: A chip that matches nothing offers to clear the filter
+- GIVEN a picked chip that holds for none of the loaded rows
+- WHEN the list renders
+- THEN it MUST show the "No items match this filter" state with Clear filter, which returns to All
