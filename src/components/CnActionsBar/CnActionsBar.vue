@@ -691,6 +691,7 @@ import Export from 'vue-material-design-icons/Export.vue'
 import FileTreeOutline from 'vue-material-design-icons/FileTreeOutline.vue'
 import FormatListBulleted from 'vue-material-design-icons/FormatListBulleted.vue'
 import FormatListBulletedSquare from 'vue-material-design-icons/FormatListBulletedSquare.vue'
+import ImageMultipleOutline from 'vue-material-design-icons/ImageMultipleOutline.vue'
 import Import from 'vue-material-design-icons/Import.vue'
 import Magnify from 'vue-material-design-icons/Magnify.vue'
 import MapMarkerOutline from 'vue-material-design-icons/MapMarkerOutline.vue'
@@ -1486,6 +1487,7 @@ export default {
 				calendar: { label: t('nextcloud-vue', 'Calendar'), icon: '', fallback: CalendarMonthOutline },
 				tree: { label: t('nextcloud-vue', 'Tree'), icon: '', fallback: FileTreeOutline },
 				gantt: { label: t('nextcloud-vue', 'Gantt'), icon: '', fallback: ChartGantt },
+				gallery: { label: t('nextcloud-vue', 'Gallery'), icon: '', fallback: ImageMultipleOutline },
 				// In both looks: a page that offers its board needs a segment to reach it.
 				board: { label: t('nextcloud-vue', 'Board'), icon: '', fallback: ViewColumnOutline },
 				...this.customSegmentDefs,
@@ -1572,6 +1574,7 @@ export default {
 				calendar: { label: t('nextcloud-vue', 'Calendar'), icon: '', fallback: CalendarMonthOutline },
 				tree: { label: t('nextcloud-vue', 'Tree'), icon: '', fallback: FileTreeOutline },
 				gantt: { label: t('nextcloud-vue', 'Gantt'), icon: '', fallback: ChartGantt },
+				gallery: { label: t('nextcloud-vue', 'Gallery'), icon: '', fallback: ImageMultipleOutline },
 				...this.customSegmentDefs,
 			}
 			return modes.filter((mode) => !named.includes(mode) && labels[mode]).map((mode) => ({ mode, ...labels[mode] }))
