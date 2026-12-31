@@ -3413,7 +3413,13 @@
         "What you send is public. Anyone can read it.": "What you send is public. Anyone can read it.",
         "Continue to {forge}": "Continue to {forge}",
         "Pick a register and a schema": "Pick a register and a schema",
-        "The list shows the objects of the register and schema you pick above.": "The list shows the objects of the register and schema you pick above."
+        "The list shows the objects of the register and schema you pick above.": "The list shows the objects of the register and schema you pick above.",
+        "Left record": "Left record",
+        "Right record": "Right record",
+        "Left": "Left",
+        "left": "left",
+        "right": "right",
+        "Could not load the {side} side.": "Could not load the {side} side."
     },
     "plurals": {
         "{count} page found": [
