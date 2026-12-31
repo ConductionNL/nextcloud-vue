@@ -4576,7 +4576,13 @@
 			"properties": {
 				"dateField": { "type": "string", "minLength": 1, "description": "The date property a row is placed on." },
 				"endDateField": { "type": "string", "minLength": 1, "description": "Optional end date; a row then spans every day from dateField to endDateField." },
-				"titleField": { "type": "string", "minLength": 1, "description": "The property shown on the entry; falls back to title, name or the row key." }
+				"titleField": { "type": "string", "minLength": 1, "description": "The property shown on the entry; falls back to title, name or the row key." },
+				"groupBy": { "type": "string", "minLength": 1, "description": "Optional field whose value folds the entries of one day that share it into one chip with their count." },
+				"view": { "enum": ["month", "week"], "description": "How the entries are drawn: a month grid (default) or a week time grid." },
+				"days": { "enum": [5, 7], "description": "Week view only: Monday to Friday (5, default) or the whole week (7)." },
+				"dayStart": { "type": "integer", "minimum": 0, "maximum": 23, "description": "Week view only: the first hour row (default 8)." },
+				"dayEnd": { "type": "integer", "minimum": 1, "maximum": 24, "description": "Week view only: the hour the grid stops at (default 18)." },
+				"availabilityField": { "type": "string", "minLength": 1, "description": "Week view only: a row whose value here is truthy is drawn as an availability block." }
 			}
 		},
 		"formSmartPaste": {
