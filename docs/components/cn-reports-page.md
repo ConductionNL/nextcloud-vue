@@ -63,9 +63,23 @@ with the card's `icon` in a 44px tile, its title at 17px and its description at 
 | `translate` | Function | `null` | Translate function. Falls back to the one `CnAppRoot` provides. |
 | `page` | Object | `{}` | The whole manifest page, for a host that mounts the component itself. The props above win. |
 | `catalogue` | Boolean | `null` | In the board look, draw the catalogue: category chips with counts, article cards and an aside with the category index (manifest `config.catalogue`). Without it the board look draws its sections. |
+| `cardSource` | Object | `null` | Where the cards are read from when they are objects (`config.cardSource`): `{ url, responsePath?, fields?, route, params? }`. |
 | `cardMeta` | String | `null` | The catalogue card's footer line (`config.cardMeta`), default "Opens a page of its own"; a card's own `meta` wins. |
 | `asideNote` | Object | `null` | The catalogue aside's closing card (`config.asideNote`): `{ title, text }`. |
 | `panel` | Object | `null` | In the board look, draw the cards in one titled panel (`config.panel`): `{ title, subtitle?, link?: { label, route \| href } }`. A card then also takes `meta`, `pill`, `tone` (`external`, `highlight`), `linkLabel`, `href` in place of `route`, `query`, and `requiresApp` with `missingText`. |
+
+## Cards from objects
+
+`config.cardSource` (`{ url, responsePath?, fields?, route, params? }`) reads objects from an endpoint and draws one card per object, next to any declared `cards`. `responsePath` points at the rows (default: the answer, or its `results`). `fields` maps object fields to the card: `id` (default `id`), `label` (default `title`), `description`, `category`, `meta`, `pill`. The card opens the route named `route` with `params`, by default `{ id }` read from the object; a value that names a field of the object is read from it. A failed read leaves the declared cards alone.
+
+```json
+"cardSource": {
+  "url": "/apps/openregister/api/objects/reports/dashboard",
+  "responsePath": "results",
+  "fields": { "label": "title", "meta": "widgetCount" },
+  "route": "ReportDetail"
+}
+```
 
 ## Actions on a card
 

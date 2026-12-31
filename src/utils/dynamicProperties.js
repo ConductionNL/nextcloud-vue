@@ -115,6 +115,8 @@ const DEFAULT_MAP = {
 	label: 'title',
 	sort: 'order',
 	enumLabels: 'enumLabels',
+	readOnlyWhen: 'readOnlyWhen',
+	readOnlyHint: 'readOnlyHint',
 }
 
 /**
@@ -457,6 +459,15 @@ export function propertiesFromDefinitions(definitions, config = {}, options = {}
 			// field, rather than as a row of free tags.
 			if (items.type === 'object' && items.properties && typeof items.properties === 'object') {
 				prop['x-widget'] = 'sub-objects'
+			}
+		}
+		// A condition on the object that locks this answer, and the reason a person sees.
+		const readOnlyWhen = mapped(record, map, 'readOnlyWhen')
+		if (readOnlyWhen && typeof readOnlyWhen === 'object' && !Array.isArray(readOnlyWhen)) {
+			prop.readOnlyWhen = JSON.parse(JSON.stringify(readOnlyWhen))
+			const readOnlyHint = mapped(record, map, 'readOnlyHint')
+			if (typeof readOnlyHint === 'string' && readOnlyHint.trim() !== '') {
+				prop.readOnlyHint = readOnlyHint
 			}
 		}
 		prop.order = orderFrom + index

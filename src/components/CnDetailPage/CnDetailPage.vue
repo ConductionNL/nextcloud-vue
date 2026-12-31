@@ -1654,11 +1654,13 @@ import { interpolateUrlTokens } from '../../utils/interpolateUrlTokens.js'
 import { languageMapText } from '../../utils/languageMapText.js'
 import { lazyComponent } from '../../utils/lazyComponent.js'
 import { followLinkClick } from '../../utils/linkNavigation.js'
+import { routeSection, scrollToSection, sectionElement } from '../../utils/pageSection.js'
 import { parentCrumb } from '../../utils/parentCrumb.js'
 import { patchStoredSelf } from '../../utils/patchStoredSelf.js'
 import { setReadState } from '../../utils/recordInteractions.js'
 import { saveEdited } from '../../utils/saveEdited.js'
 import { slotRenders } from '../../utils/slotContent.js'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 import { userDisplayName } from '../../utils/userDisplayName.js'
 import { evaluateVisibleWhen, evaluateVisibleWhenLocal, isLocallyDecidableVisibleWhen, readVisibleWhenPath } from '../../utils/visibleWhen.js'
 import {
@@ -5898,7 +5900,7 @@ export default {
 		/** Label of the not-found state's button, unescaped because `{{ }}` escapes. */
 		notFoundButtonLabel() {
 			return this.notFoundRoute && this.notFoundRouteLabel
-				? t('nextcloud-vue', 'Back to {page}', { page: this.notFoundRouteLabel }, undefined, { escape: false })
+				? translateUnescaped('nextcloud-vue', 'Back to {page}', { page: this.notFoundRouteLabel })
 				: t('nextcloud-vue', 'Back to home')
 		},
 
@@ -7698,6 +7700,7 @@ export default {
 		// is guaranteed by mounted() but not by created().
 		this.fetchObjectIfNeeded()
 		this.scheduleCellOverflowAudit()
+		this.openOnRouteSection()
 
 		// `cn:page:refresh` is the channel a successful write announces itself
 		// on — the manifest `refresh` and `api-call` actions bump it, and so do
@@ -7753,6 +7756,21 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Scroll to the widget the route's `?section=<widget id>` names, once it
+		 * has rendered. A notification link uses it to open the page on the
+		 * part it is about, such as a publication's Tables.
+		 *
+		 * @return {Promise<boolean>|undefined} Whether the widget was found.
+		 */
+		openOnRouteSection() {
+			const section = routeSection(this.$route)
+			if (section === '') {
+				return undefined
+			}
+			return scrollToSection(() => sectionElement(this.$el, section, this.effectiveLayout), { tries: 40 })
+		},
+
 		/**
 		 * Read the layout leaf for the record `key` names and keep the first
 		 * answered layout. No key, a failing read or no item leaves the manifest

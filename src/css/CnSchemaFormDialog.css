@@ -14,10 +14,20 @@
   padding: 15px;
   background-color: var(--color-background-hover);
   border-radius: var(--border-radius);
-  border-left: 3px solid var(--color-primary);
+  position: relative;
   box-shadow: 0 1px 3px var(--color-box-shadow);
   transition: transform var(--animation-quick) ease,
     box-shadow var(--animation-quick) ease;
+}
+
+/* The edge stops where the corner curve starts: a straight bar, never one that bends into the radius. */
+.cn-schema-form__detail-item::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: var(--border-radius);
+  border-inline-start: 3px solid var(--color-primary);
+  pointer-events: none;
 }
 
 .cn-schema-form__detail-item:hover {
@@ -40,7 +50,10 @@
 
 .cn-schema-form__id-card {
   background-color: var(--color-background-hover);
-  border-left-color: var(--color-primary-element);
+}
+
+.cn-schema-form__id-card::before {
+  border-inline-start-color: var(--color-primary-element);
 }
 
 .cn-schema-form__id-card-header {
@@ -675,17 +688,29 @@
     box-shadow var(--animation-quick) ease;
 }
 
-/* Group-based left border — same color variables as the group badges in the RBAC table */
-.cn-schema-form__cond-rule-card--public {
-  border-left: 3px solid var(--color-info);
+/* Group-based left bar — same color variables as the group badges in the RBAC table */
+.cn-schema-form__cond-rule-card {
+  position: relative;
 }
 
-.cn-schema-form__cond-rule-card--authenticated {
-  border-left: 3px solid var(--color-warning);
+/* The edge stops where the corner curve starts: a straight bar, never one that bends into the radius. */
+.cn-schema-form__cond-rule-card--public::before,
+.cn-schema-form__cond-rule-card--authenticated::before,
+.cn-schema-form__cond-rule-card--admin::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: var(--border-radius-element);
+  border-inline-start: 3px solid var(--color-info);
+  pointer-events: none;
 }
 
-.cn-schema-form__cond-rule-card--admin {
-  border-left: 3px solid var(--color-success);
+.cn-schema-form__cond-rule-card--authenticated::before {
+  border-inline-start-color: var(--color-warning);
+}
+
+.cn-schema-form__cond-rule-card--admin::before {
+  border-inline-start-color: var(--color-success);
 }
 
 /* Rule header row: group badge + select + remove button */

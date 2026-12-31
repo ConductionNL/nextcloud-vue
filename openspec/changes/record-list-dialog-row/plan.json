@@ -1,0 +1,9 @@
+{
+  "change": "record-list-dialog-row",
+  "tracking_issue": 3708,
+  "feature_branch": "feature/3708/record-list-dialog-row",
+  "tasks": [
+    { "id": 1, "title": "Pass object and objectId to a row's open-modal dialog", "status": "done" },
+    { "id": 2, "title": "Tests and docs", "status": "done" }
+  ]
+}

@@ -663,17 +663,30 @@ export default {
 	align-items: flex-start;
 	gap: 12px;
 	padding: 8px;
+	position: relative;
 	border-radius: var(--border-radius-large, 8px);
-	border-left: 3px solid var(--color-primary-element);
 	background: var(--color-background-hover);
+}
+
+/* The edge stops where the corner curve starts: a straight bar, never one that bends into the radius. */
+.cn-calendar-tab__event::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius-large, 8px);
+	border-inline-start: 3px solid var(--color-primary-element);
+	pointer-events: none;
 }
 
 .cn-calendar-tab__event + .cn-calendar-tab__event {
 	margin-top: 4px;
 }
 
+.cn-calendar-tab__event--past::before {
+	border-inline-start-color: var(--color-border-dark, var(--color-border));
+}
+
 .cn-calendar-tab__event--past {
-	border-left-color: var(--color-border-dark, var(--color-border));
 	background: transparent;
 	opacity: 0.72;
 }

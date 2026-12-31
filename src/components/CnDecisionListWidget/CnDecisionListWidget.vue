@@ -4,6 +4,17 @@
 -->
 <template>
 	<div class="cn-decision-list" data-testid="cn-decision-list">
+		<div v-if="content.dateParam || totalConfig" class="cn-decision-list__head">
+			<NcDateTimePickerNative v-if="content.dateParam"
+				:modelValue="dayAsDate"
+				type="date"
+				:label="text(content.dateLabel) || t('nextcloud-vue', 'Day')"
+				data-testid="cn-decision-list-day"
+				@update:modelValue="changeDay" />
+			<p v-if="totalConfig && !loading && !error" class="cn-decision-list__total" data-testid="cn-decision-list-total">
+				{{ totalLine }}
+			</p>
+		</div>
 		<NcLoadingIcon v-if="loading" :size="24" />
 		<NcEmptyContent v-else-if="error"
 			:name="text(content.errorTitle) || t('nextcloud-vue', 'This list could not be read')"
@@ -112,6 +123,13 @@ function dateValue(value) {
  * - `submit`: `{ label?, request: { method?, url, body? } }`: `url` and `body`
  *   templates filled from the row; the answer goes as `answerField` (default
  *   `answer`), with the reason and the answer's fields.
+ * - `dateParam`: a request parameter for the day. A date picker above the
+ *   rows starts on the day in the route query under that name, else today,
+ *   sends it with the source request as `YYYY-MM-DD`, and keeps a picked day
+ *   in the route query so a reload shows the same day. `dateLabel` labels it.
+ * - `total`: `{ path, label? }`: the value at `path` in the whole response,
+ *   shown above the rows (use `itemsPath`, not `source.responsePath`, so the
+ *   rest of the response stays readable).
  * - `emptyText`, `errorTitle`, `answerLabel`: texts.
  *
  * Texts go through the host translate.
@@ -145,6 +163,8 @@ export default {
 			loading: true,
 			error: '',
 			items: [],
+			response: null,
+			day: '',
 			drafts: {},
 			refusals: {},
 			busy: {},
@@ -168,6 +188,39 @@ export default {
 				return null
 			}
 			return this.content.reason && typeof this.content.reason === 'object' ? this.content.reason : {}
+		},
+
+		/** @return {{path: string, label?: string}|null} The total config, null without a path. */
+		totalConfig() {
+			const total = this.content.total
+			return total && typeof total === 'object' && typeof total.path === 'string' && total.path !== '' ? total : null
+		},
+
+		/** @return {string} The total read from the response, empty when absent. */
+		totalValue() {
+			const value = this.totalConfig ? readPath(this.response, this.totalConfig.path) : undefined
+			return value === null || value === undefined ? '' : String(value)
+		},
+
+		/** @return {string} The total with its label in front when it has one. */
+		totalLine() {
+			const label = this.text(this.totalConfig && this.totalConfig.label)
+			return label ? `${label}: ${this.totalValue}` : this.totalValue
+		},
+
+		/** @return {Date|null} The chosen day as a local date for the picker. */
+		dayAsDate() {
+			const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(this.day)
+			return parts ? new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])) : null
+		},
+
+		/** @return {object|undefined} The source, with the chosen day as a parameter when `dateParam` is set. */
+		requestSource() {
+			const source = this.content.source
+			if (!this.content.dateParam || !source || typeof source !== 'object') {
+				return source
+			}
+			return { ...source, params: { ...(source.params || {}), [this.content.dateParam]: this.day } }
 		},
 
 		/** @return {object} The submit config. */
@@ -196,6 +249,9 @@ export default {
 	},
 
 	mounted() {
+		if (this.content.dateParam) {
+			this.day = this.initialDay()
+		}
 		this.load()
 	},
 
@@ -213,6 +269,36 @@ export default {
 		},
 
 		/**
+		 * The day to start on: the route query's value under `dateParam` when it is a day, else today.
+		 *
+		 * @return {string} The day as `YYYY-MM-DD`.
+		 */
+		initialDay() {
+			const query = this.$route && this.$route.query ? this.$route.query[this.content.dateParam] : undefined
+			return typeof query === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(query) ? query : dateValue(new Date())
+		},
+
+		/**
+		 * Show another day: read its rows and keep it in the route query.
+		 *
+		 * @param {unknown} value The picker's value.
+		 */
+		changeDay(value) {
+			const day = dateValue(value)
+			if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day === this.day) {
+				return
+			}
+			this.day = day
+			if (this.$router && this.$route) {
+				const replaced = this.$router.replace({ query: { ...this.$route.query, [this.content.dateParam]: day } })
+				if (replaced && typeof replaced.catch === 'function') {
+					replaced.catch(() => {})
+				}
+			}
+			this.load()
+		},
+
+		/**
 		 * Read the rows; a failure is an error with a retry, never an empty list.
 		 *
 		 * @spec openspec/specs/decision-list-widget/spec.md#requirement-a-worklist-of-per-row-decisions
@@ -222,7 +308,8 @@ export default {
 			this.loading = true
 			this.error = ''
 			try {
-				const data = await fetchEndpointSource(this.content.source, {}, { force: true })
+				const data = await fetchEndpointSource(this.requestSource, {}, { force: true })
+				this.response = data
 				const list = this.content.itemsPath ? readPath(data, this.content.itemsPath) : data
 				this.items = Array.isArray(list) ? list.filter((item) => item && typeof item === 'object') : []
 			} catch (failure) {
@@ -350,6 +437,19 @@ export default {
 </script>
 
 <style scoped>
+.cn-decision-list__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 12px;
+	padding-block-end: 10px;
+}
+
+.cn-decision-list__total {
+	margin: 0;
+	font-weight: 600;
+}
+
 .cn-decision-list__empty,
 .cn-decision-list__meta {
 	margin: 0;

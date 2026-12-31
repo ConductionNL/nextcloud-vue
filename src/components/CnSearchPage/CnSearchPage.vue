@@ -8,13 +8,13 @@
 				<input
 					v-model="localQuery"
 					type="search"
-					:placeholder="placeholder"
+					:placeholder="shown(placeholder)"
 					:aria-label="ariaLabel"
 					class="cn-search-page__input"
 					data-testid="cn-search-page-input"
 					@input="onQueryInput">
 				<button type="submit" class="cn-search-page__submit">
-					{{ searchLabel }}
+					{{ shown(searchLabel) }}
 				</button>
 			</form>
 			<!-- A term the server could not read: said under the field, the
@@ -63,7 +63,7 @@
 			<!-- Results pane. -->
 			<section class="cn-search-page__results" data-testid="cn-search-page-results">
 				<div v-if="shownLoading" class="cn-search-page__loading">
-					{{ loadingLabel }}
+					{{ shown(loadingLabel) }}
 				</div>
 				<ol v-else-if="shownResults.length > 0" class="cn-search-page__list">
 					<li v-for="result in shownResults"
@@ -87,13 +87,23 @@
 					</li>
 				</ol>
 				<p v-else-if="hasSearched" class="cn-search-page__empty">
-					{{ emptyLabel }}
+					{{ shown(emptyLabel) }}
 				</p>
 				<p v-else-if="idleLabel" class="cn-search-page__idle">
-					{{ idleLabel }}
+					{{ shown(idleLabel) }}
 				</p>
 
-				<div v-if="shownTotal > 0 && shownTotal > shownResults.length" class="cn-search-page__more">
+				<CnPagination
+					v-if="pagesSource"
+					class="cn-search-page__pages"
+					:currentPage="sourcePage"
+					:totalPages="sourcePageCount"
+					:totalItems="shownTotal"
+					:currentPageSize="sourcePageSize"
+					:pageSizeOptions="[]"
+					data-testid="cn-search-page-pages"
+					@pageChanged="onSourcePage" />
+				<div v-else-if="shownTotal > 0 && shownTotal > shownResults.length" class="cn-search-page__more">
 					{{ totalCountLabel(shownTotal, shownResults.length) }}
 				</div>
 			</section>
@@ -102,9 +112,12 @@
 </template>
 
 <script>
+import CnPagination from '../CnPagination/CnPagination.vue'
 import { parseAxiosError } from '../../utils/errors.js'
 import { labelLang } from '../../utils/manifestTranslate.js'
+import { readPath } from '../../utils/readPath.js'
 import { readSearchRefusal, searchRefusalNotice } from '../../utils/searchRefusal.js'
+import { searchSourceRoute } from '../../utils/searchSourceRoute.js'
 import { CnCardNotices } from '../CnCardNotices/index.js'
 /**
  * CnSearchPage — Search surface with a query input, a facet
@@ -132,7 +145,7 @@ import { CnCardNotices } from '../CnCardNotices/index.js'
 export default {
 	name: 'CnSearchPage',
 
-	components: { CnCardNotices },
+	components: { CnCardNotices, CnPagination },
 
 	inject: {
 		/** The label lookup from CnAppRoot, so manifest labels show in the user's language. */
@@ -221,16 +234,34 @@ export default {
 		/**
 		 * The lists the page searches itself (manifest `config.sources`). Each
 		 * `{ id?, label, register, schema, route?, titleField?, snippetField?,
-		 * limit? }`: one request per list with `_search`, results in the order
-		 * of the lists, and the lists offered as a Type filter with their
-		 * totals. `route` names the page a result opens, with its id. Empty
-		 * keeps the page controlled: `results` and `facets` come from props.
+		 * subtitleField?, limit? }`, or `{ id, label, url, ... }` to search an
+		 * endpoint of the app (a path under the Nextcloud root that answers
+		 * `{ results, total }` or `{ results, pagination: { total } }`): one
+		 * request per list with `_search`, results in the order of the lists,
+		 * and the lists offered as a Type filter with their totals. `route`
+		 * names the page a result opens, with its id, or is a route object
+		 * `{ name?, nameField?, nameMap?, params?, query? }` filled from the
+		 * found row. Empty keeps the page controlled: `results` and `facets`
+		 * come from props.
 		 *
 		 * @type {Array<object>}
 		 */
 		sources: { type: Array, default: () => [] },
 		/** The Type filter's heading when the page searches `sources`. */
 		typeLabel: { type: String, default: 'Type' },
+		/**
+		 * Search the `sources` with an empty query when the page opens, so it
+		 * shows the first results before anyone types (manifest
+		 * `config.searchOnOpen`).
+		 */
+		searchOnOpen: { type: Boolean, default: false },
+		/**
+		 * Page through the results of a single `sources` list with
+		 * `_page` instead of showing only its first `limit` rows (manifest
+		 * `config.paged`). With more lists in the Type filter the page keeps
+		 * its "Showing X of Y" footer.
+		 */
+		paged: { type: Boolean, default: false },
 	},
 
 	emits: ['facets-change', 'query-change', 'result-click', 'search', 'update:query'],
@@ -244,6 +275,7 @@ export default {
 			sourceFacets: {},
 			sourceLoading: false,
 			sourceRun: 0,
+			sourcePage: 1,
 			// The latest `sources` search the server refused for its grammar.
 			refusal: null,
 		}
@@ -262,14 +294,14 @@ export default {
 
 		/** @return {boolean} Whether the page searches its own `sources`. */
 		searchesSources() {
-			return Array.isArray(this.sources) && this.sources.some((source) => source && source.register && source.schema)
+			return this.sourceList.length > 0
 		},
 
 		/** @return {Array<object>} The lists searched, each with its key. */
 		sourceList() {
-			return (this.sources || [])
-				.filter((source) => source && source.register && source.schema)
-				.map((source) => ({ ...source, key: source.id || source.schema }))
+			return (Array.isArray(this.sources) ? this.sources : [])
+				.filter((source) => source && ((source.register && source.schema) || (typeof source.url === 'string' && source.url !== '')))
+				.map((source) => ({ ...source, key: source.id || source.schema || source.url }))
 		},
 
 		/** @return {Record<string, Array<string>>} The active filter, the page's own when it searches `sources`. */
@@ -313,6 +345,22 @@ export default {
 			return this.activeSources.reduce((sum, source) => sum + (this.sourceTotals[source.key] || 0), 0)
 		},
 
+		/** @return {boolean} Whether the results page through one list. */
+		pagesSource() {
+			return this.paged && this.searchesSources && this.activeSources.length === 1 && this.sourcePageCount > 1
+		},
+
+		/** @return {number} The rows one page of the single list holds. */
+		sourcePageSize() {
+			const source = this.activeSources[0]
+			return source && Number(source.limit) > 0 ? Math.floor(Number(source.limit)) : 10
+		},
+
+		/** @return {number} The pages the single list's total fills. */
+		sourcePageCount() {
+			return Math.max(1, Math.ceil(this.shownTotal / this.sourcePageSize))
+		},
+
 		/** @return {boolean} Whether a search is running. */
 		shownLoading() {
 			return this.searchesSources ? this.sourceLoading : this.loading
@@ -347,7 +395,25 @@ export default {
 		},
 	},
 
+	mounted() {
+		if (this.searchOnOpen && this.searchesSources) {
+			this.hasSearched = true
+			this.searchSources()
+		}
+	},
+
 	methods: {
+		/**
+		 * Open another page of the single list's results.
+		 *
+		 * @param {number} page The 1-based page.
+		 * @return {void}
+		 */
+		onSourcePage(page) {
+			this.sourcePage = page
+			this.searchSources()
+		},
+
 		/**
 		 * A manifest label through the injected lookup, or as written.
 		 *
@@ -459,6 +525,7 @@ export default {
 
 		emitSearch() {
 			this.hasSearched = true
+			this.sourcePage = 1
 			/**
 			 * @event search Emitted on Submit or facet change.
 			 *   Combines query + active facets.
@@ -486,13 +553,19 @@ export default {
 				import('@nextcloud/router'),
 			])
 			const found = await Promise.all(this.activeSources.map(async (source) => {
-				const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}', { register: source.register, schema: source.schema })
+				const url = source.url
+					? generateUrl(source.url)
+					: generateUrl('/apps/openregister/api/objects/{register}/{schema}', { register: source.register, schema: source.schema })
 				const limit = Number(source.limit) > 0 ? Math.floor(Number(source.limit)) : 10
 				try {
-					const response = await axios.get(url, { params: { _search: this.localQuery, _limit: limit } })
+					const params = { _search: this.localQuery, _limit: limit }
+					if (this.paged && this.sourcePage > 1) {
+						params._page = this.sourcePage
+					}
+					const response = await axios.get(url, { params })
 					const data = response && response.data ? response.data : {}
 					const rows = Array.isArray(data.results) ? data.results : []
-					return { source, rows, total: typeof data.total === 'number' ? data.total : rows.length }
+					return { source, rows, total: this.totalOf(data, rows) }
 				} catch (e) {
 					const { status, message, data } = parseAxiosError(e)
 					const refused = readSearchRefusal({ status, message, position: data && data.position }, this.localQuery)
@@ -521,23 +594,42 @@ export default {
 		},
 
 		/**
+		 * The total a source's response reports: `total`, else
+		 * `pagination.total`, else the rows it returned.
+		 *
+		 * @param {object} data The response body.
+		 * @param {Array<object>} rows The rows it returned.
+		 * @return {number} The total.
+		 */
+		totalOf(data, rows) {
+			if (typeof data.total === 'number') {
+				return data.total
+			}
+			const paged = data.pagination && Number(data.pagination.total)
+			return Number.isFinite(paged) && paged >= 0 ? paged : rows.length
+		},
+
+		/**
 		 * One found object as a result row.
 		 *
 		 * @param {object} source The list it came from.
 		 * @param {object} row The object.
-		 * @return {object} `{ id, title, snippet, schema, route }`.
+		 * @return {object} `{ id, title, snippet, subtitle, schema, route, row }`.
 		 */
 		resultOf(source, row) {
 			const id = row && (row.id || row['@self']?.id)
 			const titleField = source.titleField || ''
-			const title = (titleField && row[titleField]) || row.title || row.name || id
-			const snippet = source.snippetField ? row[source.snippetField] : undefined
+			const title = (titleField && readPath(row, titleField)) || row.title || row.name || row['@self']?.name || id
+			const snippet = source.snippetField ? readPath(row, source.snippetField) : undefined
+			const subtitle = source.subtitleField ? readPath(row, source.subtitleField) : undefined
 			return {
 				id,
 				title: typeof title === 'string' ? title : String(title ?? ''),
 				...(typeof snippet === 'string' && snippet !== '' ? { snippet } : {}),
+				...(typeof subtitle === 'string' && subtitle !== '' ? { subtitle } : {}),
 				schema: this.shown(source.label) || source.schema,
-				route: source.route || '',
+				route: searchSourceRoute(source.route, row),
+				row,
 			}
 		},
 
@@ -553,8 +645,8 @@ export default {
 			 * @type {object}
 			 */
 			this.$emit('result-click', result)
-			if (this.searchesSources && result && result.route && result.id && this.$router) {
-				this.$router.push({ name: result.route, params: { id: result.id } })
+			if (this.searchesSources && result && result.route && this.$router) {
+				this.$router.push(result.route)
 			}
 		},
 	},
