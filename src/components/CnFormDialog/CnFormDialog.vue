@@ -909,6 +909,12 @@
 									:error="helperError(field)" />
 							</template>
 							<small
+								v-if="field.readOnlyReason"
+								class="cn-form-dialog__readonly-hint"
+								data-testid="cn-form-dialog-readonly-hint">
+								{{ typeof cnTranslate === 'function' ? cnTranslate(field.readOnlyReason) : field.readOnlyReason }}
+							</small>
+							<small
 								v-if="assignedFrom[field.key]"
 								class="cn-form-dialog__assigned"
 								aria-live="polite"
@@ -1167,6 +1173,7 @@ import { objectIdOf } from '../../utils/saveEdited.js'
 import { fieldsFromSchema, isTenantProperty } from '../../utils/schema.js'
 import { resolveSemanticType } from '../../utils/semanticResolve.js'
 import { isTemplateDateToken, resolveTemplateDate } from '../../utils/templateDate.js'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 import { resolveNextcloudUser, searchNextcloudUsers } from '../../utils/userAutocomplete.js'
 import { asConditionGroup, conditionTreeTally } from '../CnConditionGroupEditor/conditionTree.js'
 
@@ -1703,6 +1710,7 @@ export default {
 		 * Extra required field keys from the host, merged with the schema's
 		 * `required` for marking and checking (an administration that requires
 		 * a cost centre on supplier invoices).
+		 *
 		 * @type {string[]}
 		 */
 		requiredFields: {
@@ -2224,7 +2232,7 @@ export default {
 				return ''
 			}
 			const fields = this.missingRequiredFields.map((f) => f.label || f.key).join(', ')
-			return t('nextcloud-vue', 'Fill in: {fields}', { fields }, undefined, { escape: false })
+			return translateUnescaped('nextcloud-vue', 'Fill in: {fields}', { fields })
 		},
 
 		/** Whether every `json` widget currently parses successfully */
@@ -2448,10 +2456,16 @@ export default {
 			const editable = this.isCreateMode
 				? base
 				: base.map((field) => (field.readOnlyOnEdit === true ? { ...field, readOnly: true } : field))
+			// `readOnlyWhen`: a condition on the form's own data locks the field.
+			const conditional = editable.map((field) => (
+				field.readOnlyWhen && conditionHolds(field.readOnlyWhen, this.formData, field.key)
+					? { ...field, readOnly: true, readOnlyReason: field.readOnlyHint || '' }
+					: field
+			))
 			// `requiredFields`: the host requires these too.
 			const marked = this.requiredFields.length
-				? editable.map((field) => (this.requiredFields.includes(field.key) ? { ...field, required: true } : field))
-				: editable
+				? conditional.map((field) => (this.requiredFields.includes(field.key) ? { ...field, required: true } : field))
+				: conditional
 			// Render locked fields (parent references seeded via initialData) as
 			// read-only so the disabled binding on every widget branch applies.
 			if (!this.lockedFields.length) {
