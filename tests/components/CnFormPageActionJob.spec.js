@@ -120,4 +120,43 @@ describe('CnFormPage action mode with a job', () => {
 		expect(axios.get).toHaveBeenCalledTimes(1)
 		expect(wrapper.find('[data-testid="cn-form-page-result"]').exists()).toBe(false)
 	})
+
+	it('stops polling when the page unmounts while a job read is in flight', async () => {
+		axios.post.mockResolvedValue({ status: 202, data: { jobUrl: '/api/jobs/7' } })
+		let release
+		axios.get.mockImplementationOnce(() => new Promise((resolve) => {
+			release = resolve
+		}))
+		axios.get.mockResolvedValue({ data: { id: 7, state: 'running', processed: 1, total: 10, counts: {} } })
+		const wrapper = mountForm({})
+		await wrapper.find('form').trigger('submit')
+		await tick(0)
+		expect(axios.get).toHaveBeenCalledTimes(1)
+
+		wrapper.unmount()
+		release({ data: { id: 7, state: 'running', processed: 1, total: 10, counts: {} } })
+		await tick(0)
+		await tick(10000)
+
+		expect(axios.get).toHaveBeenCalledTimes(1)
+	})
+
+	it('clears the previous result on a new submit, so the new job is drawn', async () => {
+		axios.post
+			.mockResolvedValueOnce({ status: 200, data: { imported: 3 } })
+			.mockResolvedValueOnce({ status: 202, data: { jobUrl: '/api/jobs/8' } })
+		axios.get.mockResolvedValue({ data: { id: 8, state: 'running', processed: 1, total: 10, counts: {} } })
+		const wrapper = mountForm({})
+		await wrapper.find('form').trigger('submit')
+		await tick(0)
+		await wrapper.vm.$nextTick()
+		expect(wrapper.find('[data-testid="cn-form-page-result-imported"]').exists()).toBe(true)
+
+		await wrapper.find('form').trigger('submit')
+		await tick(0)
+		await wrapper.vm.$nextTick()
+
+		expect(wrapper.find('[data-testid="cn-form-page-result"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="cn-form-page-job"]').exists()).toBe(true)
+	})
 })

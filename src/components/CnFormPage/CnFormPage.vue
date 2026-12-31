@@ -1038,6 +1038,8 @@ export default {
 			actionJob: null,
 			/** Timer of the next read of that job. */
 			actionJobTimer: null,
+			// Raised on every submit and on unmount, so a job read still in flight stops polling.
+			actionJobRun: 0,
 			lastError: null,
 			/** Whether the device has no connection (tracked for an offline form only). */
 			deviceOffline: false,
@@ -1434,6 +1436,7 @@ export default {
 	beforeUnmount() {
 		Object.values(this.calcTimers).forEach((timer) => clearTimeout(timer))
 		clearTimeout(this.actionJobTimer)
+		this.actionJobRun += 1
 		window.removeEventListener('online', this.onConnectionChange)
 		window.removeEventListener('offline', this.onConnectionChange)
 	},
@@ -2408,7 +2411,9 @@ export default {
 
 			this.lastError = null
 			clearTimeout(this.actionJobTimer)
+			this.actionJobRun += 1
 			this.actionJob = null
+			this.actionResult = null
 			if (this.honeypot && this.honeypotValue !== '') {
 				// A bot filled the field no person sees: send nothing, look done.
 				this.submitted = true
@@ -2785,10 +2790,14 @@ export default {
 		 */
 		followJob(url, first) {
 			this.actionJob = { id: String((first && first.id) || url), state: 'running', processed: 0, total: 0, counts: {} }
+			const run = this.actionJobRun
 			const read = async () => {
 				this.actionJobTimer = null
 				try {
 					const { data } = await axios.get(url)
+					if (run !== this.actionJobRun) {
+						return
+					}
 					const job = data && data.job ? data.job : (data || {})
 					this.actionJob = { ...this.actionJob, ...job, id: String(job.id || this.actionJob.id) }
 					if (isBulkJobFinished(this.actionJob)) {
@@ -2797,6 +2806,9 @@ export default {
 					}
 					this.actionJobTimer = setTimeout(read, 2000)
 				} catch (error) {
+					if (run !== this.actionJobRun) {
+						return
+					}
 					this.actionJob = { ...this.actionJob, state: 'failed' }
 					this.lastError = serverErrorMessage(error)
 				}
