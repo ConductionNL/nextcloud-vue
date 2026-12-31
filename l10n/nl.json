@@ -4360,7 +4360,12 @@
         "What you send is public. Anyone can read it.": "Wat je verstuurt is openbaar. Iedereen kan het lezen.",
         "Continue to {forge}": "Verder naar {forge}",
         "Pick a register and a schema": "Kies een register en een schema",
-        "The list shows the objects of the register and schema you pick above.": "De lijst toont de objecten van het register en schema dat je hierboven kiest."
+        "The list shows the objects of the register and schema you pick above.": "De lijst toont de objecten van het register en schema dat je hierboven kiest.",
+        "Left record": "Linker record",
+        "Right record": "Rechter record",
+        "left": "linker",
+        "right": "rechter",
+        "Could not load the {side} side.": "De {side} kant kon niet worden geladen."
     },
     "plurals": {
         "{count} page found": [
