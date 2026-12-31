@@ -70,6 +70,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `mapIcon` | String | `''` | MDI icon name for the map view-toggle segment (defaults to the built-in map-marker icon). |
 | `calendar` | Object | `\{\}` | The opt-in [calendar view mode](#calendar-view-mode), mirroring manifest `config.calendar`: `\{ dateField, endDateField?, titleField? \}`. The segment appears only when `viewModes` lists `calendar` and `dateField` is named. |
 | `viewModes` | Array | `null` | Explicit whitelist of toggle segments to offer, e.g. `['table', 'cards', 'map', 'calendar', 'tree']` ([tree](#tree-view-mode) needs a schema with a hierarchy). Fed from `pages[].config.viewModes`. When set it takes precedence over inferred availability (map otherwise appears iff `mapConfig` is non-empty). |
+| `gallery` | Object | `null` | The opt-in [gallery view mode](#gallery-view-mode), mirroring manifest `config.gallery`: `\{ coverField?, titleField?, cardFields?, cardSize? \}`. The segment appears only when `viewModes` lists `gallery` and this block is set. |
 | `sortKey` | String | `null` | Current sort column key. `null` means no column is actively sorted. |
 | `sortOrder` | String | `'asc'` | `'asc'`, `'desc'`, or `null` (no sort) |
 | `sortKeys` | Array | `[]` | External/host-controlled multi-column sort key list, `[{ key, order }, …]`; mirrors `sortKey`/`sortOrder` for shift+click multi-sort. In self-fetch mode the active multi-sort is instead persisted to and restored from `$route.query._order`. |
@@ -187,6 +188,19 @@ The Export menu (`allowExport`) and the mass-action Export export the rows the l
 ```
 
 With `endDateField` an entry spans every day from the start to the end. In calendar mode the page adds the visible month to the list query (`dateField[gte]` and `[lte]`, or with an end field the overlap `dateField[lte]` and `endDateField[gte]`), asks again when the month changes, and fetches one page sized to the month; leaving calendar mode removes the range and restores the page size, so the table is never narrowed. A click on an entry opens the record as a row click does. A busy day's "+N" button switches to the table filtered to that day. Nothing here reschedules a record: dragging an entry to another day is not offered. Applying a saved view only changes the list filters, so the same month query is used; the `/api/views/{id}/calendar` endpoint is not called.
+
+## Gallery view mode
+
+`viewMode` also accepts `gallery`: the current filtered rows as cards with a cover image. Opt in through `config.viewModes` and declare the gallery:
+
+```json
+"config": {
+  "viewModes": ["table", "gallery"],
+  "gallery": { "coverField": "photo", "titleField": "name", "cardFields": ["place", "year"], "cardSize": "large" }
+}
+```
+
+The cover field holds a file, a list of files (the first one is used) or an image URL. A file is shown as a preview thumbnail of the card size, served through the record's own file route, so the reader's access to the record is checked. Without `coverField` the schema's own image field is used. A card lists at most four `cardFields`. `cardSize` is `small`, `medium` (the default) or `large`. A click opens the record, without the cover the card was given.
 
 ## Tree view mode
 
