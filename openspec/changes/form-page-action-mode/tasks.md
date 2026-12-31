@@ -3,5 +3,5 @@
 - [x] File field with multipart submit.
 - [x] User and group picker fields.
 - [x] Job progress through `CnBulkJobProgress` when the answer names a job.
-- [ ] Manifest schema, validator, types, unit tests and docs.
+- [x] Manifest schema, validator, types, unit tests and docs.
 - [x] Spec delta in `openspec/changes/form-page-action-mode/`.
