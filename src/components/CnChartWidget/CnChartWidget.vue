@@ -241,6 +241,7 @@ import { getAggregation } from '../../utils/batchedAggregation.js'
 import { fetchReferenceObjects } from '../../utils/boardReferenceColumns.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { safeCurrencyCode } from '../../utils/formatMetric.js'
+import { isoWeekMonth } from '../../utils/isoWeekMonth.js'
 import { followLinkClick, resolveHref } from '../../utils/linkNavigation.js'
 import { cellsFromRecord, pivotCells } from '../../utils/matrixCells.js'
 import { readKeyVocabulary, readRowsByIds, vocabularyCovers } from '../../utils/readRowsByIds.js'
@@ -252,6 +253,7 @@ import { loadApexCharts, loadedApexCharts } from './apexChartsLoader.js'
 import { barListInitials } from './barListInitials.js'
 import { hostSelectionOptions, markSelectedMarks, redrawHooks, selectedIndicesOf } from './chartSelection.js'
 import { attachChartShadow, createChartContainer, keepSvgMeasurerInShadow } from './chartShadow.js'
+import { relativeWindow } from './relativeWindow.js'
 
 /**
  * Nice-ceiling ladder. Deliberately fine-grained: a coarse one (1 / 2 / 5 / 10)
@@ -534,7 +536,9 @@ const TONE_LEVELS = Object.freeze({ success: 'success', warning: 'warning', erro
  * A value formatter for a `valueFormat`: 'currency' | 'currency-compact' |
  * 'compact' (38000 as "38K", no currency) | 'percent' | 'number', or the
  * object form `{ name, currency?,
- * decimals?, suffix? }`. Non-numeric values pass through. Null for no format.
+ * decimals?, suffix?, divisor? }`. `divisor` divides each value before it is
+ * formatted, so amounts stored in cents show as euros (`divisor: 100`).
+ * Non-numeric values pass through. Null for no format.
  *
  * @param {string|object|null} vf The value format.
  * @return {((value: unknown) => unknown)|null} The formatter.
@@ -547,9 +551,10 @@ function formatterFor(vf) {
 	const currency = safeCurrencyCode(typeof vf === 'object' ? vf.currency : undefined)
 	const decimals = (typeof vf === 'object' && Number.isFinite(vf.decimals)) ? vf.decimals : null
 	const suffix = typeof vf === 'object' && typeof vf.suffix === 'string' ? vf.suffix : ''
+	const divisor = (typeof vf === 'object' && Number.isFinite(vf.divisor) && vf.divisor !== 0) ? vf.divisor : 1
 	const numeric = (v, fmt) => {
 		const num = Number(v)
-		return Number.isFinite(num) ? fmt(num) : v
+		return Number.isFinite(num) ? fmt(num / divisor) : v
 	}
 	if (name === 'currency') {
 		return (v) => numeric(v, (num) => new Intl.NumberFormat(userLocale(), {
@@ -1163,11 +1168,14 @@ export default {
 		 * - Count shorthand: `{ register?, schema, filter?, aggregate: 'count' }`
 		 * - Bucket shorthand: `{ register?, schema, filter?,
 		 *     bucket: { field, interval, metric?, metricField?,
-		 *               fromVar?, toVar?, staticRange? } }` — emits OR's
+		 *               fromVar?, toVar?, staticRange?, relativeRange? } }` — emits OR's
 		 *     `groupBy` argument. When mounted under a CnDashboardPage
 		 *     with `dateRange.enabled`, `from` / `to` come from the
 		 *     injected `cnDashboardDateRange` ref; otherwise they come
-		 *     from `bucket.staticRange`. If neither is available no
+		 *     from `bucket.staticRange`. `bucket.relativeRange: { unit?,
+		 *     offset?, count }` wins over both: `count` periods of `unit`
+		 *     (default month) from the current one, moved by `offset`.
+		 *     If none is available no
 		 *     query is fired and the chart shows its fallback.
 		 *     `bucket.name` names its series (default the metric field).
 		 *     `bucket.sources: [{ name?, register?, schema?, filter?, field?,
@@ -1212,7 +1220,7 @@ export default {
 		 *   filter?: object,
 		 *   aggregate?: ('count'|{ groupBy: string, metric?: string, sumField?: string, topN?: number, otherBucket?: boolean, mergeByLabel?: boolean, labelResolve?: { register?: string, schema: string, labelField?: string, colorField?: string } }),
 		 *   drilldown?: { route: string, filterParam: string },
-		 *   bucket?: { field: string, interval: string, metric?: string, metricField?: string, name?: string, sources?: Array<{ name?: string, register?: string, schema?: string, filter?: object, field?: string, metric?: string, metricField?: string }>, compare?: 'previous-year', fromVar?: string, toVar?: string, staticRange?: { from: string, to: string } },
+		 *   bucket?: { field: string, fieldFormat?: 'isoWeek', fractionOf?: { target: number }, interval: string, metric?: string, metricField?: string, name?: string, sources?: Array<{ name?: string, register?: string, schema?: string, filter?: object, field?: string, metric?: string, metricField?: string }>, compare?: 'previous-year', fromVar?: string, toVar?: string, staticRange?: { from: string, to: string }, relativeRange?: { unit?: 'day'|'week'|'month'|'quarter'|'year', offset?: number, count: number } },
 		 *   graphql?: { query: string, variables?: object, selectors: object }
 		 * }|null}
 		 */
@@ -3159,7 +3167,8 @@ export default {
 		 * Fetch a time series from OpenRegister's REST `/timeseries` aggregation
 		 * when `dataSource.bucket` is set, mapping `{groups:[{key,value}]}` into
 		 * ApexCharts `series` + date `categories`. The window comes from the
-		 * dashboard date chip and is sent as-is; `bucket.staticRange` fills any
+		 * dashboard date chip and is sent as-is, unless `bucket.relativeRange` is set, which
+		 * wins; `bucket.staticRange` fills any
 		 * half the chip leaves empty, and a 12-month lookback covers the case
 		 * where neither supplies a bound. Replaces the GraphQL bucket path.
 		 * Lazily imports axios/router.
@@ -3193,8 +3202,10 @@ export default {
 				// left the chip label disagreeing with the plotted data.
 				const chip = this.activeRange || {}
 				const sr = b.staticRange || {}
-				let from = chip.from || sr.from || ''
-				let to = chip.to || sr.to || ''
+				// A relative window ignores the chip: it is the same on any day of its first period.
+				const rel = relativeWindow(b.relativeRange) || {}
+				let from = rel.from || chip.from || sr.from || ''
+				let to = rel.to || chip.to || sr.to || ''
 				// A cleared ("All") range leaves both halves empty, but the OR
 				// /timeseries endpoint 400s on a missing bound whenever
 				// `interval` is set — so fall back to a 12-month lookback
@@ -3228,6 +3239,13 @@ export default {
 						series.push(compared)
 					}
 				}
+				// `fractionOf.target`: every value as a share of the target, in percent (pair with `valueFormat: 'percent'`).
+				const target = Number(b.fractionOf && typeof b.fractionOf === 'object' ? b.fractionOf.target : NaN)
+				if (target > 0) {
+					for (const line of series) {
+						line.data = line.data.map((v) => (v === null ? null : Math.round((v / target) * 1000) / 10))
+					}
+				}
 				if (requestKey !== this.bucketKey) {
 					return
 				}
@@ -3247,6 +3265,9 @@ export default {
 		 * @return {Promise<Array<{key: string, value: number}>>}
 		 */
 		async fetchBucketGroups({ axios, generateUrl }, { source, bucket, from, to }) {
+			if (bucket.fieldFormat === 'isoWeek') {
+				return this.fetchIsoWeekMonthGroups({ axios, generateUrl }, { source, bucket, from, to })
+			}
 			const url = generateUrl(
 				'/apps/openregister/api/objects/aggregations/{register}/{schema}/timeseries',
 				{ register: source.register, schema: source.schema },
@@ -3275,6 +3296,48 @@ export default {
 			}
 			const res = await getAggregation(axios, url, { kind: 'timeseries', register: source.register, schema: source.schema }, params)
 			return (res && res.data && res.data.groups) || []
+		},
+
+		/**
+		 * The groups of a month bucket over a field that holds an ISO week
+		 * (`bucket.fieldFormat: 'isoWeek'`): the weeks are read grouped, each
+		 * is placed in the month of its Thursday, and the months inside the
+		 * window are summed. Only `count` and `sum` can be summed over weeks.
+		 *
+		 * @param {{axios: object, generateUrl: (path: string, params: object) => string}} http The lazily imported http helpers.
+		 * @param {{source: object, bucket: object, from: string, to: string}} query The source, bucket and window.
+		 * @return {Promise<Array<{key: string, value: number}>>}
+		 */
+		async fetchIsoWeekMonthGroups({ axios, generateUrl }, { source, bucket, from, to }) {
+			const url = generateUrl(
+				'/apps/openregister/api/objects/aggregations/{register}/{schema}/grouped',
+				{ register: source.register, schema: source.schema },
+			)
+			const params = { groupBy: bucket.field, metric: bucket.metric === 'sum' ? 'sum' : 'count' }
+			if (bucket.metricField && params.metric === 'sum') {
+				params.field = bucket.metricField
+			}
+			const _f = resolveFilterTokens(source.filter || {}, this.chartTokenCtx())
+			if (_f && typeof _f === 'object') {
+				for (const [k, v] of Object.entries(_f)) {
+					if (v && typeof v === 'object') {
+						for (const [op, ov] of Object.entries(v)) {
+							params[`filter[${k}][${op}]`] = ov
+						}
+					} else if (v !== '' && v !== null && v !== undefined) {
+						params[`filter[${k}]`] = v
+					}
+				}
+			}
+			const res = await getAggregation(axios, url, { kind: 'grouped', register: source.register, schema: source.schema }, params)
+			const months = {}
+			for (const g of ((res && res.data && res.data.groups) || [])) {
+				const month = isoWeekMonth(String(g.key))
+				if (month !== null && month >= String(from).slice(0, 7) && month <= String(to).slice(0, 7)) {
+					months[month] = (months[month] || 0) + (Number(g.value) || 0)
+				}
+			}
+			return Object.keys(months).sort().map((key) => ({ key, value: months[key] }))
 		},
 
 		/**

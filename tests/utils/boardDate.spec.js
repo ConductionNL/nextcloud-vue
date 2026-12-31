@@ -34,7 +34,7 @@ describe('boardDateLocale', () => {
 	})
 
 	it('falls back to the locale when no language is set', () => {
-		setL10n(undefined, 'de_DE')
+		setL10n('', 'de_DE')
 		expect(boardDateLocale()).toBe('de-DE')
 	})
 })
