@@ -32,6 +32,13 @@
 			{{ tr(section.description) }}
 		</p>
 
+		<NcNoteCard v-for="note in shownNotes"
+			:key="note.key"
+			:type="note.type"
+			:data-testid="`store-section-${section.id}-note`">
+			{{ note.text }}
+		</NcNoteCard>
+
 		<NcLoadingIcon v-if="loading" :size="32" />
 		<NcNoteCard v-else-if="failed"
 			type="warning"
@@ -104,6 +111,8 @@ function readPath(source, path) {
 	return path.split('.').reduce((value, part) => (value === null || value === undefined ? undefined : value[part]), source)
 }
 
+const NOTE_TYPES = ['info', 'warning', 'error', 'success']
+
 export default {
 	name: 'CnStoreSection',
 
@@ -125,7 +134,11 @@ export default {
 		 * the action and shows `unavailableLabel`. `setupNote`
 		 * (`{ text, linkLabel?, linkRoute? }`) is drawn in place of a section
 		 * that `hideWhenEmpty` leaves out, with a button to `linkRoute`; the app
-		 * sets it only for a reader who may do that setup.
+		 * sets it only for a reader who may do that setup. `notes`
+		 * (`[{ when, equals?, unless?, text, type? }]`) are drawn above the cards
+		 * after a read: each shows when the response's `when` path is truthy (or
+		 * equals `equals`) and its `unless` path is not, for example a rate-limit
+		 * hint on `rateLimited`.
 		 */
 		section: { type: Object, required: true },
 		/** Whether this reader sees the card action. The app's route still decides. */
@@ -141,7 +154,7 @@ export default {
 	emits: ['select', 'loaded'],
 
 	data() {
-		return { items: [], loading: true, failed: false, queryTimer: null }
+		return { items: [], answer: null, loading: true, failed: false, queryTimer: null, requestSeq: 0 }
 	},
 
 	computed: {
@@ -190,6 +203,23 @@ export default {
 			return this.section.unavailableLabel ? this.tr(this.section.unavailableLabel) : t('nextcloud-vue', 'Not available')
 		},
 
+		/** The section's notes whose condition the last answer meets. */
+		shownNotes() {
+			const notes = Array.isArray(this.section.notes) ? this.section.notes : []
+			if (this.loading || this.answer === null) {
+				return []
+			}
+			return notes
+				.map((note, index) => ({ note, index }))
+				.filter(({ note }) => note && typeof note.text === 'string' && note.text !== ''
+					&& this.noteMet(note))
+				.map(({ note, index }) => ({
+					key: `note-${index}`,
+					text: this.tr(note.text),
+					type: NOTE_TYPES.includes(note.type) ? note.type : 'info',
+				}))
+		},
+
 		/** Whether a card offers its action. */
 		showAction() {
 			return this.canAct && this.section.actionLabel !== false
@@ -232,12 +262,37 @@ export default {
 
 	methods: {
 		/**
+		 * Whether a URL is a path on this Nextcloud. It is resolved the way the
+		 * browser resolves it, so `//host` and `/\\host` (which browsers read as
+		 * `//host`) count as another host.
+		 *
+		 * @param {string} url The section URL.
+		 * @return {boolean} True for a root-relative path on this origin.
+		 */
+		isLocalPath(url) {
+			if (!url.startsWith('/')) {
+				return false
+			}
+			try {
+				const origin = window.location.origin
+				return new URL(url, origin).origin === origin
+			} catch {
+				return false
+			}
+		},
+
+		/**
 		 * The request URL of the section, with its params.
 		 *
-		 * @return {string} The URL.
+		 * @return {string} The URL, or '' when the section names no path on this Nextcloud.
 		 */
 		requestUrl() {
 			const url = String(this.section.url || '')
+			// Only a path on this Nextcloud is read: the request carries the
+			// reader's request token, which must never reach another host.
+			if (!this.isLocalPath(url)) {
+				return ''
+			}
 			const base = url.startsWith('/apps/') ? generateUrl(url) : url
 			const query = this.query.trim()
 			const params = new URLSearchParams({
@@ -293,33 +348,65 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async load() {
+			// Only the latest read may fill the section: an older, slower answer
+			// to an earlier search must not overwrite a newer one.
+			const seq = ++this.requestSeq
 			this.loading = true
 			this.failed = false
+			let items = []
+			let failed = false
+			let answer = null
 			try {
-				const response = await fetch(this.requestUrl(), {
-					headers: { requesttoken: window.OC?.requestToken, Accept: 'application/json' },
+				const url = this.requestUrl()
+				if (url === '') {
+					throw new Error('not a path on this Nextcloud')
+				}
+				const response = await fetch(url, {
+					headers: {
+						Accept: 'application/json',
+						...(window.OC?.requestToken ? { requesttoken: window.OC.requestToken } : {}),
+					},
 				})
 				if (response.ok !== true) {
 					throw new Error(String(response.status))
 				}
 				const body = await response.json()
+				answer = body !== null && typeof body === 'object' && !Array.isArray(body) ? body : null
 				const list = Array.isArray(body) ? body : readPath(body, this.section.itemsPath || 'results')
-				this.items = Array.isArray(list) ? list.map((raw, index) => this.toCard(raw, index)) : []
+				items = Array.isArray(list) ? list.map((raw, index) => this.toCard(raw, index)) : []
 			} catch {
-				this.items = []
-				this.failed = true
-			} finally {
-				this.loading = false
-				/**
-				 * @event loaded Emitted after each read, with the categories the section's items carry.
-				 * @type {{ id: string, categories: string[], failed: boolean }}
-				 */
-				this.$emit('loaded', {
-					id: this.section.id,
-					categories: [...new Set(this.items.map((item) => item.category).filter((value) => value !== ''))],
-					failed: this.failed,
-				})
+				failed = true
 			}
+			if (seq !== this.requestSeq) {
+				return
+			}
+			this.items = items
+			this.answer = answer
+			this.failed = failed
+			this.loading = false
+			/**
+			 * @event loaded Emitted after each read, with the categories the section's items carry.
+			 * @type {{ id: string, categories: string[], failed: boolean }}
+			 */
+			this.$emit('loaded', {
+				id: this.section.id,
+				categories: [...new Set(this.items.map((item) => item.category).filter((value) => value !== ''))],
+				failed: this.failed,
+			})
+		},
+
+		/**
+		 * Whether the last answer meets a note's condition: its `when` path is
+		 * truthy, or equals `equals` when the note gives one, and its `unless`
+		 * path is not truthy.
+		 *
+		 * @param {object} note The note.
+		 * @return {boolean} Whether the note shows.
+		 */
+		noteMet(note) {
+			const value = readPath(this.answer, note.when)
+			const met = Object.hasOwn(note, 'equals') ? value === note.equals : Boolean(value)
+			return met && !(typeof note.unless === 'string' && Boolean(readPath(this.answer, note.unless)))
 		},
 
 		/**

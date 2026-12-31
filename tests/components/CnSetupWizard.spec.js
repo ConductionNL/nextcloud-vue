@@ -255,6 +255,56 @@ describe('CnSetupWizard', () => {
 		})
 	})
 
+	// An optional step the user may decline (opencatalogi's "Connect to the
+	// federated network"): a second button posts declineAction and counts as done.
+	describe('run-action steps with a decline button (declineAction)', () => {
+		const declineSteps = [
+			{ id: 'welcome', type: 'info', title: 'Hi' },
+			{ id: 'connect', type: 'run-action', action: 'connect', title: 'Connect', declineAction: 'skip-connect', declineLabel: 'Not now' },
+			{ id: 'done', type: 'summary', title: 'All set' },
+		]
+		const mountWizard = (completedStepIds = []) => shallowMount(CnSetupWizard, {
+			propsData: { appId: 'opencatalogi', steps: declineSteps, completedStepIds },
+		})
+
+		it('never auto-runs, so the user chooses between Run and the decline button', async () => {
+			const wrapper = mountWizard(['welcome'])
+			await flushPromises()
+			wrapper.vm.onStepChange({ stepId: 'connect', stepIndex: 1, direction: 'next' })
+			await flushPromises()
+			expect(axios.post).not.toHaveBeenCalled()
+		})
+
+		it('posts the decline action and marks the step done when it succeeds', async () => {
+			axios.post.mockResolvedValue({ data: { success: true, message: 'Declined' } })
+			const wrapper = mountWizard()
+			await wrapper.vm.runAction(declineSteps[1], declineSteps[1].declineAction)
+			expect(axios.post.mock.calls[0][0]).toContain('/apps/opencatalogi/api/setup/action/skip-connect')
+			expect(wrapper.vm.localDone.connect).toBe(true)
+			expect(wrapper.emitted('action-result')[0][0]).toMatchObject({ stepId: 'connect', action: 'skip-connect', success: true })
+		})
+
+		it('does not mark the step done when the decline fails', async () => {
+			axios.post.mockRejectedValue({ response: { data: { message: 'Nope' } } })
+			const wrapper = mountWizard()
+			await wrapper.vm.runAction(declineSteps[1], declineSteps[1].declineAction)
+			expect(wrapper.vm.localDone.connect).toBeFalsy()
+		})
+
+		it('labels the button from declineLabel, else Skip', () => {
+			const wrapper = mountWizard()
+			expect(wrapper.vm.declineText(declineSteps[1])).toBe('Not now')
+			expect(wrapper.vm.declineText({ id: 'x', declineAction: 'y' })).toBe('Skip')
+		})
+
+		it('still runs the step action when Run is used', async () => {
+			axios.post.mockResolvedValue({ data: { success: true } })
+			const wrapper = mountWizard()
+			await wrapper.vm.runAction(declineSteps[1])
+			expect(axios.post.mock.calls[0][0]).toContain('/api/setup/action/connect')
+		})
+	})
+
 	describe('validateStep', () => {
 		it('blocks a required choice with nothing picked and nothing persisted', async () => {
 			const wrapper = shallowMount(CnSetupWizard, { propsData: { appId: 'procest', steps } })

@@ -1292,6 +1292,18 @@
 					calendarRangeFilter), so only that month is fetched. Reads
 					only: nothing here reschedules a record.
 				-->
+				<!-- Gallery view (index-page-gallery-view): the rows as cards with their cover image. -->
+				<CnCardGrid
+					v-else-if="currentViewMode === 'gallery' && gallery"
+					class="cn-index-page__gallery"
+					:class="[`cn-index-page__gallery--${galleryCardSize}`]"
+					:objects="galleryObjects"
+					:schema="galleryCardSchema"
+					:cardFields="galleryFields"
+					:imageFallbackIcon="resolvedIcon || 'ImageOutline'"
+					:clickToView="rowClickOpens"
+					:rowKey="rowKey"
+					@click="onRowClick(recordOfCard($event))" />
 				<CnObjectCalendar
 					v-else-if="currentViewMode === 'calendar'"
 					:objects="displayObjects"
@@ -1757,6 +1769,7 @@ import { CnScanField } from '../CnScanField/index.js'
 import { applyAiContext } from './aiContext.js'
 import { buildDefaultActions } from './defaultActions.js'
 import { chosenFilterSelectValue, chosenSortSelectValue, declaredFilterSelectOptions, filterSelectControlEntriesOf, filterSelectEntriesOf } from './filterSelects.js'
+import { cardSize, galleryCardFields, galleryCards, gallerySchema, recordOfCard } from './galleryCards.js'
 import { hierarchyParentField } from './indexTree.js'
 import { arrivedByHistoryStep, recallListScroll, rememberListScroll, restoreListScroll, scrollerOf } from './listScrollMemory.js'
 import { dispatchAction } from './manifestActionDispatch.js'
@@ -3781,10 +3794,26 @@ export default {
 		 * non-empty). Cards/table always render regardless of this list.
 		 * `'tree'` needs a schema with a hierarchy and a `register`.
 		 *
-		 * @type {Array<'table' | 'cards' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar' | 'tree'>}
+		 * @type {Array<'table' | 'cards' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar' | 'tree' | 'gallery'>}
 		 */
 		viewModes: {
 			type: Array,
+			default: null,
+		},
+
+		/**
+		 * The gallery view (index-page-gallery-view), offered when `viewModes`
+		 * lists `gallery`: `{ coverField, titleField, cardFields, cardSize }`.
+		 * Each row is a card with the cover field's image (a file, a list of
+		 * files or an image URL; the schema's own image when `coverField` is
+		 * unset), the title field as its title and at most four card fields.
+		 * `cardSize` is `small`, `medium` (default) or `large`. Fed from the
+		 * manifest as `pages[].config.gallery`.
+		 *
+		 * @type {{coverField?: string, titleField?: string, cardFields?: Array<string>, cardSize?: ('small'|'medium'|'large')}|null}
+		 */
+		gallery: {
+			type: Object,
 			default: null,
 		},
 
@@ -3899,12 +3928,12 @@ export default {
 		 * `'tree'` is offered only when the schema declares a hierarchy
 		 * (`configuration['x-openregister-hierarchy'].parent`) and `register` is set.
 		 *
-		 * @type {Array<'cards' | 'table' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar' | 'tree'>}
+		 * @type {Array<'cards' | 'table' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar' | 'tree' | 'gallery'>}
 		 */
 		availableViewModes: {
 			type: Array,
 			default: () => ['cards', 'table'],
-			validator: (modes) => modes.every((m) => ['cards', 'table', 'list', 'map', 'board', 'dateAxis', 'calendar', 'tree'].includes(m)),
+			validator: (modes) => modes.every((m) => ['cards', 'table', 'list', 'map', 'board', 'dateAxis', 'calendar', 'tree', 'gallery'].includes(m)),
 		},
 
 		/** Current sort key */
@@ -4473,6 +4502,19 @@ export default {
 		createDefaults: {
 			type: Object,
 			default: null,
+		},
+
+		/**
+		 * Field names the address may seed into the create dialog: with
+		 * `?action=create&<field>=<value>` the dialog opens with that field
+		 * set, and the key leaves the address. A value the field's `enum`
+		 * does not list is ignored, so the field stays empty.
+		 *
+		 * @type {string[]}
+		 */
+		createQueryFields: {
+			type: Array,
+			default: () => [],
 		},
 
 		/**
@@ -5681,6 +5723,8 @@ export default {
 
 	data() {
 		return {
+			/** Create-dialog seed read from the address (`createQueryFields`), by field name. */
+			querySeed: {},
 			/** Per-row counts of the `countFrom` columns, by column key and row key (null: unreadable). */
 			rowCounts: {},
 			/** Bulk jobs still writing after their dialog closed. */
@@ -7050,8 +7094,47 @@ export default {
 				if (mode === 'tree') {
 					return this.treeAvailable
 				}
+				if (mode === 'gallery') {
+					return Boolean(this.gallery)
+				}
 				return true
 			})
+		},
+
+		/**
+		 * The rows as gallery cards, each with its cover under the card image key.
+		 *
+		 * @return {Array<object>}
+		 */
+		galleryObjects() {
+			return galleryCards(this.displayObjects, { gallery: this.gallery || {}, schema: this.effectiveSchema })
+		},
+
+		/**
+		 * The schema the gallery cards are drawn with: the title field as title, the cover as image.
+		 *
+		 * @return {object}
+		 */
+		galleryCardSchema() {
+			return gallerySchema(this.effectiveSchema, this.gallery || {})
+		},
+
+		/**
+		 * The fields each gallery card lists, at most four.
+		 *
+		 * @return {Array<string>}
+		 */
+		galleryFields() {
+			return galleryCardFields(this.gallery || {})
+		},
+
+		/**
+		 * The gallery's card size: small, medium or large.
+		 *
+		 * @return {string}
+		 */
+		galleryCardSize() {
+			return cardSize(this.gallery || {})
 		},
 
 		/**
@@ -7083,7 +7166,7 @@ export default {
 		 * @spec openspec/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
 		 */
 		customViewEntries() {
-			const builtIn = ['table', 'cards', 'list', 'map', 'board', 'dateAxis', 'calendar', 'tree']
+			const builtIn = ['table', 'cards', 'list', 'map', 'board', 'dateAxis', 'calendar', 'tree', 'gallery']
 			const views = Array.isArray(this.customViews) ? this.customViews : []
 			return views.flatMap((view) => {
 				const id = typeof view?.id === 'string' ? view.id : ''
@@ -10188,10 +10271,13 @@ export default {
 		 */
 		resolvedCreateDefaults() {
 			const seed = this.createDefaults
-			if (!seed || typeof seed !== 'object' || Array.isArray(seed)) {
-				return null
+			const base = (seed && typeof seed === 'object' && !Array.isArray(seed))
+				? resolveDeepTokens(seed, {})
+				: null
+			if (Object.keys(this.querySeed).length === 0) {
+				return base
 			}
-			return resolveDeepTokens(seed, {})
+			return { ...(base || {}), ...this.querySeed }
 		},
 
 		/**
@@ -11952,6 +12038,15 @@ export default {
 				}
 			},
 		},
+
+		// A link such as `/tickets?new=1` opens the same dialog.
+		'$route.query.new': {
+			handler(val) {
+				if (val === '1') {
+					this.maybeOpenCreateFromQuery()
+				}
+			},
+		},
 	},
 
 	/**
@@ -12051,6 +12146,8 @@ export default {
 	},
 
 	methods: {
+		recordOfCard,
+
 		/**
 		 * The status property with its column names in the reader's language:
 		 * `enumLabels` / `x-enum-labels` and lifecycle `states` labels come
@@ -16648,7 +16745,33 @@ export default {
 		},
 
 		/**
-		 * Open the built-in create dialog when the route carries `?action=create`.
+		 * The create-dialog seed the address carries: each declared
+		 * `createQueryFields` key with a single non-empty value, skipping a
+		 * value the field's `enum` does not list.
+		 *
+		 * @param {object} query The route query.
+		 * @return {object} Field name to value.
+		 */
+		seedFromQuery(query) {
+			const seed = {}
+			const properties = (this.schema && this.schema.properties) || {}
+			for (const field of this.createQueryFields) {
+				const value = query[field]
+				if (typeof value !== 'string' || value === '') {
+					continue
+				}
+				const allowed = properties[field] && properties[field].enum
+				if (Array.isArray(allowed) && !allowed.includes(value)) {
+					continue
+				}
+				seed[field] = value
+			}
+			return seed
+		},
+
+		/**
+		 * Open the built-in create dialog when the route carries `?action=create`
+		 * or `?new=1` (the latter only when the user may add).
 		 * Called on `mounted()` and whenever `$route.query.action` changes, so it
 		 * works both on initial navigation and on same-page deep-links (e.g. a
 		 * "New Case" button on a sibling page that routes here with the query).
@@ -16660,20 +16783,36 @@ export default {
 		 * absent / not `'create'`.
 		 */
 		maybeOpenCreateFromQuery() {
-			if (!this.$route || !this.$route.query || this.$route.query.action !== 'create') {
+			const query = (this.$route && this.$route.query) || {}
+			const fromAction = query.action === 'create'
+			const fromNewLink = query.new === '1'
+			if (!fromAction && !fromNewLink) {
 				return
 			}
-			if (!this.openCreateModal()) {
-				if (!this.showFormDialog) {
-					return
+			this.querySeed = this.seedFromQuery(query)
+			// `?new=1` only opens the dialog for a user who may add; the
+			// parameter is dropped either way so a reload shows the plain list.
+			const mayOpen = fromAction || this.effectiveShowAdd !== false
+			let opened = false
+			if (mayOpen) {
+				opened = this.openCreateModal()
+				if (!opened && this.showFormDialog) {
+					this.openFormDialog(null)
+					opened = true
 				}
-				this.openFormDialog(null)
 			}
-			// Clear the query param; guard against redundant navigation errors.
+			if (!opened && !fromNewLink) {
+				return
+			}
+			// Clear the query params; guard against redundant navigation errors.
 			if (this.$router) {
-				const query = { ...this.$route.query }
-				delete query.action
-				const nav = this.$router.replace({ query })
+				const next = { ...this.$route.query }
+				delete next.action
+				delete next.new
+				for (const field of this.createQueryFields) {
+					delete next[field]
+				}
+				const nav = this.$router.replace({ query: next })
 				// $router.replace returns a Promise in Vue Router 3 but may
 				// return undefined in mocked / legacy environments — guard.
 				if (nav && typeof nav.catch === 'function') {
@@ -17791,6 +17930,7 @@ export default {
 
 		closeFormDialog() {
 			this.showFormDialogVisible = false
+			this.querySeed = {}
 			this.editItem = null
 			this.rowFormTarget = null
 			this.rowFormSchema = null

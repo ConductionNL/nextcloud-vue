@@ -10,10 +10,25 @@ Part of the dashboard widget library (v2). Registered with the dashboard widget 
 
 ### Props
 
-| Name         | Type     | Required | Default | Description                                                                                                                                                                                                         |
-| ------------ | -------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `content`    | `object` |          | `\{\}`  | Persisted widget content `{viewMode, daysAhead, colorByCalendar}`.                                                                                                                                                  |
-| `dataSource` | `union`  |          | `null`  | Consumer-supplied data source overriding the `cnCalendarSource` injection. Must expose `fetchEvents({from, to}) =&gt; Promise&lt;{events, failures}&gt;`. When `null` the injection (then the empty state) is used. |
+| Name         | Type     | Required | Default | Description                                                                                                                                                                                                                                                        |
+| ------------ | -------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `content`    | `object` |          | `\{\}`  | Persisted widget content `{viewMode, daysAhead, colorByCalendar}`.                                                                                                                                                                                                 |
+| `dataSource` | `union`  |          | `null`  | Consumer-supplied data source overriding the `cnCalendarSource` injection. Must expose `fetchEvents({from, to}) =&gt; Promise&lt;{events, failures}&gt;`. When `null` the injection (then the empty state) is used.                                                |
+| `placement`  | `union`  |          | `null`  | The dashboard placement the widget draws, `{ id }`. A host's `cn-calendar-widget:today` window event that names this placement (`detail.placementId`) brings the widget back to today, as a card menu's "Today" action asks. Null: the widget hears no such event. |
+
+## Back to today
+
+A host asks the widget to show today again with a window event that names the placement, as LaunchPad's card menu does for its "Vandaag" action:
+
+```js
+window.dispatchEvent(
+  new CustomEvent("cn-calendar-widget:today", {
+    detail: { placementId: placement.id },
+  }),
+);
+```
+
+The widget takes the current date as today and fetches its events again; an event for another placement, or a widget without a `placement`, changes nothing.
 
 ## Without its own chrome
 
