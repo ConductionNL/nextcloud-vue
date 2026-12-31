@@ -108,6 +108,7 @@ import { NcButton, NcTextField } from '@nextcloud/vue'
 import FlagOutline from 'vue-material-design-icons/FlagOutline.vue'
 import { interpolateUrlTokens } from '../../composables/useEndpointSource.js'
 import innerHeading from '../../mixins/innerHeading.js'
+import { batchedAppRead } from '../../utils/batchedAppReads.js'
 import { dispatchObjectsChanged } from '../../utils/objectSignals.js'
 import { readPath } from '../../utils/readPath.js'
 
@@ -364,7 +365,9 @@ export default {
 				return
 			}
 			try {
-				const response = await axios.get(generateUrl(this.endpoint))
+				const url = generateUrl(this.endpoint)
+				// An opted-in app's own API read joins the page's shared batch.
+				const response = (await batchedAppRead(url)) ?? await axios.get(url)
 				this.apply(response?.data)
 				this.loaded = true
 			} catch {

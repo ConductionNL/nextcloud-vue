@@ -1,0 +1,16 @@
+{
+  "change": "form-page-endpoint-record",
+  "project": "nextcloud-vue",
+  "repo": "ConductionNL/nextcloud-vue",
+  "base_branch": "development",
+  "tracking_issue": 3792,
+  "feature_branch": "feature/3792/form-page-endpoint-record",
+  "created": "2026-12-29",
+  "tasks": [
+    { "id": 1, "title": "1. Load the record from loadEndpoint with recordPath", "status": "done" },
+    { "id": 2, "title": "2. Choose PUT to the record's id or POST to create", "status": "done" },
+    { "id": 3, "title": "3. Refused and failed loads", "status": "done" },
+    { "id": 4, "title": "4. Line-per-item field over an array of objects", "status": "done" },
+    { "id": 5, "title": "5. Schemas, types, docs and tests", "status": "done" }
+  ]
+}
