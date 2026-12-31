@@ -95,6 +95,20 @@ describe('rowAction', () => {
 		expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'handler', handler: 'complete', args: [ITEMS[0]] }))
 	})
 
+	it('hands an open-modal action the row as object and its id as objectId', async () => {
+		const dispatch = jest.fn()
+		const w = mount(CnRecordListWidget, {
+			props: { content: { register: 'r', schema: 'item', title: '{title}', rowAction: { type: 'open-modal', target: 'ConfirmDialog', label: 'Intrekken' } } },
+			global: { provide: { cnDispatchAction: dispatch }, stubs: { NcLoadingIcon: true }, mocks: { $router: { push: jest.fn(), resolve: () => ({ href: '#' }) } } },
+		})
+		await flush()
+		await actionsOf(w)[1].trigger('click')
+		const props = dispatch.mock.calls[0][0].props
+		expect(props.object).toEqual(ITEMS[1])
+		expect(props.objectId).toBe('a-2')
+		expect(props.row).toEqual(ITEMS[1])
+	})
+
 	it('changes nothing without the key', async () => {
 		const w = mountList({ title: '{title}', rowRoute: 'ActionItemDetail' })
 		await flush()
