@@ -15963,6 +15963,14 @@ export default {
 		/** @return {Promise<void>} */
 		async onRefreshEvent() {
 			this.$emit('refresh')
+			if (this.isUnionSource) {
+				this.internalRefreshing = true
+				try {
+					await this.unionReload()
+				} finally {
+					this.internalRefreshing = false
+				}
+			}
 			if (this.isNamedSource) {
 				this.internalRefreshing = true
 				try {
