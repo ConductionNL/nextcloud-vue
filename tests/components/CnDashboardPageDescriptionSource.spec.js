@@ -10,7 +10,7 @@
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnDashboardPage from '@/components/CnDashboardPage/CnDashboardPage.vue'
-import { invalidateEndpointSourceCache } from '@/composables/useEndpointSource.js'
+import { fetchEndpointSource, invalidateEndpointSourceCache } from '@/composables/useEndpointSource.js'
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })
 jest.mock('gridstack/dist/gridstack.min.css', () => ({}), { virtual: true })
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
@@ -66,6 +66,24 @@ describe('CnDashboardPage: a description from an endpoint', () => {
 		await expect(shared).resolves.toEqual({ availabilityLine: 'You are available', agentProfile: { isAvailable: true } })
 		expect(axios.get).toHaveBeenCalledTimes(1)
 		expect(wrapper.vm.subtitleText).toBe('You are available')
+	})
+
+	it('serves a widget whose endpointSource reads the same url from its one read', async () => {
+		axios.get.mockResolvedValue({ data: { text: '9 items are with you', week: { done: 4 } } })
+		const wrapper = await mountWith({ descriptionSource: { url: '/apps/pipelinq/api/worklist/grouped' } })
+		const week = await fetchEndpointSource({ url: '/apps/pipelinq/api/worklist/grouped', responsePath: 'week' }, {})
+		expect(week).toEqual({ done: 4 })
+		expect(axios.get).toHaveBeenCalledTimes(1)
+		expect(wrapper.vm.subtitleText).toBe('9 items are with you')
+	})
+
+	it('joins a widget read of the same url that started first', async () => {
+		axios.get.mockResolvedValue({ data: { text: 'Joined' } })
+		const widgetRead = fetchEndpointSource({ url: '/apps/pipelinq/api/worklist/grouped' }, {})
+		const wrapper = await mountWith({ descriptionSource: { url: '/index.php/apps/pipelinq/api/worklist/grouped' } })
+		await widgetRead
+		expect(axios.get).toHaveBeenCalledTimes(1)
+		expect(wrapper.vm.subtitleText).toBe('Joined')
 	})
 
 	it('answers null for another url or a page without a source', async () => {
