@@ -316,6 +316,12 @@
 					data-testid="cn-form-page-calc-error">
 					{{ calcErrors[field.key] }}
 				</small>
+				<small
+					v-if="endpointOptionsEmpty(field)"
+					class="cn-form-page__field-help"
+					data-testid="cn-form-page-no-options">
+					{{ t('nextcloud-vue', 'There is nothing to choose from.') }}
+				</small>
 			</div>
 
 			<!-- Error -->
@@ -492,6 +498,45 @@ function resolveParams(url, params) {
 		const value = params[name]
 		return value === undefined || value === null ? match : encodeURIComponent(String(value))
 	})
+}
+
+/**
+ * The `{ label, value }` options of an endpoint answer: the list at the
+ * field's `optionsPath` (the answer itself when empty), each entry's
+ * `optionValue` and `optionLabel` keys (`value` and `label` by default).
+ * Entries without a value are dropped; bare strings and numbers are their
+ * own label.
+ *
+ * @param {unknown} body The endpoint's answer.
+ * @param {object} field The formField shape.
+ * @return {Array<{label: string, value: unknown}>} The options.
+ */
+function endpointOptionList(body, field) {
+	const path = typeof field.optionsPath === 'string' ? field.optionsPath : ''
+	const list = path === ''
+		? body
+		: path.split('.').reduce((value, key) => (value === null || value === undefined ? undefined : value[key]), body)
+	if (!Array.isArray(list)) {
+		return []
+	}
+	const valueKey = typeof field.optionValue === 'string' && field.optionValue !== '' ? field.optionValue : 'value'
+	const labelKey = typeof field.optionLabel === 'string' && field.optionLabel !== '' ? field.optionLabel : 'label'
+	return list
+		.map((entry) => {
+			if (typeof entry === 'string' || typeof entry === 'number') {
+				return { label: String(entry), value: entry }
+			}
+			if (!entry || typeof entry !== 'object') {
+				return null
+			}
+			const value = entry[valueKey]
+			if (value === undefined || value === null || value === '') {
+				return null
+			}
+			const label = entry[labelKey]
+			return { label: label === undefined || label === null || label === '' ? String(value) : String(label), value }
+		})
+		.filter((option) => option !== null)
 }
 
 /**
@@ -946,6 +991,12 @@ export default {
 			 */
 			remoteVisibility: {},
 			/**
+			 * Options an `enum` field with `optionsEndpoint` read from its
+			 * endpoint, keyed by field.key, as `{ label, value }`. Absent
+			 * while the endpoint has not answered; empty when it failed.
+			 */
+			endpointOptions: {},
+			/**
 			 * Answers of `visibleWhen.expression` from the page's evaluator, by
 			 * field key. Not yet answered or failed reads as hidden.
 			 */
@@ -1291,6 +1342,7 @@ export default {
 		if (this.loadEndpoint !== '') {
 			this.loadRecord()
 		}
+		this.loadEndpointOptions()
 	},
 
 	mounted() {
@@ -1387,6 +1439,7 @@ export default {
 		 * @return {string[]} The values.
 		 */
 		enumValues(field) {
+			field = this.withEndpointOptions(field)
 			const raw = Array.isArray(field.enum) ? field.enum : (Array.isArray(field.options) ? field.options : [])
 			return raw.map((o) => (o && typeof o === 'object' ? o.value : o)).filter((v) => v !== undefined && v !== null).map(String)
 		},
@@ -1802,7 +1855,7 @@ export default {
 		 */
 		resolveFieldRender(field) {
 			const rendered = cnRenderFormField({
-				field: this.withDependentValues(this.withSourcedOptions(field)),
+				field: this.withDependentValues(this.withEndpointOptions(this.withSourcedOptions(field))),
 				value: this.formData[field.key],
 				values: this.formData,
 				onInput: field.type === 'location'
@@ -2580,6 +2633,61 @@ export default {
 			let url = resolveParams(path, this.$route?.params || {})
 			url = url.replace(/\{id\}/g, encodeURIComponent(String(id)))
 			return url.startsWith('/apps/') ? generateUrl(url) : url
+		},
+
+		/**
+		 * Read the options of every `enum` field that has an
+		 * `optionsEndpoint`, once, when the page opens. Each entry of the
+		 * list at `optionsPath` becomes `{ label: entry[optionLabel],
+		 * value: entry[optionValue] }`; a failed or unusable answer leaves
+		 * the field with no options.
+		 *
+		 * @spec openspec/changes/form-field-options-from-endpoint/specs/manifest-form-page-type/spec.md
+		 * @return {Promise<void>}
+		 */
+		async loadEndpointOptions() {
+			const fields = (Array.isArray(this.fields) ? this.fields : [])
+				.filter((f) => f && f.type === 'enum' && typeof f.optionsEndpoint === 'string' && f.optionsEndpoint !== '')
+			await Promise.all(fields.map(async (field) => {
+				let options
+				try {
+					const response = await axios.get(this.recordUrl(field.optionsEndpoint))
+					options = endpointOptionList(response ? response.data : null, field)
+				} catch {
+					options = []
+				}
+				this.endpointOptions = { ...this.endpointOptions, [field.key]: options }
+			}))
+		},
+
+		/**
+		 * The field with the options its `optionsEndpoint` answered, in
+		 * place of any static `enum` / `options`. A field without an
+		 * endpoint is returned as it is.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {object} The field, or a copy carrying the loaded options.
+		 */
+		withEndpointOptions(field) {
+			if (!field || typeof field.optionsEndpoint !== 'string' || field.optionsEndpoint === '') {
+				return field
+			}
+			const { enum: _static, ...rest } = field
+			return { ...rest, options: this.endpointOptions[field.key] || [] }
+		},
+
+		/**
+		 * Whether an endpoint-fed field's endpoint answered and gave nothing to choose.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {boolean} True when the loaded list is empty.
+		 */
+		endpointOptionsEmpty(field) {
+			if (!field || typeof field.optionsEndpoint !== 'string' || field.optionsEndpoint === '') {
+				return false
+			}
+			const loaded = this.endpointOptions[field.key]
+			return Array.isArray(loaded) && loaded.length === 0
 		},
 
 		/**
