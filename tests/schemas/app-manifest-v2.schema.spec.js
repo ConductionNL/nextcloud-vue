@@ -1584,7 +1584,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.266.0: index pages take `rankField`, an order written onto the records.
 		// 2.267.0: an index page may type `config.gantt` (ganttView).
 		// 2.268.0: an api-call may be a batch bulk action (bulk), show a preview before it commits (preview; endpoint-verb-actions) and, as a header action, be drawn as a ribbon button beside the status pill (ribbon).
-		expect(schema.version).toBe('2.268.0')
+		// 2.269.0: an index calendar may be a week grid (`view`, `days`, `dayStart`, `dayEnd`, `availabilityField`).
+		expect(schema.version).toBe('2.269.0')
 	})
 
 	it('accepts bulk and preview on an api-call action and refuses an unknown bulk mode (2.268.0)', () => {
