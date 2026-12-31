@@ -909,6 +909,26 @@ function readFeatureState(appId) {
 }
 
 /**
+ * The app config the server provisions as `config` initial state, for
+ * `@config.<key>` tokens on pages that are given no config of their own.
+ * Anything but a plain object reads as none.
+ *
+ * @param {string} appId The app id.
+ * @return {object}
+ */
+function readAppConfigState(appId) {
+	if (!appId) {
+		return {}
+	}
+	try {
+		const value = loadState(appId, 'config', {})
+		return value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+	} catch {
+		return {}
+	}
+}
+
+/**
  * Whether a menu count's filter names the reader's team (`@myTeam`).
  *
  * @param {object} [filter] The count's filter.
@@ -1175,6 +1195,15 @@ export default {
 			 * wiring.
 			 */
 			cnAppId: this.appId,
+			/**
+			 * The app config `@config.<key>` tokens resolve against on pages
+			 * that set none (an index page's quick filters, footer note and
+			 * default filters), read once from the app's `config` initial
+			 * state. A dashboard or detail page providing its own wins below it.
+			 *
+			 * @spec openspec/specs/index-page/spec.md#requirement-an-index-page-reads-the-app-config-the-server-provisions
+			 */
+			cnAppConfig: readAppConfigState(this.appId),
 			/**
 			 * The app's labels for its notification rules, read by the
 			 * notification-preferences pane in the user-settings modal. A
