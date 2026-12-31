@@ -1,21 +1,22 @@
 /**
  * Tests for CnActionsMenu — the shared "…" overflow Actions menu that
  * renders Refresh plus the MANDATORY trio (Request a feature / Report a bug /
- * Documentation), each a forge deep-link or event-bus emit. Used by
+ * Documentation). Report a bug and Request a feature open
+ * CnIssueReportDialog before the forge. Used by
  * CnWidgetWrapper and the page-level headers of CnDetailPage /
  * CnDashboardPage.
  *
  * Covers: item visibility + the testidBase prefix, the unconditional trio and
  * its per-widget docs deep-link, the forge-derived bug-report link, default
  * Refresh handler (event-bus emit on the configured channel) with
- * preventDefault suppression, default Request-a-feature handler (forge
- * issue-form navigation / repo-missing warn), and the refresh spinner
+ * preventDefault suppression, default Request-a-feature handler (issue
+ * report dialog / repo-missing warn), and the refresh spinner
  * (disabled + loading icon while `waitUntil` work or `:refreshing` is
  * pending, closing the menu once it settles).
  */
 
 import { emit as emitOnBus } from '@nextcloud/event-bus'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import CnActionsMenu from '../../src/components/CnActionsMenu/CnActionsMenu.vue'
 
 jest.mock('@nextcloud/event-bus', () => ({
@@ -52,6 +53,19 @@ const baseStubs = {
 	LightbulbOutline: true,
 	BookOpenVariant: true,
 	BugOutline: true,
+}
+
+/**
+ * Click a menu item and answer the issue report dialog it opened.
+ *
+ * @param {object} wrapper The menu wrapper.
+ * @param {string} item `report-bug` or `request-feature`.
+ * @return {Promise<object>} The dialog wrapper.
+ */
+async function openIssueDialog(wrapper, item) {
+	await wrapper.find(`[data-testid="cn-actions-menu-action-${item}"]`).trigger('click')
+	await flushPromises()
+	return wrapper.findComponent({ name: 'CnIssueReportDialog' })
 }
 
 function mountMenu(propsData = {}, opts = {}) {
@@ -161,54 +175,59 @@ describe('CnActionsMenu — Report a bug', () => {
 	})
 	afterEach(() => jest.restoreAllMocks())
 
-	// No CnAppRoot ancestor, so no forge is injected: the host comes from
-	// resolveForge's default, which is the same GitHub the Request-a-feature
-	// item uses. This asserted codeberg.org while that item already built a
-	// github.com link, because the menu kept its own copy of the host map.
-	it('builds a forge new-issue link for the reporting surface', () => {
+	// The item opens CnIssueReportDialog; the dialog's prefilled link is what
+	// reaches the forge. No CnAppRoot ancestor, so no forge is injected: the
+	// host comes from resolveForge's default, GitHub.
+	it('opens the issue report dialog for Report a bug', async () => {
+		const openSpy = jest.spyOn(window, 'open').mockImplementation(() => null)
 		const wrapper = mountMenu({ title: 'Traffic' })
-		const link = wrapper.find('[data-testid="cn-actions-menu-action-report-bug"]')
-		const u = new URL(link.attributes('href'))
+		const item = wrapper.find('[data-testid="cn-actions-menu-action-report-bug"]')
+		expect(item.element.tagName).toBe('BUTTON')
+		expect(item.attributes('href')).toBeUndefined()
+		const dialog = await openIssueDialog(wrapper, 'report-bug')
+		expect(dialog.props('kind')).toBe('bug')
+		expect(dialog.props('repo')).toBe('ConductionNL/pipelinq')
+		expect(openSpy).not.toHaveBeenCalled()
+		const u = new URL(dialog.vm.report.url)
 		expect(u.origin + u.pathname).toBe('https://github.com/ConductionNL/pipelinq/issues/new')
+		expect(u.searchParams.get('template')).toBe('bug-report.yml')
 		expect(u.searchParams.get('title')).toBe('[BUG] widget:w1')
-		expect(link.attributes('target')).toBe('_blank')
 	})
 
 	// A translated title in the headline made a report from a Russian or Greek
 	// UI unreadable to a maintainer, while the stable slug sat one prop away.
 	// With no dashboard ancestor to supply the authored string, the slug is
 	// the headline — never the translated prop.
-	it('keeps the translated surface title out of the link entirely', () => {
-		const wrapper = mountMenu({ title: 'Секреты' })
-		const href = wrapper.find('[data-testid="cn-actions-menu-action-report-bug"]').attributes('href')
-		expect(new URL(href).searchParams.get('title')).toBe('[BUG] widget:w1')
-		expect(href).not.toContain('%D0%A1') // no Cyrillic anywhere in the URL
+	it('keeps the translated surface title out of the headline', async () => {
+		const dialog = await openIssueDialog(mountMenu({ title: 'Секреты' }), 'report-bug')
+		expect(dialog.props('headline')).toBe('widget:w1')
+		expect(dialog.vm.report.url).not.toContain('%D0%A1') // no Cyrillic anywhere in the URL
 	})
 
-	it('honours the forge type provided by CnAppRoot', () => {
+	it('hands the dialog the app, the route pattern and the widget', async () => {
 		const wrapper = mountMenu({ title: 'Traffic' }, {
 			provide: {
 				cnAppId: 'pipelinq',
 				cnFeatureRequestRepo: 'ConductionNL/pipelinq',
-				cnFeatureRequestForge: { type: 'github' },
+				cnWidgetTitleSource: () => 'Traffic',
+				cnWidgetTypeSource: () => 'chart',
+				cnManifest: { version: '1.2.0' },
 			},
+			mocks: { $route: { name: 'Dashboard', matched: [{ path: '/dashboard/:id' }] } },
 		})
-		const u = new URL(wrapper.find('[data-testid="cn-actions-menu-action-report-bug"]').attributes('href'))
-		expect(u.origin + u.pathname).toBe('https://github.com/ConductionNL/pipelinq/issues/new')
+		const dialog = await openIssueDialog(wrapper, 'report-bug')
+		expect(dialog.props('page')).toEqual({
+			appId: 'pipelinq',
+			appVersion: '1.2.0',
+			route: 'Dashboard (/dashboard/:id)',
+			widgetType: 'chart',
+			widgetTitle: 'Traffic',
+			surface: 'widget:w1',
+		})
+		expect(dialog.props('headline')).toBe('Traffic')
 	})
 
-	// Without `template`, GitHub serves the BLANK issue form and every
-	// in-product report arrives with no steps, no expected/actual and no
-	// severity — the reporter never sees the fields.
-	it('targets the bug-report issue form, not the blank one', () => {
-		const wrapper = mountMenu({ title: 'Traffic' })
-		const href = wrapper.find('[data-testid="cn-actions-menu-action-report-bug"]').attributes('href')
-		expect(new URL(href).searchParams.get('template')).toBe('bug-report.yml')
-	})
-
-	// Forgejo/Gitea/Codeberg have no per-field deep-link, so the template is
-	// omitted there rather than pointing at a form the forge will not render.
-	it('omits the issue-form template on a non-GitHub forge', () => {
+	it('honours the forge provided by CnAppRoot', async () => {
 		const wrapper = mountMenu({ title: 'Traffic' }, {
 			provide: {
 				cnAppId: 'pipelinq',
@@ -216,13 +235,27 @@ describe('CnActionsMenu — Report a bug', () => {
 				cnFeatureRequestForge: { type: 'codeberg' },
 			},
 		})
-		const href = wrapper.find('[data-testid="cn-actions-menu-action-report-bug"]').attributes('href')
+		const dialog = await openIssueDialog(wrapper, 'report-bug')
+		const href = dialog.vm.report.url
 		expect(href.startsWith('https://codeberg.org/ConductionNL/pipelinq/issues/new?')).toBe(true)
 		expect(new URL(href).searchParams.get('template')).toBeNull()
 		expect(new URL(href).searchParams.get('title')).toBe('[BUG] widget:w1')
 	})
 
-	it('an explicit reportBugUrl wins over the derived one', () => {
+	it('closes the dialog and gives focus back to the menu trigger', async () => {
+		const wrapper = mountMenu({}, { attachTo: document.body })
+		const dialog = await openIssueDialog(wrapper, 'report-bug')
+		const trigger = document.createElement('button')
+		wrapper.find('.nc-actions-stub').element.prepend(trigger)
+		dialog.vm.$emit('close')
+		await wrapper.vm.$nextTick()
+		await wrapper.vm.$nextTick()
+		expect(wrapper.findComponent({ name: 'CnIssueReportDialog' }).exists()).toBe(false)
+		expect(document.activeElement).toBe(trigger)
+		wrapper.unmount()
+	})
+
+	it('an explicit reportBugUrl stays a plain link', () => {
 		const wrapper = mountMenu({ reportBugUrl: 'https://tracker.example.test/new' })
 		expect(wrapper.find('[data-testid="cn-actions-menu-action-report-bug"]').attributes('href'))
 			.toBe('https://tracker.example.test/new')
@@ -262,25 +295,18 @@ describe('CnActionsMenu — default Request-a-feature handler', () => {
 	})
 	afterEach(() => jest.restoreAllMocks())
 
-	// Team decision 2026-09-04: the in-product suggestion modal is gone —
-	// the default opens the forge's feature-request issue FORM in a new
-	// tab, exactly like Report a bug, so the whole conversation happens on
-	// the forge (in English).
-	it('links to the feature-request issue form on the forge, like Report a bug', async () => {
+	it('opens the issue report dialog for Request a feature', async () => {
 		const openSpy = jest.spyOn(window, 'open').mockImplementation(() => null)
 		const wrapper = mountMenu({ surface: 'detail:cases', specRef: 'cases' })
 		const item = wrapper.find('[data-testid="cn-actions-menu-action-request-feature"]')
-
-		expect(item.element.tagName).toBe('A')
-		const u = new URL(item.attributes('href'))
+		expect(item.element.tagName).toBe('BUTTON')
+		const dialog = await openIssueDialog(wrapper, 'request-feature')
+		expect(dialog.props('kind')).toBe('feature')
+		expect(openSpy).not.toHaveBeenCalled()
+		const u = new URL(dialog.vm.report.url)
 		expect(u.origin + u.pathname).toBe('https://github.com/ConductionNL/pipelinq/issues/new')
 		expect(u.searchParams.get('template')).toBe('feature-request.yml')
 		expect(u.searchParams.get('title')).toBe('[FEATURE] detail:cases')
-		expect(item.attributes('target')).toBe('_blank')
-
-		// The browser follows the link; nothing opens a window by script.
-		await item.trigger('click')
-		expect(openSpy).not.toHaveBeenCalled()
 	})
 
 	it('warns and opens nothing when no repo inject', async () => {
@@ -289,25 +315,17 @@ describe('CnActionsMenu — default Request-a-feature handler', () => {
 		const wrapper = mountMenu({}, { provide: { cnAppId: 'pipelinq', cnFeatureRequestRepo: '' } })
 		await wrapper.find('[data-testid="cn-actions-menu-action-request-feature"]').trigger('click')
 		expect(openSpy).not.toHaveBeenCalled()
+		expect(wrapper.findComponent({ name: 'CnIssueReportDialog' }).exists()).toBe(false)
 		expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('Cannot open the feature-request form'))
 	})
 
-	it('host preventDefault cancels the link', async () => {
+	it('does not open the dialog when a host prevents request-feature', async () => {
 		const onRequest = jest.fn((_p, ev) => ev.preventDefault())
 		const wrapper = mountMenu({}, { attrs: { onRequestFeature: onRequest } })
-		const click = new MouseEvent('click', { bubbles: true, cancelable: true })
-		wrapper.find('[data-testid="cn-actions-menu-action-request-feature"]').element.dispatchEvent(click)
+		await wrapper.find('[data-testid="cn-actions-menu-action-request-feature"]').trigger('click')
 		await wrapper.vm.$nextTick()
 		expect(onRequest).toHaveBeenCalled()
-		expect(click.defaultPrevented).toBe(true)
-	})
-
-	it('leaves the link alone when no host prevents it', async () => {
-		const wrapper = mountMenu()
-		const click = new MouseEvent('click', { bubbles: true, cancelable: true })
-		wrapper.find('[data-testid="cn-actions-menu-action-request-feature"]').element.dispatchEvent(click)
-		await wrapper.vm.$nextTick()
-		expect(click.defaultPrevented).toBe(false)
+		expect(wrapper.findComponent({ name: 'CnIssueReportDialog' }).exists()).toBe(false)
 	})
 })
 
