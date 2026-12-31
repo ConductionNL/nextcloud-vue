@@ -1821,6 +1821,17 @@
 				}
 			}
 		},
+		"galleryView": {
+			"type": "object",
+			"additionalProperties": false,
+			"description": "index-page-gallery-view: the gallery view of an index page, each row a card with a cover image. Only offered when `viewModes` also lists `gallery`. A row without a cover shows the schema icon in its place.",
+			"properties": {
+				"coverField": { "type": "string", "minLength": 1, "description": "The row property holding the cover: an image URL or a file id." },
+				"titleField": { "type": "string", "minLength": 1, "description": "The row property shown as the card title." },
+				"cardFields": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "The row properties listed below the title, in order. At most four are drawn." },
+				"cardSize": { "type": "string", "enum": ["small", "medium", "large"], "default": "medium", "description": "The card and thumbnail size." }
+			}
+		},
 		"dateAxisView": {
 			"type": "object",
 			"additionalProperties": false,
@@ -7058,6 +7069,11 @@
 					"description": "screens-board-reference-columns (2.97.0): config.board on an index page, the block CnPageRenderer hands to CnIndexPage's `board` prop, is typed by boardView like pages[].board.",
 					"if": { "properties": { "type": { "const": "index" } }, "required": ["type"] },
 					"then": { "properties": { "config": { "properties": { "board": { "$ref": "#/$defs/boardView" } } } } }
+				},
+				{
+					"description": "index-page-gallery-view: config.gallery on an index page is typed by galleryView.",
+					"if": { "properties": { "type": { "const": "index" } }, "required": ["type"] },
+					"then": { "properties": { "config": { "properties": { "gallery": { "$ref": "#/$defs/galleryView" } } } } }
 				},
 				{
 					"description": "index-calendar-view-mode: config.calendar on an index page is typed by calendarView.",
