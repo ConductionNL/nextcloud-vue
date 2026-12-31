@@ -1575,8 +1575,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.257.0: the `loadAction` description follows the checkbox step and its footer Load.
 		// 2.258.0: `config.eyebrow` may carry `{source}` (eyebrow-source-tasks-today).
 		// 2.259.0: a detail page may name its record by `config.lookupField`.
-		// 2.260.0: a widget entry may name the tabs widget that hosts it (`hostedBy`).
-		// 2.261.0: the hostedBy change of 2.260.0, merged onto development's 2.259.0 content.
+		// 2.260.0: an endpoint source's `sourceConfig.rowsFlatten` lists one row per child (endpoint-rows-flatten).
+		// 2.261.0: a widget entry may name the tabs widget that hosts it (`hostedBy`).
 		expect(schema.version).toBe('2.261.0')
 	})
 

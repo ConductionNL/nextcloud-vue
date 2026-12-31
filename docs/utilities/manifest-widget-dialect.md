@@ -75,6 +75,13 @@ body cell: its definition stays in `config.widgets`, where the KPI row reads it,
 so the tile shows once, above the grid. A KPI-row widget that a layout cell
 does place is converted like any other.
 
+**Side-column widgets.** A detail page's `config.sideColumn` names widgets by
+id. When such a widget has no `config.layout[]` cell, `convergeTypedWidgets`
+gives it no body cell: its definition stays in `config.widgets`, which the
+renderer hands to `CnDetailPage` as its `widgets`, so the side column still
+finds it and the body grid does not draw it a second time. A side-column widget
+that a layout cell does place is converted like any other.
+
 ### Widgets a tabs widget hosts
 
 In dialect-B a `tabs` widget is often the only widget in `config.layout[]`: the
