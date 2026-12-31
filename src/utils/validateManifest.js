@@ -1497,6 +1497,10 @@ function validateTypeConfig(page, index, errors) {
 		// id/label, duplicate ids, non-array shape) before that.
 			validateDetailSidebarTabs(cfg, pathSlash, pathBracket, errors)
 			validateSidebarTabGroupRefs(page, index, errors)
+			// detail-lookup-field: the record property the address may name.
+			if (cfg && cfg.lookupField !== undefined && (typeof cfg.lookupField !== 'string' || cfg.lookupField === '')) {
+				errors.push(`${pathSlash}/lookupField: ${pathBracket}.lookupField: must be a non-empty string`)
+			}
 			// `manifest-public-mode` — type='detail' supports the same
 			// mode enum (`edit | create | public`) as type='form'. The
 			// 'public' value marks unauthenticated token-scoped detail

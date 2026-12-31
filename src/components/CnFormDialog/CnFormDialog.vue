@@ -909,6 +909,12 @@
 									:error="helperError(field)" />
 							</template>
 							<small
+								v-if="field.readOnlyReason"
+								class="cn-form-dialog__readonly-hint"
+								data-testid="cn-form-dialog-readonly-hint">
+								{{ typeof cnTranslate === 'function' ? cnTranslate(field.readOnlyReason) : field.readOnlyReason }}
+							</small>
+							<small
 								v-if="assignedFrom[field.key]"
 								class="cn-form-dialog__assigned"
 								aria-live="polite"
@@ -2450,10 +2456,16 @@ export default {
 			const editable = this.isCreateMode
 				? base
 				: base.map((field) => (field.readOnlyOnEdit === true ? { ...field, readOnly: true } : field))
+			// `readOnlyWhen`: a condition on the form's own data locks the field.
+			const conditional = editable.map((field) => (
+				field.readOnlyWhen && conditionHolds(field.readOnlyWhen, this.formData, field.key)
+					? { ...field, readOnly: true, readOnlyReason: field.readOnlyHint || '' }
+					: field
+			))
 			// `requiredFields`: the host requires these too.
 			const marked = this.requiredFields.length
-				? editable.map((field) => (this.requiredFields.includes(field.key) ? { ...field, required: true } : field))
-				: editable
+				? conditional.map((field) => (this.requiredFields.includes(field.key) ? { ...field, required: true } : field))
+				: conditional
 			// Render locked fields (parent references seeded via initialData) as
 			// read-only so the disabled binding on every widget branch applies.
 			if (!this.lockedFields.length) {
