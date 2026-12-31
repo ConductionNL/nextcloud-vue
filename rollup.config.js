@@ -26,6 +26,26 @@ const BUILT_AT = new Date().toISOString()
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 /**
+ * Write package.json's version into src/utils/libraryVersion.js, so a bug
+ * report can name the library version an app was built with. Read at build
+ * time, which runs after semantic-release has set the version.
+ *
+ * @return {object} The rollup plugin.
+ */
+function libraryVersionStamp() {
+	const { version } = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'))
+	return {
+		name: 'library-version-stamp',
+		transform(code, id) {
+			if (!id.replace(/\\/g, '/').endsWith('/src/utils/libraryVersion.js')) {
+				return null
+			}
+			return { code: code.replace('__CN_NEXTCLOUD_VUE_VERSION__', version), map: null }
+		},
+	}
+}
+
+/**
  * Ship Leaflet's marker/layer images alongside the extracted CSS.
  *
  * `CnMapWidget` statically imports `leaflet/dist/leaflet.css`, which postcss
@@ -446,6 +466,7 @@ const libraryConfig = {
 		anchorSfcDefaultExport(),
 		postcss({ extract: 'nextcloud-vue.css', minimize: true, plugins: [postcssImport(), unwrapVueDeep()] }),
 		trimEnglishCatalogue(),
+		libraryVersionStamp(),
 		json(),
 		nodeResolve({ extensions: ['.mjs', '.js', '.json', '.node'] }),
 		// `esmExternals: ['vue']` makes the commonjs plugin treat the external
