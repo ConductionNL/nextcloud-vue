@@ -409,7 +409,9 @@ export default {
 
 		/**
 		 * Where the cards are read from when they are objects, not a static
-		 * list: `{ url, responsePath?, fields?, route, params? }`.
+		 * list: `{ url, responsePath?, fields?, route, params?, countLabel? }`.
+		 * A `fields.meta` that reads a list (such as `widgets`) counts its
+		 * length, and `countLabel` (such as `Widgets: {count}`) words it.
 		 *
 		 * @type {object|null}
 		 */
@@ -1203,6 +1205,10 @@ export default {
 				const fields = { id: 'id', label: 'title', description: 'description', category: 'category', meta: 'meta', pill: 'pill', ...(source.fields || {}) }
 				const read = (row, key) => {
 					const value = readPath(row, fields[key])
+					if (key === 'meta' && value !== null && value !== undefined && source.countLabel) {
+						const count = Array.isArray(value) ? value.length : value
+						return this.tr(source.countLabel).replace('{count}', String(count))
+					}
 					return value === null || value === undefined ? '' : String(value)
 				}
 				const paramMap = source.params && typeof source.params === 'object' ? source.params : { id: fields.id }

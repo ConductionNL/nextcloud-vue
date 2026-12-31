@@ -1240,6 +1240,24 @@ A row action of `type: "api-call"` posts (or `method: "PUT"`) to its `url` for t
 ]
 ```
 
+#### Confirm, reason, preview and bulk on an `api-call`
+
+The same options work on a row action, a header action and a bulk action:
+
+- `confirm: true` opens the shared confirm dialog first; the call is sent only after Confirm.
+- `reason: { "label": "Reason", "required": true, "field": "comment" }` adds a reason field to that dialog and sends the text in the body under `field` (default `reason`). When it is required, Confirm stays disabled while it is empty.
+- `preview: { "url": "/apps/x/api/items/{objectId}/approve?dryRun=1" }` reads what the call would do (a GET with the action's body as its query string) and shows the answer in the dialog. The confirm button then says Commit (or `preview.commitLabel`), and only Commit sends the real call.
+- As a bulk action, the call runs once per selected row with that row's tokens, or once with every id under `ids` when `bulk: "batch"`. One toast reports how many calls succeeded and how many failed, and the list is read again.
+
+```jsonc
+"bulkActions": [
+  { "id": "reject", "label": "Reject", "type": "api-call", "url": "/apps/x/api/items/{id}/reject",
+    "confirm": true, "reason": { "label": "Reason", "required": true, "field": "comment" } },
+  { "id": "approve", "label": "Approve all", "type": "api-call", "url": "/apps/x/api/items/approve",
+    "bulk": "batch", "confirm": true, "preview": { "url": "/apps/x/api/items/approve?dryRun=1" } }
+]
+```
+
 A row action of `type: "object-action"` runs the action `action` that OpenRegister declares on the page's schema (`x-openregister-action`) for the row it was picked on, with the fixed `inputs`, and reads the list again after a success. With `actionsFrom: "openregister"` the page also adds every action whose `surfaces` include `bulk` to the selection strip; one request runs it on the whole selection.
 
 ```jsonc
