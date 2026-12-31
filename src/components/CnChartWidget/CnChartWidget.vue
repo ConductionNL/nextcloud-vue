@@ -241,6 +241,7 @@ import { getAggregation } from '../../utils/batchedAggregation.js'
 import { fetchReferenceObjects } from '../../utils/boardReferenceColumns.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { safeCurrencyCode } from '../../utils/formatMetric.js'
+import { isoWeekMonth } from '../../utils/isoWeekMonth.js'
 import { followLinkClick, resolveHref } from '../../utils/linkNavigation.js'
 import { cellsFromRecord, pivotCells } from '../../utils/matrixCells.js'
 import { readKeyVocabulary, readRowsByIds, vocabularyCovers } from '../../utils/readRowsByIds.js'
@@ -346,6 +347,28 @@ export function shiftYears(value, years) {
 }
 
 /**
+ * A bucket with `seriesFields` read as one metric field per series: the first
+ * field becomes the bucket's own `metricField` and every further field an extra
+ * source on the same schema. A bucket without `seriesFields` is returned as is.
+ *
+ * @param {object} bucket The `dataSource.bucket` shorthand.
+ * @return {object} The bucket to fetch.
+ */
+export function expandSeriesFields(bucket) {
+	const fields = Array.isArray(bucket?.seriesFields) ? bucket.seriesFields.filter((f) => typeof f === 'string' && f !== '') : []
+	if (fields.length === 0) {
+		return bucket
+	}
+	const [first, ...rest] = fields
+	return {
+		...bucket,
+		metricField: first,
+		name: bucket.name || first,
+		sources: [...rest.map((field) => ({ metricField: field, name: field })), ...(Array.isArray(bucket.sources) ? bucket.sources : [])],
+	}
+}
+
+/**
  * The values of a query's groups read on another query's bucket keys, in
  * that order; a key the groups do not have gets `missing`.
  *
@@ -357,6 +380,22 @@ export function shiftYears(value, years) {
 export function bucketValuesOn(keys, groups, missing) {
 	const byKey = new Map(groups.map((g) => [String(g.key), Number(g.value) || 0]))
 	return keys.map((key) => (byKey.has(key) ? byKey.get(key) : missing))
+}
+
+/**
+ * One series per value of a field, laid onto the sorted union of every
+ * value's bucket keys. A key a value has no group for stays null, a gap
+ * and not a zero.
+ *
+ * @param {Array<{name: string, groups: Array<{key: string, value: number}>}>} perValue The groups of every value.
+ * @return {{keys: string[], series: Array<{name: string, data: Array<number|null>}>}}
+ */
+export function mergeSeriesGroups(perValue) {
+	const keys = [...new Set(perValue.flatMap((entry) => entry.groups.map((g) => String(g.key))))].sort()
+	return {
+		keys,
+		series: perValue.map((entry) => ({ name: entry.name, data: bucketValuesOn(keys, entry.groups, null) })),
+	}
 }
 
 /**
@@ -535,7 +574,9 @@ const TONE_LEVELS = Object.freeze({ success: 'success', warning: 'warning', erro
  * A value formatter for a `valueFormat`: 'currency' | 'currency-compact' |
  * 'compact' (38000 as "38K", no currency) | 'percent' | 'number', or the
  * object form `{ name, currency?,
- * decimals?, suffix? }`. Non-numeric values pass through. Null for no format.
+ * decimals?, suffix?, divisor? }`. `divisor` divides each value before it is
+ * formatted, so amounts stored in cents show as euros (`divisor: 100`).
+ * Non-numeric values pass through. Null for no format.
  *
  * @param {string|object|null} vf The value format.
  * @return {((value: unknown) => unknown)|null} The formatter.
@@ -548,9 +589,10 @@ function formatterFor(vf) {
 	const currency = safeCurrencyCode(typeof vf === 'object' ? vf.currency : undefined)
 	const decimals = (typeof vf === 'object' && Number.isFinite(vf.decimals)) ? vf.decimals : null
 	const suffix = typeof vf === 'object' && typeof vf.suffix === 'string' ? vf.suffix : ''
+	const divisor = (typeof vf === 'object' && Number.isFinite(vf.divisor) && vf.divisor !== 0) ? vf.divisor : 1
 	const numeric = (v, fmt) => {
 		const num = Number(v)
-		return Number.isFinite(num) ? fmt(num) : v
+		return Number.isFinite(num) ? fmt(num / divisor) : v
 	}
 	if (name === 'currency') {
 		return (v) => numeric(v, (num) => new Intl.NumberFormat(userLocale(), {
@@ -1216,7 +1258,7 @@ export default {
 		 *   filter?: object,
 		 *   aggregate?: ('count'|{ groupBy: string, metric?: string, sumField?: string, topN?: number, otherBucket?: boolean, mergeByLabel?: boolean, labelResolve?: { register?: string, schema: string, labelField?: string, colorField?: string } }),
 		 *   drilldown?: { route: string, filterParam: string },
-		 *   bucket?: { field: string, interval: string, metric?: string, metricField?: string, name?: string, sources?: Array<{ name?: string, register?: string, schema?: string, filter?: object, field?: string, metric?: string, metricField?: string }>, compare?: 'previous-year', fromVar?: string, toVar?: string, staticRange?: { from: string, to: string }, relativeRange?: { unit?: 'day'|'week'|'month'|'quarter'|'year', offset?: number, count: number } },
+		 *   bucket?: { field: string, fieldFormat?: 'isoWeek', fractionOf?: { target: number }, interval: string, metric?: string, metricField?: string, name?: string, sources?: Array<{ name?: string, register?: string, schema?: string, filter?: object, field?: string, metric?: string, metricField?: string }>, compare?: 'previous-year', fromVar?: string, toVar?: string, staticRange?: { from: string, to: string }, relativeRange?: { unit?: 'day'|'week'|'month'|'quarter'|'year', offset?: number, count: number } },
 		 *   graphql?: { query: string, variables?: object, selectors: object }
 		 * }|null}
 		 */
@@ -3174,7 +3216,7 @@ export default {
 		 */
 		async fetchTimeBucket() {
 			const ds = this.dataSource || {}
-			const b = ds.bucket
+			const b = ds.bucket ? expandSeriesFields(ds.bucket) : ds.bucket
 			if (!b || !b.field || !ds.schema) {
 				this.bucketData = null
 				return
@@ -3214,6 +3256,20 @@ export default {
 					{ axios, generateUrl },
 					{ source, bucket, from: rangeFrom, to: rangeTo },
 				)
+				if (typeof b.seriesField === 'string' && b.seriesField !== '' && !Array.isArray(ds.bucket.seriesFields)) {
+					const values = await this.fetchSeriesValues({ axios, generateUrl }, ds, b.seriesField)
+					const perValue = await Promise.all(values.map(async (value) => ({
+						name: value,
+						groups: await fetchGroups({ ...ds, filter: { ...(ds.filter || {}), [b.seriesField]: value } }, b, from, to),
+					})))
+					const merged = mergeSeriesGroups(perValue)
+					if (requestKey !== this.bucketKey) {
+						return
+					}
+					const labels = merged.keys.map((key) => this.formatBucketKey(key, b.interval))
+					this.bucketData = { series: merged.series, categories: labels, labels }
+					return
+				}
 				const groups = await fetchGroups(ds, b, from, to)
 				const keys = groups.map((g) => String(g.key))
 				const categories = groups.map((g) => this.formatBucketKey(g.key, b.interval))
@@ -3235,6 +3291,13 @@ export default {
 						series.push(compared)
 					}
 				}
+				// `fractionOf.target`: every value as a share of the target, in percent (pair with `valueFormat: 'percent'`).
+				const target = Number(b.fractionOf && typeof b.fractionOf === 'object' ? b.fractionOf.target : NaN)
+				if (target > 0) {
+					for (const line of series) {
+						line.data = line.data.map((v) => (v === null ? null : Math.round((v / target) * 1000) / 10))
+					}
+				}
 				if (requestKey !== this.bucketKey) {
 					return
 				}
@@ -3247,6 +3310,24 @@ export default {
 		},
 
 		/**
+		 * The distinct values of a field on the chart's schema, from /grouped.
+		 *
+		 * @param {{axios: object, generateUrl: (path: string, params: object) => string}} http The lazily imported http helpers.
+		 * @param {object} source The data source (register, schema, filter).
+		 * @param {string} field The field whose values become series.
+		 * @return {Promise<string[]>}
+		 */
+		async fetchSeriesValues({ axios, generateUrl }, source, field) {
+			const url = generateUrl(
+				'/apps/openregister/api/objects/aggregations/{register}/{schema}/grouped',
+				{ register: source.register, schema: source.schema },
+			)
+			const res = await getAggregation(axios, url, { kind: 'grouped', register: source.register, schema: source.schema }, { groupBy: field, metric: 'count' })
+			const groups = (res && res.data && res.data.groups) || []
+			return groups.map((g) => String(g.key)).filter((key) => key !== '')
+		},
+
+		/**
 		 * The groups of one time-bucket query on OpenRegister's /timeseries endpoint.
 		 *
 		 * @param {{axios: object, generateUrl: (path: string, params: object) => string}} http The lazily imported http helpers.
@@ -3254,6 +3335,9 @@ export default {
 		 * @return {Promise<Array<{key: string, value: number}>>}
 		 */
 		async fetchBucketGroups({ axios, generateUrl }, { source, bucket, from, to }) {
+			if (bucket.fieldFormat === 'isoWeek') {
+				return this.fetchIsoWeekMonthGroups({ axios, generateUrl }, { source, bucket, from, to })
+			}
 			const url = generateUrl(
 				'/apps/openregister/api/objects/aggregations/{register}/{schema}/timeseries',
 				{ register: source.register, schema: source.schema },
@@ -3282,6 +3366,48 @@ export default {
 			}
 			const res = await getAggregation(axios, url, { kind: 'timeseries', register: source.register, schema: source.schema }, params)
 			return (res && res.data && res.data.groups) || []
+		},
+
+		/**
+		 * The groups of a month bucket over a field that holds an ISO week
+		 * (`bucket.fieldFormat: 'isoWeek'`): the weeks are read grouped, each
+		 * is placed in the month of its Thursday, and the months inside the
+		 * window are summed. Only `count` and `sum` can be summed over weeks.
+		 *
+		 * @param {{axios: object, generateUrl: (path: string, params: object) => string}} http The lazily imported http helpers.
+		 * @param {{source: object, bucket: object, from: string, to: string}} query The source, bucket and window.
+		 * @return {Promise<Array<{key: string, value: number}>>}
+		 */
+		async fetchIsoWeekMonthGroups({ axios, generateUrl }, { source, bucket, from, to }) {
+			const url = generateUrl(
+				'/apps/openregister/api/objects/aggregations/{register}/{schema}/grouped',
+				{ register: source.register, schema: source.schema },
+			)
+			const params = { groupBy: bucket.field, metric: bucket.metric === 'sum' ? 'sum' : 'count' }
+			if (bucket.metricField && params.metric === 'sum') {
+				params.field = bucket.metricField
+			}
+			const _f = resolveFilterTokens(source.filter || {}, this.chartTokenCtx())
+			if (_f && typeof _f === 'object') {
+				for (const [k, v] of Object.entries(_f)) {
+					if (v && typeof v === 'object') {
+						for (const [op, ov] of Object.entries(v)) {
+							params[`filter[${k}][${op}]`] = ov
+						}
+					} else if (v !== '' && v !== null && v !== undefined) {
+						params[`filter[${k}]`] = v
+					}
+				}
+			}
+			const res = await getAggregation(axios, url, { kind: 'grouped', register: source.register, schema: source.schema }, params)
+			const months = {}
+			for (const g of ((res && res.data && res.data.groups) || [])) {
+				const month = isoWeekMonth(String(g.key))
+				if (month !== null && month >= String(from).slice(0, 7) && month <= String(to).slice(0, 7)) {
+					months[month] = (months[month] || 0) + (Number(g.value) || 0)
+				}
+			}
+			return Object.keys(months).sort().map((key) => ({ key, value: months[key] }))
 		},
 
 		/**

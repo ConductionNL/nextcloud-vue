@@ -127,9 +127,30 @@ bucket: {
 }
 ```
 
+#### Months from a field that holds an ISO week
+
+`bucket.fieldFormat: 'isoWeek'` (with `interval: 'month'`) reads a `bucket.field` that holds an ISO week such as `2026-W07`, not a date. The weeks are read grouped, each is placed in the month of its Thursday (the month ISO 8601 gives the week, so a week is in exactly one month), and the months inside the window are summed. Only `count` and `sum` can be summed over weeks, so any other `metric` reads as `count`. The same filter, window and `bucket.sources` rules apply.
+
+```js
+bucket: {
+  field: 'weekISO',
+  fieldFormat: 'isoWeek',
+  interval: 'month',
+  metric: 'sum',
+  metricField: 'hours',
+  staticRange: { from: '2026-01-01T00:00:00.000Z', to: '2026-12-31T23:59:59.999Z' },
+}
+```
+
+#### A value as a share of a target
+
+`bucket.fractionOf: { target: 40 }` shows every bucket's value as a share of the target, in percent rounded to one decimal (8 hours against a target of 40 reads 20). Pair it with `valueFormat: 'percent'` to append the `%`. A target of 0 or less, or none, leaves the values as they are. It applies to every series of the chart, the previous-year line included (a month without data stays a gap).
+
 #### More sources in one chart, and last year beside this year
 
 `bucket.sources` adds a series per further register query over the same interval and window. Each entry names its series and may set its own `register`, `schema`, `filter`, `field`, `metric` and `metricField`; what it leaves out comes from the first source. Its values are read on the first source's buckets (a bucket it lacks is 0), so with `options.chart.stacked` two registers stack in one chart. `bucket.name` names the first series (default: its metric field).
+
+`bucket.seriesFields: ['prsOpen', 'prsApproved']` draws one line per named metric field of the same schema on one shared axis (the first field is the bucket's own `metricField`). `bucket.seriesField: 'account'` draws one line per distinct value of that field, named after the value: the values come from `/grouped`, each is read with `filter[account]=<value>`, and the lines share the sorted union of the bucket keys. A value without a group in a bucket leaves a gap (null), not a zero. Without either option the chart draws the single series it always did.
 
 `bucket.compare: 'previous-year'` adds the same query a year earlier as a dashed line called "Previous year", read on this year's buckets (a month without data last year leaves a gap). When last year cannot be read the chart still shows this year.
 
@@ -319,7 +340,7 @@ Two chart kinds are drawn as plain rows instead of an ApexCharts canvas, as the 
 }
 ```
 
-`chartKind: "matrix"` draws one row per series and one column per category, each cell tinted in four steps by its share of the largest value (board DqProcesanalyse "Dagen per fase"). An endpoint with one row per series names them with `rowsPath`, `rowLabelPath` (default `label`) and `rowValuesPath` (default `values`); the columns come from `labelsPath`. `valueFormat: { "name": "number", "suffix": " d" }` reads "9 d". A text value in the rows (dossiq sends `"none"` for a phase a case type never passes) stays a text cell, through the host's translate, never "0 d"; a cell without a value shows `emptyCellLabel` when set, and stays blank otherwise.
+`chartKind: "matrix"` draws one row per series and one column per category, each cell tinted in four steps by its share of the largest value (board DqProcesanalyse "Dagen per fase"). An endpoint with one row per series names them with `rowsPath`, `rowLabelPath` (default `label`) and `rowValuesPath` (default `values`); the columns come from `labelsPath`. `valueFormat: { "name": "number", "suffix": " d" }` reads "9 d". Any object form also takes a `divisor` that divides each value before it is formatted, so amounts stored in euro cents show as euros: `{ "name": "currency-compact", "divisor": 100 }`. A text value in the rows (dossiq sends `"none"` for a phase a case type never passes) stays a text cell, through the host's translate, never "0 d"; a cell without a value shows `emptyCellLabel` when set, and stays blank otherwise.
 
 ```json
 {

@@ -383,7 +383,9 @@
 						:is="item.tag"
 						v-else-if="presentation === 'rows'"
 						class="cn-record-list__row"
-						:class="{ 'cn-record-list__row--link': item.tag !== 'div', 'cn-record-list__row--chosen': item.chosen }"
+						:class="{ 'cn-record-list__row--link': item.tag !== 'div', 'cn-record-list__row--chosen': item.chosen, 'cn-record-list__row--highlighted': item.highlighted }"
+						:aria-current="item.highlighted ? 'true' : null"
+						:data-highlighted="item.highlighted ? 'true' : null"
 						v-bind="item.attrs"
 						v-on="item.chooses ? { click: () => chooseRow(item.key, item.row) } : {}">
 						<span v-if="item.leading"
@@ -1591,6 +1593,22 @@ export default {
 			return this.endpointActive ? JSON.stringify([this.epData, this.epLoading, this.epError]) : ''
 		},
 
+		/**
+		 * The id the page's route query names (`content.highlightFrom: { query }`), '' when the
+		 * list declares none or the query has no value.
+		 *
+		 * @return {string} The id of the row to highlight.
+		 */
+		highlightId() {
+			const name = this.content?.highlightFrom?.query
+			if (typeof name !== 'string' || name === '') {
+				return ''
+			}
+			const value = this.$route?.query?.[name]
+			const first = Array.isArray(value) ? value[0] : value
+			return typeof first === 'string' ? first : ''
+		},
+
 		/** @return {number} The fetch cap. */
 		/** @return {boolean} Whether a row chooses its record for the cards beside the list (`content.selects`). */
 		selects() {
@@ -1642,6 +1660,7 @@ export default {
 					attrs,
 					chooses,
 					chosen: chooses && key === this.selectedKey,
+					highlighted: this.highlightId !== '' && this.rowIdOf(row) === this.highlightId,
 					preview,
 					initials: this.initialsFor(row),
 					avatarIcon: this.avatarIconFor(row),
@@ -2342,6 +2361,11 @@ export default {
 			this.evaluateEmptyTexts()
 			this.loadAggregates()
 			this.keepChoice()
+			this.scrollToHighlighted()
+		},
+
+		highlightId() {
+			this.scrollToHighlighted()
 		},
 
 		footerDisabledKey: {
@@ -2905,7 +2929,8 @@ export default {
 		/**
 		 * Run a `rowAction` that is not a plain link through the page's
 		 * dispatcher: a `handler` gets the row as its last argument, an
-		 * `open-modal` gets it as the `row` prop, an `object-op` acts on it.
+		 * `open-modal` gets it as the `row` and `object` props with its id as
+		 * `objectId` (its own props win), an `object-op` acts on it.
 		 * With `endpoint` it calls that app URL for the row, as a `rowActions`
 		 * endpoint entry does.
 		 *
@@ -2927,7 +2952,7 @@ export default {
 			if (type === 'handler') {
 				wrapped = { ...action, args: [...(action.args || []), row] }
 			} else if (type === 'open-modal') {
-				wrapped = { ...action, props: { ...(action.props || {}), row } }
+				wrapped = { ...action, props: { ...this.rowModalProps(row), ...(action.props || {}), row } }
 			}
 			if (typeof this.cnDispatchAction === 'function') {
 				return this.cnDispatchAction(wrapped)
@@ -3277,6 +3302,23 @@ export default {
 		toggleTableFilter(key, value) {
 			const current = this.tableFilters[key] || []
 			this.tableFilters = { ...this.tableFilters, [key]: current.includes(value) ? current.filter((v) => v !== value) : [...current, value] }
+		},
+
+		/**
+		 * Bring the highlighted row (`highlightFrom`) into view once it is drawn.
+		 *
+		 * @return {void}
+		 */
+		scrollToHighlighted() {
+			if (this.highlightId === '') {
+				return
+			}
+			this.$nextTick(() => {
+				const row = this.$el?.querySelector?.('[data-highlighted="true"]')
+				if (row && typeof row.scrollIntoView === 'function') {
+					row.scrollIntoView({ block: 'nearest' })
+				}
+			})
 		},
 
 		/**
@@ -4352,6 +4394,7 @@ button.cn-record-list__row {
 }
 
 button.cn-record-list__row:hover,
+.cn-record-list__row--highlighted,
 .cn-record-list__row--chosen {
 	background: var(--color-background-hover);
 }

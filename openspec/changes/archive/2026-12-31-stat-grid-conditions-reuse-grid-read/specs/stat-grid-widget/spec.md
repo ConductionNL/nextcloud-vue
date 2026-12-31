@@ -12,8 +12,8 @@ its own. A condition on any other url, or a grid read with params, SHALL read as
 - **WHEN** the page loads
 - **THEN** X is fetched once, and every cell whose condition holds is drawn
 
-#### Scenario: A refresh still asks again
+#### Scenario: A later evaluation reads the cached answer
 
 - **GIVEN** that widget after its first load
-- **WHEN** the grid's read is refreshed or the endpoint-source cache TTL has passed
-- **THEN** the conditions read X again, so nothing goes stale beyond the TTL the widget already uses
+- **WHEN** its cell conditions are evaluated again, because its cells change
+- **THEN** the conditions read the grid's cached answer, at most the endpoint-source cache TTL old, and read X again once that TTL has passed
