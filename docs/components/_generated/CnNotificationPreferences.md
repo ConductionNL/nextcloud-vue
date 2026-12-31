@@ -2,7 +2,7 @@
 
 ### OpenRegister reliance
 
-**medium**: this component relies on OpenRegister for part of what it does. 3 direct references, 1 file reached through imports.
+**medium**: this component relies on OpenRegister for part of what it does. 3 direct references, 1 files reached through imports.
 
 Through: `CnQuietHours`.
 

@@ -6,7 +6,7 @@
  * Dossiq's Mijn zaken reads "Dossiq · Dienstverlening", the reader's team from
  * the same `headerMetaSource` answer the header note uses.
  *
- * @spec openspec/changes/eyebrow-source-tasks-today/specs/page-header/spec.md#requirement-the-eyebrow-can-name-a-value-an-endpoint-answers
+ * @spec openspec/specs/page-header/spec.md#requirement-the-eyebrow-can-name-a-value-an-endpoint-answers
  */
 const CnIndexPage = require('../../src/components/CnIndexPage/CnIndexPage.vue').default
 
