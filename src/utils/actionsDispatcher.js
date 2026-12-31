@@ -89,6 +89,10 @@ export const OBJECT_ACTION_NEXT_CHANNEL = 'cn:object-action:next'
  * @spec openspec/specs/card-state-notices/spec.md#requirement-an-action-answer-becomes-a-notice-in-its-card
  */
 function reportOutcome(action, context, outcome, dialogs) {
+	// A bulk run reports one total for all its calls, not one toast each.
+	if (context && context.quiet === true) {
+		return
+	}
 	const text = outcome.text
 	if (context && typeof context.showNotice === 'function') {
 		const notice = noticeFromOutcome(action, outcome, outcome.ok ? { successText: text } : { errorText: text })
@@ -544,6 +548,14 @@ async function executeApiCall(action, context) {
 		? dropOptionalUnresolvedDeep(resolveDeepTokens(action.payload, tokenCtx))
 		: dropOptionalUnresolved(resolveFilterTokens(action.params || {}, tokenCtx))
 	const bodyBlocked = hasPayload ? hasUnresolvedDeepTokens(body) : hasUnresolvedTokens(body)
+	// A reason entered in the confirm dialog goes in as typed, after token
+	// resolution, so text such as "@home" is never read as a token.
+	const reasonField = action.reason === true
+		? 'reason'
+		: (action.reason && typeof action.reason === 'object' ? (action.reason.field || 'reason') : '')
+	if (reasonField && typeof context.reason === 'string') {
+		body[reasonField] = context.reason
+	}
 
 	if (!url || bodyBlocked) {
 		// eslint-disable-next-line no-console
@@ -601,6 +613,39 @@ async function executeApiCall(action, context) {
 		const serverMessage = error && error.response && error.response.data
 			&& (error.response.data.error || error.response.data.message)
 		reportOutcome(action, context, { ok: false, error, text: translateMessage(action.errorMessage, context) || serverMessage || t('nextcloud-vue', 'Action failed.') }, dialogs)
+		return { ok: false, error }
+	}
+}
+
+/**
+ * Ask an `api-call` action's preview endpoint what the call would do, without
+ * doing it. The preview is a GET on `preview.url` with the action's resolved
+ * body as the query string, so the endpoint can answer a dry run.
+ *
+ * @param {object} action The api-call action (`preview: { url }`).
+ * @param {{ tokenCtx?: object }} [context] The token context (row, object id).
+ * @return {Promise<{ok: boolean, data?: unknown, error?: unknown}>} The preview answer.
+ * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-action-can-show-a-preview-before-it-commits
+ */
+export async function fetchApiCallPreview(action, context = {}) {
+	const tokenCtx = context.tokenCtx || {}
+	const previewUrl = action && action.preview && typeof action.preview === 'object' ? action.preview.url : ''
+	const url = interpolateActionString(previewUrl || '', tokenCtx)
+	const hasPayload = action.payload && typeof action.payload === 'object' && !Array.isArray(action.payload)
+	const body = hasPayload
+		? dropOptionalUnresolvedDeep(resolveDeepTokens(action.payload, tokenCtx))
+		: dropOptionalUnresolved(resolveFilterTokens(action.params || {}, tokenCtx))
+	if (!url || (hasPayload ? hasUnresolvedDeepTokens(body) : hasUnresolvedTokens(body))) {
+		return { ok: false, error: new Error('preview blocked') }
+	}
+	const [{ default: axios }, { generateUrl }] = await Promise.all([
+		import('@nextcloud/axios'),
+		import('@nextcloud/router'),
+	])
+	try {
+		const res = await axios.get(/^https?:\/\//i.test(url) ? url : generateUrl(url), { params: body })
+		return { ok: true, data: res && res.data }
+	} catch (error) {
 		return { ok: false, error }
 	}
 }

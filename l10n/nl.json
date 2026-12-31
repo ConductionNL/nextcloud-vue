@@ -2190,6 +2190,10 @@
         "Whoever gets the view sees it under Shared with me. It is yours and stays yours.": "Wie de weergave krijgt, ziet hem onder Gedeeld met mij. Hij is van u en blijft dat.",
         "Whoever you share the view with sees the change at once.": "Iedereen met wie u de weergave deelt, ziet de wijziging meteen.",
         "Reason": "Reden",
+        "Commit": "Doorvoeren",
+        "Loading preview …": "Voorbeeld laden …",
+        "The preview could not be loaded.": "Het voorbeeld kon niet worden geladen.",
+        "{succeeded} succeeded, {failed} failed.": "{succeeded} geslaagd, {failed} mislukt.",
         "Could not be read": "Kon niet worden gelezen",
         "The action could not be completed.": "De actie kon niet worden uitgevoerd.",
         "Whether this is ready could not be read.": "Of dit klaar is, kon niet worden gelezen.",
@@ -4373,7 +4377,18 @@
         "Right record": "Rechter record",
         "left": "linker",
         "right": "rechter",
-        "Could not load the {side} side.": "De {side} kant kon niet worden geladen."
+        "Could not load the {side} side.": "De {side} kant kon niet worden geladen.",
+        "Gantt": "Gantt",
+        "Move a bar with the left and right arrow keys, one day at a time, or a week with Shift.": "Verplaats een balk met de pijltjestoetsen links en rechts, een dag per keer, of een week met Shift.",
+        "No group": "Geen groep",
+        "This record cannot be moved.": "Dit record kan niet worden verplaatst.",
+        "the change was refused": "de wijziging is geweigerd",
+        "{name} moved to {from} to {to}": "{name} verplaatst naar {from} tot {to}",
+        "{name} was not moved: {reason}": "{name} is niet verplaatst: {reason}",
+        "Nothing to place on a time scale": "Niets om op een tijdschaal te plaatsen",
+        "Unplanned": "Niet ingepland",
+        "{name}, {from} to {to}": "{name}, {from} tot {to}",
+        "{name}, no dates": "{name}, geen datums"
     },
     "plurals": {
         "{count} page found": [
@@ -4599,6 +4614,10 @@
         "within %n day": [
             "binnen %n dag",
             "binnen %n dagen"
+        ],
+        "%n action completed.": [
+            "%n actie voltooid.",
+            "%n acties voltooid."
         ],
         "%n other": [
             "%n andere",

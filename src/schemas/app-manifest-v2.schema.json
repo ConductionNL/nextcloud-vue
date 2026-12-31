@@ -1856,6 +1856,22 @@
 				}
 			}
 		},
+		"ganttView": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["startField", "endField"],
+			"description": "The Gantt view of this list: every dated row a bar on a day, week or month scale, each dependency an arrow, rows grouped under their parent with a collapsible summary bar. Index pages only, and only offered when `viewModes` also lists `gantt`. Unlike the date axis it may reschedule, but only with `editable: true`: dragging a bar or the arrow keys on a focused bar move both dates by whole days, the move is saved on the row (or through `moveHandler`), and a refused save puts the bar back. Rows with no usable dates are listed as unplanned below the chart.",
+			"properties": {
+				"startField": { "type": "string", "minLength": 1, "description": "Where a row's start date is." },
+				"endField": { "type": "string", "minLength": 1, "description": "Where a row's end date is." },
+				"dependsOnField": { "type": "string", "description": "The field holding the ids of the rows this one waits on: one id, a list of ids or reference objects. Each becomes an arrow; an arrow into a row that starts before the other ends is drawn as late." },
+				"groupField": { "type": "string", "description": "The parent a row belongs to, usually its project. Rows are grouped under it and a group collapses to one bar from its earliest start to its latest end. Omitted, the chart is one flat list." },
+				"labelField": { "type": "string", "description": "The field a bar is named by, on screen and in its accessible name." },
+				"zoom": { "type": "string", "enum": ["day", "week", "month"], "default": "week", "description": "The scale the chart opens on. The reader can change it." },
+				"editable": { "type": "boolean", "default": false, "description": "Whether bars can be moved. A move PATCHes both date fields on the row unless `moveHandler` is named." },
+				"moveHandler": { "type": "string", "minLength": 1, "description": "A function from the app's registry that saves a move. It gets `{ row, startField, endField, start, end, startValue, endValue }` and returns a promise; a rejection puts the bar back and its message is announced." }
+			}
+		},
 		"personalisation": {
 			"type": "object",
 			"additionalProperties": false,
@@ -3647,7 +3663,7 @@
 						{ "type": "boolean" },
 						{ "type": "object", "properties": { "field": { "type": "string" }, "label": { "type": "string" }, "required": { "type": "boolean" }, "placeholder": { "type": "string" } } }
 					],
-					"description": "type='transition': ask for a reason before moving, sent as the move's `comment` input (or `field`). Inputs the move itself declares (a closing result) are asked as well."
+					"description": "type='transition': ask for a reason before moving, sent as the move's `comment` input (or `field`). Inputs the move itself declares (a closing result) are asked as well. type='api-call' with confirm: true: the confirm dialog asks for a reason (`label`, `required` keeps Confirm disabled while empty) and sends it in the body under `field` (default `reason`), as typed (endpoint-verb-actions)."
 				},
 				"primaryLabel": {
 					"type": "string",
@@ -3926,6 +3942,27 @@
 						{ "type": "string", "minLength": 1 },
 						{ "type": "object", "additionalProperties": false, "properties": { "field": { "type": "string", "minLength": 1 }, "newTab": { "type": "boolean" } } }
 					]
+				},
+				"ribbon": {
+					"type": "boolean",
+					"default": false,
+					"description": "api-call on a detail page's headerActions only: draw the action as a button in one ribbon beside the status pill, and keep it out of the Actions menu."
+				},
+				"bulk": {
+					"type": "string",
+					"enum": ["each", "batch"],
+					"default": "each",
+					"description": "api-call as a bulk action only: 'each' (default) calls once per selected row, in order, with the row's tokens; 'batch' calls once with every selected id in the body under `ids`. Either way one toast reports how many calls succeeded and failed."
+				},
+				"preview": {
+					"type": "object",
+					"additionalProperties": false,
+					"required": ["url"],
+					"properties": {
+						"url": { "type": "string", "minLength": 1, "description": "A GET endpoint (same token grammar as the action's `url`) that answers what the call would do, e.g. `/apps/x/api/items/@objectId/approve?dryRun=1`. The action's body is sent as its query string." },
+						"commitLabel": { "type": "string", "description": "The confirm button's label while a preview shows, through the host translate. Absent: 'Commit'." }
+					},
+					"description": "api-call only: show what the call would do before it runs. The confirm dialog reads `preview.url`, shows the answer, and only its Commit button sends the real call."
 				},
 				"download": {
 					"type": "boolean",
@@ -6541,7 +6578,7 @@
 						"bulkBandViews": {
 							"type": "object",
 							"description": "type='index', board look: another shape of the bulk band per view mode (`board`, `cards`, ...). In such a view the band shows only with a selection and without the built-in copy and delete (DqWerkbord: \"1 zaak geselecteerd · Status wijzigen · Annuleren\"). Maps to CnIndexPage `bulkBandViews`.",
-							"propertyNames": { "enum": ["table", "cards", "list", "map", "board", "dateAxis", "calendar"] },
+							"propertyNames": { "enum": ["table", "cards", "list", "map", "board", "dateAxis", "gantt", "calendar"] },
 							"additionalProperties": {
 								"type": "object",
 								"additionalProperties": false,
@@ -7051,6 +7088,11 @@
 					"description": "screens-board-reference-columns (2.97.0): config.board on an index page, the block CnPageRenderer hands to CnIndexPage's `board` prop, is typed by boardView like pages[].board.",
 					"if": { "properties": { "type": { "const": "index" } }, "required": ["type"] },
 					"then": { "properties": { "config": { "properties": { "board": { "$ref": "#/$defs/boardView" } } } } }
+				},
+				{
+					"description": "gantt-widget: config.gantt on an index page is typed by ganttView.",
+					"if": { "properties": { "type": { "const": "index" } }, "required": ["type"] },
+					"then": { "properties": { "config": { "properties": { "gantt": { "$ref": "#/$defs/ganttView" } } } } }
 				},
 				{
 					"description": "index-page-gallery-view: config.gallery on an index page is typed by galleryView.",

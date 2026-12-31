@@ -128,6 +128,13 @@
 								</template>
 							</CnStatusBadge>
 						</div>
+						<!-- Ribbon of `api-call` header actions that say `ribbon: true`,
+						     drawn beside the status pill instead of in the Actions menu. -->
+						<CnActionButtons
+							v-if="ribbonActionList.length > 0 && !isBoard"
+							class="cn-detail-page__ribbon"
+							:actions="ribbonActionList"
+							data-testid="cn-detail-page-ribbon" />
 						<!-- Type name as a small eyebrow above the record name, so
 						     the header reads "the record" not "the kind of record"
 						     (ADR-062). Only shown once the object resolves to a
@@ -379,8 +386,8 @@
 				     instance draws nothing itself; it owns the dialogs the
 				     actions open and feeds the menu through `entries`. -->
 				<CnActionButtons
-					v-if="effectiveHeaderActions.length > 0"
-					:actions="effectiveHeaderActions"
+					v-if="menuHeaderActionList.length > 0"
+					:actions="menuHeaderActionList"
 					display="menu"
 					data-testid="cn-detail-page-header-actions"
 					@entries="menuHeaderActions = $event"
@@ -592,6 +599,13 @@
 						</template>
 					</CnStatusBadge>
 				</div>
+				<!-- Ribbon of `api-call` header actions that say `ribbon: true`,
+					     drawn beside the status pill instead of in the Actions menu. -->
+				<CnActionButtons
+					v-if="ribbonActionList.length > 0 && isBoard"
+					class="cn-detail-page__ribbon"
+					:actions="ribbonActionList"
+					data-testid="cn-detail-page-ribbon" />
 				<CnBreadcrumbs
 					v-if="breadcrumbInRow2"
 					class="cn-detail-page__breadcrumbs cn-detail-page__breadcrumbs--row2"
@@ -4676,7 +4690,28 @@ export default {
 		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-detail-header-is-two-rows-on-the-ground
 		 */
 		showsHeaderRow2() {
-			return this.headerPills.length > 0 || this.breadcrumbInRow2 || this.hasHeaderMeta
+			return this.headerPills.length > 0 || this.breadcrumbInRow2 || this.hasHeaderMeta || this.ribbonActionList.length > 0
+		},
+
+		/**
+		 * The `api-call` header actions that say `ribbon: true`: drawn as one
+		 * row of buttons beside the status pill, not listed in the Actions menu.
+		 *
+		 * @return {Array<object>} The ribbon actions.
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-a-detail-page-shows-its-lifecycle-api-call-actions-as-one-ribbon
+		 */
+		ribbonActionList() {
+			return this.effectiveHeaderActions.filter((action) => action && action.type === 'api-call' && action.ribbon === true)
+		},
+
+		/**
+		 * The header actions that go to the Actions menu: all but the ribbon's.
+		 *
+		 * @return {Array<object>} The menu actions.
+		 */
+		menuHeaderActionList() {
+			const ribbon = new Set(this.ribbonActionList)
+			return ribbon.size === 0 ? this.effectiveHeaderActions : this.effectiveHeaderActions.filter((action) => !ribbon.has(action))
 		},
 
 		/**

@@ -92,4 +92,13 @@ describe('CnReportsPage cardSource', () => {
 
 		expect(axios.get).not.toHaveBeenCalled()
 	})
+
+	it('counts a list in meta and words it with countLabel', async () => {
+		axios.get.mockResolvedValue({ data: { results: [
+			{ id: 'd1', title: 'Quality', widgets: [{}, {}, {}] },
+		] } })
+		const w = mountPage({ cardSource: { ...CONFIG.cardSource, fields: { label: 'title', meta: 'widgets' }, countLabel: 'Widgets: {count}' } })
+		await flushPromises()
+		expect(w.vm.resolvedCards.map((c) => c.meta)).toEqual(['Widgets: 3'])
+	})
 })
