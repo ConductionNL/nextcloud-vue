@@ -439,6 +439,16 @@ Sections follow the order of the records, then groups no record describes
 values. The table stays one `<tbody>`, so columns line up across sections.
 Grouping is off while `reorderable` is on.
 
+## A saved view opens in the view mode it was saved with
+
+A saved view that carries a `presentation` (OpenRegister's views API stores
+`{ viewType, kanban?, calendar?, gallery?, tree? }`) opens in that view mode
+when the reader applies it, from its chip, its menu entry or `?savedView=` in
+the address. OpenRegister's `kanban` is this page's `board`; the other names
+are the same. A view without a presentation, or one saved in a mode this page
+does not offer, keeps the mode the reader had. The reader can still switch
+modes afterwards; that choice lasts for the visit and does not change the view.
+
 ## Saved views: the tree, the labels and what a view is called
 
 `savedViewTree` on an index page turns the flat Views dropdown into a tree.
