@@ -89,6 +89,7 @@ import { cnRenderMarkdown } from '../../composables/cnRenderMarkdown.js'
 import { isVariableSyntax, plainTextPreview, unknownVariablesIn, writeVariable } from '../../utils/templateVariables.js'
 import { guardedToastUiEditorClass } from '../../utils/toastUiRawHtmlGuard.js'
 import { toastUiSanitizer } from '../../utils/toastUiSanitizer.js'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 
 /**
  * Default formatting toolbar — Markdown insertions that wrap a
@@ -363,8 +364,8 @@ export default {
 				return this.unknownVariableText.split('{names}').join(names)
 			}
 			return this.unknownVariables.length === 1
-				? t('nextcloud-vue', 'Unknown variable: {names}.', { names }, undefined, { escape: false })
-				: t('nextcloud-vue', 'Unknown variables: {names}.', { names }, undefined, { escape: false })
+				? translateUnescaped('nextcloud-vue', 'Unknown variable: {names}.', { names })
+				: translateUnescaped('nextcloud-vue', 'Unknown variables: {names}.', { names })
 		},
 
 		/**

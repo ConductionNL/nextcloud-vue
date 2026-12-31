@@ -22,6 +22,9 @@
 							:style="col.width ? { width: col.width } : null">
 							{{ col.label || col.key }}
 							<span v-if="weightText(col)" class="cn-data-matrix__weight">{{ weightText(col) }}</span>
+							<!-- @slot column-actions Actions beside a column's label. -->
+							<!-- @binding {object} column The column declaration. -->
+							<slot name="column-actions" :column="col" />
 						</th>
 						<th v-if="showRowTotals" class="cn-data-matrix__total-header">
 							{{ rowTotalsLabel }}
@@ -42,6 +45,9 @@
 							:title="row[rowLabelKey]">
 							{{ row[rowLabelKey] }}
 							<span v-if="rowSublabelKey && row[rowSublabelKey]" class="cn-data-matrix__row-sublabel">{{ row[rowSublabelKey] }}</span>
+							<!-- @slot row-actions Actions beside a row's label. -->
+							<!-- @binding {object} row The row record. -->
+							<slot name="row-actions" :row="row" />
 						</th>
 						<td v-for="col in columns"
 							:key="col.key"
@@ -102,6 +108,7 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { evalFormula } from '../../utils/evalFormula.js'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 import { userLocale } from '../../utils/userLocale.js'
 
 const ROUNDERS = Object.freeze({ round: Math.round, ceil: Math.ceil, floor: Math.floor })
@@ -172,7 +179,7 @@ export default {
 		/**
 		 * Column declarations.
 		 *
-		 * @type {Array<{key:string,label?:string,type?:'number'|'string',readOnly?:boolean,formula?:string,round?:'round'|'ceil'|'floor',formatter?:(value: unknown) => string,aggregate?:'sum'|'avg'|'count'|'none',width?:string,weight?:number,weightLabel?:string}>}
+		 * @type {Array<{key:string,label?:string,type?:'number'|'string'|'tristate',readOnly?:boolean,formula?:string,round?:'round'|'ceil'|'floor',formatter?:(value: unknown) => string,aggregate?:'sum'|'avg'|'count'|'none',width?:string,weight?:number,weightLabel?:string}>}
 		 */
 		columns: { type: Array, default: () => [] },
 		/** Field on each row carrying its id. */
@@ -350,10 +357,10 @@ export default {
 		 * @return {string} The label.
 		 */
 		inputLabel(row, col) {
-			return t('nextcloud-vue', '{column}, {row}', {
+			return translateUnescaped('nextcloud-vue', '{column}, {row}', {
 				column: col.label || col.key,
 				row: row[this.rowLabelKey] ?? row[this.rowIdKey],
-			}, undefined, { escape: false })
+			})
 		},
 
 		/**
@@ -367,8 +374,8 @@ export default {
 			const value = this.formatCell(this.cellValue(row, col), col)
 			const vars = { cell: this.inputLabel(row, col), value: String(value) }
 			return value === ''
-				? t('nextcloud-vue', '{cell}: empty', vars, undefined, { escape: false })
-				: t('nextcloud-vue', '{cell}: {value}', vars, undefined, { escape: false })
+				? translateUnescaped('nextcloud-vue', '{cell}: empty', vars)
+				: translateUnescaped('nextcloud-vue', '{cell}: {value}', vars)
 		},
 
 		/**
@@ -446,11 +453,17 @@ export default {
 		 * @return {string} The display string.
 		 */
 		formatCell(value, col) {
-			if (value === undefined || value === null || value === '') {
+			if ((value === undefined || value === null || value === '') && col.type !== 'tristate') {
 				return ''
+			}
+			if (col.type === 'tristate' && (value === undefined || value === null || value === '')) {
+				return t('nextcloud-vue', 'Unknown')
 			}
 			if (typeof col.formatter === 'function') {
 				return col.formatter(value)
+			}
+			if (col.type === 'tristate') {
+				return value === true ? t('nextcloud-vue', 'Yes') : (value === false ? t('nextcloud-vue', 'No') : '')
 			}
 			if (col.type === 'number') {
 				const n = Number(value)
@@ -475,6 +488,8 @@ export default {
 			return {
 				'cn-data-matrix__cell--read-only': this.readOnly || this.isCellReadOnly(row, col),
 				'cn-data-matrix__cell--number': col.type === 'number',
+				'cn-data-matrix__cell--yes': col.type === 'tristate' && this.cellValue(row, col) === true,
+				'cn-data-matrix__cell--no': col.type === 'tristate' && this.cellValue(row, col) === false,
 			}
 		},
 
@@ -487,6 +502,10 @@ export default {
 		 */
 		startEdit(row, col) {
 			if (this.readOnly || this.isCellReadOnly(row, col)) {
+				return
+			}
+			if (col.type === 'tristate') {
+				this.cycleTristate(row, col)
 				return
 			}
 			this.editing = { rowId: row[this.rowIdKey], colKey: col.key }
@@ -525,6 +544,20 @@ export default {
 			 *   Payload: `{rowId, colKey, value, row}`.
 			 * @type {object}
 			 */
+			this.$emit('cell-edit', { rowId: row[this.rowIdKey], colKey: col.key, value, row })
+		},
+
+		/**
+		 * A tri-state cell moves on one step: unknown, yes, no, unknown again.
+		 *
+		 * @param {object} row Row record.
+		 * @param {object} col Column definition.
+		 * @return {void}
+		 * @spec openspec/changes/data-matrix-page-widget/specs/data-matrix-page-widget/spec.md#requirement-a-matrix-cell-can-be-tri-state
+		 */
+		cycleTristate(row, col) {
+			const current = this.cellValue(row, col)
+			const value = current === true ? false : (current === false ? null : true)
 			this.$emit('cell-edit', { rowId: row[this.rowIdKey], colKey: col.key, value, row })
 		},
 
@@ -703,6 +736,16 @@ export default {
 
 .cn-data-matrix__cell--number {
 	text-align: right;
+}
+
+.cn-data-matrix__cell--yes {
+	background: var(--color-success-hover, var(--color-background-hover));
+	color: var(--color-success-text, var(--color-main-text));
+}
+
+.cn-data-matrix__cell--no {
+	background: var(--color-error-hover, var(--color-background-hover));
+	color: var(--color-error-text, var(--color-main-text));
 }
 
 .cn-data-matrix__cell-value {

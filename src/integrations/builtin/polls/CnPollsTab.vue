@@ -603,13 +603,26 @@ export default {
 	flex-direction: column;
 	gap: 6px;
 	padding: 10px;
+	position: relative;
 	border-radius: var(--border-radius-large, 8px);
-	border-left: 3px solid var(--color-primary-element);
 	background: var(--color-background-hover);
 }
 
+/* The edge stops where the corner curve starts: a straight bar, never one that bends into the radius. */
+.cn-polls-tab__row::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius-large, 8px);
+	border-inline-start: 3px solid var(--color-primary-element);
+	pointer-events: none;
+}
+
+.cn-polls-tab__row--closed::before {
+	border-inline-start-color: var(--color-border-dark, var(--color-border));
+}
+
 .cn-polls-tab__row--closed {
-	border-left-color: var(--color-border-dark, var(--color-border));
 	background: transparent;
 	opacity: 0.78;
 }

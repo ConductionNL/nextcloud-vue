@@ -112,6 +112,29 @@ describe('convergeTypedWidgets', () => {
 		expect(out.widgets[0].props).toEqual({ title: 'Calls', icon: 'Chart' })
 	})
 
+	it('keeps the entry-level keys of a layout entry on the converted entry', () => {
+		const page = {
+			id: 'dash',
+			type: 'dashboard',
+			config: {
+				widgets: [{ id: 'w1', type: 'stat', title: 'Open' }, { id: 'w2', type: 'chart', sameHeight: 'rowA' }],
+				layout: [
+					{ widgetId: 'w1', gridX: 0, gridY: 0, gridWidth: 3, gridHeight: 2, sizeToContent: true, roles: ['admin'] },
+					{ widgetId: 'w2', gridX: 3, gridY: 0, gridWidth: 3, gridHeight: 2, sameHeight: 'rowB', showTitle: false },
+				],
+			},
+		}
+		const { page: out } = convergeTypedWidgets(page)
+		expect(out.widgets[0].sizeToContent).toBe(true)
+		expect(out.widgets[0].roles).toEqual(['admin'])
+		expect(out.widgets[0].props).toEqual({ title: 'Open' })
+		// A key the def sets itself wins over the layout entry's.
+		expect(out.widgets[1].sameHeight).toBe('rowA')
+		// A presentation flag of the layout stays a prop, not an entry-level key.
+		expect(out.widgets[1].props.showTitle).toBe(false)
+		expect(out.widgets[1].showTitle).toBeUndefined()
+	})
+
 	it('drops an id the v2 schema would refuse instead of emitting an invalid entry', () => {
 		const page = {
 			id: 'p',
@@ -155,6 +178,51 @@ describe('convergeTypedWidgets', () => {
 		const first = convergeTypedWidgets(page).page
 		const second = convergeTypedWidgets(first).page
 		expect(JSON.stringify(second)).toBe(JSON.stringify(first))
+	})
+
+	describe('config.kpiRow widgets', () => {
+		const kpiPage = () => ({
+			id: 'ARAging',
+			type: 'dashboard',
+			config: {
+				kpiRow: ['aging-current', 'aging-30'],
+				widgets: [
+					{ id: 'aging-current', type: 'stat', title: 'Current' },
+					{ id: 'aging-30', type: 'stat', title: '30 days' },
+					{ id: 'aging-table', type: 'table', title: 'Invoices' },
+				],
+				layout: [{ widgetId: 'aging-table', gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 4 }],
+			},
+		})
+
+		it('gives a widget the KPI row names and no layout cell places no body cell', () => {
+			const { page: out, count } = convergeTypedWidgets(kpiPage())
+			expect(count).toBe(1)
+			expect(out.widgets).toHaveLength(1)
+			expect(out.widgets[0].widgetKey).toBe('table')
+			expect(out.config.layout).toBeUndefined()
+		})
+
+		it('keeps the KPI row widgets defined, so the row still draws them', () => {
+			const { page: out } = convergeTypedWidgets(kpiPage())
+			expect(out.config.kpiRow).toEqual(['aging-current', 'aging-30'])
+			expect(out.config.widgets.map((w) => w.id)).toEqual(['aging-current', 'aging-30'])
+		})
+
+		it('still places a KPI row widget that a layout cell places', () => {
+			const page = kpiPage()
+			page.config.layout.push({ widgetId: 'aging-30', gridX: 0, gridY: 4, gridWidth: 3, gridHeight: 2 })
+			const { page: out } = convergeTypedWidgets(page)
+			expect(out.widgets.map((w) => w.widgetKey).sort()).toEqual(['stat', 'table'])
+			expect(out.config.widgets.map((w) => w.id)).toEqual(['aging-current'])
+		})
+
+		it('is idempotent on the converted page', () => {
+			const { page: once } = convergeTypedWidgets(kpiPage())
+			const { page: twice, count } = convergeTypedWidgets(once)
+			expect(count).toBe(0)
+			expect(twice).toBe(once)
+		})
 	})
 
 	describe('config.sideColumn widgets', () => {
