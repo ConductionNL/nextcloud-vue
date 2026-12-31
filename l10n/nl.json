@@ -4322,6 +4322,7 @@
         "A wrong or missing key answers 401 and starts no run.": "Een foute of ontbrekende sleutel antwoordt 401 en start geen run.",
         "Registers": "Registers",
         "Schemas": "Schema's",
+        "Loading failed for: {sets}": "Laden is mislukt voor: {sets}",
         "Camera details": "Cameragegevens",
         "No camera details": "Geen cameragegevens",
         "Date taken": "Opnamedatum",
