@@ -1,0 +1,2 @@
+- [x] Take the id of a referenced object from `id`, else `@self.id`, in the option list, the created-object label cache and the stored-reference label.
+- [x] A jest test that fails without the change (`tests/components/CnFormDialogReferenceWithoutId.spec.js`).

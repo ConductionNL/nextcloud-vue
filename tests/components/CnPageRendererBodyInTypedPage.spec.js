@@ -157,6 +157,28 @@ describe('CnPageRenderer: page-level body widgets inside the typed page (#1265)'
 		w.unmount()
 	})
 
+	it('a converted page keeps the widgets its side column names, out of the body grid (#3734)', async () => {
+		const side = { id: 'side-note', type: 'live-stub', title: 'Note' }
+		const w = mountRenderer(manifest({
+			id: 'publication-detail',
+			route: '/publications/:id',
+			type: 'detail',
+			title: 'Publication',
+			config: { register: 'publication', schema: 'publication', sideColumn: ['side-note'], widgets: [side] },
+			widgets: BODY,
+		}), 'publication-detail')
+		await settle(() => w.find('[data-testid="cn-detail-page-body-slot"] .live-stub').exists())
+
+		const detail = w.findComponent({ name: 'CnDetailPage' })
+		// The side column's definitions reach the typed page, so it finds them by id.
+		expect(detail.props('widgets')).toEqual([side])
+		expect(detail.vm.declaredSideWidgets.map((widget) => widget.id)).toEqual(['side-note'])
+		// The body grid still draws only the page-level body widget.
+		const body = w.find('[data-testid="cn-detail-page-body-slot"]')
+		expect(body.findAll('.live-stub')).toHaveLength(1)
+		w.unmount()
+	})
+
 	it('a page without body widgets still mounts CnDetailPage without a body slot', async () => {
 		const w = mountRenderer(manifest({
 			id: 'publication-detail',
