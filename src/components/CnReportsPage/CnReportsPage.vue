@@ -408,6 +408,17 @@ export default {
 		},
 
 		/**
+		 * Where the cards are read from when they are objects, not a static
+		 * list: `{ url, responsePath?, fields?, route, params? }`.
+		 *
+		 * @type {object|null}
+		 */
+		cardSource: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * Category key/label pairs, flattened out of `config`.
 		 *
 		 * @type {object|null}
@@ -626,6 +637,8 @@ export default {
 			activeCategory: 'all',
 			// The per-card state `config.cardState` answers, keyed by card id.
 			cardStates: {},
+			// The cards `config.cardSource` read, in card shape.
+			sourceCards: [],
 			// `<card id>:<action id>` while a card action runs, else ''.
 			runningAction: '',
 		}
@@ -662,6 +675,7 @@ export default {
 			const fromProps = {}
 			for (const key of [
 				'cards',
+				'cardSource',
 				'categories',
 				'description',
 				'title',
@@ -831,10 +845,10 @@ export default {
 		 * @spec openspec/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
 		 */
 		resolvedCards() {
-			const declared = this.config.cards
-			if (!Array.isArray(declared)) {
-				return []
-			}
+			const declared = [
+				...(Array.isArray(this.config.cards) ? this.config.cards : []),
+				...this.sourceCards,
+			]
 
 			return declared
 				.filter((card) => card && (card.route || card.href) && card.label)
@@ -1048,6 +1062,7 @@ export default {
 	},
 
 	mounted() {
+		this.loadSourceCards()
 		this.loadCardStates()
 	},
 
@@ -1162,6 +1177,53 @@ export default {
 				this.runningAction = ''
 			}
 			await this.loadCardStates()
+		},
+
+		/**
+		 * Read `config.cardSource` (`{ url, responsePath?, fields?, route, params? }`):
+		 * one card per object, its fields mapped by `fields` (defaults: `id`,
+		 * `label` from `title`, `description`, `category`, `meta`, `pill`).
+		 * The card opens the route `route` with `params` (default `{ id }`),
+		 * each value read from the object when it names a field of it. A
+		 * failed read leaves the declared cards alone.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/reports-card-source/specs/reports-card-source/spec.md#requirement-a-reports-page-reads-its-cards-from-objects
+		 */
+		async loadSourceCards() {
+			const source = this.config.cardSource
+			if (!source || typeof source.url !== 'string' || source.url === '' || !source.route) {
+				return
+			}
+			try {
+				const [{ default: axios }, { generateUrl }] = await Promise.all([import('@nextcloud/axios'), import('@nextcloud/router')])
+				const response = await axios.get(/^https?:\/\//i.test(source.url) ? source.url : generateUrl(source.url))
+				const data = source.responsePath ? readPath(response.data, source.responsePath) : response.data
+				const rows = Array.isArray(data) ? data : (data && Array.isArray(data.results) ? data.results : [])
+				const fields = { id: 'id', label: 'title', description: 'description', category: 'category', meta: 'meta', pill: 'pill', ...(source.fields || {}) }
+				const read = (row, key) => {
+					const value = readPath(row, fields[key])
+					return value === null || value === undefined ? '' : String(value)
+				}
+				const paramMap = source.params && typeof source.params === 'object' ? source.params : { id: fields.id }
+				this.sourceCards = rows
+					.filter((row) => row && typeof row === 'object' && read(row, 'id') !== '')
+					.map((row) => ({
+						id: read(row, 'id'),
+						label: read(row, 'label'),
+						description: read(row, 'description'),
+						category: read(row, 'category') || undefined,
+						meta: read(row, 'meta'),
+						pill: read(row, 'pill'),
+						route: source.route,
+						params: Object.fromEntries(Object.entries(paramMap).map(([name, field]) => {
+							const value = readPath(row, field)
+							return [name, value === null || value === undefined ? field : value]
+						})),
+					}))
+			} catch {
+				this.sourceCards = []
+			}
 		},
 
 		/**
@@ -1284,14 +1346,21 @@ export default {
 		},
 
 		/**
-		 * The router location of a card: its route name and optional query.
+		 * The router location of a card: its route name and optional params and query.
 		 *
 		 * @param {object} card The card.
-		 * @return {{name: string, query: (object|undefined)}} The location.
+		 * @return {{name: string, params: (object|undefined), query: (object|undefined)}} The location.
 		 * @spec openspec/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
 		 */
 		locationOf(card) {
-			return card.query ? { name: card.route, query: card.query } : { name: card.route }
+			const location = { name: card.route }
+			if (card.params) {
+				location.params = card.params
+			}
+			if (card.query) {
+				location.query = card.query
+			}
+			return location
 		},
 	},
 }

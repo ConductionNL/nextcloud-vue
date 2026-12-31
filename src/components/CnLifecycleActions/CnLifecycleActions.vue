@@ -59,6 +59,7 @@ import {
 } from '../../composables/useLifecycleTransitions.js'
 import { useWriteFeedback } from '../../composables/useWriteFeedback.js'
 import { objectDisplayName } from '../../utils/objectName.js'
+import { peekCurrentUserGroups } from '../../utils/userGroupsPeek.js'
 
 /**
  * CnLifecycleActions — declarative status-gated transition buttons for a
@@ -133,7 +134,7 @@ export default {
 		 * The lifecycle config block. A declared transition may carry
 		 * `inputs: [{ field, required }]` to collect data before it is applied.
 		 *
-		 * @type {{field?: string, inputs?: Object<string, Array<{field: string, picker?: object, fields?: string[]}>>, transitions?: Array<{from?: (string|Array<string>), to?: string, action?: string, label?: string, confirm?: string, variant?: string, inputs?: Array<{field: string, required?: boolean}>}>, autoFetch?: boolean}}
+		 * @type {{field?: string, inputs?: Object<string, Array<{field: string, picker?: object, fields?: string[]}>>, transitions?: Array<{from?: (string|Array<string>), to?: string, action?: string, groups?: Array<string>, label?: string, confirm?: string, variant?: string, inputs?: Array<{field: string, required?: boolean}>}>, autoFetch?: boolean}}
 		 */
 		config: {
 			type: Object,
@@ -259,19 +260,22 @@ export default {
 			if (this.useServer) {
 				return this.serverActions.map((a) => {
 					const inputs = this.withInputHints(a.action, a.inputs)
+					const declared = this.declaredTransition(a.action)
 					return {
 						action: a.action,
 						to: a.to,
 						label: this.labelFor(a.action, a.to, a.label),
 						description: this.descriptionFor(a.description),
-						variant: 'secondary',
+						...(declared && declared.confirm ? { confirm: declared.confirm } : {}),
+						...(declared && declared.final === true ? { final: true } : {}),
+						variant: (declared && declared.variant) || 'secondary',
 						...(inputs.length > 0 ? { inputs } : {}),
 					}
 				})
 			}
 			const declared = Array.isArray(this.config.transitions) ? this.config.transitions : []
 			return declared
-				.filter((tr) => this.fromMatches(tr))
+				.filter((tr) => this.fromMatches(tr) && this.groupsMatch(tr))
 				.map((tr) => ({
 					action: tr.action || tr.to,
 					to: tr.to,
@@ -339,6 +343,12 @@ export default {
 	},
 
 	methods: {
+		/** The transition the page declared for an action, so a server-listed action keeps its `confirm`, `variant` and `final`. */
+		declaredTransition(action) {
+			const declared = Array.isArray(this.config.transitions) ? this.config.transitions : []
+			return declared.find((tr) => (tr.action || tr.to) === action) || null
+		},
+
 		/**
 		 * Merge the manifest's input hints (`config.inputs[<action>]`, a list of
 		 * `{ field, picker?, fields? }`) onto a transition's declared inputs by
@@ -395,6 +405,23 @@ export default {
 			}
 			const from = Array.isArray(tr.from) ? tr.from : [tr.from]
 			return from.map(String).includes(this.currentState)
+		},
+
+		/**
+		 * Whether the reader may be offered a config-declared transition. A
+		 * transition without `groups` is offered to everyone; with `groups` it
+		 * is offered only to a member of one of them, and stays hidden while the
+		 * reader's groups are still loading. The server refuses it either way.
+		 *
+		 * @param {object} tr The declared transition.
+		 * @return {boolean}
+		 */
+		groupsMatch(tr) {
+			if (!Array.isArray(tr.groups) || tr.groups.length === 0) {
+				return true
+			}
+			const mine = peekCurrentUserGroups()
+			return Array.isArray(mine) && tr.groups.some((group) => mine.includes(group))
 		},
 
 		/**

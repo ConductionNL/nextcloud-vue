@@ -154,7 +154,7 @@ export default {
 	emits: ['select', 'loaded'],
 
 	data() {
-		return { items: [], answer: null, loading: true, failed: false, queryTimer: null }
+		return { items: [], answer: null, loading: true, failed: false, queryTimer: null, requestSeq: 0 }
 	},
 
 	computed: {
@@ -262,12 +262,37 @@ export default {
 
 	methods: {
 		/**
+		 * Whether a URL is a path on this Nextcloud. It is resolved the way the
+		 * browser resolves it, so `//host` and `/\\host` (which browsers read as
+		 * `//host`) count as another host.
+		 *
+		 * @param {string} url The section URL.
+		 * @return {boolean} True for a root-relative path on this origin.
+		 */
+		isLocalPath(url) {
+			if (!url.startsWith('/')) {
+				return false
+			}
+			try {
+				const origin = window.location.origin
+				return new URL(url, origin).origin === origin
+			} catch {
+				return false
+			}
+		},
+
+		/**
 		 * The request URL of the section, with its params.
 		 *
-		 * @return {string} The URL.
+		 * @return {string} The URL, or '' when the section names no path on this Nextcloud.
 		 */
 		requestUrl() {
 			const url = String(this.section.url || '')
+			// Only a path on this Nextcloud is read: the request carries the
+			// reader's request token, which must never reach another host.
+			if (!this.isLocalPath(url)) {
+				return ''
+			}
 			const base = url.startsWith('/apps/') ? generateUrl(url) : url
 			const query = this.query.trim()
 			const params = new URLSearchParams({
@@ -323,35 +348,51 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async load() {
+			// Only the latest read may fill the section: an older, slower answer
+			// to an earlier search must not overwrite a newer one.
+			const seq = ++this.requestSeq
 			this.loading = true
 			this.failed = false
-			this.answer = null
+			let items = []
+			let failed = false
+			let answer = null
 			try {
-				const response = await fetch(this.requestUrl(), {
-					headers: { requesttoken: window.OC?.requestToken, Accept: 'application/json' },
+				const url = this.requestUrl()
+				if (url === '') {
+					throw new Error('not a path on this Nextcloud')
+				}
+				const response = await fetch(url, {
+					headers: {
+						Accept: 'application/json',
+						...(window.OC?.requestToken ? { requesttoken: window.OC.requestToken } : {}),
+					},
 				})
 				if (response.ok !== true) {
 					throw new Error(String(response.status))
 				}
 				const body = await response.json()
-				this.answer = body !== null && typeof body === 'object' && !Array.isArray(body) ? body : null
+				answer = body !== null && typeof body === 'object' && !Array.isArray(body) ? body : null
 				const list = Array.isArray(body) ? body : readPath(body, this.section.itemsPath || 'results')
-				this.items = Array.isArray(list) ? list.map((raw, index) => this.toCard(raw, index)) : []
+				items = Array.isArray(list) ? list.map((raw, index) => this.toCard(raw, index)) : []
 			} catch {
-				this.items = []
-				this.failed = true
-			} finally {
-				this.loading = false
-				/**
-				 * @event loaded Emitted after each read, with the categories the section's items carry.
-				 * @type {{ id: string, categories: string[], failed: boolean }}
-				 */
-				this.$emit('loaded', {
-					id: this.section.id,
-					categories: [...new Set(this.items.map((item) => item.category).filter((value) => value !== ''))],
-					failed: this.failed,
-				})
+				failed = true
 			}
+			if (seq !== this.requestSeq) {
+				return
+			}
+			this.items = items
+			this.answer = answer
+			this.failed = failed
+			this.loading = false
+			/**
+			 * @event loaded Emitted after each read, with the categories the section's items carry.
+			 * @type {{ id: string, categories: string[], failed: boolean }}
+			 */
+			this.$emit('loaded', {
+				id: this.section.id,
+				categories: [...new Set(this.items.map((item) => item.category).filter((value) => value !== ''))],
+				failed: this.failed,
+			})
 		},
 
 		/**

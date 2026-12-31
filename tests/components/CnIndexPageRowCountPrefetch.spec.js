@@ -5,7 +5,7 @@
  * CnIndexPage starts a row-count column's grouped read when it is created,
  * before any row is there, so it runs beside the list request.
  *
- * @spec openspec/changes/row-count-beside-the-list/specs/index-page/spec.md#requirement-a-row-count-column-is-read-beside-the-list
+ * @spec openspec/specs/index-page/spec.md#requirement-a-row-count-column-is-read-beside-the-list
  */
 
 jest.mock('@nextcloud/axios', () => ({

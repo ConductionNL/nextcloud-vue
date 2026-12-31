@@ -27,6 +27,16 @@ Mounted automatically by `CnPageRenderer` when a manifest page declares `type: "
 | `errorText` | String | `'Could not load folder contents'` | Error-state text |
 | `openInFilesLabel` | String | `'Open in Files'` | Button label |
 | `onRefresh` | Function | `null` | Optional refresh callback wired into the slot scope and the public `refresh()` method |
+| `source` | `{ url, params? }`\|null | `null` | Where the page reads its rows itself. `url` is app-relative; `params` go as the query. The answer is a list or `{ results: [...] }`. When set, `files` and `allowedTypes` are not used and rows are keyed on `id`. `refresh()` reads it again. |
+| `columns` | `Array<Object>` | `[]` | Column definitions as `CnDataTable` takes them. Empty → the folder columns (name, size, modified, type). |
+| `rowActions` | `Array<Object>` | `[]` | Actions on each row: `{ id, label, url, method?, when? }`. `url` takes `{id}`; `method` defaults to `post`; `when` shows the action only on rows whose fields equal the given values. After an action the page reads `source` again. |
+
+## Events
+
+| Event | Payload | Description |
+|-------|---------|-------------|
+| `action-done` | `{ action, row }` | A row action succeeded |
+| `action-failed` | `{ action, row, error }` | A row action failed; the row stays as it was |
 
 ## Slots
 
@@ -49,6 +59,30 @@ Mounted automatically by `CnPageRenderer` when a manifest page declares `type: "
   "config": {
     "folder": "/myapp/uploads",
     "allowedTypes": ["application/pdf", "image/*"]
+  }
+}
+```
+
+### A page that reads its own rows
+
+A page can list records the app serves, such as extracted files, with a retry on the failed ones:
+
+```jsonc
+{
+  "id": "files",
+  "route": "/files",
+  "type": "files",
+  "title": "Files",
+  "config": {
+    "folder": "/",
+    "source": { "url": "/apps/myapp/api/v1/files", "params": { "limit": 20 } },
+    "columns": [
+      { "key": "fileName", "label": "File name" },
+      { "key": "status", "label": "Status" }
+    ],
+    "rowActions": [
+      { "id": "retry", "label": "Retry", "url": "/apps/myapp/api/v1/files/{id}/extract", "when": { "status": "failed" } }
+    ]
   }
 }
 ```
