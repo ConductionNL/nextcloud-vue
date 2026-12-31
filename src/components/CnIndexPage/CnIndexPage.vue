@@ -1284,6 +1284,17 @@
 					calendarRangeFilter), so only that month is fetched. Reads
 					only: nothing here reschedules a record.
 				-->
+				<!-- Gallery view (index-page-gallery-view): the rows as cards with their cover image. -->
+				<CnCardGrid
+					v-else-if="currentViewMode === 'gallery' && gallery"
+					class="cn-index-page__gallery"
+					:class="[`cn-index-page__gallery--${galleryCardSize}`]"
+					:objects="galleryObjects"
+					:schema="galleryCardSchema"
+					:cardFields="galleryFields"
+					:clickToView="rowClickOpens"
+					:rowKey="rowKey"
+					@click="onRowClick(recordOfCard($event))" />
 				<CnObjectCalendar
 					v-else-if="currentViewMode === 'calendar'"
 					:objects="displayObjects"
@@ -1749,6 +1760,7 @@ import { CnScanField } from '../CnScanField/index.js'
 import { applyAiContext } from './aiContext.js'
 import { buildDefaultActions } from './defaultActions.js'
 import { chosenFilterSelectValue, chosenSortSelectValue, declaredFilterSelectOptions, filterSelectControlEntriesOf, filterSelectEntriesOf } from './filterSelects.js'
+import { cardSize, galleryCardFields, galleryCards, gallerySchema, recordOfCard } from './galleryCards.js'
 import { hierarchyParentField } from './indexTree.js'
 import { arrivedByHistoryStep, recallListScroll, rememberListScroll, restoreListScroll, scrollerOf } from './listScrollMemory.js'
 import { dispatchAction } from './manifestActionDispatch.js'
@@ -3753,10 +3765,26 @@ export default {
 		 * non-empty). Cards/table always render regardless of this list.
 		 * `'tree'` needs a schema with a hierarchy and a `register`.
 		 *
-		 * @type {Array<'table' | 'cards' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar' | 'tree'>}
+		 * @type {Array<'table' | 'cards' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar' | 'tree' | 'gallery'>}
 		 */
 		viewModes: {
 			type: Array,
+			default: null,
+		},
+
+		/**
+		 * The gallery view (index-page-gallery-view), offered when `viewModes`
+		 * lists `gallery`: `{ coverField, titleField, cardFields, cardSize }`.
+		 * Each row is a card with the cover field's image (a file, a list of
+		 * files or an image URL; the schema's own image when `coverField` is
+		 * unset), the title field as its title and at most four card fields.
+		 * `cardSize` is `small`, `medium` (default) or `large`. Fed from the
+		 * manifest as `pages[].config.gallery`.
+		 *
+		 * @type {{coverField?: string, titleField?: string, cardFields?: Array<string>, cardSize?: ('small'|'medium'|'large')}|null}
+		 */
+		gallery: {
+			type: Object,
 			default: null,
 		},
 
@@ -3871,12 +3899,12 @@ export default {
 		 * `'tree'` is offered only when the schema declares a hierarchy
 		 * (`configuration['x-openregister-hierarchy'].parent`) and `register` is set.
 		 *
-		 * @type {Array<'cards' | 'table' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar' | 'tree'>}
+		 * @type {Array<'cards' | 'table' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar' | 'tree' | 'gallery'>}
 		 */
 		availableViewModes: {
 			type: Array,
 			default: () => ['cards', 'table'],
-			validator: (modes) => modes.every((m) => ['cards', 'table', 'list', 'map', 'board', 'dateAxis', 'calendar', 'tree'].includes(m)),
+			validator: (modes) => modes.every((m) => ['cards', 'table', 'list', 'map', 'board', 'dateAxis', 'calendar', 'tree', 'gallery'].includes(m)),
 		},
 
 		/** Current sort key */
@@ -6960,8 +6988,47 @@ export default {
 				if (mode === 'tree') {
 					return this.treeAvailable
 				}
+				if (mode === 'gallery') {
+					return Boolean(this.gallery)
+				}
 				return true
 			})
+		},
+
+		/**
+		 * The rows as gallery cards, each with its cover under the card image key.
+		 *
+		 * @return {Array<object>}
+		 */
+		galleryObjects() {
+			return galleryCards(this.displayObjects, { gallery: this.gallery || {}, schema: this.effectiveSchema })
+		},
+
+		/**
+		 * The schema the gallery cards are drawn with: the title field as title, the cover as image.
+		 *
+		 * @return {object}
+		 */
+		galleryCardSchema() {
+			return gallerySchema(this.effectiveSchema, this.gallery || {})
+		},
+
+		/**
+		 * The fields each gallery card lists, at most four.
+		 *
+		 * @return {Array<string>}
+		 */
+		galleryFields() {
+			return galleryCardFields(this.gallery || {})
+		},
+
+		/**
+		 * The gallery's card size: small, medium or large.
+		 *
+		 * @return {string}
+		 */
+		galleryCardSize() {
+			return cardSize(this.gallery || {})
 		},
 
 		/**
@@ -6993,7 +7060,7 @@ export default {
 		 * @spec openspec/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
 		 */
 		customViewEntries() {
-			const builtIn = ['table', 'cards', 'list', 'map', 'board', 'dateAxis', 'calendar', 'tree']
+			const builtIn = ['table', 'cards', 'list', 'map', 'board', 'dateAxis', 'calendar', 'tree', 'gallery']
 			const views = Array.isArray(this.customViews) ? this.customViews : []
 			return views.flatMap((view) => {
 				const id = typeof view?.id === 'string' ? view.id : ''
@@ -11914,6 +11981,8 @@ export default {
 	},
 
 	methods: {
+		recordOfCard,
+
 		/**
 		 * The status property with its column names in the reader's language:
 		 * `enumLabels` / `x-enum-labels` and lifecycle `states` labels come
