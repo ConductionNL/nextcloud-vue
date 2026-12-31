@@ -4666,7 +4666,7 @@ export default {
 		 * enum?, format?, widget?, default?}`; the form shows them in this
 		 * order. A schema, when the page has one, still wins. Absent: unchanged.
 		 *
-		 * @type {{fields: Array<{key: string, label?: string, type?: string, required?: boolean, description?: string, enum?: Array, format?: string, widget?: string, default?: *}>}|null}
+		 * @type {{fields: Array<{key: string, label?: string, type?: string, required?: boolean, description?: string, enum?: Array, format?: string, widget?: string, default?: (string|number|boolean|Array|object|null)}>}|null}
 		 */
 		form: {
 			type: Object,
