@@ -945,7 +945,7 @@ export default {
 			}
 
 			if (jobs.length === 0) {
-				this.failedSources = this.failedSources.filter((part) => part === 'endpoint')
+				this.failedSources = this.failedSources.filter((part) => part === 'endpoint' || part === 'sources')
 				return
 			}
 			this.loading = true
@@ -954,7 +954,7 @@ export default {
 				return
 			}
 			this.relatedRows = rows
-			this.failedSources = [...failed, ...this.failedSources.filter((part) => part === 'endpoint')]
+			this.failedSources = [...failed, ...this.failedSources.filter((part) => part === 'endpoint' || part === 'sources')]
 			this.loading = false
 		},
 	},
