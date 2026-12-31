@@ -70,7 +70,9 @@ describe('CnDashboardPage: the {school} token', () => {
 	})
 
 	it('shows the line without the school when the read fails', async () => {
-		const wrapper = await mountWith(async () => { throw new Error('offline') })
+		const wrapper = await mountWith(async () => {
+			throw new Error('offline')
+		})
 		expect(wrapper.vm.subtitleText).toBe('HR employee · all locations')
 	})
 
