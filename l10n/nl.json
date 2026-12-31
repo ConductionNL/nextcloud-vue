@@ -4373,7 +4373,8 @@
     "left": "linker",
     "right": "rechter",
     "Could not load the {side} side.": "De {side} kant kon niet worden geladen.",
-    "There is nothing to choose from.": "Er is niets om uit te kiezen."
+    "There is nothing to choose from.": "Er is niets om uit te kiezen.",
+    "Sort by rank, clear the filters and show the whole list on one page to reorder rows.": "Sorteer op rang, wis de filters en toon de hele lijst op één pagina om rijen te herordenen."
   },
   "plurals": {
     "{count} page found": [

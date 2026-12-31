@@ -3432,7 +3432,8 @@
     "left": "left",
     "right": "right",
     "Could not load the {side} side.": "Could not load the {side} side.",
-    "There is nothing to choose from.": "There is nothing to choose from."
+    "There is nothing to choose from.": "There is nothing to choose from.",
+    "Sort by rank, clear the filters and show the whole list on one page to reorder rows.": "Sort by rank, clear the filters and show the whole list on one page to reorder rows."
   },
   "plurals": {
     "{count} page found": [
