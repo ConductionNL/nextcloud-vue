@@ -13,4 +13,6 @@ same gap.
 - `sourceConfig.queryParams` names keys of the page's address the endpoint
   source reads, as a registered source's `queryParams` already does.
 - A `{key}` in `sourceConfig.url` is filled from the request's keys and left out
-  of the query. A url that names a key the request does not hold is not read.
+  of the query, by the path-token filling #3809 added (index-endpoint-path-tokens).
+  With `queryParams` those keys can come from the page's address. A url that names
+  a key the request does not hold is not read.
