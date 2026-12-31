@@ -3400,7 +3400,10 @@
     "Refused: {reason}": "Refused: {reason}",
     "Color from a data field (optional)": "Color from a data field (optional)",
     "The tile takes its color from this field of its data. A special state still wins over it, and a value without a color keeps the usual color.": "The tile takes its color from this field of its data. A special state still wins over it, and a value without a color keeps the usual color.",
-    "Leave this empty when the field already holds a color name.": "Leave this empty when the field already holds a color name."
+    "Leave this empty when the field already holds a color name.": "Leave this empty when the field already holds a color name.",
+    "Open the setup": "Open the setup",
+    "You may not see this record.": "You may not see this record.",
+    "The record could not be loaded.": "The record could not be loaded."
   },
   "plurals": {
     "{count} page found": [
