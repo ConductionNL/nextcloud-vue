@@ -38,3 +38,37 @@ describe('CnChartWidgetForm Date field (#3222)', () => {
 		expect(wrapper.vm.dateFields).toEqual(['title', 'closeDate'])
 	})
 })
+
+describe('CnChartWidgetForm Series field (#5309)', () => {
+	it('keeps a saved seriesField and seriesFields in the assembled bucket', async () => {
+		fetchSchemaPropertyDetails.mockResolvedValueOnce([])
+		const saved = {
+			dataSource: {
+				register: 'r',
+				schema: 's',
+				bucket: {
+					field: 'measuredAt',
+					interval: 'hour',
+					metric: 'avg',
+					metricField: 'weekPercent',
+					seriesField: 'account',
+					seriesFields: ['prsOpen', 'prsApproved'],
+				},
+			},
+		}
+		const wrapper = shallowMount(CnChartWidgetForm, { propsData: { editingWidget: { content: saved } } })
+		await flushPromises()
+		const bucket = wrapper.vm.assembledContent.dataSource.bucket
+		expect(bucket.seriesField).toBe('account')
+		expect(bucket.seriesFields).toEqual(['prsOpen', 'prsApproved'])
+	})
+
+	it('writes seriesField when picked and leaves it out when empty', async () => {
+		fetchSchemaPropertyDetails.mockResolvedValueOnce([])
+		const wrapper = shallowMount(CnChartWidgetForm, { propsData: { editingWidget: { content } } })
+		await flushPromises()
+		expect(wrapper.vm.assembledContent.dataSource.bucket.seriesField).toBeUndefined()
+		wrapper.vm.updateBucket('seriesField', 'account')
+		expect(wrapper.vm.assembledContent.dataSource.bucket.seriesField).toBe('account')
+	})
+})
