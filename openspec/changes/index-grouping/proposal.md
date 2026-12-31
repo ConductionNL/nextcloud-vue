@@ -9,6 +9,6 @@ Planninq's Projects page shows subprojects under their parent project and the pr
 - CnDataTable and CnIndexPage take `parentField` (manifest `config.parentField`): a child row is shown directly under its parent, indented by its depth, and a parent has a toggle that folds its children.
 - The nesting works inside `rowGroups` sections, so a section's heading still counts every row of the section.
 - A parent that is not among the rows (filtered out) leaves its children as top rows.
-- The manifest schema (2.269.0), the docs and the Dutch and English labels of the toggle follow.
+- The manifest schema (2.271.0), the docs and the Dutch and English labels of the toggle follow.
 
 Grouping the card view under headings is the next slice of the same story.
