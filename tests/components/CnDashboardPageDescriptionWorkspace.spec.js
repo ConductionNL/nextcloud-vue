@@ -9,6 +9,7 @@
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import CnDashboardPage from '@/components/CnDashboardPage/CnDashboardPage.vue'
+import { invalidateEndpointSourceCache } from '@/composables/useEndpointSource.js'
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })
 jest.mock('gridstack/dist/gridstack.min.css', () => ({}), { virtual: true })
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
@@ -44,6 +45,7 @@ async function mountWith(props) {
 describe('CnDashboardPage: a description source that names the workspace', () => {
 	beforeEach(() => {
 		axios.get.mockReset()
+		invalidateEndpointSourceCache()
 		axios.get.mockImplementation((url) => {
 			const year = (String(url).match(/year\/(\d*)\/progress/) || [])[1]
 			if (year === '2026') {
@@ -58,7 +60,7 @@ describe('CnDashboardPage: a description source that names the workspace', () =>
 
 	it('reads the url with the workspace filled', async () => {
 		const wrapper = await mountWith({ descriptionSource: source })
-		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/dossiq/api/supervision-plans/year/2026/progress')
+		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/dossiq/api/supervision-plans/year/2026/progress', { params: {} })
 		expect(axios.get.mock.calls.some(([url]) => url.includes('@workspace') || url.includes('year//'))).toBe(false)
 		expect(wrapper.vm.subtitleText).toBe('Plan 2026 · as of October 2026')
 	})
@@ -67,7 +69,7 @@ describe('CnDashboardPage: a description source that names the workspace', () =>
 		const wrapper = await mountWith({ descriptionSource: source })
 		wrapper.vm.workspaceContext.year = '2025'
 		await flushPromises()
-		expect(axios.get).toHaveBeenLastCalledWith('/index.php/apps/dossiq/api/supervision-plans/year/2025/progress')
+		expect(axios.get).toHaveBeenLastCalledWith('/index.php/apps/dossiq/api/supervision-plans/year/2025/progress', { params: {} })
 		expect(wrapper.vm.subtitleText).toBe('Plan 2025 · closed')
 	})
 
@@ -86,7 +88,7 @@ describe('CnDashboardPage: a description source that names the workspace', () =>
 		wrapper.vm.workspaceContext = { ...wrapper.vm.workspaceContext, year: '2026' }
 		await flushPromises()
 		expect(axios.get).toHaveBeenCalledTimes(1)
-		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/dossiq/api/supervision-plans/year/2026/progress')
+		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/dossiq/api/supervision-plans/year/2026/progress', { params: {} })
 		expect(wrapper.vm.subtitleText).toBe('Plan 2026 · as of October 2026')
 	})
 

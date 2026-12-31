@@ -203,6 +203,7 @@
 <script>
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 import { userLocale } from '../../utils/userLocale.js'
 
 const VIEW_MODES = ['month', 'week', 'agenda']
@@ -800,7 +801,7 @@ export default {
 			if (this.joinAction && this.joinAction.label) {
 				return this.joinAction.label + ' ' + event.title
 			}
-			return t('nextcloud-vue', 'Join {title}', { title: event.title }, undefined, { escape: false })
+			return translateUnescaped('nextcloud-vue', 'Join {title}', { title: event.title })
 		},
 
 		/**
