@@ -157,6 +157,51 @@ describe('convergeTypedWidgets', () => {
 		expect(JSON.stringify(second)).toBe(JSON.stringify(first))
 	})
 
+	describe('config.kpiRow widgets', () => {
+		const kpiPage = () => ({
+			id: 'ARAging',
+			type: 'dashboard',
+			config: {
+				kpiRow: ['aging-current', 'aging-30'],
+				widgets: [
+					{ id: 'aging-current', type: 'stat', title: 'Current' },
+					{ id: 'aging-30', type: 'stat', title: '30 days' },
+					{ id: 'aging-table', type: 'table', title: 'Invoices' },
+				],
+				layout: [{ widgetId: 'aging-table', gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 4 }],
+			},
+		})
+
+		it('gives a widget the KPI row names and no layout cell places no body cell', () => {
+			const { page: out, count } = convergeTypedWidgets(kpiPage())
+			expect(count).toBe(1)
+			expect(out.widgets).toHaveLength(1)
+			expect(out.widgets[0].widgetKey).toBe('table')
+			expect(out.config.layout).toBeUndefined()
+		})
+
+		it('keeps the KPI row widgets defined, so the row still draws them', () => {
+			const { page: out } = convergeTypedWidgets(kpiPage())
+			expect(out.config.kpiRow).toEqual(['aging-current', 'aging-30'])
+			expect(out.config.widgets.map((w) => w.id)).toEqual(['aging-current', 'aging-30'])
+		})
+
+		it('still places a KPI row widget that a layout cell places', () => {
+			const page = kpiPage()
+			page.config.layout.push({ widgetId: 'aging-30', gridX: 0, gridY: 4, gridWidth: 3, gridHeight: 2 })
+			const { page: out } = convergeTypedWidgets(page)
+			expect(out.widgets.map((w) => w.widgetKey).sort()).toEqual(['stat', 'table'])
+			expect(out.config.widgets.map((w) => w.id)).toEqual(['aging-current'])
+		})
+
+		it('is idempotent on the converted page', () => {
+			const { page: once } = convergeTypedWidgets(kpiPage())
+			const { page: twice, count } = convergeTypedWidgets(once)
+			expect(count).toBe(0)
+			expect(twice).toBe(once)
+		})
+	})
+
 	it('keeps entry-level flags of the layout entry on the converted widget', () => {
 		const page = {
 			id: 'p',
