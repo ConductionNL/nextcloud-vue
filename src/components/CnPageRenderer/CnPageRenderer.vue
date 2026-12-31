@@ -1711,7 +1711,13 @@ export default {
 				if (normalizedConfig.objectType === undefined && typeof normalizedConfig.schema === 'string' && normalizedConfig.schema.length > 0) {
 					normalizedConfig = { ...normalizedConfig, objectType: normalizedConfig.schema }
 				}
-				if (params.objectId === undefined && typeof params.id === 'string' && params.id.length > 0) {
+				// A page whose record is named by another route param (`config.idParam`,
+				// e.g. `@route.docId` on `/woo/:id/documents/:docId`) loads that record,
+				// not the parent the `:id` param names.
+				const configuredId = normalizedConfig.idParam
+				if (params.objectId === undefined && typeof configuredId === 'string' && configuredId.length > 0) {
+					params.objectId = configuredId
+				} else if (params.objectId === undefined && typeof params.id === 'string' && params.id.length > 0) {
 					params.objectId = params.id
 				}
 				// A `config.lookupField` page reads the record its address resolved to.
