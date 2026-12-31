@@ -416,7 +416,7 @@ The dashboard header carries the shared [`CnActionsMenu`](./cn-actions-menu.md) 
 
 - **Refresh** emits `@refresh` and, unless suppressed via `event.preventDefault()`, fires the `cn:page:refresh` event-bus channel with `{ widgetId, title }`.
 - **Documentation** renders only when `documentationUrl` is set, opening it in a new tab.
-- **Request a feature** opens the forge's feature-request issue form with the `dashboard:<id>` surface as its English headline, when mounted under `CnAppRoot`.
+- **Request a feature** opens the report dialog, then the forge's feature-request issue form with the `dashboard:<id>` surface as its English headline, when mounted under `CnAppRoot`.
 
 Refresh and Request-a-feature are on by default for the page-level menu; opt out with `:show-refresh="false"` / `:show-request-feature="false"`. Set `:page-id` for a stable id/surface.
 
@@ -530,6 +530,20 @@ The `appConfig` prop is a page-level config map exposed to declarative widget / 
 ```
 
 A manifest renderer typically seeds `appConfig` from `loadState(appId, 'config', {})`. `@config.<key>` also interpolates into an endpoint source's URL / params and into OpenRegister filter values. It is **backwards-compatible**: a literal `"EUR"` still works, and a required `@config.<key>` that is unset falls back to the format's default (`EUR` for currency, empty for prefix/suffix) rather than rendering the raw token. A trailing `?` marks the token optional (dropped from filters when unset). The page merges its own `appConfig` over a config an ancestor provides on `cnAppConfig` (an app root's settings), key by key, so an app can provide its settings once. A registry widget's `content` takes the token too, at any depth: `{ "type": "kb-search", "content": { "space": "@config.xwiki_default_space?" } }` searches the admin's default space, and an unset optional token becomes empty.
+
+## A description chosen by the reader's role (`descriptionByRole`)
+
+`descriptionByRole: { "<role>": "text" }` replaces `description` with the line of the reader's role, read from `manifest.runtime.user.primaryRole` (the same value `visibleIf: { "user.primaryRole": ... }` reads). A role without an entry, or a page whose runtime names no role, keeps `description`. The chosen line is translated and its `{filter.<key>}`, `{dateRange}` and `{today|<format>}` tokens are filled like `description`; a `descriptionSource` answer still wins over both.
+
+```json
+"config": {
+  "greeting": "date",
+  "descriptionByRole": {
+    "hr": "HR employee · school-wide, all locations",
+    "team-lead": "team lead · school-wide"
+  }
+}
+```
 
 ## A description read from an endpoint (`descriptionSource`)
 

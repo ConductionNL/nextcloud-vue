@@ -1651,6 +1651,7 @@ import { patchStoredSelf } from '../../utils/patchStoredSelf.js'
 import { setReadState } from '../../utils/recordInteractions.js'
 import { saveEdited } from '../../utils/saveEdited.js'
 import { slotRenders } from '../../utils/slotContent.js'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 import { userDisplayName } from '../../utils/userDisplayName.js'
 import { evaluateVisibleWhen, evaluateVisibleWhenLocal, isLocallyDecidableVisibleWhen, readVisibleWhenPath } from '../../utils/visibleWhen.js'
 import {
@@ -5889,7 +5890,7 @@ export default {
 		/** Label of the not-found state's button, unescaped because `{{ }}` escapes. */
 		notFoundButtonLabel() {
 			return this.notFoundRoute && this.notFoundRouteLabel
-				? t('nextcloud-vue', 'Back to {page}', { page: this.notFoundRouteLabel }, undefined, { escape: false })
+				? translateUnescaped('nextcloud-vue', 'Back to {page}', { page: this.notFoundRouteLabel })
 				: t('nextcloud-vue', 'Back to home')
 		},
 
