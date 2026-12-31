@@ -588,3 +588,32 @@ describe('propertiesFromDefinitions: a registry-backed field (dossiq#3188)', () 
 		expect(properties[DYNAMIC_KEY_PREFIX + 'adres']['x-openregister-property-source']).toBeUndefined()
 	})
 })
+
+describe('propertiesFromDefinitions: readOnlyWhen', () => {
+	const when = { field: 'originSystem', op: 'notEmpty' }
+
+	it('carries a mapped condition and hint onto the property', () => {
+		const { properties } = propertiesFromDefinitions([
+			{ id: 'p1', name: 'publishTarget', readOnlyWhen: when, readOnlyHint: 'Synced from another tracker.' },
+		])
+		const prop = properties[DYNAMIC_KEY_PREFIX + 'p1']
+		expect(prop.readOnlyWhen).toEqual(when)
+		expect(prop.readOnlyHint).toBe('Synced from another tracker.')
+	})
+
+	it('leaves a definition without a condition editable', () => {
+		const { properties } = propertiesFromDefinitions([{ id: 'p2', name: 'title', readOnlyHint: 'orphan hint' }])
+		const prop = properties[DYNAMIC_KEY_PREFIX + 'p2']
+		expect(prop.readOnlyWhen).toBeUndefined()
+		expect(prop.readOnlyHint).toBeUndefined()
+	})
+
+	it('reaches the resolved field, where a form can evaluate it', () => {
+		const { properties } = propertiesFromDefinitions([
+			{ id: 'p3', name: 'status', readOnlyWhen: when, readOnlyHint: 'Locked.' },
+		])
+		const [field] = fieldsFromSchema({ properties }, { form: true })
+		expect(field.readOnlyWhen).toEqual(when)
+		expect(field.readOnlyHint).toBe('Locked.')
+	})
+})

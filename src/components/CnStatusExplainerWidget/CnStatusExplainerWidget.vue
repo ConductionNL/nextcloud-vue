@@ -84,6 +84,7 @@ import {
 	withheldSentence,
 	withheldTransitions,
 } from '../../utils/statusDeclaration.js'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 
 /** Where each part sits in the endpoint's answer unless `content.paths` says otherwise. */
 const DEFAULT_PATHS = {
@@ -242,13 +243,13 @@ export default {
 			}
 			const lines = []
 			if (rules.required.length > 0) {
-				lines.push(t('nextcloud-vue', 'Fill in: {fields}', { fields: rules.required.join(', ') }, undefined, { escape: false }))
+				lines.push(translateUnescaped('nextcloud-vue', 'Fill in: {fields}', { fields: rules.required.join(', ') }))
 			}
 			if (rules.readOnly.length > 0) {
-				lines.push(t('nextcloud-vue', 'Cannot be changed here: {fields}', { fields: rules.readOnly.join(', ') }, undefined, { escape: false }))
+				lines.push(translateUnescaped('nextcloud-vue', 'Cannot be changed here: {fields}', { fields: rules.readOnly.join(', ') }))
 			}
 			if (rules.hidden.length > 0) {
-				lines.push(t('nextcloud-vue', 'Not shown to you here: {fields}', { fields: rules.hidden.join(', ') }, undefined, { escape: false }))
+				lines.push(translateUnescaped('nextcloud-vue', 'Not shown to you here: {fields}', { fields: rules.hidden.join(', ') }))
 			}
 			return lines
 		},

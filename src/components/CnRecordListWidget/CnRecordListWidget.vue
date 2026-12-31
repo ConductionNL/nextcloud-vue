@@ -2877,6 +2877,20 @@ export default {
 		},
 
 		/**
+		 * What a dialog opened from a row is told about it: the row as
+		 * `object`, and its id (`rowIdField`, else `id`, else `@self.id`) as
+		 * `objectId` when it has one. An action's own props override both.
+		 *
+		 * @param {object} row The row.
+		 * @return {{object: object, objectId?: string}} The props.
+		 * @spec openspec/changes/record-list-dialog-row/specs/record-list/spec.md#requirement-a-rows-dialog-receives-the-row-and-its-id
+		 */
+		rowModalProps(row) {
+			const objectId = this.rowIdOf(row)
+			return objectId === null ? { object: row } : { object: row, objectId }
+		},
+
+		/**
 		 * The id of a row (`rowIdField`, else `id`, else `@self.id`), or null.
 		 *
 		 * @param {object} row The row.
@@ -3543,7 +3557,9 @@ export default {
 		 * Run one of `rowActions` for a row: an `endpoint` is called with the
 		 * row's `{field}` tokens and the page's `@objectId` filled in, then the
 		 * list reads again; a refusal shows the server's sentence. Any other
-		 * entry is a page action, dispatched as `rowAction` is.
+		 * entry is a page action, dispatched as `rowAction` is; an
+		 * `open-modal` entry's dialog also gets the row as `object` and its id
+		 * as `objectId`, unless the entry's props name them.
 		 *
 		 * @param {object} action The entry.
 		 * @param {object} row The row.
@@ -3559,7 +3575,7 @@ export default {
 				if (type === 'handler') {
 					wrapped = { ...declared, args: [...(declared.args || []), row] }
 				} else if (type === 'open-modal') {
-					wrapped = { ...declared, props: { ...resolveDeepTokens(declared.props || {}, this.tokenCtx), row } }
+					wrapped = { ...declared, props: { ...this.rowModalProps(row), ...resolveDeepTokens(declared.props || {}, this.tokenCtx), row } }
 				}
 				if (typeof this.cnDispatchAction === 'function') {
 					this.cnDispatchAction(wrapped)

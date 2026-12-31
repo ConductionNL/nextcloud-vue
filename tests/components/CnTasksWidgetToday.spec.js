@@ -6,8 +6,8 @@
  * Mijn zaken's side card lists today's tasks, or "No tasks for today" above
  * its empty line.
  *
- * @spec openspec/changes/eyebrow-source-tasks-today/specs/cn-tasks-entity-source/spec.md#requirement-the-tasks-card-can-show-only-todays-tasks
- * @spec openspec/changes/eyebrow-source-tasks-today/specs/cn-tasks-entity-source/spec.md#requirement-the-empty-tasks-card-can-carry-a-title
+ * @spec openspec/specs/cn-tasks-entity-source/spec.md#requirement-the-tasks-card-can-show-only-todays-tasks
+ * @spec openspec/specs/cn-tasks-entity-source/spec.md#requirement-the-empty-tasks-card-can-carry-a-title
  */
 var mockRefetch = jest.fn(() => Promise.resolve())
 var mockState = { data: null, loading: false, error: '' }
