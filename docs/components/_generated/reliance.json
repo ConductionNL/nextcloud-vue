@@ -779,7 +779,7 @@
 			"page": "cn-cell-renderer"
 		},
 		"CnChartWidget": {
-			"direct": 9,
+			"direct": 10,
 			"transitive": 21,
 			"tier": "heavy",
 			"via": [
