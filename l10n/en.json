@@ -3414,7 +3414,9 @@
     "ISO": "ISO",
     "Focal length": "Focal length",
     "Pick a register and a schema": "Pick a register and a schema",
-    "The list shows the objects of the register and schema you pick above.": "The list shows the objects of the register and schema you pick above."
+    "The list shows the objects of the register and schema you pick above.": "The list shows the objects of the register and schema you pick above.",
+    "Series field": "Series field",
+    "One line per value of this property": "One line per value of this property"
   },
   "plurals": {
     "{count} page found": [
