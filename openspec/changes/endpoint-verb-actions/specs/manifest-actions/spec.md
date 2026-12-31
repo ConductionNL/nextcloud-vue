@@ -32,7 +32,7 @@ An `api-call` action with `reason: { label, required, field }` SHALL show a reas
 - WHEN the user rejects a row
 - THEN the confirm dialog asks for the reason and sends it in the body as `comment`, and confirming without one is not possible
 
-### Requirement: An api-call action can show a preview before commit
+### Requirement: An api-call action can show a preview before it commits
 
 An `api-call` action with `preview: { url }` SHALL call the preview url first and show its answer in the dialog. Only Commit SHALL send the real call.
 
