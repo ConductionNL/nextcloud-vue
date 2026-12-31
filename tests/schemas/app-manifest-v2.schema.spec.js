@@ -1576,7 +1576,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.258.0: `config.eyebrow` may carry `{source}` (eyebrow-source-tasks-today).
 		// 2.259.0: a detail page may name its record by `config.lookupField`.
 		// 2.260.0: a widget entry may name the tabs widget that hosts it (`hostedBy`).
-		expect(schema.version).toBe('2.260.0')
+		// 2.261.0: the hostedBy change of 2.260.0, merged onto development's 2.259.0 content.
+		expect(schema.version).toBe('2.261.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
