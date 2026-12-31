@@ -615,15 +615,23 @@ export default {
 
 /* Coloured left rail per row type, echoing Cospend's project/bill split. */
 .cn-cospend-tab__row {
+	position: relative;
 	border-radius: var(--border-radius);
 }
 
-.cn-cospend-tab__row--bill {
-	border-left: 3px solid var(--color-warning, #e9a40f);
+.cn-cospend-tab__row--bill::before,
+.cn-cospend-tab__row--project::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius);
+	border-inline-start: 3px solid var(--color-primary-element, #21468B);
+	pointer-events: none;
 }
 
-.cn-cospend-tab__row--project {
-	border-left: 3px solid var(--color-primary-element, #21468B);
+/* The edge stops where the corner curve starts: a straight bar, never one that bends into the radius. */
+.cn-cospend-tab__row--bill::before {
+	border-inline-start-color: var(--color-warning, #e9a40f);
 }
 
 .cn-cospend-tab__row-icon {

@@ -35,6 +35,7 @@ A person page lists its open cases ("Verlichting fietspad Lindelaan", "2026-0082
 | Key | Meaning |
 |-----|---------|
 | `register`, `schema` | The list to read. Without both the widget sends nothing. |
+| `textFilter` | `{ param, label, placeholder?, button? }`: a typed text box over an `endpointSource` list whose confirmed value is sent as the query parameter `param`. |
 | `endpointSource` | Read the rows from an app endpoint instead: `{ url, method?, params?, responsePath? }`, the shape the object table and the stat tile take. The payload at `responsePath` is the array of rows; a payload that is not an array is an empty list. `register`, `schema`, `filter` and `sort` are then not used. |
 | `objectRows` | List rows the page record holds instead: `{ path, where?, valuePath? }`. The list at `path`, narrowed to the entry matching `where`, its `valuePath` taken; a JSON string is decoded. No request is sent: the record is the one the page read as the reader, so its read rules already apply (dossiq Onderzoek: `{ "path": "sensitiveProperties", "where": { "name": "onderzoeksstappen" }, "valuePath": "value" }`). A tab counts the same rows with `countObjectRows`. `refs` (`[{ field, register, schema, as }]`) reads the record each row names in `field` and puts it on the row as `as`, so a contract line's `productRef` reads `{product.name}`; each record once, fifty at most. |
 | `filter` | Field filters, with the `@objectId`, `@object.<field>` and `@workspace.<key>` tokens. While a required token has no value the widget sends nothing. An operator is an object: `{ "status": { "ne": "closed" } }`. |
@@ -76,6 +77,8 @@ Three row options make such a section read like the board:
 - `avatar.icon` as `{ "field": "principal.type", "map": { "group": "AccountGroup" } }` shows the icon in the avatar circle for a row whose field maps to one, and the initials otherwise.
 - `hideWhen` (a condition over the row) leaves out the rows it holds for, such as a service account among a case's grants. It applies to rows read from an `endpointSource` or from `objectRows`.
 
+`textFilter` (`{ param, label, placeholder?, button? }`, rows read from an `endpointSource` only) draws a search box with a button above the rows. When the reader confirms (the button or Enter), the endpoint is read again with the typed text as the query parameter `param`; an empty box drops the parameter. A list with this block reads like `"textFilter": { "param": "actingAs", "label": "Show delegations over this user" }`. `label` names the box for assistive technology and is the placeholder unless `placeholder` is set; `button` defaults to "Filter". All three texts are translated. A typed value that starts with `@` is read as a token, as every endpoint parameter is.
+
 `refusalText` replaces the server's own words for a refused read (401 or 403) of an `endpointSource`: "Only the people this case is assigned to can see who has access". Any other failure still shows `errorText`.
 
 ### A colour dot and flags
@@ -96,8 +99,9 @@ Three row options make such a section read like the board:
 ### Several actions per row, and links onwards
 
 `rowActions` ends every `rows` row that opens nothing with an actions menu (named by `rowActionsLabel`). An entry is a
-page action plus a `label`, dispatched as `rowAction` is (an `open-modal` gets the row as its `row` prop and its own
-`props` with `@objectId` resolved), or `{ label, endpoint, method? }`: an app URL with the page's `@objectId` and the
+page action plus a `label`, dispatched as `rowAction` is (an `open-modal` dialog gets the row as `row` and as `object`,
+the row's id by `rowIdField`, else `id`, else `@self.id`, as `objectId`, and its own `props` with `@objectId` resolved;
+an entry's own `object` or `objectId` prop wins), or `{ label, endpoint, method? }`: an app URL with the page's `@objectId` and the
 row's `{field}` tokens filled in. After an endpoint call the list reads again; a refusal shows the server's sentence as
 an alert (else `errorText`).
 

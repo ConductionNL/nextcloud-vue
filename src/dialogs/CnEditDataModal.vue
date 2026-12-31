@@ -896,7 +896,17 @@ export default {
 
 /* The breaking-change confirmation is a warning, not a destruction. */
 .cn-edit-data__confirm--breaking {
+	position: relative;
+}
+
+/* The edge stops where the corner curve starts: a straight bar, never one that bends into the radius. */
+.cn-edit-data__confirm--breaking::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius);
 	border-inline-start: 4px solid var(--color-warning, var(--color-primary));
+	pointer-events: none;
 }
 
 .cn-edit-data__breaking-list {
