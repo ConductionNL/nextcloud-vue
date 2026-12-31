@@ -100,7 +100,9 @@ function isFileId(value) {
 function firstCover(values, cover) {
 	for (const value of values) {
 		const url = coverUrl(value, cover)
-		if (url) { return url }
+		if (url) {
+			return url
+		}
 	}
 	return null
 }
@@ -188,7 +190,9 @@ export function recordCover(record, { gallery, schema } = {}) {
 	const field = gallery?.coverField
 	const cover = { size: cardSize(gallery), record }
 	const fieldUrl = field ? coverUrl(record?.[field], cover) : null
-	if (fieldUrl) { return fieldUrl }
+	if (fieldUrl) {
+		return fieldUrl
+	}
 	return usesOwnImage(field, schema)
 		? coverUrl(record?.['@self']?.image, cover)
 		: null
@@ -216,12 +220,16 @@ function usesOwnImage(field, schema) {
  * @return {Array<object>}
  */
 export function galleryCards(records, view = {}) {
-	if (!Array.isArray(records)) { return [] }
+	if (!Array.isArray(records)) {
+		return []
+	}
 	return records.map((record) => {
 		const cover = recordCover(record, view)
 		const card = { ...record }
 		delete card[COVER_KEY]
-		if (cover) { card[COVER_KEY] = cover }
+		if (cover) {
+			card[COVER_KEY] = cover
+		}
 		return card
 	})
 }
@@ -240,7 +248,9 @@ export function gallerySchema(schema, gallery) {
 		...(base.configuration || {}),
 		objectImageField: COVER_KEY,
 	}
-	if (gallery?.titleField) { configuration.objectNameField = gallery.titleField }
+	if (gallery?.titleField) {
+		configuration.objectNameField = gallery.titleField
+	}
 	return { ...base, configuration }
 }
 
@@ -269,7 +279,9 @@ export function galleryCardFields(gallery) {
  * @return {object}
  */
 export function recordOfCard(card) {
-	if (!card || typeof card !== 'object') { return card }
+	if (!card || typeof card !== 'object') {
+		return card
+	}
 	const record = { ...card }
 	delete record[COVER_KEY]
 	return record
