@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.270.0",
+	"version": "2.272.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -5600,6 +5600,10 @@
 							"enum": [1, 2],
 							"default": 1,
 							"description": "How many columns the page's built-in Add/Edit form flows its fields into. Pair 2 with formSize 'large', or the two columns are merely two narrow ones. CnFormDialog collapses back to one column below 700px, and a textarea or JSON editor spans both columns regardless. Maps to CnIndexPage / CnDetailPage `formColumns`."
+						},
+						"parentField": {
+							"type": "string",
+							"description": "The row field that names a row's parent row (a dot-path; a resolved reference is read at its `id`). A child row is shown under its parent, indented, and a parent has a toggle that folds its children away. Inside `rowGroups` sections the nesting stays within each section; a parent that is not among the rows leaves its children as top rows. Maps to CnIndexPage / CnDataTable `parentField`."
 						},
 						"rowGroups": {
 							"type": "object",

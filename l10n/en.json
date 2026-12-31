@@ -3437,7 +3437,10 @@
     "Commit": "Commit",
     "Loading preview …": "Loading preview …",
     "The preview could not be loaded.": "The preview could not be loaded.",
-    "{succeeded} succeeded, {failed} failed.": "{succeeded} succeeded, {failed} failed."
+    "{succeeded} succeeded, {failed} failed.": "{succeeded} succeeded, {failed} failed.",
+    "No group": "No group",
+    "Hide the rows under this row": "Hide the rows under this row",
+    "Show the rows under this row": "Show the rows under this row"
   },
   "plurals": {
     "{count} page found": [
