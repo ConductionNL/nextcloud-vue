@@ -53,6 +53,7 @@
 
 import { pendingEndpointRead, shareEndpointRead } from '../composables/useEndpointSource.js'
 import { isAppInstalled } from './appInstalled.js'
+import { batchedAppRead } from './batchedAppReads.js'
 import { batchedListCount, isBatchableFilter } from './batchedListCount.js'
 import { countKey, trackCounts } from './countsInFlight.js'
 import { discardResponseBody } from './discardResponseBody.js'
@@ -301,13 +302,15 @@ function inFlightRead(url, kind) {
 		? joined.catch((error) => {
 				throw new Error(`${kind} returned ${error?.response?.status ?? error?.message ?? 'an error'}`)
 			})
-		: fetch(prefixUrl(url), { headers: buildHeaders() }).then((response) => {
-				if (!response.ok) {
-					discardResponseBody(response)
-					throw new Error(`${kind} returned ${response.status}`)
-				}
-				return response.json()
-			})
+		: batchedAppRead(url).then((batched) => batched !== undefined
+				? batched.data
+				: fetch(prefixUrl(url), { headers: buildHeaders() }).then((response) => {
+						if (!response.ok) {
+							discardResponseBody(response)
+							throw new Error(`${kind} returned ${response.status}`)
+						}
+						return response.json()
+					}))
 	// A widget whose endpointSource names this url joins this read, or is served its answer.
 	if (kind === 'endpoint' && !joined) {
 		shareEndpointRead(url, read)
