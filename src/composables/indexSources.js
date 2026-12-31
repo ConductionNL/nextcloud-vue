@@ -22,6 +22,7 @@ import Undo from 'vue-material-design-icons/Undo.vue'
 import { formatRelativeDate } from '../utils/boardDate.js'
 import { fetchReferenceObjects } from '../utils/boardReferenceColumns.js'
 import { fillTemplate } from '../utils/fillTemplate.js'
+import { flowRunDurationMs, formatFlowDuration } from '../utils/flowRunLog.js'
 import { FLOW_RUN_ERROR_STATUSES, flowRunCounters, flowRunOutcome, flowRunStatuses, flowRunSubjects } from '../utils/flowRunStatus.js'
 import { fetchGroupMembers, fetchPresence, fetchStatuses, fetchStatusesOf, fetchUsers } from '../utils/nextcloudDirectory.js'
 import { readPath } from '../utils/readPath.js'
@@ -382,6 +383,45 @@ function flowsSource(config = {}) {
 }
 
 /**
+ * How a run started, as a label a debugger reads.
+ *
+ * The engine stores `schedule`, `manual`, `webhook` and `sub-flow` (a flow
+ * started by another flow) as the run's `trigger`; anything else is the id of
+ * the object event that fired it (`object.created`).
+ *
+ * @param {object} run The run row.
+ * @return {string} The trigger label.
+ */
+export function flowRunTriggerLabel(run) {
+	const trigger = String(run?.trigger || '')
+	if (trigger === 'schedule') {
+		return t('nextcloud-vue', 'On a schedule')
+	}
+	if (trigger === '' || trigger === 'manual') {
+		return t('nextcloud-vue', 'Run by hand')
+	}
+	if (trigger === 'webhook') {
+		return t('nextcloud-vue', 'Webhook')
+	}
+	if (trigger === 'sub-flow' || trigger === 'sub_flow' || trigger === 'subflow') {
+		return t('nextcloud-vue', 'Sub-flow')
+	}
+	return t('nextcloud-vue', 'Object event')
+}
+
+/**
+ * Whether a run counts as failed on the run list: it failed, went to the dead
+ * letter queue, or stopped before its End step.
+ *
+ * @param {object} run The run row.
+ * @return {boolean} True for a failed or stopped run.
+ */
+export function flowRunFailed(run) {
+	const outcome = flowRunOutcome(run)
+	return FLOW_RUN_ERROR_STATUSES.includes(outcome) || outcome === 'stopped'
+}
+
+/**
  * The flow runs source: this week's runs of the app's flows, newest first.
  *
  * The second tab of a flow list. Reads the same run history the flow
@@ -398,7 +438,7 @@ function flowsSource(config = {}) {
  */
 function flowRunsSource(config = {}) {
 	const store = useFlowStore()
-	const view = reactive({ runsRoute: '/flow-runs', flowsRoute: '/flows' })
+	const view = reactive({ runsRoute: '/flow-runs', flowsRoute: '/flows', state: 'all' })
 	const statuses = flowRunStatuses()
 	const statusColors = {}
 	Object.values(statuses).forEach((entry) => {
@@ -431,6 +471,7 @@ function flowRunsSource(config = {}) {
 		load: async (config) => {
 			view.runsRoute = config?.runsRoute || '/flow-runs'
 			view.flowsRoute = config?.flowsRoute || '/flows'
+			view.state = config?.state === 'failed' ? 'failed' : 'all'
 			const since = startOfWeek()
 			await store.load({ app: config?.app, runSummarySince: config?.flowId ? null : since })
 			const ids = config?.flowId ? [config.flowId] : (store.flows || []).map((flow) => flow.id || flow.uuid)
@@ -448,12 +489,17 @@ function flowRunsSource(config = {}) {
 			;(store.flows || []).forEach((flow) => {
 				names[flow.id || flow.uuid] = flow.name
 			})
-			return (store.recentRuns || []).map((run) => ({
+			return (store.recentRuns || []).filter((run) => view.state !== 'failed' || flowRunFailed(run)).map((run) => ({
 				...run,
 				id: run.uuid,
 				flowName: names[run.flowId] || run.flowId,
 				statusLabel: (statuses[flowRunOutcome(run)] && statuses[flowRunOutcome(run)].label) || flowRunOutcome(run),
 				startedAt: formatRelativeDate(run.created, { withTime: true }),
+				durationLabel: formatFlowDuration(flowRunDurationMs(run)),
+				triggerLabel: flowRunTriggerLabel(run),
+				triggerDetail: flowRunTriggerLabel(run) === t('nextcloud-vue', 'Object event') ? String(run.trigger || '') : '',
+				runAsLabel: String(run.runAs || ''),
+				errorText: flowRunFailed(run) ? String(run.error || '') : '',
 				subjectLabel: flowRunSubjects(run).map((subject) => subject.uuid).join(', '),
 				subjectRoles: flowRunSubjects(run).map((subject) => subject.role).filter(Boolean).join(', '),
 			}))
@@ -470,12 +516,29 @@ function flowRunsSource(config = {}) {
 		loading: () => !!store.loading || !!store.recentRunsLoading,
 
 		columns: [
-			{ key: 'flowName', label: t('nextcloud-vue', 'Flow'), secondary: 'error' },
+			{ key: 'flowName', label: t('nextcloud-vue', 'Flow'), secondary: 'errorText' },
 			...(config.counters === true ? [{ key: 'subjectLabel', label: t('nextcloud-vue', 'Subject'), secondary: 'subjectRoles' }] : []),
 			{ key: 'statusLabel', label: t('nextcloud-vue', 'Status'), widget: 'badge', widgetProps: { colorMap: statusColors } },
 			{ key: 'startedAt', label: t('nextcloud-vue', 'Started') },
-			{ key: 'trigger', label: t('nextcloud-vue', 'Trigger') },
+			{ key: 'durationLabel', label: t('nextcloud-vue', 'Duration') },
+			{ key: 'triggerLabel', label: t('nextcloud-vue', 'Trigger'), secondary: 'triggerDetail' },
+			{ key: 'runAsLabel', label: t('nextcloud-vue', 'Run as') },
 		],
+
+		quickFilters: [
+			{ label: t('nextcloud-vue', 'All'), filter: { state: 'all' }, default: true },
+			{ label: t('nextcloud-vue', 'Failed'), filter: { state: 'failed' } },
+		],
+
+		/**
+		 * The number on each quick filter, by tab index, from the loaded runs.
+		 *
+		 * @return {Record<number, number>} The counts.
+		 */
+		tabCounts: () => {
+			const runs = store.recentRuns || []
+			return { 0: runs.length, 1: runs.filter(flowRunFailed).length }
+		},
 
 		pageTabs: () => [
 			{ id: 'flows', label: t('nextcloud-vue', 'Flows'), to: view.flowsRoute, count: (store.flows || []).length },
