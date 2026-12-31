@@ -1576,10 +1576,12 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.258.0: `config.eyebrow` may carry `{source}` (eyebrow-source-tasks-today).
 		// 2.259.0: a detail page may name its record by `config.lookupField`.
 		// 2.260.0: an endpoint source's `sourceConfig.rowsFlatten` lists one row per child (endpoint-rows-flatten).
+		// 2.261.0: a decision-list widget may set `dateParam`, `dateLabel` and `total`.
 		// 2.267.0: an index page's `dateBuckets` shows its rows under date bucket headings; a related
 		// widget's `content.inlineCreate` adds a linked record from a row under it; an index page's
 		// `reorder.field` saves a row move on the records.
-		expect(schema.version).toBe('2.267.0')
+		// 2.268.0: 2.267.0 and 2.261.0 together, after development was merged in.
+		expect(schema.version).toBe('2.268.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
