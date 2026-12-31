@@ -205,6 +205,28 @@
 					:label="labelFor(key)"
 					:helperText="hintFor(key)"
 					@update:modelValue="setKey(key, $event)" />
+
+				<!-- Who declared the identity this trigger runs as. The server
+				     writes `runAsDeclaredBy` at save time, so it is shown, never
+				     edited. -->
+				<p v-if="key === 'runAs' && runAsDeclaration"
+					class="cn-flow-node-edit__field-help"
+					data-testid="flow-node-runas-declarer">
+					{{ runAsDeclaration }}
+				</p>
+				<NcButton v-if="key === 'runAs' && canTakeOverDeclaration"
+					variant="secondary"
+					:disabled="takingOver"
+					data-testid="flow-node-runas-takeover"
+					@click="takeOverDeclaration">
+					{{ t('nextcloud-vue', 'Take over declaration') }}
+				</NcButton>
+				<p v-if="key === 'runAs' && takeOverMessage"
+					class="cn-flow-node-edit__field-help"
+					role="status"
+					data-testid="flow-node-runas-takeover-result">
+					{{ takeOverMessage }}
+				</p>
 			</div>
 
 			<p v-if="!formKeys.length" class="cn-flow-node-edit__hint">
@@ -287,6 +309,9 @@ const PRINCIPAL_KEYS = [
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
 
+// Written by OpenRegister's FlowTriggerValidator at save time: who declared the trigger's `runAs`.
+const RUN_AS_DECLARED_BY = 'runAsDeclaredBy'
+
 /**
  * CnFlowNodeEditModal — edit one flow step through a real form.
  *
@@ -361,6 +386,10 @@ export default {
 
 			advancedDraft: null,
 			advancedError: null,
+
+			// "Take over declaration": in flight, and what the server answered.
+			takingOver: false,
+			takeOverMessage: '',
 		}
 	},
 
@@ -491,13 +520,41 @@ export default {
 			return this.principals
 		},
 
+		/**
+		 * The line under the `runAs` picker naming who declared it, or '' when the server recorded no declarer.
+		 *
+		 * @return {string} The line.
+		 */
+		runAsDeclaration() {
+			const runAs = String(this.draft.config.runAs ?? '')
+			const declaredBy = String(this.draft.config[RUN_AS_DECLARED_BY] ?? '')
+			if (runAs === '' || declaredBy === '') {
+				return ''
+			}
+
+			return this.t('nextcloud-vue', 'Runs as {user}, declared by {declarer}', { user: runAs, declarer: declaredBy })
+		},
+
+		/**
+		 * Whether the signed-in user may try to take over the runAs declaration:
+		 * the stored flow has one and someone else made it.
+		 *
+		 * @return {boolean} True when the action is offered.
+		 */
+		canTakeOverDeclaration() {
+			const declaredBy = String(this.draft.config[RUN_AS_DECLARED_BY] ?? '')
+			const flowId = this.store.flow?.uuid || this.store.flow?.id
+			return Boolean(flowId) && this.runAsDeclaration !== '' && declaredBy !== this.currentUid
+		},
+
 		formKeys() {
 			const fromForm = (this.entry?.configForm || []).map((f) => f.key).filter(Boolean)
 			const declared = [
 				...fromForm,
 				...(this.entry?.configKeys || []).filter((k) => !fromForm.includes(k)),
 			]
-			const present = Object.keys(this.draft.config).filter((k) => !k.startsWith('$') && !declared.includes(k))
+			// `runAsDeclaredBy` is written by the server, not the author: it shows under `runAs`, not as a field.
+			const present = Object.keys(this.draft.config).filter((k) => !k.startsWith('$') && k !== RUN_AS_DECLARED_BY && !declared.includes(k))
 
 			return [...declared, ...present]
 		},
@@ -582,6 +639,37 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Take over the flow's runAs declaration through the server, then show
+		 * the new declarer under the picker, or why the server refused.
+		 *
+		 * @spec openspec/changes/flow-runas-takeover/specs/flow-node-editor/spec.md#requirement-a-runas-declaration-can-be-taken-over-from-the-editor-and-the-flow-list
+		 * @return {Promise<void>}
+		 */
+		async takeOverDeclaration() {
+			const flowId = String(this.store.flow?.uuid || this.store.flow?.id || '')
+			const caller = this.currentUid
+			this.takingOver = true
+			try {
+				const [result] = await this.store.redeclareRunAs([flowId], caller)
+				if (result?.status !== 'ok') {
+					this.takeOverMessage = this.t('nextcloud-vue', 'Not taken over: {reason}', { reason: result?.detail || result?.reason || '' })
+					return
+				}
+
+				if (String(this.draft.config.runAs ?? '') === caller) {
+					delete this.draft.config[RUN_AS_DECLARED_BY]
+					this.takeOverMessage = this.t('nextcloud-vue', 'The declaration is dropped: this flow now runs as you.')
+					return
+				}
+
+				this.draft.config[RUN_AS_DECLARED_BY] = caller
+				this.takeOverMessage = this.t('nextcloud-vue', 'You now declare this flow\'s runAs.')
+			} finally {
+				this.takingOver = false
+			}
+		},
+
 		/**
 		 * Load the users a `runAs` field can name.
 		 *
