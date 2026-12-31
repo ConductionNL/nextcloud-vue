@@ -1,4 +1,5 @@
 import { dispatchAction as dispatchSharedAction, isExternalActionTarget, resolveRegisteredHandler } from '../../utils/actionsDispatcher.js'
+import { asksBeforeRunning } from '../../utils/asksBeforeRunning.js'
 import { readPath } from '../../utils/readPath.js'
 
 /**
@@ -287,8 +288,8 @@ export function resolveActionHandler(action, ctx) {
 			}
 			return result
 		}
-		// `confirm` is intent: the page asks first and runs the call on Confirm.
-		if (action.confirm === true && typeof ctx.confirm === 'function') {
+		// `confirm`, a reason or a preview: the page asks first and runs the call on Confirm.
+		if (asksBeforeRunning(action) && typeof ctx.confirm === 'function') {
 			return (row) => ctx.confirm(action, row, (confirmed) => call(row, confirmed))
 		}
 		return call

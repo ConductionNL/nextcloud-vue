@@ -263,6 +263,7 @@ import { useObjectStore } from '../../store/useObjectStore.js'
 import { actionRequirement, checkActionPermission } from '../../utils/actionPermission.js'
 import { actionNeedsResolve, fillResolvedLabel, resolveActionRecord } from '../../utils/actionResolve.js'
 import { actionLink, buildOnSuccessRoute, dispatchAction, fetchApiCallPreview, interpolateActionTarget, isExternalActionTarget, postRunNode, resolveCreateOverrideHandler, resolveObjectOpType } from '../../utils/actionsDispatcher.js'
+import { asksBeforeRunning } from '../../utils/asksBeforeRunning.js'
 import { fetchConfirmCounts, fillConfirmMessage } from '../../utils/confirmCounts.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { answersByArrayKey, mergeValueArray, usesArrayValues, valueRecordsFor } from '../../utils/dynamicProperties.js'
@@ -1454,7 +1455,7 @@ export default {
 			// information makes the case wait) without changing the record, so
 			// the next evaluation asks again.
 			this.dropRemoteReads()
-			if (entry.confirm === true) {
+			if (asksBeforeRunning(entry)) {
 				// Counted afresh on every press, so the numbers are today's.
 				this.confirmCounts = entry.confirmCounts && typeof entry.confirmCounts === 'object'
 					? await fetchConfirmCounts(entry.confirmCounts, this.tokenCtx)

@@ -1688,6 +1688,7 @@ import { METADATA_COLUMNS } from '../../constants/metadata.js'
 import { useObjectStore } from '../../store/useObjectStore.js'
 import { followItemActionLink, headerActionAsLink, resolveItemActionLink, routeHref } from '../../utils/actionLink.js'
 import { buildOnSuccessRoute, dispatchAction as dispatchSharedAction, fetchApiCallPreview, isExternalActionTarget, resolveRegisteredHandler } from '../../utils/actionsDispatcher.js'
+import { asksBeforeRunning } from '../../utils/asksBeforeRunning.js'
 import {
 	buildReferenceStages,
 	buildValueStages,
@@ -13768,7 +13769,7 @@ export default {
 			const id = payload && (payload.id ?? payload.action)
 			const entry = this.mergedHeaderActions.find((e) => e.id === id)
 			if (entry && entry.type === 'api-call') {
-				if (entry.confirm === true) {
+				if (asksBeforeRunning(entry)) {
 					this.headerApiCallPending = entry
 					this.loadApiCallPreview(entry, {})
 					return undefined
@@ -13915,7 +13916,7 @@ export default {
 			if (selectedIds.length === 0) {
 				return
 			}
-			if (entry.confirm || this.apiCallReasonLabel(entry) !== '') {
+			if (asksBeforeRunning(entry)) {
 				this.bulkApiCallPending = { entry, selectedIds }
 				this.loadApiCallPreview(entry, { objectId: selectedIds[0] })
 				return
