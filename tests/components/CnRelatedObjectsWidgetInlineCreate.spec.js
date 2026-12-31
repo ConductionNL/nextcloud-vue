@@ -5,7 +5,7 @@
  * A related-records widget with `inlineCreate` shows a row that creates a
  * record linked to the page record, and reloads the related records after.
  *
- * @spec openspec/changes/computed-fields-and-buckets/specs/related-objects/spec.md
+ * @spec openspec/changes/computed-fields-and-buckets/specs/computed-fields/spec.md#requirement-the-related-records-widget-can-create-inline
  */
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn(() => Promise.reject(new Error('404'))), request: jest.fn() } }))
 jest.mock('@nextcloud/event-bus', () => ({ emit: jest.fn(), subscribe: jest.fn(), unsubscribe: jest.fn() }))
