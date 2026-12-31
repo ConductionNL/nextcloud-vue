@@ -1,5 +1,6 @@
 {
     "translations": {
+        "No longer kept": "Niet meer bewaard",
         "{value}, of which {count}": "{value}, waarvan {count}",
         "{value}, {remaining} left": "{value}, nog {remaining} over",
         "This feature needs another app": "Voor deze functie is een andere app nodig",
