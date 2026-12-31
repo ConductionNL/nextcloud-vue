@@ -4,7 +4,7 @@
  *
  * The week view's rows, window and entries.
  *
- * @spec openspec/changes/calendar-endpoint-range/specs/index-page/spec.md#requirement-a-week-view-reads-events-by-date-range
+ * @spec openspec/changes/calendar-endpoint-range/specs/index-page/spec.md#requirement-the-calendar-can-show-a-week-as-a-time-grid
  */
 
 import { mondayOf, weekHourRows, weekItems, weekRange } from '../../src/utils/weekCalendar.js'
