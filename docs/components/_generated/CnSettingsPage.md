@@ -36,6 +36,7 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 | Name           | Payload | Description |
 | -------------- | ------- | ----------- |
+| `scope-change` | —       |             |
 | `save`         | —       |             |
 | `error`        | —       |             |
 | `input`        | —       |             |

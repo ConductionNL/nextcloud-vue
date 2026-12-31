@@ -19,6 +19,7 @@ Config sub-form for the `chart` ([`CnChartWidget`](./cn-chart-widget.md)) dashbo
 
 - `validate()` requires `register` + `schema` + the relevant breakdown field, plus a value field for non-count metrics.
 - For "over time" charts the breakdown field must be a date property; `interval` buckets the series (day/week/month/…).
+- An optional `seriesField` (the "Series field" picker) draws one line per value of that property; a saved `seriesFields` list is kept as it is.
 
 ## More props
 

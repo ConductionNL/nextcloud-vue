@@ -8,10 +8,11 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name         | Type     | Required | Default | Description                                                                                                                                                                                                                            |
-| ------------ | -------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `content`    | `object` |          | `\{\}`  | Persisted widget content `{viewMode, daysAhead, colorByCalendar, showTitle, showViewModes}`. `showTitle: false` drops the "Calendar" sub-heading and `showViewModes: false` the Month / Week / Agenda buttons (both shown by default). |
-| `dataSource` | `union`  |          | `null`  | Consumer-supplied data source overriding the `cnCalendarSource` injection. Must expose `fetchEvents({from, to}) =&gt; Promise&lt;{events, failures}&gt;`. When `null` the injection (then the empty state) is used.                    |
+| Name         | Type     | Required | Default | Description                                                                                                                                                                                                                                                        |
+| ------------ | -------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `content`    | `object` |          | `\{\}`  | Persisted widget content `{viewMode, daysAhead, colorByCalendar, showTitle, showViewModes}`. `showTitle: false` drops the "Calendar" sub-heading and `showViewModes: false` the Month / Week / Agenda buttons (both shown by default).                             |
+| `dataSource` | `union`  |          | `null`  | Consumer-supplied data source overriding the `cnCalendarSource` injection. Must expose `fetchEvents({from, to}) =&gt; Promise&lt;{events, failures}&gt;`. When `null` the injection (then the empty state) is used.                                                |
+| `placement`  | `union`  |          | `null`  | The dashboard placement the widget draws, `{ id }`. A host's `cn-calendar-widget:today` window event that names this placement (`detail.placementId`) brings the widget back to today, as a card menu's "Today" action asks. Null: the widget hears no such event. |
 
 ### Events
 
