@@ -41,6 +41,10 @@ Use `type: "form"` when the entire route is "render this list of fields, send th
 | `steps` | Array | `[]` | Multi-step wizard groups: `{ id, title, description?, fields: string[] }[]`. `fields[]` entries are KEY REFERENCES into the `fields` prop. Empty (the default) renders today's single-step form unchanged — no step indicator, no Next/Back |
 | `submitHandler` | String | `''` | Registered handler name resolved against the customComponents registry |
 | `submitEndpoint` | String | `''` | URL the form data is dispatched to. `:paramName` segments resolve from `$route.params` |
+| `loadEndpoint` | String | `''` | App endpoint (`/apps/<app>/api/<path>`) the form reads the record it edits from. The fields open with that record; submit PUTs it to `submitEndpoint` with `{id}` filled from the record, or POSTs a new one when the endpoint answered no record. A 403 shows the endpoint's message (else `refusedText`) and no form. |
+| `recordPath` | String | `''` | Dot path of the record in the `loadEndpoint` answer (`policy`). Empty: the whole answer. An empty value means no record yet. |
+| `createEndpoint` | String | `''` | Where a `loadEndpoint` form POSTs when it has no record yet. Empty: `submitEndpoint` without its `/{id}`. The answer becomes the record the form edits. |
+| `refusedText` | String | `''` | What a refused `loadEndpoint` load says when the endpoint sent no message. |
 | `register` | String | `''` | Register slug the form writes to (manifest `config.register`). With `schema`, an offline form queues for this register and schema, and a form without `submitEndpoint` or `submitHandler` posts to their object URL (`PUT` to the route's record in `mode: "edit"`). |
 | `schema` | String | `''` | Schema slug the form writes to (manifest `config.schema`). See `register`. |
 | `offline` | Boolean | `false` | An offline form (listed in the manifest's `offline.forms`; `CnPageRenderer` sets it). Without a connection, or when the send gets no answer at all, the visible-field payload is queued on the device, "Saved on this device. It will be sent when you are back online." is shown and `queued` is emitted with the queue id; file fields are disabled with "Files cannot be sent offline.". `CnAppRoot` sends the queue when the connection returns. See [Offline manifest](../integrations/offline-manifest.md). |
@@ -338,3 +342,46 @@ A field of `type: "array"` whose `items` is an object schema, or any field with 
   "items": { "type": "object", "properties": { "product": { "type": "string", "title": "Product", "enum": ["parking", "waste"] }, "count": { "type": "integer", "title": "Count" } } } }
 ```
 
+
+
+## Editing a record kept behind an app endpoint
+
+A settings record that an app keeps behind its own controller (one per organisation, say) is edited with `loadEndpoint`:
+
+```json
+{
+  "type": "form",
+  "config": {
+    "fields": [{ "key": "enabled", "type": "boolean" }],
+    "loadEndpoint": "/apps/hermiq/api/guardrail-policies/effective",
+    "recordPath": "policy",
+    "submitEndpoint": "/apps/hermiq/api/guardrail-policies/{id}",
+    "createEndpoint": "/apps/hermiq/api/guardrail-policies",
+    "refusedText": "Only organisation admins edit the guardrail policy."
+  }
+}
+```
+
+The validator refuses a `loadEndpoint` without a `submitEndpoint`.
+
+## Choices read from an app endpoint
+
+An `enum` field can read its options from an app endpoint instead of a fixed `enum` list, for choices that depend on the signed-in user:
+
+```json
+{
+  "key": "organisation",
+  "label": "Organisation",
+  "type": "enum",
+  "optionsEndpoint": "/apps/hermiq/api/guardrail-policies/organisations",
+  "optionsPath": "organisations",
+  "optionValue": "id",
+  "optionLabel": "label"
+}
+```
+
+The page reads each `optionsEndpoint` once when it opens. Every entry of the list at `optionsPath` (the whole answer when it is empty) becomes one option: it shows the entry's `optionLabel` key (default `label`, else the value) and submits its `optionValue` key (default `value`). Entries without a value are left out.
+
+When the endpoint fails or answers an empty list, the field has no options and says "There is nothing to choose from." under it. The rest of the form still renders.
+
+The validator requires `optionsEndpoint` to be an `/apps/` path and the four keys to be strings.

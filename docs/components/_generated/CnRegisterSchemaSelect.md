@@ -8,11 +8,12 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name       | Type      | Required | Default | Description                                          |
-| ---------- | --------- | -------- | ------- | ---------------------------------------------------- |
-| `register` | `string`  |          | `''`    | Currently selected register slug (v-model:register). |
-| `schema`   | `string`  |          | `''`    | Currently selected schema slug (v-model:schema).     |
-| `disabled` | `boolean` |          | `false` | Disable both dropdowns.                              |
+| Name                | Type      | Required | Default | Description                                                                                                                         |
+| ------------------- | --------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `register`          | `string`  |          | `''`    | Currently selected register slug (v-model:register).                                                                                |
+| `schema`            | `string`  |          | `''`    | Currently selected schema slug (v-model:schema).                                                                                    |
+| `disabled`          | `boolean` |          | `false` | Disable both dropdowns.                                                                                                             |
+| `preferredRegister` | `string`  |          | `''`    | Slug of a register to list first and preselect while none is chosen (an app's own register). Empty lists the registers as returned. |
 
 ### Events
 

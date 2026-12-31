@@ -144,6 +144,13 @@
 					:src="imageUrl"
 					:alt="title"
 					class="cn-object-card__image">
+				<span
+					v-else-if="imageFallbackIcon"
+					class="cn-object-card__image cn-object-card__image--icon"
+					data-testid="cn-object-card-image-fallback"
+					aria-hidden="true">
+					<CnIcon :name="imageFallbackIcon" :size="32" />
+				</span>
 
 				<div class="cn-object-card__title-area">
 					<h3 class="cn-object-card__title">
@@ -369,6 +376,18 @@ export default {
 		leading: {
 			type: Object,
 			default: null,
+		},
+
+		/**
+		 * An MDI icon name drawn in the image's place when the card has no
+		 * image (its `objectImageField` is empty). A gallery passes the schema
+		 * icon here; empty (the default) draws nothing, as before.
+		 *
+		 * @spec openspec/changes/index-page-gallery-view
+		 */
+		imageFallbackIcon: {
+			type: String,
+			default: '',
 		},
 
 		/**
@@ -1117,30 +1136,40 @@ export default {
 	background: var(--color-primary-element-light);
 }
 
-/* The 4px start border takes 3px of padding, so the content stays put. */
+/* The status accent is a straight bar on a ::before that stops where the
+   corner curve starts, so it never bends into the radius. It sits over the
+   padding, so the content stays put. */
 .cn-object-card.cn-object-card--accent {
-	border-inline-start-width: 4px;
-	padding-inline-start: 13px;
+	position: relative;
+}
+
+.cn-object-card.cn-object-card--accent::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--cn-surface-radius, var(--border-radius-large, 10px));
+	border-inline-start: 4px solid var(--cn-accent-color, var(--color-border));
+	pointer-events: none;
 }
 
 .cn-object-card.cn-object-card--accent-success {
-	border-inline-start-color: var(--color-element-success);
+	--cn-accent-color: var(--color-element-success);
 }
 
 .cn-object-card.cn-object-card--accent-warning {
-	border-inline-start-color: var(--color-element-warning);
+	--cn-accent-color: var(--color-element-warning);
 }
 
 .cn-object-card.cn-object-card--accent-error {
-	border-inline-start-color: var(--color-element-error);
+	--cn-accent-color: var(--color-element-error);
 }
 
 .cn-object-card.cn-object-card--accent-info {
-	border-inline-start-color: var(--color-element-info);
+	--cn-accent-color: var(--color-element-info);
 }
 
 .cn-object-card.cn-object-card--accent-primary {
-	border-inline-start-color: var(--color-primary-element);
+	--cn-accent-color: var(--color-primary-element);
 }
 
 .cn-object-card__accent-icon {
@@ -1191,6 +1220,14 @@ export default {
 	border-radius: var(--border-radius);
 	object-fit: cover;
 	flex-shrink: 0;
+}
+
+.cn-object-card__image--icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--color-background-dark);
+	color: var(--color-text-maxcontrast);
 }
 
 .cn-object-card__title-area {

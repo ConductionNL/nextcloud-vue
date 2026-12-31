@@ -153,10 +153,23 @@
 					'component', or 'widgets'.
 				-->
 
+				<!-- Body: fields that load from and save to the section's own
+					 endpoint (`endpoint: { load, save }`), with action and
+					 switch fields. The section keeps its own form state. -->
+				<CnSettingsFieldsSection
+					v-if="sectionBodyKind(section) === 'endpoint'"
+					:name="resolveLabel(section.title)"
+					:description="resolveLabel(section.description)"
+					:docUrl="section.docUrl || ''"
+					:wide="Boolean(section.wide)"
+					:fields="section.fields"
+					:endpoint="section.endpoint"
+					@scopeChange="$emit('scope-change', $event)" />
+
 				<!-- Body: bare fields[] (back-compat). Wrapped in a
 					 CnSettingsSection mirroring the pre-rich-sections layout. -->
 				<CnSettingsSection
-					v-if="sectionBodyKind(section) === 'fields'"
+					v-else-if="sectionBodyKind(section) === 'fields'"
 					:name="resolveLabel(section.title)"
 					:description="resolveLabel(section.description)"
 					:docUrl="section.docUrl || ''"
@@ -278,6 +291,7 @@ import ContentSave from 'vue-material-design-icons/ContentSave.vue'
 import CnBuildiqEditButton from '../CnBuildiqEditButton/CnBuildiqEditButton.vue'
 import CnRegisterMapping from '../CnRegisterMapping/CnRegisterMapping.vue'
 import CnSettingsField from '../CnSettingsField/CnSettingsField.vue'
+import CnSettingsFieldsSection from '../CnSettingsFieldsSection/CnSettingsFieldsSection.vue'
 import CnToggleTableWidget from '../CnToggleTableWidget/CnToggleTableWidget.vue'
 import CnVersionInfoCard from '../CnVersionInfoCard/CnVersionInfoCard.vue'
 import { useLook } from '../../composables/useLook.js'
@@ -385,6 +399,7 @@ export default {
 		NcLoadingIcon,
 		ContentSave,
 		CnSettingsField,
+		CnSettingsFieldsSection,
 		CnBuildiqEditButton,
 		CnSettingsCard,
 		CnSettingsSection,
@@ -402,6 +417,14 @@ export default {
 		 * @type {object}
 		 */
 		cnCustomComponents: { default: () => ({}) },
+		/**
+		 * The app's v2 registry (`{ name: { kind, component, ... } }`) from
+		 * CnAppRoot. A section or `component` widget whose name is not in the
+		 * custom-component map resolves to the registry entry's `component`.
+		 *
+		 * @type {object|null}
+		 */
+		cnRegistry: { default: null },
 	},
 
 	props: {
@@ -609,7 +632,7 @@ export default {
 		},
 	},
 
-	emits: ['save', 'error', 'input', 'widget-event', 'tab-change'],
+	emits: ['save', 'error', 'input', 'widget-event', 'tab-change', 'scope-change'],
 
 	setup(props) {
 		const { isBoard } = useLook(props)
@@ -715,12 +738,20 @@ export default {
 		/**
 		 * Effective custom-component registry. Explicit prop wins over
 		 * the injected value (mirrors CnPageRenderer's resolution
-		 * order).
+		 * order); a name in neither resolves to the component of the app's
+		 * v2 registry entry, so an app that passes only `registry` can
+		 * mount its registered sections.
 		 *
 		 * @return {object}
 		 */
 		effectiveCustomComponents() {
-			return this.customComponents ?? this.cnCustomComponents ?? {}
+			const fromRegistry = {}
+			for (const [name, entry] of Object.entries(this.cnRegistry || {})) {
+				if (entry && typeof entry === 'object' && entry.component) {
+					fromRegistry[name] = entry.component
+				}
+			}
+			return { ...fromRegistry, ...(this.customComponents ?? this.cnCustomComponents ?? {}) }
 		},
 
 		/**
@@ -856,6 +887,9 @@ export default {
 		 * @return {'fields' | 'component' | 'widgets'}
 		 */
 		sectionBodyKind(section) {
+			if (section.endpoint && typeof section.endpoint === 'object' && Array.isArray(section.fields)) {
+				return 'endpoint'
+			}
 			if (Array.isArray(section.widgets) && section.widgets.length > 0) {
 				return 'widgets'
 			}

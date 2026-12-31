@@ -66,12 +66,14 @@ warning:
 | `cancelLabel` | `string` | `'Cancel'` | Cancel button label (confirm phase). |
 | `closeLabel` | `string` | `'Close'` | Close button label (result phase). |
 | `successText` | `string` | `'Done.'` | Success message in the result phase. |
+| `reasonLabel` | `string` | `''` | Label of a reason field in the confirm phase (a rejection's "Reason"). Empty shows no field. The entered text, trimmed, is sent with `confirm` as `{ reason }`. |
+| `reasonRequired` | `boolean` | `false` | The reason must be filled in: Confirm stays disabled while the field is empty or blank. |
 
 ## Events
 
 | Event | Payload | Description |
 |-------|---------|-------------|
-| `confirm` | — | The user confirmed; the parent performs the operation and calls `setResult()`. |
+| `confirm` | — or `{ reason }` | The user confirmed; the parent performs the operation and calls `setResult()`. With a `reasonLabel`, the payload carries the entered reason. |
 | `close` | — | The dialog should close (cancel, close button, or auto-close 2s after a success result). |
 
 ## Public methods

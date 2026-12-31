@@ -52,6 +52,7 @@ function resolvePath(root, path) {
  * | `{ eq: <scalar> }`             | `eq`      | `value === eq`                                              |
  * | `{ in: [<scalar>, …] }`        | `in`      | `in` array contains `value` (strict item equality)          |
  * | `{ notIn: [<scalar>, …] }`     | `notIn`   | `notIn` array does NOT contain `value`                      |
+ * | `{ contains: <scalar> }`       | `contains`| `value` is an array holding `contains` (`user.groups`)       |
  * | `{ gt: <number|date> }`        | `gt`      | `value > gt` (numeric or ISO-date string comparison)        |
  * | `{ gte: <number|date> }`       | `gte`     | `value >= gte`                                              |
  * | `{ lt: <number|date> }`        | `lt`      | `value < lt`                                                |
@@ -89,6 +90,13 @@ function evaluatePredicate(value, predicate) {
 
 	if (Object.hasOwn(predicate, 'notIn')) {
 		if (!Array.isArray(predicate.notIn) || predicate.notIn.includes(value)) {
+			return false
+		}
+	}
+
+	// A list value holds the item: `{ "user.groups": { "contains": "admin" } }`.
+	if (Object.hasOwn(predicate, 'contains')) {
+		if (!Array.isArray(value) || !value.includes(predicate.contains)) {
 			return false
 		}
 	}
@@ -222,7 +230,7 @@ export function passesContextPredicates(visibleIf, runtime) {
  *   (`segment.segment…`; each segment must be non-empty).
  * - The predicate value may be a scalar (string/number/boolean/null) OR
  *   a plain object with recognised operator keys (`eq`, `in`, `notIn`,
- *   `gt`, `gte`, `lt`, `lte`, `truthy`); objects with unknown-only keys
+ *   `contains`, `gt`, `gte`, `lt`, `lte`, `truthy`); objects with unknown-only keys
  *   are allowed (forward-compat) but produce a warning-level message.
  *
  * @param {object} visibleIf The candidate `visibleIf` block.
@@ -245,7 +253,7 @@ export function validateContextPredicates(visibleIf, path) {
 		// Predicate value validation.
 		const predicate = visibleIf[key]
 		if (predicate !== null && typeof predicate === 'object') {
-			const KNOWN_OPERATORS = new Set(['eq', 'in', 'notIn', 'gt', 'gte', 'lt', 'lte', 'truthy'])
+			const KNOWN_OPERATORS = new Set(['eq', 'in', 'notIn', 'contains', 'gt', 'gte', 'lt', 'lte', 'truthy'])
 			const predicateKeys = Object.keys(predicate)
 
 			for (const op of predicateKeys) {
