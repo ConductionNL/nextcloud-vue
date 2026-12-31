@@ -1523,6 +1523,8 @@
         "Nothing to show yet": "Nog niets te tonen",
         "The numbers could not be loaded.": "De aantallen konden niet worden geladen.",
         "Date field": "Datumveld",
+        "Series field": "Reekseigenschap",
+        "One line per value of this property": "Eén lijn per waarde van deze eigenschap",
         "Title field": "Titelveld",
         "Extra fields under the title (comma separated)": "Extra velden onder de titel (gescheiden door komma's)",
         "Days shown": "Aantal dagen",

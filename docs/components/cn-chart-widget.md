@@ -150,6 +150,8 @@ bucket: {
 
 `bucket.sources` adds a series per further register query over the same interval and window. Each entry names its series and may set its own `register`, `schema`, `filter`, `field`, `metric` and `metricField`; what it leaves out comes from the first source. Its values are read on the first source's buckets (a bucket it lacks is 0), so with `options.chart.stacked` two registers stack in one chart. `bucket.name` names the first series (default: its metric field).
 
+`bucket.seriesFields: ['prsOpen', 'prsApproved']` draws one line per named metric field of the same schema on one shared axis (the first field is the bucket's own `metricField`). `bucket.seriesField: 'account'` draws one line per distinct value of that field, named after the value: the values come from `/grouped`, each is read with `filter[account]=<value>`, and the lines share the sorted union of the bucket keys. A value without a group in a bucket leaves a gap (null), not a zero. Without either option the chart draws the single series it always did.
+
 `bucket.compare: 'previous-year'` adds the same query a year earlier as a dashed line called "Previous year", read on this year's buckets (a month without data last year leaves a gap). When last year cannot be read the chart still shows this year.
 
 ```js
