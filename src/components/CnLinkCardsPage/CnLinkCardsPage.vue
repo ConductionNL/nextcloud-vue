@@ -345,6 +345,27 @@ async function fetchStatusValue(source) {
  * by the same `visibleIf` and `permission` a menu entry takes, and a group
  * with no visible card is not drawn.
  */
+/**
+ * The route of one `cardsFrom` card. A route name takes the record id as its
+ * param. A path has no named params to fill, so the id replaces `:<param>` in
+ * it, or travels as the `<param>` query when the path names none.
+ *
+ * @param {object} from The section's `cardsFrom`.
+ * @param {string} id The record id.
+ * @return {{route: string, params?: object, query?: object}} The card's target.
+ */
+function sectionCardTarget(from, id) {
+	const param = from.param || 'id'
+	if (!from.route.startsWith('/')) {
+		return { route: from.route, params: { [param]: id } }
+	}
+	const token = `:${param}`
+	if (from.route.split('/').includes(token)) {
+		return { route: from.route.split('/').map((part) => (part === token ? encodeURIComponent(id) : part)).join('/') }
+	}
+	return { route: from.route, query: { [param]: id } }
+}
+
 export default {
 	name: 'CnLinkCardsPage',
 
@@ -546,14 +567,6 @@ export default {
 		},
 
 		/**
-		 * The cards a reader may see and can open, with text translated and
-		 * the link resolved. A card that is gated away, or has no target that
-		 * resolves, is left out: a card that does nothing is worse than none.
-		 *
-		 * @return {Array<object>} The cards.
-		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-card-is-a-real-link
-		 */
-		/**
 		 * The declared sections, each with an id, a title, its stats and the
 		 * category key its cards are grouped under.
 		 *
@@ -588,6 +601,14 @@ export default {
 			return [...flat, ...fromSections]
 		},
 
+		/**
+		 * The cards a reader may see and can open, with text translated and
+		 * the link resolved. A card that is gated away, or has no target that
+		 * resolves, is left out: a card that does nothing is worse than none.
+		 *
+		 * @return {Array<object>} The cards.
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-card-is-a-real-link
+		 */
 		visibleCards() {
 			const declared = this.declaredCards
 			const runtime = this.cnManifest?.runtime ?? null
@@ -817,8 +838,7 @@ export default {
 								description: from.descriptionField ? String(record[from.descriptionField] ?? '') : '',
 								icon: from.icon || '',
 								category: section.key,
-								route: from.route,
-								params: { [from.param || 'id']: String(record[idField]) },
+								...sectionCardTarget(from, String(record[idField])),
 							})),
 					}
 				} catch {

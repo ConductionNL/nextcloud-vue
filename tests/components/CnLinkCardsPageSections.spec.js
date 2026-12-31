@@ -62,6 +62,25 @@ describe('CnLinkCardsPage sections', () => {
 		expect(cardIds(groups[1])).toEqual(['Year'])
 	})
 
+	it('a cardsFrom path route takes the record id in place of its :param, else as a query', async () => {
+		mockGet.mockResolvedValue({ data: { results: [{ id: 'r 1', title: 'Invoices' }] } })
+		const resolve = jest.fn((to) => ({ href: `/index.php/apps/x${to.path}${to.query ? '?' + new URLSearchParams(to.query).toString() : ''}` }))
+		const wrapper = mount(CnLinkCardsPage, {
+			propsData: {
+				title: 'Bookkeeping',
+				sections: [
+					{ id: 'a', title: 'By path', cardsFrom: { register: 'r', schema: 's', route: '/types/:type', param: 'type' } },
+					{ id: 'b', title: 'By query', cardsFrom: { register: 'r', schema: 's', route: '/types' } },
+				],
+			},
+			global: { provide: { cnTranslate: (key) => key, cnManifest: { runtime: {} }, cnPermissions: [] }, mocks: { $router: { resolve, push: jest.fn() } } },
+		})
+		await flush()
+		await flush()
+		const hrefs = wrapper.findAll('[data-testid="cn-link-card"]').map((card) => card.find('a').exists() ? card.find('a').attributes('href') : card.attributes('href'))
+		expect(hrefs).toEqual(['/index.php/apps/x/types/r%201', '/index.php/apps/x/types?id=r+1'])
+	})
+
 	it('a section with cardsFrom draws one card per record linking to the declared route', async () => {
 		mockGet.mockResolvedValue({ data: { results: [{ id: 'r1', title: 'Invoices' }, { id: 'r2', title: 'Credit notes' }] } })
 		const wrapper = mountPage({
