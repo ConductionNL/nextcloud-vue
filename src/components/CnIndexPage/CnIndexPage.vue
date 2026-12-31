@@ -22,7 +22,7 @@
 				:title="shownTitle"
 				:description="headerDescription"
 				:icon="showTitleIcon && !isBoardLook ? resolvedIcon : ''"
-				:eyebrow="presented('eyebrow')"
+				:eyebrow="eyebrowText"
 				:breadcrumb="presented('breadcrumb')"
 				:meta="headerMetaText"
 				:visuallyHidden="!showTitle">
@@ -2460,9 +2460,11 @@ export default {
 
 		/**
 		 * A short line over the page title (manifest `config.eyebrow`), such
-		 * as "Dossiq · Dienstverlening". Empty draws none.
+		 * as "Dossiq · Dienstverlening". Empty draws none. `{source}` is the
+		 * value `headerMetaSource` answers, such as the reader's team; a part
+		 * in `[...]` is left out while that value is unknown ("Dossiq[ · {source}]").
 		 *
-		 * @spec openspec/changes/page-header-eyebrow/specs/page-header/spec.md#requirement-a-page-header-can-carry-a-line-over-its-title
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-page-header-can-carry-a-line-over-its-title
 		 */
 		eyebrow: {
 			type: String,
@@ -10907,6 +10909,31 @@ export default {
 		},
 
 		/**
+		 * The eyebrow as drawn: `config.eyebrow` with `{source}` filled from the
+		 * `headerMetaSource` answer. A part in `[...]` holding `{source}` is
+		 * left out while the value is unknown; a bare `{source}` without a value
+		 * is dropped with the separator before it. Without the token the
+		 * string is handed on untranslated, as before.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/eyebrow-source-tasks-today/specs/page-header/spec.md#requirement-the-eyebrow-can-name-a-value-an-endpoint-answers
+		 */
+		eyebrowText() {
+			const eyebrow = this.presented('eyebrow')
+			if (typeof eyebrow !== 'string' || !eyebrow.includes('{source}')) {
+				return eyebrow
+			}
+			const value = this.headerMetaSourceValue
+			const known = (typeof value === 'string' || typeof value === 'number') && value !== ''
+			const text = this.cnTranslate(eyebrow)
+				.replace(/\[([^\]]*)\]/g, (match, part) => (part.includes('{source}') && !known ? '' : part))
+			if (known) {
+				return text.replace(/\{source\}/g, String(value))
+			}
+			return text.replace(/\s*[·|\-–—:]?\s*\{source\}/g, '').trim()
+		},
+
+		/**
 		 * Whether the header note carries a count, so the board leaves out its
 		 * own "{shown} of {total}" line (DqPrivacy, DqContracten).
 		 *
@@ -12090,7 +12117,7 @@ export default {
 		 * Start the grouped read of every row-count column in the table view
 		 * before the list answers, so the counts do not wait for the rows.
 		 *
-		 * @spec openspec/changes/row-count-beside-the-list/specs/index-page/spec.md#requirement-a-row-count-column-is-read-beside-the-list
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-row-count-column-is-read-beside-the-list
 		 */
 		prefetchRowCounts() {
 			if (this.currentViewMode !== 'table') {

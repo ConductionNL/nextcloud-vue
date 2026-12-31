@@ -5,7 +5,7 @@
  * prefetchRowCounts: a row-count column is asked beside the list (one facet
  * request that needs no rows), so the page does not wait list -> counts.
  *
- * @spec openspec/changes/row-count-beside-the-list/specs/index-page/spec.md#requirement-a-row-count-column-is-read-beside-the-list
+ * @spec openspec/specs/index-page/spec.md#requirement-a-row-count-column-is-read-beside-the-list
  */
 
 jest.mock('@nextcloud/router', () => ({
