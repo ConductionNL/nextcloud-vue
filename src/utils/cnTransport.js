@@ -60,6 +60,31 @@ export function setPageCredential(token) {
 }
 
 /**
+ * Whether a request goes to this page's own origin: a relative url, or an
+ * absolute one on `window.location.origin`. A public page's token is only
+ * ever sent there, never to another host.
+ *
+ * @param {string} url The request url.
+ * @param {string} [baseURL] The request's base url, when it has one.
+ * @return {boolean} True for a same-origin request.
+ * @spec openspec/changes/public-and-chromeless-pages/specs/app-root/spec.md#requirement-a-public-page-must-not-leak-its-token
+ */
+export function isSameOriginRequest(url, baseURL = '') {
+	const origin = typeof window !== 'undefined' && window.location ? window.location.origin : ''
+	const raw = String(url ?? '')
+	const base = String(baseURL ?? '')
+	const target = /^[a-z][a-z0-9+.-]*:|^\/\//i.test(raw) ? raw : (base !== '' ? base.replace(/\/+$/, '') + '/' + raw.replace(/^\/+/, '') : raw)
+	if (!/^[a-z][a-z0-9+.-]*:|^\/\//i.test(target)) {
+		return true
+	}
+	try {
+		return origin !== '' && new URL(target, origin).origin === origin
+	} catch {
+		return false
+	}
+}
+
+/**
  * The token of the routed public page, or ''.
  *
  * @return {string} The page credential.

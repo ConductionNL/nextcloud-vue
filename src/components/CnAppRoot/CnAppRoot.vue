@@ -800,7 +800,7 @@ import { batchedListCount } from '../../utils/batchedListCount.js'
 import { enableBoardLookStyle } from '../../utils/boardLookStyle.js'
 import { BUILT_IN_FORMATTERS } from '../../utils/builtInFormatters.js'
 import { resolveModalEntry } from '../../utils/builtInModals.js'
-import { currentPageCredential, setPageCredential } from '../../utils/cnTransport.js'
+import { currentPageCredential, isSameOriginRequest, setPageCredential } from '../../utils/cnTransport.js'
 import { afterCurrentTask, countInFlight, countKey } from '../../utils/countsInFlight.js'
 import { addDiagnosticsListener, clearReportedDiagnostics, reportDiagnostic } from '../../utils/diagnostics.js'
 import { setFeatureFlags } from '../../utils/featureFlags.js'
@@ -4170,7 +4170,8 @@ export default {
 			}
 			this.pageCredentialInterceptor = axios.interceptors.request.use((config) => {
 				const token = currentPageCredential()
-				if (token !== '') {
+				// Only to this origin: a widget that calls another host never gets the token.
+				if (token !== '' && isSameOriginRequest(config.url, config.baseURL)) {
 					config.headers = { ...(config.headers || {}), Authorization: `Bearer ${token}` }
 				}
 				return config

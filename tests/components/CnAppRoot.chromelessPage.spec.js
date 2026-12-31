@@ -185,6 +185,12 @@ describe('CnAppRoot public page token on axios requests', () => {
 		const handler = handlers.find(Boolean)
 
 		expect(handler({ headers: {} }).headers.Authorization).toBe('Bearer secret-token')
+		expect(handler({ url: '/apps/x/api/public/status', headers: {} }).headers.Authorization).toBe('Bearer secret-token')
+		expect(handler({ url: window.location.origin + '/apps/x/api', headers: {} }).headers.Authorization).toBe('Bearer secret-token')
+		// Never to another host, however the url is written.
+		expect(handler({ url: 'https://elsewhere.example/api', headers: {} }).headers.Authorization).toBeUndefined()
+		expect(handler({ url: '//elsewhere.example/api', headers: {} }).headers.Authorization).toBeUndefined()
+		expect(handler({ url: '/api', baseURL: 'https://elsewhere.example', headers: {} }).headers.Authorization).toBeUndefined()
 
 		const failed = { config: { headers: { Authorization: 'Bearer secret-token' } }, response: { status: 401 } }
 		await expect(errorHandlers.find(Boolean)(failed)).rejects.toBe(failed)
