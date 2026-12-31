@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.261.0",
+	"version": "2.263.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -2439,6 +2439,10 @@
 				"sameHeight": {
 					"type": "boolean",
 					"description": "`true` on placements that start on one row stretches the shorter size-to-content ones to the tallest of them (a fixed-height one counts but is not stretched), so the row reads as one band and the next row starts level (DqProcesanalyse KPI tiles and charts). Not in edit mode, not on a stacked narrow grid."
+				},
+				"hostedBy": {
+					"type": "string",
+					"description": "Id of the tabs widget that hosts this widget. A hosted widget is declared here so the tabs widget can resolve it by `widgetId`, but it is not drawn in the grid: the page renders it once, inside its tab. Set by manifest-migrate for a widget that had no cell in the old config.layout."
 				},
 				"sizeToContent": {
 					"type": ["boolean", "integer"],
@@ -5622,6 +5626,11 @@
 							"additionalProperties": true,
 							"description": "type='index': seed values for the page's built-in create dialog, never applied on edit. Resolves `@me`/`@now`/`@today` at any depth; `@object.*`/`@workspace.*`/`@config.*` need a context the page does not carry and pass through unchanged. Maps to CnIndexPage `createDefaults`."
 						},
+						"createQueryFields": {
+							"type": "array",
+							"items": { "type": "string" },
+							"description": "type='index': field names the address may seed into the create dialog (`?action=create&<field>=<value>`). A value the field's enum does not list is ignored. Maps to CnIndexPage `createQueryFields`."
+						},
 						"createSuccessRoute": {
 							"oneOf": [
 								{ "type": "string" },
@@ -7149,10 +7158,45 @@
 						"properties": {
 							"config": {
 								"type": "object",
-								"required": ["cards"],
+								"anyOf": [{ "required": ["cards"] }, { "required": ["sections"] }],
 								"properties": {
 									"description": { "type": "string" },
 									"emptyLabel": { "type": "string" },
+									"sections": {
+										"type": "array",
+										"minItems": 1,
+										"description": "Titled sections of link cards: each a title, its own cards, cards read from a schema (cardsFrom, one card per record linked to route with the record id as param) and an optional stats row above its cards.",
+										"items": {
+											"type": "object",
+											"required": ["title"],
+											"additionalProperties": false,
+											"properties": {
+												"id": { "type": "string", "minLength": 1 },
+												"title": { "type": "string", "minLength": 1, "description": "i18n key / the section heading." },
+												"cards": { "type": "array", "items": { "$ref": "#/$defs/linkCard" } },
+												"cardsFrom": {
+													"type": "object",
+													"required": ["register", "schema", "route"],
+													"additionalProperties": false,
+													"properties": {
+														"register": { "type": "string", "minLength": 1 },
+														"schema": { "type": "string", "minLength": 1 },
+														"filter": { "type": "object" },
+														"route": { "type": "string", "minLength": 1, "description": "Route name, or a path when it starts with /." },
+														"param": { "type": "string", "minLength": 1, "description": "Route param that takes the record id. Default id." },
+														"idField": { "type": "string", "minLength": 1 },
+														"labelField": { "type": "string", "minLength": 1 },
+														"descriptionField": { "type": "string", "minLength": 1 },
+														"icon": { "type": "string" }
+													}
+												},
+												"stats": {
+													"type": "array",
+													"items": { "type": "object", "required": ["label"], "additionalProperties": false, "properties": { "id": { "type": "string" }, "label": { "type": "string", "minLength": 1 }, "value": { "type": ["string", "number"] } } }
+												}
+											}
+										}
+									},
 									"categories": { "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } },
 									"cards": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/linkCard" } },
 									"modules": { "type": "array", "items": { "$ref": "#/$defs/linkModule" }, "description": "Module cards drawn above the link cards (board PqModules): per module an icon, title, in-the-menu/off badge, description, its pages, an Open button and, when off, a link to the admin settings." },
