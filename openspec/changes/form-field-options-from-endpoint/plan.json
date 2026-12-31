@@ -1,0 +1,15 @@
+{
+  "change": "form-field-options-from-endpoint",
+  "project": "nextcloud-vue",
+  "repo": "ConductionNL/nextcloud-vue",
+  "base_branch": "development",
+  "tracking_issue": 3889,
+  "feature_branch": "feature/3889/form-field-options-from-endpoint",
+  "created": "2026-12-31",
+  "tasks": [
+    {"id": 1, "title": "1. Read optionsEndpoint in CnFormPage.", "status": "pending"},
+    {"id": 2, "title": "2. Empty and failed loads.", "status": "pending"},
+    {"id": 3, "title": "3. validateManifest checks the keys.", "status": "pending"},
+    {"id": 4, "title": "4. Docs and tests.", "status": "pending"}
+  ]
+}

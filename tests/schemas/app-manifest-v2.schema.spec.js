@@ -1580,11 +1580,12 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.262.0: a widget entry may name the tabs widget that hosts it (`hostedBy`).
 		// 2.263.0: a links page may group its cards in `sections` (links-page-sections).
 		// 2.264.0: an index page's `config.gallery` is typed by galleryView (index-page-gallery-view).
-		// 2.265.0: an api-call may be a batch bulk action (bulk), show a preview before it commits (preview; endpoint-verb-actions) and, as a header action, be drawn as a ribbon button beside the status pill (ribbon).
-		expect(schema.version).toBe('2.265.0')
+		// 2.265.0: an api-call's `onSuccessRoute` takes `idField`, the answer field that is the route id.
+		// 2.266.0: an api-call may be a batch bulk action (bulk), show a preview before it commits (preview; endpoint-verb-actions) and, as a header action, be drawn as a ribbon button beside the status pill (ribbon).
+		expect(schema.version).toBe('2.266.0')
 	})
 
-	it('accepts bulk and preview on an api-call action and refuses an unknown bulk mode (2.265.0)', () => {
+	it('accepts bulk and preview on an api-call action and refuses an unknown bulk mode (2.266.0)', () => {
 		const withAction = (extra) => ({
 			...MINIMAL_V2,
 			pages: [{ id: 'items', route: '/items', type: 'index', title: 'Items', config: { register: 'r', schema: 's', bulkActions: [{ id: 'approve', label: 'Approve', type: 'api-call', url: '/apps/x/api/items/approve', confirm: true, ...extra }] } }],
