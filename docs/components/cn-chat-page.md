@@ -77,7 +77,7 @@ A message row is `{ id, role, content }` or `{ id, side, author, text, time }`: 
 
 ## Custom-fallback notes
 
-- **v1 is iframe-only.** The component does NOT yet ship a native thread renderer, message composer, typing indicator, or attachment uploader. Apps that need any of these MUST fill the `#conversation` slot with their own component. The slot scope (`{ conversationSource, postUrl, schema }`) gives the consumer everything the manifest supplied without re-reading the page config.
+- **Without `messagesEndpoint` the page is iframe-only.** With it, the page draws its own thread list and conversation (see "Threads from an app endpoint" above). It still ships no typing indicator or attachment uploader. Apps that need those MUST fill the `#conversation` slot with their own component. The slot scope (`{ conversationSource, postUrl, schema }`) gives the consumer everything the manifest supplied without re-reading the page config.
 - **No event emission in v1** (`@send`, `@receive`, `@typing` are reserved for v2). Consumers needing those today fill `#conversation`.
 - **Sandbox defaults to `allow-scripts allow-same-origin allow-forms allow-popups`** — sufficient for NC Talk embeds; tighten or relax via the manifest as needed.
 - **No WebSocket support** — the iframe inherits the embedded view's transport. v2's native renderer will adopt polling first, WebSockets later (per design.md Q3).

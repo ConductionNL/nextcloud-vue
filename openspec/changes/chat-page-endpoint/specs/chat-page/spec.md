@@ -21,7 +21,8 @@ message to that endpoint. Without `messagesEndpoint` it SHALL keep embedding `co
 ### Requirement: A streamed answer shows its text and tool calls as they arrive
 `CnChatPage` SHALL, when `stream` is set, POST a new message with `Accept: text/event-stream`, append each `token`
 event's text to the answer as it arrives, show each `tool_call` as a collapsible step that its `tool_result` fills,
-and list each `citation` as a link below the answer.
+and list each `citation` whose url has a safe scheme (http, https, mailto or a relative path) as a link below the
+answer.
 
 #### Scenario: An answer streams with a tool call
 - GIVEN an endpoint that streams server-sent events with tool-call events
@@ -38,7 +39,7 @@ and list each `citation` as a link below the answer.
 every answer and POST the choice as `{ message, rating }` to that endpoint.
 
 #### Scenario: The user rates a message
-- GIVEN a page with `feedback: true`
+- GIVEN a page with a `feedbackEndpoint`
 - WHEN the user rates a message
 - THEN the rating is POSTed to the declared endpoint
 
