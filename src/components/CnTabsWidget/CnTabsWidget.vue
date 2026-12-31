@@ -124,6 +124,7 @@
 				:countLabel="entry.unreadLabel"
 				:overflow="entry.overflow"
 				:disabled="entry.pending"
+				:beforeSelect="() => mayLeaveActiveTab(index)"
 				lazy
 				@click="chooseTab(index)">
 				<template #title>
@@ -2105,6 +2106,24 @@ export default {
 			 * @type {object}
 			 */
 			this.$emit('select-object', raw)
+		},
+
+		/**
+		 * Ask the page's leave guard before the strip leaves a dirty tab.
+		 *
+		 * @param {number} index The tab the reader is opening.
+		 * @return {Promise<boolean>} False when the reader chose to stay.
+		 */
+		async mayLeaveActiveTab(index) {
+			const leaving = this.activeTab?.id
+			if (index === this.activeIndex || !leaving || this.dirtyTabs[leaving] !== true || typeof this.cnLeaveGuard !== 'function') {
+				return true
+			}
+			if (await this.cnLeaveGuard({ tabId: leaving }) !== true) {
+				return false
+			}
+			this.onTabDirty(leaving, false)
+			return true
 		},
 
 		/**

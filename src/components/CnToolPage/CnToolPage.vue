@@ -78,6 +78,10 @@ export default {
 		cnTranslate: { default: () => (key) => key },
 	},
 
+	provide() {
+		return { cnLeaveGuard: () => this.askLeave() }
+	},
+
 	props: {
 		/** Page title, run through the host translate function. */
 		title: { type: String, default: '' },
@@ -187,7 +191,7 @@ export default {
 		 * @return {void}
 		 */
 		onDirty(value) {
-			this.dirty = value !== false
+			this.dirty = value === true
 		},
 
 		/**

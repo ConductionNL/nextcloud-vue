@@ -442,11 +442,39 @@ export default defineComponent({
 		 * Make a child the visible one.
 		 *
 		 * @param {number} uid The child's instance uid.
+		 * @param {{force?: boolean}} [options] `force` skips the tab's `beforeSelect`.
+		 *
+		 * @return {Promise<boolean>} False when the tab's `beforeSelect` refused.
+		 */
+		function select(uid, options = {}) {
+			selectionChosen = true
+			if (activeUid.value === uid) {
+				return Promise.resolve(true)
+			}
+			const guard = options.force === true ? null : tabs.find((tab) => tab.uid === uid)?.beforeSelect
+			if (typeof guard !== 'function') {
+				commitSelection(uid)
+				return Promise.resolve(true)
+			}
+			// The tab asked to be consulted first: the strip stays where it is
+			// until the answer is in, and stays there when the answer is no.
+			return Promise.resolve(guard()).then((mayOpen) => {
+				if (mayOpen === false) {
+					return false
+				}
+				commitSelection(uid)
+				return true
+			})
+		}
+
+		/**
+		 * Make a child the visible one and tell the parent.
+		 *
+		 * @param {number} uid The child's instance uid.
 		 *
 		 * @return {void}
 		 */
-		function select(uid) {
-			selectionChosen = true
+		function commitSelection(uid) {
 			if (activeUid.value === uid) {
 				return
 			}

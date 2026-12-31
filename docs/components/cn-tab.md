@@ -40,6 +40,7 @@ One panel inside a [`CnTabs`](./cn-tabs.md) strip. Its title is rendered by the 
 | `count` | `Number \| String` | `null` | A count shown after the title, for example the number of documents behind the tab. `null` shows none, `0` is shown. |
 | `countLabel` | `String` | `''` | What a screen reader hears for the count ("3 new"), in place of the bare number. Empty reads the number. |
 | `overflow` | `Boolean` | `false` | List this tab under the strip's "More" menu. Picking it there selects it and shows it in the strip while it is selected. Give an overflow tab a `title`: the menu needs plain text. |
+| `beforeSelect` | `Function` | `null` | Asked before the strip opens this tab by a click or the keyboard. Return `false`, or a promise of `false`, and the strip stays on the tab it is on. |
 
 ## Slots
 
