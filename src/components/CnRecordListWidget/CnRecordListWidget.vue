@@ -2929,7 +2929,8 @@ export default {
 		/**
 		 * Run a `rowAction` that is not a plain link through the page's
 		 * dispatcher: a `handler` gets the row as its last argument, an
-		 * `open-modal` gets it as the `row` prop, an `object-op` acts on it.
+		 * `open-modal` gets it as the `row` and `object` props with its id as
+		 * `objectId` (its own props win), an `object-op` acts on it.
 		 * With `endpoint` it calls that app URL for the row, as a `rowActions`
 		 * endpoint entry does.
 		 *
@@ -2951,7 +2952,7 @@ export default {
 			if (type === 'handler') {
 				wrapped = { ...action, args: [...(action.args || []), row] }
 			} else if (type === 'open-modal') {
-				wrapped = { ...action, props: { ...(action.props || {}), row } }
+				wrapped = { ...action, props: { ...this.rowModalProps(row), ...(action.props || {}), row } }
 			}
 			if (typeof this.cnDispatchAction === 'function') {
 				return this.cnDispatchAction(wrapped)
