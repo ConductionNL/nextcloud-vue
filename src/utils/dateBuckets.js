@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * dateBuckets: rows sorted into buckets by a date field (Overdue, This week,
- * Later), for an index with `groupBy: { field, buckets }`. Pure: the caller
+ * Later), for an index with `dateBuckets: { field, buckets }`. Pure: the caller
  * passes `now`, so a test never depends on the clock.
  *
  * A bucket is `{ key, label, before }`. `before` is how many days after the
