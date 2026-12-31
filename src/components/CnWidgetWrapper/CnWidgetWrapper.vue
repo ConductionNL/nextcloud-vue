@@ -150,6 +150,7 @@
 					:refreshLabel="refreshLabel"
 					:requestFeatureLabel="requestFeatureLabel"
 					:actionsMenuLabel="effectiveActionsMenuLabel"
+					:iconOnly="true"
 					:refreshing="refreshing"
 					:widgetId="resolvedWidgetId"
 					:title="displayTitle"

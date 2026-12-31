@@ -57,8 +57,20 @@
 				class="cn-grid__item"
 				:class="{ 'cn-grid__item--row': hasGridRow(widget) }"
 				:style="cnGridCellStyle(widget, gridColumns)">
+				<CnWidgetWrapper
+					v-if="widget.card"
+					:title="widget.props.title || ''"
+					:showTitle="widget.props.showTitle === true && !!widget.props.title"
+					:showActions="false"
+					flush>
+					<component
+						:is="widget.component"
+						v-bind="widget.props"
+						@selectObject="onSelectObject" />
+				</CnWidgetWrapper>
 				<component
 					:is="widget.component"
+					v-else
 					v-bind="widget.props"
 					@selectObject="onSelectObject" />
 			</div>
@@ -67,9 +79,11 @@
 </template>
 
 <script>
+import CnWidgetWrapper from '../CnWidgetWrapper/CnWidgetWrapper.vue'
 import CnUnknownWidget from './CnUnknownWidget.vue'
 import { pickDeclaredProps } from '../../utils/declaredProps.js'
 import { reportDiagnosticOnce } from '../../utils/diagnostics.js'
+import { fillConfigTokens } from '../../utils/fillConfigTokens.js'
 import { cnGridCellStyle, hasGridRow } from '../../utils/grid.js'
 import { initGridStack, readGridGeometry } from '../../utils/gridStack.js'
 import { resolveSlotColumns } from '../../utils/resolveSlotColumns.js'
@@ -102,6 +116,8 @@ function contentProps(component, props, key) {
 export default {
 	name: 'CnWidgetGrid',
 
+	components: { CnWidgetWrapper },
+
 	inject: {
 		cnRegistry: { default: () => ({}) },
 		/**
@@ -110,6 +126,11 @@ export default {
 		 * column resolution. `null` when the page declares no override.
 		 */
 		cnSlotColumns: { default: null },
+		/**
+		 * The app config (`@config.<key>` source), published by the page or
+		 * app root; a ref or a plain object. `null` outside an app shell.
+		 */
+		cnAppConfig: { default: null },
 		/**
 		 * Object context for a `type:"detail"` page, published by
 		 * `CnPageRenderer` (reactive holder `{ value: { objectData, schema,
@@ -217,6 +238,14 @@ export default {
 	},
 
 	computed: {
+		/** The app config as a plain object (the injected value may be a ref). */
+		appConfigValues() {
+			const raw = this.cnAppConfig && typeof this.cnAppConfig === 'object' && 'value' in this.cnAppConfig
+				? this.cnAppConfig.value
+				: this.cnAppConfig
+			return raw && typeof raw === 'object' ? raw : {}
+		},
+
 		/** Whether this grid should render the editable GridStack body. */
 		editableBody() {
 			return this.editable && this.slotName === 'body'
@@ -396,13 +425,18 @@ export default {
 				// workaround) still wins on collision, because per-widget
 				// `props` are spread LAST.
 				const dataSourceProp = (widget.dataSource !== undefined && widget.dataSource !== null)
-					? { dataSource: widget.dataSource }
+					? { dataSource: fillConfigTokens(widget.dataSource, this.appConfigValues) }
 					: {}
+
+				const filledProps = fillConfigTokens(widget.props ?? {}, this.appConfigValues)
 
 				result.push({
 					id: widget.id,
 					widgetKey: key,
 					component,
+					// A catalog card widget (stat, gauge, delta, stats-block) draws its
+					// frame through CnWidgetWrapper, as the typed dashboard form does.
+					card: this.isCardEntry(key, canonical, component),
 					// Detail-page object context first, then the top-level
 					// `dataSource` (v2 unified widget shape), then the
 					// entry-level `title` / `documentationUrl` so the widget
@@ -419,8 +453,8 @@ export default {
 						// for the keys the renderer declares, as props of their own, the
 						// way CnDashboardPage binds it; a converted entry keeps it in
 						// `props.content`, so it gets the same binding here.
-						...contentProps(component, widget.props, key),
-						...(widget.props ?? {}),
+						...contentProps(component, filledProps, key),
+						...filledProps,
 					},
 					gridX: typeof widget.gridX === 'number' ? widget.gridX : 0,
 					gridY: typeof widget.gridY === 'number' ? widget.gridY : 0,
@@ -454,6 +488,20 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Whether a resolved entry is a catalog card widget rendered by its own
+		 * catalog renderer (a consumer override draws its own chrome).
+		 *
+		 * @param {string} key The widgetKey as written.
+		 * @param {string} canonical The canonical widget type.
+		 * @param {object|null} component The resolved component.
+		 * @return {boolean} True when the grid wraps it in a card frame.
+		 */
+		isCardEntry(key, canonical, component) {
+			const entry = getWidgetTypeEntry(key) || getWidgetTypeEntry(canonical)
+			return Boolean(entry && entry.card === true && component && component === entry.renderer)
+		},
+
 		/**
 		 * Pass a related widget's object click up; the page opens the object.
 		 *
