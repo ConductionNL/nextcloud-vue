@@ -22,12 +22,13 @@ describe('buildHeaders', () => {
 	})
 
 	it('asks for the user\'s Nextcloud language, not the browser\'s', () => {
-		const l10n = require('@nextcloud/l10n')
-		const spy = jest.spyOn(l10n, 'getLanguage').mockReturnValue('nl')
+		// Read from the page global: @nextcloud/l10n 4 is an ES module, whose exports cannot be spied on.
+		const previous = globalThis._nc_l10n_language
+		globalThis._nc_l10n_language = 'nl'
 		try {
 			expect(buildHeaders()['Accept-Language']).toBe('nl')
 		} finally {
-			spy.mockRestore()
+			globalThis._nc_l10n_language = previous
 		}
 	})
 })
