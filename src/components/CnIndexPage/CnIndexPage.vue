@@ -1286,7 +1286,7 @@
 				-->
 				<!-- Gallery view (index-page-gallery-view): the rows as cards with their cover image. -->
 				<CnCardGrid
-					v-else-if="currentViewMode === 'gallery' && gallery"
+					v-else-if="currentViewMode === 'gallery' && viewGallery"
 					class="cn-index-page__gallery"
 					:class="[`cn-index-page__gallery--${galleryCardSize}`]"
 					:objects="galleryObjects"
@@ -6993,7 +6993,7 @@ export default {
 					return this.treeAvailable
 				}
 				if (mode === 'gallery') {
-					return Boolean(this.gallery)
+					return Boolean(this.viewGallery)
 				}
 				return true
 			})
@@ -7005,7 +7005,7 @@ export default {
 		 * @return {Array<object>}
 		 */
 		galleryObjects() {
-			return galleryCards(this.displayObjects, { gallery: this.gallery || {}, schema: this.effectiveSchema })
+			return galleryCards(this.displayObjects, { gallery: this.viewGallery || {}, schema: this.effectiveSchema })
 		},
 
 		/**
@@ -7014,7 +7014,7 @@ export default {
 		 * @return {object}
 		 */
 		galleryCardSchema() {
-			return gallerySchema(this.effectiveSchema, this.gallery || {})
+			return gallerySchema(this.effectiveSchema, this.viewGallery || {})
 		},
 
 		/**
@@ -7023,7 +7023,7 @@ export default {
 		 * @return {Array<string>}
 		 */
 		galleryFields() {
-			return galleryCardFields(this.gallery || {})
+			return galleryCardFields(this.viewGallery || {})
 		},
 
 		/**
@@ -7032,7 +7032,7 @@ export default {
 		 * @return {string}
 		 */
 		galleryCardSize() {
-			return cardSize(this.gallery || {})
+			return cardSize(this.viewGallery || {})
 		},
 
 		/**
@@ -7116,6 +7116,22 @@ export default {
 		 */
 		viewCalendar() {
 			return { ...(this.calendar || {}), ...settingsOfPresentation(this.appliedPresentation, 'calendar') }
+		},
+
+		/**
+		 * The gallery settings: the applied saved view's own `presentation.gallery`
+		 * over the page's `gallery` config. Null when neither declares a gallery,
+		 * so the Gallery mode is only offered where one is set.
+		 *
+		 * @return {{coverField?: string, titleField?: string, cardFields?: Array<string>, cardSize?: string}|null}
+		 * @spec openspec/changes/index-page-saved-view-presentation/specs/index-page/spec.md
+		 */
+		viewGallery() {
+			const own = settingsOfPresentation(this.appliedPresentation, 'gallery')
+			if (!this.gallery && Object.keys(own).length === 0) {
+				return null
+			}
+			return { ...(this.gallery || {}), ...own }
 		},
 
 		/**
