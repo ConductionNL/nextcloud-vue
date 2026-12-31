@@ -4451,6 +4451,19 @@ export default {
 		},
 
 		/**
+		 * Field names the address may seed into the create dialog: with
+		 * `?action=create&<field>=<value>` the dialog opens with that field
+		 * set, and the key leaves the address. A value the field's `enum`
+		 * does not list is ignored, so the field stays empty.
+		 *
+		 * @type {string[]}
+		 */
+		createQueryFields: {
+			type: Array,
+			default: () => [],
+		},
+
+		/**
 		 * Where to go after a successful create from the built-in Add dialog.
 		 * A route name, or `{ name, paramField?, objectParam? }`; the created
 		 * object's id is merged into the params. Empty stays on the list.
@@ -5656,6 +5669,8 @@ export default {
 
 	data() {
 		return {
+			/** Create-dialog seed read from the address (`createQueryFields`), by field name. */
+			querySeed: {},
 			/** Per-row counts of the `countFrom` columns, by column key and row key (null: unreadable). */
 			rowCounts: {},
 			/** Bulk jobs still writing after their dialog closed. */
@@ -10103,10 +10118,13 @@ export default {
 		 */
 		resolvedCreateDefaults() {
 			const seed = this.createDefaults
-			if (!seed || typeof seed !== 'object' || Array.isArray(seed)) {
-				return null
+			const base = (seed && typeof seed === 'object' && !Array.isArray(seed))
+				? resolveDeepTokens(seed, {})
+				: null
+			if (Object.keys(this.querySeed).length === 0) {
+				return base
 			}
-			return resolveDeepTokens(seed, {})
+			return { ...(base || {}), ...this.querySeed }
 		},
 
 		/**
@@ -11863,6 +11881,15 @@ export default {
 		'$route.query.action': {
 			handler(val) {
 				if (val === 'create') {
+					this.maybeOpenCreateFromQuery()
+				}
+			},
+		},
+
+		// A link such as `/tickets?new=1` opens the same dialog.
+		'$route.query.new': {
+			handler(val) {
+				if (val === '1') {
 					this.maybeOpenCreateFromQuery()
 				}
 			},
@@ -16468,7 +16495,33 @@ export default {
 		},
 
 		/**
-		 * Open the built-in create dialog when the route carries `?action=create`.
+		 * The create-dialog seed the address carries: each declared
+		 * `createQueryFields` key with a single non-empty value, skipping a
+		 * value the field's `enum` does not list.
+		 *
+		 * @param {object} query The route query.
+		 * @return {object} Field name to value.
+		 */
+		seedFromQuery(query) {
+			const seed = {}
+			const properties = (this.schema && this.schema.properties) || {}
+			for (const field of this.createQueryFields) {
+				const value = query[field]
+				if (typeof value !== 'string' || value === '') {
+					continue
+				}
+				const allowed = properties[field] && properties[field].enum
+				if (Array.isArray(allowed) && !allowed.includes(value)) {
+					continue
+				}
+				seed[field] = value
+			}
+			return seed
+		},
+
+		/**
+		 * Open the built-in create dialog when the route carries `?action=create`
+		 * or `?new=1` (the latter only when the user may add).
 		 * Called on `mounted()` and whenever `$route.query.action` changes, so it
 		 * works both on initial navigation and on same-page deep-links (e.g. a
 		 * "New Case" button on a sibling page that routes here with the query).
@@ -16480,20 +16533,36 @@ export default {
 		 * absent / not `'create'`.
 		 */
 		maybeOpenCreateFromQuery() {
-			if (!this.$route || !this.$route.query || this.$route.query.action !== 'create') {
+			const query = (this.$route && this.$route.query) || {}
+			const fromAction = query.action === 'create'
+			const fromNewLink = query.new === '1'
+			if (!fromAction && !fromNewLink) {
 				return
 			}
-			if (!this.openCreateModal()) {
-				if (!this.showFormDialog) {
-					return
+			this.querySeed = this.seedFromQuery(query)
+			// `?new=1` only opens the dialog for a user who may add; the
+			// parameter is dropped either way so a reload shows the plain list.
+			const mayOpen = fromAction || this.effectiveShowAdd !== false
+			let opened = false
+			if (mayOpen) {
+				opened = this.openCreateModal()
+				if (!opened && this.showFormDialog) {
+					this.openFormDialog(null)
+					opened = true
 				}
-				this.openFormDialog(null)
 			}
-			// Clear the query param; guard against redundant navigation errors.
+			if (!opened && !fromNewLink) {
+				return
+			}
+			// Clear the query params; guard against redundant navigation errors.
 			if (this.$router) {
-				const query = { ...this.$route.query }
-				delete query.action
-				const nav = this.$router.replace({ query })
+				const next = { ...this.$route.query }
+				delete next.action
+				delete next.new
+				for (const field of this.createQueryFields) {
+					delete next[field]
+				}
+				const nav = this.$router.replace({ query: next })
 				// $router.replace returns a Promise in Vue Router 3 but may
 				// return undefined in mocked / legacy environments — guard.
 				if (nav && typeof nav.catch === 'function') {
@@ -17611,6 +17680,7 @@ export default {
 
 		closeFormDialog() {
 			this.showFormDialogVisible = false
+			this.querySeed = {}
 			this.editItem = null
 			this.rowFormTarget = null
 			this.rowFormSchema = null
