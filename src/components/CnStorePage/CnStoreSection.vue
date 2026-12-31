@@ -32,6 +32,13 @@
 			{{ tr(section.description) }}
 		</p>
 
+		<NcNoteCard v-for="note in shownNotes"
+			:key="note.key"
+			:type="note.type"
+			:data-testid="`store-section-${section.id}-note`">
+			{{ note.text }}
+		</NcNoteCard>
+
 		<NcLoadingIcon v-if="loading" :size="32" />
 		<NcNoteCard v-else-if="failed"
 			type="warning"
@@ -104,6 +111,8 @@ function readPath(source, path) {
 	return path.split('.').reduce((value, part) => (value === null || value === undefined ? undefined : value[part]), source)
 }
 
+const NOTE_TYPES = ['info', 'warning', 'error', 'success']
+
 export default {
 	name: 'CnStoreSection',
 
@@ -125,7 +134,11 @@ export default {
 		 * the action and shows `unavailableLabel`. `setupNote`
 		 * (`{ text, linkLabel?, linkRoute? }`) is drawn in place of a section
 		 * that `hideWhenEmpty` leaves out, with a button to `linkRoute`; the app
-		 * sets it only for a reader who may do that setup.
+		 * sets it only for a reader who may do that setup. `notes`
+		 * (`[{ when, equals?, unless?, text, type? }]`) are drawn above the cards
+		 * after a read: each shows when the response's `when` path is truthy (or
+		 * equals `equals`) and its `unless` path is not, for example a rate-limit
+		 * hint on `rateLimited`.
 		 */
 		section: { type: Object, required: true },
 		/** Whether this reader sees the card action. The app's route still decides. */
@@ -141,7 +154,7 @@ export default {
 	emits: ['select', 'loaded'],
 
 	data() {
-		return { items: [], loading: true, failed: false, queryTimer: null, requestSeq: 0 }
+		return { items: [], answer: null, loading: true, failed: false, queryTimer: null, requestSeq: 0 }
 	},
 
 	computed: {
@@ -188,6 +201,23 @@ export default {
 		/** The badge of a card whose item is not available. */
 		unavailableText() {
 			return this.section.unavailableLabel ? this.tr(this.section.unavailableLabel) : t('nextcloud-vue', 'Not available')
+		},
+
+		/** The section's notes whose condition the last answer meets. */
+		shownNotes() {
+			const notes = Array.isArray(this.section.notes) ? this.section.notes : []
+			if (this.loading || this.answer === null) {
+				return []
+			}
+			return notes
+				.map((note, index) => ({ note, index }))
+				.filter(({ note }) => note && typeof note.text === 'string' && note.text !== ''
+					&& this.noteMet(note))
+				.map(({ note, index }) => ({
+					key: `note-${index}`,
+					text: this.tr(note.text),
+					type: NOTE_TYPES.includes(note.type) ? note.type : 'info',
+				}))
 		},
 
 		/** Whether a card offers its action. */
@@ -325,6 +355,7 @@ export default {
 			this.failed = false
 			let items = []
 			let failed = false
+			let answer = null
 			try {
 				const url = this.requestUrl()
 				if (url === '') {
@@ -340,6 +371,7 @@ export default {
 					throw new Error(String(response.status))
 				}
 				const body = await response.json()
+				answer = body !== null && typeof body === 'object' && !Array.isArray(body) ? body : null
 				const list = Array.isArray(body) ? body : readPath(body, this.section.itemsPath || 'results')
 				items = Array.isArray(list) ? list.map((raw, index) => this.toCard(raw, index)) : []
 			} catch {
@@ -349,6 +381,7 @@ export default {
 				return
 			}
 			this.items = items
+			this.answer = answer
 			this.failed = failed
 			this.loading = false
 			/**
@@ -360,6 +393,20 @@ export default {
 				categories: [...new Set(this.items.map((item) => item.category).filter((value) => value !== ''))],
 				failed: this.failed,
 			})
+		},
+
+		/**
+		 * Whether the last answer meets a note's condition: its `when` path is
+		 * truthy, or equals `equals` when the note gives one, and its `unless`
+		 * path is not truthy.
+		 *
+		 * @param {object} note The note.
+		 * @return {boolean} Whether the note shows.
+		 */
+		noteMet(note) {
+			const value = readPath(this.answer, note.when)
+			const met = Object.hasOwn(note, 'equals') ? value === note.equals : Boolean(value)
+			return met && !(typeof note.unless === 'string' && Boolean(readPath(this.answer, note.unless)))
 		},
 
 		/**
