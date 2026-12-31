@@ -11941,6 +11941,15 @@ export default {
 				}
 			},
 		},
+
+		// A link such as `/tickets?new=1` opens the same dialog.
+		'$route.query.new': {
+			handler(val) {
+				if (val === '1') {
+					this.maybeOpenCreateFromQuery()
+				}
+			},
+		},
 	},
 
 	/**
@@ -16609,7 +16618,8 @@ export default {
 		},
 
 		/**
-		 * Open the built-in create dialog when the route carries `?action=create`.
+		 * Open the built-in create dialog when the route carries `?action=create`
+		 * or `?new=1` (the latter only when the user may add).
 		 * Called on `mounted()` and whenever `$route.query.action` changes, so it
 		 * works both on initial navigation and on same-page deep-links (e.g. a
 		 * "New Case" button on a sibling page that routes here with the query).
@@ -16621,20 +16631,32 @@ export default {
 		 * absent / not `'create'`.
 		 */
 		maybeOpenCreateFromQuery() {
-			if (!this.$route || !this.$route.query || this.$route.query.action !== 'create') {
+			const query = (this.$route && this.$route.query) || {}
+			const fromAction = query.action === 'create'
+			const fromNewLink = query.new === '1'
+			if (!fromAction && !fromNewLink) {
 				return
 			}
-			if (!this.openCreateModal()) {
-				if (!this.showFormDialog) {
-					return
+			// `?new=1` only opens the dialog for a user who may add; the
+			// parameter is dropped either way so a reload shows the plain list.
+			const mayOpen = fromAction || this.effectiveShowAdd !== false
+			let opened = false
+			if (mayOpen) {
+				opened = this.openCreateModal()
+				if (!opened && this.showFormDialog) {
+					this.openFormDialog(null)
+					opened = true
 				}
-				this.openFormDialog(null)
 			}
-			// Clear the query param; guard against redundant navigation errors.
+			if (!opened && !fromNewLink) {
+				return
+			}
+			// Clear the query params; guard against redundant navigation errors.
 			if (this.$router) {
-				const query = { ...this.$route.query }
-				delete query.action
-				const nav = this.$router.replace({ query })
+				const next = { ...this.$route.query }
+				delete next.action
+				delete next.new
+				const nav = this.$router.replace({ query: next })
 				// $router.replace returns a Promise in Vue Router 3 but may
 				// return undefined in mocked / legacy environments — guard.
 				if (nav && typeof nav.catch === 'function') {

@@ -1117,30 +1117,40 @@ export default {
 	background: var(--color-primary-element-light);
 }
 
-/* The 4px start border takes 3px of padding, so the content stays put. */
+/* The status accent is a straight bar on a ::before that stops where the
+   corner curve starts, so it never bends into the radius. It sits over the
+   padding, so the content stays put. */
 .cn-object-card.cn-object-card--accent {
-	border-inline-start-width: 4px;
-	padding-inline-start: 13px;
+	position: relative;
+}
+
+.cn-object-card.cn-object-card--accent::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--cn-surface-radius, var(--border-radius-large, 10px));
+	border-inline-start: 4px solid var(--cn-accent-color, var(--color-border));
+	pointer-events: none;
 }
 
 .cn-object-card.cn-object-card--accent-success {
-	border-inline-start-color: var(--color-element-success);
+	--cn-accent-color: var(--color-element-success);
 }
 
 .cn-object-card.cn-object-card--accent-warning {
-	border-inline-start-color: var(--color-element-warning);
+	--cn-accent-color: var(--color-element-warning);
 }
 
 .cn-object-card.cn-object-card--accent-error {
-	border-inline-start-color: var(--color-element-error);
+	--cn-accent-color: var(--color-element-error);
 }
 
 .cn-object-card.cn-object-card--accent-info {
-	border-inline-start-color: var(--color-element-info);
+	--cn-accent-color: var(--color-element-info);
 }
 
 .cn-object-card.cn-object-card--accent-primary {
-	border-inline-start-color: var(--color-primary-element);
+	--cn-accent-color: var(--color-primary-element);
 }
 
 .cn-object-card__accent-icon {

@@ -62,9 +62,21 @@ function convergeTypedWidgets(page) {
 		? page.config
 		: null
 
-	const configWidgets = cfg && Array.isArray(cfg.widgets) ? cfg.widgets : []
+	const allConfigWidgets = cfg && Array.isArray(cfg.widgets) ? cfg.widgets : []
 	const configLayout = cfg && Array.isArray(cfg.layout) ? cfg.layout : []
 	const topWidgets = Array.isArray(page.widgets) ? page.widgets : []
+
+	// A widget that a dashboard's `config.kpiRow` or a detail page's
+	// `config.sideColumn` names by id, and that no layout cell places, is drawn
+	// by that row or column from its definition. It keeps that definition in
+	// `config.widgets` and gets no body cell, so it shows once.
+	const kpiRowIds = cfg && Array.isArray(cfg.kpiRow) ? cfg.kpiRow : []
+	const sideColumnIds = cfg && Array.isArray(cfg.sideColumn) ? cfg.sideColumn.filter((entry) => typeof entry === 'string') : []
+	const hostedIds = new Set([...kpiRowIds, ...sideColumnIds])
+	const placedIds = new Set(configLayout.map((item) => (item && typeof item === 'object' ? (item.widgetId ?? item.i ?? item.id) : undefined)))
+	const isHostedOnly = (def) => def && typeof def === 'object' && hostedIds.has(def.id) && !placedIds.has(def.id)
+	const hostedDefs = allConfigWidgets.filter(isHostedOnly)
+	const configWidgets = allConfigWidgets.filter((def) => !isHostedOnly(def))
 
 	// A top-level entry is dialect-B when it has a `type` but no `widgetKey`.
 	const isDialectB = (w) => w && typeof w === 'object'
@@ -93,24 +105,54 @@ function convergeTypedWidgets(page) {
 	const canonicalTop = topWidgets.filter((w) => !isDialectB(w))
 	const typedDefs = [...configWidgets, ...dialectBTop]
 
+	// A typed `custom` widget gets its component from the page's `slots` map
+	// (`widget-<id>` → registry name). A canonical entry has no slot to fill, so
+	// the registry name becomes its widgetKey and the consumed slot is dropped.
+	const pageSlots = (page.slots && typeof page.slots === 'object' && !Array.isArray(page.slots))
+		? { ...page.slots }
+		: null
+	const slotComponent = (def) => {
+		if (!pageSlots || !def || def.type !== 'custom' || def.widgetKey || def.id === undefined) {
+			return null
+		}
+		const name = pageSlots['widget-' + def.id]
+		if (typeof name !== 'string' || name === '') {
+			return null
+		}
+		delete pageSlots['widget-' + def.id]
+		return name
+	}
+
 	let autoRow = 0
-	const converted = typedDefs.map((def) => convertDef(def, layoutById, () => {
-		const row = autoRow
-		return row
-	}, (h) => {
-		autoRow += h
-	}))
+	const converted = typedDefs.map((def) => {
+		const component = slotComponent(def)
+		const source = component ? { ...def, widgetKey: component } : def
+		return convertDef(source, layoutById, () => {
+			const row = autoRow
+			return row
+		}, (h) => {
+			autoRow += h
+		})
+	})
 
 	const mergedWidgets = [...canonicalTop, ...converted]
 
-	// Strip config.widgets and config.layout from config.
+	// Strip config.widgets and config.layout from config; the definitions the
+	// KPI row and the side column draw stay in config.widgets.
 	let updatedConfig = cfg
 	if (cfg) {
 		const { widgets: _w, layout: _l, ...restConfig } = cfg
-		updatedConfig = restConfig
+		updatedConfig = hostedDefs.length > 0 ? { ...restConfig, widgets: hostedDefs } : restConfig
 	}
 
 	const updatedPage = { ...page, widgets: mergedWidgets }
+	if (pageSlots) {
+		if (Object.keys(pageSlots).length > 0) {
+			updatedPage.slots = pageSlots
+		} else {
+			delete updatedPage.slots
+		}
+	}
 	if (cfg) {
 		updatedPage.config = updatedConfig
 	}

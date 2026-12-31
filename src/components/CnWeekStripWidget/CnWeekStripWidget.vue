@@ -819,10 +819,20 @@ export default {
 	outline-offset: 2px;
 }
 
-/* The edge is drawn inside the box, so a late item is as wide as the others. */
+/* A straight bar that stops where the corner curve starts, so a late item is as
+   wide as the others. */
 .cn-week-strip__item--late {
+	position: relative;
 	border-color: var(--color-element-error, var(--color-error));
-	box-shadow: inset 3px 0 0 0 var(--color-element-error, var(--color-error));
+}
+
+.cn-week-strip__item--late::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius-large, 8px);
+	border-inline-start: 3px solid var(--color-element-error, var(--color-error));
+	pointer-events: none;
 }
 
 /* A long word in a narrow day breaks at a syllable with a hyphen, in the

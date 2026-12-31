@@ -247,6 +247,69 @@ describe('CnSettingsPage — rich sections (REQ-MSRS-*)', () => {
 		expect(console.warn).toHaveBeenCalled()
 	})
 
+	it('resolves a section component from the injected cnRegistry when the custom-component map lacks it', () => {
+		const FromRegistry = {
+			name: 'FromRegistry',
+			props: ['foo'],
+			render() {
+				return h('div', { class: 'from-registry', 'data-foo': this.foo }, 'registry')
+			},
+		}
+		const sections = [
+			{ title: 'g', component: 'PosSection', props: { foo: 'bar' } },
+		]
+		const wrapper = mount(CnSettingsPage, {
+			propsData: { sections },
+			provide: { cnRegistry: { PosSection: { kind: 'section', component: FromRegistry } } },
+			stubs,
+		})
+		expect(wrapper.find('.from-registry').exists()).toBe(true)
+		expect(wrapper.find('.from-registry').attributes('data-foo')).toBe('bar')
+	})
+
+	it('keeps the custom-component map ahead of the registry for the same name', () => {
+		const FromMap = {
+			name: 'FromMap',
+			render() {
+				return h('div', { class: 'from-map' }, 'map')
+			},
+		}
+		const FromRegistry = {
+			name: 'FromRegistry',
+			render() {
+				return h('div', { class: 'from-registry' }, 'registry')
+			},
+		}
+		const wrapper = mount(CnSettingsPage, {
+			propsData: { sections: [{ title: 'g', component: 'X' }] },
+			provide: {
+				cnCustomComponents: { X: FromMap },
+				cnRegistry: { X: { kind: 'section', component: FromRegistry } },
+			},
+			stubs,
+		})
+		expect(wrapper.find('.from-map').exists()).toBe(true)
+		expect(wrapper.find('.from-registry').exists()).toBe(false)
+	})
+
+	it('resolves a component widget by componentName from the registry', () => {
+		const FromRegistry = {
+			name: 'FromRegistry',
+			render() {
+				return h('div', { class: 'from-registry-widget' }, 'registry')
+			},
+		}
+		const sections = [
+			{ title: 'g', widgets: [{ type: 'component', componentName: 'Panel' }] },
+		]
+		const wrapper = mount(CnSettingsPage, {
+			propsData: { sections },
+			provide: { cnRegistry: { Panel: { kind: 'section', component: FromRegistry } } },
+			stubs,
+		})
+		expect(wrapper.find('.from-registry-widget').exists()).toBe(true)
+	})
+
 	it('explicit customComponents prop wins over the injected cnCustomComponents', () => {
 		const FromInject = {
 			name: 'FromInject',

@@ -1574,6 +1574,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.256.0: an example-sets step may set `runOptions` (password, daily, hardening).
 		// 2.257.0: the `loadAction` description follows the checkbox step and its footer Load.
 		// 2.258.0: `config.eyebrow` may carry `{source}` (eyebrow-source-tasks-today).
+		// 2.259.0: a detail page may name its record by `config.lookupField`.
+		// 2.260.0: an endpoint source's `sourceConfig.rowsFlatten` lists one row per child (endpoint-rows-flatten).
 		// 2.267.0: an index page's `dateBuckets` shows its rows under date bucket headings; a related
 		// widget's `content.inlineCreate` adds a linked record from a row under it; an index page's
 		// `reorder.field` saves a row move on the records.

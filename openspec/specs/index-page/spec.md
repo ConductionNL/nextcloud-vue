@@ -3539,6 +3539,20 @@ Every reader of Nextcloud user statuses in the library (the `team-workload` widg
 - AND Jamal has the message "Buiten" and Lars is online
 - THEN the members' "today" column reads "Buiten" and "Present"
 
+### Requirement: An index page reads the app config the server provisions
+
+CnAppRoot SHALL provide `cnAppConfig` from the object its app provisions as `config` initial state, so an index page
+declared in the manifest resolves `@config.<key>` tokens in its quick filters, footer note and default filters without a
+host component. A value that is not a plain object SHALL read as an empty config. A page's own `appConfig` SHALL still
+win key by key.
+
+#### Scenario: A provisioned default pipeline
+
+- **GIVEN** pipelinq provisions `config` as `{ "defaultPipeline": "12" }`
+- **AND** its Leads index page declares `defaultFilters: { "pipeline": "@config.defaultPipeline?" }`
+- **WHEN** the page opens
+- **THEN** the list is filtered on pipeline `12`
+
 ### Requirement: A row-count column is read beside the list
 
 When a table column's `aggregate` has `op: "count"` and its `where` holds
