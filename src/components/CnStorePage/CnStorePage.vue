@@ -403,6 +403,17 @@
 					data-testid="store-install-report">
 					{{ report.message }}
 				</NcNoteCard>
+
+				<!-- `sections`: the page's other sources, each its own
+				     section under the registry results (built-in templates, a shared
+				     catalogue, apps on GitHub). A card's action is the app's own. -->
+				<CnStoreSection v-for="section in resolvedSections"
+					:key="section.id"
+					:section="section"
+					:canAct="showInstall"
+					:query="query"
+					:tr="shown"
+					@select="onSectionSelect" />
 			</div>
 			<!-- Board look: what is installed, the update check, what ships with the app. -->
 			<aside v-if="isBoardLook && !loading && !offline && !unreachable" class="cn-store-page__aside">
@@ -496,6 +507,7 @@ import CnBuildiqEditButton from '../CnBuildiqEditButton/CnBuildiqEditButton.vue'
 import CnPageHeader from '../CnPageHeader/CnPageHeader.vue'
 import CnStorePackages from './CnStorePackages.vue'
 import CnStorePublishDialog from './CnStorePublishDialog.vue'
+import CnStoreSection from './CnStoreSection.vue'
 import { normalizeLook } from '../../composables/useLook.js'
 import { labelLang } from '../../utils/manifestTranslate.js'
 import { isOptionsFrom, loadOptionsFrom } from '../../utils/optionsFrom.js'
@@ -543,6 +555,7 @@ export default {
 
 	components: {
 		CnStorePackages,
+		CnStoreSection,
 		ClockOutline,
 		CnBuildiqEditButton,
 		CnIcon,
@@ -799,7 +812,23 @@ export default {
 			type: Boolean,
 			default: false,
 		},
+
+		/**
+		 * More sources of the page, each drawn as its own section under the
+		 * registry results: `[{ id, title, description?, url, params?,
+		 * itemsPath?, fields?, emptyLabel?, hideWhenEmpty?, actionLabel? }]`.
+		 * A card's action emits `section-select`; the app performs it
+		 * (install is not generalised, ADR-080 Decision 3).
+		 *
+		 * @type {Array<{id: string, title: string, url: string}>}
+		 */
+		sections: {
+			type: Array,
+			default: () => [],
+		},
 	},
+
+	emits: ['section-select'],
 
 	data() {
 		return {
@@ -918,6 +947,20 @@ export default {
 		 */
 		resolvedApp() {
 			return this.app || this.page?.config?.app || ''
+		},
+
+		/**
+		 * The page's other sources with an id and a URL; the flattened prop wins
+		 * over `page.config.sections`.
+		 *
+		 * @return {Array<object>}
+		 * @spec openspec/specs/store-page/spec.md#requirement-a-store-page-draws-its-other-sources-as-sections
+		 */
+		resolvedSections() {
+			const list = this.sections.length > 0 ? this.sections : (this.page?.config?.sections ?? [])
+			return Array.isArray(list)
+				? list.filter((section) => section && typeof section.id === 'string' && section.id !== '' && typeof section.url === 'string' && section.url !== '')
+				: []
 		},
 
 		/**
@@ -1466,6 +1509,20 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Hand a section card's action to the app.
+		 *
+		 * @param {{section: string, item: object}} payload The section id and the item.
+		 * @spec openspec/specs/store-page/spec.md#requirement-a-store-page-draws-its-other-sources-as-sections
+		 */
+		onSectionSelect(payload) {
+			/**
+			 * @event section-select Emitted when a section card's action is clicked; the app performs it.
+			 * @type {{ section: string, item: object }}
+			 */
+			this.$emit('section-select', payload)
+		},
+
 		/**
 		 * The "<kind> · <publisher>" line of a catalogue card.
 		 *
