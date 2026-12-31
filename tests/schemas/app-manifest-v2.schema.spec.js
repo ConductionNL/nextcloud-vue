@@ -1588,7 +1588,17 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.271.0: an index page may name a `parentField`, so child rows fold under their parent (index-grouping).
 		// 2.273.0: the endpoint `sourceConfig` names `deleteEndpoint` and `singleton`.
 		// 2.274.0: an index page may list several schemas as one list (`sources`).
-		expect(schema.version).toBe('2.274.0')
+		// 2.275.0: an example-sets step may set `runAction`, the action that reports a queued run.
+		expect(schema.version).toBe('2.275.0')
+	})
+
+	it('accepts runAction on an example-sets step as a non-empty string (2.275.0)', () => {
+		const withStep = (runAction) => ({
+			...MINIMAL_V2,
+			setup: { steps: [{ id: 'examples', type: 'example-sets', loadAction: 'load-example-set', runAction }] },
+		})
+		expect(validateManifestV2(withStep('example-set-run')).valid).toBe(true)
+		expect(validateManifestV2(withStep('')).valid).toBe(false)
 	})
 
 	it('accepts bulk and preview on an api-call action and refuses an unknown bulk mode (2.268.0)', () => {
