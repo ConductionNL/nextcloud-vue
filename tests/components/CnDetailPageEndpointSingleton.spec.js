@@ -49,6 +49,21 @@ describe('a detail page over a singleton endpoint', () => {
 		expect(wrapper.vm.objectNotFound).toBe(false)
 	})
 
+	it('waits for the record before drawing the body and re-reads it on Refresh', async () => {
+		mockGet.mockResolvedValue({ data: { title: 'Accessibility statement', level: 'AA' } })
+		const wrapper = mountPage({ url: '/apps/learniq/api/accessibility', singleton: true })
+
+		expect(wrapper.vm.selfFetchesRecord).toBe(true)
+		expect(wrapper.vm.awaitingObject).toBe(true)
+		await flushPromises()
+		expect(wrapper.vm.awaitingObject).toBe(false)
+
+		await wrapper.vm.onHeaderRefresh({ widgetId: 'page', title: 'Statement' })
+		await flushPromises()
+		expect(mockGet).toHaveBeenCalledTimes(2)
+		expect(mockGet).toHaveBeenLastCalledWith('/index.php/apps/learniq/api/accessibility')
+	})
+
 	it('reads nothing without an id when the page is not a singleton', async () => {
 		const wrapper = mountPage({ url: '/apps/x/api/y/{id}' })
 		await flushPromises()

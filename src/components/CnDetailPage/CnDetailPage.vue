@@ -5958,7 +5958,7 @@ export default {
 		 * @return {boolean}
 		 */
 		hasRecordSourceFetch() {
-			return Boolean(this.recordSource && this.objectId)
+			return Boolean(this.recordSource && this.sourceRecordKey)
 		},
 
 		/**
