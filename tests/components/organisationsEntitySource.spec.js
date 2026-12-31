@@ -74,7 +74,24 @@ describe('the organisations index source', () => {
 		expect(mockGet).toHaveBeenCalledTimes(1)
 		expect(mockGet.mock.calls[0][0]).toContain('/apps/openregister/api/organisations')
 		expect(mockGet.mock.calls[0][1]).toBeUndefined()
-		expect(source.rows()).toEqual([{ ...ORG, id: UUID }])
+		expect(source.rows()).toEqual([{ ...ORG, id: UUID, isActive: true }])
+	})
+
+	it('marks only the viewer\'s active organisation as active', async () => {
+		const OTHER = { ...ORG, id: 13, uuid: '7d1c2a4e-0000-4000-8000-000000000002', name: 'Gemeente Noordburg' }
+		mockGet.mockResolvedValue({ data: { total: 2, active: OTHER, results: [ORG, OTHER] } })
+		const source = resolveIndexSource('organisations')
+		await source.load()
+
+		expect(source.rows().map((row) => row.isActive)).toEqual([false, true])
+	})
+
+	it('marks no row as active when OpenRegister names no active organisation', async () => {
+		mockGet.mockResolvedValue({ data: { total: 1, active: null, results: [ORG] } })
+		const source = resolveIndexSource('organisations')
+		await source.load()
+
+		expect(source.rows()[0].isActive).toBe(false)
 	})
 })
 
