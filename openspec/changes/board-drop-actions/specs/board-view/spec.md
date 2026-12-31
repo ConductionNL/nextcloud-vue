@@ -23,10 +23,10 @@ A board view or a column field that declares `onDrop` with `type: "api-call"` SH
 
 ### Requirement: A drop can ask a form first
 
-A board view whose `onDrop` names a `dialog` SHALL open that form when a card is dropped, and SHALL send the call with the form's values added to the body only after the form is confirmed. Cancelling the form SHALL put the card back without a call.
+A board view whose `onDrop` declares a `dialog` (`title`, `confirmLabel`, and the form's JSON Schema in `schema`) SHALL open that form when a card is dropped, and SHALL send the call with the form's values added to the body only after the form is confirmed. Cancelling the form SHALL put the card back without a call.
 
 #### Scenario: the form opens before the call
-- **GIVEN** a drop with `"dialog": "lostReason"`
+- **GIVEN** a drop with `"dialog": { "title": "Why was it lost?", "schema": { "type": "object", "properties": { "reason": { "type": "string" } } } }`
 - **WHEN** the user drops a card in the Lost column and fills in the reason
 - **THEN** the call SHALL carry the reason in its body
 
