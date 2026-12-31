@@ -1719,6 +1719,7 @@ import { DEFAULT_ROW_INDICATOR_CAP } from '../../utils/rowIndicators.js'
 import { buildRouteQueryFromViewState, buildViewCreatePayload, defaultFilterViews, extractViewState, extractViewStateFromRouteQuery, normalizeSharedWith, pageOffersSavedViews, savedViewScope, schemaSlug, viewAccess, viewMatchesScope } from '../../utils/savedViewHelpers.js'
 import { savedViewIcon } from '../../utils/savedViewMenu.js'
 import { savedViewBadge, savedViewOverrides } from '../../utils/savedViewOverrides.js'
+import { viewModeOfPresentation } from './savedViewPresentation.js'
 import { viewCriteriaSummary } from '../../utils/savedViewSummary.js'
 import { saveEdited } from '../../utils/saveEdited.js'
 import { columnsFromSchema, fieldsFromSchema, isGroupProp } from '../../utils/schema.js'
@@ -16751,6 +16752,11 @@ export default {
 			// A view that carries columns wins while it is applied; one without leaves the person's own layout.
 			const viewColumns = view && view.query && Array.isArray(view.query.columns) ? view.query.columns.map(String) : []
 			this.appliedViewColumns = viewColumns.length > 0 ? viewColumns : null
+			// A view saved in a presentation opens in it; a legacy view keeps the reader's mode.
+			const savedMode = viewModeOfPresentation(view && view.presentation, this.routeViewModes)
+			if (savedMode !== null) {
+				this.currentViewMode = savedMode
+			}
 			if (this.isSelfFetchMode) {
 				// Set state directly (not via onFilterEvent/onSearchEvent per key)
 				// so applying a view is one fetch + one route replace, not one
