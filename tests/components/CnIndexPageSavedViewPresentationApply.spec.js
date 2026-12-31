@@ -141,4 +141,46 @@ describe('CnIndexPage applies a saved view\'s presentation', () => {
 		await w.vm.$nextTick()
 		expect(w.vm.viewGallery).toEqual({ coverField: 'image' })
 	})
+
+	it('leaves a calendar the page does not offer when the view is left', async () => {
+		const w = mountPage({ viewModes: ['table', 'calendar'] })
+		await flush()
+		w.vm.onApplySavedView(view(w, 'by-deadline'))
+		await w.vm.$nextTick()
+		expect(w.vm.currentViewMode).toBe('calendar')
+		w.vm.leaveSavedView()
+		await w.vm.$nextTick()
+		expect(w.vm.currentViewMode).toBe('table')
+	})
+
+	it('leaves a gallery the page does not offer when the filters are cleared', async () => {
+		const w = mountPage({ viewModes: ['cards', 'gallery'], viewMode: 'cards' })
+		await flush()
+		w.vm.onApplySavedView(view(w, 'photo-wall'))
+		await w.vm.$nextTick()
+		expect(w.vm.currentViewMode).toBe('gallery')
+		w.vm.onClearFilters()
+		await w.vm.$nextTick()
+		expect(w.vm.currentViewMode).toBe('cards')
+	})
+
+	it('leaves a board the page does not offer when a legacy view replaces it', async () => {
+		const w = mountPage({ viewModes: ['table', 'board'] })
+		await flush()
+		w.vm.onApplySavedView(view(w, 'by-stage'))
+		await w.vm.$nextTick()
+		expect(w.vm.currentViewMode).toBe('board')
+		w.vm.onApplySavedView(view(w, 'legacy'))
+		await w.vm.$nextTick()
+		expect(w.vm.currentViewMode).toBe('table')
+	})
+
+	it('keeps a calendar the page itself offers when the view is left', async () => {
+		const w = mountPage({ viewModes: ['table', 'calendar'], calendar: { dateField: 'startDate' } })
+		await flush()
+		w.vm.onApplySavedView(view(w, 'by-deadline'))
+		w.vm.leaveSavedView()
+		await w.vm.$nextTick()
+		expect(w.vm.currentViewMode).toBe('calendar')
+	})
 })

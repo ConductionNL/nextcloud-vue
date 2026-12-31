@@ -469,7 +469,8 @@ view's `groupByField` (as `statusField`) and `cardFields` over `config.board`,
 and a gallery view's `coverField`, `titleField`, `cardFields` and `cardSize`
 over `config.gallery`. A saved calendar, kanban or gallery view so opens even on
 a page without that config block. Applying a view without a presentation, or clearing the view, brings the
-page's own settings back.
+page's own settings back. When that leaves the page on a board, calendar or gallery it does not offer on its
+own, the page goes back to its own view mode (`viewMode`), or to the first mode it offers.
 
 ## Saved views: the tree, the labels and what a view is called
 

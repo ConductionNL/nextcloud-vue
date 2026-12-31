@@ -14293,6 +14293,7 @@ export default {
 			this.appliedViewColumns = null
 			this.appliedSavedViewId = ''
 			this.appliedPresentation = null
+			this.keepAnOfferedViewMode()
 			this.applyViewSortOption(null)
 			if (this.isNamedSource && Object.keys(this.namedActiveFilters || {}).length > 0) {
 				this.namedActiveFilters = {}
@@ -16868,6 +16869,8 @@ export default {
 			const savedMode = viewModeOfPresentation(this.appliedPresentation, this.routeViewModes)
 			if (savedMode !== null) {
 				this.currentViewMode = savedMode
+			} else {
+				this.keepAnOfferedViewMode()
 			}
 			if (this.isSelfFetchMode) {
 				// Set state directly (not via onFilterEvent/onSearchEvent per key)
@@ -17146,6 +17149,26 @@ export default {
 			this.appliedPresentation = null
 			this.appliedViewColumns = null
 			this.applyViewSortOption(null)
+			this.keepAnOfferedViewMode()
+		},
+
+		/**
+		 * A board, calendar or gallery opened only through a view's own settings
+		 * is no longer offered once that view is gone: fall back to the page's
+		 * own mode when it is offered, else to the first offered one.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/index-page-saved-view-presentation/specs/index-page/spec.md
+		 */
+		keepAnOfferedViewMode() {
+			if (!['board', 'calendar', 'gallery'].includes(this.currentViewMode)) {
+				return
+			}
+			const offered = this.routeViewModes
+			if (offered.length === 0 || offered.includes(this.currentViewMode)) {
+				return
+			}
+			this.currentViewMode = offered.includes(this.viewMode) ? this.viewMode : offered[0]
 		},
 
 		/**
