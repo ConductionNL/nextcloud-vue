@@ -95,4 +95,22 @@ describe('CnIndexPage sources', () => {
 			ROWS.letter.pop()
 		}
 	})
+
+	it('drops the type column on a tab without its own source', async () => {
+		axios.get.mockImplementation((url) => Promise.resolve({ data: { results: ROWS[url.split('/').pop()] || [] } }))
+		const wrapper = mount(CnIndexPage, {
+			props: {
+				title: 'Post',
+				register: 'mail',
+				quickFilters: [{ id: 'mail', label: 'Mail', schema: 'email' }, { id: 'open', label: 'Open', filter: { status: 'open' } }],
+				columns: [{ key: 'title', label: 'Title' }],
+			},
+		})
+		await flushPromises()
+		expect(wrapper.vm.renderedColumns[0].key).toBe('_sourceType')
+		wrapper.vm.activeQuickFilterIndex = 1
+		await flushPromises()
+		expect(wrapper.vm.renderedColumns.map((col) => col.key)).toEqual(['title'])
+		expect(wrapper.find('[data-testid="cn-index-page-union-types"]').exists()).toBe(false)
+	})
 })

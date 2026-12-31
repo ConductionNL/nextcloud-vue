@@ -95,7 +95,10 @@ export function resolveRouteSources(sources, params) {
  * @param {(text: string) => string} [options.translate] Translates a type label.
  * @param {() => (object|null)} [options.activeTab] The active tab, whose own sources replace the page's.
  * @param {() => (object|null)} [options.routeParams] The route parameters `:<name>` placeholders read; a change reads the sources again.
- * @return {object} { isUnionSource, unionRowsShown, unionLoading, unionFailed, unionTypes, unionType, unionReload }
+ * @return {object} { isUnionSource, unionActive, unionRowsShown, unionLoading, unionFailed, unionTypes, unionType, unionReload }
+ *   `isUnionSource` says the page or one of its tabs declares sources; `unionActive`
+ *   says the current tab (or the page) has sources to list now, so a tab without
+ *   its own source keeps the page's own list.
  */
 export function useUnionSources(props, options = {}) {
 	const pageSources = Array.isArray(props.sources) ? props.sources.filter((s) => s && s.schema) : []
@@ -112,6 +115,7 @@ export function useUnionSources(props, options = {}) {
 	})
 	const sourcesKey = computed(() => JSON.stringify(resolveRouteSources(declared.value, routeParams())))
 	const sources = computed(() => JSON.parse(sourcesKey.value))
+	const unionActive = computed(() => isUnionSource && sources.value.length > 0)
 	const rowsBySource = ref([])
 	const unionLoading = ref(false)
 	const unionFailed = ref(false)
@@ -158,5 +162,5 @@ export function useUnionSources(props, options = {}) {
 		})
 	}
 
-	return { isUnionSource, unionRowsShown, unionLoading, unionFailed, unionTypes, unionType, unionReload }
+	return { isUnionSource, unionActive, unionRowsShown, unionLoading, unionFailed, unionTypes, unionType, unionReload }
 }

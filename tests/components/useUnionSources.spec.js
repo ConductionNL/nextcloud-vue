@@ -85,6 +85,20 @@ describe('useUnionSources', () => {
 		expect(state().unionRowsShown.value.map((row) => row.id)).toEqual(['l1'])
 		expect(read.mock.calls[1][0]).toMatchObject({ register: 'post', schema: 'letter' })
 	})
+	it('is not active on a tab without its own source, so the page keeps its own list', async () => {
+		const { ref } = require('vue')
+		const active = ref(0)
+		const quickFilters = [{ label: 'Mail', schema: 'email' }, { label: 'Open', filter: { status: 'open' } }]
+		const read = jest.fn((source) => Promise.resolve(ROWS[source.schema] || []))
+		const state = mountUnion({ register: 'mail', quickFilters }, read, () => quickFilters[active.value])
+		await flushPromises()
+		expect(state().unionActive.value).toBe(true)
+		active.value = 1
+		await flushPromises()
+		expect(state().isUnionSource).toBe(true)
+		expect(state().unionActive.value).toBe(false)
+		expect(read).toHaveBeenCalledTimes(1)
+	})
 })
 
 describe('tabSources', () => {

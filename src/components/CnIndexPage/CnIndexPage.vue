@@ -924,7 +924,7 @@
 				</p>
 
 				<!-- The type filter of an index over several schemas (`sources`). -->
-				<div v-if="isUnionSource && unionTypes.length > 1"
+				<div v-if="unionActive && unionTypes.length > 1"
 					class="cn-index-page__union-types"
 					role="group"
 					:aria-label="t('nextcloud-vue', 'Type')"
@@ -5657,6 +5657,7 @@ export default {
 		const unionVm = getCurrentInstance()
 		const {
 			isUnionSource,
+			unionActive,
 			unionRowsShown,
 			unionLoading,
 			unionTypes,
@@ -5670,6 +5671,7 @@ export default {
 
 		return {
 			isUnionSource,
+			unionActive,
 			unionRowsShown,
 			unionLoading,
 			unionTypes,
@@ -6572,7 +6574,7 @@ export default {
 			if (this.takeAlongActive) {
 				return searchAndSortLocally(this.takeAlongSet.rows, { search: this.effectiveSearchValue, sortKey: this.effectiveSortKey, sortOrder: this.effectiveSortOrder })
 			}
-			if (this.isUnionSource) {
+			if (this.unionActive) {
 				return this.unionRowsShown
 			}
 			if (this.isNamedSource) {
@@ -8449,7 +8451,7 @@ export default {
 		 * @spec openspec/changes/multi-source-index-timeline/specs/index-sources/spec.md
 		 */
 		activeTabColumns() {
-			if (!this.isUnionSource) {
+			if (!this.unionActive) {
 				return null
 			}
 			const tab = (this.tabStripEntries || [])[this.activeQuickFilterIndex]
@@ -8500,7 +8502,7 @@ export default {
 				cols = cols.map((col) => (col && typeof col === 'object' ? { ...col, sortable: false } : col))
 			}
 			// An index over several schemas names each row's type, unless a column already does.
-			if (this.isUnionSource && !cols.some((col) => col && typeof col === 'object' && col.key === UNION_TYPE_KEY)) {
+			if (this.unionActive && !cols.some((col) => col && typeof col === 'object' && col.key === UNION_TYPE_KEY)) {
 				cols = [{ key: UNION_TYPE_KEY, label: t('nextcloud-vue', 'Type'), sortable: false }, ...cols]
 			}
 			if (this.followColumnOn && this.favouriteSchemaSlug !== '') {
@@ -9080,7 +9082,7 @@ export default {
 
 		/** Loading flag: store loading in self-fetch mode, else the `loading` prop. */
 		effectiveLoading() {
-			if (this.isUnionSource) {
+			if (this.unionActive) {
 				return this.unionLoading
 			}
 			if (this.isNamedSource) {
@@ -15963,7 +15965,7 @@ export default {
 		/** @return {Promise<void>} */
 		async onRefreshEvent() {
 			this.$emit('refresh')
-			if (this.isUnionSource) {
+			if (this.unionActive) {
 				this.internalRefreshing = true
 				try {
 					await this.unionReload()
