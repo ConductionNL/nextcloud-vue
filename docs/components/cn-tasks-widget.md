@@ -81,7 +81,7 @@ A finished task toasts "Task \{title\} finished", a claim "Task \{title\} is you
 - **Overdue survives monochrome.** The due cell says "Overdue by N days" in words, with weight and colour only reinforcing it.
 - **It polls.** Tasks are handed out and completed by other people and by flows. `pollSeconds` defaults to 30, is floored at 5, and `0` disables polling. Polling pauses while the tab is hidden and refetches once on return.
 - **Row clicks.** With `rowRoute` set, a click opens that route with the task uuid as `:id`. Without one, the click opens the task's openregister deep link (`/apps/openregister/flow-tasks/{uuid}`), which ships with openregister's `flow-task-inbox-projections`.
-- **Today only.** `content.dueWithin: "today"` keeps the tasks due by the end of today, overdue ones included; a task without a deadline leaves, and the count says how many stayed.
+- **Today only.** `content.dueWithin: "today"` keeps the tasks due by the end of today, overdue ones included; a task without a deadline leaves. The card asks the server for the tasks due before the start of tomorrow, so the count is every task due by today, not only the ones the `limit` lists ("+N more" says how many are hidden), and a date-only deadline counts as the reader's local date.
 - **Empty title.** `content.emptyTitle` draws a title above the empty line ("No tasks for today"), translated like `emptyText`.
 - **Three states.** Loading, a failed read ("Could not load the tasks", never the raw status text) and an empty inbox ("No open tasks", or `emptyText`) render differently.
 - Requires OpenRegister. Without it the endpoint 404s and the widget shows its error line.

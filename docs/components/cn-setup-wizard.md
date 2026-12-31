@@ -215,6 +215,22 @@ An on-demand step:
 Steps without the flag behave as before: a server-done `run-action` step is
 ticked and never auto-runs.
 
+## Declining an optional step
+
+Give a `run-action` step `declineAction` when the user may choose not to do it,
+for example connecting to a directory:
+
+```json
+{ "id": "connect-federation", "type": "run-action", "action": "connect-federation", "declineAction": "skip-federation", "declineLabel": "Do not connect" }
+```
+
+The step then shows a secondary button next to Run. It POSTs
+`/api/setup/action/{declineAction}` and, when the answer is a success, marks
+the step done. A step with a `declineAction` never auto-runs: the user picks Run
+or the decline button. `declineLabel` goes through the app's translate and
+defaults to "Skip". The app's own report must also count the decline as done,
+or the wizard reopens on the next visit.
+
 ## A repeatable group
 
 A `config-fields` step can ask for a list, such as the administrations an app
