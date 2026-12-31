@@ -8529,7 +8529,7 @@ export default {
 			// The board card's pill (`board.card.pill` with `board.card.resolve`)
 			// and the record card's pills (`cardLayout` headPill, footerPill,
 			// chips, each with its own `resolve`).
-			const card = this.viewBoard && this.viewBoard.card && typeof this.viewBoard.card === 'object' ? this.viewBoard.card : {}
+			const card = this.board && this.board.card && typeof this.board.card === 'object' ? this.board.card : {}
 			const layout = this.cardLayout && typeof this.cardLayout === 'object' ? this.cardLayout : {}
 			const layoutPills = [layout.headPill, layout.footerPill, ...(Array.isArray(layout.chips) ? layout.chips : [])]
 				.filter((def) => def && typeof def === 'object')
