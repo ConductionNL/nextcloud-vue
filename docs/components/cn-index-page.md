@@ -68,7 +68,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `mapConfig` | Object | `\{\}` | Marker geometry mapping for the opt-in [map view mode](#map-view-mode), mirroring manifest `config.map` 1:1: `\{ latField, lngField, geoField?, popupField?, center? \}`. When non-empty (and not excluded by `viewModes`), a third "Map" toggle segment appears. `latField`/`lngField` are object (or `@self`) property paths (dotted paths supported); `geoField` is an alternative GeoJSON Point property that wins over lat/lng; `center` is a `[lat, lng]` fallback for an empty set. `zoom` is the map's initial zoom. `list: \{ title, sub?, pills?, due? \}` draws a numbered list beside the map, both in one framed card (DqZakenKaart): `title`, `sub` and `due` are field templates per row, a pill is `\{ path?, text?, map?, colorMap? \}`. The pins carry the list's numbers, the row under the pointer is marked on both, the rows without a place are counted under the list with a link to the table, and the count line adds "· N with an address on the map". `plotAll`, `markerColor` and `count` are in [Map view mode](#map-view-mode). |
 | `mapLabel` | String | `''` | Label for the map view-toggle segment (defaults to "Map"). Fed from `pages[].config.mapLabel`. |
 | `mapIcon` | String | `''` | MDI icon name for the map view-toggle segment (defaults to the built-in map-marker icon). |
-| `calendar` | Object | `\{\}` | The opt-in [calendar view mode](#calendar-view-mode), mirroring manifest `config.calendar`: `\{ dateField, endDateField?, titleField? \}`. The segment appears only when `viewModes` lists `calendar` and `dateField` is named. |
+| `calendar` | Object | `\{\}` | The opt-in [calendar view mode](#calendar-view-mode), mirroring manifest `config.calendar`: `\{ dateField, endDateField?, titleField?, groupBy?, view?, days?, dayStart?, dayEnd?, availabilityField? \}`. The segment appears only when `viewModes` lists `calendar` and `dateField` is named. |
 | `viewModes` | Array | `null` | Explicit whitelist of toggle segments to offer, e.g. `['table', 'cards', 'map', 'calendar', 'tree']` ([tree](#tree-view-mode) needs a schema with a hierarchy). Fed from `pages[].config.viewModes`. When set it takes precedence over inferred availability (map otherwise appears iff `mapConfig` is non-empty). |
 | `gallery` | Object | `null` | The opt-in [gallery view mode](#gallery-view-mode), mirroring manifest `config.gallery`: `\{ coverField?, titleField?, cardFields?, cardSize? \}`. The segment appears only when `viewModes` lists `gallery` and this block is set. |
 | `sortKey` | String | `null` | Current sort column key. `null` means no column is actively sorted. |
@@ -187,6 +187,17 @@ The Export menu (`allowExport`) and the mass-action Export export the rows the l
 ```
 
 With `endDateField` an entry spans every day from the start to the end. In calendar mode the page adds the visible month to the list query (`dateField[gte]` and `[lte]`, or with an end field the overlap `dateField[lte]` and `endDateField[gte]`), asks again when the month changes, and fetches one page sized to the month; leaving calendar mode removes the range and restores the page size, so the table is never narrowed. A click on an entry opens the record as a row click does. A busy day's "+N" button switches to the table filtered to that day. Nothing here reschedules a record: dragging an entry to another day is not offered. Applying a saved view only changes the list filters, so the same month query is used; the `/api/views/{id}/calendar` endpoint is not called.
+
+### Week view
+
+With `"view": "week"` the calendar is a time grid of one week ([`CnWeekGrid`](./cn-week-grid.md)): the days as columns (Monday to Friday, or all seven with `"days": 7`) and one row per hour from `dayStart` (default 8) up to `dayEnd` (default 18). A row lands on the day and hour of its `dateField`; a row that only has a day, or an hour outside the grid, is not drawn. A row whose `availabilityField` is truthy gets an "Available" pill, so open slots read differently from booked ones. The page asks its source for the visible week as `start` and `end` (an endpoint source) or as the date-field window (an object source), starting with this week and again when the user moves to the previous or next week. A click on an entry opens the record as a row click does.
+
+```json
+{
+  "viewModes": ["table", "calendar"],
+  "calendar": { "dateField": "start", "titleField": "name", "view": "week", "dayStart": 8, "dayEnd": 17, "availabilityField": "free" }
+}
+```
 
 ## Gallery view mode
 
