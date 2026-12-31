@@ -57,4 +57,21 @@ describe('lifecycleActions input hints', () => {
 		expect(dialog.props('register')).toBe('learniq')
 		expect(dialog.props('currentObject')).toEqual({ id: 'o1' })
 	})
+
+	it('keeps the confirm text and variant a page declared for a server-listed action', async () => {
+		const w = mountIt({ autoFetch: true, transitions: [{ action: 'recordMunicipalityFeedback', to: 'recorded', confirm: 'Record it?', variant: 'error' }] })
+		await w.vm.$nextTick()
+		const [tr] = w.vm.visibleTransitions
+		expect(tr.confirm).toBe('Record it?')
+		expect(tr.variant).toBe('error')
+		expect(w.vm.needsConfirm(tr)).toBe(true)
+	})
+
+	it('draws a server-listed action as secondary and unconfirmed when the page declares nothing for it', async () => {
+		const w = mountIt({ autoFetch: true })
+		await w.vm.$nextTick()
+		const [tr] = w.vm.visibleTransitions
+		expect(tr.variant).toBe('secondary')
+		expect(tr.confirm).toBeUndefined()
+	})
 })

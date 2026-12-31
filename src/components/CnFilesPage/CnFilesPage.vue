@@ -56,16 +56,16 @@
 			name="files-view"
 			:folder="folder"
 			:allowedTypes="allowedTypes"
-			:files="filteredFiles"
-			:loading="loading"
-			:error="error"
+			:files="shownRows"
+			:loading="isLoading"
+			:error="shownError"
 			:refresh="refresh">
 			<div class="cn-files-page__body">
-				<div v-if="loading" class="cn-files-page__loading">
+				<div v-if="isLoading" class="cn-files-page__loading">
 					<NcLoadingIcon :size="32" />
 				</div>
-				<div v-else-if="error" class="cn-files-page__error">
-					<slot name="error" :error="error">
+				<div v-else-if="shownError" class="cn-files-page__error">
+					<slot name="error" :error="shownError">
 						<NcEmptyContent :name="errorText">
 							<template #icon>
 								<AlertCircleOutline :size="64" />
@@ -73,7 +73,7 @@
 						</NcEmptyContent>
 					</slot>
 				</div>
-				<div v-else-if="filteredFiles.length === 0" class="cn-files-page__empty">
+				<div v-else-if="shownRows.length === 0" class="cn-files-page__empty">
 					<slot name="empty">
 						<NcEmptyContent :name="emptyText">
 							<template #icon>
@@ -84,16 +84,31 @@
 				</div>
 				<CnDataTable
 					v-else
-					:columns="columns"
-					:rows="filteredFiles"
-					rowKey="path"
-					:emptyText="emptyText" />
+					:columns="tableColumns"
+					:rows="shownRows"
+					:rowKey="source ? 'id' : 'path'"
+					:emptyText="emptyText">
+					<template v-if="rowActions.length > 0" #row-actions="{ row }">
+						<span class="cn-files-page__row-actions">
+							<NcButton
+								v-for="action in actionsFor(row)"
+								:key="action.id"
+								variant="tertiary"
+								:disabled="busyRow === row.id"
+								:data-testid="'cn-files-page-action-' + action.id"
+								@click="runAction(action, row)">
+								{{ action.label }}
+							</NcButton>
+						</span>
+					</template>
+				</CnDataTable>
 			</div>
 		</slot>
 	</div>
 </template>
 
 <script>
+import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import {
@@ -256,11 +271,66 @@ export default {
 			type: Function,
 			default: null,
 		},
+
+		/**
+		 * Where the page reads its rows itself, so a manifest page can list
+		 * records the app serves (for example extracted files) without a
+		 * consumer passing `files`. `url` is app-relative and goes through
+		 * `generateUrl`; `params` are sent as the query. The answer is a list,
+		 * or an object with a `results` list. When set, `files` and
+		 * `allowedTypes` are not used, and rows are keyed on their `id`.
+		 *
+		 * @type {{url: string, params?: object}|null}
+		 */
+		source: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * Column definitions as CnDataTable takes them. When empty, the
+		 * folder listing's name, size, modified and type columns are shown.
+		 *
+		 * @type {Array<{key: string, label: string, sortable?: boolean}>}
+		 */
+		columns: {
+			type: Array,
+			default: () => [],
+		},
+
+		/**
+		 * Actions offered on each row. `url` is app-relative and takes
+		 * `{id}` from the row; `method` defaults to `post`. `when` shows the
+		 * action only on rows whose fields equal the given values, for
+		 * example `{ status: 'failed' }` for a retry. After an action the
+		 * page reads its `source` again. Rights are checked by the server
+		 * route the action calls.
+		 *
+		 * @type {Array<{id: string, label: string, url: string, method?: string, when?: object}>}
+		 */
+		rowActions: {
+			type: Array,
+			default: () => [],
+		},
+	},
+
+	emits: ['action-done', 'action-failed'],
+
+	data() {
+		return {
+			sourceRows: [],
+			sourceLoading: false,
+			sourceError: null,
+			busyRow: null,
+		}
 	},
 
 	computed: {
-		/** Default columns for the listing. */
-		columns() {
+		/** The declared columns, or the folder listing's default columns. */
+		tableColumns() {
+			if (this.columns.length > 0) {
+				return this.columns
+			}
 			return [
 				{ key: 'name', label: t('nextcloud-vue', 'Name'), sortable: true },
 				{ key: 'size', label: t('nextcloud-vue', 'Size') },
@@ -280,6 +350,21 @@ export default {
 			return generateUrl('/apps/files/files?dir={dir}', { dir: this.folder })
 		},
 
+		/** The rows the table shows: the source's rows, or the filtered files. */
+		shownRows() {
+			return this.source ? this.sourceRows : this.filteredFiles
+		},
+
+		/** Whether the consumer or the source fetch is loading. */
+		isLoading() {
+			return this.loading || this.sourceLoading
+		},
+
+		/** The consumer's error, else the source fetch's error. */
+		shownError() {
+			return this.error || this.sourceError
+		},
+
 		/** Files filtered by `allowedTypes`. */
 		filteredFiles() {
 			if (!this.allowedTypes || this.allowedTypes.length === 0) {
@@ -289,7 +374,81 @@ export default {
 		},
 	},
 
+	watch: {
+		source: {
+			handler() {
+				this.loadSource()
+			},
+
+			deep: true,
+			immediate: true,
+		},
+	},
+
 	methods: {
+		/**
+		 * Read the rows from `source`. Does nothing without a source.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadSource() {
+			if (!this.source || !this.source.url) {
+				return
+			}
+			this.sourceLoading = true
+			this.sourceError = null
+			try {
+				const response = await axios.get(generateUrl(this.source.url), { params: this.source.params || {} })
+				const data = response.data
+				this.sourceRows = Array.isArray(data) ? data : (Array.isArray(data?.results) ? data.results : [])
+			} catch (e) {
+				this.sourceError = e
+				this.sourceRows = []
+			} finally {
+				this.sourceLoading = false
+			}
+		},
+
+		/**
+		 * The row actions whose `when` matches the row.
+		 *
+		 * @param {object} row The row.
+		 * @return {Array<object>} The actions to show.
+		 */
+		actionsFor(row) {
+			return this.rowActions.filter((action) => Object.entries(action.when || {})
+				.every(([field, value]) => row[field] === value))
+		},
+
+		/**
+		 * Run one row action, then read the source again.
+		 *
+		 * @param {object} action The action.
+		 * @param {object} row The row it runs on.
+		 * @return {Promise<void>}
+		 */
+		async runAction(action, row) {
+			this.busyRow = row.id
+			try {
+				const method = (action.method || 'post').toLowerCase()
+				await axios({ method, url: generateUrl(action.url, { id: row.id }) })
+				/**
+				 * @event action-done Emitted after a row action succeeded.
+				 * @type {{action: string, row: object}}
+				 */
+				this.$emit('action-done', { action: action.id, row })
+				await this.loadSource()
+			} catch (e) {
+				/**
+				 * @event action-failed Emitted when a row action failed; the row stays as it was.
+				 * @type {{action: string, row: object, error: Error}}
+				 */
+				this.$emit('action-failed', { action: action.id, row, error: e })
+			} finally {
+				this.busyRow = null
+			}
+		},
+
 		matchesAllowedTypes(mime) {
 			if (!mime) {
 				return false
@@ -315,6 +474,9 @@ export default {
 		 * @public
 		 */
 		refresh() {
+			if (this.source) {
+				return this.loadSource()
+			}
 			if (typeof this.onRefresh === 'function') {
 				this.onRefresh()
 			}
@@ -334,6 +496,11 @@ export default {
 	display: flex;
 	justify-content: flex-end;
 	gap: 8px;
+}
+
+.cn-files-page__row-actions {
+	display: inline-flex;
+	gap: 4px;
 }
 
 .cn-files-page__loading,
