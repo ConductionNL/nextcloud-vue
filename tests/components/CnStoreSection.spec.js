@@ -92,7 +92,7 @@ describe('CnStoreSection', () => {
 
 	it('reads no URL outside this Nextcloud, so the request token stays here', async () => {
 		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ data: { items: results } }) })
-		for (const url of ['https://example.com/api/items', '//example.com/api/items', 'example.com/api/items']) {
+		for (const url of ['https://example.com/api/items', '//example.com/api/items', 'example.com/api/items', '/\\example.com/api/items', '/\\/example.com/api/items']) {
 			const wrapper = await factory({ section: { ...section, url } })
 			expect(wrapper.find('[data-testid="store-section-catalogue-failed"]').exists()).toBe(true)
 		}
@@ -169,5 +169,35 @@ describe('CnStoreSection server search', () => {
 		expect(global.fetch).toHaveBeenCalledTimes(2)
 		expect(global.fetch.mock.calls[1][0]).toContain('q=invoice')
 		expect(wrapper.findAll('[data-testid="store-section-card"]')).toHaveLength(1)
+	})
+})
+
+describe('CnStoreSection overlapping reads', () => {
+	it('keeps the latest search when an older, slower answer lands last', async () => {
+		let releaseOld
+		global.fetch = jest.fn()
+			.mockImplementationOnce(() => new Promise((resolve) => {
+				releaseOld = () => resolve({ ok: true, json: async () => ({ results: [{ id: 'old', title: 'Old answer' }] }) })
+			}))
+			.mockResolvedValueOnce({ ok: true, json: async () => ({ results: [{ id: 'new', title: 'New answer' }] }) })
+		const wrapper = mount(CnStoreSection, {
+			props: { section: { id: 'github', title: 'GitHub', url: '/apps/buildiq/api/shop/github/search', queryParam: 'q' } },
+		})
+		await wrapper.vm.load()
+		releaseOld()
+		await flush()
+		const cards = wrapper.findAll('[data-testid="store-section-card"]').map((card) => card.text())
+		expect(cards).toHaveLength(1)
+		expect(cards[0]).toContain('New answer')
+	})
+
+	it('sends no request token header when Nextcloud has none', async () => {
+		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ results: [] }) })
+		const previous = window.OC
+		window.OC = undefined
+		mount(CnStoreSection, { props: { section: { id: 's', title: 'S', url: '/apps/x/api/items' } } })
+		await flush()
+		expect(global.fetch.mock.calls[0][1].headers).not.toHaveProperty('requesttoken')
+		window.OC = previous
 	})
 })
