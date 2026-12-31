@@ -274,7 +274,7 @@
 		},
 		"CnAppRoot": {
 			"direct": 11,
-			"transitive": 289,
+			"transitive": 291,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -307,6 +307,7 @@
 				"CnCreateFormWidget",
 				"CnCredentials",
 				"CnDashboardPage",
+				"CnDataMatrixWidget",
 				"CnDataTable",
 				"CnDeckCardCreate",
 				"CnDeckCardPicker",
@@ -350,6 +351,7 @@
 				"CnNotificationPreferences",
 				"CnObjectDataWidget",
 				"CnObjectFilesWidget",
+				"CnObjectFlowRunsWidget",
 				"CnObjectGeoWidget",
 				"CnObjectLinksWidget",
 				"CnObjectListWidget",
@@ -465,7 +467,7 @@
 		},
 		"CnAttentionFlagWidget": {
 			"direct": 0,
-			"transitive": 1,
+			"transitive": 3,
 			"tier": "light",
 			"via": [],
 			"page": "cn-attention-flag-widget"
@@ -1214,7 +1216,7 @@
 		},
 		"CnDashboardPage": {
 			"direct": 4,
-			"transitive": 262,
+			"transitive": 264,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1242,6 +1244,7 @@
 				"CnCospendCreate",
 				"CnCospendPicker",
 				"CnCreateFormWidget",
+				"CnDataMatrixWidget",
 				"CnDataTable",
 				"CnDeckCardCreate",
 				"CnDeckCardPicker",
@@ -1281,6 +1284,7 @@
 				"CnNotesCard",
 				"CnObjectDataWidget",
 				"CnObjectFilesWidget",
+				"CnObjectFlowRunsWidget",
 				"CnObjectGeoWidget",
 				"CnObjectLinksWidget",
 				"CnObjectListWidget",
@@ -1344,6 +1348,18 @@
 			"tier": "none",
 			"via": [],
 			"page": "cn-data-matrix"
+		},
+		"CnDataMatrixWidget": {
+			"direct": 2,
+			"transitive": 17,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
+			"page": "cn-data-matrix-widget"
 		},
 		"CnDataTable": {
 			"direct": 4,
@@ -1507,7 +1523,7 @@
 		},
 		"CnDetailPage": {
 			"direct": 17,
-			"transitive": 261,
+			"transitive": 263,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1535,6 +1551,7 @@
 				"CnCospendCreate",
 				"CnCospendPicker",
 				"CnCreateFormWidget",
+				"CnDataMatrixWidget",
 				"CnDataTable",
 				"CnDeckCardCreate",
 				"CnDeckCardPicker",
@@ -1574,6 +1591,7 @@
 				"CnNotesCard",
 				"CnObjectDataWidget",
 				"CnObjectFilesWidget",
+				"CnObjectFlowRunsWidget",
 				"CnObjectGeoWidget",
 				"CnObjectLinksWidget",
 				"CnObjectListWidget",
@@ -2307,7 +2325,7 @@
 		},
 		"CnFlowsPage": {
 			"direct": 3,
-			"transitive": 260,
+			"transitive": 262,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2335,6 +2353,7 @@
 				"CnCospendCreate",
 				"CnCospendPicker",
 				"CnCreateFormWidget",
+				"CnDataMatrixWidget",
 				"CnDataTable",
 				"CnDeckCardCreate",
 				"CnDeckCardPicker",
@@ -2374,6 +2393,7 @@
 				"CnNotesCard",
 				"CnObjectDataWidget",
 				"CnObjectFilesWidget",
+				"CnObjectFlowRunsWidget",
 				"CnObjectGeoWidget",
 				"CnObjectLinksWidget",
 				"CnObjectListWidget",
@@ -2851,7 +2871,7 @@
 		},
 		"CnIndexListWidget": {
 			"direct": 0,
-			"transitive": 259,
+			"transitive": 261,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2879,6 +2899,7 @@
 				"CnCospendCreate",
 				"CnCospendPicker",
 				"CnCreateFormWidget",
+				"CnDataMatrixWidget",
 				"CnDataTable",
 				"CnDeckCardCreate",
 				"CnDeckCardPicker",
@@ -2918,6 +2939,7 @@
 				"CnNotesCard",
 				"CnObjectDataWidget",
 				"CnObjectFilesWidget",
+				"CnObjectFlowRunsWidget",
 				"CnObjectGeoWidget",
 				"CnObjectLinksWidget",
 				"CnObjectListWidget",
@@ -2976,7 +2998,7 @@
 		},
 		"CnIndexPage": {
 			"direct": 17,
-			"transitive": 254,
+			"transitive": 256,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -3004,6 +3026,7 @@
 				"CnCospendCreate",
 				"CnCospendPicker",
 				"CnCreateFormWidget",
+				"CnDataMatrixWidget",
 				"CnDataTable",
 				"CnDeckCardCreate",
 				"CnDeckCardPicker",
@@ -3042,6 +3065,7 @@
 				"CnNotesCard",
 				"CnObjectDataWidget",
 				"CnObjectFilesWidget",
+				"CnObjectFlowRunsWidget",
 				"CnObjectGeoWidget",
 				"CnObjectLinksWidget",
 				"CnObjectListWidget",
@@ -4066,6 +4090,13 @@
 			"via": [],
 			"page": "cn-object-files-widget"
 		},
+		"CnObjectFlowRunsWidget": {
+			"direct": 2,
+			"transitive": 0,
+			"tier": "light",
+			"via": [],
+			"page": "cn-object-flow-runs-widget"
+		},
 		"CnObjectGeoWidget": {
 			"direct": 3,
 			"transitive": 20,
@@ -4469,8 +4500,8 @@
 			"page": "cn-page-header"
 		},
 		"CnPageRenderer": {
-			"direct": 7,
-			"transitive": 280,
+			"direct": 10,
+			"transitive": 282,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4500,6 +4531,7 @@
 				"CnCospendPicker",
 				"CnCreateFormWidget",
 				"CnDashboardPage",
+				"CnDataMatrixWidget",
 				"CnDataTable",
 				"CnDeckCardCreate",
 				"CnDeckCardPicker",
@@ -4542,6 +4574,7 @@
 				"CnNotesCard",
 				"CnObjectDataWidget",
 				"CnObjectFilesWidget",
+				"CnObjectFlowRunsWidget",
 				"CnObjectGeoWidget",
 				"CnObjectLinksWidget",
 				"CnObjectListWidget",
@@ -5074,7 +5107,7 @@
 		},
 		"CnReportsPage": {
 			"direct": 0,
-			"transitive": 263,
+			"transitive": 265,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -5103,6 +5136,7 @@
 				"CnCospendPicker",
 				"CnCreateFormWidget",
 				"CnDashboardPage",
+				"CnDataMatrixWidget",
 				"CnDataTable",
 				"CnDeckCardCreate",
 				"CnDeckCardPicker",
@@ -5142,6 +5176,7 @@
 				"CnNotesCard",
 				"CnObjectDataWidget",
 				"CnObjectFilesWidget",
+				"CnObjectFlowRunsWidget",
 				"CnObjectGeoWidget",
 				"CnObjectLinksWidget",
 				"CnObjectListWidget",
@@ -6708,7 +6743,7 @@
 		},
 		"CnWidgetGrid": {
 			"direct": 0,
-			"transitive": 259,
+			"transitive": 261,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -6736,6 +6771,7 @@
 				"CnCospendCreate",
 				"CnCospendPicker",
 				"CnCreateFormWidget",
+				"CnDataMatrixWidget",
 				"CnDataTable",
 				"CnDeckCardCreate",
 				"CnDeckCardPicker",
@@ -6775,6 +6811,7 @@
 				"CnNotesCard",
 				"CnObjectDataWidget",
 				"CnObjectFilesWidget",
+				"CnObjectFlowRunsWidget",
 				"CnObjectGeoWidget",
 				"CnObjectLinksWidget",
 				"CnObjectListWidget",
