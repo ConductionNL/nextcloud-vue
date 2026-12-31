@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.265.0",
+	"version": "2.266.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -4016,6 +4016,7 @@
 							"properties": {
 								"name": { "type": "string", "description": "The vue-router route NAME pushed after a successful save." },
 								"paramField": { "type": "string", "default": "id", "description": "Route param name populated from the saved object's id (default `id`)." },
+								"idField": { "type": "string", "description": "api-call only: dot-path into the call's answer whose value is the route id, for a POST that answers the id of a record it made under its own key (`reportId`). Absent: the route keeps the current page's params." },
 								"objectParam": { "type": "string", "description": "When set, the whole saved object is passed under this route param (props:true detail routes render without a refetch)." }
 							}
 						}
