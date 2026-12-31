@@ -128,7 +128,7 @@
 						</details>
 						<ul v-if="answer.citations.length" class="cn-chat-page__citations">
 							<li v-for="(citation, index) in answer.citations" :key="index">
-								<a :href="citation.url" target="_blank" rel="noopener noreferrer">{{ citation.title }}</a>
+								<a :href="safeCitationHref(citation.url)" target="_blank" rel="noopener noreferrer">{{ citation.title }}</a>
 							</li>
 						</ul>
 					</div>
@@ -663,6 +663,9 @@ export default {
 					headers: { ...buildHeaders(), Accept: 'text/event-stream' },
 					body: JSON.stringify({ message: text }),
 				})
+				if (!response.ok || !response.body) {
+					throw new Error(`the stream answered ${response.status}`)
+				}
 				const parser = createSseParser((streamed) => applyStreamEvent(answer, streamed))
 				const reader = response.body.getReader()
 				const decoder = new TextDecoder()
@@ -701,6 +704,16 @@ export default {
 				// eslint-disable-next-line no-console
 				console.error('[CnChatPage] the rating was not saved', error)
 			}
+		},
+
+		/**
+		 * A citation's url for `:href`, '#' unless its scheme is safe.
+		 *
+		 * @param {string} url The citation's url.
+		 * @return {string}
+		 */
+		safeCitationHref(url) {
+			return safeHref(url)
 		},
 
 		/**

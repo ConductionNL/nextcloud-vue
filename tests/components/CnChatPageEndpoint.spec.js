@@ -215,12 +215,40 @@ describe('streamed answers', () => {
 	})
 })
 
+describe('streamed citations', () => {
+	it('keeps only citations whose url has a safe scheme', () => {
+		const answer = { text: '', steps: [], citations: [] }
+		applyStreamEvent(answer, { event: 'citation', data: { title: 'Bad', url: 'javascript:alert(1)' } })
+		applyStreamEvent(answer, { event: 'citation', data: { title: 'Data', url: 'data:text/html,x' } })
+		applyStreamEvent(answer, { event: 'citation', data: { title: 'Good', url: 'https://example.org/a' } })
+		expect(answer.citations).toEqual([{ title: 'Good', url: 'https://example.org/a' }])
+	})
+})
+
 describe('CnChatPage streaming', () => {
+	it('reads no events from a stream that answers with an error', async () => {
+		const read = jest.fn()
+		global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 500, body: { getReader: () => ({ read }) } })
+		const error = jest.spyOn(console, 'error').mockImplementation(() => {})
+		const wrapper = mount(CnChatPage, {
+			propsData: { messagesEndpoint: '/apps/hermiq/api/threads/t1/messages', stream: true },
+			stubs,
+		})
+		await flushPromises()
+		wrapper.findComponent(ThreadStub).vm.$emit('send', 'Hi')
+		await flushPromises()
+		expect(read).not.toHaveBeenCalled()
+		expect(error).toHaveBeenCalledWith('[CnChatPage] the streamed answer failed', expect.any(Error))
+		expect(wrapper.findComponent(ThreadStub).props('messages').slice(-1)[0].text).toBe('')
+		error.mockRestore()
+		delete global.fetch
+	})
+
 	it('builds the answer from the stream and shows each tool call as a step', async () => {
 		const chunks = ['event: token\ndata: {"text":"Found "}\n\n', 'event: tool_call\ndata: {"id":"c1","name":"search","input":{"q":"x"}}\n\n', 'event: tool_result\ndata: {"id":"c1","output":"3 hits"}\n\nevent: token\ndata: {"text":"three"}\n\n']
 		const encoder = new TextEncoder()
 		let i = 0
-		global.fetch = jest.fn().mockResolvedValue({ body: { getReader: () => ({ read: async () => (i < chunks.length ? { done: false, value: encoder.encode(chunks[i++]) } : { done: true }) }) } })
+		global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, body: { getReader: () => ({ read: async () => (i < chunks.length ? { done: false, value: encoder.encode(chunks[i++]) } : { done: true }) }) } })
 		global.TextDecoder = global.TextDecoder || TextDecoder
 		const wrapper = mount(CnChatPage, {
 			propsData: { messagesEndpoint: '/apps/hermiq/api/threads/t1/messages', stream: true },

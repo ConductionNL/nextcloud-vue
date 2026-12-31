@@ -8,6 +8,8 @@
  * @spec openspec/changes/chat-page-endpoint/specs/chat-page/spec.md#requirement-a-chat-page-reads-its-threads-and-messages-from-an-app-endpoint
  */
 
+import { safeHref } from '../../utils/safeHref.js'
+
 /**
  * The rows of an answer: a bare array, else its `results`.
  *
@@ -134,7 +136,8 @@ export function createSseParser(onEvent) {
 /**
  * Apply one streamed event to the answer being built: `token` (or `message`)
  * appends its `text`, `tool_call` adds a step `{ id, name, input }`,
- * `tool_result` fills that step's `output`, `citation` adds `{ title, url }`.
+ * `tool_result` fills that step's `output`, `citation` adds `{ title, url }`
+ * when its url has a safe scheme (see safeHref).
  * Unknown events are ignored.
  *
  * @param {{text: string, steps: Array<object>, citations: Array<object>}} answer The answer, changed in place.
@@ -159,7 +162,8 @@ export function applyStreamEvent(answer, streamed) {
 			break
 		}
 		case 'citation':
-			if (typeof data.url === 'string') {
+			// A citation comes from the answer, so only a safe scheme becomes a link.
+			if (typeof data.url === 'string' && safeHref(data.url) !== '#') {
 				answer.citations.push({ title: String(data.title || data.url), url: data.url })
 			}
 			break
