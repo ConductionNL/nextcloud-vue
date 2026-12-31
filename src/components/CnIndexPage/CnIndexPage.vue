@@ -22,7 +22,7 @@
 				:title="shownTitle"
 				:description="headerDescription"
 				:icon="showTitleIcon && !isBoardLook ? resolvedIcon : ''"
-				:eyebrow="presented('eyebrow')"
+				:eyebrow="eyebrowText"
 				:breadcrumb="presented('breadcrumb')"
 				:meta="headerMetaText"
 				:visuallyHidden="!showTitle">
@@ -333,9 +333,9 @@
 						</select>
 					</label>
 					<span
-						v-if="board.hint"
+						v-if="viewBoard.hint"
 						class="cn-index-page__board-hint"
-						data-testid="cn-board-hint">{{ cnTranslate(board.hint) }}</span>
+						data-testid="cn-board-hint">{{ cnTranslate(viewBoard.hint) }}</span>
 				</template>
 				<NcCheckboxRadioSwitch
 					v-if="searchInFiles"
@@ -1228,23 +1228,23 @@
 					:statusFieldSchema="boardFieldSchema"
 					:statusField="boardColumnField"
 					:columnKeyOf="boardColumnKeyOf"
-					:wrapColumns="board.wrap === true"
+					:wrapColumns="viewBoard.wrap === true"
 					:selectable="selectable && !takeAlongActive"
 					:selectedIds="internalSelectedIds"
 					:allowedMoves="boardAllowedMoves"
-					:cardFields="board.cardFields || []"
-					:cardCells="board.cardCells || null"
+					:cardFields="viewBoard.cardFields || []"
+					:cardCells="viewBoard.cardCells || null"
 					:cardActions="boardCardActions"
-					:swimlaneField="board.swimlaneField || ''"
-					:dueRule="board.dueRule || null"
-					:cardRoles="board.card || null"
+					:swimlaneField="viewBoard.swimlaneField || ''"
+					:dueRule="viewBoard.dueRule || null"
+					:cardRoles="viewBoard.card || null"
 					:pillLooks="refLooks"
-					:colorField="board.colorField || ''"
-					:sumField="board.sumField || ''"
+					:colorField="viewBoard.colorField || ''"
+					:sumField="viewBoard.sumField || ''"
 					:sumFormat="boardSumFormat"
-					:columnLimit="board.columnLimit || 0"
-					:fullNote="board.fullNote ? cnTranslate(board.fullNote) : ''"
-					:mergedNote="board.mergedNote ? cnTranslate(board.mergedNote) : ''"
+					:columnLimit="viewBoard.columnLimit || 0"
+					:fullNote="viewBoard.fullNote ? cnTranslate(viewBoard.fullNote) : ''"
+					:mergedNote="viewBoard.mergedNote ? cnTranslate(viewBoard.mergedNote) : ''"
 					:rowKey="rowKey"
 					:runTransition="boardRunTransition"
 					:paged="isPaged"
@@ -1295,9 +1295,9 @@
 				<CnObjectCalendar
 					v-else-if="currentViewMode === 'calendar'"
 					:objects="displayObjects"
-					:dateField="calendar.dateField || ''"
-					:endDateField="calendar.endDateField || null"
-					:titleField="calendar.titleField || null"
+					:dateField="viewCalendar.dateField || ''"
+					:endDateField="viewCalendar.endDateField || null"
+					:titleField="viewCalendar.titleField || null"
 					:rowKey="rowKey"
 					:loading="effectiveLoading"
 					@rangeChange="onCalendarRange"
@@ -1764,6 +1764,7 @@ import { applyManualOrder, dropInOrder, manualOrderKey, moveInOrder, visibleIdsO
 import { orderColumns, personalColumnsKey, reconcilePersonalColumns } from './personalColumns.js'
 import { ranksAfterMove, sortByRank } from './rankOrder.js'
 import { rowsToCsv } from './rowsToCsv.js'
+import { boardOfPresentation, settingsOfPresentation, viewModeOfPresentation } from './savedViewPresentation.js'
 import { resolveSegmentIndex, SEGMENT_QUERY_KEY, segmentEntriesOf } from './segmentFilters.js'
 import { createSelfModeActions, resolveRowTarget, rowPairUnknown } from './selfModeActions.js'
 import { parseDispositionFilename, triggerBlobDownload } from './selfModeIO.js'
@@ -2450,9 +2451,11 @@ export default {
 
 		/**
 		 * A short line over the page title (manifest `config.eyebrow`), such
-		 * as "Dossiq · Dienstverlening". Empty draws none.
+		 * as "Dossiq · Dienstverlening". Empty draws none. `{source}` is the
+		 * value `headerMetaSource` answers, such as the reader's team; a part
+		 * in `[...]` is left out while that value is unknown ("Dossiq[ · {source}]").
 		 *
-		 * @spec openspec/changes/page-header-eyebrow/specs/page-header/spec.md#requirement-a-page-header-can-carry-a-line-over-its-title
+		 * @spec openspec/specs/page-header/spec.md#requirement-a-page-header-can-carry-a-line-over-its-title
 		 */
 		eyebrow: {
 			type: String,
@@ -5766,6 +5769,8 @@ export default {
 			savedViewCounts: null,
 			// The id (or slug) of the saved view that is applied; its chip shows selected under the board look.
 			appliedSavedViewId: '',
+			/** The applied saved view's `presentation`, whose settings the board, calendar and gallery read first, or null. */
+			appliedPresentation: null,
 			/** Whether the reader picked a lens chip after the applied view (then their chip shows). */
 			lensChosenByHand: false,
 			// The sort option the applied view's `overrides.sortOption` selected, so leaving the view can undo it.
@@ -6713,7 +6718,7 @@ export default {
 		 * @return {object} The filter conditions, or an empty object.
 		 */
 		calendarRangeFilter() {
-			const cal = this.calendar || {}
+			const cal = this.viewCalendar
 			if (this.currentViewMode !== 'calendar' || !cal.dateField || !this.calendarRange) {
 				return {}
 			}
@@ -7034,13 +7039,13 @@ export default {
 					return false
 				}
 				if (mode === 'board') {
-					return Boolean(this.board?.statusField)
+					return Boolean(this.viewBoard?.statusField)
 				}
 				if (mode === 'dateAxis') {
 					return Boolean(this.dateAxis?.startField) && Boolean(this.dateAxis?.endField)
 				}
 				if (mode === 'calendar') {
-					return Boolean(this.calendar?.dateField)
+					return Boolean(this.viewCalendar.dateField)
 				}
 				if (mode === 'tree') {
 					return this.treeAvailable
@@ -7111,6 +7116,28 @@ export default {
 		},
 
 		/**
+		 * The board settings: the applied saved view's own kanban settings
+		 * (`groupByField` as `statusField`, `cardFields`) over the page's `board` config.
+		 *
+		 * @return {object}
+		 * @spec openspec/changes/index-page-saved-view-presentation/specs/index-page/spec.md
+		 */
+		viewBoard() {
+			return { ...(this.board || {}), ...boardOfPresentation(this.appliedPresentation) }
+		},
+
+		/**
+		 * The calendar settings: the applied saved view's own `presentation.calendar`
+		 * over the page's `calendar` config.
+		 *
+		 * @return {{dateField?: string, endDateField?: string, titleField?: string}}
+		 * @spec openspec/changes/index-page-saved-view-presentation/specs/index-page/spec.md
+		 */
+		viewCalendar() {
+			return { ...(this.calendar || {}), ...settingsOfPresentation(this.appliedPresentation, 'calendar') }
+		},
+
+		/**
 		 * The modes `?_view=` can open: the toggle's modes plus the map when
 		 * the page offers it.
 		 *
@@ -7129,7 +7156,7 @@ export default {
 		 * @spec openspec/specs/board-view/spec.md#requirement-a-board-can-switch-the-field-its-columns-come-from
 		 */
 		boardColumnFields() {
-			return columnFieldsOf(this.board)
+			return columnFieldsOf(this.viewBoard)
 		},
 
 		/**
@@ -7144,13 +7171,13 @@ export default {
 				return null
 			}
 			return fields.find((entry) => entry.field === this.boardColumnFieldChoice)
-				|| fields.find((entry) => entry.field === this.board?.statusField)
+				|| fields.find((entry) => entry.field === this.viewBoard?.statusField)
 				|| fields[0]
 		},
 
 		/** @return {string} The row field the columns come from. */
 		boardColumnField() {
-			return this.boardActiveColumnField?.field || this.board?.statusField || 'status'
+			return this.boardActiveColumnField?.field || this.viewBoard?.statusField || 'status'
 		},
 
 		/**
@@ -7160,7 +7187,7 @@ export default {
 		 * @return {string} The parent id.
 		 */
 		boardNarrowValue() {
-			const field = this.board?.narrow?.field || this.boardActiveColumnField?.source?.narrowBy?.rowField
+			const field = this.viewBoard?.narrow?.field || this.boardActiveColumnField?.source?.narrowBy?.rowField
 			if (!field) {
 				return ''
 			}
@@ -7217,7 +7244,7 @@ export default {
 		 * @spec openspec/specs/pl4-board-card-actions/spec.md#requirement-a-card-carries-the-row-actions
 		 */
 		boardCardActions() {
-			const ids = Array.isArray(this.board?.cardActions) ? this.board.cardActions : []
+			const ids = Array.isArray(this.viewBoard?.cardActions) ? this.viewBoard.cardActions : []
 			return ids.map((id) => this.mergedActions.find((action) => action && action.id === id)).filter(Boolean)
 		},
 
@@ -7234,7 +7261,7 @@ export default {
 			}
 			const field = this.boardColumnField
 			const property = this.effectiveSchema?.properties?.[field] || null
-			const declared = declaredStatesOf(this.board, this.boardActiveColumnField, field)
+			const declared = declaredStatesOf(this.viewBoard, this.boardActiveColumnField, field)
 			if (declared !== null) {
 				return {
 					...(property || {}),
@@ -7280,8 +7307,8 @@ export default {
 			if (active?.readOnly) {
 				return null
 			}
-			const onStatusField = !active || active.field === this.board?.statusField
-			const name = active?.moveHandler || (onStatusField ? (this.board?.moveHandler || '') : '')
+			const onStatusField = !active || active.field === this.viewBoard?.statusField
+			const name = active?.moveHandler || (onStatusField ? (this.viewBoard?.moveHandler || '') : '')
 			const handler = name ? resolveRegisteredHandler(name, this.effectiveRegistry, this.resolvedCustomComponents) : null
 			if (name && typeof handler !== 'function') {
 				return null
@@ -7333,8 +7360,8 @@ export default {
 		 */
 		boardAllowedMoves() {
 			const active = this.boardActiveColumnField
-			const onStatusField = !active || active.field === this.board?.statusField
-			const name = active?.moveTargetsHandler || (onStatusField ? (this.board?.moveTargetsHandler || '') : '')
+			const onStatusField = !active || active.field === this.viewBoard?.statusField
+			const name = active?.moveTargetsHandler || (onStatusField ? (this.viewBoard?.moveTargetsHandler || '') : '')
 			const handler = name ? resolveRegisteredHandler(name, this.effectiveRegistry, this.resolvedCustomComponents) : null
 			if (typeof handler !== 'function' || this.boardRunTransition === null) {
 				return null
@@ -7362,7 +7389,7 @@ export default {
 
 		/** @return {object|null} The board's narrowing select (`board.narrow`). */
 		boardNarrow() {
-			const narrow = this.board?.narrow
+			const narrow = this.viewBoard?.narrow
 			return narrow && typeof narrow === 'object' && typeof narrow.field === 'string' && narrow.field !== '' ? narrow : null
 		},
 
@@ -7380,14 +7407,14 @@ export default {
 
 		/** @return {string} The column switch's label, with its colon. */
 		boardColumnSwitchLabel() {
-			const label = this.board?.columnSwitchLabel ? this.cnTranslate(this.board.columnSwitchLabel) : t('nextcloud-vue', 'Columns')
+			const label = this.viewBoard?.columnSwitchLabel ? this.cnTranslate(this.viewBoard.columnSwitchLabel) : t('nextcloud-vue', 'Columns')
 			return t('nextcloud-vue', '{label}:', { label })
 		},
 
 		/** @return {boolean} Whether the board view draws its controls row. */
 		boardControlsShown() {
 			return this.currentViewMode === 'board'
-				&& (this.boardColumnFields.length > 1 || this.boardNarrow !== null || Boolean(this.board?.hint))
+				&& (this.boardColumnFields.length > 1 || this.boardNarrow !== null || Boolean(this.viewBoard?.hint))
 		},
 
 		/**
@@ -7412,7 +7439,7 @@ export default {
 		 * @return {?object} The field schema, or null.
 		 */
 		boardStatusFieldSchema() {
-			const field = this.board?.statusField
+			const field = this.viewBoard?.statusField
 			if (!field) {
 				return null
 			}
@@ -7428,10 +7455,10 @@ export default {
 		 * @spec openspec/specs/board-view/spec.md#requirement-the-board-column-header
 		 */
 		boardSumFormat() {
-			if (this.board?.sumFormat && typeof this.board.sumFormat === 'object') {
-				return this.board.sumFormat
+			if (this.viewBoard?.sumFormat && typeof this.viewBoard.sumFormat === 'object') {
+				return this.viewBoard.sumFormat
 			}
-			const field = this.board?.sumField
+			const field = this.viewBoard?.sumField
 			const property = field ? this.effectiveSchema?.properties?.[field] : null
 			if (property && (property.format === 'currency' || property.format === 'percent')) {
 				return { style: property.format, currency: property.currency, decimals: property.format === 'currency' ? 2 : 0 }
@@ -10928,6 +10955,31 @@ export default {
 		},
 
 		/**
+		 * The eyebrow as drawn: `config.eyebrow` with `{source}` filled from the
+		 * `headerMetaSource` answer. A part in `[...]` holding `{source}` is
+		 * left out while the value is unknown; a bare `{source}` without a value
+		 * is dropped with the separator before it. Without the token the
+		 * string is handed on untranslated, as before.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/eyebrow-source-tasks-today/specs/page-header/spec.md#requirement-the-eyebrow-can-name-a-value-an-endpoint-answers
+		 */
+		eyebrowText() {
+			const eyebrow = this.presented('eyebrow')
+			if (typeof eyebrow !== 'string' || !eyebrow.includes('{source}')) {
+				return eyebrow
+			}
+			const value = this.headerMetaSourceValue
+			const known = (typeof value === 'string' || typeof value === 'number') && value !== ''
+			const text = this.cnTranslate(eyebrow)
+				.replace(/\[([^\]]*)\]/g, (match, part) => (part.includes('{source}') && !known ? '' : part))
+			if (known) {
+				return text.replace(/\{source\}/g, String(value))
+			}
+			return text.replace(/\s*[·|\-–—:]?\s*\{source\}/g, '').trim()
+		},
+
+		/**
 		 * Whether the header note carries a count, so the board leaves out its
 		 * own "{shown} of {total}" line (DqPrivacy, DqContracten).
 		 *
@@ -12111,7 +12163,7 @@ export default {
 		 * Start the grouped read of every row-count column in the table view
 		 * before the list answers, so the counts do not wait for the rows.
 		 *
-		 * @spec openspec/changes/row-count-beside-the-list/specs/index-page/spec.md#requirement-a-row-count-column-is-read-beside-the-list
+		 * @spec openspec/specs/index-page/spec.md#requirement-a-row-count-column-is-read-beside-the-list
 		 */
 		prefetchRowCounts() {
 			if (this.currentViewMode !== 'table') {
@@ -14331,6 +14383,7 @@ export default {
 			// Clearing the view brings the person's own columns back.
 			this.appliedViewColumns = null
 			this.appliedSavedViewId = ''
+			this.appliedPresentation = null
 			this.applyViewSortOption(null)
 			if (this.isNamedSource && Object.keys(this.namedActiveFilters || {}).length > 0) {
 				this.namedActiveFilters = {}
@@ -16647,7 +16700,7 @@ export default {
 		 * @param {string} iso The day, `YYYY-MM-DD`.
 		 */
 		onCalendarDaySelect(iso) {
-			const cal = this.calendar || {}
+			const cal = this.viewCalendar
 			if (this.isSelfFetchMode && cal.dateField) {
 				const next = { ...this.list.activeFilters.value }
 				if (cal.endDateField) {
@@ -16931,6 +16984,12 @@ export default {
 			// A view that carries columns wins while it is applied; one without leaves the person's own layout.
 			const viewColumns = view && view.query && Array.isArray(view.query.columns) ? view.query.columns.map(String) : []
 			this.appliedViewColumns = viewColumns.length > 0 ? viewColumns : null
+			// A view saved in a presentation opens in it; a legacy view keeps the reader's mode.
+			this.appliedPresentation = view && view.presentation && typeof view.presentation === 'object' ? view.presentation : null
+			const savedMode = viewModeOfPresentation(this.appliedPresentation, this.routeViewModes)
+			if (savedMode !== null) {
+				this.currentViewMode = savedMode
+			}
 			if (this.isSelfFetchMode) {
 				// Set state directly (not via onFilterEvent/onSearchEvent per key)
 				// so applying a view is one fetch + one route replace, not one
@@ -17205,6 +17264,7 @@ export default {
 		 */
 		leaveSavedView() {
 			this.appliedSavedViewId = ''
+			this.appliedPresentation = null
 			this.appliedViewColumns = null
 			this.applyViewSortOption(null)
 		},

@@ -7,4 +7,4 @@
 An index page takes `rankField`. Rows are ordered by it, a row can be dragged, and the moved record's rank is written so it sorts between its new neighbours. Only changed records are saved. A refused save restores the earlier order. A sort or filter hides the handles and shows a hint.
 
 ## Impact
-`CnIndexPage`, `CnPageRenderer`, the v2 manifest schema (2.259.0), docs.
+`CnIndexPage`, `CnPageRenderer`, the v2 manifest schema (2.263.0), docs.
