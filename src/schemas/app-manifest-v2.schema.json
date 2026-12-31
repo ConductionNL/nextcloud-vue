@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.261.0",
+	"version": "2.262.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -2895,6 +2895,9 @@
 											"source": { "type": "object", "additionalProperties": true, "description": "An endpointSource: `url`, `params?`, `responsePath?`." },
 											"itemsPath": { "type": "string", "minLength": 1},
 											"idField": { "type": "string", "minLength": 1},
+											"dateParam": { "type": "string", "minLength": 1, "description": "A request parameter for the day: a date picker above the rows starts on the route query's value under this name, else today, sends it as YYYY-MM-DD and keeps a picked day in the route query." },
+											"dateLabel": { "type": "string", "description": "The date picker's label." },
+											"total": { "type": "object", "required": ["path"], "additionalProperties": false, "properties": { "path": { "type": "string", "minLength": 1, "description": "Where the value sits in the whole response." }, "label": { "type": "string" } }, "description": "A value of the whole response shown above the rows (use itemsPath for the rows so the rest of the response stays readable)." },
 											"title": { "type": "string", "description": "A template filled from a row." },
 											"meta": { "type": "string", "description": "A template filled from a row." },
 											"answers": { "type": "array", "items": { "type": "object", "required": ["value", "label"], "additionalProperties": true, "properties": { "value": {}, "label": { "type": "string", "minLength": 1}, "fields": { "type": "array", "items": { "type": "object", "required": ["field"], "additionalProperties": true, "properties": { "field": { "type": "string", "minLength": 1}, "type": { "type": "string", "enum": ["date", "text"] }, "label": { "type": "string" }, "required": { "type": "boolean" } }} }} }},
