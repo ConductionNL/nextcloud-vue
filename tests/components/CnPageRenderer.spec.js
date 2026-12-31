@@ -437,6 +437,23 @@ describe('CnPageRenderer', () => {
 			expect(mountWith('dog').vm.pageRenderKey).toBe('dogs:app:dog')
 		})
 
+		it('pageRenderKey resolves a register and schema taken from the address', () => {
+			// `/objects/:register/:schema`: moving to another schema must give
+			// another key, or the page keeps listing the old schema's objects.
+			const PageStub = { name: 'PageStub', template: '<section />' }
+			const mountAt = (params) => shallowMount(CnPageRenderer, {
+				propsData: {},
+				provide: {
+					cnManifest: { pages: [{ id: 'objects', route: '/objects/:register/:schema', type: 'custom', title: 'Objects', component: 'ObjectsPage', config: { register: '@route.register', schema: '@route.schema' } }] },
+					cnRegistry: { ObjectsPage: { kind: 'page', component: PageStub } },
+					cnTranslate: (k) => k,
+				},
+				mocks: { $route: { name: 'objects', params } },
+			})
+			expect(mountAt({ register: 'zaken', schema: 'zaak' }).vm.pageRenderKey).toBe('objects:zaken:zaak')
+			expect(mountAt({ register: 'zaken', schema: 'besluit' }).vm.pageRenderKey).toBe('objects:zaken:besluit')
+		})
+
 		it('falls back to legacy customComponents when the v2 registry has no kind:"page" entry for the name', () => {
 			// ADR-036 backward-compat — until every fleet app migrates,
 			// CnPageRenderer MUST still resolve names from the legacy

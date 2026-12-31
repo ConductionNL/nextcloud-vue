@@ -19,4 +19,4 @@
 - [x] Test: `tests/components/CnTasksWidgetToday.spec.js`
 
 ### Task 4: Adopt in dossiq's `src/manifest.d/90-my-cases.json`
-- [ ] Follow-up in ConductionNL/dossiq#10350 once this is released
+- [ ] Follow-up in ConductionNL/dossiq#10350 once this is released (tracked there)

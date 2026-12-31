@@ -90,6 +90,7 @@ import Close from 'vue-material-design-icons/Close.vue'
 import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
 import CnDialog from '../CnDialog/CnDialog.vue'
 import CnIcon from '../CnIcon/CnIcon.vue'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 
 /** How long after a navigation click the pane's scrolling is the click's own, in ms. */
 const PICK_SCROLL_MS = 800
@@ -330,7 +331,7 @@ export default {
 		 * @return {string} The name.
 		 */
 		externalLinkLabel(label) {
-			return t('nextcloud-vue', '{label}, opens Nextcloud settings', { label }, undefined, { escape: false })
+			return translateUnescaped('nextcloud-vue', '{label}, opens Nextcloud settings', { label })
 		},
 
 		/**
