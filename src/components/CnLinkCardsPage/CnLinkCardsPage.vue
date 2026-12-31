@@ -74,6 +74,20 @@
 				class="cn-link-cards-page__caption">
 				{{ group.label }}
 			</h2>
+			<dl v-if="group.stats && group.stats.length > 0"
+				class="cn-link-cards-page__stats"
+				data-testid="cn-link-cards-stats">
+				<div v-for="stat in group.stats"
+					:key="stat.id"
+					class="cn-link-cards-page__stat">
+					<dt class="cn-link-cards-page__stat-label">
+						{{ stat.label }}
+					</dt>
+					<dd class="cn-link-cards-page__stat-value">
+						{{ stat.value }}
+					</dd>
+				</div>
+			</dl>
 			<!-- groupStyle "list": the group is one card of rows, each an icon
 			     chip, the label over its description, and a trailing chevron
 			     (an external-link icon for a URL). -->
@@ -220,6 +234,7 @@ import CnModuleCard from '../CnModuleCard/CnModuleCard.vue'
 import { normalizeLook } from '../../composables/useLook.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { fetchAggregateValue } from '../../utils/fetchAggregate.js'
+import { prefixUrl } from '../../utils/headers.js'
 import { followLinkClick, resolveHref } from '../../utils/linkNavigation.js'
 import { passesContextPredicates } from '../../utils/visibleIfContext.js'
 import { CnIcon } from '../CnIcon/index.js'
@@ -307,6 +322,27 @@ async function fetchStatusValue(source) {
 }
 
 /**
+ * The route of one `cardsFrom` card. A route name takes the record id as its
+ * param. A path has no named params to fill, so the id replaces `:<param>` in
+ * it, or travels as the `<param>` query when the path names none.
+ *
+ * @param {object} from The section's `cardsFrom`.
+ * @param {string} id The record id.
+ * @return {{route: string, params?: object, query?: object}} The card's target.
+ */
+function sectionCardTarget(from, id) {
+	const param = from.param || 'id'
+	if (!from.route.startsWith('/')) {
+		return { route: from.route, params: { [param]: id } }
+	}
+	const token = `:${param}`
+	if (from.route.split('/').includes(token)) {
+		return { route: from.route.split('/').map((part) => (part === token ? encodeURIComponent(id) : part)).join('/') }
+	}
+	return { route: from.route, query: { [param]: id } }
+}
+
+/**
  * CnLinkCardsPage: the `type: "links"` page. Link cards, grouped under captions.
  *
  * One page that opens every page a short menu leaves out. A card has a
@@ -353,6 +389,19 @@ export default {
 		page: {
 			type: Object,
 			default: () => ({}),
+		},
+
+		/**
+		 * Titled sections of cards: `{ id?, title, cards?, cardsFrom?, stats? }`.
+		 * `cardsFrom` `{ register, schema, filter?, route, param?, idField?, labelField?, descriptionField?, icon? }`
+		 * draws one card per record, linked to `route` with the record id as `param`;
+		 * `stats` `[{ label, value }]` sit above the section's cards.
+		 *
+		 * @type {Array<object>|null}
+		 */
+		sections: {
+			type: Array,
+			default: null,
 		},
 
 		/**
@@ -454,6 +503,8 @@ export default {
 		return {
 			uid: linkCardsPageUid,
 			statusData: {},
+			/** Cards read for a section's `cardsFrom`, by section id. */
+			sourcedSectionCards: {},
 		}
 	},
 
@@ -477,7 +528,7 @@ export default {
 		config() {
 			const fromPage = (this.page && this.page.config) || {}
 			const fromProps = {}
-			for (const key of ['cards', 'categories', 'description', 'title', 'emptyLabel', 'modules', 'modulesTitle', 'footnote', 'groupStyle', 'panel']) {
+			for (const key of ['cards', 'categories', 'sections', 'description', 'title', 'emptyLabel', 'modules', 'modulesTitle', 'footnote', 'groupStyle', 'panel']) {
 				if (this[key] !== null && this[key] !== undefined) {
 					fromProps[key] = this[key]
 				}
@@ -516,6 +567,41 @@ export default {
 		},
 
 		/**
+		 * The declared sections, each with an id, a title, its stats and the
+		 * category key its cards are grouped under.
+		 *
+		 * @return {Array<object>} The sections.
+		 * @spec openspec/changes/links-page-sections/specs/link-cards-page/spec.md#requirement-a-links-page-can-group-its-cards-in-sections
+		 */
+		resolvedSections() {
+			return (Array.isArray(this.config.sections) ? this.config.sections : [])
+				.filter((section) => section && typeof section === 'object')
+				.map((section, index) => {
+					const id = String(section.id || index)
+					return {
+						id,
+						key: `section:${id}`,
+						title: this.tr(section.title || ''),
+						cards: Array.isArray(section.cards) ? section.cards : [],
+						cardsFrom: section.cardsFrom && typeof section.cardsFrom === 'object' ? section.cardsFrom : null,
+						stats: (Array.isArray(section.stats) ? section.stats : [])
+							.filter((stat) => stat && stat.label)
+							.map((stat, statIndex) => ({ id: String(stat.id || statIndex), label: this.tr(stat.label), value: stat.value ?? '' })),
+					}
+				})
+		},
+
+		/** Every declared card: the flat `cards`, then each section's own and sourced cards. */
+		declaredCards() {
+			const flat = Array.isArray(this.config.cards) ? this.config.cards : []
+			const fromSections = this.resolvedSections.flatMap((section) => [
+				...section.cards.map((card) => ({ ...card, category: section.key })),
+				...(this.sourcedSectionCards[section.id] || []),
+			])
+			return [...flat, ...fromSections]
+		},
+
+		/**
 		 * The cards a reader may see and can open, with text translated and
 		 * the link resolved. A card that is gated away, or has no target that
 		 * resolves, is left out: a card that does nothing is worse than none.
@@ -524,7 +610,7 @@ export default {
 		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-card-is-a-real-link
 		 */
 		visibleCards() {
-			const declared = Array.isArray(this.config.cards) ? this.config.cards : []
+			const declared = this.declaredCards
 			const runtime = this.cnManifest?.runtime ?? null
 			return declared
 				.filter((card) => card && card.id && card.label)
@@ -678,18 +764,24 @@ export default {
 		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-links-page-renders-grouped-link-cards
 		 */
 		groups() {
-			const declared = (this.config.categories && typeof this.config.categories === 'object') ? this.config.categories : {}
+			const declared = { ...((this.config.categories && typeof this.config.categories === 'object') ? this.config.categories : {}) }
+			const stats = {}
+			for (const section of this.resolvedSections) {
+				declared[section.key] = section.title
+				stats[section.key] = section.stats
+			}
 			const keys = Object.keys(declared)
 			const loose = this.visibleCards.filter((card) => !keys.includes(card.category))
-			const groups = loose.length > 0 ? [{ key: '', label: '', headingId: '', cards: loose }] : []
+			const groups = loose.length > 0 ? [{ key: '', label: '', headingId: '', cards: loose, stats: [] }] : []
 			keys.forEach((key, index) => {
 				const cards = this.visibleCards.filter((card) => card.category === key)
-				if (cards.length > 0) {
+				if (cards.length > 0 || (stats[key] || []).length > 0) {
 					groups.push({
 						key,
 						label: this.tr(declared[key]),
 						headingId: `cn-link-cards-group-${this.uid}-${index}`,
 						cards,
+						stats: stats[key] || [],
 					})
 				}
 			})
@@ -698,6 +790,14 @@ export default {
 	},
 
 	watch: {
+		resolvedSections: {
+			handler() {
+				this.loadSectionCards()
+			},
+
+			immediate: true,
+		},
+
 		visibleCards: {
 			handler() {
 				this.loadStatusValues()
@@ -708,6 +808,45 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Read the cards of every section with `cardsFrom`: one card per record,
+		 * linked to the declared route with the record id as its param.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/links-page-sections/specs/link-cards-page/spec.md#requirement-a-section-can-read-its-cards-from-a-schema
+		 */
+		async loadSectionCards() {
+			for (const section of this.resolvedSections) {
+				const from = section.cardsFrom
+				if (!from || !from.register || !from.schema || !from.route) {
+					continue
+				}
+				try {
+					const { default: axios } = await import('@nextcloud/axios')
+					const url = `/apps/openregister/api/objects/${encodeURIComponent(from.register)}/${encodeURIComponent(from.schema)}`
+					const { data } = await axios.get(prefixUrl(url), { params: { _limit: 100, ...(from.filter || {}) } })
+					const records = Array.isArray(data && data.results) ? data.results : []
+					const labelField = from.labelField || 'title'
+					const idField = from.idField || 'id'
+					this.sourcedSectionCards = {
+						...this.sourcedSectionCards,
+						[section.id]: records
+							.filter((record) => record && record[idField] !== undefined && record[labelField])
+							.map((record) => ({
+								id: `${section.id}-${record[idField]}`,
+								label: String(record[labelField]),
+								description: from.descriptionField ? String(record[from.descriptionField] ?? '') : '',
+								icon: from.icon || '',
+								category: section.key,
+								...sectionCardTarget(from, String(record[idField])),
+							})),
+					}
+				} catch {
+					this.sourcedSectionCards = { ...this.sourcedSectionCards, [section.id]: [] }
+				}
+			}
+		},
+
 		/**
 		 * A card's status line, translated, with `{name}` filled from its
 		 * `statusValues` and `{runtime.<path>}` from the manifest's `runtime`.
@@ -1016,6 +1155,32 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: calc(3 * var(--default-grid-baseline));
+}
+
+.cn-link-cards-page__stats {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin: 0 0 12px;
+}
+
+.cn-link-cards-page__stat {
+	min-width: 120px;
+	padding: 8px 12px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large);
+	background: var(--color-main-background);
+}
+
+.cn-link-cards-page__stat-label {
+	color: var(--color-text-maxcontrast);
+	font-size: 0.9em;
+}
+
+.cn-link-cards-page__stat-value {
+	margin: 0;
+	font-size: 1.4em;
+	font-weight: bold;
 }
 
 .cn-link-cards-page__caption {

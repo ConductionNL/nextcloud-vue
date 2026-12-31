@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.262.0",
+	"version": "2.263.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -7158,10 +7158,45 @@
 						"properties": {
 							"config": {
 								"type": "object",
-								"required": ["cards"],
+								"anyOf": [{ "required": ["cards"] }, { "required": ["sections"] }],
 								"properties": {
 									"description": { "type": "string" },
 									"emptyLabel": { "type": "string" },
+									"sections": {
+										"type": "array",
+										"minItems": 1,
+										"description": "Titled sections of link cards: each a title, its own cards, cards read from a schema (cardsFrom, one card per record linked to route with the record id as param) and an optional stats row above its cards.",
+										"items": {
+											"type": "object",
+											"required": ["title"],
+											"additionalProperties": false,
+											"properties": {
+												"id": { "type": "string", "minLength": 1 },
+												"title": { "type": "string", "minLength": 1, "description": "i18n key / the section heading." },
+												"cards": { "type": "array", "items": { "$ref": "#/$defs/linkCard" } },
+												"cardsFrom": {
+													"type": "object",
+													"required": ["register", "schema", "route"],
+													"additionalProperties": false,
+													"properties": {
+														"register": { "type": "string", "minLength": 1 },
+														"schema": { "type": "string", "minLength": 1 },
+														"filter": { "type": "object" },
+														"route": { "type": "string", "minLength": 1, "description": "Route name, or a path when it starts with /." },
+														"param": { "type": "string", "minLength": 1, "description": "Route param that takes the record id. Default id." },
+														"idField": { "type": "string", "minLength": 1 },
+														"labelField": { "type": "string", "minLength": 1 },
+														"descriptionField": { "type": "string", "minLength": 1 },
+														"icon": { "type": "string" }
+													}
+												},
+												"stats": {
+													"type": "array",
+													"items": { "type": "object", "required": ["label"], "additionalProperties": false, "properties": { "id": { "type": "string" }, "label": { "type": "string", "minLength": 1 }, "value": { "type": ["string", "number"] } } }
+												}
+											}
+										}
+									},
 									"categories": { "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } },
 									"cards": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/linkCard" } },
 									"modules": { "type": "array", "items": { "$ref": "#/$defs/linkModule" }, "description": "Module cards drawn above the link cards (board PqModules): per module an icon, title, in-the-menu/off badge, description, its pages, an Open button and, when off, a link to the admin settings." },
