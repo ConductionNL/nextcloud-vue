@@ -117,6 +117,7 @@ export const DASHBOARD_CATALOG_WIDGET_KEYS = Object.freeze([
 	'countdown',
 	'create-form',
 	'data',
+	'data-matrix',
 	'delta',
 	'device-frames',
 	'divider',
