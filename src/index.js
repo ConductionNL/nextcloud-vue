@@ -176,6 +176,7 @@ export {
 	CnFieldListWidget,
 	CnFileField,
 	CnFileManager,
+	CnFilePair,
 	CnFilePreview,
 	CnFilesBrowser,
 	CnFilesCard,

@@ -127,6 +127,7 @@ export const DASHBOARD_CATALOG_WIDGET_KEYS = Object.freeze([
 	'facts',
 	'field-groups',
 	'field-list',
+	'file-pair',
 	'files',
 	'flow-runs',
 	'gauge',
