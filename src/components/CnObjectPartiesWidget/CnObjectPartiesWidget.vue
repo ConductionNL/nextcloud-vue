@@ -292,6 +292,7 @@ import {
 } from '../../utils/objectParties.js'
 import { fetchCallerScope } from '../../utils/objectPermissions.js'
 import { readPath } from '../../utils/readPath.js'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 
 let uid = 0
 
@@ -550,7 +551,7 @@ export default {
 			const own = this.manage.remove?.message
 			return own
 				? this.cnTranslate(own).replaceAll('{name}', name).replaceAll('{role}', role)
-				: t('nextcloud-vue', 'Remove {name} as {role}?', { name, role }, undefined, { escape: false })
+				: translateUnescaped('nextcloud-vue', 'Remove {name} as {role}?', { name, role })
 		},
 
 		/** @return {boolean} Whether only the primary party is drawn. */
@@ -726,7 +727,7 @@ export default {
 		 * @return {string}
 		 */
 		removeLabel(party, group) {
-			return t('nextcloud-vue', 'Remove {name} as {role}', { name: this.nameOf(party), role: group.label }, undefined, { escape: false })
+			return translateUnescaped('nextcloud-vue', 'Remove {name} as {role}', { name: this.nameOf(party), role: group.label })
 		},
 
 		/**
@@ -1191,11 +1192,11 @@ export default {
 			if (indicatorVerdict(indicator).effect === 'refuse-publication') {
 				return own.sentencePublication
 					? this.cnTranslate(own.sentencePublication).replaceAll('{party}', name)
-					: t('nextcloud-vue', 'Publishing a file on this record is refused, because of {party}.', { party: name }, undefined, { escape: false })
+					: translateUnescaped('nextcloud-vue', 'Publishing a file on this record is refused, because of {party}.', { party: name })
 			}
 			return own.sentenceSend
 				? this.cnTranslate(own.sentenceSend).replaceAll('{party}', name)
-				: t('nextcloud-vue', 'A message to {party} is refused.', { party: name }, undefined, { escape: false })
+				: translateUnescaped('nextcloud-vue', 'A message to {party} is refused.', { party: name })
 		},
 	},
 }

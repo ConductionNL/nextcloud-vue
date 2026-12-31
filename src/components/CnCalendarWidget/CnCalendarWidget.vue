@@ -203,6 +203,7 @@
 <script>
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 import { userLocale } from '../../utils/userLocale.js'
 
 const VIEW_MODES = ['month', 'week', 'agenda']
@@ -262,6 +263,19 @@ export default {
 		 * @type {object|null}
 		 */
 		dataSource: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * The dashboard placement the widget draws, `{ id }`. A host's
+		 * `cn-calendar-widget:today` window event that names this placement
+		 * (`detail.placementId`) brings the widget back to today, as a card
+		 * menu's "Today" action asks. Null: the widget hears no such event.
+		 *
+		 * @type {object|null}
+		 */
+		placement: {
 			type: Object,
 			default: null,
 		},
@@ -626,14 +640,34 @@ export default {
 
 	mounted() {
 		this.fetchEvents()
+		this.onHostToday = (event) => {
+			const id = event?.detail?.placementId
+			if (id !== undefined && id !== null && this.placement && String(id) === String(this.placement.id)) {
+				this.goToToday()
+			}
+		}
+		window.addEventListener('cn-calendar-widget:today', this.onHostToday)
 	},
 
 	beforeUnmount() {
 		clearTimeout(this.slowTimer)
+		window.removeEventListener('cn-calendar-widget:today', this.onHostToday)
 	},
 
 	methods: {
 		t,
+
+		/**
+		 * Back to today: the window and the highlighted day follow the
+		 * current date again (a board left open overnight) and the events
+		 * are fetched for it.
+		 *
+		 * @return {void}
+		 */
+		goToToday() {
+			this.today = new Date()
+			this.fetchEvents()
+		},
 
 		/**
 		 * Switch the active view mode.
@@ -800,7 +834,7 @@ export default {
 			if (this.joinAction && this.joinAction.label) {
 				return this.joinAction.label + ' ' + event.title
 			}
-			return t('nextcloud-vue', 'Join {title}', { title: event.title }, undefined, { escape: false })
+			return translateUnescaped('nextcloud-vue', 'Join {title}', { title: event.title })
 		},
 
 		/**
