@@ -792,9 +792,11 @@ export default {
 
 /* Underline the inline docs URL so it reads as a link inside the note
    body — NcNoteCard's default link styling drops the underline by
-   inheriting from the host theme. */
+   inheriting from the host theme. The link keeps the note's own text
+   colour: the primary colour on the info card's dark tint is 3.9:1 in
+   dark mode, under the 4.5:1 that WCAG asks for body text. */
 .cn-features-and-roadmap-view__docs-note :deep(a) {
-	color: var(--color-primary-element);
+	color: inherit;
 	text-decoration: underline;
 }
 

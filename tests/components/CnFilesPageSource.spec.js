@@ -1,0 +1,132 @@
+/**
+ * Tests for CnFilesPage reading its own rows from a declared source, and its
+ * declared row actions.
+ */
+
+jest.mock('@nextcloud/router', () => ({
+	generateUrl: jest.fn((path, params) => {
+		let resolved = `/index.php${path}`
+		for (const [k, v] of Object.entries(params || {})) {
+			resolved = resolved.replace(`{${k}}`, encodeURIComponent(v))
+		}
+		return resolved
+	}),
+}))
+
+jest.mock('@nextcloud/axios', () => {
+	const fn = jest.fn()
+	fn.get = jest.fn()
+	return { __esModule: true, default: fn }
+})
+
+import axios from '@nextcloud/axios'
+import { flushPromises, mount } from '@vue/test-utils'
+import CnFilesPage from '@/components/CnFilesPage/CnFilesPage.vue'
+
+const stubs = {
+	CnDataTable: {
+		template: '<div class="cn-data-table-stub"><div v-for="row in rows" :key="row[rowKey]" class="row"><slot name="row-actions" :row="row" /></div></div>',
+		props: ['columns', 'rows', 'rowKey', 'emptyText'],
+	},
+	CnPageHeader: { template: '<div />', props: ['title', 'description', 'icon', 'visuallyHidden'] },
+}
+
+const rows = [
+	{ id: 1, fileName: 'a.pdf', status: 'completed' },
+	{ id: 2, fileName: 'b.pdf', status: 'failed' },
+]
+
+const source = { url: '/apps/openregister/api/v1/files', params: { limit: 20 } }
+const retry = { id: 'retry', label: 'Retry', url: '/apps/openregister/api/v1/files/{id}/extract', when: { status: 'failed' } }
+
+function mountWithSource(extra = {}) {
+	return mount(CnFilesPage, { props: { folder: '/x', source, ...extra }, global: { stubs } })
+}
+
+describe('CnFilesPage with a declared source', () => {
+	beforeEach(() => {
+		axios.mockReset()
+		axios.get.mockReset()
+	})
+
+	it('reads the rows from the source url with its params', async () => {
+		axios.get.mockResolvedValue({ data: { results: rows, total: 2 } })
+		const wrapper = mountWithSource()
+		await flushPromises()
+
+		expect(axios.get).toHaveBeenCalledWith('/index.php/apps/openregister/api/v1/files', { params: { limit: 20 } })
+		const table = wrapper.findComponent(stubs.CnDataTable)
+		expect(table.props('rows')).toEqual(rows)
+		expect(table.props('rowKey')).toBe('id')
+	})
+
+	it('accepts a plain list as the answer', async () => {
+		axios.get.mockResolvedValue({ data: rows })
+		const wrapper = mountWithSource()
+		await flushPromises()
+
+		expect(wrapper.findComponent(stubs.CnDataTable).props('rows')).toHaveLength(2)
+	})
+
+	it('shows the error state when the source cannot be read', async () => {
+		axios.get.mockRejectedValue(new Error('boom'))
+		const wrapper = mountWithSource()
+		await flushPromises()
+
+		expect(wrapper.find('.cn-files-page__error').exists()).toBe(true)
+		expect(wrapper.find('.cn-data-table-stub').exists()).toBe(false)
+	})
+
+	it('passes declared columns instead of the folder columns', async () => {
+		axios.get.mockResolvedValue({ data: rows })
+		const columns = [{ key: 'fileName', label: 'File name' }, { key: 'status', label: 'Status' }]
+		const wrapper = mountWithSource({ columns })
+		await flushPromises()
+
+		expect(wrapper.findComponent(stubs.CnDataTable).props('columns')).toEqual(columns)
+	})
+
+	it('offers an action only on rows its when matches', async () => {
+		axios.get.mockResolvedValue({ data: rows })
+		const wrapper = mountWithSource({ rowActions: [retry] })
+		await flushPromises()
+
+		const buttons = wrapper.findAll('[data-testid="cn-files-page-action-retry"]')
+		expect(buttons).toHaveLength(1)
+		expect(wrapper.findAll('.row')[1].find('[data-testid="cn-files-page-action-retry"]').exists()).toBe(true)
+	})
+
+	it('runs the action on the row, then reads the source again', async () => {
+		axios.get.mockResolvedValue({ data: rows })
+		axios.mockResolvedValue({ data: {} })
+		const wrapper = mountWithSource({ rowActions: [retry] })
+		await flushPromises()
+
+		await wrapper.vm.runAction(retry, rows[1])
+		await flushPromises()
+
+		expect(axios).toHaveBeenCalledWith({ method: 'post', url: '/index.php/apps/openregister/api/v1/files/2/extract' })
+		expect(axios.get).toHaveBeenCalledTimes(2)
+		expect(wrapper.emitted('action-done')[0][0]).toEqual({ action: 'retry', row: rows[1] })
+	})
+
+	it('reports a failed action and does not read the source again', async () => {
+		axios.get.mockResolvedValue({ data: rows })
+		axios.mockRejectedValue(new Error('denied'))
+		const wrapper = mountWithSource({ rowActions: [retry] })
+		await flushPromises()
+
+		await wrapper.vm.runAction(retry, rows[1])
+		await flushPromises()
+
+		expect(axios.get).toHaveBeenCalledTimes(1)
+		expect(wrapper.emitted('action-failed')[0][0].action).toBe('retry')
+	})
+
+	it('keeps the folder listing when no source is given', () => {
+		const wrapper = mount(CnFilesPage, { props: { folder: '/x' }, global: { stubs } })
+
+		expect(axios.get).not.toHaveBeenCalled()
+		expect(wrapper.find('.cn-files-page__empty').exists()).toBe(true)
+	})
+})

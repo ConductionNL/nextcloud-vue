@@ -78,6 +78,16 @@
 			</NcSelect>
 		</div>
 
+		<!-- One line per value of this field (optional). -->
+		<div v-if="mode === 'timeseries'" class="cn-chart-widget-form__row2">
+			<CnFieldPicker
+				:value="bucket.seriesField"
+				:label="t('nextcloud-vue', 'Series field')"
+				:options="availableFields"
+				:placeholder="t('nextcloud-vue', 'One line per value of this property')"
+				@update="updateBucket('seriesField', $event)" />
+		</div>
+
 		<!-- Category breakdown. -->
 		<div v-else class="cn-chart-widget-form__row2">
 			<CnFieldPicker
@@ -241,7 +251,13 @@ export default {
 			// Shared metric — read from whichever breakdown the saved source used.
 			metric: (isCategory ? group.metric : bucket.metric) ?? 'count',
 			metricField: (isCategory ? group.metricField : bucket.metricField) ?? '',
-			bucket: { field: bucket.field ?? '', interval: bucket.interval ?? 'month' },
+			bucket: {
+				field: bucket.field ?? '',
+				interval: bucket.interval ?? 'month',
+				seriesField: bucket.seriesField ?? '',
+				seriesFields: Array.isArray(bucket.seriesFields) ? bucket.seriesFields : [],
+			},
+
 			group: { field: group.field ?? '', sort: group.sort ?? 'desc', limit: Number.isFinite(group.limit) ? group.limit : 8 },
 			filterRows: filterToRows(filter),
 			availableFields: [],
@@ -307,6 +323,12 @@ export default {
 					interval: this.bucket.interval,
 					metric: this.metric,
 					metricField: this.metricField,
+				}
+				if (this.bucket.seriesField) {
+					ds.bucket.seriesField = this.bucket.seriesField
+				}
+				if (this.bucket.seriesFields.length) {
+					ds.bucket.seriesFields = this.bucket.seriesFields
 				}
 			}
 			return { chartKind: this.chartKind, dataSource: ds }
@@ -389,7 +411,7 @@ export default {
 		/**
 		 * Set a bucket sub-field and emit (timeseries breakdown).
 		 *
-		 * @param {'field'|'interval'} field The `bucket` sub-key to write.
+		 * @param {'field'|'interval'|'seriesField'} field The `bucket` sub-key to write.
 		 * @param {string} value The date field name, or an `intervalOptions` value.
 		 * @return {void}
 		 */

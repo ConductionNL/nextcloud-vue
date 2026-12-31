@@ -745,6 +745,7 @@ export function validateManifestV2(manifest, options = {}) {
 			const pathBase = `/pages/${pIndex}/config`
 
 			validateSmartPaste(config, pathBase, errors)
+			validateFormRecordEndpoint(config, pathBase, errors)
 
 			const fieldList = Array.isArray(config.fields) ? config.fields : []
 			const declaredKeys = new Set(fieldList
@@ -1447,6 +1448,8 @@ function isPlainObject(value) {
 // and the form-page set, which also accepts `file` and the three device
 // fields (see validateFieldsArray).
 const FORM_FIELD_TYPES = ['boolean', 'number', 'string', 'enum', 'password', 'json']
+/** Field types a settings section that declares an `endpoint` may use besides the plain ones. */
+const SETTINGS_ENDPOINT_FIELD_TYPES = [...FORM_FIELD_TYPES, 'text', 'textarea', 'select', 'switch', 'secret', 'action', 'status', 'note', 'heading']
 const FORM_PAGE_FIELD_TYPES = [...FORM_FIELD_TYPES, 'file', 'scan', ...DEVICE_FIELD_TYPES]
 
 /**
@@ -1496,6 +1499,10 @@ function validateTypeConfig(page, index, errors) {
 		// id/label, duplicate ids, non-array shape) before that.
 			validateDetailSidebarTabs(cfg, pathSlash, pathBracket, errors)
 			validateSidebarTabGroupRefs(page, index, errors)
+			// detail-lookup-field: the record property the address may name.
+			if (cfg && cfg.lookupField !== undefined && (typeof cfg.lookupField !== 'string' || cfg.lookupField === '')) {
+				errors.push(`${pathSlash}/lookupField: ${pathBracket}.lookupField: must be a non-empty string`)
+			}
 			// `manifest-public-mode` — type='detail' supports the same
 			// mode enum (`edit | create | public`) as type='form'. The
 			// 'public' value marks unauthenticated token-scoped detail
@@ -1650,6 +1657,7 @@ function validateTypeConfig(page, index, errors) {
 				}
 			}
 
+			validateFormRecordEndpoint(cfg, pathSlash, errors)
 			validateConfigMode(cfg, pathSlash, pathBracket, errors)
 			validateSmartPaste(cfg, pathSlash, errors)
 			break
@@ -2103,6 +2111,31 @@ function validateConfigMode(cfg, pathSlash, pathBracket, errors) {
 const HANDLER_PATTERN = /^(navigate|emit|none|[A-Za-z][A-Za-z0-9_]*)$/
 
 /**
+ * A form page that reads its record from an app endpoint
+ * (form-page-endpoint-record): its keys are strings, and a `loadEndpoint`
+ * needs a `submitEndpoint` to save the record to.
+ *
+ * @param {object|null} cfg The form page config.
+ * @param {string} pathSlash The config's path, for the messages.
+ * @param {Array<string>} errors The error list to add to.
+ * @return {void}
+ */
+function validateFormRecordEndpoint(cfg, pathSlash, errors) {
+	if (!cfg) {
+		return
+	}
+	for (const key of ['loadEndpoint', 'recordPath', 'createEndpoint', 'refusedText']) {
+		if (cfg[key] !== undefined && typeof cfg[key] !== 'string') {
+			errors.push(`${pathSlash}/${key}: must be a string`)
+		}
+	}
+	const hasEndpoint = typeof cfg.submitEndpoint === 'string' && cfg.submitEndpoint !== ''
+	if (typeof cfg.loadEndpoint === 'string' && cfg.loadEndpoint !== '' && !hasEndpoint) {
+		errors.push(`${pathSlash}/loadEndpoint: a form that loads its record needs a submitEndpoint to save it to`)
+	}
+}
+
+/**
  * Validate `config.smartPaste` on a form page (form-smart-paste).
  *
  * Every `fields` entry must name a declared `config.fields[].key`; `enabled`
@@ -2505,7 +2538,19 @@ function validateSettingsSection(section, pathSlash, pathBracket, errors) {
 	// `manifest-config-refs` REQ-MCR — when fields[] body is used,
 	// each entry must match the formField $def shape.
 	if (hasFields) {
-		validateFieldsArray(section.fields, `${pathSlash}/fields`, errors)
+		const hasEndpoint = isPlainObject(section.endpoint)
+		validateFieldsArray(section.fields, `${pathSlash}/fields`, errors, hasEndpoint ? SETTINGS_ENDPOINT_FIELD_TYPES : FORM_FIELD_TYPES)
+	}
+	if (section.endpoint !== undefined) {
+		if (!isPlainObject(section.endpoint)) {
+			errors.push(`${pathSlash}/endpoint: must be an object { load, save }`)
+		} else {
+			['load', 'save'].forEach((key) => {
+				if (section.endpoint[key] !== undefined && (typeof section.endpoint[key] !== 'string' || section.endpoint[key] === '')) {
+					errors.push(`${pathSlash}/endpoint/${key}: must be a non-empty string`)
+				}
+			})
+		}
 	}
 }
 

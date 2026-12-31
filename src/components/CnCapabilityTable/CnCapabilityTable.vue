@@ -189,6 +189,7 @@ import {
 	resolveProvider,
 	warnCapabilityComparisonDeprecated,
 } from '../../utils/capabilityComparison.js'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 
 /**
  * How long the table waits after the last keystroke before it filters.
@@ -430,7 +431,7 @@ export default {
 			// `escape: false` because the result is rendered through `{{ }}`,
 			// which escapes it already. Left on, t() turns a search for
 			// `a & b` into the literal "No capability matches a &amp; b".
-			return t('nextcloud-vue', 'No capability matches {query}', { query: this.query }, undefined, { escape: false })
+			return translateUnescaped('nextcloud-vue', 'No capability matches {query}', { query: this.query })
 		},
 
 		emptyDescription() {
@@ -580,9 +581,9 @@ export default {
 		captionFor(group) {
 			// See `emptyName`: an area called "Zaken & Documenten" would reach
 			// the caption, and a screen reader, as "Zaken &amp; Documenten".
-			return t('nextcloud-vue', 'Capabilities in {group}, rated per system.', {
+			return translateUnescaped('nextcloud-vue', 'Capabilities in {group}, rated per system.', {
 				group: group.label,
-			}, undefined, { escape: false })
+			})
 		},
 	},
 }

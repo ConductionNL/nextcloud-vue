@@ -246,6 +246,12 @@
 							<NcButton :variant="actionResult[step.id] ? 'secondary' : 'primary'" @click="runAction(step)">
 								{{ actionResult[step.id] ? rerunLabel : runLabel }}
 							</NcButton>
+							<NcButton v-if="step.declineAction"
+								variant="tertiary"
+								data-testid="cn-setup-step-decline"
+								@click="runAction(step, step.declineAction)">
+								{{ declineText(step) }}
+							</NcButton>
 						</div>
 					</template>
 				</template>
@@ -345,6 +351,7 @@ import { checkDependencies, isDependencyResolved, missingRequiredApps, readServe
 import { useLook } from '../../composables/useLook.js'
 import { useSetupStatus } from '../../composables/useSetupStatus.js'
 import { fieldsFromSchema } from '../../utils/schema.js'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 
 /** Id of the synthetic step shown while a required app is missing. */
 const DEPENDENCY_STEP_ID = 'cn-setup-dependencies'
@@ -950,8 +957,8 @@ export default {
 		 * choice it acts on was already made on an earlier step), so
 		 * requiring a click before showing progress just adds a stall.
 		 * No-ops for any other step type, or one already run/running, and
-		 * never fires an on-demand step (`onDemand: true`): those run only
-		 * when the user clicks Run.
+		 * never fires an on-demand step (`onDemand: true`) or a step that offers
+		 * a decline (`declineAction`): those run only when the user clicks Run.
 		 *
 		 * @param {string} stepId The step id becoming current.
 		 * @return {void}
@@ -963,7 +970,7 @@ export default {
 				return
 			}
 			const step = this.setupSteps.find((s) => s.id === stepId)
-			if (step && step.type === 'run-action' && !this.isOnDemand(step) && !this.isStepDone(step.id) && !this.running[step.id]) {
+			if (step && step.type === 'run-action' && !this.isOnDemand(step) && !step.declineAction && !this.isStepDone(step.id) && !this.running[step.id]) {
 				this.runAction(step)
 			}
 		},
@@ -1260,9 +1267,9 @@ export default {
 			const ok = typeof health.ok === 'boolean' ? health.ok && failing.length === 0 : failing.length === 0
 			const named = (ok ? checks : failing).map((c) => this.cnTranslate(c.label)).join(', ')
 			if (ok) {
-				return { ok, text: named !== '' ? t('nextcloud-vue', 'Check passed: {checks}.', { checks: named }, undefined, { escape: false }) : t('nextcloud-vue', 'Check passed.') }
+				return { ok, text: named !== '' ? translateUnescaped('nextcloud-vue', 'Check passed: {checks}.', { checks: named }) : t('nextcloud-vue', 'Check passed.') }
 			}
-			return { ok, text: named !== '' ? t('nextcloud-vue', 'Check found a problem: {checks}.', { checks: named }, undefined, { escape: false }) : t('nextcloud-vue', 'Check found a problem.') }
+			return { ok, text: named !== '' ? translateUnescaped('nextcloud-vue', 'Check found a problem: {checks}.', { checks: named }) : t('nextcloud-vue', 'Check found a problem.') }
 		},
 
 		/**
@@ -1722,7 +1729,18 @@ export default {
 			this.$emit('action-result', { stepId: step.id, action: step.loadAction || 'load-example-set', ...payload })
 		},
 
-		async runAction(step) {
+		/**
+		 * The decline button's text: the step's `declineLabel` through the
+		 * app's translate, else the library's own "Skip".
+		 *
+		 * @param {object} step The run-action step.
+		 * @return {string}
+		 */
+		declineText(step) {
+			return step.declineLabel ? this.cnTranslate(step.declineLabel) : t('nextcloud-vue', 'Skip')
+		},
+
+		async runAction(step, action = step.action) {
 			this.running[step.id] = true
 			this.actionResult[step.id] = null
 			try {
@@ -1730,7 +1748,7 @@ export default {
 					import('@nextcloud/axios'),
 					import('@nextcloud/router'),
 				])
-				const { data } = await axios.post(generateUrl(`/apps/${this.appId}/api/setup/action/${step.action}`))
+				const { data } = await axios.post(generateUrl(`/apps/${this.appId}/api/setup/action/${action}`))
 				const result = {
 					success: data && data.success !== false,
 					message: (data && data.message) || t('nextcloud-vue', 'Done.'),
@@ -1743,10 +1761,10 @@ export default {
 				 * @event action-result Emitted when a `run-action` step finishes.
 				 * @type {{ stepId: string, action: string, success: boolean, message: string }}
 				 */
-				this.$emit('action-result', { stepId: step.id, action: step.action, ...result })
+				this.$emit('action-result', { stepId: step.id, action, ...result })
 			} catch (err) {
 				this.actionResult[step.id] = { success: false, message: this.errorMessage(err) }
-				this.$emit('action-result', { stepId: step.id, action: step.action, success: false, message: this.errorMessage(err) })
+				this.$emit('action-result', { stepId: step.id, action, success: false, message: this.errorMessage(err) })
 			} finally {
 				this.running[step.id] = false
 			}
