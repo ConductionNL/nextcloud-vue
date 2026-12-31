@@ -631,6 +631,7 @@ export default {
 			this.drag = { bar, base: this.shown(bar), x: event.clientX, width, delta: 0, moved: false }
 			window.addEventListener('pointermove', this.onPointerMove)
 			window.addEventListener('pointerup', this.onPointerUp)
+			window.addEventListener('pointercancel', this.onPointerCancel)
 		},
 
 		/**
@@ -674,6 +675,21 @@ export default {
 		},
 
 		/**
+		 * The browser took the pointer back (a touch drag turned into a scroll):
+		 * put the bar back where it was, as a refused move does.
+		 *
+		 * @return {void}
+		 */
+		onPointerCancel() {
+			const drag = this.drag
+			this.stopDrag()
+			if (drag?.bar) {
+				this.restore(drag.bar.key, drag.base)
+			}
+			this.drag = null
+		},
+
+		/**
 		 * Forget the "a drag just ended" mark when no click consumed it, for
 		 * instance because the bar was dropped outside itself, so the next
 		 * click still opens a record.
@@ -694,6 +710,7 @@ export default {
 		stopDrag() {
 			window.removeEventListener('pointermove', this.onPointerMove)
 			window.removeEventListener('pointerup', this.onPointerUp)
+			window.removeEventListener('pointercancel', this.onPointerCancel)
 		},
 
 		/**
