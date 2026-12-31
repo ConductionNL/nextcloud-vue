@@ -1582,8 +1582,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.264.0: an index page's `config.gallery` is typed by galleryView (index-page-gallery-view).
 		// 2.265.0: an api-call's `onSuccessRoute` takes `idField`, the answer field that is the route id.
 		// 2.266.0: index pages take `rankField`, an order written onto the records.
-		// 2.267.0: an index page may name a `parentField`, so child rows fold under their parent (index-grouping).
-		expect(schema.version).toBe('2.267.0')
+		// 2.268.0: an index page may name a `parentField`, so child rows fold under their parent (index-grouping).
+		expect(schema.version).toBe('2.268.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {

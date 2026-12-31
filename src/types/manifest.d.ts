@@ -203,6 +203,29 @@ export interface TManifestPage {
 	referencePreview?: boolean
 }
 
+/**
+ * The Gantt view of an index page (`config.gantt`): rows as bars with their
+ * dependencies as arrows. Offered when `config.viewModes` lists `gantt`.
+ */
+export interface TManifestGanttView {
+	/** Where a row's start date is. */
+	startField: string
+	/** Where a row's end date is. */
+	endField: string
+	/** The ids of the rows this one waits on; each becomes an arrow. */
+	dependsOnField?: string
+	/** The parent a row is grouped under; a group collapses to one summary bar. */
+	groupField?: string
+	/** The field a bar is named by. */
+	labelField?: string
+	/** The scale the chart opens on. */
+	zoom?: 'day' | 'week' | 'month'
+	/** Whether bars can be moved by drag and the arrow keys. */
+	editable?: boolean
+	/** A registry function that saves a move instead of the default PATCH. */
+	moveHandler?: string
+}
+
 /** The list and one open record, side by side. Declared on an index page. */
 export interface TManifestSplitView {
 	/** Whether opening a row opens it beside the list. */
