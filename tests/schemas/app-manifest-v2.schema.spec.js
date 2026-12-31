@@ -1587,8 +1587,9 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.269.0: an index calendar may be a week grid (`view`, `days`, `dayStart`, `dayEnd`, `availabilityField`).
 		// 2.271.0: an index page may name a `parentField`, so child rows fold under their parent (index-grouping).
 		// 2.273.0: the endpoint `sourceConfig` names `deleteEndpoint` and `singleton`.
-		// 2.274.0: `entitySource` names the foundation sources `schemas`, `registers` and `sources` (foundation-entity-record-sources).
-		expect(schema.version).toBe('2.274.0')
+		// 2.274.0: an index page may list several schemas as one list (`sources`).
+		// 2.275.0: `entitySource` names the foundation sources `schemas`, `registers` and `sources` (foundation-entity-record-sources).
+		expect(schema.version).toBe('2.275.0')
 	})
 
 	it('accepts bulk and preview on an api-call action and refuses an unknown bulk mode (2.268.0)', () => {
