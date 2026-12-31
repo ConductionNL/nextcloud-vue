@@ -6750,16 +6750,6 @@ export default {
 		},
 
 		/**
-		 * Rows handed to the table / card grid — `effectiveObjects` re-sorted by
-		 * the declarative `defaultSort` spec whenever no explicit user column
-		 * sort is active. A live `sortKey` (user clicked a header, or one was
-		 * passed in) takes over and this falls through to the unsorted rows so
-		 * the server / prop order wins. No-op when `defaultSort` is empty.
-		 *
-		 * @return {object[]}
-		 * @spec openspec/specs/index-page/spec.md
-		 */
-		/**
 		 * The card view's grids: one, or one per `rowGroups` section with the head
 		 * that names it. A group's title comes from an inline `groups` record, else
 		 * the raw value; rows without a value come last under `ungroupedTitle`.
@@ -6791,6 +6781,16 @@ export default {
 			return sections
 		},
 
+		/**
+		 * Rows handed to the table / card grid — `effectiveObjects` re-sorted by
+		 * the declarative `defaultSort` spec whenever no explicit user column
+		 * sort is active. A live `sortKey` (user clicked a header, or one was
+		 * passed in) takes over and this falls through to the unsorted rows so
+		 * the server / prop order wins. No-op when `defaultSort` is empty.
+		 *
+		 * @return {object[]}
+		 * @spec openspec/specs/index-page/spec.md
+		 */
 		displayObjects() {
 			// The pane's saves and this person's own order are applied over
 			// the loaded rows, in that order, so neither needs a refetch and
