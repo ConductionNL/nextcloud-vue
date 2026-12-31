@@ -1586,6 +1586,13 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		expect(schema.version).toBe('2.268.0')
 	})
 
+	it('accepts parentField on an index page as a string (2.268.0)', () => {
+		const index = (parentField) => ({ ...MINIMAL_V2, pages: [{ id: 'projects', route: '/projects', type: 'index', title: 'Projects', config: { register: 'r', schema: 's', parentField } }] })
+		expect(validateManifestV2(index('parent')).valid).toBe(true)
+		expect(validateManifestV2(index('links.up')).valid).toBe(true)
+		expect(validateManifestV2(index(3)).valid).toBe(false)
+	})
+
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
 		const withAction = (draftFrom) => ({
 			...MINIMAL_V2,
