@@ -288,6 +288,16 @@ describe('CnAppRoot registry validation', () => {
 			expect(router.currentRoute.value.fullPath).toBe('/')
 		})
 
+		it('navigates when the rendered modal itself emits the event', async () => {
+			const { wrapper, router } = await openModalWith({ navigateOn })
+			const modal = wrapper.findComponent({ name: 'MockModal' })
+			expect(modal.exists()).toBe(true)
+			modal.vm.$emit('saved', { id: 'a-9' })
+			await flushPromises()
+			expect(wrapper.vm.activeModalKey).toBeNull()
+			expect(router.currentRoute.value.fullPath).toBe('/items/a-9')
+		})
+
 		it('listens only to close and update:open without navigateOn', async () => {
 			const { wrapper } = await openModalWith({})
 			expect(Object.keys(wrapper.vm.activeModalListeners).sort()).toEqual(['close', 'update:open'])
