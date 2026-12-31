@@ -60,6 +60,12 @@ describe('endpoint source url from the page address', () => {
 		expect(Number.isNaN(await source.count({ ...sourceConfig }))).toBe(true)
 	})
 
+	it('never reads one of its own keys from the address', () => {
+		const source = resolveIndexSource('endpoint', { ...sourceConfig, queryParams: ['url', 'rowsPath', 'fileId'] }, {})
+		expect(source.queryParams).toEqual(['fileId'])
+		expect(routeQueryParams(source, { url: '/apps/other/api/secret', rowsPath: 'x', fileId: '42' })).toEqual({ fileId: '42' })
+	})
+
 	it('keeps a url without placeholders as it was', async () => {
 		mockGet.mockResolvedValue({ data: { results: [{ id: 'a' }] } })
 		const source = resolveIndexSource('endpoint', { url: '/apps/x/api/list' }, {})

@@ -1890,6 +1890,21 @@ export default {
 		},
 
 		/**
+		 * Where the `{school}` token of a description line gets its name (manifest
+		 * `config.descriptionSchool`): `{ register, schema, nameProperty?, without? }`.
+		 * When the schema holds exactly one object, the token is replaced by its
+		 * `nameProperty` (default `name`). With none, several or a failed read, the
+		 * line of the role in `without` (`{ <role>: text }`) shows; a role without
+		 * one shows its line with the token and the space before it dropped.
+		 *
+		 * @type {{register: string, schema: string, nameProperty?: string, without?: {[role: string]: string}}|null}
+		 */
+		descriptionSchool: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * The description read from an app endpoint (manifest
 		 * `config.descriptionSource`): `{ url, path? }`, the text at `path`
 		 * (default `text`) of the answer replaces `description` once it
@@ -2812,6 +2827,8 @@ export default {
 			/** Whether the window is phone-wide (under 640px), for a widget's `viewport`. */
 			narrowViewport: false,
 			viewportQuery: null,
+			/** The name of the instance's one school (`descriptionSchool`); '' until read, or when there is not exactly one. */
+			schoolName: '',
 			/** The description `descriptionSource` answered; '' until then. */
 			fetchedDescription: '',
 			/** The `descriptionSource` read in flight or answered (a Promise of the body); null until asked. */
@@ -3364,7 +3381,15 @@ export default {
 		baseDescription() {
 			const role = this.cnManifest?.runtime?.user?.primaryRole
 			const line = typeof role === 'string' ? this.descriptionByRole?.[role] : undefined
-			return typeof line === 'string' && line !== '' ? line : this.description
+			const text = typeof line === 'string' && line !== '' ? line : this.description
+			if (typeof text !== 'string' || !text.includes('{school}')) {
+				return text
+			}
+			if (this.schoolName !== '') {
+				return text.split('{school}').join(this.schoolName)
+			}
+			const without = typeof role === 'string' ? this.descriptionSchool?.without?.[role] : undefined
+			return typeof without === 'string' && without !== '' ? without : text.replace(/\s*\{school\}/g, '')
 		},
 
 		resolvedDescription() {
@@ -4204,6 +4229,7 @@ export default {
 		this.loadUserLayout()
 		this.watchViewport()
 		this.loadDescription()
+		this.loadSchoolName()
 		subscribe(DESCRIPTION_REFRESH_EVENT, this.refreshDescription)
 		this.startAutoRefresh()
 		this.kpiRowHeldPx = readKpiRowHeight(this.kpiRowMemoryKey())
@@ -4476,6 +4502,34 @@ export default {
 		refreshDescription() {
 			this.descriptionRead = null
 			return this.loadDescription({ force: true })
+		},
+
+		/**
+		 * Read the instance's school for the `{school}` token, once: the name
+		 * of the one object of `descriptionSchool`'s schema. None or several
+		 * objects, or a failed read, leave the name empty.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadSchoolName() {
+			const source = this.descriptionSchool
+			if (!source || !source.register || !source.schema) {
+				return
+			}
+			const hasToken = [this.description, ...Object.values(this.descriptionByRole || {})]
+				.some((line) => typeof line === 'string' && line.includes('{school}'))
+			if (!hasToken) {
+				return
+			}
+			try {
+				const url = `/apps/openregister/api/objects/${encodeURIComponent(source.register)}/${encodeURIComponent(source.schema)}`
+				const data = await fetchSharedResponse({ method: 'GET', url, params: { _limit: 2 } })
+				const rows = Array.isArray(data?.results) ? data.results : []
+				const name = rows.length === 1 ? rows[0]?.[source.nameProperty || 'name'] : ''
+				this.schoolName = typeof name === 'string' ? name : ''
+			} catch {
+				this.schoolName = ''
+			}
 		},
 
 		/**

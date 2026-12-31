@@ -1585,8 +1585,9 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.267.0: an index page may type `config.gantt` (ganttView).
 		// 2.268.0: an api-call may be a batch bulk action (bulk), show a preview before it commits (preview; endpoint-verb-actions) and, as a header action, be drawn as a ribbon button beside the status pill (ribbon).
 		// 2.269.0: an index calendar may be a week grid (`view`, `days`, `dayStart`, `dayEnd`, `availabilityField`).
-		// 2.270.0: the endpoint `sourceConfig` names `deleteEndpoint` and `singleton`.
-		expect(schema.version).toBe('2.270.0')
+		// 2.271.0: an index page may name a `parentField`, so child rows fold under their parent (index-grouping).
+		// 2.273.0: the endpoint `sourceConfig` names `deleteEndpoint` and `singleton`.
+		expect(schema.version).toBe('2.273.0')
 	})
 
 	it('accepts bulk and preview on an api-call action and refuses an unknown bulk mode (2.268.0)', () => {
@@ -1599,6 +1600,13 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		expect(validateManifestV2(withAction({ preview: {} })).valid).toBe(false)
 		expect(validateManifestV2(withAction({ ribbon: true })).valid).toBe(true)
 		expect(validateManifestV2(withAction({ ribbon: 'yes' })).valid).toBe(false)
+	})
+
+	it('accepts parentField on an index page as a string (2.271.0)', () => {
+		const index = (parentField) => ({ ...MINIMAL_V2, pages: [{ id: 'projects', route: '/projects', type: 'index', title: 'Projects', config: { register: 'r', schema: 's', parentField } }] })
+		expect(validateManifestV2(index('parent')).valid).toBe(true)
+		expect(validateManifestV2(index('links.up')).valid).toBe(true)
+		expect(validateManifestV2(index(3)).valid).toBe(false)
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {

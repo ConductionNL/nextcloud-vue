@@ -1054,6 +1054,7 @@
 					:rowIndicatorCap="rowIndicatorCap"
 					:rows="displayObjects"
 					:rowGroups="rowGroups"
+					:parentField="parentField"
 					:sortKey="effectiveSortKey"
 					:sortOrder="effectiveSortOrder"
 					:sortKeys="effectiveSortKeys"
@@ -1456,59 +1457,76 @@
 					</template>
 				</CnObjectList>
 
-				<!-- Card view -->
-				<CnCardGrid
+				<!-- Card view: one grid, or one grid under a heading per `rowGroups` section -->
+				<div
 					v-else
-					:objects="displayObjects"
-					:schema="effectiveSchema"
-					:selectable="selectable && !takeAlongActive"
-					:clickToView="rowClickOpens"
-					:cardFields="resolvedCardFields"
-					:cardLayout="cardLayout"
-					:pillLooks="refLooks"
-					:cardFieldColumns="cardFieldColumns"
-					:accentOf="cardAccent"
-					:selectedIds="internalSelectedIds"
-					:rowKey="rowKey"
-					:emptyText="emptyText"
-					@click="onRowClick"
-					@auxClick="onRowAuxClick"
-					@select="onSelect">
-					<!--
+					class="cn-index-card-sections"
+					data-testid="cn-index-card-sections">
+					<section
+						v-for="section in cardSections"
+						:key="section.key"
+						class="cn-index-card-section"
+						:class="{ 'cn-index-card-section--headed': section.head }">
+						<h3
+							v-if="section.head"
+							class="cn-index-card-section__title"
+							data-testid="cn-card-group">
+							{{ section.head.title }}
+							<span class="cn-index-card-section__count" data-testid="cn-card-group-count">{{ section.head.count }}</span>
+						</h3>
+						<CnCardGrid
+							:objects="section.rows"
+							:schema="effectiveSchema"
+							:selectable="selectable && !takeAlongActive"
+							:clickToView="rowClickOpens"
+							:cardFields="resolvedCardFields"
+							:cardLayout="cardLayout"
+							:pillLooks="refLooks"
+							:cardFieldColumns="cardFieldColumns"
+							:accentOf="cardAccent"
+							:selectedIds="internalSelectedIds"
+							:rowKey="rowKey"
+							:emptyText="emptyText"
+							@click="onRowClick"
+							@auxClick="onRowAuxClick"
+							@select="onSelect">
+							<!--
 						Card slot resolution priority (highest first):
 						1. Parent-provided `#card` scoped slot — App.vue overrides win.
 						2. `cardComponent` prop (or manifest `pages[].config.cardComponent`)
 						   resolved against the customComponents registry.
 						3. CnCardGrid's default CnObjectCard.
 					-->
-					<template v-if="$slots.card" #card="{ object, selected }">
-						<slot name="card" :object="object" :selected="selected" />
-					</template>
-					<template v-else-if="resolvedCardComponent" #card="{ object, selected }">
-						<component
-							:is="resolvedCardComponent"
-							:item="object"
-							:object="object"
-							:schema="effectiveSchema"
-							:register="register"
-							:selected="selected"
-							@click="(...args) => onRowClick(object, args.find(isDomEvent))"
-							@mousedown="onCustomItemMouseDown"
-							@auxclick="onCustomItemAuxClick(object, $event)"
-							@select="onSelect(toggleIdInArray(internalSelectedIds, object[rowKey]))" />
-					</template>
-					<template v-if="hasRowActions" #card-actions="{ object }">
-						<slot name="row-actions" :row="object">
-							<CnRowActions
-								:actions="rowMenuActionsFor(object)"
-								:row="object"
-								:rowLabel="rowTitleFor(object)"
-								:triggerLabel="isBoardLook ? t('nextcloud-vue', 'More actions for {name}', { name: rowTitleFor(object) }) : ''"
-								:inline="rowInlineActions"
-								@action="onRowAction" />
-						</slot>
-					</template>
-				</CnCardGrid>
+							<template v-if="$slots.card" #card="{ object, selected }">
+								<slot name="card" :object="object" :selected="selected" />
+							</template>
+							<template v-else-if="resolvedCardComponent" #card="{ object, selected }">
+								<component
+									:is="resolvedCardComponent"
+									:item="object"
+									:object="object"
+									:schema="effectiveSchema"
+									:register="register"
+									:selected="selected"
+									@click="(...args) => onRowClick(object, args.find(isDomEvent))"
+									@mousedown="onCustomItemMouseDown"
+									@auxclick="onCustomItemAuxClick(object, $event)"
+									@select="onSelect(toggleIdInArray(internalSelectedIds, object[rowKey]))" />
+							</template>
+							<template v-if="hasRowActions" #card-actions="{ object }">
+								<slot name="row-actions" :row="object">
+									<CnRowActions
+										:actions="rowMenuActionsFor(object)"
+										:row="object"
+										:rowLabel="rowTitleFor(object)"
+										:triggerLabel="isBoardLook ? t('nextcloud-vue', 'More actions for {name}', { name: rowTitleFor(object) }) : ''"
+										:inline="rowInlineActions"
+										@action="onRowAction" />
+								</slot>
+							</template>
+						</CnCardGrid>
+					</section>
+				</div>
 
 				<!-- Right-click context menu (positioned at cursor via CSS). Same per-row list as the row actions menu, so the two never drift. -->
 				<CnContextMenu
@@ -1802,6 +1820,7 @@ import { prefetchRowCounts } from '../../utils/rowAggregate.js'
 import { isNewTabClick, isNewTabHandled, isRowMiddleClick, markNewTabHandled, preventMiddleClickAutoscroll } from '../../utils/rowAuxClick.js'
 import { compileRowClass } from '../../utils/rowClassRules.js'
 import { countColumnsOf, fillRowTokens } from '../../utils/rowCountColumns.js'
+import { rowGroupSections } from '../../utils/rowGroupSections.js'
 import { DEFAULT_ROW_INDICATOR_CAP } from '../../utils/rowIndicators.js'
 import { buildRouteQueryFromViewState, buildViewCreatePayload, defaultFilterViews, extractViewState, extractViewStateFromRouteQuery, normalizeSharedWith, pageOffersSavedViews, savedViewScope, schemaSlug, viewAccess, viewMatchesScope } from '../../utils/savedViewHelpers.js'
 import { savedViewIcon } from '../../utils/savedViewMenu.js'
@@ -3558,6 +3577,19 @@ export default {
 		rowGroups: {
 			type: Object,
 			default: null,
+		},
+
+		/**
+		 * The row field that names a row's parent row (CnDataTable `parentField`):
+		 * a child row is shown under its parent and a parent folds its children.
+		 * Manifest: `config.parentField`.
+		 *
+		 * @spec openspec/changes/index-grouping/specs/index-page/spec.md#requirement-an-index-page-folds-child-rows-under-their-parent
+		 * @type {string}
+		 */
+		parentField: {
+			type: String,
+			default: '',
 		},
 
 		/**
@@ -6911,6 +6943,38 @@ export default {
 				return { [`${cal.dateField}[lte]`]: endBound, [`${cal.endDateField}[gte]`]: rangeStart }
 			}
 			return { [`${cal.dateField}[gte]`]: rangeStart, [`${cal.dateField}[lte]`]: endBound }
+		},
+
+		/**
+		 * The card view's grids: one, or one per `rowGroups` section with the head
+		 * that names it. A group's title comes from an inline `groups` record, else
+		 * the raw value; rows without a value come last under `ungroupedTitle`.
+		 *
+		 * @spec openspec/changes/index-grouping/specs/index-page/spec.md#requirement-an-index-page-shows-its-cards-under-headings-by-a-field
+		 * @return {Array<{key: string, head: object|null, rows: Array<object>}>}
+		 */
+		cardSections() {
+			const rows = this.displayObjects
+			const config = this.rowGroups
+			if (!config || !config.field || !Array.isArray(rows) || rows.length === 0) {
+				return [{ key: '__all__', head: null, rows }]
+			}
+			const grouped = rowGroupSections({
+				rows,
+				rowKey: this.rowKey,
+				config: { ...config, ungroupedTitle: config.ungroupedTitle ? this.cnTranslate(config.ungroupedTitle) : t('nextcloud-vue', 'No group') },
+				records: Array.isArray(config.groups) ? config.groups : [],
+				fill: (template, record) => fillTemplate(this.cnTranslate(template), record),
+			})
+			const sections = []
+			for (const row of grouped.rows) {
+				const head = grouped.heads[String(row[this.rowKey])]
+				if (head || sections.length === 0) {
+					sections.push({ key: head ? head.key : '__all__', head: head || null, rows: [] })
+				}
+				sections[sections.length - 1].rows.push(row)
+			}
+			return sections
 		},
 
 		/**
