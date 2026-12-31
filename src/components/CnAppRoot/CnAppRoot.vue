@@ -811,6 +811,7 @@ import { installModalStack, uninstallModalStack } from '../../utils/modalStack.j
 import { loadMyTeam } from '../../utils/myTeam.js'
 import { OBJECTS_CHANGED_EVENT } from '../../utils/objectSignals.js'
 import { offlineForms } from '../../utils/offlineManifest.js'
+import { installBrowserErrorCapture } from '../../utils/recentErrors.js'
 import { resolveBrand } from '../../utils/resolveBrand.js'
 import { dropOptionalUnresolved, MY_TEAM_TOKEN, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { pageOffersSavedViews } from '../../utils/savedViewHelpers.js'
@@ -3703,7 +3704,10 @@ export default {
 		this.syncFeatureFlags()
 	},
 
+	/** @spec openspec/specs/issue-report-dialog/spec.md#requirement-the-bug-report-can-carry-recent-errors-and-logs */
 	mounted() {
+		// Keep the page's last uncaught errors, which a bug report can include.
+		installBrowserErrorCapture()
 		// Nested modals: without this every `.modal-mask` in the app shares one
 		// z-index, so two open dialogs tie and the painting order falls back to
 		// DOM order between two nodes teleported to <body> — clicks aimed at the

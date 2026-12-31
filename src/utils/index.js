@@ -4,6 +4,7 @@ export { applyOpenRegisterApiVersioning, applyOpenRegisterListReadBatching } fro
 export { batchedObjectRead, objectReadBatchServed } from './batchedObjectReads.js'
 export { setNcWidgetSource } from './ncWidgetSource.js'
 export { cnFetch, cnFetchJson, CnHttpError, configureCnFetch } from './cnFetch.js'
+export { configureAppReadBatching } from './batchedAppReads.js'
 export { genericError, networkError, parseAxiosError, parseResponseError } from './errors.js'
 export { findRepeatingWrite, journeyItemTargets } from './journeyRepeatingWrite.js'
 export { isJourneyPaymentMountRenderer, JOURNEY_PAYMENT_RENDERERS_KEY, journeyPaymentRenderer, registerJourneyPaymentRenderer } from './journeyPaymentRenderers.js'

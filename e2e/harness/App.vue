@@ -81,7 +81,10 @@
 			<h2>Flow editor</h2>
 			<div class="flow-editor">
 				<div class="canvas-box" data-testid="flow-box">
-					<CnFlowDetail id="new" app="openregister" :view="flowView">
+					<CnFlowDetail id="new"
+						app="openregister"
+						:view="flowView"
+						:floating="floatingFlow">
 						<template v-if="flowList" #toolbar-start>
 							<CnFlowViewSwitch v-model="flowView" />
 						</template>
@@ -972,6 +975,7 @@ export default {
 			canvasConnections: [],
 			// CnDataTable horizontal-scroll harness (?dtscroll=1).
 			showFlow: (typeof window !== 'undefined' && window.location.search.includes('flow=1')),
+			floatingFlow: (typeof window !== 'undefined' && window.location.search.includes('floating=1')),
 			flowList: (typeof window !== 'undefined' && window.location.search.includes('view=list')),
 			flowView: (typeof window !== 'undefined' && window.location.search.includes('view=list')) ? 'list' : 'canvas',
 			showRunSidebar: (typeof window !== 'undefined' && window.location.search.includes('runsidebar')),
