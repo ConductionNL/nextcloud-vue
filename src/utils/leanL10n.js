@@ -48,6 +48,30 @@ function needsNoSanitizing(answer) {
 }
 
 /**
+ * Whether `translate` reads its options as the fourth argument (`@nextcloud/l10n` 4)
+ * rather than the fifth, after a count (2 and 3).
+ */
+const TAKES_OPTIONS_FOURTH = l10nTranslate.length <= 4
+
+/**
+ * `translate` for `@nextcloud/l10n` 4: placeholders or a count, then the options.
+ *
+ * @param {string} app The app id.
+ * @param {string} text The text.
+ * @param {object|number} [placeholdersOrNumber] Placeholder values, or the count.
+ * @param {object} [options] The options (`escape`, `sanitize`, `bundle`).
+ * @return {string} The translated text.
+ */
+function translateOptionsFourth(app, text, placeholdersOrNumber, options) {
+	if (options && typeof options === 'object' && options.sanitize === false) {
+		return l10nTranslate(app, text, placeholdersOrNumber, options)
+	}
+	const unsanitized = { ...(options && typeof options === 'object' ? options : {}), sanitize: false }
+	const answer = l10nTranslate(app, text, placeholdersOrNumber, unsanitized)
+	return needsNoSanitizing(answer) ? answer : l10nTranslate(app, text, placeholdersOrNumber, options)
+}
+
+/**
  * `@nextcloud/l10n`'s `translate`, same arguments and same answer.
  *
  * @param {string} app The app id.
@@ -58,6 +82,9 @@ function needsNoSanitizing(answer) {
  * @return {string} The translated text.
  */
 export function translate(app, text, placeholdersOrNumber, optionsOrNumber, options) {
+	if (TAKES_OPTIONS_FOURTH) {
+		return translateOptionsFourth(app, text, placeholdersOrNumber, optionsOrNumber)
+	}
 	const given = optionsOf(optionsOrNumber, options)
 	if (given && given.sanitize === false) {
 		return l10nTranslate(app, text, placeholdersOrNumber, optionsOrNumber, options)

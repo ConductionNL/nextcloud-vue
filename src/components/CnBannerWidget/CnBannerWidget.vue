@@ -82,6 +82,7 @@ import { fillTemplate } from '../../utils/fillTemplate.js'
 import { followLinkClick, resolveHref } from '../../utils/linkNavigation.js'
 import { readPath } from '../../utils/readPath.js'
 import { safeHref } from '../../utils/safeHref.js'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 import { nextUid } from '../../utils/uid.js'
 import { compareVisibleWhen, namesConditionSubject, readVisibleWhenValue } from '../../utils/visibleWhen.js'
 
@@ -806,7 +807,7 @@ export default {
 				return t('nextcloud-vue', 'Could not check')
 			}
 			// `escape: false`: the result is rendered through `{{ }}`, which escapes.
-			return t('nextcloud-vue', 'Could not check: {subject}', { subject: title }, undefined, { escape: false })
+			return translateUnescaped('nextcloud-vue', 'Could not check: {subject}', { subject: title })
 		},
 
 		/**
@@ -820,7 +821,7 @@ export default {
 			if (!this.conditionFailureReason) {
 				return t('nextcloud-vue', 'The check failed.')
 			}
-			return t('nextcloud-vue', 'The check failed: {reason}', { reason: this.conditionFailureReason }, undefined, { escape: false })
+			return translateUnescaped('nextcloud-vue', 'The check failed: {reason}', { reason: this.conditionFailureReason })
 		},
 
 		/** Whether the banner navigates on click (route set + router present). */
