@@ -3389,7 +3389,18 @@
     "You continue on {forge}, in a new tab.": "You continue on {forge}, in a new tab.",
     "You need a {forge} account and must be signed in.": "You need a {forge} account and must be signed in.",
     "What you send is public. Anyone can read it.": "What you send is public. Anyone can read it.",
-    "Continue to {forge}": "Continue to {forge}"
+    "Continue to {forge}": "Continue to {forge}",
+    "Runs as {user}, declared by {declarer}": "Runs as {user}, declared by {declarer}",
+    "Take over declaration": "Take over declaration",
+    "Not taken over: {reason}": "Not taken over: {reason}",
+    "The declaration is dropped: this flow now runs as you.": "The declaration is dropped: this flow now runs as you.",
+    "You now declare this flow's runAs.": "You now declare this flow's runAs.",
+    "The request failed.": "The request failed.",
+    "Taken over": "Taken over",
+    "Refused: {reason}": "Refused: {reason}",
+    "Color from a data field (optional)": "Color from a data field (optional)",
+    "The tile takes its color from this field of its data. A special state still wins over it, and a value without a color keeps the usual color.": "The tile takes its color from this field of its data. A special state still wins over it, and a value without a color keeps the usual color.",
+    "Leave this empty when the field already holds a color name.": "Leave this empty when the field already holds a color name."
   },
   "plurals": {
     "{count} page found": [

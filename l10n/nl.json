@@ -4331,7 +4331,18 @@
     "You continue on {forge}, in a new tab.": "Je gaat verder op {forge}, in een nieuw tabblad.",
     "You need a {forge} account and must be signed in.": "Je hebt een account op {forge} nodig en moet ingelogd zijn.",
     "What you send is public. Anyone can read it.": "Wat je verstuurt is openbaar. Iedereen kan het lezen.",
-    "Continue to {forge}": "Verder naar {forge}"
+    "Continue to {forge}": "Verder naar {forge}",
+    "Runs as {user}, declared by {declarer}": "Draait als {user}, vastgelegd door {declarer}",
+    "Take over declaration": "Vastlegging overnemen",
+    "Not taken over: {reason}": "Niet overgenomen: {reason}",
+    "The declaration is dropped: this flow now runs as you.": "De vastlegging is vervallen: deze flow draait nu als jij.",
+    "You now declare this flow's runAs.": "Jij legt nu vast als wie deze flow draait.",
+    "The request failed.": "Het verzoek is mislukt.",
+    "Taken over": "Overgenomen",
+    "Refused: {reason}": "Geweigerd: {reason}",
+    "Color from a data field (optional)": "Kleur uit een gegevensveld (optioneel)",
+    "The tile takes its color from this field of its data. A special state still wins over it, and a value without a color keeps the usual color.": "De tegel neemt zijn kleur uit dit veld van zijn gegevens. Een bijzondere status gaat er nog steeds voor, en een waarde zonder kleur houdt de gewone kleur.",
+    "Leave this empty when the field already holds a color name.": "Laat dit leeg als het veld al een kleurnaam bevat."
   },
   "plurals": {
     "{count} page found": [

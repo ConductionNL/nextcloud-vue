@@ -589,7 +589,11 @@ export default {
 		 * `noPreviousText` replaces that sublabel when `previousField` is set
 		 * but the previous value is missing, not numeric or 0;
 		 * `variantWhen` (`[{ op, value, variant, icon? }]`, first match wins)
-		 * re-tints the value/icon by threshold.
+		 * re-tints the value/icon by threshold;
+		 * `variantField` (dot-path into the endpoint payload) takes the colour
+		 * from a field of the data (`success|warning|error|...`), through the
+		 * optional `variantMap` (`{ "busy": "warning" }`) when the data uses
+		 * its own words; an unknown value falls back to `variantWhen`.
 		 *
 		 * `limitField` (dot-path into the payload) or a static `limit` renders the
 		 * tile as a capacity pair — `0 / 100` — and tints it `warning` once the
@@ -620,7 +624,7 @@ export default {
 		 * match wins) test the bound record: `when` is the local `visibleWhen`
 		 * grammar, and a `when` with neither `op` nor `value` tests the field
 		 * for truthiness. A match replaces the shown label, the colour and the
-		 * icon. Precedence of the colour: override, `variantWhen`, the countdown
+		 * icon. Precedence of the colour: override, `variantField`, `variantWhen`, the countdown
 		 * threshold, the at-limit warning, the resolved row, the static
 		 * `variant`.
 		 *
@@ -635,7 +639,7 @@ export default {
 		 * counted between LOCAL CALENDAR DAYS, not as elapsed milliseconds, so
 		 * the time of day on a deadline never moves the answer.
 		 *
-		 * @type {{label?: string, labelFrom?: string, icon?: string, iconPlacement?: ('start'|'top'|'end'), staticValue?: (number|string), iconColor?: string, valueColor?: string, caption?: string, route?: (object|string), clickRoute?: (object|string), link?: string, format?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, source?: {kind?: string, register?: string, schema?: string, metric?: string, field?: string, filter?: object, url?: string, path?: string, params?: object}, endpointSource?: {url: string, method?: string, params?: object, responsePath?: string}, valueField?: string, limitField?: string, limit?: number, dateRange?: {presets?: Array<{id: string, label?: string, from?: string, to?: string}>, default?: string}, previousField?: string, deltaField?: string, comparePrevious?: {field: string, unit: ('day'|'week'|'month'|'quarter'|'year')}, goodDirection?: ('up'|'down'), noPreviousText?: string, variant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), variantWhen?: Array<{op: string, value: unknown, variant: string, icon?: string}>, objectField?: (string|{field: string, resolve?: {register: string, schema: string, labelField?: string, variantField?: string, variantMap?: {[key: string]: string}}}), display?: ('text'|'badge'|'countdown'), countdown?: {unit?: 'days', warnAt?: number, dangerAt?: number, futureLabel?: string, todayLabel?: string, pastLabel?: string, emptyText?: string}, emptyText?: string, captionVariant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), captionEmptyText?: string, captionVariantWhen?: Array<{op: string, value: unknown, variant: string}>, captionFigure?: boolean, captionSource?: {kind?: 'ratio', register?: string, schema?: string, metric?: string, field?: string, filter?: object, via?: string, zeroText?: string, numerator?: {metric?: string, field?: string, filter?: object, via?: string}, denominator?: {metric?: string, field?: string, filter?: object, via?: string}, decimals?: number}, overrides?: Array<{when: {field: string, op?: string, value?: unknown}, label?: string, variant?: string, icon?: string, caption?: string, captionVariant?: string}>}}
+		 * @type {{label?: string, labelFrom?: string, icon?: string, iconPlacement?: ('start'|'top'|'end'), staticValue?: (number|string), iconColor?: string, valueColor?: string, caption?: string, route?: (object|string), clickRoute?: (object|string), link?: string, format?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, source?: {kind?: string, register?: string, schema?: string, metric?: string, field?: string, filter?: object, url?: string, path?: string, params?: object}, endpointSource?: {url: string, method?: string, params?: object, responsePath?: string}, valueField?: string, limitField?: string, limit?: number, dateRange?: {presets?: Array<{id: string, label?: string, from?: string, to?: string}>, default?: string}, previousField?: string, deltaField?: string, comparePrevious?: {field: string, unit: ('day'|'week'|'month'|'quarter'|'year')}, goodDirection?: ('up'|'down'), noPreviousText?: string, variant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), variantWhen?: Array<{op: string, value: unknown, variant: string, icon?: string}>, variantField?: string, variantMap?: {[key: string]: string}, objectField?: (string|{field: string, resolve?: {register: string, schema: string, labelField?: string, variantField?: string, variantMap?: {[key: string]: string}}}), display?: ('text'|'badge'|'countdown'), countdown?: {unit?: 'days', warnAt?: number, dangerAt?: number, futureLabel?: string, todayLabel?: string, pastLabel?: string, emptyText?: string}, emptyText?: string, captionVariant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), captionEmptyText?: string, captionVariantWhen?: Array<{op: string, value: unknown, variant: string}>, captionFigure?: boolean, captionSource?: {kind?: 'ratio', register?: string, schema?: string, metric?: string, field?: string, filter?: object, via?: string, zeroText?: string, numerator?: {metric?: string, field?: string, filter?: object, via?: string}, denominator?: {metric?: string, field?: string, filter?: object, via?: string}, decimals?: number}, overrides?: Array<{when: {field: string, op?: string, value?: unknown}, label?: string, variant?: string, icon?: string, caption?: string, captionVariant?: string}>}}
 		 */
 		content: {
 			type: Object,
@@ -1435,6 +1439,28 @@ export default {
 		},
 
 		/**
+		 * The variant the data itself names through `content.variantField`
+		 * (dot-path into the endpoint payload) and the optional
+		 * `content.variantMap`, or ''. Without a map the value is used as is.
+		 *
+		 * @return {string} The variant name, or ''.
+		 */
+		dataVariant() {
+			const path = this.content.variantField
+			if (typeof path !== 'string' || path === '' || !this.endpointMode || !this.epData) {
+				return ''
+			}
+			const raw = getByPath(this.epData, path)
+			if (raw === undefined || raw === null) {
+				return ''
+			}
+			const map = this.content.variantMap
+			const named = (map && typeof map === 'object') ? map[String(raw)] : raw
+			const variant = named === 'danger' ? 'error' : named
+			return (typeof variant === 'string' && Object.hasOwn(VARIANT_COLORS, variant) && VARIANT_COLORS[variant]) ? variant : ''
+		},
+
+		/**
 		 * The variant the RESOLVED ROW asks for through
 		 * `objectField.resolve.variantField` / `variantMap`, or ''.
 		 *
@@ -1460,8 +1486,8 @@ export default {
 
 		/**
 		 * The CnStatusBadge variant in badge mode. Same precedence as the text
-		 * colour: override, `variantWhen`, at-limit, resolved row, static
-		 * `variant`. The first one that names a badge variant wins.
+		 * colour: override, `variantField`, `variantWhen`, at-limit, resolved row,
+		 * static `variant`. The first one that names a badge variant wins.
 		 *
 		 * @return {string} A CnStatusBadge variant.
 		 */
@@ -1469,6 +1495,7 @@ export default {
 			const rule = this.activeVariantRule
 			const candidates = [
 				this.activeOverride?.variant,
+				this.dataVariant,
 				rule?.variant,
 				this.atLimit ? 'warning' : '',
 				this.rowVariant,
@@ -1709,6 +1736,11 @@ export default {
 			const override = this.activeOverride
 			if (override && override.variant) {
 				return VARIANT_COLORS[override.variant] || ''
+			}
+			// The data's own colour (`variantField`) comes next: the source has
+			// already worked out the state, which beats thresholds on the figure.
+			if (this.dataVariant) {
+				return VARIANT_COLORS[this.dataVariant]
 			}
 			const rule = this.activeVariantRule
 			if (rule && rule.variant) {
