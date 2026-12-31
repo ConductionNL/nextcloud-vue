@@ -19,6 +19,7 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 | Name                | Payload | Description                                                |
 | ------------------- | ------- | ---------------------------------------------------------- |
+| `hide-secret`       | —       |                                                            |
 | `update:modelValue` | —       | The value changed. Payload: the new value.                 |
 | `uploaded`          | —       | An image was uploaded. Payload: its new url.               |
 | `action`            | —       | The user pressed an `action` field's button.               |
