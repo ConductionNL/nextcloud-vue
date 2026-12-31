@@ -201,3 +201,65 @@ describe('CnStoreSection overlapping reads', () => {
 		window.OC = previous
 	})
 })
+
+describe('CnStoreSection availability and setup note', () => {
+	it('keeps an unavailable item as a card without its action and with the badge', async () => {
+		global.fetch = jest.fn().mockResolvedValue({
+			ok: true,
+			json: async () => ({ cards: [{ repo: 'a', name: 'Good', installable: true }, { repo: 'b', name: 'Broken', installable: false }, { repo: 'c', name: 'Old' }] }),
+		})
+		const wrapper = mount(CnStoreSection, {
+			props: {
+				canAct: true,
+				section: { id: 'github', title: 'GitHub', url: '/apps/buildiq/api/shop', itemsPath: 'cards', fields: { key: 'repo', title: 'name', available: 'installable' }, unavailableLabel: 'Unreadable app descriptor' },
+			},
+		})
+		await flush()
+		const cards = wrapper.findAll('[data-testid="store-section-card"]')
+		expect(cards).toHaveLength(3)
+		expect(cards[0].find('[data-testid="store-section-action"]').exists()).toBe(true)
+		expect(cards[0].find('[data-testid="store-section-unavailable"]').exists()).toBe(false)
+		expect(cards[1].find('[data-testid="store-section-action"]').exists()).toBe(false)
+		expect(cards[1].find('[data-testid="store-section-unavailable"]').text()).toBe('Unreadable app descriptor')
+		expect(cards[2].find('[data-testid="store-section-action"]').exists()).toBe(true)
+	})
+
+	it('names a default badge when the section gives no label', async () => {
+		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ results: [{ id: 'x', title: 'X', ok: false }] }) })
+		const wrapper = mount(CnStoreSection, { props: { canAct: true, section: { id: 's', url: '/apps/x/api', fields: { available: 'ok' } } } })
+		await flush()
+		expect(wrapper.find('[data-testid="store-section-unavailable"]').text()).toBe('Not available')
+	})
+
+	it('draws the setup note in place of a section hideWhenEmpty leaves out, and opens its route', async () => {
+		global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 404, json: async () => ({}) })
+		const push = jest.fn()
+		const wrapper = mount(CnStoreSection, {
+			props: {
+				section: { id: 'catalogue', url: '/apps/buildiq/api/store/templates', hideWhenEmpty: true, setupNote: { text: 'Connect a shared template catalogue in the Buildiq setup.', linkRoute: '/templates?setup=store' } },
+			},
+			global: { mocks: { $router: { push } } },
+		})
+		await flush()
+		expect(wrapper.find('[data-testid="store-section-catalogue"]').exists()).toBe(false)
+		const note = wrapper.find('[data-testid="store-section-catalogue-setup"]')
+		expect(note.text()).toContain('Connect a shared template catalogue in the Buildiq setup.')
+		const open = wrapper.find('[data-testid="store-section-catalogue-setup-open"]')
+		expect(open.text()).toBe('Open the setup')
+		await open.trigger('click')
+		expect(push).toHaveBeenCalledWith('/templates?setup=store')
+	})
+
+	it('draws nothing for a left-out section without a setup note, and no note while the section shows', async () => {
+		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ results: [] }) })
+		const hidden = mount(CnStoreSection, { props: { section: { id: 'c', url: '/apps/x/api', hideWhenEmpty: true } } })
+		await flush()
+		expect(hidden.html()).not.toContain('store-section-c')
+
+		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ results: [{ id: 'a', title: 'A' }] }) })
+		const shown = mount(CnStoreSection, { props: { section: { id: 'c', url: '/apps/x/api', hideWhenEmpty: true, setupNote: { text: 'Set it up' } } } })
+		await flush()
+		expect(shown.find('[data-testid="store-section-c"]').exists()).toBe(true)
+		expect(shown.find('[data-testid="store-section-c-setup"]').exists()).toBe(false)
+	})
+})
