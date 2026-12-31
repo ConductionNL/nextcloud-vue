@@ -999,6 +999,10 @@
 				"secretPath": { "type": "string", "description": "type='action' with reveal 'once': where the secret sits in the answer (default `secret`)." },
 				"onChange": { "type": "string", "enum": ["switch"], "description": "type='select': POST the choice to `url` at once and emit a scope change event." },
 				"options": { "type": "array", "description": "type='select': the options, strings or `{ value, label }`." },
+				"optionsEndpoint": { "type": "string", "pattern": "^/apps/", "description": "type='enum' on a type='form' page: an `/apps/` path the page reads the field's options from once when it opens, in place of `enum` / `options`. A failed or empty answer leaves the field without options and says so." },
+				"optionsPath": { "type": "string", "description": "Dot path of the option list in the `optionsEndpoint` answer. Empty: the answer is the list." },
+				"optionValue": { "type": "string", "description": "Key of an `optionsEndpoint` entry whose value the field submits. Default `value`." },
+				"optionLabel": { "type": "string", "description": "Key of an `optionsEndpoint` entry the option shows. Default `label`; the value when the entry has none." },
 				"confirm": { "description": "type='action': ask before running it." },
 				"placement": { "type": "string", "description": "type='action': where the action button sits (`save` puts it beside the save button)." },
 				"accept": {
