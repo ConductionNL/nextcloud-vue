@@ -1406,18 +1406,25 @@ export default defineComponent({
 
 /* The open tab: the panel's own background, and a bottom border painted in
    that same background so it erases the bar's rule underneath and the tab
-   joins the sheet below it. The primary-coloured top edge is what carries the
-   selection at a glance, and it survives forced-colours mode, which drops
-   background colours but keeps borders. */
+   joins the sheet below it. The primary-coloured top bar is what carries the
+   selection at a glance. It is a straight bar that stops where the corner
+   curve starts, never a border that bends into the radius, and being a border
+   it survives forced-colours mode, which drops background colours. */
 .cn-tabs__nav-item--active {
 	background-color: var(--color-main-background);
 	border-bottom: 1px solid var(--color-main-background);
-	border-top: 2px solid var(--color-primary-element);
 	color: var(--color-main-text);
 	font-weight: bold;
-	/* Keep the text baseline identical to an inactive tab despite the 1px
-	   thicker top border, so the strip does not jog when the selection moves. */
-	padding-top: 7px;
+	position: relative;
+}
+
+.cn-tabs__nav-item--active::before {
+	border-top: 2px solid var(--color-primary-element);
+	content: '';
+	inset-block-start: -1px;
+	inset-inline: var(--cn-tab-radius, var(--border-radius-large, 8px));
+	pointer-events: none;
+	position: absolute;
 }
 
 .cn-tabs__content {
