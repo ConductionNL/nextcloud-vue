@@ -322,6 +322,7 @@ import { listContextFromRoute, listContextToQuery } from '../../utils/listNaviga
 import { hasOfflineBlock, offlineForms, takeAlongFor } from '../../utils/offlineManifest.js'
 import { preloadWidgetRenderers } from '../../utils/preloadWidgetRenderers.js'
 import { applyQueryPreset, matchQueryPreset } from '../../utils/queryPresets.js'
+import { recordBrowserError } from '../../utils/recentErrors.js'
 import { resolveRouteSentinels } from '../../utils/resolveRouteSentinels.js'
 import { parseSortKeys } from '../../utils/routeFilters.js'
 import { buildRouteParams, routePathFor } from '../../utils/routeParams.js'
@@ -2132,13 +2133,19 @@ export default {
 		},
 	},
 
+	/**
+	 * Keep and report a render error, then let it travel on to the app's errorHandler.
+	 *
+	 * @param {Error} error The error.
+	 * @param {object} instance The component that threw.
+	 * @spec openspec/specs/issue-report-dialog/spec.md#requirement-the-bug-report-can-carry-recent-errors-and-logs
+	 */
 	errorCaptured(error, instance) {
 		// Report, then let the error travel on to the app's own errorHandler.
-		reportDiagnostic(() => ({
-			kind: 'render-error',
-			component: (instance && instance.$options && (instance.$options.name || instance.$options.__name)) || 'unknown',
-			message: error && error.message ? String(error.message) : String(error),
-		}))
+		const component = (instance && instance.$options && (instance.$options.name || instance.$options.__name)) || 'unknown'
+		const message = error && error.message ? String(error.message) : String(error)
+		recordBrowserError(message, component)
+		reportDiagnostic(() => ({ kind: 'render-error', component, message }))
 	},
 
 	created() {

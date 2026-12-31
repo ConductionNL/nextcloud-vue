@@ -162,8 +162,14 @@ function convertDef(def, layoutById, nextRow, advanceRow) {
 	if (typeof id === 'string' && ENTRY_ID_PATTERN.test(id)) {
 		entry.id = id
 	}
+	// A `custom` def has no widget type of its own: the app draws it, and
+	// the typed form found it by id (the `#widget-<id>` slot). `custom` is no
+	// registry key, so the converted entry is looked up by that id instead,
+	// where the app registers its component; otherwise the grid names the id
+	// in its "Widget unavailable" cell rather than the useless word `custom`.
+	const customKey = (type === 'custom' && typeof id === 'string' && ENTRY_ID_PATTERN.test(id)) ? id : undefined
 	Object.assign(entry, {
-		widgetKey: widgetKey || type || id,
+		widgetKey: widgetKey || customKey || type || id,
 		slot: slot || 'body',
 		gridX,
 		gridY,
@@ -174,6 +180,13 @@ function convertDef(def, layoutById, nextRow, advanceRow) {
 	// inside `props` they would be forwarded to the component and ignored.
 	for (const [k, v] of entryLevel) {
 		entry[k] = v
+	}
+	// The layout entry's own placement flags (sizeToContent, sameHeight, …)
+	// survive too; a key the def itself sets wins.
+	for (const k of ENTRY_LEVEL_KEYS) {
+		if (layout[k] !== undefined && entry[k] === undefined) {
+			entry[k] = layout[k]
+		}
 	}
 
 	const props = {}
