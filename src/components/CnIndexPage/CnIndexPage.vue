@@ -957,6 +957,27 @@
 					{{ takeAlongText }}
 				</p>
 
+				<!-- The type filter of an index over several schemas (`sources`). -->
+				<div v-if="unionActive && unionTypes.length > 1"
+					class="cn-index-page__union-types"
+					role="group"
+					:aria-label="t('nextcloud-vue', 'Type')"
+					data-testid="cn-index-page-union-types">
+					<NcButton :variant="unionType === '' ? 'primary' : 'secondary'"
+						:aria-pressed="unionType === '' ? 'true' : 'false'"
+						@click="unionType = ''">
+						{{ t('nextcloud-vue', 'All') }}
+					</NcButton>
+					<NcButton v-for="option in unionTypes"
+						:key="option.value"
+						:variant="unionType === option.value ? 'primary' : 'secondary'"
+						:aria-pressed="unionType === option.value ? 'true' : 'false'"
+						:data-testid="'cn-index-page-union-type-' + option.value"
+						@click="unionType = option.value">
+						{{ option.label }}
+					</NcButton>
+				</div>
+
 				<!-- A rank field is set but a sort or a filter hides the order: say how to reorder. -->
 				<p v-if="rankHintVisible"
 					class="cn-index-page__rank-hint"
@@ -1833,6 +1854,7 @@ import { readSearchRefusal, searchRefusalNotice } from '../../utils/searchRefusa
 import { orderToSortKeys } from '../../utils/sortOrder.js'
 import { annotateRows, filterSourceRows, pageSourceRows, rowsFromSourceBody } from '../../utils/sortSourceRows.js'
 import { stripTrailingSlashes } from '../../utils/trailingSlashes.js'
+import { UNION_TYPE_KEY } from '../../utils/unionSources.js'
 import { userDisplayName } from '../../utils/userDisplayName.js'
 import { evaluateVisibleWhen } from '../../utils/visibleWhen.js'
 import { dispatchObjectCreated } from '../../utils/walkthroughSignals.js'
@@ -1872,6 +1894,7 @@ import { parseDispositionFilename, triggerBlobDownload } from './selfModeIO.js'
 import { applyRowPatches, normalisePaneWidth, rowIdOf, splitLayoutFor } from './splitView.js'
 import { declaredSearchFields, useNamedSource } from './useNamedSource.js'
 import { BOARD_PAGE_SIZE, mapPlotAllLimitOf, resolveInitialQuickFilterIndex, useSelfFetchList } from './useSelfFetchList.js'
+import { tabSources, useUnionSources } from './useUnionSources.js'
 
 // Dialogs and the alternate list views render only once opened or chosen, so
 // they load on first render instead of riding in the index page's chunk.
@@ -3622,6 +3645,17 @@ export default {
 		 * register/schema. See `src/composables/indexSources.js`.
 		 */
 		entitySource: { type: String, default: '' },
+
+		/**
+		 * Several schemas listed as one index: their rows sorted together,
+		 * each with its type (the source's `label`, else its schema) under
+		 * `_sourceType`, which a column can show and the type filter narrows.
+		 * A source without `register` uses the page's `register`. Non-empty
+		 * `:objects` still wins.
+		 *
+		 * @type {Array<{register?: string, schema: string, label?: string, limit?: number}>}
+		 */
+		sources: { type: Array, default: () => [] },
 
 		/**
 		 * Route name a clicked row opens, overriding a named source's own
@@ -5821,7 +5855,30 @@ export default {
 			namedFirstLoad,
 		} = useNamedSource(props, { activeQuickFilterIndex, activeFilters: namedActiveFilters, paging: namedPaging, searchTerm: namedSearchTerm, sort: namedSort })
 
+		const unionTranslate = inject('cnTranslate', null)
+		const unionVm = getCurrentInstance()
+		const {
+			isUnionSource,
+			unionActive,
+			unionRowsShown,
+			unionLoading,
+			unionTypes,
+			unionType,
+			unionReload,
+		} = useUnionSources(props, {
+			translate: (text) => (typeof unionTranslate === 'function' ? unionTranslate(text) : text),
+			activeTab: () => (withPersonalLenses(props.quickFilters, props.personalLenses) || [])[activeQuickFilterIndex.value] || null,
+			routeParams: () => (unionVm && unionVm.proxy && unionVm.proxy.$route ? unionVm.proxy.$route.params : null),
+		})
+
 		return {
+			isUnionSource,
+			unionActive,
+			unionRowsShown,
+			unionLoading,
+			unionTypes,
+			unionType,
+			unionReload,
 			isBoard: isBoardLook,
 			isBoardLook,
 			lookClass,
@@ -6730,6 +6787,9 @@ export default {
 		effectiveObjects() {
 			if (this.takeAlongActive) {
 				return searchAndSortLocally(this.takeAlongSet.rows, { search: this.effectiveSearchValue, sortKey: this.effectiveSortKey, sortOrder: this.effectiveSortOrder })
+			}
+			if (this.unionActive) {
+				return this.unionRowsShown
 			}
 			if (this.isNamedSource) {
 				const sortsRows = !!(this.namedSource && this.namedSource.sortsRows === true)
@@ -8792,6 +8852,24 @@ export default {
 		},
 
 		/**
+		 * The columns the active tab declares for its own source (`columns` on
+		 * a tab that carries a `schema` or `sources`), as `{ key, label }`; null otherwise.
+		 *
+		 * @return {Array<object>|null}
+		 * @spec openspec/changes/multi-source-index-timeline/specs/index-sources/spec.md
+		 */
+		activeTabColumns() {
+			if (!this.unionActive) {
+				return null
+			}
+			const tab = (this.tabStripEntries || [])[this.activeQuickFilterIndex]
+			if (!tab || !Array.isArray(tab.columns) || tab.columns.length === 0 || tabSources(tab).length === 0) {
+				return null
+			}
+			return tab.columns.map((col) => (typeof col === 'string' ? { key: col, label: col } : col)).filter((col) => col && col.key)
+		},
+
+		/**
 		 * Columns handed to CnDataTable: `tableColumns`, with each reference
 		 * column that has a `labelField` rendered through the `refLabel` cell
 		 * widget. Such a column is sortable only with `sortByLabel: true`
@@ -8801,7 +8879,7 @@ export default {
 		 * @spec openspec/changes/archive/2026-12-05-index-ref-column-labels/tasks.md#task-2
 		 */
 		renderedColumns() {
-			let cols = this.tableColumns
+			let cols = this.activeTabColumns || this.tableColumns
 			if (this.refLookSpecs.length > 0) {
 				const lookKeys = new Set(this.refLookSpecs.map((spec) => spec.key))
 				cols = cols.map((col) => (col && typeof col === 'object' && lookKeys.has(col.key)
@@ -8830,6 +8908,10 @@ export default {
 			// The Recent lens owns the order: no column sorts while it is on.
 			if (this.recentLensActive) {
 				cols = cols.map((col) => (col && typeof col === 'object' ? { ...col, sortable: false } : col))
+			}
+			// An index over several schemas names each row's type, unless a column already does.
+			if (this.unionActive && !cols.some((col) => col && typeof col === 'object' && col.key === UNION_TYPE_KEY)) {
+				cols = [{ key: UNION_TYPE_KEY, label: t('nextcloud-vue', 'Type'), sortable: false }, ...cols]
 			}
 			if (this.followColumnOn && this.favouriteSchemaSlug !== '') {
 				cols = [{ key: FOLLOW_COLUMN_KEY, label: '', sortable: false, width: '48px' }, ...cols]
@@ -9408,6 +9490,9 @@ export default {
 
 		/** Loading flag: store loading in self-fetch mode, else the `loading` prop. */
 		effectiveLoading() {
+			if (this.unionActive) {
+				return this.unionLoading
+			}
 			if (this.isNamedSource) {
 				return this.namedLoading
 			}
@@ -16568,6 +16653,14 @@ export default {
 		/** @return {Promise<void>} */
 		async onRefreshEvent() {
 			this.$emit('refresh')
+			if (this.unionActive) {
+				this.internalRefreshing = true
+				try {
+					await this.unionReload()
+				} finally {
+					this.internalRefreshing = false
+				}
+			}
 			if (this.isNamedSource) {
 				this.internalRefreshing = true
 				try {
