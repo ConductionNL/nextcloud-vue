@@ -1606,7 +1606,7 @@ import CnSummaryAggregates from '../CnSummaryAggregates/CnSummaryAggregates.vue'
 import CnTranslatedBadge from '../CnTranslatedBadge/CnTranslatedBadge.vue'
 import CnDetailGridCell from './CnDetailGridCell.vue'
 import CnDetailHeaderChips from './CnDetailHeaderChips.vue'
-import { resolveIndexSource, resolveRecordSource } from '../../composables/indexSources.js'
+import { resolveIndexSource, resolveRecordSource, SINGLETON_RECORD } from '../../composables/indexSources.js'
 import { fetchEndpointSource, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
 import { useIntegrationRegistry } from '../../composables/useIntegrationRegistry.js'
 import { normalizeLook } from '../../composables/useLook.js'
@@ -5950,6 +5950,19 @@ export default {
 		},
 
 		/**
+		 * The key the record source reads: the route's id, or, on a route
+		 * without one, the one record of a `sourceConfig.singleton` endpoint.
+		 *
+		 * @return {string|null}
+		 */
+		sourceRecordKey() {
+			if (this.objectId) {
+				return String(this.objectId)
+			}
+			return this.sourceConfig?.singleton === true ? SINGLETON_RECORD : null
+		},
+
+		/**
 		 * The record source named by `entitySource`, or null. An unknown name,
 		 * or a source that cannot read one record, is null with a warning. A
 		 * source that takes a config gets `sourceConfig`.
@@ -5980,7 +5993,7 @@ export default {
 		 * @return {boolean}
 		 */
 		hasRecordSourceFetch() {
-			return Boolean(this.recordSource && this.objectId)
+			return Boolean(this.recordSource && this.sourceRecordKey)
 		},
 
 		/**
@@ -6366,7 +6379,7 @@ export default {
 				return this.takeAlongRecord
 			}
 			if (this.recordSource) {
-				return this.objectId ? (this.recordSource.record(this.objectId) ?? null) : null
+				return this.sourceRecordKey ? (this.recordSource.record(this.sourceRecordKey) ?? null) : null
 			}
 			const store = this.effectiveObjectStore
 			if (!store) {
@@ -9089,7 +9102,7 @@ export default {
 		 */
 		async fetchSourceRecord() {
 			const source = this.recordSource
-			const objectId = this.objectId
+			const objectId = this.sourceRecordKey
 			if (!objectId) {
 				this.objectFetchPending = false
 				return
@@ -9103,7 +9116,7 @@ export default {
 				console.error('[CnDetailPage] record source fetch failed:', err)
 			} finally {
 				// A newer fetch for another id owns the flags now.
-				if (objectId === this.objectId) {
+				if (objectId === this.sourceRecordKey) {
 					const status = typeof source.recordError === 'function' ? source.recordError(String(objectId)) : null
 					this.objectNotFound = !this.currentObject && (status === 403 || status === 404)
 					this.objectFetchPending = false
