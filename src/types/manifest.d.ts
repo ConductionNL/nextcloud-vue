@@ -152,6 +152,19 @@ export interface TManifestPrimaryAction {
 }
 
 /**
+ * One schema of a `type: "index"` page that lists several schemas as one
+ * list (`config.sources`). The rows carry `label`, else `schema`, as their type.
+ */
+export interface TManifestIndexSource {
+	/** The register; the page's `register` when left out. */
+	register?: string
+	schema: string
+	label?: string
+	/** Rows read from this source (50 by default). */
+	limit?: number
+}
+
+/**
  * A page definition. `id` doubles as the vue-router route name; the
  * renderer matches by `$route.name === page.id`. `route` is the path
  * pattern, used when the consuming app builds its router config.

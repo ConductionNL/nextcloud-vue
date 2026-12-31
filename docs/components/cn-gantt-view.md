@@ -34,7 +34,11 @@ records is described by them ("waits on Design"). An arrow into or out of a
 collapsed group touches the summary bar's edge.
 
 A moved date is written in the shape it was read in: a bare date stays
-`2026-03-04`, anything else becomes an ISO timestamp.
+`2026-03-04`, a datetime without an offset keeps its precision and gets none
+(`2026-03-04T09:00`), anything else becomes an ISO timestamp. A datetime
+without an offset is read as the wall time entered, so its day is the same in
+every time zone. A touch drag the browser cancels (`pointercancel`) puts the
+bar back and saves nothing.
 
 ## In a manifest
 

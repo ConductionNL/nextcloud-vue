@@ -26,8 +26,13 @@ export const UNGROUPED = '__ungrouped__'
 /** One day in milliseconds. */
 export const DAY = 24 * 60 * 60 * 1000
 
+/** A datetime that names no offset, such as `2026-01-05T00:00` or `2026-01-05 09:30:15`. */
+const OFFSETLESS_DATETIME = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)$/
+
 /**
- * A date field's value as milliseconds, or null when it cannot be one.
+ * A date field's value as milliseconds, or null when it cannot be one. A
+ * datetime without an offset is read as the wall time typed, on the same
+ * clock as a bare date, so its day never shifts with the browser's time zone.
  *
  * @param {*} value The stored value.
  * @return {number|null} The instant.
@@ -36,7 +41,8 @@ export function instantOf(value) {
 	if (value === undefined || value === null || value === '') {
 		return null
 	}
-	const parsed = new Date(value).getTime()
+	const wall = typeof value === 'string' ? OFFSETLESS_DATETIME.exec(value.trim()) : null
+	const parsed = new Date(wall ? wall[1] + 'T' + wall[2] + 'Z' : value).getTime()
 	return Number.isNaN(parsed) ? null : parsed
 }
 
@@ -282,7 +288,8 @@ export function nextUnit(instant, zoom) {
 
 /**
  * A moved date written back in the shape it was read in: a bare date stays a
- * bare date (`2026-03-04`), anything else becomes an ISO timestamp.
+ * bare date (`2026-03-04`), a datetime without an offset keeps its precision
+ * and gets none (`2026-03-04T09:00`), anything else becomes an ISO timestamp.
  *
  * @param {*} original The stored value before the move.
  * @param {number} instant The new instant.
@@ -292,6 +299,12 @@ export function storedDateOf(original, instant) {
 	const iso = new Date(instant).toISOString()
 	if (typeof original === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(original)) {
 		return iso.slice(0, 10)
+	}
+	const wall = typeof original === 'string' ? OFFSETLESS_DATETIME.exec(original.trim()) : null
+	if (wall) {
+		const seconds = wall[2].length === 5 ? 16 : 19
+		const separator = original.trim().charAt(10)
+		return iso.slice(0, 10) + separator + iso.slice(11, seconds)
 	}
 	return iso
 }
