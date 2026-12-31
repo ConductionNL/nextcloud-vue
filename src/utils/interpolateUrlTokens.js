@@ -5,7 +5,7 @@
 
 /**
  * Interpolate `@page.<key>` / `@workspace.<key>` / `@config.<key>` /
- * `@objectId` / `@object.<field>` tokens inside a URL string against the
+ * `@objectId` / `@object.<path>` (a field, or a path under `@self` such as `@object.@self.uri`, with an optional `|origin` filter that keeps only `https://host`) tokens inside a URL string against the
  * token context. `@page.*` is an alias for `@workspace.*` (both read the
  * page-level workspace context). Unresolved tokens collapse to an empty
  * string so a half-built URL never sends a literal `@page.period`.
@@ -33,8 +33,40 @@ export function interpolateUrlTokens(str, ctx) {
 	}).replace(/@objectId/g, () => {
 		const id = c.objectId
 		return (id === undefined || id === null) ? '' : String(id)
-	}).replace(/@object\.([A-Za-z0-9_]+)/g, (_, field) => {
-		const v = c.object && c.object[field]
-		return (v === undefined || v === null) ? '' : String(v)
+	}).replace(/@object\.(@self(?:\.[A-Za-z0-9_]+)+|[A-Za-z0-9_]+)(\|origin)?/g, (_, path, filter) => {
+		const v = readObjectPath(c.object, path)
+		if (v === undefined || v === null || v === '') {
+			return ''
+		}
+		return filter ? originOf(String(v)) : String(v)
 	})
+}
+
+/**
+ * Read a dotted path (`id`, `@self.uri`) from a record.
+ *
+ * @param {object|undefined} object The record.
+ * @param {string} path The dotted path; a segment may start with `@` (`@self`).
+ * @return {*} The value, or undefined when any segment is missing.
+ */
+function readObjectPath(object, path) {
+	let value = object
+	for (const key of path.split('.')) {
+		if (value === undefined || value === null || typeof value !== 'object') {
+			return undefined
+		}
+		value = value[key]
+	}
+	return value
+}
+
+/**
+ * The origin (`https://host:port`) of an absolute URL, or '' when it is not one.
+ *
+ * @param {string} url The URL.
+ * @return {string} The origin.
+ */
+function originOf(url) {
+	const match = /^(https?:\/\/[^/?#\s]+)/i.exec(url)
+	return match ? match[1] : ''
 }
