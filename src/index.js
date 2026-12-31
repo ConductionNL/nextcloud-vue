@@ -116,6 +116,7 @@ export {
 	CnDashTileWidget,
 	CnDashTileWidgetForm,
 	CnDataMatrix,
+	CnDataMatrixWidget,
 	CnDataTable,
 	CnDateAxisView,
 	CnDateRangePicker,

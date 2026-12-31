@@ -436,6 +436,10 @@ async onConfirm(formData, dynamic) {
 
 A host that ignores the second argument still posts a clean payload. Full reference: [fields the data decides](../utilities/dynamic-form-fields.md).
 
+### Locking a dynamic field by a condition
+
+A definition record can carry `readOnlyWhen` (a condition on the form's data, for example `{ "field": "originSystem", "op": "notEmpty" }`) and `readOnlyHint` (the reason). Name them in the declaration's `map` when the definitions schema calls them something else. While the condition holds, the field is read-only and the hint shows under it; without the condition the field stays editable.
+
 ## Cross-app semantic references (`referenceSemanticType`)
 
 The semantic sibling of the `$ref` mechanism (ADR-048). A schema property can point at a **canonical semantic-type URI** instead of a local schema slug, so the form binds to whichever installed app provides that type — regardless of which register/schema it lives in:

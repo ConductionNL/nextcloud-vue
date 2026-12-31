@@ -156,6 +156,7 @@ the name:
 | `id` | `string` | Unique identifier (used as Vue key) |
 | `label` | `string` | Translation key — passed through `translate(label)` |
 | `translateLabel` | `boolean` | Default `true`. `false` renders `label` as written instead of passing it through `translate()`, for a user-authored title (a catalog name, say) that may equal a translation key such as `Search`. Applies to the entry's text and tooltip, on entries, children, captions, footer and settings entries. The label is always rendered as text, never as HTML |
+| `{myTeam}` in `label` | token | A label holding `{myTeam}` shows the reader's team name from the app's `registerMyTeamNameSource`, filled after translation. A part in square brackets holding it, such as `Team[ {myTeam}]`, is left out while the reader has no team. Use it for a caption that heads the team's lists. |
 | `icon` | `string` | CSS class (e.g. `icon-checkmark`); the active-state filter only applies to `class*="icon-"` |
 | `route` | `string` | Vue Router named route. Resolved against `manifest.pages` for `exact` matching |
 | `query` | `object` | Optional query merged into the link (`{ name: route, query }`), e.g. `{ "caseType": "<uuid>" }` to deep-link to a pre-filtered list. The entry is active only while the address carries every key, see [Active entry and `query`](#active-entry-and-query) |

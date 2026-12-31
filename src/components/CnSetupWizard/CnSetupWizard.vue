@@ -345,6 +345,7 @@ import { checkDependencies, isDependencyResolved, missingRequiredApps, readServe
 import { useLook } from '../../composables/useLook.js'
 import { useSetupStatus } from '../../composables/useSetupStatus.js'
 import { fieldsFromSchema } from '../../utils/schema.js'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 
 /** Id of the synthetic step shown while a required app is missing. */
 const DEPENDENCY_STEP_ID = 'cn-setup-dependencies'
@@ -1260,9 +1261,9 @@ export default {
 			const ok = typeof health.ok === 'boolean' ? health.ok && failing.length === 0 : failing.length === 0
 			const named = (ok ? checks : failing).map((c) => this.cnTranslate(c.label)).join(', ')
 			if (ok) {
-				return { ok, text: named !== '' ? t('nextcloud-vue', 'Check passed: {checks}.', { checks: named }, undefined, { escape: false }) : t('nextcloud-vue', 'Check passed.') }
+				return { ok, text: named !== '' ? translateUnescaped('nextcloud-vue', 'Check passed: {checks}.', { checks: named }) : t('nextcloud-vue', 'Check passed.') }
 			}
-			return { ok, text: named !== '' ? t('nextcloud-vue', 'Check found a problem: {checks}.', { checks: named }, undefined, { escape: false }) : t('nextcloud-vue', 'Check found a problem.') }
+			return { ok, text: named !== '' ? translateUnescaped('nextcloud-vue', 'Check found a problem: {checks}.', { checks: named }) : t('nextcloud-vue', 'Check found a problem.') }
 		},
 
 		/**

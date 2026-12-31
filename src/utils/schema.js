@@ -1253,6 +1253,8 @@ export function fieldsFromSchema(schema, options = {}) {
 			// fields. Consumers (CnObjectDataWidget) evaluate this against the
 			// object's current data. Shape: `{ field, equals }` or `{ field, in: [] }`.
 			readOnlyWhen: prop['x-openregister-readonly-when'] || prop.readOnlyWhen || null,
+			// The reason shown beside a field that `readOnlyWhen` has locked.
+			readOnlyHint: prop['x-openregister-readonly-hint'] || prop.readOnlyHint || null,
 			// Administrator-set conditions (form-conditions-from-schema): show and
 			// require the field by another field's value. Only a local condition is
 			// read from a schema; one naming an endpoint or a source is dropped.
