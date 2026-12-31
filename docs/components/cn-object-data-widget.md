@@ -44,6 +44,7 @@ A plain-object value shows as a definition list, with one nested list for an obj
 | `formColumns` (`form-columns`) | Number | `1` | How many columns the **Edit** form flows its fields into (`1` or `2`). Pair `2` with `formSize: 'large'`, or the two columns are merely two narrow ones. Collapses back to one column below 700px. |
 | `save-label` | `String` | `'Save'` | Label for the save button |
 | `discard-label` | `String` | `'Discard'` | Label for the discard button |
+| `show-extends-form-fields` | `Boolean` | `false` | Also show, as read-only rows after the schema's own, the fields the schema's `x-openregister-extends-form` declarations define for this object (for a case: the fields its case type defines). Only definitions the object holds an answer for get a row. |
 | `empty-label` | `String` | `'No data available'` | Label when no properties are found |
 | `documentation-url` | `String` | `''` | Documentation link surfaced in the widget's overflow Actions menu (empty hides the Documentation item). |
 | `widget-id` | `String` | `''` | Stable id forwarded to the widget chrome (falls back to `object-type`). |
