@@ -1576,8 +1576,13 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.258.0: `config.eyebrow` may carry `{source}` (eyebrow-source-tasks-today).
 		// 2.259.0: a detail page may name its record by `config.lookupField`.
 		// 2.260.0: an endpoint source's `sourceConfig.rowsFlatten` lists one row per child (endpoint-rows-flatten).
-		// 2.262.0: an index calendar may be a week grid (`view`, `days`, `dayStart`, `dayEnd`, `availabilityField`).
-		expect(schema.version).toBe('2.262.0')
+		// 2.261.0: a decision-list widget may set `dateParam`, `dateLabel` and `total`.
+		// 2.262.0: a widget entry may name the tabs widget that hosts it (`hostedBy`).
+		// 2.263.0: a links page may group its cards in `sections` (links-page-sections).
+		// 2.264.0: an index page's `config.gallery` is typed by galleryView (index-page-gallery-view).
+		// 2.265.0: an api-call's `onSuccessRoute` takes `idField`, the answer field that is the route id.
+		// 2.266.0: an index calendar may be a week grid (`view`, `days`, `dayStart`, `dayEnd`, `availabilityField`).
+		expect(schema.version).toBe('2.266.0')
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {

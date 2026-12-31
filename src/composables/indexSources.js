@@ -1020,7 +1020,7 @@ const PATH_TOKEN = /\{(\w+)\}/g
  *
  * @type {Array<string>}
  */
-const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets', 'rowsFlatten']
+const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets', 'rowsFlatten', 'pages', 'queryParams']
 
 /**
  * The endpoint source: rows from an app's own endpoint
@@ -1076,6 +1076,9 @@ function endpointSource(declared = {}, context = {}) {
 	const translate = typeof context.translate === 'function' ? context.translate : (text) => text
 	const searchParam = typeof declared.searchParam === 'string' && declared.searchParam !== '' ? declared.searchParam : null
 	const searchFields = declared.searchFields && typeof declared.searchFields === 'object' && !Array.isArray(declared.searchFields) ? declared.searchFields : null
+	const queryParams = Array.isArray(declared.queryParams)
+		? declared.queryParams.filter((key) => typeof key === 'string' && key !== '')
+		: []
 	const facetDeclarations = Array.isArray(declared.facets)
 		? declared.facets.filter((facet) => facet && typeof facet.field === 'string' && facet.field !== '' && typeof facet.path === 'string' && facet.path !== '')
 		: []
@@ -1235,6 +1238,18 @@ function endpointSource(declared = {}, context = {}) {
 	}
 
 	return {
+		// The page address keys the endpoint reads: a `{key}` in its url, or a query parameter.
+		queryParams,
+		/**
+		 * Whether the page pages this endpoint (`sourceConfig.pages: true`):
+		 * it then draws its pager and sends the page as `limit` and `offset`,
+		 * 20 rows a page unless `sourceConfig.limit` sets another, and reads
+		 * the total at `totalPath`.
+		 *
+		 * @spec openspec/changes/index-endpoint-source-pages/specs/index-page/spec.md#requirement-an-endpoint-index-can-page
+		 */
+		pages: declared.pages === true,
+
 		/**
 		 * The parameter the page's search term is sent as, or null when this
 		 * endpoint takes no search.

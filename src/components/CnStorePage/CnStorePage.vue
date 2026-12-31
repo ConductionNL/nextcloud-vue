@@ -816,7 +816,7 @@ export default {
 		/**
 		 * More sources of the page, each drawn as its own section under the
 		 * registry results: `[{ id, title, description?, url, params?,
-		 * itemsPath?, fields?, emptyLabel?, hideWhenEmpty?, actionLabel? }]`.
+		 * itemsPath?, fields?, emptyLabel?, hideWhenEmpty?, actionLabel?, notes? }]`.
 		 * A card's action emits `section-select`; the app performs it
 		 * (install is not generalised, ADR-080 Decision 3).
 		 *
