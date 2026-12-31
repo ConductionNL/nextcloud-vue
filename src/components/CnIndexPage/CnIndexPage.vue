@@ -10951,7 +10951,7 @@ export default {
 		 * string is handed on untranslated, as before.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/eyebrow-source-tasks-today/specs/page-header/spec.md#requirement-the-eyebrow-can-name-a-value-an-endpoint-answers
+		 * @spec openspec/specs/page-header/spec.md#requirement-the-eyebrow-can-name-a-value-an-endpoint-answers
 		 */
 		eyebrowText() {
 			const eyebrow = this.presented('eyebrow')
