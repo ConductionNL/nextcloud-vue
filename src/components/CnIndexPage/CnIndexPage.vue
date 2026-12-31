@@ -6738,10 +6738,12 @@ export default {
 			if (this.collectionUrl) {
 				return { start: rangeStart, end: rangeEnd }
 			}
+			// A week's rows carry a time, so its last day runs to the end of that day.
+			const endBound = cal.view === 'week' ? `${rangeEnd}T23:59:59` : rangeEnd
 			if (cal.endDateField) {
-				return { [`${cal.dateField}[lte]`]: rangeEnd, [`${cal.endDateField}[gte]`]: rangeStart }
+				return { [`${cal.dateField}[lte]`]: endBound, [`${cal.endDateField}[gte]`]: rangeStart }
 			}
-			return { [`${cal.dateField}[gte]`]: rangeStart, [`${cal.dateField}[lte]`]: rangeEnd }
+			return { [`${cal.dateField}[gte]`]: rangeStart, [`${cal.dateField}[lte]`]: endBound }
 		},
 
 		/**
