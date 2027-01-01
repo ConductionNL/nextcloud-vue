@@ -1,0 +1,3 @@
+- [x] Administration token in endpoint source paths.
+- [ ] Endpoint-backed select control feeding a query parameter.
+- [ ] Docs page and unit tests (token part done).

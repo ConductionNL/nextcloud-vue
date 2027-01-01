@@ -1190,3 +1190,7 @@ With `look: "board"` (the page's `look` prop, `config.look`, or the app's) the i
 
 `bulkBandAlways` (`config.bulkBandAlways`) draws the board bulk band before a selection too, its buttons
 disabled until rows are selected (DqZaken, DqWerkbord).
+
+### Endpoint path tokens from the workspace
+
+An endpoint source whose `sourceConfig.url` names a token that neither the page nor `sourceConfig` fills (`/api/administrations/{administrationId}/report`) reads it from the workspace context (`administrationId`, or the switcher's `activeAdministrationId`), then from the app config. A new value reloads the list from the first page. A token no bag carries leaves the url unfillable, as before.
