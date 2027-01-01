@@ -1028,7 +1028,7 @@ const PATH_TOKEN = /\{(\w+)\}/g
  *
  * @type {Array<string>}
  */
-const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets', 'rowsFlatten', 'pages', 'queryParams', 'deleteEndpoint', 'singleton']
+const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets', 'rowsFlatten', 'pages', 'queryParams', 'deleteEndpoint', 'singleton', 'requiresInput']
 
 /**
  * The endpoint source: rows from an app's own endpoint
@@ -1069,6 +1069,9 @@ const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'se
  *   registered source declares them (`{ status: { param: 'status', single:
  *   true } }`), so a filter strip or sidebar on the page narrows the
  *   endpoint's query.
+ * - `requiresInput`: with `true`, nothing is requested until the search box or
+ *   one of the `searchFields` holds a value; the list stays empty and its
+ *   count unknown meanwhile.
  * - `facets`: the values the endpoint counts in its answer, offered as a
  *   picker after the search (`[{ field, path, label?, allLabel?, labels? }]`,
  *   the answer holding `[{ value, count }]` at `path`). A choice is a page
@@ -1089,6 +1092,19 @@ function endpointSource(declared = {}, context = {}) {
 		// from the address: `?url=` would otherwise replace the source's url.
 		? declared.queryParams.filter((key) => typeof key === 'string' && key !== '' && !ENDPOINT_SOURCE_KEYS.includes(key))
 		: []
+	// `requiresInput: true`: nothing is requested until the search box or one
+	// of the `searchFields` holds a value, for an endpoint that refuses an
+	// empty search (filinq's entity search logs every search it runs).
+	const requiresInput = declared.requiresInput === true
+	const inputKeys = [searchParam, ...Object.values(searchFields || {}).map((field) => field && field.param)]
+		.filter((key) => typeof key === 'string' && key !== '')
+	const hasInput = (config) => inputKeys.some((key) => {
+		const value = config[key]
+		if (Array.isArray(value)) {
+			return value.length > 0
+		}
+		return value !== undefined && value !== null && String(value).trim() !== ''
+	})
 	const facetDeclarations = Array.isArray(declared.facets)
 		? declared.facets.filter((facet) => facet && typeof facet.field === 'string' && facet.field !== '' && typeof facet.path === 'string' && facet.path !== '')
 		: []
@@ -1210,7 +1226,7 @@ function endpointSource(declared = {}, context = {}) {
 	 * @param {object} config The config.
 	 * @return {boolean}
 	 */
-	const waiting = (config) => pathOf(config) === null
+	const waiting = (config) => pathOf(config) === null || (requiresInput && !hasInput(config))
 
 	/**
 	 * The note read off an answer, in the page's sentence.

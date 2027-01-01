@@ -41,6 +41,7 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcLoadingIcon } from '@nextcloud/vue'
+import { discardResponseBody } from '../../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../../utils/index.js'
 import { userLocale } from '../../../utils/userLocale.js'
 
@@ -226,6 +227,7 @@ export default {
 			try {
 				const response = await fetch(prefixUrl(this.endpoint), { headers: buildHeaders() })
 				if (!response.ok) {
+					discardResponseBody(response)
 					return { exif: {}, gpsStripped: false, failed: true }
 				}
 				const data = await response.json()
