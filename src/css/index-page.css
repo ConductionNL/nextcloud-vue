@@ -290,6 +290,14 @@
 	overflow-y: auto;
 }
 
+/* The type filter of an index over several schemas. */
+.cn-index-page__union-types {
+	display: flex;
+	flex-wrap: wrap;
+	gap: calc(2 * var(--default-grid-baseline));
+	margin-block-end: calc(2 * var(--default-grid-baseline));
+}
+
 .cn-index-page__loading {
 	display: flex;
 	justify-content: center;
