@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.290.0",
+	"version": "2.291.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -5240,8 +5240,27 @@
 									"latField": { "type": "string", "minLength": 1, "description": "type='location': the property the latitude is written to (required)." },
 									"lngField": { "type": "string", "minLength": 1, "description": "type='location': the property the longitude is written to (required)." },
 									"accuracyField": { "type": "string", "minLength": 1, "description": "type='location': the property the accuracy in metres is written to." },
-									"allowMapPick": { "type": "boolean", "description": "type='location': offer a map where a click places the pin (default true)." }
-								}
+									"allowMapPick": { "type": "boolean", "description": "type='location': offer a map where a click places the pin (default true)." },
+									"fields": {
+										"type": "array",
+										"minItems": 1,
+										"description": "type='lines' (form-page-lines-field): the sub-fields of one row, in the same shape as a form field (`key`, `label`, `type`, `validation`, ...). The field's value is an array of objects, one per row, keyed by these sub-field keys, in the order shown.",
+										"items": {
+											"type": "object",
+											"required": ["key"],
+											"additionalProperties": true,
+											"properties": {
+												"key": { "type": "string", "minLength": 1 },
+												"validation": { "$ref": "#/$defs/fieldValidation" }
+											}
+										}
+									},
+									"minItems": { "type": "integer", "minimum": 1, "description": "type='lines': fewest rows (default 1). The form opens with this many empty rows, and Remove is disabled while this many are left." },
+									"maxItems": { "type": "integer", "minimum": 1, "description": "type='lines': most rows. Add is disabled once there are this many." },
+									"addLabel": { "type": "string", "minLength": 1, "description": "type='lines': i18n key of the Add button's text (default \"Add row\")." }
+								},
+								"if": { "properties": { "type": { "const": "lines" } }, "required": ["type"] },
+								"then": { "required": ["fields"] }
 							}
 						},
 						"steps": {
