@@ -195,6 +195,14 @@ export default {
 		 * is the item name. Empty shows nothing.
 		 */
 		description: { type: String, default: '' },
+
+		/**
+		 * Board look: the question the dialog asks, with `{name}` where the bold
+		 * item name goes ("Are you sure you want to remove {name} from the
+		 * agenda?"). Pass it translated. Empty asks the built-in "permanently
+		 * delete" question.
+		 */
+		sentence: { type: String, default: '' },
 	},
 
 	emits: ['close', 'confirm'],
@@ -242,7 +250,7 @@ export default {
 
 		/** The board sentence around the bold item name. */
 		sentenceParts() {
-			return splitAroundPlaceholder(t('nextcloud-vue', 'Are you sure you want to permanently delete {name}?'))
+			return splitAroundPlaceholder(this.sentence || t('nextcloud-vue', 'Are you sure you want to permanently delete {name}?'))
 		},
 
 		irreversibleText() {
