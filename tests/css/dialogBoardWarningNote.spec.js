@@ -40,7 +40,13 @@ describe('board dialog warning note', () => {
 		expect(note).toContain('background-color: var(--nldesign-component-status-badge-warning-background-color, var(--cn-warning-ground, var(--color-warning-light, #fff4de))) !important;')
 		expect(note).toContain('color: var(--nldesign-component-status-badge-warning-color, var(--color-warning-text)) !important;')
 		expect(note).toContain('border-radius: 8px;')
-		expect(note).toContain('border-inline-start-color: var(--note-theme);')
+		expect(note).toContain('border-inline-start: 0;')
+	})
+
+	it('draws its status edge as a straight bar that stops at the corner radius', () => {
+		const bar = bodyOf('.cn-dialog-board .dialog__content .notecard.notecard--warning::before')
+		expect(bar).toContain('inset-block: 8px;')
+		expect(bar).toContain('border-inline-start: 4px solid var(--note-theme);')
 	})
 
 	it('sits 10px 14px in with 14px text on a 1.45 line', () => {
