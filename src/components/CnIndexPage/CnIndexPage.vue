@@ -1806,6 +1806,7 @@ import {
 	refIdOf,
 	resolveDropValue,
 } from '../../utils/boardReferenceColumns.js'
+import { settableSchemaFields } from '../../utils/bulkEditFields.js'
 import { fetchBulkJob, isBulkJobFinished } from '../../utils/bulkJobApi.js'
 import { normalizeNotice, PAGE_NOTICE_CHANNEL } from '../../utils/cardNotices.js'
 import { cnFetchJson } from '../../utils/cnFetch.js'
@@ -5735,7 +5736,11 @@ export default {
 		 * OpenRegister bulk job (`CnBulkEditDialog`). Not offered when absent, when `fields` is
 		 * empty, or when the instance's `/api/bulk-actions` lacks `openregister:set-properties`.
 		 *
-		 * @type {{fields: Array<string>}|null}
+		 * `fields: 'schema'` offers the listed schema's settable properties instead (single plain
+		 * values that are not read-only, hidden, immutable, a relation or a per-row format), for a
+		 * page whose schema the reader picks.
+		 *
+		 * @type {{fields: Array<string>|'schema'}|null}
 		 */
 		bulkEdit: {
 			type: Object,
@@ -11180,11 +11185,16 @@ export default {
 		},
 
 		/**
-		 * The `bulkEdit.fields` the page declared.
+		 * The `bulkEdit.fields` the page declared, or with `fields: 'schema'` the
+		 * listed schema's settable properties.
 		 *
 		 * @return {Array<string>}
 		 */
 		bulkEditFields() {
+			if (this.bulkEdit && this.bulkEdit.fields === 'schema') {
+				const schema = this.effectiveSchema
+				return schema && typeof schema === 'object' ? settableSchemaFields(schema) : []
+			}
 			const fields = this.bulkEdit && Array.isArray(this.bulkEdit.fields) ? this.bulkEdit.fields : []
 			return fields.filter((key) => typeof key === 'string' && key !== '')
 		},
