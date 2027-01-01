@@ -143,6 +143,18 @@ An endpoint whose every read is recorded (an audit trail per read, say) should n
 
 `CnWidgetObjectTable`, `CnChartWidget` and `CnStatWidget` all honour it; the labels go through the app's translate.
 
+### Polling until a job is done (`refreshInterval` and `stopWhen`)
+
+An `endpointSource` can read its endpoint again every `refreshInterval` seconds. With `stopWhen` the polling ends for good once the condition holds on the response body, so a finished job is not asked again. `stopWhen` is `{ "path", "op", "value" }`; `op` is `eq` (default), `ne`, `in` (value is a list) or `notEmpty`. A changed request (another period) starts the polling again.
+
+```json
+"endpointSource": {
+  "url": "/apps/dossiq/api/exports/@objectId",
+  "refreshInterval": 5,
+  "stopWhen": { "path": "status", "op": "in", "value": ["done", "failed"] }
+}
+```
+
 ### Refused, failed and short answers
 
 An endpoint read that is refused (401/403) shows the server's `message` as a warning and no table; a failed read shows its message as an error. A table is never drawn empty for a read that did not answer, so "no rows" keeps meaning no rows. A response body with a top-level `truncated: true` keeps the table and adds a note that the figures may be incomplete. `endpointSource.truncatedText` replaces the default truncation sentence with one that says what to do ("Choose a shorter period."). All three come from [CnEndpointNotice](./cn-endpoint-notice.md).

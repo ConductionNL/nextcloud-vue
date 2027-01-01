@@ -43,6 +43,7 @@ import { generateUrl } from '@nextcloud/router'
 import { ref } from 'vue'
 import {
 	endpointCacheKey,
+	endpointStopWhenHolds,
 	fetchEndpointSource,
 	getByPath,
 	interpolateUrlTokens,
@@ -630,5 +631,105 @@ describe('@range tokens (CnStatWidget period picker)', () => {
 		)
 		expect(req.params).toEqual({ portal: 'open-tilburg' })
 		expect(req.blocked).toBe(false)
+	})
+})
+
+describe('useEndpointSource — refreshInterval with stopWhen', () => {
+	afterEach(() => {
+		jest.useRealTimers()
+	})
+
+	it('polls on the interval and stops once stopWhen holds', async () => {
+		jest.useFakeTimers()
+		axios.get.mockResolvedValueOnce({ data: { status: 'running' } })
+			.mockResolvedValueOnce({ data: { status: 'running' } })
+			.mockResolvedValue({ data: { status: 'done' } })
+		const scope = require('vue').effectScope()
+		scope.run(() => {
+			useEndpointSource({ url: '/api/job', refreshInterval: 5, stopWhen: { path: 'status', value: 'done' } })
+		})
+		const tick = async (ms) => {
+			await jest.advanceTimersByTimeAsync(ms)
+		}
+		await tick(0)
+		expect(axios.get).toHaveBeenCalledTimes(1)
+		await tick(5000)
+		await tick(MIN_FORCED_LOADING_MS)
+		await tick(5000)
+		await tick(MIN_FORCED_LOADING_MS)
+		const calls = axios.get.mock.calls.length
+		expect(calls).toBe(3)
+		await tick(60000)
+		expect(axios.get.mock.calls.length).toBe(calls)
+		scope.stop()
+	})
+
+	it('sends one request per round when several widgets poll the same source', async () => {
+		jest.useFakeTimers()
+		axios.get.mockResolvedValue({ data: { status: 'running', a: 1, b: 2, c: 3 } })
+		const scope = require('vue').effectScope()
+		scope.run(() => {
+			['a', 'b', 'c'].forEach((responsePath) => useEndpointSource({ url: '/api/job', refreshInterval: 5, responsePath }))
+		})
+		await jest.advanceTimersByTimeAsync(0)
+		expect(axios.get).toHaveBeenCalledTimes(1)
+		await jest.advanceTimersByTimeAsync(5000 + MIN_FORCED_LOADING_MS)
+		expect(axios.get).toHaveBeenCalledTimes(2)
+		await jest.advanceTimersByTimeAsync(5000)
+		expect(axios.get).toHaveBeenCalledTimes(3)
+		scope.stop()
+	})
+
+	it('evaluates stopWhen operators', () => {
+		expect(endpointStopWhenHolds({ path: 'a.b', value: 1 }, { a: { b: 1 } })).toBe(true)
+		expect(endpointStopWhenHolds({ path: 'a', op: 'in', value: ['x', 'y'] }, { a: 'y' })).toBe(true)
+		expect(endpointStopWhenHolds({ path: 'a', op: 'ne', value: 'x' }, { a: 'x' })).toBe(false)
+		expect(endpointStopWhenHolds({ path: 'a', op: 'notEmpty' }, { a: '' })).toBe(false)
+	})
+})
+
+describe('useEndpointSource — one aggregate endpoint for a whole report page', () => {
+	const answer = { kpi: { open: 4 }, rows: [{ id: 1 }], chart: [1, 2], heat: [[1]], done: 0.5 }
+	const widgets = (ctx) => ['kpi', 'rows', 'chart', 'heat', 'done'].map((responsePath) => useEndpointSource(
+		{ url: '/api/report', params: { team: '@workspace.team' }, responsePath },
+		{ ctx },
+	))
+
+	it('sends one request for every widget and gives each its own part', async () => {
+		axios.get.mockResolvedValue({ data: answer })
+		const parts = widgets({ workspace: { team: 'a' } })
+		await flush()
+		expect(axios.get).toHaveBeenCalledTimes(1)
+		expect(parts.map((p) => p.data.value)).toEqual([answer.kpi, answer.rows, answer.chart, answer.heat, answer.done])
+	})
+
+	it('sends the shared request again, once, when the scope control changes', async () => {
+		axios.get.mockResolvedValue({ data: answer })
+		const workspace = ref({ team: 'a' })
+		const parts = widgets(() => ({ workspace: workspace.value }))
+		await flush()
+		workspace.value = { team: 'b' }
+		await flush()
+		expect(axios.get).toHaveBeenCalledTimes(2)
+		expect(axios.get.mock.calls[1][1].params).toEqual({ team: 'b' })
+		expect(parts.every((p) => p.data.value !== null)).toBe(true)
+	})
+
+	it('serves a widget that mounts later (another tab) from the loaded answer', async () => {
+		axios.get.mockResolvedValue({ data: answer })
+		widgets({ workspace: { team: 'a' } })
+		await flush()
+		const [late] = widgets({ workspace: { team: 'a' } })
+		await flush()
+		expect(axios.get).toHaveBeenCalledTimes(1)
+		expect(late.data.value).toEqual(answer.kpi)
+	})
+
+	it('gives every widget the same error when the endpoint fails', async () => {
+		axios.get.mockRejectedValue(new Error('boom'))
+		const parts = widgets({ workspace: { team: 'a' } })
+		await flush()
+		expect(axios.get).toHaveBeenCalledTimes(1)
+		expect(parts.every((p) => p.error.value !== '' && p.data.value === null)).toBe(true)
 	})
 })
