@@ -4412,7 +4412,12 @@
     "Filter threads": "Gesprekken filteren",
     "Mark all as read": "Alles als gelezen markeren",
     "This card could not be moved.": "Deze kaart kon niet worden verplaatst.",
-    "The move was cancelled.": "Het verplaatsen is geannuleerd."
+    "The move was cancelled.": "Het verplaatsen is geannuleerd.",
+    "At most {max} links can be added": "Er kunnen maximaal {max} links worden toegevoegd",
+    "No access": "Geen toegang",
+    "Paste a link": "Plak een link",
+    "Open in a new tab": "Openen in een nieuw tabblad",
+    "No links": "Geen links"
   },
   "plurals": {
     "{count} page found": [
