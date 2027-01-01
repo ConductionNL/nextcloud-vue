@@ -1,0 +1,5 @@
+- [x] Write the OpenSpec change with the two scenarios.
+- [x] Embedded cell source next to the one-record-per-cell source in the `data-matrix` widget.
+- [x] Save an edited array entry on the row record, keeping the other entries; restore on a refused save.
+- [x] Docs for `cells.embedded`. The manifest schema does not describe widget content, so it needs no change.
+- [x] Unit tests.

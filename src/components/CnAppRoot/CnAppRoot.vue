@@ -750,6 +750,7 @@
 <script>
 import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
+import { emit as emitBusEvent } from '@nextcloud/event-bus'
 import { loadState } from '@nextcloud/initial-state'
 import { getLanguage, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
@@ -3608,6 +3609,21 @@ export default {
 					const target = resolveModalNavigateTarget(navigateOn, payload)
 					if (target && this.$router && typeof this.$router.push === 'function') {
 						this.$router.push(target)
+					}
+				}
+			}
+			const refreshOn = entry && entry.refreshOn
+			if (typeof refreshOn === 'string' && refreshOn !== '') {
+				// `refreshOn`: the modal's event that means it saved, so the page's
+				// list and widgets reload (cn:page:refresh) and the modal closes.
+				// On the same event as navigateOn, both happen.
+				const navigate = listeners[refreshOn]
+				listeners[refreshOn] = (payload) => {
+					emitBusEvent('cn:page:refresh', { reason: 'modal-saved', modal: this.activeModalKey })
+					if (typeof navigate === 'function') {
+						navigate(payload)
+					} else {
+						close()
 					}
 				}
 			}

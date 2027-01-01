@@ -262,6 +262,30 @@
 	font-size: 0.9em;
 }
 
+/* The summary an endpoint source read off its answer, above the rows. */
+.cn-index-page__source-summary {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 24px;
+	margin: 0 0 12px;
+}
+
+.cn-index-page__source-summary-entry {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.cn-index-page__source-summary-entry dt {
+	color: var(--color-text-maxcontrast);
+	font-size: 0.9em;
+}
+
+.cn-index-page__source-summary-entry dd {
+	margin: 0;
+	font-weight: bold;
+}
+
 .cn-index-page__scope-heading {
 	display: flex;
 	flex-direction: column;
