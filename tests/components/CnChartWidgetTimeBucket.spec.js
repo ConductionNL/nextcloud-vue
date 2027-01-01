@@ -335,8 +335,10 @@ describe('CnChartWidget — formatBucketKey reads the key, not a re-zoned instan
 
 	describe('the reported shapes (quiet under a UTC runner, failing west of it)', () => {
 		it('labels a date-only day bucket with its own day', () => {
-			const expected = new Date(2026, 7, 10).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
-			expect(vm.formatBucketKey('2026-08-10', 'day')).toBe(expected)
+			// A day in the current year, which the label prints without its year.
+			const year = new Date().getFullYear()
+			const expected = new Date(year, 7, 10).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+			expect(vm.formatBucketKey(`${year}-08-10`, 'day')).toBe(expected)
 		})
 
 		it('labels a UTC-midnight year bucket with its own year', () => {
