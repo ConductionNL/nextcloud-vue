@@ -842,6 +842,16 @@ from. Declare the fields in `form.fields` and the same form shows them:
 }
 ```
 
+A `form.fields` entry can read its choices from a source with `optionsFrom`
+(`{ register, schema, valueField?, labelField? }` or `{ url, responsePath? }`,
+as in [CnFormDialog](./cn-form-dialog.md#options-from-a-source-optionsfrom)): it
+draws a select over them, and a multiselect when the field has `"type": "array"`:
+
+```json
+{ "key": "bases", "label": "Legal bases", "type": "array",
+  "optionsFrom": { "register": "filinq", "schema": "base", "valueField": "@self.slug", "labelField": "name" } }
+```
+
 `sourceConfig.deleteEndpoint` adds the row Delete action: after the shared
 confirm dialog the row is DELETEd at that url, with `{id}` for the row's `id`
 (or `uuid`). Without it an endpoint list draws no Delete action.
