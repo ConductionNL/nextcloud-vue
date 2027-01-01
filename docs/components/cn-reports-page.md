@@ -70,7 +70,7 @@ with the card's `icon` in a 44px tile, its title at 17px and its description at 
 
 ## Cards from objects
 
-`config.cardSource` (`{ url, responsePath?, fields?, route, params?, countLabel? }`) reads objects from an endpoint and draws one card per object, next to any declared `cards`. `responsePath` points at the rows (default: the answer, or its `results`). `fields` maps object fields to the card: `id` (default `id`), `label` (default `title`), `description`, `category`, `meta`, `pill`. The card opens the route named `route` with `params`, by default `{ id }` read from the object; a value that names a field of the object is read from it. `countLabel` (for example `Widgets: {count}`) words the card's `meta` with its count: a `meta` field that reads a list counts its length. A failed read leaves the declared cards alone.
+`config.cardSource` (`{ url, responsePath?, fields?, route, params?, countLabel? }`) reads objects from an endpoint and draws one card per object, next to any declared `cards`. `responsePath` points at the rows (default: the answer, or its `results`). `fields` maps object fields to the card: `id` (default `id`), `label` (default `title`), `description`, `category`, `meta`, `pill`. The card opens the route named `route` with `params`, by default `{ id }` read from the object; a value that names a field of the object is read from it. `countLabel` (for example `Widgets: {count}`) words the card's `meta` with its count: a `meta` field that reads a list counts its length. In the Nextcloud look the grid prints a card's `meta` as a muted line below its description and category; a card without a `meta` gets none. A failed read leaves the declared cards alone.
 
 ```json
 "cardSource": {
