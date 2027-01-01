@@ -127,10 +127,15 @@ module.exports = {
 	// — both would write to _generated/CnMenuTreeNode.md, corrupting the
 	// file with a partial overwrite. Excluding the private one keeps the
 	// public editor's partial clean.
+	//
+	// CnFormPage/CnFormLinesField.vue is the internal row editor of a form
+	// page `lines` field (imported only from CnFormPage.vue, not exported),
+	// documented in cn-form-page.md, so it gets no partial of its own.
 	components: [
 		'Cn*/Cn*.vue',
 		'!**/CnIconBrowserPanel.vue',
 		'!**/CnMenuWidget/CnMenuTreeNode.vue',
+		'!**/CnFormPage/CnFormLinesField.vue',
 	],
 	outDir: path.join(REPO_ROOT, 'docs/components/_generated'),
 

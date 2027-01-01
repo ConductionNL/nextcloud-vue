@@ -391,7 +391,7 @@ A field of `type: "lines"` repeats its own sub-fields as rows, edited in place o
 ```
 
 - `fields` are the sub-fields of one row, in the same shape as a form field (`key`, `label`, `type`, `validation`). The schema refuses a `lines` field without them.
-- The form opens with `minItems` empty rows (default 1). Each row has a Remove button, disabled while `minItems` rows are left. Add sits below the rows and is disabled once `maxItems` rows are shown. `addLabel` names it (default "Add row").
+- The form opens with `minItems` empty rows (default 1). Each row has a Remove button, disabled while `minItems` rows are left. Add sits below the rows and is disabled once `maxItems` rows are shown. `addLabel` names it (default "Add row"). Keep `minItems` at or below `maxItems`: nothing checks it, and a form that opens with more rows than `maxItems` cannot add any.
 - The value is an array of objects, one per row, keyed by sub-field key, in the order shown. That array is what submit sends.
 - Each row's sub-fields are validated like top-level fields. A failing cell blocks Next and submit, shows its error on that row, and the field names the first failing row ("Row 2: Name is required.").
 - An initial value or a loaded record that holds the array fills one row per entry.
