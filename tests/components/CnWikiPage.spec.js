@@ -256,6 +256,41 @@ describe('CnWikiPage register source and book mode', () => {
 		expect(wrapper.vm.effectiveTree[0].children[0].title).toBe('Combat')
 	})
 
+	it('limits the tree to the rows that share the scope value with the open article', async () => {
+		store.fetchCollectionForOptions.mockResolvedValue([
+			{ id: '1', title: 'A', parent: null, world: 'w1', body: 'a' },
+			{ id: '2', title: 'B', parent: '1', world: 'w1', body: 'b' },
+			{ id: '3', title: 'C', parent: null, world: 'w2', body: 'c' },
+		])
+		const wrapper = mountPage({ parentField: 'parent', sidebarSchema: 'article', scopeField: 'world' })
+		await wrapper.vm.$nextTick()
+		await wrapper.vm.$nextTick()
+		expect(wrapper.vm.effectiveTree).toHaveLength(1)
+		expect(wrapper.vm.effectiveTree[0].title).toBe('A')
+	})
+
+	it('lists every row when scopeField is not set', async () => {
+		store.fetchCollectionForOptions.mockResolvedValue([
+			{ id: '2', title: 'B', parent: null, world: 'w1', body: 'b' },
+			{ id: '3', title: 'C', parent: null, world: 'w2', body: 'c' },
+		])
+		const wrapper = mountPage({ parentField: 'parent', sidebarSchema: 'article' })
+		await wrapper.vm.$nextTick()
+		await wrapper.vm.$nextTick()
+		expect(wrapper.vm.effectiveTree).toHaveLength(2)
+	})
+
+	it('lists every row when the open article has no scope value', async () => {
+		store.fetchCollectionForOptions.mockResolvedValue([
+			{ id: '2', title: 'B', parent: null, body: 'b' },
+			{ id: '3', title: 'C', parent: null, world: 'w2', body: 'c' },
+		])
+		const wrapper = mountPage({ parentField: 'parent', sidebarSchema: 'article', scopeField: 'world' })
+		await wrapper.vm.$nextTick()
+		await wrapper.vm.$nextTick()
+		expect(wrapper.vm.effectiveTree).toHaveLength(2)
+	})
+
 	it('does not fetch when an article is passed', () => {
 		mountPage({ parentField: 'parent', article: { title: 'Given', body: 'x' } })
 		expect(store.fetchCollectionForOptions).not.toHaveBeenCalled()

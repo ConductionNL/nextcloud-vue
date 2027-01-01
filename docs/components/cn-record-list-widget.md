@@ -147,6 +147,18 @@ shows nothing at 0.
 so "not installed" is never shown as "nothing yet". `intro` is a line above the list. A template may be a list of
 candidates (`"title": ["{summary}", "{subject}"]`): the first that fills.
 
+An entry of `type: "open-form"` opens a form for its row instead of acting at once. Its fields are `formProperties` (JSON-schema properties), its values are `props`, and `formTitle` / `formConfirmLabel` name the dialog (the title defaults to the entry's `label`). Saving sends the form's fields to `endpoint`: `{ "url", "method" }` (POST by default), or a plain URL string. `@row.<field>` (and `{field}`) in the URL and in `props` is filled from the row. On success the list reads again and the dialog closes; on an error the dialog stays open with the server's message, else `errorText`. learniq's AI processing disclosure edits the school's note per feature this way:
+
+```json
+"rowActions": [{
+  "label": "Explain",
+  "type": "open-form",
+  "endpoint": { "url": "/apps/learniq/api/ai-disclosure/notes/@row.slug", "method": "PUT" },
+  "formProperties": { "note": { "type": "string", "title": "Explanation" } },
+  "props": { "note": "@row.note" }
+}]
+```
+
 `rowActionsInline: true` draws the entries of `rowActions` as buttons on the row, not in a menu, for a row with one or two acts that matter, as board DqZaakBesluiten draws "Goedkeuren" and "Afwijzen" on the step that waits. Rows that have none (`visibleWhen`) draw nothing there. An entry can take a `variant` (`primary`, default `secondary`) and an `ariaLabel` template that names the row. With `dot`, `title` and `meta` this draws a route of steps:
 
 ```json
