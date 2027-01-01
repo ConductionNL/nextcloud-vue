@@ -290,6 +290,14 @@
 	overflow-y: auto;
 }
 
+/* The type filter of an index over several schemas. */
+.cn-index-page__union-types {
+	display: flex;
+	flex-wrap: wrap;
+	gap: calc(2 * var(--default-grid-baseline));
+	margin-block-end: calc(2 * var(--default-grid-baseline));
+}
+
 .cn-index-page__loading {
 	display: flex;
 	justify-content: center;
@@ -864,4 +872,17 @@
 .cn-index-page__row-count--none {
 	background-color: transparent;
 	color: var(--color-text-maxcontrast);
+}
+
+/* Gallery view (index-page-gallery-view): the card width follows the card size. */
+.cn-index-page__gallery.cn-index-page__gallery--small .cn-card-grid__grid {
+	grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+}
+
+.cn-index-page__gallery.cn-index-page__gallery--medium .cn-card-grid__grid {
+	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.cn-index-page__gallery.cn-index-page__gallery--large .cn-card-grid__grid {
+	grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
 }

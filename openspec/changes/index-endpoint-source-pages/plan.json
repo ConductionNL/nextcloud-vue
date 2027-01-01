@@ -1,0 +1,6 @@
+{
+  "change": "index-endpoint-source-pages",
+  "tracking_issue": 21763,
+  "feature_branch": "feature/21763/endpoint-source-pages",
+  "repo": "ConductionNL/nextcloud-vue"
+}

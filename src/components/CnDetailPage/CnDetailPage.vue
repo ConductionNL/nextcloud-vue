@@ -128,6 +128,13 @@
 								</template>
 							</CnStatusBadge>
 						</div>
+						<!-- Ribbon of `api-call` header actions that say `ribbon: true`,
+						     drawn beside the status pill instead of in the Actions menu. -->
+						<CnActionButtons
+							v-if="ribbonActionList.length > 0 && !isBoard"
+							class="cn-detail-page__ribbon"
+							:actions="ribbonActionList"
+							data-testid="cn-detail-page-ribbon" />
 						<!-- Type name as a small eyebrow above the record name, so
 						     the header reads "the record" not "the kind of record"
 						     (ADR-062). Only shown once the object resolves to a
@@ -379,8 +386,8 @@
 				     instance draws nothing itself; it owns the dialogs the
 				     actions open and feeds the menu through `entries`. -->
 				<CnActionButtons
-					v-if="effectiveHeaderActions.length > 0"
-					:actions="effectiveHeaderActions"
+					v-if="menuHeaderActionList.length > 0"
+					:actions="menuHeaderActionList"
 					display="menu"
 					data-testid="cn-detail-page-header-actions"
 					@entries="menuHeaderActions = $event"
@@ -592,6 +599,13 @@
 						</template>
 					</CnStatusBadge>
 				</div>
+				<!-- Ribbon of `api-call` header actions that say `ribbon: true`,
+					     drawn beside the status pill instead of in the Actions menu. -->
+				<CnActionButtons
+					v-if="ribbonActionList.length > 0 && isBoard"
+					class="cn-detail-page__ribbon"
+					:actions="ribbonActionList"
+					data-testid="cn-detail-page-ribbon" />
 				<CnBreadcrumbs
 					v-if="breadcrumbInRow2"
 					class="cn-detail-page__breadcrumbs cn-detail-page__breadcrumbs--row2"
@@ -1597,7 +1611,7 @@ import CnSummaryAggregates from '../CnSummaryAggregates/CnSummaryAggregates.vue'
 import CnTranslatedBadge from '../CnTranslatedBadge/CnTranslatedBadge.vue'
 import CnDetailGridCell from './CnDetailGridCell.vue'
 import CnDetailHeaderChips from './CnDetailHeaderChips.vue'
-import { resolveIndexSource, resolveRecordSource } from '../../composables/indexSources.js'
+import { resolveIndexSource, resolveRecordSource, SINGLETON_RECORD } from '../../composables/indexSources.js'
 import { fetchEndpointSource, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
 import { useIntegrationRegistry } from '../../composables/useIntegrationRegistry.js'
 import { normalizeLook } from '../../composables/useLook.js'
@@ -4702,7 +4716,28 @@ export default {
 		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-detail-header-is-two-rows-on-the-ground
 		 */
 		showsHeaderRow2() {
-			return this.headerPills.length > 0 || this.breadcrumbInRow2 || this.hasHeaderMeta
+			return this.headerPills.length > 0 || this.breadcrumbInRow2 || this.hasHeaderMeta || this.ribbonActionList.length > 0
+		},
+
+		/**
+		 * The `api-call` header actions that say `ribbon: true`: drawn as one
+		 * row of buttons beside the status pill, not listed in the Actions menu.
+		 *
+		 * @return {Array<object>} The ribbon actions.
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-a-detail-page-shows-its-lifecycle-api-call-actions-as-one-ribbon
+		 */
+		ribbonActionList() {
+			return this.effectiveHeaderActions.filter((action) => action && action.type === 'api-call' && action.ribbon === true)
+		},
+
+		/**
+		 * The header actions that go to the Actions menu: all but the ribbon's.
+		 *
+		 * @return {Array<object>} The menu actions.
+		 */
+		menuHeaderActionList() {
+			const ribbon = new Set(this.ribbonActionList)
+			return ribbon.size === 0 ? this.effectiveHeaderActions : this.effectiveHeaderActions.filter((action) => !ribbon.has(action))
 		},
 
 		/**
@@ -5941,6 +5976,19 @@ export default {
 		},
 
 		/**
+		 * The key the record source reads: the route's id, or, on a route
+		 * without one, the one record of a `sourceConfig.singleton` endpoint.
+		 *
+		 * @return {string|null}
+		 */
+		sourceRecordKey() {
+			if (this.objectId) {
+				return String(this.objectId)
+			}
+			return this.sourceConfig?.singleton === true ? SINGLETON_RECORD : null
+		},
+
+		/**
 		 * The record source named by `entitySource`, or null. An unknown name,
 		 * or a source that cannot read one record, is null with a warning. A
 		 * source that takes a config gets `sourceConfig`.
@@ -5971,7 +6019,7 @@ export default {
 		 * @return {boolean}
 		 */
 		hasRecordSourceFetch() {
-			return Boolean(this.recordSource && this.objectId)
+			return Boolean(this.recordSource && this.sourceRecordKey)
 		},
 
 		/**
@@ -6357,7 +6405,7 @@ export default {
 				return this.takeAlongRecord
 			}
 			if (this.recordSource) {
-				return this.objectId ? (this.recordSource.record(this.objectId) ?? null) : null
+				return this.sourceRecordKey ? (this.recordSource.record(this.sourceRecordKey) ?? null) : null
 			}
 			const store = this.effectiveObjectStore
 			if (!store) {
@@ -7367,6 +7415,14 @@ export default {
 
 	watch: {
 		/**
+		 * A second link to the same record names another section: follow it
+		 * without reloading the page.
+		 */
+		'$route.query.section': function() {
+			this.openOnRouteSection()
+		},
+
+		/**
 		 * Name the record in the tab title once it has loaded (WCAG 2.4.2).
 		 *
 		 * @spec openspec/specs/page-titles/spec.md#requirement-a-detail-page-names-its-record-req-pgt-002
@@ -7720,6 +7776,7 @@ export default {
 	},
 
 	beforeUnmount() {
+		this.cancelSectionLook()
 		// The record leaves the tab title with its page (REQ-PGT-002).
 		this.cnDocumentTitle?.setRecord?.('')
 		if (this._onPageRefresh) {
@@ -7759,7 +7816,22 @@ export default {
 			if (section === '') {
 				return undefined
 			}
-			return scrollToSection(() => sectionElement(this.$el, section, this.effectiveLayout), { tries: 40 })
+			this.cancelSectionLook()
+			const look = scrollToSection(() => sectionElement(this.$el, section, this.effectiveLayout), { tries: 40 })
+			this._sectionLook = look
+			return look
+		},
+
+		/**
+		 * Stop the look for a section widget, so no timer outlives it.
+		 *
+		 * @return {void}
+		 */
+		cancelSectionLook() {
+			if (this._sectionLook) {
+				this._sectionLook.cancel()
+				this._sectionLook = null
+			}
 		},
 
 		/**
@@ -9093,7 +9165,7 @@ export default {
 		 */
 		async fetchSourceRecord() {
 			const source = this.recordSource
-			const objectId = this.objectId
+			const objectId = this.sourceRecordKey
 			if (!objectId) {
 				this.objectFetchPending = false
 				return
@@ -9107,7 +9179,7 @@ export default {
 				console.error('[CnDetailPage] record source fetch failed:', err)
 			} finally {
 				// A newer fetch for another id owns the flags now.
-				if (objectId === this.objectId) {
+				if (objectId === this.sourceRecordKey) {
 					const status = typeof source.recordError === 'function' ? source.recordError(String(objectId)) : null
 					this.objectNotFound = !this.currentObject && (status === 403 || status === 404)
 					this.objectFetchPending = false

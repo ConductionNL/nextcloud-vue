@@ -635,6 +635,25 @@ describe('CnPageRenderer', () => {
 			})
 		})
 
+		it('type=detail loads the record config.idParam names, not the parent :id', () => {
+			const manifest = {
+				version: '1.0.0',
+				menu: [],
+				pages: [{
+					id: 'nested-detail',
+					route: '/batches/:id/documents/:docId',
+					type: 'detail',
+					title: 'app.doc',
+					config: { register: 'r', schema: 'doc', idParam: '@route.docId' },
+				}],
+			}
+			const wrapper = shallowMount(CnPageRenderer, {
+				provide: { cnManifest: manifest, cnCustomComponents: {}, cnTranslate: (k) => k },
+				mocks: { $route: { name: 'nested-detail', params: { id: 'batch-1', docId: 'doc-9' } } },
+			})
+			expect(wrapper.vm.resolvedProps.objectId).toBe('doc-9')
+		})
+
 		it('type=detail does not overwrite explicit objectType or objectId', () => {
 			const manifest = {
 				version: '1.0.0',

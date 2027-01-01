@@ -746,6 +746,7 @@ export function validateManifestV2(manifest, options = {}) {
 
 			validateSmartPaste(config, pathBase, errors)
 			validateFormRecordEndpoint(config, pathBase, errors)
+			validateFormOptionsEndpoint(config, pathBase, errors)
 
 			const fieldList = Array.isArray(config.fields) ? config.fields : []
 			const declaredKeys = new Set(fieldList
@@ -1618,8 +1619,19 @@ function validateTypeConfig(page, index, errors) {
 		case 'chat': {
 			const hasConversationSource = cfg && typeof cfg.conversationSource === 'string'
 			const hasPostUrl = cfg && typeof cfg.postUrl === 'string'
-			if (!hasConversationSource && !hasPostUrl) {
-				errors.push(`${pathSlash}: ${pathBracket}: must declare conversationSource or postUrl`)
+			const hasMessagesEndpoint = cfg && typeof cfg.messagesEndpoint === 'string' && cfg.messagesEndpoint !== ''
+			if (!hasConversationSource && !hasPostUrl && !hasMessagesEndpoint) {
+				errors.push(`${pathSlash}: ${pathBracket}: must declare conversationSource, postUrl or messagesEndpoint`)
+			}
+			for (const key of ['threadsEndpoint', 'messagesEndpoint', 'feedbackEndpoint', 'recordsEndpoint', 'agentsEndpoint']) {
+				if (cfg && cfg[key] !== undefined && typeof cfg[key] !== 'string') {
+					errors.push(`${pathSlash}/${key}: ${pathBracket}.${key}: must be a string`)
+				}
+			}
+			for (const key of ['readOnly', 'stream', 'threadSearch']) {
+				if (cfg && cfg[key] !== undefined && typeof cfg[key] !== 'boolean') {
+					errors.push(`${pathSlash}/${key}: ${pathBracket}.${key}: must be a boolean`)
+				}
 			}
 			break
 		}
@@ -1658,6 +1670,7 @@ function validateTypeConfig(page, index, errors) {
 			}
 
 			validateFormRecordEndpoint(cfg, pathSlash, errors)
+			validateFormOptionsEndpoint(cfg, pathSlash, errors)
 			validateConfigMode(cfg, pathSlash, pathBracket, errors)
 			validateSmartPaste(cfg, pathSlash, errors)
 			break
@@ -1770,6 +1783,12 @@ function validateWikiConfigFields(cfg, pathSlash, errors) {
 		'idParam',
 		'treeField',
 		'sidebarTitleField',
+		'parentField',
+		'mode',
+		'category',
+		'categoryField',
+		'orderField',
+		'tocLabel',
 		'sidebarRegister',
 		'sidebarSchema',
 		'emptyText',
@@ -2133,6 +2152,37 @@ function validateFormRecordEndpoint(cfg, pathSlash, errors) {
 	if (typeof cfg.loadEndpoint === 'string' && cfg.loadEndpoint !== '' && !hasEndpoint) {
 		errors.push(`${pathSlash}/loadEndpoint: a form that loads its record needs a submitEndpoint to save it to`)
 	}
+}
+
+/**
+ * A form field that reads its choices from an app endpoint
+ * (form-field-options-from-endpoint): `optionsEndpoint`, `optionsPath`,
+ * `optionValue` and `optionLabel` are strings, and `optionsEndpoint` is an
+ * `/apps/` path, so the page reads only from an app of this Nextcloud.
+ *
+ * @param {object|null} cfg The form page config.
+ * @param {string} pathSlash The config's path, for the messages.
+ * @param {Array<string>} errors The error list to add to.
+ * @return {void}
+ */
+function validateFormOptionsEndpoint(cfg, pathSlash, errors) {
+	if (!cfg || !Array.isArray(cfg.fields)) {
+		return
+	}
+	cfg.fields.forEach((field, index) => {
+		if (!isPlainObject(field)) {
+			return
+		}
+		const fieldPath = `${pathSlash}/fields/${index}`
+		for (const key of ['optionsEndpoint', 'optionsPath', 'optionValue', 'optionLabel']) {
+			if (field[key] !== undefined && typeof field[key] !== 'string') {
+				errors.push(`${fieldPath}/${key}: must be a string`)
+			}
+		}
+		if (typeof field.optionsEndpoint === 'string' && !field.optionsEndpoint.startsWith('/apps/')) {
+			errors.push(`${fieldPath}/optionsEndpoint: must be an /apps/ path`)
+		}
+	})
 }
 
 /**
