@@ -3445,7 +3445,15 @@
         "Could not load the {side} side.": "Could not load the {side} side.",
         "No group": "No group",
         "Hide the rows under this row": "Hide the rows under this row",
-        "Show the rows under this row": "Show the rows under this row"
+        "Show the rows under this row": "Show the rows under this row",
+        "Threads": "Threads",
+        "Search threads": "Search threads",
+        "Link to a record": "Link to a record",
+        "New thread": "New thread",
+        "No agent is available yet": "No agent is available yet",
+        "Helpful": "Helpful",
+        "Not helpful": "Not helpful",
+        "Thank you for your feedback": "Thank you for your feedback"
     },
     "plurals": {
         "{count} page found": [
