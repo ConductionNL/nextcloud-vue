@@ -253,9 +253,21 @@
 						data-testid="cn-form-page-device-label">
 						{{ resolveFieldRender(field).labelText }}
 					</span>
+					<!-- A `lines` field: rows of its own sub-fields. -->
+					<CnFormLinesField
+						v-if="isLinesField(field)"
+						:modelValue="formData[field.key]"
+						:fields="field.fields || []"
+						:label="resolveLabel(field.label) || field.key"
+						:minItems="Number(field.minItems) || 1"
+						:maxItems="Number(field.maxItems) || 0"
+						:addLabel="field.addLabel ? resolveLabel(field.addLabel) : ''"
+						:rowErrors="lineErrors[field.key] || []"
+						:translate="labelTranslator"
+						@update:modelValue="(v) => updateField(field.key, v)" />
 					<component
 						:is="resolveFieldRender(field).tag"
-						v-if="resolveFieldRender(field)"
+						v-else-if="resolveFieldRender(field)"
 						v-cn-select-aria="selectAria(field)"
 						v-bind="fieldProps(field)"
 						v-on="resolveFieldRender(field).listeners">
@@ -465,6 +477,7 @@ import CnSmartPasteDialog from '../../dialogs/CnSmartPasteDialog.vue'
 import CnFormErrorSummary from '../CnFormErrorSummary/CnFormErrorSummary.vue'
 import CnFormField from '../CnFormField/CnFormField.vue'
 import CnStepper from '../CnStepper/CnStepper.vue'
+import CnFormLinesField from './CnFormLinesField.vue'
 import { cnRenderFormField, locationWrites } from '../../composables/cnFormFieldRenderer.js'
 import { clearAnonymousDrafts, draftIndicatorText, draftKey, formDraftMixin, readDraft, resolveDraftUserId } from '../../composables/useFormDraft.js'
 import { normalizeLook } from '../../composables/useLook.js'
@@ -472,6 +485,7 @@ import { cnSelectAria } from '../../directives/cnSelectAria.js'
 import { loadCurrentUserProfile } from '../../utils/currentUserProfile.js'
 import { conditionHolds } from '../../utils/fieldCondition.js'
 import { computeAssignments, resolveFieldDefaults } from '../../utils/formAssign.js'
+import { isLinesField, validateLineRows, withLinesRows } from '../../utils/formLines.js'
 import { validateFieldValue } from '../../utils/formValidation.js'
 import { formTokenKeys, isOptionsFrom, loadOptionsFrom, resolveFormTokens } from '../../utils/optionsFrom.js'
 import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
@@ -562,6 +576,7 @@ export default {
 		ChevronRight,
 		CnPageHeader,
 		CnSmartPasteDialog,
+		CnFormLinesField,
 		CnStepper,
 		NcButton,
 		NcLoadingIcon,
@@ -981,6 +996,8 @@ export default {
 			summaryKeys: [],
 			/** Per-field validation error messages, keyed by field.key. */
 			fieldErrors: {},
+			/** Per-row cell errors of `lines` fields: `lineErrors[key][index][subKey]`. */
+			lineErrors: {},
 			/** What a bot typed into the honeypot field; stays empty for a person. */
 			honeypotValue: '',
 			/**
@@ -1368,6 +1385,7 @@ export default {
 
 	methods: {
 		t,
+		isLinesField,
 
 		/**
 		 * The registered smart-paste handler as `{ fill, available }`, or null.
@@ -1854,6 +1872,10 @@ export default {
 		 * @return {object|null}
 		 */
 		resolveFieldRender(field) {
+			// A `lines` field renders through CnFormLinesField, not the shared renderer.
+			if (isLinesField(field)) {
+				return null
+			}
 			const rendered = cnRenderFormField({
 				field: this.withDependentValues(this.withEndpointOptions(this.withSourcedOptions(field))),
 				value: this.formData[field.key],
@@ -1995,13 +2017,21 @@ export default {
 				}
 				if (!this.isFieldVisible(field.key)) {
 					delete this.fieldErrors[field.key]
+					delete this.lineErrors[field.key]
 					return
 				}
 				// A position with latField/lngField is held in those fields, not under its own key.
 				const value = field.type === 'location' && field.latField && field.lngField
 					? (typeof this.formData[field.latField] === 'number' && typeof this.formData[field.lngField] === 'number' ? { lat: this.formData[field.latField], lng: this.formData[field.lngField] } : null)
 					: this.formData[field.key]
-				const message = validateFieldValue(this.withConditionalRequired(field), value, this.resolveLabel)
+				let message
+				if (isLinesField(field)) {
+					const result = validateLineRows(this.withConditionalRequired(field), value, this.resolveLabel)
+					this.lineErrors[field.key] = result.rows
+					message = result.message
+				} else {
+					message = validateFieldValue(this.withConditionalRequired(field), value, this.resolveLabel)
+				}
 				if (message) {
 					this.fieldErrors[field.key] = message
 					invalidKeys.push(field.key)
@@ -2178,6 +2208,7 @@ export default {
 			this.handEdited[key] = true
 			delete this.assignedFrom[key]
 			delete this.fieldErrors[key]
+			delete this.lineErrors[key]
 			// Editing a suggested field accepts it.
 			if (this.suggestions[key]) {
 				this.suggestions = Object.fromEntries(Object.entries(this.suggestions).filter(([k]) => k !== key))
@@ -2200,7 +2231,7 @@ export default {
 		 */
 		initialWithDefaults() {
 			const initial = this.cloneInitial()
-			return { ...resolveFieldDefaults(this.fields, initial, { me: this.meProfile || {} }), ...initial }
+			return withLinesRows(this.fields, { ...resolveFieldDefaults(this.fields, initial, { me: this.meProfile || {} }), ...initial })
 		},
 
 		/**
