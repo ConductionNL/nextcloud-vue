@@ -1,0 +1,6 @@
+{
+  "change": "endpoint-requires-input",
+  "tracking_issue": 3432,
+  "tracking_repo": "ConductionNL/filinq",
+  "feature_branch": "feature/3432/endpoint-requires-input"
+}
