@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.280.0",
+	"version": "2.283.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -2884,6 +2884,8 @@
 											"total": { "type": "object", "required": ["path"], "additionalProperties": false, "properties": { "path": { "type": "string", "minLength": 1, "description": "Where the value sits in the whole response." }, "label": { "type": "string" } }, "description": "A value of the whole response shown above the rows (use itemsPath for the rows so the rest of the response stays readable)." },
 											"title": { "type": "string", "description": "A template filled from a row." },
 											"meta": { "type": "string", "description": "A template filled from a row." },
+											"link": { "type": "string", "description": "A URL template filled from a row; the row's title links to it when it fills to a path on this server or an http(s) URL." },
+											"parts": { "type": "object", "required": ["path", "template"], "additionalProperties": false, "properties": { "path": { "type": "string", "minLength": 1, "description": "Where the list sits in a row." }, "template": { "type": "string", "description": "A template filled from each item of the list." } }, "description": "A list in each row, one line per item, shown under the meta line." },
 											"answers": { "type": "array", "items": { "type": "object", "required": ["value", "label"], "additionalProperties": true, "properties": { "value": {}, "label": { "type": "string", "minLength": 1}, "fields": { "type": "array", "items": { "type": "object", "required": ["field"], "additionalProperties": true, "properties": { "field": { "type": "string", "minLength": 1}, "type": { "type": "string", "enum": ["date", "text"] }, "label": { "type": "string" }, "required": { "type": "boolean" } }} }} }},
 											"reason": { "description": "`{ label?, required?, field? }` (required by default, sent as `field`, default `reason`); `false` drops it.", "anyOf": [{ "type": "boolean", "const": false}, { "type": "object", "additionalProperties": false, "properties": { "label": { "type": "string" }, "required": { "type": "boolean" }, "field": { "type": "string", "minLength": 1} }}] },
 											"submit": { "type": "object", "required": ["request"], "additionalProperties": true, "properties": { "label": { "type": "string" }, "request": { "type": "object", "required": ["url"], "additionalProperties": true, "properties": { "method": { "type": "string", "minLength": 1}, "url": { "type": "string", "minLength": 1}, "body": { "type": "object", "additionalProperties": true} }} }},
@@ -4395,6 +4397,18 @@
 					"default": "mount",
 					"description": "When the widget reads. \"request\" reads nothing until the reader presses its button (requestLabel), and again only on the next press once the request changes; for an endpoint that records every read, so a plain visit records nothing."
 				},
+				"refreshInterval": { "type": "number", "exclusiveMinimum": 0, "description": "Read the endpoint again every this many seconds. Stops when stopWhen holds." },
+				"stopWhen": {
+					"type": "object",
+					"required": ["path"],
+					"additionalProperties": false,
+					"description": "With refreshInterval: stop polling for good once this condition holds on the response body.",
+					"properties": {
+						"path": { "type": "string", "description": "Dot path read in the whole response body." },
+						"op": { "type": "string", "enum": ["eq", "ne", "in", "notEmpty"], "description": "Comparison; default eq." },
+						"value": { "description": "Value compared against (an array for in)." }
+					}
+				},
 				"requestLabel": { "type": "string", "description": "With loadOn \"request\": the button label, through the app's translate (default \"Show\")." },
 				"requestHint": { "type": "string", "description": "With loadOn \"request\": a sentence above the button, through the app's translate." },
 				"truncatedText": { "type": "string", "description": "The sentence shown when the answer declares itself truncated, through the app's translate; replaces the default." },
@@ -4430,6 +4444,18 @@
 					"enum": ["mount", "request"],
 					"default": "mount",
 					"description": "When the widget reads. \"request\" reads nothing until the reader presses its button (requestLabel), and again only on the next press once the request changes; for an endpoint that records every read, so a plain visit records nothing."
+				},
+				"refreshInterval": { "type": "number", "exclusiveMinimum": 0, "description": "Read the endpoint again every this many seconds. Stops when stopWhen holds." },
+				"stopWhen": {
+					"type": "object",
+					"required": ["path"],
+					"additionalProperties": false,
+					"description": "With refreshInterval: stop polling for good once this condition holds on the response body.",
+					"properties": {
+						"path": { "type": "string", "description": "Dot path read in the whole response body." },
+						"op": { "type": "string", "enum": ["eq", "ne", "in", "notEmpty"], "description": "Comparison; default eq." },
+						"value": { "description": "Value compared against (an array for in)." }
+					}
 				},
 				"requestLabel": { "type": "string", "description": "With loadOn \"request\": the button label, through the app's translate (default \"Show\")." },
 				"requestHint": { "type": "string", "description": "With loadOn \"request\": a sentence above the button, through the app's translate." },
@@ -4911,7 +4937,7 @@
 						"entitySource": {
 							"type": "string",
 							"enum": ["flows", "flowRuns", "tasks", "endpoint", "search", "users", "organisations", "schemas", "registers", "sources"],
-							"description": "Name a registered NON-OBJECT entity collection for a type='index' page, instead of register+schema. Deliberately NOT called `source`: that key is already taken on page config and is polymorphic (a URL string in some manifests, an object with `params` in others), so reusing it would give one key two meanings and break six deployed shillinq pages. A flow definition is deliberately not an OpenRegister object, so an index had nothing to bind to and such lists became bespoke type='custom' pages. With a source the index loads the list itself. Takes precedence over register/schema; non-empty `objects` still wins over both. Registered sources live in src/composables/indexSources.js. `tasks` lists the viewer's task inbox from OpenRegister's flow-tasks read (cn-tasks-entity-source). `organisations` lists the OpenRegister organisations the viewer belongs to. `schemas`, `registers` and `sources` list and read OpenRegister's own schemas, registers and sources (foundation-entity-sources). On a type='detail' page a source that reads one record (today `organisations`) loads the record whose id is the route's objectId, instead of register+schema, and feeds the header, pills, widgets and @objectId / @object.* tokens like a fetched object (organisations-entity-source)."
+							"description": "Name a registered NON-OBJECT entity collection for a type='index' page, instead of register+schema. Deliberately NOT called `source`: that key is already taken on page config and is polymorphic (a URL string in some manifests, an object with `params` in others), so reusing it would give one key two meanings and break six deployed shillinq pages. A flow definition is deliberately not an OpenRegister object, so an index had nothing to bind to and such lists became bespoke type='custom' pages. With a source the index loads the list itself. Takes precedence over register/schema; non-empty `objects` still wins over both. Registered sources live in src/composables/indexSources.js. `tasks` lists the viewer's task inbox from OpenRegister's flow-tasks read (cn-tasks-entity-source). `organisations` lists the OpenRegister organisations the viewer belongs to. On a type='detail' page a source that reads one record (today `organisations`) loads the record whose id is the route's objectId, instead of register+schema, and feeds the header, pills, widgets and @objectId / @object.* tokens like a fetched object (organisations-entity-source)."
 						},
 						"sources": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["schema"], "additionalProperties": false, "properties": { "register": { "type": "string", "minLength": 1, "description": "The source's register; the page's `register` when left out." }, "schema": { "type": "string", "minLength": 1 }, "label": { "type": "string", "description": "The type this source's rows carry (translated); the schema when left out." }, "limit": { "type": "integer", "minimum": 1, "description": "Rows read from this source (50 by default)." } } }, "description": "type='index': several schemas listed as one index. Every source is read at once; the rows are sorted together on `sortKey` / `sortOrder`, each with its type under `_sourceType`, shown in a Type column and narrowed by a type filter. A `quickFilters` tab may carry its own source instead (`schema` with `register`, `typeLabel` and `limit`, or `sources` in this shape): while it is active the page lists that source. A `register` or `schema` of `:<param>` takes that route parameter (a comma-separated value makes one source per entry) and follows it. Maps to CnIndexPage `sources`." },
 						"bulkBandAlways": { "type": "boolean", "default": false, "description": "type='index', board look: draw the bulk band (its actions and hint) before a selection too, its buttons disabled until rows are selected (DqZaken, DqWerkbord). Maps to CnIndexPage `bulkBandAlways`." },
@@ -4994,6 +5020,10 @@
 						"categoryField": {
 							"type": "string",
 							"description": "type='wiki': book mode: property on each article holding its category. Defaults to 'category'. Maps to CnWikiPage `categoryField` prop."
+						},
+						"scopeField": {
+							"type": "string",
+							"description": "type='wiki': property on each article that scopes the sidebar tree; only rows sharing its value with the open article are listed. Maps to CnWikiPage `scopeField` prop."
 						},
 						"orderField": {
 							"type": "string",
@@ -5123,6 +5153,9 @@
 										"oneOf": [{ "$ref": "#/$defs/expressionCondition" }, { "$ref": "#/$defs/visibleWhen" }],
 										"description": "manifest-form-logic: optional conditional-visibility predicate. LOCAL mode (neither `endpoint` nor `source`) resolves `field` as a dot-path into the live form data — the first dot-segment MUST match a declared `config.fields[].key` (validateManifestV2 post-schema check). `endpoint` / `source` modes keep their existing fail-safe, evaluated-once-at-mount semantics."
 									},
+									"gate": { "type": "boolean", "description": "form-page-field-logic: a consent field (type boolean). While it is visible and not ticked, submit is disabled, with the field's label (or `gateMessage`) as the reason. A gate hidden by its `visibleWhen` holds nothing." },
+									"defaultFrom": { "type": "string", "minLength": 1, "description": "form-page-field-logic: an endpoint (`:param` segments resolve against the route) whose answer is the field's starting value: the body's `value` key when present, else the body. Only fills a field that has no value; a failed request leaves it empty." },
+									"gateMessage": { "type": "string", "minLength": 1, "description": "form-page-field-logic: the reason shown on the held submit button instead of the gate field's label." },
 									"expressionDefault": { "type": "string", "minLength": 1, "description": "sandboxed-code-frame: the field's starting value from an expression over `values`, `user` and `route`, evaluated in the page's sandboxed evaluator frame. A timeout or error leaves the field empty." },
 									"validation": {
 										"$ref": "#/$defs/fieldValidation",

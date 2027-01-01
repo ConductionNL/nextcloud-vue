@@ -61,6 +61,15 @@
 			:error="shownError"
 			:refresh="refresh">
 			<div class="cn-files-page__body">
+				<CnFilterBar
+					v-if="source && (filters.length > 0 || searchParam)"
+					class="cn-files-page__filters"
+					:filters="shownFilters"
+					:showSearch="Boolean(searchParam)"
+					:searchValue="searchTerm"
+					@search="onSearch"
+					@filterChange="onFilterChange"
+					@clearAll="clearFilters" />
 				<div v-if="isLoading" class="cn-files-page__loading">
 					<NcLoadingIcon :size="32" />
 				</div>
@@ -104,6 +113,14 @@
 				</CnDataTable>
 			</div>
 		</slot>
+
+		<NcDialog
+			v-if="shownField"
+			:name="shownField.label"
+			data-testid="cn-files-page-field-dialog"
+			@closing="shownField = null">
+			<pre class="cn-files-page__field-text">{{ shownField.text }}</pre>
+		</NcDialog>
 	</div>
 </template>
 
@@ -113,6 +130,7 @@ import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
+	NcDialog,
 	NcEmptyContent,
 	NcLoadingIcon,
 } from '@nextcloud/vue'
@@ -120,6 +138,7 @@ import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue
 import FolderOutline from 'vue-material-design-icons/FolderOutline.vue'
 import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
 import { CnDataTable } from '../CnDataTable/index.js'
+import { CnFilterBar } from '../CnFilterBar/index.js'
 import { CnPageHeader } from '../CnPageHeader/index.js'
 
 /**
@@ -155,13 +174,19 @@ export default {
 
 	components: {
 		NcButton,
+		NcDialog,
 		NcEmptyContent,
 		NcLoadingIcon,
 		OpenInNew,
 		FolderOutline,
 		AlertCircleOutline,
 		CnDataTable,
+		CnFilterBar,
 		CnPageHeader,
+	},
+
+	inject: {
+		cnOpenModal: { default: null },
 	},
 
 	props: {
@@ -304,13 +329,40 @@ export default {
 		 * action only on rows whose fields equal the given values, for
 		 * example `{ status: 'failed' }` for a retry. After an action the
 		 * page reads its `source` again. Rights are checked by the server
-		 * route the action calls.
+		 * route the action calls. An action with `show` instead of `url`
+		 * opens the named field of the row in a dialog, for example
+		 * `show: 'extractionError'` for a "View error". An action with
+		 * `dialog` instead opens the `kind: 'modal'` registry entry of that
+		 * name through CnAppRoot, with the row as the prop named by
+		 * `dialogProp` (default `row`). `whenPresent` lists row fields that must be filled
+		 * for the action to show.
 		 *
-		 * @type {Array<{id: string, label: string, url: string, method?: string, when?: object}>}
+		 * @type {Array<{id: string, label: string, url?: string, show?: string, dialog?: string, dialogProp?: string, whenPresent?: string[], method?: string, when?: object}>}
 		 */
 		rowActions: {
 			type: Array,
 			default: () => [],
+		},
+
+		/**
+		 * Filters drawn above the table when a `source` is set, as CnFilterBar
+		 * takes them (without `value`). A chosen value is sent to the source as
+		 * the query parameter named by the filter's `key`.
+		 *
+		 * @type {Array<{key: string, label: string, type: 'select'|'text'|'checkbox', options?: Array}>}
+		 */
+		filters: {
+			type: Array,
+			default: () => [],
+		},
+
+		/**
+		 * The query parameter the search text is sent as when a `source` is
+		 * set, for example `search`. Empty draws no search field.
+		 */
+		searchParam: {
+			type: String,
+			default: '',
 		},
 	},
 
@@ -322,6 +374,11 @@ export default {
 			sourceLoading: false,
 			sourceError: null,
 			busyRow: null,
+			filterValues: {},
+			searchTerm: '',
+			searchTimer: null,
+			sourceRequest: 0,
+			shownField: null,
 		}
 	},
 
@@ -348,6 +405,25 @@ export default {
 		 */
 		openInFilesUrl() {
 			return generateUrl('/apps/files/files?dir={dir}', { dir: this.folder })
+		},
+
+		/** The declared filters with the values chosen so far. */
+		shownFilters() {
+			return this.filters.map((filter) => ({ ...filter, value: this.filterValues[filter.key] ?? null }))
+		},
+
+		/** The source's query: its own params, the chosen filters and the search text. */
+		sourceQuery() {
+			const query = { ...(this.source?.params || {}) }
+			for (const [key, value] of Object.entries(this.filterValues)) {
+				if (value !== null && value !== '' && value !== false && value !== undefined) {
+					query[key] = value
+				}
+			}
+			if (this.searchParam && this.searchTerm !== '') {
+				query[this.searchParam] = this.searchTerm
+			}
+			return query
 		},
 
 		/** The rows the table shows: the source's rows, or the filtered files. */
@@ -385,9 +461,14 @@ export default {
 		},
 	},
 
+	beforeUnmount() {
+		clearTimeout(this.searchTimer)
+	},
+
 	methods: {
 		/**
-		 * Read the rows from `source`. Does nothing without a source.
+		 * Read the rows from `source`. Does nothing without a source. An answer
+		 * that arrives after a newer request was sent is dropped.
 		 *
 		 * @return {Promise<void>}
 		 */
@@ -395,17 +476,26 @@ export default {
 			if (!this.source || !this.source.url) {
 				return
 			}
+			const request = ++this.sourceRequest
 			this.sourceLoading = true
 			this.sourceError = null
 			try {
-				const response = await axios.get(generateUrl(this.source.url), { params: this.source.params || {} })
+				const response = await axios.get(generateUrl(this.source.url), { params: this.sourceQuery })
+				if (request !== this.sourceRequest) {
+					return
+				}
 				const data = response.data
 				this.sourceRows = Array.isArray(data) ? data : (Array.isArray(data?.results) ? data.results : [])
 			} catch (e) {
+				if (request !== this.sourceRequest) {
+					return
+				}
 				this.sourceError = e
 				this.sourceRows = []
 			} finally {
-				this.sourceLoading = false
+				if (request === this.sourceRequest) {
+					this.sourceLoading = false
+				}
 			}
 		},
 
@@ -417,7 +507,8 @@ export default {
 		 */
 		actionsFor(row) {
 			return this.rowActions.filter((action) => Object.entries(action.when || {})
-				.every(([field, value]) => row[field] === value))
+				.every(([field, value]) => row[field] === value)
+				&& (action.whenPresent || []).every((field) => Boolean(row[field])))
 		},
 
 		/**
@@ -428,6 +519,16 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async runAction(action, row) {
+			if (action.dialog) {
+				if (typeof this.cnOpenModal === 'function') {
+					this.cnOpenModal(action.dialog, { [action.dialogProp || 'row']: row })
+				}
+				return
+			}
+			if (action.show) {
+				this.shownField = { label: action.label, text: String(row[action.show] ?? '') }
+				return
+			}
 			this.busyRow = row.id
 			try {
 				const method = (action.method || 'post').toLowerCase()
@@ -447,6 +548,41 @@ export default {
 			} finally {
 				this.busyRow = null
 			}
+		},
+
+		/**
+		 * Keep a filter's chosen value and read the source again. A select
+		 * option object is reduced to its `value`.
+		 *
+		 * @param {{key: string, value: unknown}} change The filter and its value.
+		 * @return {Promise<void>}
+		 */
+		onFilterChange({ key, value }) {
+			const plain = (value && typeof value === 'object' && 'value' in value) ? value.value : value
+			this.filterValues = { ...this.filterValues, [key]: plain }
+			return this.loadSource()
+		},
+
+		/**
+		 * Keep the search text and read the source again once typing pauses.
+		 *
+		 * @param {string} term The search text.
+		 */
+		onSearch(term) {
+			this.searchTerm = term || ''
+			clearTimeout(this.searchTimer)
+			this.searchTimer = setTimeout(() => this.loadSource(), 300)
+		},
+
+		/**
+		 * Clear every filter and the search text, and read the source again.
+		 *
+		 * @return {Promise<void>}
+		 */
+		clearFilters() {
+			this.filterValues = {}
+			this.searchTerm = ''
+			return this.loadSource()
 		},
 
 		matchesAllowedTypes(mime) {
@@ -496,6 +632,15 @@ export default {
 	display: flex;
 	justify-content: flex-end;
 	gap: 8px;
+}
+
+.cn-files-page__field-text {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.cn-files-page__filters {
+	margin-bottom: 8px;
 }
 
 .cn-files-page__row-actions {

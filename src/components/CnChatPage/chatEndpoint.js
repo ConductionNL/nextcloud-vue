@@ -35,7 +35,11 @@ function rowsOf(body) {
 export function chatThreadsOf(body) {
 	return rowsOf(body)
 		.filter((row) => row && (typeof row.id === 'string' || typeof row.id === 'number') && row.id !== '')
-		.map((row) => ({ id: row.id, title: String(row.title || row.name || row.id) }))
+		.map((row) => ({
+			id: row.id,
+			title: String(row.title || row.name || row.id),
+			...(row.unread === undefined ? {} : { unread: Number.isFinite(Number(row.unread)) ? Math.max(0, Number(row.unread)) : 0 }),
+		}))
 }
 
 /**
