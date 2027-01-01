@@ -18,6 +18,12 @@
 			class="cn-grouped-cards__actions"
 			:actions="topActions"
 			data-testid="cn-grouped-cards-actions" />
+		<p v-if="truncated && !error"
+			class="cn-grouped-cards__state cn-grouped-cards__truncated"
+			role="status"
+			data-testid="cn-grouped-cards-truncated">
+			{{ truncatedLabel }}
+		</p>
 		<p v-if="error"
 			class="cn-grouped-cards__state"
 			role="alert"
@@ -277,6 +283,9 @@ export default {
 		 *   `when` holds on the group; or `{ count, one, other }` (and `when`) as for `itemMeta`.
 		 * - `groupProgress` (`{ valuePath, label? }`) draws a progress bar of the group's value (0 to
 		 *   100) at `valuePath`, with `label` filled from the group.
+		 * - `truncatedPath` (default `truncated`) is the payload path that is `true` when the endpoint cut
+		 *   its answer short; the widget then warns that not every item is shown, in `truncatedText`
+		 *   (a default sentence without it).
 		 * - `heading` is a template filled from the payload, drawn as the heading above the groups (on a
 		 *   page of its own); without a value it is left out.
 		 * - `extraItemsKey` with `extraItemsHeading` draws a second list of each group under that
@@ -508,6 +517,26 @@ export default {
 		/** @return {string} The text of a group without cards. */
 		groupEmptyLabel() {
 			return this.content?.groupEmptyText ? this.translate(this.content.groupEmptyText) : t('nextcloud-vue', 'Nothing here yet')
+		},
+
+		/**
+		 * Whether the answer says it was cut short: `true` at `truncatedPath` of the payload
+		 * (default `truncated`).
+		 *
+		 * @return {boolean} True when not every item is shown.
+		 */
+		truncated() {
+			if (this.payload === null || this.payload === undefined || typeof this.payload !== 'object') {
+				return false
+			}
+			return readPath(this.payload, this.content?.truncatedPath || 'truncated') === true
+		},
+
+		/** @return {string} The truncation warning's text. */
+		truncatedLabel() {
+			return this.content?.truncatedText
+				? this.translate(this.content.truncatedText)
+				: t('nextcloud-vue', 'Not every item is shown: the list was cut short.')
 		},
 
 		/** @return {string} The error text. */
