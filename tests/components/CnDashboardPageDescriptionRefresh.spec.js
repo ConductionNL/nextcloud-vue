@@ -11,6 +11,7 @@
 import { emit } from '@nextcloud/event-bus'
 import { flushPromises, mount } from '@vue/test-utils'
 import CnDashboardPage from '@/components/CnDashboardPage/CnDashboardPage.vue'
+import { invalidateEndpointSourceCache } from '@/composables/useEndpointSource.js'
 jest.mock('gridstack', () => ({ GridStack: { init: jest.fn() } }), { virtual: true })
 jest.mock('gridstack/dist/gridstack.min.css', () => ({}), { virtual: true })
 jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: jest.fn() } }))
@@ -28,6 +29,7 @@ const stubs = {
 describe('CnDashboardPage: the description follows a refresh event', () => {
 	it('reads the endpoint again on cn:dashboard:description-refresh, and stops after unmount', async () => {
 		axios.get.mockReset()
+		invalidateEndpointSourceCache()
 		axios.get
 			.mockResolvedValueOnce({ data: { availabilityLine: 'you are available' } })
 			.mockResolvedValueOnce({ data: { availabilityLine: 'you are not taking calls' } })

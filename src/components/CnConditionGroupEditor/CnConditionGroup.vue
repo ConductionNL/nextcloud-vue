@@ -386,9 +386,19 @@ export default {
 	margin-inline-start: 52px;
 	padding: 12px 12px 8px;
 	border-color: var(--color-border);
-	border-inline-start: 3px solid var(--color-primary-element);
 	border-radius: var(--border-radius-element, 8px);
 	background: var(--color-background-hover);
+	position: relative;
+}
+
+/* The edge stops where the corner curve starts: a straight bar, never one that bends into the radius. */
+.cn-condition-group--nested::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius-element, 8px);
+	border-inline-start: 3px solid var(--color-primary-element);
+	pointer-events: none;
 }
 
 .cn-condition-group--error {

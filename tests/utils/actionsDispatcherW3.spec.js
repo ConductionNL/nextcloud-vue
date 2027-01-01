@@ -220,6 +220,33 @@ describe('dispatchAction — Wave 3 types (#91)', () => {
 			expect(result.ok).toBe(true)
 		})
 
+		it('takes the route id from the answer field named by onSuccessRoute.idField', async () => {
+			axios.post.mockResolvedValue({ data: { reportId: 'rep-7', report: { id: 'x' } } })
+			const router = { push: jest.fn() }
+			await dispatchAction(
+				{
+					type: 'api-call',
+					url: '/apps/humaniq/api/payroll/mutations',
+					params: { toRunId: '@objectId' },
+					onSuccessRoute: { name: 'PayrollMutationReportDetail', idField: 'reportId' },
+				},
+				{ tokenCtx: { objectId: 'run-1' }, router },
+			)
+			await flush()
+
+			expect(router.push).toHaveBeenCalledWith({ name: 'PayrollMutationReportDetail', params: { id: 'rep-7' } })
+		})
+
+		it('answerRouteSource reads a dot-path and gives null for a missing, empty or non-id value', () => {
+			const { answerRouteSource } = require('../../src/utils/actionsDispatcher.js')
+			expect(answerRouteSource({ name: 'R', idField: 'a.b' }, { a: { b: 42 } })).toEqual({ id: 42 })
+			expect(answerRouteSource({ name: 'R', idField: 'a.b' }, { a: {} })).toBeNull()
+			expect(answerRouteSource({ name: 'R', idField: 'id' }, { id: '' })).toBeNull()
+			expect(answerRouteSource({ name: 'R', idField: 'id' }, { id: { x: 1 } })).toBeNull()
+			expect(answerRouteSource({ name: 'R' }, { id: 'a' })).toBeNull()
+			expect(answerRouteSource('R', { id: 'a' })).toBeNull()
+		})
+
 		it('shows an error toast and returns { ok: false } on failure, and does NOT refresh', async () => {
 			axios.post.mockRejectedValue({ response: { data: { error: 'Not allowed' } } })
 			const result = await dispatchAction(

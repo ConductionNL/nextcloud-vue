@@ -167,7 +167,9 @@
 			:variant="confirmEntry.variant === 'error' ? 'error' : 'primary'"
 			v-bind="confirmButtonProps"
 			@confirm="onConfirmProceed"
-			@close="confirmEntry = null" />
+			@close="confirmEntry = null">
+			<pre v-if="apiCallPreview" class="cn-action-buttons__preview" data-testid="cn-action-buttons-preview">{{ apiCallPreview.text }}</pre>
+		</CnConfirmDialog>
 
 		<!-- Schema-driven create dialog for an open-form action. The plain
 		     form is the default: the properties/JSON table is a power-user
@@ -260,7 +262,8 @@ import { actionNote, isBlockedAction, performTransition, pickTransitionMove, rea
 import { useObjectStore } from '../../store/useObjectStore.js'
 import { actionRequirement, checkActionPermission } from '../../utils/actionPermission.js'
 import { actionNeedsResolve, fillResolvedLabel, resolveActionRecord } from '../../utils/actionResolve.js'
-import { actionLink, buildOnSuccessRoute, dispatchAction, interpolateActionTarget, isExternalActionTarget, postRunNode, resolveCreateOverrideHandler, resolveObjectOpType } from '../../utils/actionsDispatcher.js'
+import { actionLink, buildOnSuccessRoute, dispatchAction, fetchApiCallPreview, interpolateActionTarget, isExternalActionTarget, postRunNode, resolveCreateOverrideHandler, resolveObjectOpType } from '../../utils/actionsDispatcher.js'
+import { asksBeforeRunning } from '../../utils/asksBeforeRunning.js'
 import { fetchConfirmCounts, fillConfirmMessage } from '../../utils/confirmCounts.js'
 import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { answersByArrayKey, mergeValueArray, usesArrayValues, valueRecordsFor } from '../../utils/dynamicProperties.js'
@@ -604,6 +607,10 @@ export default {
 			actionPending: {},
 			/** The action awaiting confirmation (null = no dialog). */
 			confirmEntry: null,
+			/** The reason the confirm dialog collected for the api-call it confirms, or undefined. */
+			confirmReason: undefined,
+			/** What the confirmed api-call's preview answered (`{ text }`), or null. */
+			apiCallPreview: null,
 			/** What the pending confirmation's `confirmCounts` counted, key to number. */
 			confirmCounts: {},
 			/** The open-form action currently showing its dialog (null = closed). */
@@ -656,7 +663,17 @@ export default {
 		 */
 		confirmButtonProps() {
 			const entry = this.confirmEntry || {}
+			const reason = entry.type === 'api-call' ? entry.reason : null
+			const hasPreview = entry.type === 'api-call' && entry.preview && typeof entry.preview === 'object' && entry.preview.url
 			return {
+				...(reason === true || (reason && typeof reason === 'object')
+					? { reasonLabel: reason.label ? this.tr(reason.label) : t('nextcloud-vue', 'Reason'), reasonRequired: reason !== true && reason.required === true }
+					: {}),
+
+				...(hasPreview && !(typeof entry.confirmLabel === 'string' && entry.confirmLabel !== '')
+					? { confirmLabel: entry.preview.commitLabel ? this.tr(entry.preview.commitLabel) : t('nextcloud-vue', 'Commit') }
+					: {}),
+
 				...(typeof entry.confirmLabel === 'string' && entry.confirmLabel !== '' ? { confirmLabel: this.tr(entry.confirmLabel) } : {}),
 				...(typeof entry.confirmIcon === 'string' && entry.confirmIcon !== '' ? { confirmIcon: entry.confirmIcon } : {}),
 			}
@@ -1438,28 +1455,55 @@ export default {
 			// information makes the case wait) without changing the record, so
 			// the next evaluation asks again.
 			this.dropRemoteReads()
-			if (entry.confirm === true) {
+			if (asksBeforeRunning(entry)) {
 				// Counted afresh on every press, so the numbers are today's.
 				this.confirmCounts = entry.confirmCounts && typeof entry.confirmCounts === 'object'
 					? await fetchConfirmCounts(entry.confirmCounts, this.tokenCtx)
 					: {}
+				this.confirmReason = undefined
 				this.confirmEntry = entry
+				this.loadApiCallPreview(entry)
 				return
 			}
 			this.runAction(entry)
 		},
 
 		/**
+		 * Read an api-call's preview into the open confirm dialog; nothing for
+		 * an action without `preview.url`.
+		 *
+		 * @param {object} entry The confirmed action.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-action-can-show-a-preview-before-it-commits
+		 */
+		async loadApiCallPreview(entry) {
+			this.apiCallPreview = null
+			if (entry.type !== 'api-call' || !entry.preview || typeof entry.preview !== 'object' || !entry.preview.url) {
+				return
+			}
+			this.apiCallPreview = { text: t('nextcloud-vue', 'Loading preview …') }
+			const outcome = await fetchApiCallPreview(entry, { tokenCtx: this.tokenCtx })
+			const data = outcome.data
+			this.apiCallPreview = {
+				text: !outcome.ok
+					? t('nextcloud-vue', 'The preview could not be loaded.')
+					: (typeof data === 'string' ? data : JSON.stringify(data, null, 2)),
+			}
+		},
+
+		/**
 		 * The confirm dialog's proceed handler: run the pending action, then
 		 * report the outcome back to the dialog's result phase.
 		 *
+		 * @param {{ reason?: string }} [confirmed] What the confirm dialog collected (a reason).
 		 * @return {Promise<void>}
 		 */
-		async onConfirmProceed() {
+		async onConfirmProceed(confirmed) {
 			const entry = this.confirmEntry
 			if (!entry) {
 				return
 			}
+			this.confirmReason = confirmed && typeof confirmed.reason === 'string' ? confirmed.reason : undefined
 			const result = await this.runAction(entry)
 			const dialog = this.$refs.confirmDialog
 			if (dialog && typeof dialog.setResult === 'function') {
@@ -1697,7 +1741,12 @@ export default {
 		 * @return {Promise<unknown>} The dispatch result.
 		 */
 		dispatch(action) {
-			const extra = { tokenCtx: this.tokenCtx, translate: this.effectiveTranslate, ...this.recordObjectOpContext(action) }
+			const extra = {
+				tokenCtx: this.tokenCtx,
+				translate: this.effectiveTranslate,
+				...(action.type === 'api-call' && this.confirmEntry === action && typeof this.confirmReason === 'string' ? { reason: this.confirmReason } : {}),
+				...this.recordObjectOpContext(action),
+			}
 			if (typeof this.cnDispatchAction === 'function') {
 				return this.cnDispatchAction(action, extra)
 			}

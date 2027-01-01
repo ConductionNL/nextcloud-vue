@@ -142,6 +142,10 @@ import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcNoteCard, NcPasswordF
  *   creates, a daily refresh, and only the current administrators stay administrators,
  *   answering `{ success, message?, preview?: string[], notWritten?: string[], users?: [{username, password}] }`
  * - `POST /api/setup/action/{removeAction}` with `{ sets: [id] }`
+ * - a step with `runAction` follows a load that answers `runs: { setId: run }` (a run queued in
+ *   the background): it posts `{ set }` to `/api/setup/action/{runAction}` until the run's `state`
+ *   is no longer `queued` or `running`, answered `{ success, run: { state }, users?: [{username, password}] }`,
+ *   and shows the users of the first report that carries them
  */
 export default {
 	name: 'CnExampleSetStep',
@@ -156,8 +160,9 @@ export default {
 		},
 
 		/**
-		 * The manifest step: `{ id, type: 'example-sets', loadAction?, removeAction?, runOptions? }`.
-		 * `loadAction` defaults to `load-example-set`; `runOptions: true` offers the password, daily and hardening options.
+		 * The manifest step: `{ id, type: 'example-sets', loadAction?, removeAction?, runAction?, runOptions? }`.
+		 * `loadAction` defaults to `load-example-set`; `runOptions: true` offers the password, daily and hardening options;
+		 * `runAction` names the action that reports a queued run, which the step polls after a load.
 		 *
 		 * @type {object}
 		 */
@@ -179,6 +184,8 @@ export default {
 			runPassword: '',
 			runDaily: false,
 			runHardening: false,
+			pollInterval: 2000,
+			pollLimit: 150,
 		}
 	},
 
@@ -189,6 +196,10 @@ export default {
 
 		removeAction() {
 			return this.step.removeAction || ''
+		},
+
+		runAction() {
+			return this.step.runAction || ''
 		},
 
 		anySelectedLoaded() {
@@ -285,6 +296,7 @@ export default {
 			let data
 			try {
 				data = await this.post(this.loadAction, { sets: this.selected, ...this.runOptions() })
+				data = await this.followRuns(data)
 			} catch {
 				data = { success: false, message: t('nextcloud-vue', 'Loading failed.') }
 			} finally {
@@ -315,6 +327,51 @@ export default {
 			if (this.result.success) {
 				this.markLoaded([set.id], false)
 			}
+		},
+
+		/**
+		 * Wait for the runs a load queued in the background, and take their new users.
+		 *
+		 * @param {object} data The load's answer.
+		 * @return {Promise<object>} The answer, with the users and outcome of the finished runs.
+		 */
+		async followRuns(data) {
+			const runs = data && data.runs && typeof data.runs === 'object' ? Object.keys(data.runs) : []
+			if (this.runAction === '' || data.success === false || runs.length === 0) {
+				return data
+			}
+			const users = []
+			const failed = []
+			for (const set of runs) {
+				const report = await this.pollRun(set)
+				users.push(...(Array.isArray(report.users) ? report.users : []))
+				if (report.success === false || (report.run && report.run.state === 'failed')) {
+					failed.push(set)
+				}
+			}
+			if (failed.length > 0) {
+				return { ...data, success: false, users, message: t('nextcloud-vue', 'Loading failed for: {sets}', { sets: failed.join(', ') }) }
+			}
+			return { ...data, users }
+		},
+
+		/**
+		 * Poll one set's run report until the run has ended.
+		 *
+		 * @param {string} set The set id.
+		 * @return {Promise<object>} The last report.
+		 */
+		async pollRun(set) {
+			let report
+			for (let attempt = 0; attempt < this.pollLimit; attempt++) {
+				report = await this.post(this.runAction, { set })
+				const state = report.run && report.run.state
+				if (state !== 'queued' && state !== 'running') {
+					return report
+				}
+				await new Promise((resolve) => setTimeout(resolve, this.pollInterval))
+			}
+			return { success: false }
 		},
 
 		markLoaded(ids, loaded) {

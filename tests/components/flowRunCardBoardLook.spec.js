@@ -59,7 +59,8 @@ describe('CnFlowBoard run card', () => {
 
 		it('🔴 draws the status stripe and the board padding', () => {
 			expect(css).toMatch(/\.cn-flow-board__run-card--success \{[^}]*--cn-flow-run-tone: var\(--color-success/)
-			expect(css).toMatch(/\.cn-flow-board--canvas \.cn-flow-board__run-card \{[^}]*padding: 12px 18px 12px 22px;[^}]*box-shadow: inset 4px 0 0 var\(--cn-flow-run-tone/)
+			expect(css).toMatch(/\.cn-flow-board--canvas \.cn-flow-board__run-card \{[^}]*padding: 12px 18px 12px 22px;/)
+			expect(css).toMatch(/\.cn-flow-board--canvas \.cn-flow-board__run-card::before \{[^}]*inset-block: 12px;[^}]*border-inline-start: 4px solid var\(--cn-flow-run-tone/)
 		})
 
 		it('🔴 sets the pill, title and facts as the board', () => {

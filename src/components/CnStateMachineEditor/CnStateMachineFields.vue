@@ -766,12 +766,22 @@ textarea.cn-sm-field__input {
 }
 
 .cn-sm-group__notice {
+	position: relative;
 	margin: 0;
 	padding: 8px;
-	border-inline-start: 4px solid var(--color-warning, #c28900);
 	border-radius: var(--border-radius, 8px);
 	background: var(--color-background-dark, #ededed);
 	font-size: 13px;
+}
+
+/* The edge stops where the corner curve starts: a straight bar, never one that bends into the radius. */
+.cn-sm-group__notice::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius, 8px);
+	border-inline-start: 4px solid var(--color-warning, #c28900);
+	pointer-events: none;
 }
 
 .cn-sm-group__body {
