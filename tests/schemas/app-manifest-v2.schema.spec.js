@@ -1597,7 +1597,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.282.0: an `endpointSource` can poll with `refreshInterval` and end it with `stopWhen`.
 		// 2.284.0: an object index takes `facetSource` and `declaredFilters` (index-facet-source).
 		// 2.285.0: a header link `href` may start with a record token.
-		expect(schema.version).toBe('2.285.0')
+		// 2.286.0: a search page's `sources` take `id`, `url`, `route` and the result fields.
+		expect(schema.version).toBe('2.286.0')
 	})
 
 	it('accepts a wiki page in article or book mode and refuses an unknown mode (2.278.0)', () => {
