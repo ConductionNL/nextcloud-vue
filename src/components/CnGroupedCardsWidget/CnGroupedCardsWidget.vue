@@ -18,6 +18,17 @@
 			class="cn-grouped-cards__actions"
 			:actions="topActions"
 			data-testid="cn-grouped-cards-actions" />
+		<div v-if="downloadSpec && groups.length > 0 && !error" class="cn-grouped-cards__download">
+			<NcButton variant="tertiary" data-testid="cn-grouped-cards-download" @click="download">
+				{{ downloadLabel }}
+			</NcButton>
+		</div>
+		<p v-if="truncated && !error"
+			class="cn-grouped-cards__state cn-grouped-cards__truncated"
+			role="status"
+			data-testid="cn-grouped-cards-truncated">
+			{{ truncatedLabel }}
+		</p>
 		<p v-if="error"
 			class="cn-grouped-cards__state"
 			role="alert"
@@ -73,7 +84,16 @@
 						:key="item.key"
 						class="cn-grouped-cards__item"
 						data-testid="cn-grouped-cards-item">
-						<span class="cn-grouped-cards__item-title">{{ item.title }}</span>
+						<button
+							v-if="detailSpec"
+							type="button"
+							class="cn-grouped-cards__item-title cn-grouped-cards__item-open"
+							:aria-expanded="detailItem && detailItem.key === item.key ? 'true' : 'false'"
+							data-testid="cn-grouped-cards-item-open"
+							@click="openDetail(item, $event)">
+							{{ item.title }}
+						</button>
+						<span v-else class="cn-grouped-cards__item-title">{{ item.title }}</span>
 						<span v-if="item.meta" class="cn-grouped-cards__item-meta">{{ item.meta }}</span>
 						<span v-if="item.flag" class="cn-grouped-cards__item-flag" data-testid="cn-grouped-cards-flag">{{ item.flag }}</span>
 						<span v-if="item.date || item.pill" class="cn-grouped-cards__item-end">
@@ -144,6 +164,43 @@
 				</p>
 			</section>
 		</div>
+		<!-- `detail`: the panel of the opened card, read from the item's own endpoint. -->
+		<aside
+			v-if="detailItem"
+			class="cn-grouped-cards__detail"
+			role="region"
+			:aria-label="detailItem.title"
+			data-testid="cn-grouped-cards-detail">
+			<header class="cn-grouped-cards__detail-header">
+				<h3 class="cn-grouped-cards__detail-title">
+					{{ detailTitle }}
+				</h3>
+				<NcButton
+					ref="detailClose"
+					variant="tertiary"
+					:aria-label="detailCloseLabel"
+					data-testid="cn-grouped-cards-detail-close"
+					@click="closeDetail">
+					{{ detailCloseLabel }}
+				</NcButton>
+			</header>
+			<p v-if="detailError" role="alert" data-testid="cn-grouped-cards-detail-error">
+				{{ errorLabel }}
+			</p>
+			<p v-else-if="detailLoading" class="cn-grouped-cards__state">
+				{{ loadingLabel }}
+			</p>
+			<dl v-else class="cn-grouped-cards__detail-fields">
+				<template v-for="(field, index) in detailFields" :key="index">
+					<dt>
+						{{ field.label }}
+					</dt>
+					<dd data-testid="cn-grouped-cards-detail-field">
+						{{ field.value }}
+					</dd>
+				</template>
+			</dl>
+		</aside>
 	</div>
 </template>
 
@@ -153,7 +210,7 @@ import { NcButton, NcProgressBar } from '@nextcloud/vue'
 import { inject, ref } from 'vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
-import { useEndpointSource } from '../../composables/useEndpointSource.js'
+import { fetchEndpointSource, useEndpointSource } from '../../composables/useEndpointSource.js'
 import innerHeading from '../../mixins/innerHeading.js'
 import { fieldPill } from '../../utils/fieldPill.js'
 import { fillTemplate, firstFilled } from '../../utils/fillTemplate.js'
@@ -277,6 +334,16 @@ export default {
 		 *   `when` holds on the group; or `{ count, one, other }` (and `when`) as for `itemMeta`.
 		 * - `groupProgress` (`{ valuePath, label? }`) draws a progress bar of the group's value (0 to
 		 *   100) at `valuePath`, with `label` filled from the group.
+		 * - `detail` (`{ url, params?, responsePath?, title?, fields: [{ label, value }] }`) makes each
+		 *   card open a side panel: `url` is read for the card (`@item.<path>` is the card's value,
+		 *   URL-encoded) and `fields` are templates filled from the answer, left out when empty.
+		 *   Closing the panel returns the focus to the card.
+		 * - `download` (`{ label?, fileName?, columns: [{ header, value }] }`) draws a button above the groups
+		 *   that downloads a CSV of the shown cards: one line per card, each `value` a template filled from
+		 *   the card (`{group}` is its group's title). `fileName` defaults to `export.csv`.
+		 * - `truncatedPath` (default `truncated`) is the payload path that is `true` when the endpoint cut
+		 *   its answer short; the widget then warns that not every item is shown, in `truncatedText`
+		 *   (a default sentence without it).
 		 * - `heading` is a template filled from the payload, drawn as the heading above the groups (on a
 		 *   page of its own); without a value it is left out.
 		 * - `extraItemsKey` with `extraItemsHeading` draws a second list of each group under that
@@ -344,6 +411,10 @@ export default {
 		)
 		uid += 1
 		return { payload: data, loading, error, refetch, idPrefix: `cn-grouped-cards-${uid}` }
+	},
+
+	data() {
+		return { detailItem: null, detailAnswer: null, detailLoading: false, detailError: false, detailOpener: null }
 	},
 
 	computed: {
@@ -510,6 +581,66 @@ export default {
 			return this.content?.groupEmptyText ? this.translate(this.content.groupEmptyText) : t('nextcloud-vue', 'Nothing here yet')
 		},
 
+		/**
+		 * Whether the answer says it was cut short: `true` at `truncatedPath` of the payload
+		 * (default `truncated`).
+		 *
+		 * @return {boolean} True when not every item is shown.
+		 */
+		truncated() {
+			if (this.payload === null || this.payload === undefined || typeof this.payload !== 'object') {
+				return false
+			}
+			return readPath(this.payload, this.content?.truncatedPath || 'truncated') === true
+		},
+
+		/** @return {object|null} The `detail` block when it names an endpoint and fields, else null. */
+		detailSpec() {
+			const spec = this.content?.detail
+			return spec && typeof spec === 'object' && typeof spec.url === 'string' && spec.url !== '' && Array.isArray(spec.fields) ? spec : null
+		},
+
+		/** @return {string} The opened card's panel heading: the declared title filled from the answer, else the card's title. */
+		detailTitle() {
+			const template = this.detailSpec?.title
+			const row = this.detailAnswer && typeof this.detailAnswer === 'object' ? readable(this.detailAnswer) : null
+			return template && row ? this.fill(template, row) : (this.detailItem?.title || '')
+		},
+
+		/** @return {Array<{label: string, value: string}>} The declared fields filled from the answer, those that do not fill left out. */
+		detailFields() {
+			const row = this.detailAnswer && typeof this.detailAnswer === 'object' ? readable(this.detailAnswer) : null
+			if (!row || !this.detailSpec) {
+				return []
+			}
+			return this.detailSpec.fields
+				.map((field) => ({ label: this.translate(field.label || ''), value: this.fill(field.value || '', row) }))
+				.filter((field) => field.value !== '')
+		},
+
+		/** @return {object|null} The `download` block when it declares columns, else null. */
+		downloadSpec() {
+			const spec = this.content?.download
+			return spec && typeof spec === 'object' && Array.isArray(spec.columns) && spec.columns.length > 0 ? spec : null
+		},
+
+		/** @return {string} The download button's text. */
+		downloadLabel() {
+			return this.downloadSpec?.label ? this.translate(this.downloadSpec.label) : t('nextcloud-vue', 'Download as CSV')
+		},
+
+		/** @return {string} The panel's close button text. */
+		detailCloseLabel() {
+			return t('nextcloud-vue', 'Close')
+		},
+
+		/** @return {string} The truncation warning's text. */
+		truncatedLabel() {
+			return this.content?.truncatedText
+				? this.translate(this.content.truncatedText)
+				: t('nextcloud-vue', 'Not every item is shown: the list was cut short.')
+		},
+
 		/** @return {string} The error text. */
 		errorLabel() {
 			return this.content?.errorText ? this.translate(this.content.errorText) : t('nextcloud-vue', 'This list could not be loaded.')
@@ -551,6 +682,100 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Open the detail panel of a card: read its endpoint and show the declared fields.
+		 *
+		 * @param {object} item The drawn card.
+		 * @param {Event} event The click, whose button takes the focus back on close.
+		 * @return {Promise<void>}
+		 */
+		async openDetail(item, event) {
+			const spec = this.detailSpec
+			if (!spec) {
+				return
+			}
+			this.detailOpener = event?.currentTarget || null
+			this.detailItem = item
+			this.detailAnswer = null
+			this.detailError = false
+			this.detailLoading = true
+			const asked = item.key
+			const url = String(spec.url).replace(/@item\.([\w.]+)/g, (match, path) => encodeURIComponent(String(readPath(item.raw, path) ?? '')))
+			try {
+				const answer = await fetchEndpointSource({ url, params: spec.params, responsePath: spec.responsePath }, {})
+				if (this.detailItem && this.detailItem.key === asked) {
+					this.detailAnswer = answer
+					this.detailError = answer === null
+				}
+			} catch {
+				if (this.detailItem && this.detailItem.key === asked) {
+					this.detailError = true
+				}
+			} finally {
+				if (this.detailItem && this.detailItem.key === asked) {
+					this.detailLoading = false
+					this.$nextTick(() => this.$refs.detailClose?.$el?.focus?.())
+				}
+			}
+		},
+
+		/**
+		 * The CSV of the shown items: the declared columns filled per card (the card's own fields,
+		 * plus `{group}` for its group's title), each cell quoted and a formula-leading one written as text.
+		 *
+		 * @return {string} The CSV text, one header line and one line per card.
+		 */
+		csvOfShownItems() {
+			const columns = this.downloadSpec.columns
+			const cell = (value) => {
+				const text = String(value ?? '')
+				const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text
+				return /[",\r\n;]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
+			}
+			const lines = [columns.map((column) => cell(this.translate(column.header || ''))).join(',')]
+			for (const group of this.groups) {
+				for (const item of group.items) {
+					const row = { ...readable(item.raw || {}), group: group.title }
+					lines.push(columns.map((column) => cell(this.fill(column.value || '', row))).join(','))
+				}
+			}
+			return lines.join('\n') + '\n'
+		},
+
+		/**
+		 * Download the shown items as a CSV file under the declared file name.
+		 *
+		 * @return {void}
+		 */
+		download() {
+			if (!this.downloadSpec) {
+				return
+			}
+			const declared = this.downloadSpec.fileName ? this.translate(this.downloadSpec.fileName) : 'export'
+			const fileName = /\.csv$/i.test(declared) ? declared : `${declared}.csv`
+			const url = URL.createObjectURL(new Blob([this.csvOfShownItems()], { type: 'text/csv;charset=utf-8' }))
+			const link = document.createElement('a')
+			link.href = url
+			link.download = fileName
+			document.body.appendChild(link)
+			link.click()
+			document.body.removeChild(link)
+			URL.revokeObjectURL(url)
+		},
+
+		/**
+		 * Close the detail panel and return the focus to the card that opened it.
+		 *
+		 * @return {void}
+		 */
+		closeDetail() {
+			const opener = this.detailOpener
+			this.detailItem = null
+			this.detailAnswer = null
+			this.detailOpener = null
+			this.$nextTick(() => opener?.focus?.())
+		},
+
 		/**
 		 * The status pill of a group (`content.groupPill`).
 		 *
@@ -675,6 +900,7 @@ export default {
 					const key = String(rawItem.id ?? rawItem.value ?? `item-${itemIndex}`)
 					return {
 						key,
+						raw: rawItem,
 						title: this.fill(titleTemplate, item),
 						meta: this.metaOf(item, rawItem, metaSpec),
 						flag,
