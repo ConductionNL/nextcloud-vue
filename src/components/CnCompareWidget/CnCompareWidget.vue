@@ -55,6 +55,7 @@
 import { translate as t } from '@nextcloud/l10n'
 import { cnFetchJson } from '../../utils/cnFetch.js'
 import { compareValues } from '../../utils/compareValues.js'
+import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { readPath } from '../../utils/readPath.js'
 import { resolveFilterValue } from '../../utils/resolveFilterTokens.js'
 
@@ -82,6 +83,8 @@ export default {
 	inject: {
 		// The detail page's object, so a side's `id` can say `@object.<field>`.
 		cnObjectContext: { default: null },
+		// The holder a widget-grid detail page provides instead.
+		cnDetailObjectContext: { default: null },
 	},
 
 	props: {
@@ -104,11 +107,12 @@ export default {
 	computed: {
 		/** The detail page's `{ objectId, object }`, unwrapped, or null off a detail page. */
 		objectCtx() {
-			const ctx = this.cnObjectContext
-			if (!ctx) {
-				return null
-			}
-			return typeof ctx === 'object' && 'value' in ctx ? ctx.value : ctx
+			return resolveObjectTokenContext(this.cnObjectContext, this.cnDetailObjectContext)
+		},
+
+		/** The two ids the sides read now, so a change to another field of the record reloads nothing. */
+		sideIds() {
+			return this.idFor('left') + '|' + this.idFor('right')
 		},
 
 		pick() {
@@ -150,7 +154,7 @@ export default {
 	watch: {
 		content: { handler: 'loadBoth', deep: true },
 		// The record loads after the page does: read the sides again once it is there.
-		objectCtx: { handler: 'loadBoth', deep: true },
+		sideIds: 'loadBoth',
 	},
 
 	created() {
