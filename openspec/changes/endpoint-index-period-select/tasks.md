@@ -1,3 +1,3 @@
 - [x] Administration token in endpoint source paths.
-- [ ] Endpoint-backed select control feeding a query parameter.
+- [x] Endpoint-backed options for a reference filter (`optionsSource.url`), which feeds the query through `searchFields`.
 - [ ] Docs page and unit tests (token part done).

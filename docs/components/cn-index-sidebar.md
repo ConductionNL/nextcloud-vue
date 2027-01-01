@@ -151,3 +151,7 @@ The tables below are generated from the SFC source via `vue-docgen-cli`. They re
 ## A note under a filter, and a switch
 
 A filter property may carry `facetNote`, drawn as a muted line under the filter (DqZaken "Het team staat op de zaak als groep; ..."). `inputControl: "switch"` with `switchLabel` draws the filter as one switch with its own words ("Ook concepten van anderen tonen"); on filters on `true`, off clears it.
+
+### Reference filter over an endpoint
+
+A `reference` filter whose `optionsSource` names a `url` (an app path such as `/apps/shillinq/api/periods`, with an optional `rowsPath` to the list in the response) loads its options from that endpoint instead of an OpenRegister schema. `labelField` and `valueField` read each row as before; a failed request leaves the picker empty.

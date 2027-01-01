@@ -1508,17 +1508,21 @@ export default {
 
 			await Promise.all(pending.map(async (filter) => {
 				const source = filter.optionsSource
-				if (!source.register || !source.schema) {
+				if (!source.url && (!source.register || !source.schema)) {
 					return
 				}
 				this.referenceLoading = { ...this.referenceLoading, [filter.key]: true }
 				try {
-					const url = generateUrl('/apps/openregister/api/objects/{register}/{schema}', {
-						register: source.register,
-						schema: source.schema,
-					})
-					const response = await axios.get(url, { params: { _limit: source.limit || 200 } })
-					const rows = response?.data?.results || response?.data || []
+					// An endpoint options source (`url`, optional `rowsPath`) serves a list that is not an OpenRegister schema.
+					const url = source.url
+						? generateUrl(source.url)
+						: generateUrl('/apps/openregister/api/objects/{register}/{schema}', {
+								register: source.register,
+								schema: source.schema,
+							})
+					const response = await axios.get(url, { params: source.url ? {} : { _limit: source.limit || 200 } })
+					const rows = (source.rowsPath ? this.readPath(response?.data, source.rowsPath) : null)
+						|| response?.data?.results || response?.data || []
 					const labelField = source.labelField || 'title'
 					const options = rows
 						.map((row) => {
