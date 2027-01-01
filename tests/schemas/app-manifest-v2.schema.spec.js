@@ -1590,7 +1590,15 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.274.0: an index page may list several schemas as one list (`sources`).
 		// 2.275.0: an example-sets step may set `runAction`, the action that reports a queued run.
 		// 2.276.0: a page view may carry `visibleIf`, decided against the manifest runtime without a request.
-		expect(schema.version).toBe('2.276.0')
+		// 2.277.0: a wiki page's `mode` ('article' or 'book') is accepted; its `parentField` and `mode` are no longer declared twice.
+		expect(schema.version).toBe('2.277.0')
+	})
+
+	it('accepts a wiki page in article or book mode and refuses an unknown mode (2.277.0)', () => {
+		const wiki = (mode) => ({ ...MINIMAL_V2, pages: [{ id: 'handbook', route: '/handbook', type: 'wiki', title: 'Handbook', config: { register: 'r', schema: 's', parentField: 'parent', mode } }] })
+		expect(validateManifestV2(wiki('book')).valid).toBe(true)
+		expect(validateManifestV2(wiki('article')).valid).toBe(true)
+		expect(validateManifestV2(wiki('chapter')).valid).toBe(false)
 	})
 
 	it('accepts runAction on an example-sets step as a non-empty string (2.275.0)', () => {
