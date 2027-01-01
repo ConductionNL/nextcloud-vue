@@ -648,6 +648,25 @@ searchFields: {
 }
 ```
 
+A date range can also name each bound. On an `endpoint` index this gives the
+list a From and a To date that the endpoint reads as query parameters; clearing
+a date takes its parameter off, and the range stays applied when the quick
+filter or the page changes. A declaration naming one bound sends only that one.
+The sidebar field it belongs to is a `date-range` control:
+
+```json
+{
+  "entitySource": "endpoint",
+  "sourceConfig": {
+    "url": "/apps/shillinq/api/v1/transactions",
+    "searchFields": {
+      "booked": { "from": { "param": "dateFrom" }, "to": { "param": "dateTo" } }
+    }
+  },
+  "sidebar": { "fields": { "booked": { "type": "string", "title": "Booked", "facetable": true, "inputControl": "date-range" } } }
+}
+```
+
 ### Source-supplied page hooks
 
 A source adapter may also declare, each one optional:
