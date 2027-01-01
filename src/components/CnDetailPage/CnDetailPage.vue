@@ -4338,7 +4338,7 @@ export default {
 			 * Whether the schema-driven object fetch is in flight. Starts true
 			 * so the immediate sidebar sync at creation already waits for it.
 			 */
-			objectFetchPending: Boolean(this.register && this.schema && this.objectId),
+			objectFetchPending: Boolean(this.register && this.schema && this.objectId && String(this.objectId) !== 'new'),
 			/** Whether the schema-driven fetch answered 404 for `objectId`. */
 			objectNotFound: false,
 		}
@@ -5949,7 +5949,7 @@ export default {
 		 * the fetch path entirely.
 		 */
 		hasSchemaDrivenFetch() {
-			return !this.entitySource && Boolean(this.register && this.schema && this.objectId)
+			return !this.entitySource && Boolean(this.register && this.schema && this.objectId) && !this.idIsNew
 		},
 
 		/**
@@ -6239,6 +6239,16 @@ export default {
 		},
 
 		/**
+		 * Whether the route id is the literal `new`, which opens create mode
+		 * instead of fetching a record called `new`.
+		 *
+		 * @return {boolean}
+		 */
+		idIsNew() {
+			return String(this.objectId) === 'new'
+		},
+
+		/**
 		 * The create archetype: a schema-bound page (`register` + `schema`) whose
 		 * route carries NO object id, and which has no hand-authored body of its
 		 * own. Instead of rendering a blank page (procest `/tasks/new`), the page
@@ -6255,7 +6265,7 @@ export default {
 			if (this.createForm === 'never') {
 				return false
 			}
-			const schemaBound = Boolean(this.register && this.schema) && !this.objectId
+			const schemaBound = Boolean(this.register && this.schema) && (!this.objectId || this.idIsNew)
 			if (this.createForm === 'always') {
 				return schemaBound
 			}
@@ -7958,7 +7968,7 @@ export default {
 		 * @spec openspec/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
 		 */
 		async loadObjectActions() {
-			if (this.actionsFrom !== 'openregister' || !this.register || !this.schema || !this.objectId || this.isCreateMode) {
+			if (this.actionsFrom !== 'openregister' || !this.register || !this.schema || !this.objectId || this.idIsNew || this.isCreateMode) {
 				this.objectActions = []
 				return
 			}
