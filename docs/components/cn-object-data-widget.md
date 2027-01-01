@@ -117,6 +117,18 @@ The `overrides` prop accepts per-property configuration:
 
 `formatter` names a function in CnAppRoot's formatter registry (the library's built-ins plus the app's `formatters` prop), the same id a table column's `formatter` uses. It is called as `(value, object, property)`, and its result is the text the cell shows, so a structured value an app already formats in its list reads the same on the detail page. An id nobody registered, or a formatter that throws, keeps the default rendering. It changes the display only: inline editing still edits and writes the stored value. In a manifest the override sits on the data widget's `content.overrides`.
 
+## A picker that follows another field
+
+A field drawn as a picker over records of another schema takes `optionsFrom: { register, schema, filter }`. A `filter`, `params` or `where` value written `@answer.<field>` reads that field of the object, an unsaved change first, so the list offers only the rows that match it:
+
+```js
+overrides: {
+  account: { optionsFrom: { register: 'finance', schema: 'account', filter: { administration: '@answer.administration' } } },
+}
+```
+
+The options are read again when that field changes. While it has no value the filter is left out and the list offers every row.
+
 ## Supported widget types
 
 The widget auto-detects the editor based on the JSON Schema property type:
