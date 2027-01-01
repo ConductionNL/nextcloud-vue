@@ -254,6 +254,14 @@ describe('CnDecisionListWidget', () => {
 			expect(w.find('[data-testid="cn-decision-list-link-c"]').attributes('href')).toBe('https://example.org/c')
 		})
 
+		it('refuses a protocol-relative link, with a slash or a backslash after the first slash', async () => {
+			axios.get.mockResolvedValueOnce(rows([{ object: 'a', title: 'Slashes', url: '//evil.example/a' }, { object: 'b', title: 'Backslash', url: '/\\evil.example/b' }, { object: 'c', title: 'Local', url: '/apps/dossiq/c' }]))
+			const w = await mountList(LINKED)
+			expect(w.find('[data-testid="cn-decision-list-link-a"]').exists()).toBe(false)
+			expect(w.find('[data-testid="cn-decision-list-link-b"]').exists()).toBe(false)
+			expect(w.find('[data-testid="cn-decision-list-link-c"]').attributes('href')).toBe('/apps/dossiq/c')
+		})
+
 		it('lists no parts when the row has no list at the path', async () => {
 			axios.get.mockResolvedValueOnce(rows([{ object: 'a', title: 'Case A', url: '/x', blocks: 'not a list' }]))
 			const w = await mountList(LINKED)
