@@ -1,3 +1,4 @@
 - [x] A `source` endpoint with groups, rows, columns and cells; read-only mode.
 - [x] Grouped row headings in `CnDataMatrix` (`groupKey`).
 - [x] Docs and tests.
+- [x] Page pickers: `@workspace.<key>` in `source.params` re-reads the source when the choice changes (#3965).

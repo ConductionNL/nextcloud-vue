@@ -28,7 +28,7 @@ A `CnDataMatrix` whose rows, columns and cells come from the manifest, edited in
 | `cells` | `{ register, schema, filter?, rowField, columnField, valueField }`: one record per cell; the first record for a cell wins. |
 | `cells.embedded` | `{ field, columnField, valueField }` with a `rowSource`: each row record holds its cells as an array under `field`. One column per distinct `columnField` value shows each entry's `valueField`; a cell with no entry shows a dash. An edit PATCHes the row record with the array, the edited entry changed and the others kept. |
 | `save` | Optional `{ url, method?, payload? }`: write through an app endpoint instead. Tokens `{value}`, `{object.row}`, `{object.column}`, `{object.cell.<path>}`. |
-| `source` | `{ url, params? }`: the app's own endpoint, read once, returning `{ rows: [{ id, label, group? }], columns: [{ key, label }], cells: { <rowId>: { <columnKey>: value } } }`. A row with a `group` shows under a heading row. `params` take the `@objectId` and `@object.<path>` tokens; with `readOnly` nothing is written. |
+| `source` | `{ url, params? }`: the app's own endpoint, read once, returning `{ rows: [{ id, label, group? }], columns: [{ key, label }], cells: { <rowId>: { <columnKey>: value } } }`. A row with a `group` shows under a heading row. `params` take the `@objectId`, `@object.<path>` and `@workspace.<key>` tokens: when a page picker (`CnWorkspaceFilterWidget`) changes a workspace value the source is read again, and a picker without a choice leaves its parameter out. With `readOnly` nothing is written. |
 | `columnsPicker` | `true` shows a column chooser; the choice is kept in the address as `?columns=a,b`. |
 | `title`, `rowHeader`, `readOnly`, `emptyText` | As on `CnDataMatrix`. |
 

@@ -29,6 +29,7 @@ jest.mock('@nextcloud/router', () => ({
 }))
 
 import { mount } from '@vue/test-utils'
+import { ref } from 'vue'
 import { getWidgetTypeEntry } from '../../src/components/CnWidgetGrid/dashboardWidgetRegistry.js'
 import { isContentOnlyWidgetDef } from '../../src/utils/widgetDispatch.js'
 
@@ -296,6 +297,27 @@ describe('CnDataMatrixWidget', () => {
 			expect(wrapper.find('td[data-row-id="g1"][data-col-key="y1"] input').exists()).toBe(false)
 			expect(mockPatch).not.toHaveBeenCalled()
 			expect(mockPost).not.toHaveBeenCalled()
+		})
+
+		it('reads the source again with the picker choice when a workspace value changes', async () => {
+			mockGet.mockImplementation(() => Promise.resolve({ data: BODY }))
+			const workspace = ref({ subject: '' })
+			mount(CnDataMatrixWidget, {
+				props: {
+					objectData: { id: 'c-1' },
+					objectId: 'c-1',
+					content: { ...SOURCE, source: { url: '/apps/learniq/api/coverage', params: { framework: '@object.id', subject: '@workspace.subject' } } },
+				},
+				global: { provide: { cnWorkspaceContext: workspace } },
+			})
+			await flush()
+			expect(mockGet).toHaveBeenLastCalledWith('/index.php/apps/learniq/api/coverage', { params: { framework: 'c-1' } })
+			workspace.value = { subject: 'maths' }
+			await flush()
+			expect(mockGet).toHaveBeenLastCalledWith('/index.php/apps/learniq/api/coverage', { params: { framework: 'c-1', subject: 'maths' } })
+			workspace.value = { subject: ['maths', 'dutch'] }
+			await flush()
+			expect(mockGet).toHaveBeenLastCalledWith('/index.php/apps/learniq/api/coverage', { params: { framework: 'c-1', subject: 'maths,dutch' } })
 		})
 
 		it('waits while a page token in the params is unresolved', async () => {
