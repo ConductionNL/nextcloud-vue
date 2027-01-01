@@ -1,9 +1,11 @@
+import axios from '@nextcloud/axios'
 import { getLanguage, register } from '@nextcloud/l10n'
 import en from '../../l10n/en.json'
 import { applyAxiosDefaults } from '../utils/axiosDefaults.js'
 import { applyOpenRegisterApiVersioning } from '../utils/axiosDefaults.js'
 import { applyOpenRegisterListReadBatching } from '../utils/axiosDefaults.js'
 import { applyUserLanguageHeader } from '../utils/axiosDefaults.js'
+import { applyFailedRequestRecording } from '../utils/recentErrors.js'
 import { loadCatalogue, loadedCatalogue } from './loaders.js'
 
 const APP_NAME = 'nextcloud-vue'
@@ -120,6 +122,8 @@ export function registerTranslations(options = {}) {
 	applyOpenRegisterApiVersioning()
 	// ...and its OpenRegister list reads of one task as one request, where the instance serves the batch.
 	applyOpenRegisterListReadBatching()
+	// ...and remember its failed requests, which a bug report can include.
+	applyFailedRequestRecording(axios)
 	return ready
 }
 

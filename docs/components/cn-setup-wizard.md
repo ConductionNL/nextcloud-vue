@@ -53,6 +53,7 @@ The step reads `exampleSets` from the app's `GET /api/setup/status`:
 - **Check what would be loaded** posts `{ sets, dryRun: true }` to the `loadAction`; the server writes nothing and may answer `preview: string[]`. Without one the step lists the picked sets and their counts.
 - **Load** posts `{ sets }`; the answer `{ success, message?, notWritten?: string[], users?: [{ username, password }] }` is shown. Generated passwords are shown once and never leave the step in an event.
 - **Remove** shows on a loaded set when the step declares `removeAction`, and posts `{ sets: [id] }` to it.
+- **Background runs.** When the load answers `runs: { <set>: <run> }` (the server queued the sets instead of loading them at once) and the step declares `runAction`, the step posts `{ set }` to `/api/setup/action/{runAction}` every two seconds until the run's `state` is no longer `queued` or `running`. It shows the `users` of the report that carries them, and a run whose `state` is `failed` turns the result into a failure naming the set. Without `runAction` the load's own answer is the result, as before.
 - **How to load** shows when the step declares `runOptions: true`: one password for every account the set creates (optional), a daily refresh, and keeping only the current administrators as administrators. Load then posts `{ sets, password?, daily, hardening }`; the dry run never carries them. OpenRegister reads the same three from a tenant's system config, so the wizard and the config line give the same demo.
 
 A successful load marks the step done and emits `action-result`. An app whose
@@ -213,6 +214,22 @@ An on-demand step:
 
 Steps without the flag behave as before: a server-done `run-action` step is
 ticked and never auto-runs.
+
+## Declining an optional step
+
+Give a `run-action` step `declineAction` when the user may choose not to do it,
+for example connecting to a directory:
+
+```json
+{ "id": "connect-federation", "type": "run-action", "action": "connect-federation", "declineAction": "skip-federation", "declineLabel": "Do not connect" }
+```
+
+The step then shows a secondary button next to Run. It POSTs
+`/api/setup/action/{declineAction}` and, when the answer is a success, marks
+the step done. A step with a `declineAction` never auto-runs: the user picks Run
+or the decline button. `declineLabel` goes through the app's translate and
+defaults to "Skip". The app's own report must also count the decline as done,
+or the wizard reopens on the next visit.
 
 ## A repeatable group
 

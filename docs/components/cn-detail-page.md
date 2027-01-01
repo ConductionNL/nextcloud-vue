@@ -41,7 +41,7 @@ A generic detail/overview page component. The simpler counterpart to CnIndexPage
 | `actionsFrom` | String | `''` | `openregister` offers in the header's Actions every action OpenRegister lists for the record (`GET /api/objects/{register}/{schema}/{id}/actions`) whose `surfaces` hold `header` or `detail-menu`. An action with inputs opens a dialog over its input schema, an unavailable one is disabled with the server's reason, and actions the reader may not run are absent. |
 | `actionsInclude` | Array | `[]` | The action keys `actionsFrom` offers, in this order; empty offers all. |
 | `entitySource` | String | `''` | Name a registered entity source that reads ONE record, for a record that is not a register/schema object (manifest `config.entitySource`). The same registry and name as CnIndexPage's `entitySource`: `organisations` reads the OpenRegister organisation whose uuid is `objectId` (`GET /apps/openregister/api/organisations/{uuid}`). The record feeds the header, pills, header fields, widgets and the `@objectId` / `@object.*` tokens exactly as a fetched object does; its `id` is the uuid. Wins over `register` + `schema`. A 403 or 404 shows the not-found state; an unknown name shows no record and warns. Refresh and `cn:page:refresh` re-read the record. |
-| `sourceConfig` | Object | `null` | The config of a record source that takes one (manifest `config.sourceConfig`). With `entitySource: "endpoint"` the record comes from an app's own endpoint: `url` is an app path with `{id}` for the record id (`/apps/pipelinq/api/kassakoppeling/audit/{id}`), read with the session so the endpoint does its own authorization, and `recordPath` names where the record sits in the answer (the whole answer by default). `attach` puts other parts of the answer on the record, by record key and answer path (`{ "messages": "messages", "terms": "terms" }` beside `recordPath: "report"`), so a widget such as `conversation` or `facts` reads them like any field; a path the answer does not hold is left out. A 403 or 404, or an answer without a record, shows the not-found state. |
+| `sourceConfig` | Object | `null` | The config of a record source that takes one (manifest `config.sourceConfig`). With `entitySource: "endpoint"` the record comes from an app's own endpoint: `url` is an app path with `{id}` for the record id (`/apps/pipelinq/api/kassakoppeling/audit/{id}`), read with the session so the endpoint does its own authorization, and `recordPath` names where the record sits in the answer (the whole answer by default). `attach` puts other parts of the answer on the record, by record key and answer path (`{ "messages": "messages", "terms": "terms" }` beside `recordPath: "report"`), so a widget such as `conversation` or `facts` reads them like any field; a path the answer does not hold is left out. With `singleton: true` the url names the one record without `{id}` (`/apps/learniq/api/accessibility`), and the page reads it on a route without `:id`. A 403 or 404, or an answer without a record, shows the not-found state. |
 | `hideEmpty` | Boolean | `false` | Hide valueless fields on the auto-rendered data widget (see [`CnObjectDataWidget`](./cn-object-data-widget.md)'s `hide-empty`). Set it from the manifest as `config.hideEmpty` for a **discriminated supertype** — one schema holding several variants, where each object only carries the fields its variant uses. A widget declaring its own `content.hideEmpty` still wins over this page-level default. |
 | `createForm` | String | `'auto'` | **Create archetype switch (ADR-062).** Whether this page renders its OWN create form dialog when reached without an object id. Set from the manifest as `config.createForm`. `'auto'` (default) — heuristic: only when the page is schema-bound, has no object id, and supplies no body of its own (no default slot, no grid layout). `'never'` — never render it; use when the body owns data entry (e.g. a CnObjectDataWidget or registry component already provides the form), which stops two form dialogs stacking. `'always'` — render it even when the page has a body, for a page that deliberately pairs custom content with a create form. The dialog is always the generic schema-driven `CnFormDialog`, so it follows the same OpenRegister/schema form rules (required, readOnly, enum/$ref, `visibleWhen`). |
 | `includeFields` | Array | `null` | Fields the create and edit forms ask for, in this order. `null` asks for every property the schema declares. Same three keys as [`CnIndexPage`](./cn-index-page.md), so one manifest describes the record's form wherever it opens rather than the list page and the detail page each carrying their own. |
@@ -283,6 +283,17 @@ A widget in the body can show cards about what is selected in it in the side col
 | `available` | Whether the page draws a side column. Without one the widget keeps its cards where they were. |
 | `target` | A selector for the slot at the top of the side column, to `<Teleport>` the cards to. |
 | `claim(owner, on)` | Start (`true`) or stop (`false`) showing cards there. While any owner claims, the generic side cards stand aside; they come back when the last one lets go. Release on unmount. |
+
+## A record found by a property of its own
+
+A manifest detail page can name its record by a readable business key instead of its id. Set `config.lookupField` to the record property that holds the key, and use that value in the address:
+
+```json
+{ "id": "RegulationDetail", "route": "/compliance/regulations/:id", "type": "detail",
+  "config": { "register": "compliance", "schema": "regulation", "lookupField": "slug" } }
+```
+
+`/compliance/regulations/AVG` first tries the usual read (id, uuid, `@self.slug`, `@self.uri`). When that finds nothing, it asks for the one record whose `slug` is `AVG`. No match, or two, shows the not-found state. The lookup itself is `resolveDetailRecord` in `src/components/CnPageRenderer/detailLookup.js`.
 
 ## The record as a place
 
@@ -718,7 +729,7 @@ The header carries the shared [`CnActionsMenu`](./cn-actions-menu.md) overflow `
 
 - **Refresh** emits `@refresh` and, unless the host calls `event.preventDefault()`, fires the `cn:page:refresh` event-bus channel with `{ widgetId, title }`.
 - **Documentation** renders only when `documentationUrl` is set, opening it in a new tab.
-- **Request a feature** opens the forge's feature-request issue form with the `detail:<id>` surface as its English headline, when mounted under `CnAppRoot`.
+- **Request a feature** opens the report dialog, then the forge's feature-request issue form with the `detail:<id>` surface as its English headline, when mounted under `CnAppRoot`.
 
 Set `:page-id` for a stable id/surface (it otherwise falls back to a slugified `title`). All the menu props are forwarded to [`CnActionsMenu`](./cn-actions-menu.md):
 
@@ -768,6 +779,21 @@ widgets in one visual family.
 ## Header actions menu
 
 The page header's overflow menu carries Refresh plus the mandatory trio Request a feature / Report a bug / Documentation. `showReportBug` and `showDocumentation` (both `true` by default) exist for a surface that must suppress one deliberately; the shared menu resolves each target itself, so leaving them on costs nothing. The Documentation entry deep-links to this page's own section using the page id as its anchor.
+
+## A ribbon of verb buttons beside the status pill
+
+A header action of `type: "api-call"` with `ribbon: true` is drawn as a button in one row beside the record's status pill, and is not listed in the Actions menu. It keeps what every `api-call` has: `confirm`, a `reason` field, a `preview` before Commit, and a toast and a page refresh after the call.
+
+```jsonc
+"statusPill": { "field": "status" },
+"headerActions": [
+  { "id": "approve", "label": "Approve", "type": "api-call", "ribbon": true, "confirm": true,
+    "url": "/apps/x/api/items/@objectId/approve", "visibleWhen": { "field": "status", "value": "pending" } },
+  { "id": "reject", "label": "Reject", "type": "api-call", "ribbon": true, "confirm": true,
+    "reason": { "label": "Reason", "required": true, "field": "comment" },
+    "url": "/apps/x/api/items/@objectId/reject", "visibleWhen": { "field": "status", "value": "pending" } }
+]
+```
 
 ## Type eyebrow and breadcrumb
 
