@@ -89,6 +89,38 @@ export function treeNodes(objects, labelField = '') {
 }
 
 /**
+ * Tree nodes for an answer that nests its rows, such as an app endpoint that
+ * returns a whole account tree in one request (`sourceConfig.childrenPath`).
+ * Every branch is there already, so no node carries a placeholder. A row
+ * without an id gets one from its place in the tree, so the open branches
+ * can still be remembered.
+ *
+ * @param {Array<object>} rows The root rows, each holding its children at `childrenPath`.
+ * @param {string} childrenPath The field that holds a row's children.
+ * @param {string} labelField The property shown as the label; empty uses the row's name.
+ * @param {string} [path] The place of these rows in the tree, for rows without an id.
+ * @return {Array<object>}
+ */
+export function nestedTreeNodes(rows, childrenPath, labelField = '', path = '') {
+	return (Array.isArray(rows) ? rows : [])
+		.filter((row) => row && typeof row === 'object')
+		.map((row, index) => {
+			const id = recordId(row) || `#${path}${index}`
+			const children = Array.isArray(row[childrenPath])
+				? nestedTreeNodes(row[childrenPath], childrenPath, labelField, `${path}${index}.`)
+				: []
+			return {
+				id,
+				label: labelOf(row, labelField) || id,
+				childCount: children.length,
+				parentHidden: false,
+				object: row,
+				children,
+			}
+		})
+}
+
+/**
  * Whether a node is the stand-in for a branch not loaded yet.
  *
  * @param {object} node The node.

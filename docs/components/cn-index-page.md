@@ -70,7 +70,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `mapLabel` | String | `''` | Label for the map view-toggle segment (defaults to "Map"). Fed from `pages[].config.mapLabel`. |
 | `mapIcon` | String | `''` | MDI icon name for the map view-toggle segment (defaults to the built-in map-marker icon). |
 | `calendar` | Object | `\{\}` | The opt-in [calendar view mode](#calendar-view-mode), mirroring manifest `config.calendar`: `\{ dateField, endDateField?, titleField?, groupBy?, view?, days?, dayStart?, dayEnd?, availabilityField? \}`. The segment appears only when `viewModes` lists `calendar` and `dateField` is named. |
-| `viewModes` | Array | `null` | Explicit whitelist of toggle segments to offer, e.g. `['table', 'cards', 'map', 'calendar', 'tree']` ([tree](#tree-view-mode) needs a schema with a hierarchy). Fed from `pages[].config.viewModes`. When set it takes precedence over inferred availability (map otherwise appears iff `mapConfig` is non-empty). |
+| `viewModes` | Array | `null` | Explicit whitelist of toggle segments to offer, e.g. `['table', 'cards', 'map', 'calendar', 'tree']` ([tree](#tree-view-mode) needs a schema with a hierarchy, or an endpoint source with `sourceConfig.childrenPath`). Fed from `pages[].config.viewModes`. When set it takes precedence over inferred availability (map otherwise appears iff `mapConfig` is non-empty). |
 | `gallery` | Object | `null` | The opt-in [gallery view mode](#gallery-view-mode), mirroring manifest `config.gallery`: `\{ coverField?, titleField?, cardFields?, cardSize? \}`. The segment appears only when `viewModes` lists `gallery` and this block is set. |
 | `sortKey` | String | `null` | Current sort column key. `null` means no column is actively sorted. |
 | `sortOrder` | String | `'asc'` | `'asc'`, `'desc'`, or `null` (no sort) |
@@ -226,6 +226,24 @@ The cover field holds a file, a list of files (the first one is used) or an imag
 ```
 
 The tree reads OpenRegister one level at a time: the roots (`_roots=true`, with readable records whose parent the reader cannot see shown at the top and marked), and a branch, by the parent property, the first time it is opened. Every request asks for `@self.childCount`, so a branch can be opened without loading it first. The node label is the schema's `objectNameField`, else the record's name. Choosing a record opens it as a row click (`row-click`), never as a selection. Arrow keys open and close branches. The open branches are kept while the page stays loaded, so going back from a record shows the tree as it was.
+
+### A tree from an endpoint that nests its rows
+
+An index over an app endpoint (`entitySource: "endpoint"`) can draw a tree too, when the endpoint answers the whole tree in one request with each row's children nested in it. Name that field as `sourceConfig.childrenPath`:
+
+```json
+{
+  "entitySource": "endpoint",
+  "sourceConfig": {
+    "url": "/apps/shillinq/api/v1/accounts/hierarchy",
+    "childrenPath": "children",
+    "labelField": "name"
+  },
+  "viewModes": ["table", "tree"]
+}
+```
+
+Nothing more is fetched when a branch opens: every branch is in the answer. The table lists the same rows flat, each parent before its children, and the count line counts them all. `labelField` names the row field a node shows (the row's `name` or `title` by default). Choosing a row is a row click, as in the table, the arrow keys open and close branches, and the open branches stay open while the page stays loaded.
 
 ## Board and date axis: two more ways to look at the same list
 

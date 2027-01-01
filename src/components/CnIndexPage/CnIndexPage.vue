@@ -1067,9 +1067,12 @@
 				<!-- Tree view: a schema with a hierarchy, one level at a time -->
 				<CnIndexTree
 					v-else-if="currentViewMode === 'tree' && treeAvailable"
-					:register="register"
+					:register="register || ''"
 					:schema="effectiveSchema"
 					:labelField="treeLabelField"
+					:rows="endpointTreePath ? endpointTreeRows : null"
+					:childrenPath="endpointTreePath || 'children'"
+					:treeKey="endpointTreePath ? String(sourceConfig.url || '') : ''"
 					@open="onTreeOpen" />
 
 				<!-- Table view -->
@@ -3945,7 +3948,8 @@ export default {
 		 * `pages[].config.viewModes`. When set it takes precedence over the
 		 * inferred availability (map otherwise appears iff `mapConfig` is
 		 * non-empty). Cards/table always render regardless of this list.
-		 * `'tree'` needs a schema with a hierarchy and a `register`.
+		 * `'tree'` needs a schema with a hierarchy and a `register`, or an
+		 * endpoint source with `sourceConfig.childrenPath`.
 		 *
 		 * @type {Array<'table' | 'cards' | 'list' | 'map' | 'board' | 'dateAxis' | 'gantt' | 'calendar' | 'tree' | 'gallery'>}
 		 */
@@ -4094,7 +4098,8 @@ export default {
 		 * Map is added separately via `mapConfig` / `viewModes`.
 		 *
 		 * `'tree'` is offered only when the schema declares a hierarchy
-		 * (`configuration['x-openregister-hierarchy'].parent`) and `register` is set.
+		 * (`configuration['x-openregister-hierarchy'].parent`) and `register` is set,
+		 * or on an endpoint source with `sourceConfig.childrenPath`.
 		 *
 		 * @type {Array<'cards' | 'table' | 'list' | 'map' | 'board' | 'dateAxis' | 'gantt' | 'calendar' | 'tree' | 'gallery'>}
 		 */
@@ -7428,15 +7433,44 @@ export default {
 		 * @spec openspec/changes/records-tree-view/specs/saved-search-views/spec.md#requirement-a-saved-view-can-present-hierarchical-records-as-a-tree
 		 */
 		treeAvailable() {
+			if (this.endpointTreePath !== '') {
+				return true
+			}
 			return Boolean(hierarchyParentField(this.effectiveSchema)) && Boolean(this.register)
 		},
 
 		/**
-		 * The tree's node label: the schema's `objectNameField`, else the record's name.
+		 * The field an endpoint source's answer nests its rows in
+		 * (`sourceConfig.childrenPath`), so the tree view draws that answer;
+		 * '' for any other page.
+		 *
+		 * @return {string}
+		 */
+		endpointTreePath() {
+			const path = this.entitySource === 'endpoint' ? this.sourceConfig?.childrenPath : ''
+			return typeof path === 'string' ? path.trim() : ''
+		},
+
+		/**
+		 * The root rows of the endpoint's last answer, each holding its children.
+		 *
+		 * @return {Array<object>}
+		 */
+		endpointTreeRows() {
+			return typeof this.namedSource?.tree === 'function' ? (this.namedSource.tree() || []) : []
+		},
+
+		/**
+		 * The tree's node label: an endpoint tree's `sourceConfig.labelField`,
+		 * else the schema's `objectNameField`, else the record's name.
 		 *
 		 * @return {string}
 		 */
 		treeLabelField() {
+			const endpointField = this.endpointTreePath !== '' ? this.sourceConfig?.labelField : undefined
+			if (typeof endpointField === 'string' && endpointField !== '') {
+				return endpointField
+			}
 			const field = this.effectiveSchema?.configuration?.objectNameField
 			return typeof field === 'string' ? field : ''
 		},

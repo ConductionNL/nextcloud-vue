@@ -1590,8 +1590,18 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.274.0: an index page may list several schemas as one list (`sources`).
 		// 2.275.0: an example-sets step may set `runAction`, the action that reports a queued run.
 		// 2.276.0: a page view may carry `visibleIf`, decided against the manifest runtime without a request.
-		// 2.277.0: a board view's `onDrop` api-call and the @column / @columnKey tokens (board-drop-actions).
-		expect(schema.version).toBe('2.277.0')
+		// 2.277.0: an endpoint source may set `childrenPath` and `labelField`, a nested answer drawn as a tree.
+		// 2.278.0: a wiki page's `mode` ('article' or 'book') is accepted; its `parentField` and `mode` are no longer declared twice.
+		// 2.279.0: a page may be `public`, `chrome: "none"` and declare a `guard` (public-and-chromeless-pages).
+		// 2.280.0: a board view's `onDrop` api-call and the @column / @columnKey tokens (board-drop-actions).
+		expect(schema.version).toBe('2.280.0')
+	})
+
+	it('accepts a wiki page in article or book mode and refuses an unknown mode (2.278.0)', () => {
+		const wiki = (mode) => ({ ...MINIMAL_V2, pages: [{ id: 'handbook', route: '/handbook', type: 'wiki', title: 'Handbook', config: { register: 'r', schema: 's', parentField: 'parent', mode } }] })
+		expect(validateManifestV2(wiki('book')).valid).toBe(true)
+		expect(validateManifestV2(wiki('article')).valid).toBe(true)
+		expect(validateManifestV2(wiki('chapter')).valid).toBe(false)
 	})
 
 	it('accepts runAction on an example-sets step as a non-empty string (2.275.0)', () => {
@@ -1601,6 +1611,16 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		})
 		expect(validateManifestV2(withStep('example-set-run')).valid).toBe(true)
 		expect(validateManifestV2(withStep('')).valid).toBe(false)
+	})
+
+	it('accepts childrenPath and labelField on an endpoint source and refuses an empty one (2.276.0)', () => {
+		const withSource = (extra) => ({
+			...MINIMAL_V2,
+			pages: [{ id: 'accounts', route: '/accounts', type: 'index', title: 'Accounts', config: { entitySource: 'endpoint', viewModes: ['table', 'tree'], sourceConfig: { url: '/apps/x/api/accounts/hierarchy', ...extra } } }],
+		})
+		expect(validateManifestV2(withSource({ childrenPath: 'children', labelField: 'name' })).valid).toBe(true)
+		expect(validateManifestV2(withSource({ childrenPath: '' })).valid).toBe(false)
+		expect(validateManifestV2(withSource({ labelField: 3 })).valid).toBe(false)
 	})
 
 	it('accepts bulk and preview on an api-call action and refuses an unknown bulk mode (2.268.0)', () => {
