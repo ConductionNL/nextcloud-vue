@@ -342,3 +342,66 @@ describe('CnChatPage thread search', () => {
 		expect(wrapper.find('[data-testid="cn-chat-page-thread-search"]').exists()).toBe(false)
 	})
 })
+
+describe('CnChatPage thread filters, unread counts and Mark all as read', () => {
+	const props = {
+		threadsEndpoint: '/apps/portaliq/api/threads',
+		messagesEndpoint: '/apps/portaliq/api/threads/{thread}/messages',
+		threadFilters: [{ id: 'unread', label: 'Unread' }, { id: 'waiting', label: 'Waiting' }],
+		markAllReadEndpoint: '/apps/portaliq/api/threads/read',
+	}
+
+	it('reads an unread count off a thread row and leaves it out when absent', () => {
+		expect(chatThreadsOf([{ id: 1, title: 'A', unread: '3' }, { id: 2, title: 'B' }, { id: 3, title: 'C', unread: -2 }]))
+			.toEqual([{ id: 1, title: 'A', unread: 3 }, { id: 2, title: 'B' }, { id: 3, title: 'C', unread: 0 }])
+	})
+
+	it('draws the unread count only on a row that has unread messages', async () => {
+		mockGet.mockImplementation((url) => (url.endsWith('/threads')
+			? Promise.resolve({ data: [{ id: 't1', title: 'Budget', unread: 2 }, { id: 't2', title: 'Leave', unread: 0 }] })
+			: answer(url)))
+		const wrapper = mount(CnChatPage, { propsData: props, stubs })
+		await flushPromises()
+
+		const counts = wrapper.findAll('[data-testid="cn-chat-page-unread"]')
+		expect(counts).toHaveLength(1)
+		expect(counts.at(0).text()).toBe('2')
+	})
+
+	it('reads the threads again with the chosen filter, and clears it when chosen twice', async () => {
+		const wrapper = mount(CnChatPage, { propsData: props, stubs })
+		await flushPromises()
+		mockGet.mockClear()
+
+		await wrapper.findAll('[data-testid="cn-chat-page-filter"]').at(1).trigger('click')
+		await flushPromises()
+		expect(mockGet).toHaveBeenCalledWith('/apps/portaliq/api/threads', { params: { filter: 'waiting' } })
+
+		mockGet.mockClear()
+		await wrapper.findAll('[data-testid="cn-chat-page-filter"]').at(1).trigger('click')
+		await flushPromises()
+		expect(mockGet.mock.calls[0]).toEqual(['/apps/portaliq/api/threads'])
+	})
+
+	it('POSTs Mark all as read and reads the thread list again', async () => {
+		mockPost.mockReset()
+		mockPost.mockResolvedValue({ data: {} })
+		const wrapper = mount(CnChatPage, { propsData: props, stubs })
+		await flushPromises()
+		mockGet.mockClear()
+
+		await wrapper.find('[data-testid="cn-chat-page-mark-all-read"]').trigger('click')
+		await flushPromises()
+
+		expect(mockPost).toHaveBeenCalledWith('/apps/portaliq/api/threads/read', {})
+		expect(mockGet).toHaveBeenCalledWith('/apps/portaliq/api/threads')
+	})
+
+	it('draws neither the filters nor the action without the keys', async () => {
+		const wrapper = mount(CnChatPage, { propsData: { threadsEndpoint: props.threadsEndpoint, messagesEndpoint: props.messagesEndpoint }, stubs })
+		await flushPromises()
+
+		expect(wrapper.find('[data-testid="cn-chat-page-filter"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="cn-chat-page-mark-all-read"]').exists()).toBe(false)
+	})
+})
