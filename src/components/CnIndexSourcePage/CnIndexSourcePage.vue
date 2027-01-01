@@ -37,6 +37,7 @@ import { translate as t } from '@nextcloud/l10n'
 import { NcEmptyContent } from '@nextcloud/vue'
 import CnIndexPage from '../CnIndexPage/CnIndexPage.vue'
 import CnRegisterSchemaSelect from '../CnRegisterSchemaSelect/CnRegisterSchemaSelect.vue'
+import { readSessionSourcePick, writeSessionSourcePick } from '../../composables/useSessionSourcePick.js'
 
 /**
  * CnIndexSourcePage — an index page whose register and schema the reader picks.
@@ -47,7 +48,10 @@ import CnRegisterSchemaSelect from '../CnRegisterSchemaSelect/CnRegisterSchemaSe
  * above a CnIndexPage that lists the objects of the pick. Until both are
  * picked the page shows a hint instead of the list. The pick lives in the
  * address as `?register=<slug>&schema=<slug>`, so a reload or a shared link
- * opens the same list. Every other attribute and slot goes to CnIndexPage.
+ * opens the same list. When the address (and the `register` / `schema` props)
+ * name none, the page starts from the pick made earlier in this browser session
+ * and writes it into its address; every pick is remembered for the next picker
+ * page (see `useSessionSourcePick`). Every other attribute and slot goes to CnIndexPage.
  *
  * ```json
  * { "id": "tables", "route": "/tables", "type": "index", "title": "Tables",
@@ -95,6 +99,13 @@ export default {
 		},
 	},
 
+	data() {
+		return {
+			/** The pick made earlier in this session, kept in step with every pick seen here. */
+			remembered: readSessionSourcePick(),
+		}
+	},
+
 	computed: {
 		/**
 		 * The query string of the current route, or an empty object outside a router.
@@ -106,12 +117,12 @@ export default {
 		},
 
 		/**
-		 * The picked register slug: the address first, then the prop.
+		 * The picked register slug: the address first, then the prop, then the pick made earlier in the session.
 		 *
 		 * @return {string}
 		 */
 		pickedRegister() {
-			return firstString(this.query.register) || this.register
+			return firstString(this.query.register) || this.register || this.remembered.register
 		},
 
 		/**
@@ -123,7 +134,11 @@ export default {
 			if (!this.pickedRegister) {
 				return ''
 			}
-			return firstString(this.query.schema) || this.schema
+			const fromAddress = firstString(this.query.schema) || this.schema
+			if (fromAddress) {
+				return fromAddress
+			}
+			return this.pickedRegister === this.remembered.register ? this.remembered.schema : ''
 		},
 
 		/**
@@ -145,8 +160,39 @@ export default {
 		},
 	},
 
+	created() {
+		this.startFromPick()
+	},
+
 	methods: {
 		t,
+
+		/**
+		 * Remember a pick the address or the props name; when they name none, put the session's pick in the address.
+		 */
+		startFromPick() {
+			const named = firstString(this.query.register) || this.register
+			if (named) {
+				this.remember({ register: named, schema: firstString(this.query.schema) || this.schema })
+				return
+			}
+			if (this.remembered.register) {
+				this.writeQuery({
+					register: this.remembered.register,
+					schema: this.remembered.schema || undefined,
+				})
+			}
+		},
+
+		/**
+		 * Keep a pick for the rest of the session, here and for other picker pages.
+		 *
+		 * @param {{register: string, schema: string}} pick The register and schema slugs.
+		 */
+		remember(pick) {
+			writeSessionSourcePick(pick)
+			this.remembered = readSessionSourcePick()
+		},
 
 		/**
 		 * A new register was picked: keep it in the address and drop the schema.
@@ -154,6 +200,7 @@ export default {
 		 * @param {string} register The register slug.
 		 */
 		onRegister(register) {
+			this.remember({ register, schema: '' })
 			this.writeQuery({ register: register || undefined, schema: undefined })
 		},
 
@@ -163,6 +210,7 @@ export default {
 		 * @param {string} schema The schema slug.
 		 */
 		onSchema(schema) {
+			this.remember({ register: this.pickedRegister, schema })
 			this.writeQuery({ register: this.pickedRegister || undefined, schema: schema || undefined })
 		},
 
