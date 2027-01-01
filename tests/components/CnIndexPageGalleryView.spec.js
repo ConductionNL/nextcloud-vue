@@ -20,7 +20,7 @@ const { computed } = CnIndexPage
  * @return {Array<string>}
  */
 function toggleModes(ctx) {
-	return computed.effectiveToggleModes.call({ customViewEntries: [], availableViewModes: ['cards', 'table'], treeAvailable: false, ...ctx })
+	return computed.effectiveToggleModes.call({ customViewEntries: [], availableViewModes: ['cards', 'table'], treeAvailable: false, viewGallery: ctx.gallery || null, ...ctx })
 }
 
 describe('the gallery view of CnIndexPage', () => {
@@ -42,13 +42,15 @@ describe('the gallery view of CnIndexPage', () => {
 			displayObjects: [{ id: 'r1', name: 'Bridge', photo: 'https://example.org/bridge.png' }, { id: 'r2', name: 'Tower' }],
 			effectiveSchema: { configuration: {} },
 		}
+		// The computeds read `viewGallery`, the page gallery merged under a saved view's own.
+		ctx.viewGallery = ctx.gallery
 		const cards = computed.galleryObjects.call(ctx)
 		expect(cards[0][COVER_KEY]).toBe('https://example.org/bridge.png')
 		expect(cards[1][COVER_KEY]).toBeUndefined()
 		expect(computed.galleryCardSchema.call(ctx).configuration).toEqual({ objectImageField: COVER_KEY, objectNameField: 'name' })
 		expect(computed.galleryFields.call(ctx)).toEqual(['a', 'b', 'c', 'd'])
 		expect(computed.galleryCardSize.call(ctx)).toBe('large')
-		expect(computed.galleryCardSize.call({ gallery: {} })).toBe('medium')
+		expect(computed.galleryCardSize.call({ viewGallery: {} })).toBe('medium')
 	})
 
 	it('hands the record without its cover to a click', () => {
