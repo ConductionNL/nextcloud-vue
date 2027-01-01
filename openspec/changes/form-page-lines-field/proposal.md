@@ -9,7 +9,7 @@ A create form with a list of rows, such as the signer chain of a signing request
 - The value is an array of objects, one per row, in the order shown, and is sent as such on submit.
 - Each row's sub-fields are validated like top-level fields; a failing cell blocks submit, shows its error on that row, and the field names the first failing row.
 - An initial value or a loaded record that holds the array fills one row per entry.
-- Manifest schema 2.289.0 admits the keys, with its hash ledger entry.
+- Manifest schema 2.290.0 admits the keys, with its hash ledger entry.
 
 ## Out of scope
 Reordering rows, nested `lines` inside a row, and sub-field `visibleWhen`.
