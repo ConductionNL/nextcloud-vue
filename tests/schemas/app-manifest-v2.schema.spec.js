@@ -1599,7 +1599,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.285.0: a header link `href` may start with a record token.
 		// 2.286.0: a search page's `sources` take CnSearchPage's own shape (#3955).
 		// 2.287.0: a search page's `sources` also take an app endpoint (`url`), a route object and the result fields.
-		expect(schema.version).toBe('2.287.0')
+		// 2.288.0: a page may declare `redirectByState` (page-redirect-by-state).
+		expect(schema.version).toBe('2.288.0')
 	})
 
 	it('accepts a wiki page in article or book mode and refuses an unknown mode (2.278.0)', () => {
