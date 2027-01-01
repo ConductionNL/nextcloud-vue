@@ -1089,6 +1089,10 @@ A row whose `@self.register` / `@self.schema` names another pair behaves as a ro
 
 Keep the columns to ones every pair has, such as `@self.name`, `@self.updated` and shared properties. Live updates follow the page's own pair only. Quick-filter and saved-view chips show no count in this mode: the counts can ask one pair's list endpoint, which would not match a list of several pairs. In this mode, any `dispatchObjectsChanged` signal refreshes the list.
 
+## Reloading after a dialog acts on the rows
+
+A dialog that posts its own request (an import, a bulk change) tells the page by firing `cn:page:refresh` on the event bus (`emit('cn:page:refresh')` from `@nextcloud/event-bus`). A page over `register` and `schema` then reads its current page of rows again, keeping its filters, sort, search and page, and stops listening when it is unmounted. A page over an `entitySource` reloads on the same channel through its source, once.
+
 ## A view of the page's own
 
 When the built-in views do not fit, a page adds its own view of the whole filtered list with

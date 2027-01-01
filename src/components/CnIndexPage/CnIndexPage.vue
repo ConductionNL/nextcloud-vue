@@ -2376,6 +2376,9 @@ function quickFilterSignature(tab) {
 	return JSON.stringify([tab.label || '', tab.activeLabel || '', tab.visibleWhen || null])
 }
 
+/** The event-bus channel a dialog fires after it acted on the page's rows. */
+const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
+
 export default {
 	name: 'CnIndexPage',
 
@@ -12413,6 +12416,7 @@ export default {
 	 */
 	mounted() {
 		subscribe(PAGE_NOTICE_CHANNEL, this.onPageNoticeEvent)
+		subscribe(PAGE_REFRESH_CHANNEL, this.onPageRefreshChannel)
 		this.openSortSource()
 		this.measureSplitViewport()
 		if (this.splitViewEnabled && typeof window !== 'undefined') {
@@ -12486,6 +12490,7 @@ export default {
 	 */
 	beforeUnmount() {
 		unsubscribe(PAGE_NOTICE_CHANNEL, this.onPageNoticeEvent)
+		unsubscribe(PAGE_REFRESH_CHANNEL, this.onPageRefreshChannel)
 		this.stopLive()
 		this.stopRunningBulkJobs()
 		this.keepScrollForBack()
@@ -12812,6 +12817,18 @@ export default {
 			if (notice && typeof notice === 'object') {
 				this.runtimeNotices = [notice]
 			}
+		},
+
+		/**
+		 * Read the current page of rows again when a dialog or widget fires
+		 * `cn:page:refresh`, keeping filters, sort, search and page. A named
+		 * source reloads itself on this channel, so it is left alone here.
+		 */
+		onPageRefreshChannel() {
+			if (this.isNamedSource || !this.isSelfFetchMode || typeof this.list.refresh !== 'function') {
+				return
+			}
+			this.list.refresh(this.list.currentPage || 1)
 		},
 
 		/**
