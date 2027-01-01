@@ -9,8 +9,8 @@
   "tasks": [
     {"id": 1, "title": "Write the OpenSpec change", "status": "done"},
     {"id": 2, "title": "Per-card detail panel fed by an endpoint", "status": "done"},
-    {"id": 3, "title": "Download action over the shown items", "status": "todo"},
+    {"id": 3, "title": "Download action over the shown items", "status": "done"},
     {"id": 4, "title": "Truncation warning", "status": "done"},
-    {"id": 5, "title": "Schema, validator, types, docs and tests", "status": "in-progress"}
+    {"id": 5, "title": "Schema, validator, types, docs and tests", "status": "done"}
   ]
 }

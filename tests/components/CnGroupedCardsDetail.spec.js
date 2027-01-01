@@ -87,3 +87,56 @@ describe('CnGroupedCardsWidget detail panel', () => {
 		expect(w.find('[data-testid="cn-grouped-cards-detail-error"]').exists()).toBe(true)
 	})
 })
+
+describe('CnGroupedCardsWidget download', () => {
+	const DOWNLOAD = { label: 'Export', fileName: 'gemma-plate', columns: [{ header: 'Group', value: '{group}' }, { header: 'Component', value: '{title}' }] }
+
+	it('downloads a CSV of the shown cards under the declared file name', async () => {
+		let blob = null
+		const named = []
+		const click = jest.fn()
+		URL.createObjectURL = jest.fn((made) => {
+			blob = made
+			return 'blob:x'
+		})
+		URL.revokeObjectURL = jest.fn()
+		const real = document.createElement.bind(document)
+		jest.spyOn(document, 'createElement').mockImplementation((tag) => {
+			const el = real(tag)
+			if (tag === 'a') {
+				el.click = () => {
+					named.push(el.download)
+					click()
+				}
+			}
+			return el
+		})
+		const w = mount(CnGroupedCardsWidget, { props: { content: { ...CONTENT, detail: undefined, download: DOWNLOAD } } })
+		await flush()
+		expect(w.find('[data-testid="cn-grouped-cards-download"]').text()).toBe('Export')
+		await w.find('[data-testid="cn-grouped-cards-download"]').trigger('click')
+		expect(click).toHaveBeenCalledTimes(1)
+		expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:x')
+		const text = await new Promise((resolve) => {
+			const reader = new FileReader()
+			reader.onload = () => resolve(reader.result)
+			reader.readAsText(blob)
+		})
+		expect(text).toBe('Group,Component\nPlate,Register\nPlate,Portal\n')
+		expect(named).toEqual(['gemma-plate.csv'])
+		document.createElement.mockRestore()
+	})
+
+	it('builds the lines with quoting and a formula-leading cell written as text', async () => {
+		axios.get.mockImplementation(() => Promise.resolve({ data: { groups: [{ id: 'g', name: 'A, B', items: [{ id: '1', title: '=SUM(A1)' }] }] } }))
+		const w = mount(CnGroupedCardsWidget, { props: { content: { ...CONTENT, detail: undefined, download: DOWNLOAD } } })
+		await flush()
+		expect(w.vm.csvOfShownItems()).toBe('Group,Component\n"A, B",\'=SUM(A1)\n')
+	})
+
+	it('draws no button without a download block', async () => {
+		const w = mount(CnGroupedCardsWidget, { props: { content: { ...CONTENT, detail: undefined } } })
+		await flush()
+		expect(w.find('[data-testid="cn-grouped-cards-download"]').exists()).toBe(false)
+	})
+})

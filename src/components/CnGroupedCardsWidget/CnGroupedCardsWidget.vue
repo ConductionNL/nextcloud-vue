@@ -18,6 +18,11 @@
 			class="cn-grouped-cards__actions"
 			:actions="topActions"
 			data-testid="cn-grouped-cards-actions" />
+		<div v-if="downloadSpec && groups.length > 0 && !error" class="cn-grouped-cards__download">
+			<NcButton variant="tertiary" data-testid="cn-grouped-cards-download" @click="download">
+				{{ downloadLabel }}
+			</NcButton>
+		</div>
 		<p v-if="truncated && !error"
 			class="cn-grouped-cards__state cn-grouped-cards__truncated"
 			role="status"
@@ -333,6 +338,9 @@ export default {
 		 *   card open a side panel: `url` is read for the card (`@item.<path>` is the card's value,
 		 *   URL-encoded) and `fields` are templates filled from the answer, left out when empty.
 		 *   Closing the panel returns the focus to the card.
+		 * - `download` (`{ label?, fileName?, columns: [{ header, value }] }`) draws a button above the groups
+		 *   that downloads a CSV of the shown cards: one line per card, each `value` a template filled from
+		 *   the card (`{group}` is its group's title). `fileName` defaults to `export.csv`.
 		 * - `truncatedPath` (default `truncated`) is the payload path that is `true` when the endpoint cut
 		 *   its answer short; the widget then warns that not every item is shown, in `truncatedText`
 		 *   (a default sentence without it).
@@ -610,6 +618,17 @@ export default {
 				.filter((field) => field.value !== '')
 		},
 
+		/** @return {object|null} The `download` block when it declares columns, else null. */
+		downloadSpec() {
+			const spec = this.content?.download
+			return spec && typeof spec === 'object' && Array.isArray(spec.columns) && spec.columns.length > 0 ? spec : null
+		},
+
+		/** @return {string} The download button's text. */
+		downloadLabel() {
+			return this.downloadSpec?.label ? this.translate(this.downloadSpec.label) : t('nextcloud-vue', 'Download as CSV')
+		},
+
 		/** @return {string} The panel's close button text. */
 		detailCloseLabel() {
 			return t('nextcloud-vue', 'Close')
@@ -698,6 +717,50 @@ export default {
 					this.$nextTick(() => this.$refs.detailClose?.$el?.focus?.())
 				}
 			}
+		},
+
+		/**
+		 * The CSV of the shown items: the declared columns filled per card (the card's own fields,
+		 * plus `{group}` for its group's title), each cell quoted and a formula-leading one written as text.
+		 *
+		 * @return {string} The CSV text, one header line and one line per card.
+		 */
+		csvOfShownItems() {
+			const columns = this.downloadSpec.columns
+			const cell = (value) => {
+				const text = String(value ?? '')
+				const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text
+				return /[",\r\n;]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
+			}
+			const lines = [columns.map((column) => cell(this.translate(column.header || ''))).join(',')]
+			for (const group of this.groups) {
+				for (const item of group.items) {
+					const row = { ...readable(item.raw || {}), group: group.title }
+					lines.push(columns.map((column) => cell(this.fill(column.value || '', row))).join(','))
+				}
+			}
+			return lines.join('\n') + '\n'
+		},
+
+		/**
+		 * Download the shown items as a CSV file under the declared file name.
+		 *
+		 * @return {void}
+		 */
+		download() {
+			if (!this.downloadSpec) {
+				return
+			}
+			const declared = this.downloadSpec.fileName ? this.translate(this.downloadSpec.fileName) : 'export'
+			const fileName = /\.csv$/i.test(declared) ? declared : `${declared}.csv`
+			const url = URL.createObjectURL(new Blob([this.csvOfShownItems()], { type: 'text/csv;charset=utf-8' }))
+			const link = document.createElement('a')
+			link.href = url
+			link.download = fileName
+			document.body.appendChild(link)
+			link.click()
+			document.body.removeChild(link)
+			URL.revokeObjectURL(url)
 		},
 
 		/**

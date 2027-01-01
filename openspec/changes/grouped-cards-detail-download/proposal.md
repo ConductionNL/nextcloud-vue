@@ -20,7 +20,3 @@ components. Today the grouped-cards widget has neither, so that page cannot be m
 
 `CnGroupedCardsWidget` only. All keys are opt-in; widget content is open, so the manifest schema needs no
 new key list, and a widget without them draws as before. Docs page `cn-grouped-cards-widget.md`.
-
-## Progress
-
-The truncation warning and the detail panel are built and tested (story ConductionNL/nextcloud-vue#3966); the download follows in a later commit on the same story.
