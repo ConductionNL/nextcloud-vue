@@ -24,6 +24,8 @@ Each link is `{ label, path, newTab }`. The `path` is relative to the web root, 
 - A link opens in the same tab unless `newTab` is set. Every link also offers "Open in new tab".
 - With `editable`, "Add link" opens Nextcloud's link picker, and an address can be pasted instead. The label and the new-tab option change in place, and a link can be removed. Adding stops at `max` links.
 - A picked or pasted address of this instance is stored as a path relative to the web root. An address of another site is passed on unchanged, for the server to refuse.
+- A picked link is stored with the title Nextcloud resolves for it as its label, so the label does not depend on a lookup when the list is shown. A pasted link starts without a label.
+- A path the list already holds is not added a second time.
 - `resolveReferences` set to `false` skips the reference lookup and shows plain links only.
 
 <GeneratedRef />
