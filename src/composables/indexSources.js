@@ -1074,7 +1074,7 @@ const PATH_TOKEN = /\{(\w+)\}/g
  *
  * @type {Array<string>}
  */
-const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets', 'rowsFlatten', 'childrenPath', 'labelField', 'pages', 'queryParams', 'deleteEndpoint', 'singleton', 'requiresInput']
+const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets', 'rowsFlatten', 'childrenPath', 'labelField', 'pages', 'queryParams', 'deleteEndpoint', 'singleton', 'requiresInput', 'summary']
 
 /**
  * The endpoint source: rows from an app's own endpoint
@@ -1108,6 +1108,11 @@ const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'se
  *   the sentence it is said in ("Filters run in this order: {order}", its one
  *   placeholder taking the value); a list
  *   is joined with commas. Shown above the rows.
+ * - `summary`: other parts of the same answer shown above the rows, as a
+ *   list of `{ label, path }` (`[{ label: 'Verdict', path: 'verdict' },
+ *   { label: 'In the EU', path: 'counts.eu' }]`). A label goes through the
+ *   app's translate, a boolean reads Yes or No, and an entry whose path holds
+ *   nothing, or an object or list, is left out. No second request is made.
  * - `refusedText`: what a refused load (403) says when the endpoint gave no
  *   `message` of its own. A refusal is not an empty list, so the page shows it
  *   instead of the rows, and a failed load is not one either.
@@ -1129,7 +1134,7 @@ const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'se
  * @spec openspec/changes/archive/2026-12-05-index-endpoint-source/specs/index-page/spec.md#requirement-an-index-page-can-list-rows-from-an-app-endpoint
  */
 function endpointSource(declared = {}, context = {}) {
-	const state = reactive({ rows: [], tree: [], total: 0, loading: false, refusal: '', failed: false, note: '', facets: {}, records: {}, recordErrors: {} })
+	const state = reactive({ rows: [], tree: [], total: 0, loading: false, refusal: '', failed: false, note: '', facets: {}, records: {}, recordErrors: {}, summary: [] })
 	const translate = typeof context.translate === 'function' ? context.translate : (text) => text
 	const searchParam = typeof declared.searchParam === 'string' && declared.searchParam !== '' ? declared.searchParam : null
 	const searchFields = declared.searchFields && typeof declared.searchFields === 'object' && !Array.isArray(declared.searchFields) ? declared.searchFields : null
@@ -1179,6 +1184,37 @@ function endpointSource(declared = {}, context = {}) {
 				: []
 		}
 		return facets
+	}
+
+	/**
+	 * The declared summary read off an answer: each `{ label, path }` entry of
+	 * `sourceConfig.summary` with the value at its path, in declared order. An
+	 * entry whose path the answer does not hold is left out, so the block never
+	 * shows a label without a value.
+	 *
+	 * @param {object|Array|null} body The response body.
+	 * @param {Array|undefined} declaredSummary The declared entries.
+	 * @return {Array<{label: string, value: string}>} The entries found.
+	 * @spec openspec/changes/endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-shows-a-summary-of-its-answer
+	 */
+	const summaryOf = (body, declaredSummary) => {
+		if (!Array.isArray(declaredSummary) || !body || typeof body !== 'object' || Array.isArray(body)) {
+			return []
+		}
+		const entries = []
+		for (const entry of declaredSummary) {
+			if (!entry || typeof entry.path !== 'string' || entry.path === '') {
+				continue
+			}
+			const raw = readRowsPath(body, entry.path)
+			if (raw === undefined || raw === null || typeof raw === 'object') {
+				continue
+			}
+			const label = typeof entry.label === 'string' && entry.label !== '' ? translate(entry.label) : entry.path
+			const value = typeof raw === 'boolean' ? (raw ? t('nextcloud-vue', 'Yes') : t('nextcloud-vue', 'No')) : String(raw)
+			entries.push({ label, value })
+		}
+		return entries
 	}
 
 	/**
@@ -1345,7 +1381,7 @@ function endpointSource(declared = {}, context = {}) {
 		 * @return {Promise<void>} Resolves when loaded or refused; a failed request leaves no rows and rethrows.
 		 */
 		load: async (config) => {
-			const { rowsPath, totalPath, notePath, noteText, refusedText } = config || {}
+			const { rowsPath, totalPath, notePath, noteText, refusedText, summary } = config || {}
 			const mine = ++seq
 			if (!requestable(config)) {
 				state.rows = []
@@ -1366,6 +1402,7 @@ function endpointSource(declared = {}, context = {}) {
 				state.refusal = ''
 				state.failed = false
 				state.note = ''
+				state.summary = []
 				answered = null
 				return
 			}
@@ -1388,6 +1425,7 @@ function endpointSource(declared = {}, context = {}) {
 					state.failed = false
 					state.note = noteOf(body, notePath, noteText)
 					state.facets = facetsOf(body)
+					state.summary = summaryOf(body, summary)
 				}
 			} catch (error) {
 				if (mine !== seq) {
@@ -1398,6 +1436,7 @@ function endpointSource(declared = {}, context = {}) {
 				state.tree = []
 				state.total = 0
 				state.note = ''
+				state.summary = []
 				const refused = error && error.response && error.response.status === 403
 				state.refusal = refused ? refusalOf(error.response.data, refusedText) : ''
 				state.failed = !refused
@@ -1480,6 +1519,12 @@ function endpointSource(declared = {}, context = {}) {
 		 * @return {string} The note read off the last answer, or ''.
 		 */
 		note: () => state.note,
+
+		/**
+		 * @return {Array<{label: string, value: string}>} The declared summary of the last answer, `sourceConfig.summary`.
+		 * @spec openspec/changes/endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-shows-a-summary-of-its-answer
+		 */
+		summary: () => state.summary,
 
 		/**
 		 * @return {object} The declared facets of the last answer, `{ <field>: [{ value, count }] }`.

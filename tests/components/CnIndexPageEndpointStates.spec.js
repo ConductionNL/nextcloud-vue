@@ -139,6 +139,29 @@ describe('an endpoint index page', () => {
 		expect(mockGet.mock.calls.at(-1)[1].params).toEqual({ sender: 'a@b.nl' })
 	})
 
+	it('shows the declared summary of the same answer above the rows', async () => {
+		mockGet.mockResolvedValue({ data: { results: [{ id: '1' }], verdict: 'All destinations are in the EU', counts: { eu: 3 }, euOnly: true } })
+		const wrapper = mountPage({
+			url: '/apps/x/api/destinations',
+			summary: [{ label: 'Verdict', path: 'verdict' }, { label: 'In the EU', path: 'counts.eu' }, { label: 'EU only', path: 'euOnly' }],
+		})
+		await flushPromises()
+		expect(mockGet).toHaveBeenCalledTimes(1)
+		const entries = wrapper.findAll('[data-testid="cn-index-page-source-summary"] .cn-index-page__source-summary-entry')
+		expect(entries.map((entry) => [entry.find('dt').text(), entry.find('dd').text()])).toEqual([
+			['Verdict', 'All destinations are in the EU'],
+			['In the EU', '3'],
+			['EU only', 'Yes'],
+		])
+	})
+
+	it('shows no summary block when the page declares none', async () => {
+		mockGet.mockResolvedValue({ data: { results: [{ id: '1' }], verdict: 'x' } })
+		const wrapper = mountPage({ url: '/apps/x/api/destinations' })
+		await flushPromises()
+		expect(wrapper.find('[data-testid="cn-index-page-source-summary"]').exists()).toBe(false)
+	})
+
 	it('shows the error state, not an empty list, when a load failed', async () => {
 		const error = jest.spyOn(console, 'error').mockImplementation(() => {})
 		mockGet.mockRejectedValue(Object.assign(new Error('boom'), { response: { status: 500 } }))

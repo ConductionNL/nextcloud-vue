@@ -959,6 +959,19 @@
 					{{ sourceNote }}
 				</p>
 
+				<!-- The summary the endpoint source read off the same answer as its rows
+				     (sourceConfig.summary: a verdict, counts, a flag). -->
+				<dl v-if="sourceSummary.length > 0 && !sourceRefusal"
+					class="cn-index-page__source-summary"
+					data-testid="cn-index-page-source-summary">
+					<div v-for="entry in sourceSummary"
+						:key="entry.label"
+						class="cn-index-page__source-summary-entry">
+						<dt>{{ entry.label }}</dt>
+						<dd>{{ entry.value }}</dd>
+					</div>
+				</dl>
+
 				<!-- Offline: the rows downloaded to this device, and when (manifest offline.takeAlong). -->
 				<p v-if="takeAlongActive"
 					class="cn-index-page__offline-status"
@@ -6857,6 +6870,17 @@ export default {
 
 		sourceNote() {
 			return this.isNamedSource && this.namedSource && typeof this.namedSource.note === 'function' ? (this.namedSource.note() || '') : ''
+		},
+
+		/**
+		 * The summary entries the named source read off its last answer.
+		 *
+		 * @return {Array<{label: string, value: string}>}
+		 * @spec openspec/changes/endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-shows-a-summary-of-its-answer
+		 */
+		sourceSummary() {
+			const summary = this.isNamedSource && this.namedSource && typeof this.namedSource.summary === 'function' ? this.namedSource.summary() : []
+			return Array.isArray(summary) ? summary : []
 		},
 
 		/** @return {string} What to do after a refused search. */
