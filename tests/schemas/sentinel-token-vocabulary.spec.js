@@ -27,6 +27,7 @@ const DEF_FOR_CONTEXT = {
 	visibleWhen: 'sentinelVisibleWhenToken',
 	answer: 'sentinelAnswerToken',
 	row: 'sentinelRowToken',
+	column: 'sentinelColumnToken',
 	subject: 'sentinelSubjectToken',
 	context: 'sentinelContextToken',
 	source: 'sentinelSourceToken',

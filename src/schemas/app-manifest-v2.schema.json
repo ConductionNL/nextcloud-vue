@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.289.0",
+	"version": "2.290.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -1180,6 +1180,11 @@
 			"pattern": "^@row\\.[A-Za-z][A-Za-z0-9_.@]*$",
 			"description": "Row context: a field of the row a row action runs on (@row.<field>, dot path allowed), read by the field-list widget's rowActions request url and payload (payload values resolve at any depth). Mirrors SENTINEL_TOKEN_PATTERNS.row."
 		},
+		"sentinelColumnToken": {
+			"type": "string",
+			"pattern": "^@column(?:Key)?$",
+			"description": "board-drop-actions: the column a board card is dropped on, read by a board view's onDrop request url and payload: @column is the value the column stands for, @columnKey its key. Mirrors SENTINEL_TOKEN_PATTERNS.column."
+		},
 		"sentinelContextToken": {
 			"type": "string",
 			"pattern": "^@context\\.[A-Za-z][A-Za-z0-9_.]*$",
@@ -1218,6 +1223,7 @@
 				{ "$ref": "#/$defs/sentinelVisibleWhenToken" },
 				{ "$ref": "#/$defs/sentinelAnswerToken" },
 				{ "$ref": "#/$defs/sentinelRowToken" },
+				{ "$ref": "#/$defs/sentinelColumnToken" },
 				{ "$ref": "#/$defs/sentinelSubjectToken" },
 				{ "$ref": "#/$defs/sentinelContextToken" },
 				{ "$ref": "#/$defs/sentinelSourceToken" },
@@ -1507,6 +1513,13 @@
 						}
 					}
 				},
+				"sort": {
+					"description": "board-drop-actions: the order of the cards inside every column and lane, as one `{ field, order?, levels? }` key or a list of them (the list's multi-key sort). Without it the cards keep the list's order.",
+					"oneOf": [
+						{ "$ref": "#/$defs/boardSortKey" },
+						{ "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/boardSortKey" } }
+					]
+				},
 				"swimlaneField": {
 					"type": "string",
 					"description": "A second field to group the board into rows by, while the columns stay the stages. Cards with no value for it land in one named row, last, rather than being dropped: grouping by handler and hiding the unassigned work turns a board into a picture of what is already somebody's problem."
@@ -1621,6 +1634,7 @@
 							},
 							"readOnly": { "type": "boolean", "default": false, "description": "No drag and no Move to while the columns come from this field." },
 							"moveHandler": { "type": "string", "minLength": 1, "description": "A handler in the app's registry that makes the move: it gets `{ card, toKey, field, value, target }` (value: the referenced id to write; target: its row) and returns a promise; a rejection shows its message as the refusal. Absent, the field is written with a PATCH." },
+							"onDrop": { "$ref": "#/$defs/boardDropCall" },
 							"moveTargetsHandler": { "type": "string", "minLength": 1, "description": "A handler in the app's registry that answers where one card may go: it gets `{ card, field }` and returns the values (referenced ids) it can reach. Columns out of reach fade during a drag, read \"not allowed\" in the card menu, and refuse a drop." },
 							"states": { "$ref": "#/$defs/boardDeclaredStates" }
 						}
@@ -1631,6 +1645,7 @@
 					"minLength": 1,
 					"description": "screens-board-reference-columns (2.97.0): a handler in the app's registry that moves a card on `statusField` (the app's transition), with the `columnFields[].moveHandler` call shape. Lets a manifest-only page run the host's transition, which the `runTransition` prop could not."
 				},
+				"onDrop": { "$ref": "#/$defs/boardDropCall" },
 				"moveTargetsHandler": {
 					"type": "string",
 					"minLength": 1,
@@ -1672,6 +1687,39 @@
 					"description": "screens-board-reference-columns (2.97.0): wrap the columns onto more rows, as many to a row as fit at 240px, instead of one row that scrolls sideways. For a board with more stages than fit."
 				},
 				"states": { "$ref": "#/$defs/boardDeclaredStates" }
+			}
+		},
+		"boardSortKey": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["field"],
+			"properties": {
+				"field": { "type": "string", "minLength": 1, "description": "A dot-path to the field to sort on." },
+				"order": { "type": "string", "enum": ["asc", "desc"], "default": "asc" },
+				"levels": { "type": "array", "items": { "type": "string" }, "description": "The order of a ranked field, lowest first." }
+			}
+		},
+		"boardDropCall": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["type", "url"],
+			"description": "board-drop-actions: a drop (or a Move menu pick) sends this call instead of writing the object; a refused call puts the card back with the server's message. `@row.<field>` (a field of the card), `@column` (the value the target column stands for) and `@columnKey` (its key) resolve in `url` and anywhere in `payload`. A `moveHandler` still wins.",
+			"properties": {
+				"type": { "const": "api-call" },
+				"url": { "type": "string", "minLength": 1, "description": "The endpoint, app-absolute (`/apps/pipelinq/api/leads/@row.id/move`) or absolute." },
+				"method": { "type": "string", "enum": ["POST", "PUT", "PATCH", "post", "put", "patch"], "default": "POST" },
+				"payload": { "type": "object", "description": "The JSON body, with the tokens above resolved at any depth." },
+				"dialog": {
+					"type": "object",
+					"additionalProperties": false,
+					"required": ["schema"],
+					"description": "A form the drop opens first; its answers go along in the body. Closing it puts the card back without a call.",
+					"properties": {
+						"title": { "type": "string" },
+						"confirmLabel": { "type": "string" },
+						"schema": { "type": "object", "description": "A JSON Schema of the form's fields (`properties`, `required`)." }
+					}
+				}
 			}
 		},
 		"boardDeclaredStates": {
