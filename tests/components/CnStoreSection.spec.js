@@ -90,6 +90,15 @@ describe('CnStoreSection', () => {
 		expect(hidden.find('[data-testid="store-section-catalogue"]').exists()).toBe(false)
 	})
 
+	it('reads no URL outside this Nextcloud, so the request token stays here', async () => {
+		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ data: { items: results } }) })
+		for (const url of ['https://example.com/api/items', '//example.com/api/items', 'example.com/api/items', '/\\example.com/api/items', '/\\/example.com/api/items']) {
+			const wrapper = await factory({ section: { ...section, url } })
+			expect(wrapper.find('[data-testid="store-section-catalogue-failed"]').exists()).toBe(true)
+		}
+		expect(global.fetch).not.toHaveBeenCalled()
+	})
+
 	it('shows its empty label when the source has no items', async () => {
 		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ data: { items: [] } }) })
 		const wrapper = await factory({ section: { ...section, emptyLabel: 'No catalogue templates yet' } })
@@ -163,6 +172,36 @@ describe('CnStoreSection server search', () => {
 	})
 })
 
+describe('CnStoreSection overlapping reads', () => {
+	it('keeps the latest search when an older, slower answer lands last', async () => {
+		let releaseOld
+		global.fetch = jest.fn()
+			.mockImplementationOnce(() => new Promise((resolve) => {
+				releaseOld = () => resolve({ ok: true, json: async () => ({ results: [{ id: 'old', title: 'Old answer' }] }) })
+			}))
+			.mockResolvedValueOnce({ ok: true, json: async () => ({ results: [{ id: 'new', title: 'New answer' }] }) })
+		const wrapper = mount(CnStoreSection, {
+			props: { section: { id: 'github', title: 'GitHub', url: '/apps/buildiq/api/shop/github/search', queryParam: 'q' } },
+		})
+		await wrapper.vm.load()
+		releaseOld()
+		await flush()
+		const cards = wrapper.findAll('[data-testid="store-section-card"]').map((card) => card.text())
+		expect(cards).toHaveLength(1)
+		expect(cards[0]).toContain('New answer')
+	})
+
+	it('sends no request token header when Nextcloud has none', async () => {
+		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ results: [] }) })
+		const previous = window.OC
+		window.OC = undefined
+		mount(CnStoreSection, { props: { section: { id: 's', title: 'S', url: '/apps/x/api/items' } } })
+		await flush()
+		expect(global.fetch.mock.calls[0][1].headers).not.toHaveProperty('requesttoken')
+		window.OC = previous
+	})
+})
+
 describe('CnStoreSection availability and setup note', () => {
 	it('keeps an unavailable item as a card without its action and with the badge', async () => {
 		global.fetch = jest.fn().mockResolvedValue({
@@ -222,5 +261,29 @@ describe('CnStoreSection availability and setup note', () => {
 		await flush()
 		expect(shown.find('[data-testid="store-section-c"]').exists()).toBe(true)
 		expect(shown.find('[data-testid="store-section-c-setup"]').exists()).toBe(false)
+	})
+	it('a note keeps a hideWhenEmpty section drawn, in place of its setup note', async () => {
+		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ outcome: 'store_unreachable', data: { items: [] } }) })
+		const notes = [{ when: 'outcome', equals: 'store_unreachable', type: 'warning', text: 'The catalogue could not be reached.' }]
+		const wrapper = await factory({ section: { ...section, hideWhenEmpty: true, setupNote: { text: 'Connect a catalogue' }, notes } })
+		expect(wrapper.find('[data-testid="store-section-catalogue-note"]').text()).toBe('The catalogue could not be reached.')
+		expect(wrapper.find('[data-testid="store-section-catalogue"]').exists()).toBe(true)
+		expect(wrapper.find('[data-testid="store-section-catalogue-setup"]').exists()).toBe(false)
+
+		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ outcome: 'not_configured', data: { items: [] } }) })
+		const unset = await factory({ section: { ...section, hideWhenEmpty: true, setupNote: { text: 'Connect a catalogue' }, notes } })
+		expect(unset.find('[data-testid="store-section-catalogue"]').exists()).toBe(false)
+		expect(unset.find('[data-testid="store-section-catalogue-setup"]').text()).toContain('Connect a catalogue')
+	})
+
+	it('adds a badge to each card whose item matches', async () => {
+		global.fetch = jest.fn().mockResolvedValue({
+			ok: true,
+			json: async () => ({ data: { items: [{ ...results[0], isSeeded: true }, { ...results[1], isSeeded: false }] } }),
+		})
+		const wrapper = await factory({ section: { ...section, badges: [{ when: 'isSeeded', equals: false, label: 'Organisation template' }] } })
+		const cards = wrapper.findAll('[data-testid="store-section-card"]')
+		expect(cards[0].find('[data-testid="store-section-badge"]').exists()).toBe(false)
+		expect(cards[1].find('[data-testid="store-section-badge"]').text()).toBe('Organisation template')
 	})
 })

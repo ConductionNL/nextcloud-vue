@@ -102,6 +102,41 @@ describe('CnExampleSetStep', () => {
 		expect(JSON.stringify(event)).not.toContain('x1')
 	})
 
+	it('polls the runAction after a queued load and shows the new users once the run ends', async () => {
+		const wrapper = await mountStep({ id: 'examples', type: 'example-sets', runAction: 'example-set-run' })
+		wrapper.vm.pollInterval = 0
+		wrapper.vm.toggle('demo', true)
+		axios.post
+			.mockResolvedValueOnce({ data: { success: true, message: 'queued', runs: { demo: { state: 'queued' } } } })
+			.mockResolvedValueOnce({ data: { success: true, run: { state: 'running' }, users: [] } })
+			.mockResolvedValueOnce({ data: { success: true, run: { state: 'done' }, users: [{ username: 'ann', password: 'pw-1' }] } })
+		await wrapper.vm.load()
+		expect(axios.post).toHaveBeenNthCalledWith(2, '/index.php/apps/decidiq/api/setup/action/example-set-run', { set: 'demo' })
+		expect(axios.post).toHaveBeenCalledTimes(3)
+		expect(wrapper.vm.result.success).toBe(true)
+		expect(wrapper.vm.result.users).toEqual([{ username: 'ann', password: 'pw-1' }])
+	})
+
+	it('reports a failed background run', async () => {
+		const wrapper = await mountStep({ id: 'examples', type: 'example-sets', runAction: 'example-set-run' })
+		wrapper.vm.pollInterval = 0
+		wrapper.vm.toggle('demo', true)
+		axios.post
+			.mockResolvedValueOnce({ data: { success: true, runs: { demo: { state: 'queued' } } } })
+			.mockResolvedValueOnce({ data: { success: true, run: { state: 'failed' } } })
+		await wrapper.vm.load()
+		expect(wrapper.vm.result.success).toBe(false)
+		expect(wrapper.vm.result.message).toContain('demo')
+	})
+
+	it('does not poll without a runAction', async () => {
+		const wrapper = await mountStep()
+		wrapper.vm.toggle('demo', true)
+		axios.post.mockResolvedValue({ data: { success: true, runs: { demo: { state: 'queued' } } } })
+		await wrapper.vm.load()
+		expect(axios.post).toHaveBeenCalledTimes(1)
+	})
+
 	it('removes a loaded set through the removeAction', async () => {
 		const wrapper = await mountStep()
 		axios.post.mockResolvedValue({ data: { success: true } })

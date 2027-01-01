@@ -82,6 +82,7 @@ import { fillTemplate } from '../../utils/fillTemplate.js'
 import { followLinkClick, resolveHref } from '../../utils/linkNavigation.js'
 import { readPath } from '../../utils/readPath.js'
 import { safeHref } from '../../utils/safeHref.js'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 import { nextUid } from '../../utils/uid.js'
 import { compareVisibleWhen, namesConditionSubject, readVisibleWhenValue } from '../../utils/visibleWhen.js'
 
@@ -806,7 +807,7 @@ export default {
 				return t('nextcloud-vue', 'Could not check')
 			}
 			// `escape: false`: the result is rendered through `{{ }}`, which escapes.
-			return t('nextcloud-vue', 'Could not check: {subject}', { subject: title }, undefined, { escape: false })
+			return translateUnescaped('nextcloud-vue', 'Could not check: {subject}', { subject: title })
 		},
 
 		/**
@@ -820,7 +821,7 @@ export default {
 			if (!this.conditionFailureReason) {
 				return t('nextcloud-vue', 'The check failed.')
 			}
-			return t('nextcloud-vue', 'The check failed: {reason}', { reason: this.conditionFailureReason }, undefined, { escape: false })
+			return translateUnescaped('nextcloud-vue', 'The check failed: {reason}', { reason: this.conditionFailureReason })
 		},
 
 		/** Whether the banner navigates on click (route set + router present). */
@@ -1184,8 +1185,11 @@ export default {
 	border: 0;
 }
 
-/* Attention card. The severity edge is an inset shadow, so it takes no width. */
+/* Attention card. The severity edge is a straight bar on a ::before that stops
+   where the corner curve starts, so it takes no width and never bends into the
+   radius. Being a border, it stays visible in forced-colors mode. */
 .cn-banner-widget--attention {
+	position: relative;
 	--cn-banner-accent: var(--color-primary-element);
 	--cn-banner-accent-text: var(--color-primary-element);
 	display: flex;
@@ -1197,7 +1201,15 @@ export default {
 	border: 1px solid var(--color-border);
 	border-radius: var(--border-radius-container, var(--border-radius-large, 12px));
 	background: var(--color-main-background);
-	box-shadow: inset 4px 0 0 0 var(--cn-banner-accent);
+}
+
+.cn-banner-widget--attention::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius-container, var(--border-radius-large, 12px));
+	border-inline-start: 4px solid var(--cn-banner-accent);
+	pointer-events: none;
 }
 
 .cn-banner-widget--attention.cn-banner-widget--warning {

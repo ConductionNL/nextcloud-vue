@@ -22,6 +22,7 @@ import { MY_TEAM_TOKEN } from '../utils/resolveFilterTokens.js'
  * @param {number} [options.defaultPageSize] Default `_limit` sent to the API
  * @param {number} [options.debounceMs] Search debounce in milliseconds
  * @param {object} [options.defaultSort] Default sort applied on mount e.g. `{ key: 'createdAt', order: 'desc' }`
+ * @param {() => ({key: string, order?: string}|null)} [options.fallbackOrder] Getter returning `{ key, order }` (or null). Sent as `_order` while no sort is chosen, so a ranked list is ordered by the server across pages.
  * @param {Array<{key: string, order: 'asc'|'desc'}>} [options.defaultSortKeys] Default MULTI-column sort applied on mount (ordered priority list). Takes precedence over `defaultSort` when both are given; used e.g. to restore a sort persisted in the route query.
  * @param {Array<string>|null} [options.defaultVisibleColumns] Initial visible-column key set. Seeds the sidebar's Columns tab with the curated default (e.g. a manifest `columns` list) so toggles add/remove from it. Omit (or `null`) for schema-driven tables where every column starts visible.
  * @param {object} [options.defaultActiveFilters] Initial facet-filter map, e.g. to restore filters persisted in the route query on mount.
@@ -204,6 +205,11 @@ export function useListView(objectTypeOrOptions, options) {
 			// normalizeOrderParameter` / `MagicMapper`'s ordering loop). A
 			// single active key produces byte-identical output to before.
 			params._order = Object.fromEntries(sortKeys.value.map((k) => [k.key, k.order]))
+		} else {
+			const fallback = typeof opts.fallbackOrder === 'function' ? opts.fallbackOrder() : null
+			if (fallback && fallback.key) {
+				params._order = { [fallback.key]: fallback.order || 'asc' }
+			}
 		}
 
 		const localOnly = typeof opts.localFilterKeys === 'function' ? opts.localFilterKeys() : []

@@ -119,6 +119,16 @@
 				</a>
 				<NcButton
 					variant="tertiary-no-background"
+					:aria-label="t('nextcloud-vue', 'Show photos of {album}', { album: albumName(album) })"
+					:aria-pressed="openAlbumId === albumKey(album) ? 'true' : 'false'"
+					class="cn-photos-tab__browse"
+					@click="toggleAlbumPhotos(album)">
+					<template #icon>
+						<ImageSearchOutline :size="16" />
+					</template>
+				</NcButton>
+				<NcButton
+					variant="tertiary-no-background"
 					:aria-label="t('nextcloud-vue', 'Unlink album')"
 					class="cn-photos-tab__unlink"
 					@click="unlinkAlbum(album)">
@@ -128,6 +138,52 @@
 				</NcButton>
 			</div>
 		</div>
+
+		<!-- Photos of the opened album, and the camera details of the opened photo -->
+		<section
+			v-if="openAlbumId"
+			class="cn-photos-tab__photos"
+			:aria-label="t('nextcloud-vue', 'Photos in {album}', { album: openAlbumName })">
+			<NcLoadingIcon v-if="photosLoading" :size="20" />
+			<p v-else-if="photosError" class="cn-photos-tab__error" role="alert">
+				{{ photosError }}
+			</p>
+			<p v-else-if="albumPhotos.length === 0" class="cn-photos-tab__photos-empty">
+				{{ t('nextcloud-vue', 'This album has no photos') }}
+			</p>
+			<ul v-else class="cn-photos-tab__strip">
+				<li v-for="photo in albumPhotos" :key="photo.fileId">
+					<button
+						type="button"
+						class="cn-photos-tab__thumb"
+						:class="{ 'cn-photos-tab__thumb--open': openPhoto && openPhoto.fileId === photo.fileId }"
+						:aria-pressed="openPhoto && openPhoto.fileId === photo.fileId ? 'true' : 'false'"
+						:aria-label="photo.name || t('nextcloud-vue', 'Photo')"
+						@click="openPhoto = photo">
+						<img
+							v-if="photo.previewUrl"
+							:src="photo.previewUrl"
+							alt=""
+							loading="lazy">
+						<ImageIcon v-else :size="24" />
+					</button>
+				</li>
+			</ul>
+			<div v-if="openPhoto" class="cn-photos-tab__viewer">
+				<img
+					v-if="openPhoto.previewUrl"
+					:src="openPhoto.previewUrl"
+					:alt="openPhoto.name || t('nextcloud-vue', 'Photo')"
+					class="cn-photos-tab__viewer-img">
+				<CnPhotoExifPanel
+					:register="register"
+					:schema="schema"
+					:objectId="objectId"
+					:albumId="openAlbumId"
+					:fileId="openPhoto.fileId"
+					:apiBase="apiBase" />
+			</div>
+		</section>
 
 		<CnPhotoAlbumPicker
 			v-if="pickerOpen"
@@ -148,11 +204,13 @@ import { NcButton, NcLoadingIcon } from '@nextcloud/vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import ImageIcon from 'vue-material-design-icons/Image.vue'
 import ImageMultiple from 'vue-material-design-icons/ImageMultiple.vue'
+import ImageSearchOutline from 'vue-material-design-icons/ImageSearchOutline.vue'
 import LinkOff from 'vue-material-design-icons/LinkOff.vue'
 import LinkVariant from 'vue-material-design-icons/LinkVariant.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import CnPhotoAlbumCreate from '../../../components/CnPhotoAlbumCreate/CnPhotoAlbumCreate.vue'
 import CnPhotoAlbumPicker from '../../../components/CnPhotoAlbumPicker/CnPhotoAlbumPicker.vue'
+import CnPhotoExifPanel from './CnPhotoExifPanel.vue'
 import { buildHeaders, prefixUrl, safeHref } from '../../../utils/index.js'
 import { userLocale } from '../../../utils/userLocale.js'
 import { stripMarker } from '../../utils/marker.js'
@@ -174,11 +232,13 @@ export default {
 		AlertCircleOutline,
 		ImageIcon,
 		ImageMultiple,
+		ImageSearchOutline,
 		LinkOff,
 		LinkVariant,
 		Plus,
 		CnPhotoAlbumPicker,
 		CnPhotoAlbumCreate,
+		CnPhotoExifPanel,
 	},
 
 	props: {
@@ -213,6 +273,12 @@ export default {
 			brokenCovers: {},
 			pickerOpen: false,
 			createOpen: false,
+			openAlbumId: '',
+			openAlbumName: '',
+			albumPhotos: [],
+			photosLoading: false,
+			photosError: '',
+			openPhoto: null,
 		}
 	},
 
@@ -323,6 +389,55 @@ export default {
 			} catch {
 				return String(value)
 			}
+		},
+
+		/**
+		 * Opens the photos of an album below the grid, or closes them when that album is open.
+		 *
+		 * @param {object} album Provider row.
+		 * @return {Promise<void>}
+		 */
+		async toggleAlbumPhotos(album) {
+			const albumId = this.albumKey(album)
+			if (!albumId || this.openAlbumId === albumId) {
+				this.closeAlbumPhotos()
+				return
+			}
+			this.openAlbumId = albumId
+			this.openAlbumName = this.albumName(album)
+			this.albumPhotos = []
+			this.openPhoto = null
+			this.photosError = ''
+			this.photosLoading = true
+			try {
+				const response = await fetch(prefixUrl(`${this.photosEndpoint()}/${albumId}/files`), { headers: buildHeaders() })
+				if (this.openAlbumId !== albumId) {
+					return
+				}
+				if (response.ok) {
+					const data = await response.json()
+					this.albumPhotos = Array.isArray(data?.results) ? data.results : []
+				} else {
+					this.photosError = t('nextcloud-vue', 'Could not load the photos of this album.')
+				}
+			} catch (err) {
+				// eslint-disable-next-line no-console
+				console.error('[CnPhotosTab] album photos failed', err)
+				this.photosError = t('nextcloud-vue', 'Could not load the photos of this album.')
+			} finally {
+				if (this.openAlbumId === albumId) {
+					this.photosLoading = false
+				}
+			}
+		},
+
+		closeAlbumPhotos() {
+			this.openAlbumId = ''
+			this.openAlbumName = ''
+			this.albumPhotos = []
+			this.openPhoto = null
+			this.photosError = ''
+			this.photosLoading = false
 		},
 
 		openPicker() {
@@ -506,6 +621,80 @@ export default {
 .cn-photos-tab__tile:hover .cn-photos-tab__unlink,
 .cn-photos-tab__tile:focus-within .cn-photos-tab__unlink {
 	opacity: 1;
+}
+
+.cn-photos-tab__browse {
+	position: absolute;
+	top: 4px;
+	right: 40px;
+	z-index: 3;
+	opacity: 0;
+	background: var(--color-main-background);
+	border-radius: 50%;
+	transition: opacity 0.15s ease;
+}
+
+.cn-photos-tab__tile:hover .cn-photos-tab__browse,
+.cn-photos-tab__tile:focus-within .cn-photos-tab__browse,
+.cn-photos-tab__browse[aria-pressed='true'] {
+	opacity: 1;
+}
+
+.cn-photos-tab__photos {
+	margin-top: 12px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.cn-photos-tab__photos-empty {
+	color: var(--color-text-maxcontrast);
+	margin: 0;
+}
+
+.cn-photos-tab__strip {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.cn-photos-tab__thumb {
+	width: 64px;
+	height: 64px;
+	padding: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	border: 2px solid var(--color-border);
+	border-radius: var(--border-radius);
+	background: var(--color-background-dark);
+	cursor: pointer;
+}
+
+.cn-photos-tab__thumb img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.cn-photos-tab__thumb--open,
+.cn-photos-tab__thumb:focus-visible {
+	border-color: var(--color-primary-element);
+}
+
+.cn-photos-tab__viewer {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.cn-photos-tab__viewer-img {
+	max-width: 100%;
+	border-radius: var(--border-radius-large, var(--border-radius));
 }
 
 .cn-photos-tab__tile-link {

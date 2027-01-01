@@ -8,16 +8,17 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name              | Type            | Required | Default | Description                                                                                                                            |
-| ----------------- | --------------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `objects`         | `Array<object>` |          | `[]`    | Objects to plot. Expected to already be scoped to the visible range — e.g. the response of `GET /api/views/{id}/calendar?start=&end=`. |
-| `dateField`       | `string`        | ✓        | —       | The date property an object is plotted on.                                                                                             |
-| `endDateField`    | `string`        |          | `null`  | Optional end-date property — when set, an object spans `dateField`..`endDateField`.                                                    |
-| `visibleDate`     | `union`         |          | `null`  | Any day within the currently visible month (`.sync`-compatible). Defaults to today when omitted.                                       |
-| `titleField`      | `string`        |          | `null`  | Object property used as a title fallback and as each object's identity.                                                                |
-| `rowKey`          | `string`        |          | `'id'`  | Object property used as each object's identity (for `:key` and click payload matching).                                                |
-| `loading`         | `boolean`       |          | `false` | Loading state (host is (re)fetching the visible range).                                                                                |
-| `maxEventsPerDay` | `number`        |          | `3`     | Maximum events shown per day cell before "+N" overflow.                                                                                |
+| Name              | Type            | Required | Default | Description                                                                                                                                                                               |
+| ----------------- | --------------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `objects`         | `Array<object>` |          | `[]`    | Objects to plot. Expected to already be scoped to the visible range — e.g. the response of `GET /api/views/{id}/calendar?start=&end=`.                                                    |
+| `dateField`       | `string`        | ✓        | —       | The date property an object is plotted on.                                                                                                                                                |
+| `endDateField`    | `string`        |          | `null`  | Optional end-date property — when set, an object spans `dateField`..`endDateField`.                                                                                                       |
+| `visibleDate`     | `union`         |          | `null`  | Any day within the currently visible month (`.sync`-compatible). Defaults to today when omitted.                                                                                          |
+| `titleField`      | `string`        |          | `null`  | Object property used as a title fallback and as each object's identity.                                                                                                                   |
+| `rowKey`          | `string`        |          | `'id'`  | Object property used as each object's identity (for `:key` and click payload matching).                                                                                                   |
+| `loading`         | `boolean`       |          | `false` | Loading state (host is (re)fetching the visible range).                                                                                                                                   |
+| `maxEventsPerDay` | `number`        |          | `3`     | Maximum events shown per day cell before "+N" overflow.                                                                                                                                   |
+| `groupBy`         | `string`        |          | `''`    | Field whose value folds a day's events into one chip with their count when two or more of them share it. Empty: every event is its own entry. A chip click selects the day, as "+N" does. |
 
 ### Events
 

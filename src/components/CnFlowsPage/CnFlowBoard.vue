@@ -2702,7 +2702,17 @@ export default {
 	border: 1px solid var(--color-border);
 	border-radius: 12px;
 	background: var(--color-main-background);
-	box-shadow: inset 4px 0 0 var(--cn-flow-run-tone, var(--color-border-dark)), 0 4px 16px rgba(27, 28, 29, 0.12);
+	box-shadow: 0 4px 16px rgba(27, 28, 29, 0.12);
+}
+
+/* The run's tone is a straight bar that stops where the corner curve starts. */
+.cn-flow-board--canvas .cn-flow-board__run-card::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: 12px;
+	border-inline-start: 4px solid var(--cn-flow-run-tone, var(--color-border-dark));
+	pointer-events: none;
 }
 
 /* The run card's stripe takes the run's tone (PqFlowRun). */
