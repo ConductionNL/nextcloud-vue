@@ -1,3 +1,4 @@
 - [x] Administration token in endpoint source paths.
 - [x] Endpoint-backed options for a reference filter (`optionsSource.url`), which feeds the query through `searchFields`.
-- [ ] Docs page and unit tests (token part done).
+- [x] Docs page and unit tests.
+- [ ] Choose the first option when none is set, and keep the list from reading when the options endpoint fails or is empty (story #3944 acceptance criteria 2 and 3).

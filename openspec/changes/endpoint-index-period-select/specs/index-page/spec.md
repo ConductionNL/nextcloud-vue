@@ -12,3 +12,16 @@ An endpoint index source whose url names a path token that the page and its `sou
 - **GIVEN** the page has loaded
 - **WHEN** the switcher writes another administration id
 - **THEN** the list reloads from page 1 with the new path
+
+### Requirement: A reference filter loads its options from an endpoint
+A `reference` filter whose `optionsSource` names a `url` SHALL load its options from that endpoint, reading the list at `rowsPath` when given.
+
+#### Scenario: Options come from the endpoint
+- **GIVEN** a reference filter with `optionsSource.url` and `rowsPath`
+- **WHEN** the sidebar loads
+- **THEN** the options are the rows at `rowsPath`, labelled by `labelField`
+
+#### Scenario: The endpoint fails
+- **GIVEN** the options request fails
+- **WHEN** the sidebar loads
+- **THEN** the picker is empty
