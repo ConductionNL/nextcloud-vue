@@ -150,7 +150,7 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcProgressBar } from '@nextcloud/vue'
-import { inject, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
 import { useEndpointSource } from '../../composables/useEndpointSource.js'
@@ -158,6 +158,7 @@ import innerHeading from '../../mixins/innerHeading.js'
 import { fieldPill } from '../../utils/fieldPill.js'
 import { fillTemplate, firstFilled } from '../../utils/fillTemplate.js'
 import { unwrapAppConfig } from '../../utils/formatMetric.js'
+import { interpolateUrlTokens } from '../../utils/interpolateUrlTokens.js'
 import { languageMapText } from '../../utils/languageMapText.js'
 import { readPath } from '../../utils/readPath.js'
 import { evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
@@ -277,6 +278,10 @@ export default {
 		 *   `when` holds on the group; or `{ count, one, other }` (and `when`) as for `itemMeta`.
 		 * - `groupProgress` (`{ valuePath, label? }`) draws a progress bar of the group's value (0 to
 		 *   100) at `valuePath`, with `label` filled from the group.
+		 * - `itemFilter` (`{ value, path, all? }`) shows only the cards whose field at `path` equals the
+		 *   page choice in `value` (`"@workspace.state"`, several choices joined with a comma, a list
+		 *   field matching when it holds one of them), without a new request. An empty choice or the
+		 *   `all` value (default `all`) shows every card.
 		 * - `heading` is a template filled from the payload, drawn as the heading above the groups (on a
 		 *   page of its own); without a value it is left out.
 		 * - `extraItemsKey` with `extraItemsHeading` draws a second list of each group under that
@@ -343,7 +348,9 @@ export default {
 			},
 		)
 		uid += 1
-		return { payload: data, loading, error, refetch, idPrefix: `cn-grouped-cards-${uid}` }
+		// The page's workspace values, read reactively for the client-side `itemFilter`.
+		const workspaceState = computed(() => unwrap(workspaceRaw) || {})
+		return { payload: data, loading, error, refetch, workspaceState, idPrefix: `cn-grouped-cards-${uid}` }
 	},
 
 	computed: {
@@ -393,7 +400,7 @@ export default {
 				const itemList = flatItems
 					? flatItems.filter((item) => String(item[groupField] ?? '') !== '' && String(item[groupField]) === String(raw.id ?? ''))
 					: (Array.isArray(raw[c.itemsKey || 'items']) ? raw[c.itemsKey || 'items'] : [])
-				const items = this.itemsOf(itemList, raw)
+				const items = this.itemsOf(this.filterItems(itemList), raw)
 				return {
 					key: String(raw.id ?? `group-${index}`),
 					headingId: `${this.idPrefix}-group-${index}`,
@@ -410,7 +417,7 @@ export default {
 			if (flatItems && typeof c.ungroupedTitle === 'string' && c.ungroupedTitle !== '') {
 				const loose = flatItems.filter((item) => !groupIds.has(String(item[groupField] ?? '')))
 				if (loose.length > 0) {
-					const items = this.itemsOf(loose, {})
+					const items = this.itemsOf(this.filterItems(loose), {})
 					out.push({
 						key: 'ungrouped',
 						headingId: `${this.idPrefix}-ungrouped`,
@@ -551,6 +558,30 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Keep the cards that match the page's choice (`content.itemFilter`), without a new request.
+		 *
+		 * @param {Array<object>} list The cards of a group as read.
+		 * @return {Array<object>} The cards to draw; all of them when no filter is declared or the choice is empty or `all`.
+		 */
+		filterItems(list) {
+			const spec = this.content?.itemFilter
+			if (!spec || typeof spec !== 'object' || typeof spec.path !== 'string' || typeof spec.value !== 'string') {
+				return list
+			}
+			const chosen = interpolateUrlTokens(spec.value, { workspace: this.workspaceState }).trim()
+			const all = spec.all === undefined ? 'all' : String(spec.all)
+			if (chosen === '' || chosen === all) {
+				return list
+			}
+			const wanted = chosen.split(',').map((part) => part.trim()).filter((part) => part !== '')
+			return list.filter((item) => {
+				const found = item && typeof item === 'object' ? readPath(item, spec.path) : undefined
+				const values = Array.isArray(found) ? found : [found]
+				return values.some((value) => value !== undefined && value !== null && wanted.includes(String(value)))
+			})
+		},
+
 		/**
 		 * The status pill of a group (`content.groupPill`).
 		 *

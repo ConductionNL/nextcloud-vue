@@ -45,6 +45,7 @@ at `GET /api/case-types/{id}/phases`; the widget is generic and reads any payloa
 | `itemActions` | Actions on every card, drawn as CnActionButtons draws them (`api-call`, `open-form`, `navigate`, ...). `@item.<path>` and `@group.<path>` in their strings read the card and its group: URL-encoded in `url`, `target` and `href`; a string that is exactly one token takes the value with its type. `visibleWhen` is the local condition over `item.<path>` and `group.<path>`, so Join, Move here and Leave each show when they apply. |
 | `itemActionsMenu` | `true` puts each card's `itemActions` in one icon-only "···" menu named "Actions for \{title\}" instead of a row of buttons; in the board look the trigger is the 34px bordered square of a row menu (DqZaaktype "Fasen en taken"). |
 | `groupProgress` | `{ valuePath, label? }`: a progress bar of the group's value (0 to 100) at `valuePath`, `label` filled from the group. |
+| `itemFilter` | `{ value, path, all? }`: shows only the cards whose field at `path` equals the page choice in `value` (for example `"@workspace.state"`, written by a `CnWorkspaceFilterWidget` chip row that keeps its choice in the address). Several choices joined with a comma match any of them, and a list field matches when it holds one. An empty choice or the `all` value (default `all`) shows every card. The filter is applied on the cards already read, so a choice makes no new request. |
 | `heading` | A template filled from the payload, drawn as a heading above the groups when the widget is a page of its own (`{name}` of an offer). |
 | `extraItemsKey`, `extraItemsHeading` | A second list of each group under its own heading (who did not sign up, the courses still to do). `extraItemTitle`, `extraItemMeta` and `extraItemActions` work as for the cards; a plain string entry reads as `{ value }`. |
 | `itemLook` | `"rows"` draws a group's entries as plain rows instead of cards (DqSociaalDomein Gezinsplan). |
@@ -69,3 +70,34 @@ tasks" before the cards.
 | `content` | `Object` | `{}` | The configuration above. |
 | `objectId` | `String\|Number` | `null` | The record id, for the `@objectId` token. |
 | `objectData` | `Object` | `null` | The record, for `@object.<field>` tokens. |
+
+## Example: pickers and a filter row over the same widget
+
+A `CnWorkspaceFilterWidget` writes the choice to the workspace and to the address (`urlKey`). A picker whose value sits in the widget's `endpointSource.params` makes the widget read again with that value as a query parameter. A filter row read by `itemFilter` only hides cards.
+
+```json
+{
+  "type": "workspace-filter",
+  "content": { "label": "View", "writes": "@workspace.view", "urlKey": "view", "endpointSource": { "url": "/apps/stackiq/api/views" } }
+}
+```
+
+```json
+{
+  "type": "workspace-filter",
+  "content": { "style": "chips", "writes": "@workspace.state", "urlKey": "state", "default": "all",
+    "options": [{ "value": "all", "label": "All" }, { "value": "covered", "label": "Covered" }, { "value": "gap", "label": "Gap" }] }
+}
+```
+
+```json
+{
+  "type": "grouped-cards",
+  "content": {
+    "endpointSource": { "url": "/apps/stackiq/api/gemma", "params": { "view": "@workspace.view" } },
+    "itemFilter": { "value": "@workspace.state", "path": "state" },
+    "groupTitle": "{name}",
+    "itemTitle": "{title}"
+  }
+}
+```
