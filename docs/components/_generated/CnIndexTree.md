@@ -2,12 +2,15 @@
 
 ### Props
 
-| Name         | Type                 | Required | Default | Description                                                                                                                                     |
-| ------------ | -------------------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `register`   | `string&#124;number` | ✓        | —       | The register slug or id the records are read from.                                                                                              |
-| `schema`     | `object`             |          | `null`  | The schema object; its `configuration['x-openregister-hierarchy'].parent` names the parent property, and its `id` or `slug` addresses the list. |
-| `labelField` | `string`             |          | `''`    | The property shown as each node's label. Empty uses the record's name.                                                                          |
-| `fetchLevel` | `func`               |          | `null`  | Loads one page of records for the given query parameters; resolves to an array of records. Defaults to OpenRegister's objects API.              |
+| Name           | Type                 | Required | Default      | Description                                                                                                                                                                                                                                                |
+| -------------- | -------------------- | -------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `register`     | `string&#124;number` | ✓        | —            | The register slug or id the records are read from.                                                                                                                                                                                                         |
+| `schema`       | `object`             |          | `null`       | The schema object; its `configuration['x-openregister-hierarchy'].parent` names the parent property, and its `id` or `slug` addresses the list.                                                                                                            |
+| `labelField`   | `string`             |          | `''`         | The property shown as each node's label. Empty uses the record's name.                                                                                                                                                                                     |
+| `fetchLevel`   | `func`               |          | `null`       | Loads one page of records for the given query parameters; resolves to an array of records. Defaults to OpenRegister's objects API.                                                                                                                         |
+| `rows`         | `array`              |          | `null`       | Rows that already hold the whole tree, each with its children at `childrenPath` (an endpoint index with `sourceConfig.childrenPath`). Set, nothing is fetched and every branch opens at once. Null loads from the schema's hierarchy, one level at a time. |
+| `childrenPath` | `string`             |          | `'children'` | The field each of `rows` holds its children in.                                                                                                                                                                                                            |
+| `treeKey`      | `string`             |          | `''`         | Where the open branches are remembered for the page load, for a tree over `rows` (such as the endpoint url). Empty uses the register and schema.                                                                                                           |
 
 ### Events
 
