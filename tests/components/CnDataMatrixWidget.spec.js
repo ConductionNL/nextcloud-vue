@@ -369,3 +369,85 @@ describe('CnDataMatrixWidget, cells embedded in the row record', () => {
 		expect(wrapper.find('.note').exists()).toBe(true)
 	})
 })
+
+describe('CnDataMatrixWidget, row columns, conditional row actions and read-only rows', () => {
+	const CARDS = [
+		{ id: 'r1', name: 'Anna', lifecycle: 'draft', mentorComment: 'good', grades: [{ plan: 'nl', avg: 7 }] },
+		{ id: 'r2', name: 'Bram', lifecycle: 'finalised', mentorComment: 'weak', grades: [{ plan: 'nl', avg: 5 }] },
+	]
+	const CONTENT = {
+		rowHeader: 'Student',
+		cellType: 'number',
+		rowSource: { register: 'learniq', schema: 'reportCard' },
+		cells: { embedded: { field: 'grades', columnField: 'plan', valueField: 'avg' } },
+		rowColumns: [{ field: 'mentorComment', label: 'Mentor comment' }, { field: 'lifecycle', label: 'Lifecycle' }],
+		rowActions: [
+			{ id: 'finalise', label: 'Finalise', when: { field: 'lifecycle', op: 'neq', value: 'finalised' }, action: { type: 'handler', handler: 'finalise' } },
+			{ id: 'reopen', label: 'Reopen', when: { field: 'lifecycle', value: 'finalised' }, action: { type: 'handler', handler: 'reopen' } },
+			{ id: 'open', label: 'Open', action: { type: 'handler', handler: 'open' } },
+		],
+		readOnlyWhen: [{ field: 'lifecycle', op: 'neq', value: 'draft' }, { field: 'lifecycle', op: 'neq', value: 'review' }],
+	}
+
+	beforeEach(() => {
+		mockGet.mockReset()
+		mockPatch.mockReset()
+		mockGet.mockImplementation(() => Promise.resolve({ data: { results: CARDS } }))
+	})
+
+	test('row columns show after the cell columns with each record value', async () => {
+		const wrapper = make({ content: CONTENT })
+		await flush()
+		expect(wrapper.findAll('thead th').map((th) => th.text())).toEqual(['Student', 'nl', 'Mentor comment', 'Lifecycle'])
+		expect(wrapper.find('td[data-row-id="r1"][data-col-key="__row:mentorComment"]').text()).toBe('good')
+		expect(wrapper.find('td[data-row-id="r2"][data-col-key="__row:lifecycle"]').text()).toBe('finalised')
+	})
+
+	test('only the row actions whose condition holds are offered, and they dispatch', async () => {
+		const dispatch = jest.fn()
+		const wrapper = mount(CnDataMatrixWidget, {
+			props: { objectData: { id: 'c-1' }, objectId: 'c-1', content: CONTENT },
+			global: {
+				provide: { cnDispatchAction: dispatch },
+				stubs: {
+					NcNoteCard: true,
+					NcActions: { template: '<div class="actions"><slot /></div>' },
+					NcActionButton: { emits: ['click'], template: '<button type="button" @click="$emit(\'click\')"><slot /></button>' },
+				},
+			},
+		})
+		await flush()
+		const offered = (rowId) => wrapper.findAll(`[data-testid="cn-data-matrix-widget-row-actions-${rowId}"] button`).map((b) => b.text())
+		expect(offered('r1')).toEqual(['Finalise', 'Open'])
+		expect(offered('r2')).toEqual(['Reopen', 'Open'])
+		await wrapper.find('[data-testid="cn-data-matrix-widget-row-actions-r2"] [data-testid="cn-data-matrix-widget-row-action-reopen"]').trigger('click')
+		expect(dispatch).toHaveBeenCalledWith(CONTENT.rowActions[1].action, { row: expect.objectContaining({ id: 'r2' }) })
+	})
+
+	test('a row whose actions all fail their condition shows no menu', async () => {
+		const wrapper = make({ content: { ...CONTENT, rowActions: [CONTENT.rowActions[1]] } })
+		await flush()
+		expect(wrapper.find('[data-testid="cn-data-matrix-widget-row-actions-r1"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="cn-data-matrix-widget-row-actions-r2"]').exists()).toBe(true)
+	})
+
+	test('a row that is not editable has read only cells and saves nothing', async () => {
+		mockPatch.mockResolvedValue({})
+		const wrapper = make({ content: CONTENT })
+		await flush()
+		expect(wrapper.find('td[data-row-id="r1"][data-col-key="nl"]').classes()).not.toContain('cn-data-matrix__cell--read-only')
+		expect(wrapper.find('td[data-row-id="r2"][data-col-key="nl"]').classes()).toContain('cn-data-matrix__cell--read-only')
+		await cell(wrapper, 'r2', 'nl').trigger('click')
+		expect(wrapper.find('td[data-row-id="r2"][data-col-key="nl"] input').exists()).toBe(false)
+		await wrapper.vm.onCellEdit({ rowId: 'r2', colKey: 'nl', value: 9 })
+		expect(mockPatch).not.toHaveBeenCalled()
+		await edit(wrapper, 'r1', 'nl', '8')
+		expect(mockPatch).toHaveBeenCalledTimes(1)
+	})
+
+	test('the row columns are read only even on an editable row', async () => {
+		const wrapper = make({ content: CONTENT })
+		await flush()
+		expect(wrapper.find('td[data-row-id="r1"][data-col-key="__row:mentorComment"]').classes()).toContain('cn-data-matrix__cell--read-only')
+	})
+})

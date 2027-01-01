@@ -1,0 +1,5 @@
+- [x] Add the scenarios to the OpenSpec change.
+- [x] `rowColumns` after the cell columns.
+- [x] `rowActions[].when` through the shared action dispatcher.
+- [x] `readOnlyWhen` per row, with `rowReadOnlyKey` on `CnDataMatrix`.
+- [x] Docs and unit tests. The manifest schema does not describe widget content, so it needs no change.
