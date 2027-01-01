@@ -33,7 +33,12 @@ A record whose checklist sits behind the app's own endpoints names them as actio
     "labelField": "description",
     "checkedField": "resolved",
     "checkAction": { "type": "api-call", "method": "POST", "url": "/apps/shillinq/api/period-close/@objectId/checklist/@item.id/resolve", "refresh": true },
-    "uncheckAction": { "type": "api-call", "method": "POST", "url": "/apps/shillinq/api/period-close/@objectId/checklist/@item.id/reopen", "refresh": true }
+    "uncheckAction": { "type": "api-call", "method": "POST", "url": "/apps/shillinq/api/period-close/@objectId/checklist/@item.id/reopen", "refresh": true },
+    "addAction": { "type": "api-call", "method": "POST", "url": "/apps/shillinq/api/period-close/@objectId/checklist", "refresh": true },
+    "addFields": [
+      { "key": "category", "label": "Category", "type": "select", "options": [{ "value": "ap", "label": "Payables" }, { "value": "other", "label": "Other" }] },
+      { "key": "description", "label": "Description" }
+    ]
   }
 }
 ```
@@ -50,6 +55,9 @@ A record whose checklist sits behind the app's own endpoints names them as actio
 | `emptyText` | | Shown when the record carries no items, through the app's translate |
 | `checkAction` | | A manifest action run to tick an item, usually `api-call`; `@item.<field>` is filled from the raw item (URL-encoded in `url`) and `@objectId` by the page. Needs `uncheckAction` too |
 | `uncheckAction` | | The action run to untick an item, filled the same way |
+| `addAction` | | An action run by the add form under the list; the form's values join its `payload` by field key. The form shows only while the list can be written |
+| `addFields` | `[]` | The add form's fields: `[{ key, label, type: "text" \| "select", options?: [{ value, label }], required? }]` (required by default) |
+| `addLabel` | `Add item` | The add button's label, through the app's translate |
 | `summaryInHeader` | `false` | `true`: "2 of 4 done" is the line under the card title instead of a line above the items (DqTaak "Checklist") |
 
 ## Props

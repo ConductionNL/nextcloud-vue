@@ -130,6 +130,36 @@ describe('a checklist behind the app\'s own endpoints', () => {
 		}))
 	})
 
+	it('adds an item with the form values in the payload and clears the form', async () => {
+		const dispatch = jest.fn().mockResolvedValue(undefined)
+		const wrapper = mountWithActions(dispatch, {
+			...CONTENT,
+			addAction: { type: 'api-call', method: 'POST', url: '/apps/x/api/periods/@objectId/checklist', payload: { source: 'manual' } },
+			addFields: [
+				{ key: 'category', label: 'Category', type: 'select', options: [{ value: 'ap', label: 'Payables' }] },
+				{ key: 'description', label: 'Description' },
+			],
+		})
+
+		expect(wrapper.find('[data-testid="cn-checklist-add"]').exists()).toBe(true)
+		expect(wrapper.vm.draftComplete).toBe(false)
+		wrapper.vm.draft = { category: 'ap', description: '  Bank reconciled  ' }
+		await wrapper.vm.addItem()
+
+		expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({
+			url: '/apps/x/api/periods/@objectId/checklist',
+			payload: { source: 'manual', category: 'ap', description: 'Bank reconciled' },
+		}))
+		expect(wrapper.vm.draft).toEqual({})
+	})
+
+	it('shows no add form on a list that cannot be written', () => {
+		const wrapper = mount(CnChecklistWidget, {
+			props: { objectData: TASK, content: { addAction: { type: 'api-call', url: '/x' }, addFields: [{ key: 'description' }] } },
+		})
+		expect(wrapper.find('[data-testid="cn-checklist-add"]').exists()).toBe(false)
+	})
+
 	it('encodes an item value in a url and keeps a whole token typed', () => {
 		const item = { id: 'a b', tags: ['x'] }
 		expect(fillItemTokens({ url: '/p/@item.id', payload: { tags: '@item.tags', note: 'item @item.id' } }, item)).toEqual({

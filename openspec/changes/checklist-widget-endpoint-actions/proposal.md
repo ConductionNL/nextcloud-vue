@@ -8,4 +8,4 @@ The `checklist` widget writes a tick only through a record source (`cnRecordChec
 
 - `content.checkAction` and `content.uncheckAction` name the manifest actions that tick and untick an item. `@item.<field>` is filled from the raw item, URL-encoded in a url; the page dispatches the action.
 - Without them the widget behaves as before.
-- Adding an item (`addAction`, `addFields`) follows in a later PR of nextcloud-vue#3931.
+- `content.addAction` with `content.addFields` draws a small form under a writable list; its values join the action's payload.

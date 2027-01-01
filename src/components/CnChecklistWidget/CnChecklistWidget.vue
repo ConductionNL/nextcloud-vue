@@ -27,12 +27,43 @@
 				</li>
 			</ul>
 		</template>
+		<form
+			v-if="canAdd"
+			class="cn-checklist-widget__add"
+			data-testid="cn-checklist-add"
+			@submit.prevent="addItem">
+			<template v-for="field in addFields">
+				<NcSelect
+					v-if="field.type === 'select'"
+					:key="field.key"
+					v-model="draft[field.key]"
+					:options="field.options"
+					:inputLabel="cnTranslate(field.label)"
+					:reduce="(option) => option.value"
+					label="label"
+					:clearable="false"
+					:data-testid="`cn-checklist-add-${field.key}`" />
+				<NcTextField
+					v-else
+					:key="field.key"
+					v-model="draft[field.key]"
+					:label="cnTranslate(field.label)"
+					:data-testid="`cn-checklist-add-${field.key}`" />
+			</template>
+			<NcButton
+				type="submit"
+				variant="secondary"
+				:disabled="busy || !draftComplete"
+				data-testid="cn-checklist-add-submit">
+				{{ addLabel }}
+			</NcButton>
+		</form>
 	</div>
 </template>
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcCheckboxRadioSwitch } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcSelect, NcTextField } from '@nextcloud/vue'
 import { dispatchAction } from '../../utils/actionsDispatcher.js'
 import { readPath } from '../../utils/readPath.js'
 
@@ -89,7 +120,7 @@ export function fillItemTokens(value, item, key = '') {
 export default {
 	name: 'CnChecklistWidget',
 
-	components: { NcCheckboxRadioSwitch },
+	components: { NcButton, NcCheckboxRadioSwitch, NcSelect, NcTextField },
 
 	inject: {
 		cnTranslate: { default: () => (key) => key },
@@ -106,6 +137,9 @@ export default {
 		 * `emptyText` (shown when the record carries no items),
 		 * `checkAction` / `uncheckAction` (manifest actions run to tick or untick
 		 * an item, `@item.<field>` filled from the raw item; both are needed),
+		 * `addAction` with `addFields` (`[{ key, label, type: 'text' | 'select',
+		 * options?, required? }]`: a form under the list whose values join the
+		 * action's `payload`) and `addLabel` (the button, default "Add item"),
 		 * `summaryInHeader` (`true`: "2 of 4 done" is the line under the card
 		 * title instead of a line above the items).
 		 */
@@ -127,6 +161,8 @@ export default {
 		return {
 			/** Whether a tick is being written, so two cannot cross. */
 			busy: false,
+			/** The add form's values, keyed by field. */
+			draft: {},
 		}
 	},
 
@@ -215,6 +251,46 @@ export default {
 			return map
 		},
 
+		/**
+		 * The add form's fields, normalised.
+		 *
+		 * @return {Array<{key: string, label: string, type: string, options: Array, required: boolean}>}
+		 */
+		addFields() {
+			const fields = this.content?.addFields
+			return (Array.isArray(fields) ? fields : [])
+				.filter((field) => field && typeof field === 'object' && typeof field.key === 'string' && field.key !== '')
+				.map((field) => ({
+					key: field.key,
+					label: field.label || field.key,
+					type: field.type === 'select' ? 'select' : 'text',
+					options: (Array.isArray(field.options) ? field.options : []).map((option) => ({ value: option.value, label: this.cnTranslate(option.label || String(option.value)) })),
+					required: field.required !== false,
+				}))
+		},
+
+		/**
+		 * Whether the add form shows: an action, at least one field, and a list
+		 * that can be written.
+		 *
+		 * @return {boolean}
+		 */
+		canAdd() {
+			const action = this.content?.addAction
+			return Boolean(action && typeof action === 'object' && this.addFields.length > 0 && this.writable)
+		},
+
+		/** @return {boolean} Whether every required field has a value. */
+		draftComplete() {
+			return this.addFields.every((field) => !field.required || String(this.draft[field.key] ?? '').trim() !== '')
+		},
+
+		/** @return {string} The add button's label. */
+		addLabel() {
+			const text = this.content?.addLabel
+			return typeof text === 'string' && text !== '' ? this.cnTranslate(text) : t('nextcloud-vue', 'Add item')
+		},
+
 		/** @return {string} The empty text, through the app's catalogue. */
 		emptyLabel() {
 			const text = this.content?.emptyText
@@ -268,6 +344,30 @@ export default {
 		},
 
 		/**
+		 * Run the add action with the form's values in its payload, then clear
+		 * the form.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async addItem() {
+			if (!this.canAdd || this.busy || !this.draftComplete) {
+				return
+			}
+			const action = this.content.addAction
+			const values = Object.fromEntries(this.addFields.map((field) => [field.key, typeof this.draft[field.key] === 'string' ? this.draft[field.key].trim() : (this.draft[field.key] ?? null)]))
+			const filled = { ...action, payload: { ...(action.payload || {}), ...values } }
+			this.busy = true
+			try {
+				await (typeof this.cnDispatchAction === 'function'
+					? this.cnDispatchAction(filled)
+					: dispatchAction(filled, { router: this.$router || null }))
+				this.draft = {}
+			} finally {
+				this.busy = false
+			}
+		},
+
+		/**
 		 * Run the tick or untick action for one item.
 		 *
 		 * @param {{id: string}} item The item.
@@ -308,6 +408,13 @@ export default {
 
 .cn-checklist-widget__item {
 	min-width: 0;
+}
+
+.cn-checklist-widget__add {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 8px;
 }
 
 .cn-checklist-widget__description {

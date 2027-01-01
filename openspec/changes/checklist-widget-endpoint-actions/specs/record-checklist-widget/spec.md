@@ -18,3 +18,14 @@ A `checklist` widget whose content names both `checkAction` and `uncheckAction` 
 - **GIVEN** a checklist widget with only `checkAction` and no record source
 - **WHEN** it renders
 - **THEN** the list is read-only
+
+#### Scenario: The add form posts its values
+- **GIVEN** a writable checklist widget with `addAction` and `addFields` for `category` and `description`
+- **WHEN** the reader fills both in and adds the item
+- **THEN** the page dispatches `addAction` with `category` and `description` in its payload, next to the payload the action declares
+- **AND** the form is cleared
+
+#### Scenario: A read-only list has no add form
+- **GIVEN** a checklist widget with `addAction` and `addFields` but no way to write
+- **WHEN** it renders
+- **THEN** no add form shows
