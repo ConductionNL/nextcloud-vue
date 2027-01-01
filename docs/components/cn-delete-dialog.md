@@ -60,6 +60,8 @@ export default {
 | `closeLabel` | String | | Close button label |
 | `confirmLabel` | String | | Confirm button label |
 | `description` | `String` | `''` | What the delete removes besides the item, as a muted line under the question. `{name}` is the item name. Empty shows nothing. |
+| `sentence` | `String` | `''` | Board look: the question the dialog asks, with `{name}` where the bold item name goes. Pass it translated. Empty asks the built-in "permanently delete" question. |
+| `irreversible` | `Boolean` | `true` | Board look: end the question with "This action cannot be undone." |
 
 ## Events
 
@@ -130,6 +132,19 @@ Widths are capped at the viewport minus 32px. Theme hooks: `--cn-dialog-danger` 
 ### Destructive wording and type-to-confirm
 
 In the board look the body opens with a sentence that names the item in bold ("Are you sure you want to permanently delete **name**? This action cannot be undone."). A `warningText` you set renders under it as a warning note. Pass `:irreversible="false"` to drop the last sentence.
+
+A removal that destroys nothing (an agenda item taken off an agenda, a member taken off a list) should not say "permanently delete". Set `sentence` to the question the app asks, with `{name}` where the bold name goes. The app translates it:
+
+```vue {static}
+<CnDeleteDialog
+  :item="agendaItem"
+  :sentence="t('myapp', 'Are you sure you want to remove {name} from the agenda?')"
+  :irreversible="false"
+  @confirm="onRemoveConfirm"
+  @close="agendaItem = null" />
+```
+
+Without `sentence` the dialog asks "Are you sure you want to permanently delete **name**?" as before.
 
 Pass `confirmValue` to ask the user to type a value. The delete button stays disabled (`aria-disabled="true"`, 45% opacity) until the field matches exactly. `confirmFieldLabel` labels the field; `confirmLabel` stays the button label. This holds in both looks. `CnMassDeleteDialog` and `CnConfirmDialog` take the same props.
 
