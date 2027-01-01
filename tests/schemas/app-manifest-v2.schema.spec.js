@@ -1589,8 +1589,9 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.273.0: the endpoint `sourceConfig` names `deleteEndpoint` and `singleton`.
 		// 2.274.0: an index page may list several schemas as one list (`sources`).
 		// 2.275.0: an example-sets step may set `runAction`, the action that reports a queued run.
-		// 2.276.0: a page may be `public`, `chrome: "none"` and declare a `guard` (public-and-chromeless-pages).
-		expect(schema.version).toBe('2.276.0')
+		// 2.276.0: a page view may carry `visibleIf`, decided against the manifest runtime without a request.
+		// 2.277.0: a page may be `public`, `chrome: "none"` and declare a `guard` (public-and-chromeless-pages).
+		expect(schema.version).toBe('2.277.0')
 	})
 
 	it('accepts runAction on an example-sets step as a non-empty string (2.275.0)', () => {

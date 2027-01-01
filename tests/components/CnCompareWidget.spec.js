@@ -52,6 +52,27 @@ describe('CnCompareWidget', () => {
 		expect(cnFetchJson).toHaveBeenCalledWith('/apps/openregister/api/objects/r/s/y2')
 	})
 
+	it('reads a side id off the detail page record, taking the first of a list', async () => {
+		cnFetchJson.mockResolvedValue({ status: 'ok' })
+		mount(CnCompareWidget, {
+			propsData: { content: { fields: ['status'], left: { register: 'r', schema: 's', id: '@object.poIds' }, right: { register: 'r', schema: 's', id: '@objectId' } } },
+			provide: { cnObjectContext: { objectId: 'm9', object: { poIds: ['po1', 'po2'] } } },
+		})
+		await flush()
+		expect(cnFetchJson).toHaveBeenCalledWith('/apps/openregister/api/objects/r/s/po1')
+		expect(cnFetchJson).toHaveBeenCalledWith('/apps/openregister/api/objects/r/s/m9')
+	})
+
+	it('leaves a side empty while its token does not resolve', async () => {
+		cnFetchJson.mockResolvedValue({ status: 'ok' })
+		mount(CnCompareWidget, {
+			propsData: { content: { fields: ['status'], left: { register: 'r', schema: 's', id: '@object.poIds' } } },
+			provide: { cnObjectContext: { objectId: 'm9', object: {} } },
+		})
+		await flush()
+		expect(cnFetchJson).not.toHaveBeenCalled()
+	})
+
 	it('reloads a side when another record is picked', async () => {
 		cnFetchJson.mockResolvedValue({ status: 'ok' })
 		const wrapper = mount(CnCompareWidget, {
