@@ -4971,6 +4971,30 @@
 							"type": "string",
 							"description": "type='wiki': property on each sidebar tree node holding its label. Defaults to `titleField`. Maps to CnWikiPage `sidebarTitleField` prop."
 						},
+						"parentField": {
+							"type": "string",
+							"description": "type='wiki': property on each article holding its parent's id; with it the page reads its tree and article from register + schema itself. Maps to CnWikiPage `parentField` prop."
+						},
+						"mode": {
+							"type": "string",
+							"description": "type='wiki': 'article' (default) or 'book'; book shows every article of `category` in order as one document with a table of contents. Maps to CnWikiPage `mode` prop."
+						},
+						"category": {
+							"type": "string",
+							"description": "type='wiki': book mode: the category whose articles make up the book. Maps to CnWikiPage `category` prop."
+						},
+						"categoryField": {
+							"type": "string",
+							"description": "type='wiki': book mode: property on each article holding its category. Defaults to 'category'. Maps to CnWikiPage `categoryField` prop."
+						},
+						"orderField": {
+							"type": "string",
+							"description": "type='wiki': book mode: property on each article that orders the sections. Defaults to 'order'. Maps to CnWikiPage `orderField` prop."
+						},
+						"tocLabel": {
+							"type": "string",
+							"description": "type='wiki': book mode: heading of the table of contents. Maps to CnWikiPage `tocLabel` prop."
+						},
 						"sidebarRegister": {
 							"type": "string",
 							"description": "type='wiki': register slug for the sidebar tree. Defaults to `register`. Maps to CnWikiPage `sidebarRegister` prop."
