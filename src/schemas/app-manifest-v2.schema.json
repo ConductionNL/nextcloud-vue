@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.278.0",
+	"version": "2.279.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -4971,14 +4971,6 @@
 							"type": "string",
 							"description": "type='wiki': property on each sidebar tree node holding its label. Defaults to `titleField`. Maps to CnWikiPage `sidebarTitleField` prop."
 						},
-						"parentField": {
-							"type": "string",
-							"description": "type='wiki': property on each article holding its parent's id; with it the page reads its tree and article from register + schema itself. Maps to CnWikiPage `parentField` prop."
-						},
-						"mode": {
-							"type": "string",
-							"description": "type='wiki': 'article' (default) or 'book'; book shows every article of `category` in order as one document with a table of contents. Maps to CnWikiPage `mode` prop."
-						},
 						"category": {
 							"type": "string",
 							"description": "type='wiki': book mode: the category whose articles make up the book. Maps to CnWikiPage `category` prop."
@@ -5626,7 +5618,7 @@
 						},
 						"parentField": {
 							"type": "string",
-							"description": "The row field that names a row's parent row (a dot-path; a resolved reference is read at its `id`). A child row is shown under its parent, indented, and a parent has a toggle that folds its children away. Inside `rowGroups` sections the nesting stays within each section; a parent that is not among the rows leaves its children as top rows. Maps to CnIndexPage / CnDataTable `parentField`."
+							"description": "The row field that names a row's parent row (a dot-path; a resolved reference is read at its `id`). A child row is shown under its parent, indented, and a parent has a toggle that folds its children away. Inside `rowGroups` sections the nesting stays within each section; a parent that is not among the rows leaves its children as top rows. Maps to CnIndexPage / CnDataTable `parentField`. type='wiki': the property on each article holding its parent's id; with it the page reads its tree and article from register + schema itself. Maps to CnWikiPage `parentField` prop."
 						},
 						"rowGroups": {
 							"type": "object",
@@ -7058,8 +7050,8 @@
 						},
 						"mode": {
 							"type": "string",
-							"enum": ["edit", "create", "public"],
-							"description": "Authoring / access mode. type='form': 'edit' loads from `data`, 'create' starts blank, 'public' shows the public-form success banner and skips auth-state requirements. type='detail': 'public' marks the route as unauthenticated (token-scoped reader pages — pair with a route-param token via the @route.<param> sentinel). Maps to CnFormPage / CnDetailPage `mode` prop."
+							"enum": ["edit", "create", "public", "article", "book"],
+							"description": "Authoring / access mode. type='form': 'edit' loads from `data`, 'create' starts blank, 'public' shows the public-form success banner and skips auth-state requirements. type='detail': 'public' marks the route as unauthenticated (token-scoped reader pages — pair with a route-param token via the @route.<param> sentinel). Maps to CnFormPage / CnDetailPage `mode` prop. type='wiki': 'article' (default) or 'book'; book shows every article of `category` in order as one document with a table of contents. Maps to CnWikiPage `mode` prop."
 						},
 						"subscribe": {
 							"type": "boolean",
