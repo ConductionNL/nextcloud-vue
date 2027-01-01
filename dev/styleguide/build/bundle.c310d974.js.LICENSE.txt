@@ -216,6 +216,15 @@
  */
 
 /**
+ * Which properties of a schema "Change a field" offers when a page declares
+ * `bulkEdit: { fields: 'schema' }`: those whose one value can be set on many
+ * rows at once with the form's own control.
+ *
+ * @license EUPL-1.2
+ * @copyright 2027 Conduction B.V.
+ */
+
+/**
 * @vue/compiler-core v3.5.42
 * (c) 2018-present Yuxi (Evan) You and Vue contributors
 * @license MIT
