@@ -1860,7 +1860,7 @@ import { annotateRows, filterSourceRows, pageSourceRows, rowsFromSourceBody } fr
 import { stripTrailingSlashes } from '../../utils/trailingSlashes.js'
 import { UNION_TYPE_KEY } from '../../utils/unionSources.js'
 import { userDisplayName } from '../../utils/userDisplayName.js'
-import { evaluateVisibleWhen } from '../../utils/visibleWhen.js'
+import { evaluateVisibleWhen, splitRowVisibleWhen } from '../../utils/visibleWhen.js'
 import { dispatchObjectCreated } from '../../utils/walkthroughSignals.js'
 import { mondayOf, weekHourRows, weekItems, weekRange } from '../../utils/weekCalendar.js'
 import { CnActionButtons } from '../CnActionButtons/index.js'
@@ -2382,6 +2382,32 @@ function quickFilterSignature(tab) {
 
 /** The event-bus channel a dialog fires after it acted on the page's rows. */
 const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
+
+/**
+ * A row action with the page's verdict on its `visibleWhen` applied: the
+ * page part (an endpoint, a source) is replaced by that verdict, and the row
+ * part stays for each row to decide. Until the verdict is in, it is false.
+ *
+ * @param {object} action The resolved row action.
+ * @param {object} verdicts The page's verdicts, by action id or label.
+ * @return {object} The action to draw.
+ * @spec openspec/changes/row-action-endpoint-visibility/specs/index-page/spec.md#requirement-a-row-action-can-be-hidden-on-an-endpoints-answer
+ */
+function applyRowActionPageVerdict(action, verdicts) {
+	if (!action || action.builtin === true || !action.visibleWhen) {
+		return action
+	}
+	const { local, page } = splitRowVisibleWhen(action.visibleWhen)
+	if (!page) {
+		return action
+	}
+	const allowed = verdicts[String(action.id ?? action.label)] === true
+	const own = action.visible
+	const visible = typeof own === 'function'
+		? (row) => allowed && !!own(row)
+		: allowed && (own === undefined || !!own)
+	return { ...action, visibleWhen: local || undefined, visible }
+}
 
 export default {
 	name: 'CnIndexPage',
@@ -5961,6 +5987,8 @@ export default {
 			objectBulkActions: [],
 			/** The verdict of each header action's `visibleWhen`, by id; an action waits hidden until it is in. */
 			headerActionVisibility: {},
+			/** The verdict of the page part (an endpoint, a source) of each row action's `visibleWhen`, by id or label; the action waits hidden until it is in. */
+			rowActionPageVisibility: {},
 			/** Whether each header action's `disabledWhen` holds, by id. */
 			headerActionDisabled: {},
 			/** The verdict of each quick filter's `visibleWhen`, by its signature; its Active chip waits hidden until it is in. */
@@ -10457,7 +10485,7 @@ export default {
 					console.warn(`[CnIndexPage] "${this.title}": ${warning.message}`)
 				}
 			}
-			return actions
+			return actions.map((action) => applyRowActionPageVerdict(action, this.rowActionPageVisibility || {}))
 		},
 
 		hasRowActions() {
@@ -11984,6 +12012,13 @@ export default {
 			},
 		},
 
+		actions: {
+			immediate: true,
+			handler() {
+				this.evaluateRowActionPageVisibility()
+			},
+		},
+
 		tabStripEntries: {
 			immediate: true,
 			handler() {
@@ -12804,6 +12839,47 @@ export default {
 				next[quickFilterSignature(tab)] = verdicts[index] === true
 			})
 			this.quickFilterVisibility = next
+		},
+
+		/**
+		 * A row action with the page's verdict on its `visibleWhen` applied:
+		 * the page part is replaced by that verdict, and the row part stays
+		 * for each row to decide.
+		 *
+		 * @param {object} action The resolved row action.
+		 * @return {object} The action to draw.
+		 * @spec openspec/changes/row-action-endpoint-visibility/specs/index-page/spec.md#requirement-a-row-action-can-be-hidden-on-an-endpoints-answer
+		 */
+		withRowActionPageVerdict(action) {
+			return applyRowActionPageVerdict(action, this.rowActionPageVisibility || {})
+		},
+
+		/**
+		 * Ask the page part of each row action's `visibleWhen` once (an
+		 * endpoint such as `{ endpoint: "/apps/x/api/fields/status", field:
+		 * "available", op: "eq", value: true }`, a source, reader groups),
+		 * instead of once per row. The action stays hidden on every row until
+		 * the answer holds; a failed request hides it. Asked again when the
+		 * page refreshes.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/row-action-endpoint-visibility/specs/index-page/spec.md#requirement-a-row-action-can-be-hidden-on-an-endpoints-answer
+		 */
+		async evaluateRowActionPageVisibility() {
+			const entries = (this.actions || [])
+				.filter((entry) => entry && typeof entry === 'object' && entry.visibleWhen)
+				.map((entry) => ({ key: String(entry.id ?? entry.label), page: splitRowVisibleWhen(entry.visibleWhen).page }))
+				.filter((entry) => entry.page)
+			if (entries.length === 0) {
+				return
+			}
+			const ctx = { config: this.effectiveAppConfig }
+			const verdicts = await Promise.all(entries.map((entry) => evaluateVisibleWhen(entry.page, ctx).catch(() => false)))
+			const next = {}
+			entries.forEach((entry, index) => {
+				next[entry.key] = verdicts[index] === true
+			})
+			this.rowActionPageVisibility = next
 		},
 
 		async evaluateHeaderActionVisibility() {
@@ -16784,6 +16860,7 @@ export default {
 		/** @return {Promise<void>} */
 		async onRefreshEvent() {
 			this.$emit('refresh')
+			this.evaluateRowActionPageVisibility()
 			if (this.unionActive) {
 				this.internalRefreshing = true
 				try {

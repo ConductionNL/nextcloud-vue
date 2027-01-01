@@ -175,6 +175,22 @@ describe('CnFilesPage declared filters', () => {
 		expect(axios.get).toHaveBeenLastCalledWith('/index.php/apps/openregister/api/v1/files', { params: { limit: 20 } })
 	})
 
+	it('drops a pending search read when the filters are cleared', async () => {
+		jest.useFakeTimers()
+		const wrapper = mountWithSource({ searchParam: 'search' })
+		await flushPromises()
+
+		wrapper.vm.onSearch('report')
+		await wrapper.vm.clearFilters()
+		await flushPromises()
+		const calls = axios.get.mock.calls.length
+		jest.advanceTimersByTime(300)
+		await flushPromises()
+		jest.useRealTimers()
+
+		expect(axios.get).toHaveBeenCalledTimes(calls)
+	})
+
 	it('reads the source again when the rendered filter bar emits a change', async () => {
 		const FilterBar = { name: 'CnFilterBar', template: '<div class="filter-bar-stub" />', props: ['filters', 'searchValue', 'searchPlaceholder'] }
 		const wrapper = mount(CnFilesPage, {
@@ -297,8 +313,11 @@ describe('CnFilesPage dialog action', () => {
 		const wrapper = mountShare(null)
 		await flushPromises()
 
+		const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
 		await wrapper.vm.runAction(share, { id: 3, objectUuid: 'u-1' })
 
 		expect(axios).not.toHaveBeenCalled()
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining('FileAccessLinksModal'))
+		warn.mockRestore()
 	})
 })
