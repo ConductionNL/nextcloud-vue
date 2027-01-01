@@ -21,6 +21,8 @@ export const SESSION_SOURCE_PICK_KEY = 'cn:source-pick'
  * The pick made earlier in this session.
  *
  * @return {{register: string, schema: string}} Empty strings when nothing was picked or storage is unavailable.
+ *
+ * @spec openspec/changes/index-source-picker-session-pick/specs/index-source-page/spec.md#requirement-a-picker-page-starts-from-the-pick-made-earlier-in-the-session
  */
 export function readSessionSourcePick() {
 	const none = { register: '', schema: '' }
@@ -42,6 +44,8 @@ export function readSessionSourcePick() {
  *
  * @param {{register?: string, schema?: string}} pick The register and schema slugs; a blank schema keeps the register alone.
  * @return {void}
+ *
+ * @spec openspec/changes/index-source-picker-session-pick/specs/index-source-page/spec.md#requirement-a-picker-page-starts-from-the-pick-made-earlier-in-the-session
  */
 export function writeSessionSourcePick(pick) {
 	const register = typeof pick?.register === 'string' ? pick.register : ''
@@ -61,6 +65,8 @@ export function writeSessionSourcePick(pick) {
  * The session pick helpers as one object, for composition in a component.
  *
  * @return {{read: function(): {register: string, schema: string}, write: function({register?: string, schema?: string}): void}} `read()` and `write({ register, schema })`.
+ *
+ * @spec openspec/changes/index-source-picker-session-pick/specs/index-source-page/spec.md#requirement-a-picker-page-starts-from-the-pick-made-earlier-in-the-session
  */
 export function useSessionSourcePick() {
 	return { read: readSessionSourcePick, write: writeSessionSourcePick }

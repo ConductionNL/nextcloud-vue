@@ -120,6 +120,8 @@ export default {
 		 * The picked register slug: the address first, then the prop, then the pick made earlier in the session.
 		 *
 		 * @return {string}
+		 *
+		 * @spec openspec/changes/index-source-picker-session-pick/specs/index-source-page/spec.md#requirement-a-picker-page-starts-from-the-pick-made-earlier-in-the-session
 		 */
 		pickedRegister() {
 			return firstString(this.query.register) || this.register || this.remembered.register
@@ -129,6 +131,8 @@ export default {
 		 * The picked schema slug, only while a register is picked.
 		 *
 		 * @return {string}
+		 *
+		 * @spec openspec/changes/index-source-picker-session-pick/specs/index-source-page/spec.md#requirement-a-picker-page-starts-from-the-pick-made-earlier-in-the-session
 		 */
 		pickedSchema() {
 			if (!this.pickedRegister) {
@@ -169,6 +173,8 @@ export default {
 
 		/**
 		 * Remember a pick the address or the props name; when they name none, put the session's pick in the address.
+		 *
+		 * @spec openspec/changes/index-source-picker-session-pick/specs/index-source-page/spec.md#requirement-a-picker-page-starts-from-the-pick-made-earlier-in-the-session
 		 */
 		startFromPick() {
 			const named = firstString(this.query.register) || this.register
@@ -188,6 +194,8 @@ export default {
 		 * Keep a pick for the rest of the session, here and for other picker pages.
 		 *
 		 * @param {{register: string, schema: string}} pick The register and schema slugs.
+		 *
+		 * @spec openspec/changes/index-source-picker-session-pick/specs/index-source-page/spec.md#requirement-a-picker-page-starts-from-the-pick-made-earlier-in-the-session
 		 */
 		remember(pick) {
 			writeSessionSourcePick(pick)
@@ -198,6 +206,8 @@ export default {
 		 * A new register was picked: keep it in the address and drop the schema.
 		 *
 		 * @param {string} register The register slug.
+		 *
+		 * @spec openspec/changes/index-source-picker-session-pick/specs/index-source-page/spec.md#requirement-a-picker-page-starts-from-the-pick-made-earlier-in-the-session
 		 */
 		onRegister(register) {
 			this.remember({ register, schema: '' })
@@ -208,6 +218,8 @@ export default {
 		 * A new schema was picked: keep it in the address.
 		 *
 		 * @param {string} schema The schema slug.
+		 *
+		 * @spec openspec/changes/index-source-picker-session-pick/specs/index-source-page/spec.md#requirement-a-picker-page-starts-from-the-pick-made-earlier-in-the-session
 		 */
 		onSchema(schema) {
 			this.remember({ register: this.pickedRegister, schema })
