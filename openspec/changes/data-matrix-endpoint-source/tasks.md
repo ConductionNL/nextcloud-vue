@@ -1,0 +1,3 @@
+- [x] A `source` endpoint with groups, rows, columns and cells; read-only mode.
+- [x] Grouped row headings in `CnDataMatrix` (`groupKey`).
+- [x] Docs and tests.

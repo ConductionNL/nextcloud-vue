@@ -17,7 +17,7 @@ It draws [CnRegisterSchemaSelect](./cn-register-schema-select.md) above a [CnInd
 | `schema` | String | `''` | Schema slug to start from when the address names none. |
 | `title` | String | `''` | Page title. Unset, the title is `<register> / <schema>`. |
 
-Every other attribute, such as `viewModes` or `bulkActions`, goes to CnIndexPage.
+Every other attribute, such as `viewModes` or `bulkActions`, goes to CnIndexPage. A declared bulk dialog receives the pick as `register` and `schema` props (through CnIndexPage's `bulkModalProps`), and `"bulkEdit": { "fields": "schema" }` offers the picked schema's settable fields.
 
 ## Slots
 
