@@ -6,7 +6,7 @@
  * change with a PUT of `{ enabled }`; a 409 keeps the old value and names the
  * blocking entries (integriq's EU-only switch over its outbound destinations).
  *
- * @spec openspec/changes/endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
+ * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
  */
 const mockGet = jest.fn()
 const mockPut = jest.fn()
@@ -49,6 +49,17 @@ describe('endpoint source flag switch', () => {
 		const source = resolveIndexSource('endpoint')
 		await source.load({ url: '/apps/x/api/y' })
 		expect(source.flag()).toBeNull()
+	})
+
+	it('forgets the flag when a later load is refused or has no url', async () => {
+		const source = await loaded()
+		mockGet.mockRejectedValueOnce({ response: { status: 403, data: {} } })
+		await source.load(config)
+		expect(source.flag()).toBeNull()
+
+		const again = await loaded()
+		await again.load({ flagSwitch: config.flagSwitch })
+		expect(again.flag()).toBeNull()
 	})
 
 	it('saves a change with a PUT of { enabled }', async () => {
