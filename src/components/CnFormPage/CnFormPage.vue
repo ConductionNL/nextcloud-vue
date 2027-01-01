@@ -253,9 +253,21 @@
 						data-testid="cn-form-page-device-label">
 						{{ resolveFieldRender(field).labelText }}
 					</span>
+					<!-- A `widget` field: a component the app registered, fed the live answers. -->
+					<component
+						:is="widgetComponentFor(field)"
+						v-if="isWidgetField(field) && widgetComponentFor(field)"
+						:value="formData[field.key]"
+						:modelValue="formData[field.key]"
+						:answers="formData"
+						:field="field"
+						:disabled="submitting"
+						data-testid="cn-form-page-widget-field"
+						@update:modelValue="(v) => updateField(field.key, v)"
+						@input="(v) => updateField(field.key, v)" />
 					<!-- A `lines` field: rows of its own sub-fields. -->
 					<CnFormLinesField
-						v-if="isLinesField(field)"
+						v-else-if="isLinesField(field)"
 						:modelValue="formData[field.key]"
 						:fields="field.fields || []"
 						:label="resolveLabel(field.label) || field.key"
@@ -487,6 +499,7 @@ import { conditionHolds } from '../../utils/fieldCondition.js'
 import { computeAssignments, resolveFieldDefaults } from '../../utils/formAssign.js'
 import { isLinesField, validateLineRows, withLinesRows } from '../../utils/formLines.js'
 import { validateFieldValue } from '../../utils/formValidation.js'
+import { isOutOfPayload, isWidgetField, resolveWidgetComponent } from '../../utils/formWidgetField.js'
 import { formTokenKeys, isOptionsFrom, loadOptionsFrom, resolveFormTokens } from '../../utils/optionsFrom.js'
 import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
 import { evaluateVisibleWhen, evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
@@ -1263,7 +1276,7 @@ export default {
 		effectivePayload() {
 			const payload = { ...this.formData }
 			this.fields.forEach((field) => {
-				if (field && typeof field.key === 'string' && !this.isFieldVisible(field.key)) {
+				if (field && typeof field.key === 'string' && (!this.isFieldVisible(field.key) || isOutOfPayload(field))) {
 					delete payload[field.key]
 				}
 			})
@@ -1386,6 +1399,16 @@ export default {
 	methods: {
 		t,
 		isLinesField,
+		isWidgetField,
+		/**
+		 * The registered component a `widget` field mounts, or null.
+		 *
+		 * @param {object} field The widget field.
+		 * @return {object|null} The component.
+		 */
+		widgetComponentFor(field) {
+			return resolveWidgetComponent(field, this.effectiveCustomComponents)
+		},
 
 		/**
 		 * The registered smart-paste handler as `{ fill, available }`, or null.
@@ -1872,8 +1895,8 @@ export default {
 		 * @return {object|null}
 		 */
 		resolveFieldRender(field) {
-			// A `lines` field renders through CnFormLinesField, not the shared renderer.
-			if (isLinesField(field)) {
+			// A `lines` or `widget` field renders through its own component, not the shared renderer.
+			if (isLinesField(field) || isWidgetField(field)) {
 				return null
 			}
 			const rendered = cnRenderFormField({

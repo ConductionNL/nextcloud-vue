@@ -484,6 +484,8 @@ export { createOpenRegisterSource } from './components/index.js'
 // control, and the brand stripe.
 export { CnBrandStripe, CnCountTablesReport, CnEndpointNotice, CnSegmentedControl, CnStackedBarWidget, CnStackedBarWidgetForm, CnTeamWorkloadWidget, CnWeekStripWidget, CnWeekStripWidgetForm } from './components/index.js'
 export { CnTimeCapture } from './components/index.js'
+// Paths and batched reference resolution for links to places in this Nextcloud (CnPlaceLinks).
+export { canonicalPlacePath, placeLinkHref, resolvePlaceReferences } from './components/index.js'
 // One week as a timetable, days as columns and slots as rows (openspec: week-grid).
 export { CnWeekGrid } from './components/index.js'
 
