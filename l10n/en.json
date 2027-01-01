@@ -3466,7 +3466,9 @@
     "Paste a link": "Paste a link",
     "Open in a new tab": "Open in a new tab",
     "Remove link": "Remove link",
-    "No links": "No links"
+    "No links": "No links",
+    "This setting could not be changed.": "This setting could not be changed.",
+    "Blocked by: {names}": "Blocked by: {names}"
   },
   "plurals": {
     "{count} page found": [
