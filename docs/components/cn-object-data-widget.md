@@ -117,6 +117,8 @@ The `overrides` prop accepts per-property configuration:
 
 `formatter` names a function in CnAppRoot's formatter registry (the library's built-ins plus the app's `formatters` prop), the same id a table column's `formatter` uses. It is called as `(value, object, property)`, and its result is the text the cell shows, so a structured value an app already formats in its list reads the same on the detail page. An id nobody registered, or a formatter that throws, keeps the default rendering. It changes the display only: inline editing still edits and writes the stored value. In a manifest the override sits on the data widget's `content.overrides`.
 
+`trend` is `{ groupBy, orderBy }`. The widget reads the records that share the current record's `groupBy` value, takes the one right before it by `orderBy`, and shows an up, down or equal arrow after a numeric value, with a label naming the previous value. With no previous record, or a value that is not a number, no arrow shows. It needs the `objectType` and a store that can read a collection.
+
 ## Supported widget types
 
 The widget auto-detects the editor based on the JSON Schema property type:

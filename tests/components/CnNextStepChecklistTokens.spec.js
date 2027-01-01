@@ -12,6 +12,7 @@
  * @spec openspec/specs/next-step-checklist-tokens/spec.md#requirement-a-what-now-checklist-item-can-name-record-fields-and-counts
  * @spec openspec/specs/next-step-checklist-tokens/spec.md#requirement-a-what-now-stage-can-read-its-counts-from-an-endpoint
  */
+import { emit } from '@nextcloud/event-bus'
 import { flushPromises, mount, shallowMount } from '@vue/test-utils'
 import CnDetailPage from '../../src/components/CnDetailPage/CnDetailPage.vue'
 import CnNextStepWidget from '../../src/components/CnNextStepCard/CnNextStepWidget.vue'
@@ -105,6 +106,35 @@ describe('next-step checklist tokens', () => {
 		expect(labels).toEqual(['De inschrijvingen zijn ontvangen', 'Uitsluitingsgronden en geschiktheid gecontroleerd', 'De beoordelaars hebben hun scores ingevuld'])
 	})
 
+	it('reads the source again in the widget on a page refresh', async () => {
+		mockFetchEndpointSource.mockResolvedValueOnce({ submissions: 0 }).mockResolvedValueOnce(ANSWER)
+		const w = mount(CnNextStepWidget, { props: { content: { stages: STAGES }, objectData: { id: 'case-1', status: 'beoordeling' } } })
+		await flushPromises()
+		expect(w.vm.step.items[0].done).toBe(false)
+
+		const work = []
+		emit('cn:page:refresh', { waitUntil: (p) => work.push(p) })
+		await flushPromises()
+		expect(mockFetchEndpointSource).toHaveBeenCalledTimes(2)
+		expect(work.length).toBeGreaterThan(0)
+		expect(w.vm.step.items[0].done).toBe(true)
+		w.unmount()
+	})
+
+	it('reads the source again on the detail page on a page refresh, while the record is unchanged', async () => {
+		mockFetchEndpointSource.mockResolvedValueOnce({ submissions: 0 }).mockResolvedValueOnce(ANSWER)
+		const w = shallowMount(CnDetailPage, detailPageOptions())
+		await flushPromises()
+		expect(w.vm.nextStepCard.items[0].done).toBe(false)
+		const reads = mockFetchEndpointSource.mock.calls.length
+
+		emit('cn:page:refresh', {})
+		await flushPromises()
+		expect(mockFetchEndpointSource.mock.calls.length).toBe(reads + 1)
+		expect(w.vm.nextStepCard.items[0].done).toBe(true)
+		w.unmount()
+	})
+
 	it('fills the labels on the detail page after translating them', async () => {
 		mockFetchEndpointSource.mockResolvedValue(ANSWER)
 		const w = shallowMount(CnDetailPage, {
@@ -138,3 +168,34 @@ describe('next-step checklist tokens', () => {
 		expect(items).toHaveLength(3)
 	})
 })
+
+/**
+ * A detail page on a tender case in evaluation, with the STAGES card.
+ *
+ * @return {object} The mount options.
+ */
+function detailPageOptions() {
+	return {
+		props: {
+			title: 'Case',
+			register: 'dossiq',
+			schema: 'case',
+			objectId: 'case-1',
+			objectStore: {
+				objects: { 'dossiq-case': { 'case-1': { id: 'case-1', statusStage: 'beoordeling' } } },
+				schemas: {},
+				objectTypeRegistry: {},
+				registerObjectType: jest.fn(),
+				fetchObject: jest.fn(async () => null),
+				fetchSchema: jest.fn(async () => null),
+			},
+			widgets: [{ id: 'facts', type: 'facts' }],
+			layout: [{ id: '0', widgetId: 'facts', gridX: 0, gridY: 0, gridWidth: 12, gridHeight: 2 }],
+			stageField: 'statusStage',
+			nextStep: { stages: STAGES },
+		},
+		global: {
+			mocks: { t: (_a, s) => s, $route: { params: {}, query: {}, name: 'case' }, $router: { push: jest.fn(), replace: jest.fn() } },
+		},
+	}
+}
