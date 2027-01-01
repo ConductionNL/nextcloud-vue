@@ -1636,7 +1636,7 @@ function validateTypeConfig(page, index, errors) {
 			if (!hasConversationSource && !hasPostUrl && !hasMessagesEndpoint) {
 				errors.push(`${pathSlash}: ${pathBracket}: must declare conversationSource, postUrl or messagesEndpoint`)
 			}
-			for (const key of ['threadsEndpoint', 'messagesEndpoint', 'feedbackEndpoint', 'recordsEndpoint', 'agentsEndpoint']) {
+			for (const key of ['threadsEndpoint', 'messagesEndpoint', 'feedbackEndpoint', 'recordsEndpoint', 'agentsEndpoint', 'markAllReadEndpoint']) {
 				if (cfg && cfg[key] !== undefined && typeof cfg[key] !== 'string') {
 					errors.push(`${pathSlash}/${key}: ${pathBracket}.${key}: must be a string`)
 				}
@@ -1644,6 +1644,13 @@ function validateTypeConfig(page, index, errors) {
 			for (const key of ['readOnly', 'stream', 'threadSearch']) {
 				if (cfg && cfg[key] !== undefined && typeof cfg[key] !== 'boolean') {
 					errors.push(`${pathSlash}/${key}: ${pathBracket}.${key}: must be a boolean`)
+				}
+			}
+			if (cfg && cfg.threadFilters !== undefined) {
+				const filters = cfg.threadFilters
+				const valid = Array.isArray(filters) && filters.every((f) => f && typeof f.id === 'string' && f.id !== '' && typeof f.label === 'string')
+				if (!valid) {
+					errors.push(`${pathSlash}/threadFilters: ${pathBracket}.threadFilters: must be an array of { id, label } strings`)
 				}
 			}
 			break

@@ -30,6 +30,8 @@ Mounted automatically by `CnPageRenderer` when a manifest page declares `type: "
 | `stream` | Boolean | `false` | POSTs a new message with `Accept: text/event-stream` and builds the answer from its `token`, `tool_call`, `tool_result` and `citation` events; each tool call shows as a collapsible step and citations as links below |
 | `feedbackEndpoint` | String | `''` | Adds Helpful and Not helpful to every answer and POSTs the choice as `{ message, rating }` (`up` or `down`); `{thread}` takes the open thread |
 | `threadSearch` | Boolean | `false` | Draws a search box above the thread list that narrows it by title |
+| `threadFilters` | Array | `[]` | Filters above the thread list, each `{ id, label }`. Choosing one reads `threadsEndpoint` again with `?filter=<id>`; choosing it again clears it |
+| `markAllReadEndpoint` | String | `''` | App endpoint a Mark all as read header action POSTs to; the thread list is read again afterwards. Empty draws no action |
 | `recordsEndpoint` | String | `''` | Lists the records a new thread may be linked to; with `threadsEndpoint` draws a record chooser that POSTs `{ record }` to `threadsEndpoint` and opens the returned thread |
 | `agentsEndpoint` | String | `''` | Lists the agents a new thread may talk to; with `threadsEndpoint` draws an agent selector whose choice is sent as `agent` when a thread starts, or says no agent is available and offers no new thread when the list is empty |
 
@@ -72,6 +74,8 @@ Mounted automatically by `CnPageRenderer` when a manifest page declares `type: "
   }
 }
 ```
+
+A thread row is `{ id, title }`, plus `unread` (a number) to draw an unread count on it. With `threadFilters` (`[{ "id": "unread", "label": "Unread" }]`) a filter strip draws above the list, and `markAllReadEndpoint` adds a Mark all as read action that POSTs there.
 
 A message row is `{ id, role, content }` or `{ id, side, author, text, time }`: a `role` of `user` is drawn on the reader's side, any other role on the other side. With `"readOnly": true` and a `thread`, the page shows one transcript without a composer.
 

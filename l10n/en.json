@@ -3449,6 +3449,8 @@
         "Show the rows under this row": "Show the rows under this row",
         "Threads": "Threads",
         "Search threads": "Search threads",
+        "Filter threads": "Filter threads",
+        "Mark all as read": "Mark all as read",
         "Link to a record": "Link to a record",
         "New thread": "New thread",
         "No agent is available yet": "No agent is available yet",
