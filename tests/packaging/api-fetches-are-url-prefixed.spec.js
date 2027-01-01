@@ -104,6 +104,7 @@ const ALLOWED = new Map([
 	['src/components/CnAdminSettingsShell/CnAdminSettingsShell.vue:this.resolvedReimportUrl', 'falls back to generateUrl(); an explicit reimportUrl prop wins'],
 	['src/components/CnFeatureToggles/CnFeatureToggles.vue:this.url', 'the url computed falls back to generateUrl(); an explicit settingsUrl prop wins'],
 	['src/offline/serviceWorker.js:request', "the worker re-issues the browser's own intercepted Request, whose URL the browser already resolved to an absolute one"],
+	['src/components/CnStorePage/CnStoreSection.vue:url', 'url is this.requestUrl(), which prefixes every path: generateUrl() for an app route, getRootUrl() for any other'],
 	['src/composables/useAppManifest.js:url', 'the fetcher receives a caller-resolved endpoint'],
 	['src/utils/diagnostics.js:url', 'trackedFetch wraps the caller\'s URL, which the caller already prefixed'],
 	['src/utils/batchedObjectReads.js:url', 'fetchOrBatch sends trackedFetch\'s URL unchanged when the batch does not answer it; the caller already prefixed it'],
