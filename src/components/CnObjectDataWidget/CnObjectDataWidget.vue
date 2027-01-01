@@ -456,6 +456,12 @@
 							</dl>
 							<template v-else>
 								{{ displayValues[field.key] }}
+								<span v-if="trendOf(field)"
+									class="cn-object-data-widget__trend"
+									:title="trendOf(field).label"
+									:aria-label="trendOf(field).label"
+									role="img"
+									data-testid="cn-object-data-widget-trend">{{ trendOf(field).arrow }}</span>
 							</template>
 						</template>
 						<Pencil
@@ -558,6 +564,7 @@ import { humaniseKey } from '../../utils/humaniseKey.js'
 import { lazyComponent } from '../../utils/lazyComponent.js'
 import { isOptionsFrom, loadOptionsFrom } from '../../utils/optionsFrom.js'
 import { PANEL_ACTION_SINK } from '../../utils/panelActions.js'
+import { previousRecordOf, trendQueryParams } from '../../utils/previousRecordTrend.js'
 import { readPath } from '../../utils/readPath.js'
 import { readRelatedOnce } from '../../utils/readRelatedOnce.js'
 import { resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
@@ -873,6 +880,8 @@ export default {
 		 *   label from a source (`{ url, responsePath?, valueField?, labelField? }` or
 		 *   `{ register, schema }`, as on a form field); the schema's enum is the fallback
 		 * - `widget` (string) — Override the widget type for editing
+		 * - `trend` (object) — `{ groupBy, orderBy }`: a numeric value shows an up, down or equal
+		 *   arrow after it, against the previous record of the same `groupBy` value by `orderBy`
 		 * - `formatter` (string) — Display the value through the formatter
 		 *   registered under this id on CnAppRoot (`cnFormatters`), called as
 		 *   `(value, object, property)` like a table cell's formatter, with the
@@ -1100,6 +1109,8 @@ export default {
 			fitCount: null,
 			/** Properties built from the loaded `x-openregister-extends-form` definitions. */
 			extendsFormProps: {},
+			/** The previous record of each field's `trend` series, by field key. */
+			trendPrevious: {},
 			/** The stored answers to those definitions, by dynamic key. */
 			extendsFormAnswers: {},
 		}
@@ -1517,6 +1528,7 @@ export default {
 				// Resolve relation display names whenever the object changes.
 				this.resolveRelations()
 				this.resolveUserNames()
+				this.loadTrends()
 			},
 		},
 
@@ -1552,6 +1564,7 @@ export default {
 		}
 		this.resolveRelations()
 		this.resolveUserNames()
+		this.loadTrends()
 		this.publishPanelActions()
 		this.observeCell()
 		this.scheduleFit()
@@ -2807,6 +2820,63 @@ export default {
 		},
 
 		/**
+		 * Read the previous record of every field that declares a `trend`.
+		 *
+		 * @spec openspec/changes/pill-and-basis-point-formatters/specs/cell-pill-and-basis-point-formats/spec.md#requirement-a-detail-field-can-show-its-trend-against-the-previous-record
+		 * @return {Promise<void>}
+		 */
+		async loadTrends() {
+			const store = this._getObjectStore()
+			const data = this.objectData || {}
+			const overrides = this.resolvedOverrides
+			if (!store || typeof store.fetchCollectionForOptions !== 'function' || !this.objectType) {
+				return
+			}
+			const found = {}
+			for (const key of Object.keys(overrides)) {
+				const trend = overrides[key] && overrides[key].trend
+				const query = trendQueryParams(trend, data)
+				if (query === null) {
+					continue
+				}
+				try {
+					const rows = await store.fetchCollectionForOptions(this.objectType, query)
+					const previous = previousRecordOf(Array.isArray(rows) ? rows : [], data, trend)
+					if (previous) {
+						found[key] = previous[key]
+					}
+				} catch {
+					// A trend that cannot be read is left out; the value still shows.
+				}
+			}
+			this.trendPrevious = found
+		},
+
+		/**
+		 * The trend arrow of a field against its previous record, or null.
+		 *
+		 * @param {object} field The field definition.
+		 * @return {{arrow: string, label: string}|null} The arrow and its label.
+		 */
+		trendOf(field) {
+			if (!(field.key in this.trendPrevious)) {
+				return null
+			}
+			const current = Number(this.objectData ? this.objectData[field.key] : NaN)
+			const previous = Number(this.trendPrevious[field.key])
+			if (!Number.isFinite(current) || !Number.isFinite(previous)) {
+				return null
+			}
+			if (current > previous) {
+				return { arrow: '↑', label: t('nextcloud-vue', 'Up from {previous}', { previous }) }
+			}
+			if (current < previous) {
+				return { arrow: '↓', label: t('nextcloud-vue', 'Down from {previous}', { previous }) }
+			}
+			return { arrow: '=', label: t('nextcloud-vue', 'Same as before') }
+		},
+
+		/**
 		 * Get the objectStore instance.
 		 * Uses the `store` prop if provided, otherwise tries Pinia auto-detection.
 		 *
@@ -3484,5 +3554,11 @@ export default {
 		grid-column: span 1 !important;
 		grid-row: span 1 !important;
 	}
+}
+
+.cn-object-data-widget__trend {
+	margin-inline-start: 6px;
+	color: var(--color-text-maxcontrast);
+	font-weight: bold;
 }
 </style>
