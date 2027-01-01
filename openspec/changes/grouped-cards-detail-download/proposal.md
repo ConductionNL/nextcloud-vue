@@ -23,5 +23,4 @@ new key list, and a widget without them draws as before. Docs page `cn-grouped-c
 
 ## Progress
 
-The truncation warning is built and tested first (story ConductionNL/nextcloud-vue#3966); the detail panel
-and the download follow in later commits on the same story.
+The truncation warning and the detail panel are built and tested (story ConductionNL/nextcloud-vue#3966); the download follows in a later commit on the same story.
