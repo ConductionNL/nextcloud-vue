@@ -306,3 +306,66 @@ describe('CnDataMatrixWidget', () => {
 		})
 	})
 })
+
+describe('CnDataMatrixWidget, cells embedded in the row record', () => {
+	const CARDS = [
+		{ id: 'r1', name: 'Anna', subjectGrades: [
+			{ curriculumPlanId: 'nl', periodAverage: 7, comment: 'good' },
+			{ curriculumPlanId: 'en', periodAverage: 6, comment: '' },
+		] },
+		{ id: 'r2', name: 'Bram', subjectGrades: [{ curriculumPlanId: 'nl', periodAverage: 5, comment: 'weak' }] },
+	]
+	const EMBEDDED = {
+		cellType: 'number',
+		rowSource: { register: 'learniq', schema: 'reportCard' },
+		cells: { embedded: { field: 'subjectGrades', columnField: 'curriculumPlanId', valueField: 'periodAverage' } },
+	}
+
+	beforeEach(() => {
+		mockGet.mockReset()
+		mockPatch.mockReset()
+		mockGet.mockImplementation(() => Promise.resolve({ data: { results: CARDS } }))
+	})
+
+	test('one column per distinct columnField, a missing entry shows a dash', async () => {
+		const wrapper = make({ content: EMBEDDED })
+		await flush()
+		expect(wrapper.findAll('thead th').map((th) => th.text())).toEqual(['nl', 'en'])
+		expect(cell(wrapper, 'r1', 'nl').text()).toBe('7')
+		expect(cell(wrapper, 'r2', 'en').text()).toBe('\u2013')
+	})
+
+	test('editing the value keeps the other entries in the saved array', async () => {
+		mockPatch.mockResolvedValue({})
+		const wrapper = make({ content: EMBEDDED })
+		await flush()
+		await edit(wrapper, 'r1', 'nl', '9')
+		expect(mockPatch).toHaveBeenCalledWith(`${BASE}/reportCard/r1`, {
+			subjectGrades: [
+				{ curriculumPlanId: 'nl', periodAverage: 9, comment: 'good' },
+				{ curriculumPlanId: 'en', periodAverage: 6, comment: '' },
+			],
+		})
+		expect(cell(wrapper, 'r1', 'nl').text()).toBe('9')
+	})
+
+	test('editing another field of an entry changes only that entry', async () => {
+		mockPatch.mockResolvedValue({})
+		const wrapper = make({ content: EMBEDDED })
+		await flush()
+		await wrapper.vm.saveEmbeddedField('r1', 'en', 'comment', 'better')
+		expect(mockPatch.mock.calls[0][1].subjectGrades).toEqual([
+			{ curriculumPlanId: 'nl', periodAverage: 7, comment: 'good' },
+			{ curriculumPlanId: 'en', periodAverage: 6, comment: 'better' },
+		])
+	})
+
+	test('a refused save restores the cell and shows a notice', async () => {
+		mockPatch.mockRejectedValue({ response: { status: 403, data: { message: 'Not allowed' } } })
+		const wrapper = make({ content: EMBEDDED })
+		await flush()
+		await edit(wrapper, 'r1', 'nl', '9')
+		expect(cell(wrapper, 'r1', 'nl').text()).toBe('7')
+		expect(wrapper.find('.note').exists()).toBe(true)
+	})
+})

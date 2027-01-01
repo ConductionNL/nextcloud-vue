@@ -416,7 +416,6 @@
 			<span :title="rawTitle">{{ formattedValue }}</span>
 		</template>
 
-		<!-- Declarative swatch — a colour dot (from a sibling row field) + text -->
 		<!-- `format: { style: 'pill', values }`: the value as a coloured pill with the mapped
 		     label and variant; an unmapped value is a neutral pill, an empty one an empty cell. -->
 		<template v-else-if="isPillFormat">
@@ -426,6 +425,7 @@
 				data-testid="cn-cell-renderer-pill" />
 		</template>
 
+		<!-- Declarative swatch — a colour dot (from a sibling row field) + text -->
 		<template v-else-if="isSwatch">
 			<span class="cn-cell-renderer__swatch-wrap">
 				<span
