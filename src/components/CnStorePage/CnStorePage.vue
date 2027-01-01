@@ -191,6 +191,18 @@
 					{{ option.label }}
 				</NcButton>
 			</div>
+
+			<!-- `sectionCategoryOptions`: one category filter for every section,
+			     shown once a section's items carry a category. -->
+			<NcSelect
+				v-if="sectionCategoryOptions.length > 0"
+				class="cn-store-page__category"
+				:inputLabel="t('nextcloud-vue', 'Filter by category')"
+				:placeholder="t('nextcloud-vue', 'All categories')"
+				:options="sectionCategoryOptions"
+				:modelValue="sectionCategory || null"
+				data-testid="store-section-category"
+				@update:modelValue="(option) => sectionCategory = option || ''" />
 		</div>
 
 		<!-- `activeTarget`: the list narrows to the items that fit the active
@@ -412,7 +424,9 @@
 					:section="section"
 					:canAct="showInstall"
 					:query="query"
+					:category="sectionCategory"
 					:tr="shown"
+					@loaded="onSectionLoaded"
 					@select="onSectionSelect" />
 			</div>
 			<!-- Board look: what is installed, the update check, what ships with the app. -->
@@ -837,6 +851,10 @@ export default {
 			cards: [],
 			query: '',
 			kind: '',
+			// The categories each section's items carry (section id to list),
+			// and the one chosen in the category filter ('' for all).
+			sectionCategories: {},
+			sectionCategory: '',
 			installing: null,
 			report: null,
 			searchTimer: null,
@@ -947,6 +965,21 @@ export default {
 		 */
 		resolvedApp() {
 			return this.app || this.page?.config?.app || ''
+		},
+
+		/**
+		 * The categories the sections' items carry, each once, sorted. A chosen
+		 * category stays in the list while a search leaves it without items.
+		 *
+		 * @return {string[]}
+		 * @spec openspec/specs/store-page/spec.md#requirement-a-store-page-draws-its-other-sources-as-sections
+		 */
+		sectionCategoryOptions() {
+			const all = new Set(Object.values(this.sectionCategories).flat())
+			if (this.sectionCategory !== '') {
+				all.add(this.sectionCategory)
+			}
+			return [...all].sort((a, b) => a.localeCompare(b))
 		},
 
 		/**
@@ -1510,6 +1543,19 @@ export default {
 
 	methods: {
 		/**
+		 * Keep the categories a section's last read carried, for the filter.
+		 *
+		 * @param {{id: string, categories: string[]}} payload The section id and its categories.
+		 * @spec openspec/specs/store-page/spec.md#requirement-a-store-page-draws-its-other-sources-as-sections
+		 */
+		onSectionLoaded(payload) {
+			this.sectionCategories = {
+				...this.sectionCategories,
+				[payload.id]: Array.isArray(payload.categories) ? payload.categories : [],
+			}
+		},
+
+		/**
 		 * Hand a section card's action to the app.
 		 *
 		 * @param {{section: string, item: object}} payload The section id and the item.
@@ -2054,6 +2100,10 @@ export default {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
+}
+
+.cn-store-page__category {
+	min-width: 220px;
 }
 
 .cn-store-page__loading {
