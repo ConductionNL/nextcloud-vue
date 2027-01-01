@@ -88,6 +88,9 @@ export const SENTINEL_TOKEN_PATTERNS = Object.freeze({
 	// A field of the row a row action is run on (`@row.<field>`, dot path), read by the
 	// field-list widget's `rowActions` request URL and payload.
 	row: '^@row\\.[A-Za-z][A-Za-z0-9_.@]*$',
+	// The column a board card is dropped on (`@column`: the value it stands for, `@columnKey`:
+	// its key), read by a board view's `onDrop` request url and payload.
+	column: '^@column(?:Key)?$',
 	// A field of the record a start-here attention card names (`@subject.<field>`, dot path),
 	// read by the banner widget's action routes.
 	subject: '^@subject\\.[A-Za-z][A-Za-z0-9_.]*$',
@@ -188,6 +191,11 @@ export const SENTINEL_VOCABULARY = Object.freeze({
 		resolver: 'CnFieldListWidget (rowActions request url and payload)',
 		description: 'A field of the row a row action runs on, read by the field-list widget when it sends the action\'s request. Dot paths are allowed (`@row.owner.id`).',
 		members: ['@row.<field>'],
+	},
+	column: {
+		resolver: 'resolveBoardDropCall (utils/boardDropCall.js)',
+		description: 'The column a board card is dropped on, read by a board view\'s `onDrop` request: `@column` is the value the column stands for (a referenced id on a reference column), `@columnKey` its key.',
+		members: ['@column', '@columnKey'],
 	},
 	subject: {
 		resolver: 'CnBannerWidget (action route params and query)',
