@@ -22,4 +22,4 @@ A `CnDetailGrid` item SHALL accept `previousValue`, the same field on the previo
 - **GIVEN** a detail card with a field that compares the current value with the previous record of the same group
 - **WHEN** the previous record exists
 - **THEN** the trend (up, down, equal) shows beside the value
-@e2e exclude covered in part by CnDetailGridTrend.spec.js (jest): an item with a numeric previousValue shows ↑, ↓ or = with the label "Up from", "Down from" or "Same as before", and no trend without a previous value or for a value that is not a number. Finding the previous record of the group from manifest config is the next slice of the story.
+@e2e exclude covered in part by CnDetailGridTrend.spec.js (jest): an item with a numeric previousValue shows ↑, ↓ or = with the label "Up from", "Down from" or "Same as before", and no trend without a previous value or for a value that is not a number. The data widget finds the previous record itself from an override `trend: { groupBy, orderBy }`, covered by CnObjectDataWidgetTrend.spec.js and previousRecordTrend.spec.js.
