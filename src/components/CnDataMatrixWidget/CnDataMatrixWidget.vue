@@ -98,7 +98,9 @@ function cellKey(rowId, colKey) {
  * - `source` — `{ url, params? }`: the app's own endpoint, read once, that returns
  *   `{ rows: [{ id, label, group? }], columns: [{ key, label }], cells: { <rowId>: { <columnKey>: value } } }`.
  *   A row with a `group` shows under that heading. The params take the same
- *   `@objectId` and `@object.<path>` tokens as a filter. With `readOnly` nothing is written.
+ *   `@objectId`, `@object.<path>` and `@workspace.<key>` tokens as a filter; a page picker
+ *   (`CnWorkspaceFilterWidget`) that changes a `@workspace` value reads the source again, and a
+ *   picker without a choice leaves its parameter out. With `readOnly` nothing is written.
  *
  * Editing a cell saves at once: the cell's record is PATCHed, a missing one is
  * created, or with `save` (`{ url, method?, payload? }`, tokens `{value}`,
@@ -130,6 +132,8 @@ export default {
 		cnTranslate: { default: () => (key) => key },
 		/** The page's action dispatcher (CnPageRenderer), so `open-form` and `open-modal` open their dialogs. */
 		cnDispatchAction: { default: null },
+		/** The page's workspace values (pickers and filter rows), for `@workspace.<key>` tokens. */
+		cnWorkspaceContext: { default: null },
 	},
 
 	props: {
@@ -181,6 +185,17 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The page's workspace values, whether injected as a ref or a plain object.
+		 *
+		 * @return {object}
+		 */
+		workspaceValues() {
+			const raw = this.cnWorkspaceContext
+			const value = raw && typeof raw === 'object' && 'value' in raw ? raw.value : raw
+			return value && typeof value === 'object' ? value : {}
+		},
+
 		readOnly() {
 			return this.content.readOnly === true
 		},
@@ -276,6 +291,15 @@ export default {
 		objectData() {
 			this.load()
 		},
+
+		workspaceValues: {
+			deep: true,
+			handler(next, previous) {
+				if (JSON.stringify(next) !== JSON.stringify(previous)) {
+					this.load()
+				}
+			},
+		},
 	},
 
 	created() {
@@ -305,6 +329,13 @@ export default {
 					value = this.objectId || object.id
 				} else if (typeof raw === 'string' && raw.startsWith('@object.')) {
 					value = readPath(object, raw.slice('@object.'.length))
+				} else if (typeof raw === 'string' && raw.startsWith('@workspace.')) {
+					// A picker with no choice narrows nothing: leave the parameter out.
+					const chosen = readPath(this.workspaceValues, raw.slice('@workspace.'.length))
+					if (chosen === undefined || chosen === null || chosen === '') {
+						continue
+					}
+					value = Array.isArray(chosen) ? chosen.join(',') : chosen
 				}
 				if (value === undefined || value === null || value === '') {
 					return null
