@@ -4997,6 +4997,10 @@
 							"type": "string",
 							"description": "type='wiki': book mode: property on each article holding its category. Defaults to 'category'. Maps to CnWikiPage `categoryField` prop."
 						},
+						"scopeField": {
+							"type": "string",
+							"description": "type='wiki': property on each article that scopes the sidebar tree; only rows sharing its value with the open article are listed. Maps to CnWikiPage `scopeField` prop."
+						},
 						"orderField": {
 							"type": "string",
 							"description": "type='wiki': book mode: property on each article that orders the sections. Defaults to 'order'. Maps to CnWikiPage `orderField` prop."

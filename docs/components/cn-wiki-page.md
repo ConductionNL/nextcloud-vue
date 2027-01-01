@@ -27,6 +27,7 @@ Mounted automatically by `CnPageRenderer` when a manifest page declares `type: "
 | `sidebarTitleField` | String | `''` | Property on each sidebar node holding its label (defaults to `titleField`). |
 | `parentField` | String | `''` | Property on each article holding its parent's id. With it (or `mode: 'book'`), `register` and `schema` set and no `article` passed, the page reads the tree and the article from OpenRegister itself. |
 | `mode` | String | `'article'` | `'article'` shows one article; `'book'` shows every article of `category` in order as one document with a table of contents. |
+| `scopeField` | String | `''` | Property on each article that scopes the sidebar tree: only rows sharing this value with the open article are listed (for example one world). |
 | `category` | String | `''` | Book mode: the category whose articles make up the book. |
 | `categoryField` | String | `'category'` | Book mode: property on each article holding its category. |
 | `orderField` | String | `'order'` | Book mode: property that orders the sections. |
@@ -113,6 +114,7 @@ pass for forward-compatibility.
 | `sidebarSchema` | `sidebarSchema` | String | no | `''` (no sidebar) |
 | `parentField` | `parentField` | String | no | `''` |
 | `mode` | `mode` | String | no | `'article'` |
+| `scopeField` | `scopeField` | String | no | `''` |
 | `category` | `category` | String | no | `''` |
 | `categoryField` | `categoryField` | String | no | `'category'` |
 | `orderField` | `orderField` | String | no | `'order'` |

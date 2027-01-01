@@ -1807,6 +1807,7 @@ function validateWikiConfigFields(cfg, pathSlash, errors) {
 		'mode',
 		'category',
 		'categoryField',
+		'scopeField',
 		'orderField',
 		'tocLabel',
 		'sidebarRegister',
