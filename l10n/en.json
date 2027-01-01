@@ -1,5 +1,12 @@
 {
     "translations": {
+        "At most {max} links can be added": "At most {max} links can be added",
+        "No access": "No access",
+        "Add link": "Add link",
+        "Paste a link": "Paste a link",
+        "Open in a new tab": "Open in a new tab",
+        "Remove link": "Remove link",
+        "No links": "No links",
         "No longer kept": "No longer kept",
         "{value}, of which {count}": "{value}, of which {count}",
         "{value}, {remaining} left": "{value}, {remaining} left",

@@ -1,5 +1,10 @@
 {
     "translations": {
+        "At most {max} links can be added": "Er kunnen maximaal {max} links worden toegevoegd",
+        "No access": "Geen toegang",
+        "Paste a link": "Plak een link",
+        "Open in a new tab": "Openen in een nieuw tabblad",
+        "No links": "Geen links",
         "No longer kept": "Niet meer bewaard",
         "{value}, of which {count}": "{value}, waarvan {count}",
         "{value}, {remaining} left": "{value}, nog {remaining} over",

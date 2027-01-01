@@ -310,6 +310,7 @@ export {
 	CnPartyActionsWidget,
 	CnPartyPicker,
 	CnPeopleWidget,
+	CnPlaceLinks,
 	CnPeopleWidgetForm,
 	CnPlanWidget,
 	CnPresenceAvatars,
