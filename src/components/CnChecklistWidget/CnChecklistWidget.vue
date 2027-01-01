@@ -33,7 +33,38 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcCheckboxRadioSwitch } from '@nextcloud/vue'
+import { dispatchAction } from '../../utils/actionsDispatcher.js'
 import { readPath } from '../../utils/readPath.js'
+
+/**
+ * Fill `@item.<path>` in every string of an action. In `url` a value is
+ * URL-encoded; a string that is exactly one token takes the value as it is.
+ *
+ * @param {unknown} value The action, or a part of it.
+ * @param {object} item The raw item.
+ * @param {string} [key] The key the value sits under.
+ * @return {unknown}
+ */
+export function fillItemTokens(value, item, key = '') {
+	if (typeof value === 'string') {
+		const whole = value.match(/^@item\.([\w.]+)$/)
+		if (whole && key !== 'url') {
+			return readPath(item, whole[1]) ?? null
+		}
+		return value.replace(/@item\.([\w.]+)/g, (match, path) => {
+			const found = readPath(item, path)
+			const text = found === undefined || found === null ? '' : String(found)
+			return key === 'url' ? encodeURIComponent(text) : text
+		})
+	}
+	if (Array.isArray(value)) {
+		return value.map((entry) => fillItemTokens(entry, item))
+	}
+	if (value && typeof value === 'object') {
+		return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fillItemTokens(v, item, k)]))
+	}
+	return value
+}
 
 /**
  * CnChecklistWidget — the checklist a record carries, ticked in place.
@@ -49,6 +80,11 @@ import { readPath } from '../../utils/readPath.js'
  *
  * An item without an id is left out: the write addresses an item by its id,
  * and a box that cannot be saved would look saved.
+ *
+ * A record whose checklist sits behind the app's own endpoints names them as
+ * manifest actions instead: `content.checkAction` and `content.uncheckAction`
+ * (usually `api-call`, with `@objectId` and `@item.<field>` in the url), run
+ * through the page's action dispatcher. The page refreshes after the call.
  */
 export default {
 	name: 'CnChecklistWidget',
@@ -59,6 +95,7 @@ export default {
 		cnTranslate: { default: () => (key) => key },
 		cnObjectContext: { default: null },
 		cnRecordChecklist: { default: null },
+		cnDispatchAction: { default: null },
 	},
 
 	props: {
@@ -67,6 +104,8 @@ export default {
 		 * default `checklist`), `idField` / `labelField` / `descriptionField` /
 		 * `checkedField` (default `id`, `label`, `description`, `checked`),
 		 * `emptyText` (shown when the record carries no items),
+		 * `checkAction` / `uncheckAction` (manifest actions run to tick or untick
+		 * an item, `@item.<field>` filled from the raw item; both are needed),
 		 * `summaryInHeader` (`true`: "2 of 4 done" is the line under the card
 		 * title instead of a line above the items).
 		 */
@@ -146,7 +185,34 @@ export default {
 		 * @return {boolean}
 		 */
 		writable() {
-			return Boolean(this.cnRecordChecklist && this.cnRecordChecklist.canCheck === true)
+			return this.actionWritable || Boolean(this.cnRecordChecklist && this.cnRecordChecklist.canCheck === true)
+		},
+
+		/**
+		 * Whether the content names both tick actions.
+		 *
+		 * @return {boolean}
+		 */
+		actionWritable() {
+			const { checkAction, uncheckAction } = this.content || {}
+			return Boolean(checkAction && typeof checkAction === 'object' && uncheckAction && typeof uncheckAction === 'object')
+		},
+
+		/**
+		 * The raw items by normalised id, for filling `@item.<field>`.
+		 *
+		 * @return {Map<string, object>}
+		 */
+		rawItems() {
+			const content = this.content || {}
+			const list = this.record ? readPath(this.record, content.path || 'checklist') : null
+			const map = new Map()
+			for (const item of Array.isArray(list) ? list : []) {
+				if (item && typeof item === 'object') {
+					map.set(String(item[content.idField || 'id'] ?? '').trim(), item)
+				}
+			}
+			return map
 		},
 
 		/** @return {string} The empty text, through the app's catalogue. */
@@ -191,10 +257,30 @@ export default {
 			}
 			this.busy = true
 			try {
+				if (this.actionWritable) {
+					await this.runItemAction(item, checked === true)
+					return
+				}
 				await this.cnRecordChecklist.check(item.id, checked === true)
 			} finally {
 				this.busy = false
 			}
+		},
+
+		/**
+		 * Run the tick or untick action for one item.
+		 *
+		 * @param {{id: string}} item The item.
+		 * @param {boolean} checked The new state.
+		 * @return {Promise<void>}
+		 */
+		async runItemAction(item, checked) {
+			const action = checked ? this.content.checkAction : this.content.uncheckAction
+			const filled = fillItemTokens(action, this.rawItems.get(item.id) || { id: item.id })
+			const run = typeof this.cnDispatchAction === 'function'
+				? this.cnDispatchAction(filled)
+				: dispatchAction(filled, { router: this.$router || null })
+			await run
 		},
 	},
 }

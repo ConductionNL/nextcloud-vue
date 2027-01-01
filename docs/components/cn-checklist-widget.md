@@ -19,6 +19,25 @@ The checklist a record carries, ticked in place on its detail page. It is the `c
 }
 ```
 
+## Ticking through the app's own endpoints
+
+A record whose checklist sits behind the app's own endpoints names them as actions instead of relying on a record source. Both must be given; the page dispatches them and refreshes after the call.
+
+```json
+{
+  "id": "period-checklist",
+  "type": "checklist",
+  "title": "Close checklist",
+  "content": {
+    "path": "taskChecklistItems",
+    "labelField": "description",
+    "checkedField": "resolved",
+    "checkAction": { "type": "api-call", "method": "POST", "url": "/apps/shillinq/api/period-close/@objectId/checklist/@item.id/resolve", "refresh": true },
+    "uncheckAction": { "type": "api-call", "method": "POST", "url": "/apps/shillinq/api/period-close/@objectId/checklist/@item.id/reopen", "refresh": true }
+  }
+}
+```
+
 ## Content
 
 | Key | Default | Description |
@@ -29,6 +48,8 @@ The checklist a record carries, ticked in place on its detail page. It is the `c
 | `descriptionField` | `description` | A line under the label |
 | `checkedField` | `checked` | Whether the item is ticked |
 | `emptyText` | | Shown when the record carries no items, through the app's translate |
+| `checkAction` | | A manifest action run to tick an item, usually `api-call`; `@item.<field>` is filled from the raw item (URL-encoded in `url`) and `@objectId` by the page. Needs `uncheckAction` too |
+| `uncheckAction` | | The action run to untick an item, filled the same way |
 | `summaryInHeader` | `false` | `true`: "2 of 4 done" is the line under the card title instead of a line above the items (DqTaak "Checklist") |
 
 ## Props
