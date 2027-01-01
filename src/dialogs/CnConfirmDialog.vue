@@ -49,6 +49,14 @@
 				v-model="typedConfirmValue"
 				:value="confirmValue"
 				:label="confirmFieldLabel" />
+			<NcTextArea v-if="reasonLabel !== ''"
+				v-model="reason"
+				class="cn-confirm__reason"
+				:label="reasonLabel"
+				:required="reasonRequired"
+				:rows="3"
+				resize="vertical"
+				data-testid="cn-confirm-dialog-reason" />
 		</div>
 
 		<template #actions>
@@ -62,7 +70,7 @@
 				v-if="result === null"
 				:variant="buttonVariant"
 				:class="{ 'cn-dialog__confirm-pending': confirmValuePending }"
-				:disabled="loading || confirmValuePending"
+				:disabled="loading || confirmValuePending || reasonPending"
 				:aria-disabled="confirmValuePending ? 'true' : undefined"
 				data-testid="cn-confirm-dialog-confirm"
 				@click="executeConfirm">
@@ -92,7 +100,7 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard, NcTextArea } from '@nextcloud/vue'
 import CnConfirmValueField from '../components/CnConfirmValueField/CnConfirmValueField.vue'
 import CnDialog from '../components/CnDialog/CnDialog.vue'
 import { CnIcon } from '../components/CnIcon/index.js'
@@ -138,6 +146,7 @@ export default {
 		NcButton,
 		NcNoteCard,
 		NcLoadingIcon,
+		NcTextArea,
 		CnConfirmValueField,
 	},
 
@@ -207,6 +216,22 @@ export default {
 			type: String,
 			default: () => t('nextcloud-vue', 'Done.'),
 		},
+
+		/**
+		 * Label of a reason field in the confirm phase, such as "Reason" for a
+		 * rejection. Empty shows no field. The text entered is sent with the
+		 * `confirm` event as `{ reason }`.
+		 */
+		reasonLabel: {
+			type: String,
+			default: '',
+		},
+
+		/** Whether the reason field must be filled in: Confirm stays disabled while it is empty. */
+		reasonRequired: {
+			type: Boolean,
+			default: false,
+		},
 	},
 
 	emits: ['close', 'confirm'],
@@ -219,6 +244,8 @@ export default {
 			result: null,
 			/** Auto-close timer handle for the success result phase. */
 			closeTimeout: null,
+			/** The text in the reason field (`reasonLabel`). */
+			reason: '',
 		}
 	},
 
@@ -243,6 +270,16 @@ export default {
 		buttonVariant() {
 			return this.isDanger ? 'error' : this.variant
 		},
+
+		/**
+		 * Whether a required reason is still empty, which keeps Confirm disabled.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-action-can-ask-for-a-reason
+		 */
+		reasonPending() {
+			return this.reasonLabel !== '' && this.reasonRequired && this.reason.trim() === ''
+		},
 	},
 
 	beforeUnmount() {
@@ -262,15 +299,21 @@ export default {
 		 * the parent, which performs the confirmed operation.
 		 */
 		executeConfirm() {
-			if (!this.confirmValueMatches) {
+			if (!this.confirmValueMatches || this.reasonPending) {
 				return
 			}
 			this.loading = true
 			/**
 			 * @event confirm Emitted when the user confirms. The parent performs
-			 * the actual operation and reports back via `setResult()`.
+			 * the actual operation and reports back via `setResult()`. With a
+			 * `reasonLabel`, the payload carries the entered text.
+			 * @type {{ reason?: string }|undefined}
 			 */
-			this.$emit('confirm')
+			if (this.reasonLabel !== '') {
+				this.$emit('confirm', { reason: this.reason.trim() })
+			} else {
+				this.$emit('confirm')
+			}
 		},
 
 		/**
@@ -301,5 +344,9 @@ export default {
 <style scoped>
 .cn-confirm__confirm {
 	padding: 4px 0;
+}
+
+.cn-confirm__reason {
+	margin-top: 8px;
 }
 </style>
