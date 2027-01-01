@@ -57,6 +57,7 @@ import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
 import CnFormWidgetBase from '../CnFormWidgetBase/CnFormWidgetBase.vue'
 import CnResourceSelect from '../CnResourceSelect/CnResourceSelect.vue'
 import { useObjectStore } from '../../store/index.js'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 
 /**
  * CnInteractionFormWidget — the "active interaction" quick-log form of a
@@ -342,7 +343,7 @@ export default {
 
 		// `escape: false` because the label renders through `{{ }}`, which escapes.
 		openLabel() {
-			return t('nextcloud-vue', 'Open "{title}"', { title: (this.saved && this.saved.title) || '' }, undefined, { escape: false })
+			return translateUnescaped('nextcloud-vue', 'Open "{title}"', { title: (this.saved && this.saved.title) || '' })
 		},
 
 		/** Whether the form writes its client and summary to the workspace context. */

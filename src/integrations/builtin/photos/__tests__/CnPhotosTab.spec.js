@@ -14,6 +14,7 @@
 
 const { flushPromises, mount } = require('@vue/test-utils')
 const CnPhotosTab = require('../CnPhotosTab.vue').default
+const { clearPhotoExifCache } = require('../CnPhotoExifPanel.vue')
 
 const DEFAULT_PROPS = {
 	objectId: 'obj-1',
@@ -184,5 +185,81 @@ describe('CnPhotosTab', () => {
 		expect(delCall[0]).toBe('/apps/openregister/api/objects/reg/schema/obj-1/photos/42')
 		expect(delCall[1].method).toBe('DELETE')
 		wrapper.unmount()
+	})
+
+	describe('opening a photo (nextcloud-vue#3756)', () => {
+		const ALBUM = makeAlbum({ id: 7, albumId: 7 })
+		const PHOTOS = [
+			{ fileId: 41, name: 'a.jpg', mimetype: 'image/jpeg', previewUrl: '/core/preview?fileId=41' },
+			{ fileId: 42, name: 'b.jpg', mimetype: 'image/jpeg', previewUrl: '/core/preview?fileId=42' },
+		]
+
+		function route(url) {
+			if (url.endsWith('/photos')) {
+				return { ok: true, status: 200, json: () => Promise.resolve({ results: [ALBUM] }) }
+			}
+			if (url.endsWith('/photos/7/files')) {
+				return { ok: true, status: 200, json: () => Promise.resolve({ results: PHOTOS }) }
+			}
+			if (url.endsWith('/exif')) {
+				return { ok: true, status: 200, json: () => Promise.resolve({ fileId: 42, exif: { Make: 'Canon', Model: 'EOS R6' }, gpsStripped: true }) }
+			}
+			return { ok: false, status: 404, json: () => Promise.resolve({}) }
+		}
+
+		beforeEach(() => {
+			clearPhotoExifCache()
+		})
+
+		it('lists the album photos and shows the opened photo with its camera details', async () => {
+			global.fetch = jest.fn((url) => Promise.resolve(route(url)))
+			const wrapper = mount(CnPhotosTab, { propsData: { ...DEFAULT_PROPS } })
+			await flushPromises()
+
+			await wrapper.find('.cn-photos-tab__browse').trigger('click')
+			await flushPromises()
+			expect(global.fetch.mock.calls.map((c) => c[0])).toContain('/apps/openregister/api/objects/reg/schema/obj-1/photos/7/files')
+			const thumbs = wrapper.findAll('.cn-photos-tab__thumb')
+			expect(thumbs).toHaveLength(2)
+
+			await thumbs[1].trigger('click')
+			await flushPromises()
+			const exifCalls = global.fetch.mock.calls.filter((c) => c[0].endsWith('/exif'))
+			expect(exifCalls).toHaveLength(1)
+			expect(exifCalls[0][0]).toBe('/apps/openregister/api/objects/reg/schema/obj-1/photos/7/files/42/exif')
+			expect(wrapper.find('.cn-photos-tab__viewer-img').attributes('src')).toBe('/core/preview?fileId=42')
+			expect(wrapper.find('.cn-photo-exif').text()).toContain('Canon EOS R6')
+			expect(wrapper.find('.cn-photo-exif').text()).not.toContain('Location')
+			wrapper.unmount()
+		})
+
+		it('closes the photos when the same album is toggled again', async () => {
+			global.fetch = jest.fn((url) => Promise.resolve(route(url)))
+			const wrapper = mount(CnPhotosTab, { propsData: { ...DEFAULT_PROPS } })
+			await flushPromises()
+
+			await wrapper.find('.cn-photos-tab__browse').trigger('click')
+			await flushPromises()
+			expect(wrapper.find('.cn-photos-tab__photos').exists()).toBe(true)
+			await wrapper.find('.cn-photos-tab__browse').trigger('click')
+			await flushPromises()
+			expect(wrapper.find('.cn-photos-tab__photos').exists()).toBe(false)
+			wrapper.unmount()
+		})
+
+		it('says the photos could not be loaded when the list call fails', async () => {
+			const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+			global.fetch = jest.fn((url) => Promise.resolve(url.endsWith('/files')
+				? { ok: false, status: 500, json: () => Promise.resolve({}) }
+				: route(url)))
+			const wrapper = mount(CnPhotosTab, { propsData: { ...DEFAULT_PROPS } })
+			await flushPromises()
+
+			await wrapper.find('.cn-photos-tab__browse').trigger('click')
+			await flushPromises()
+			expect(wrapper.find('.cn-photos-tab__photos').text()).toContain('Could not load the photos of this album.')
+			wrapper.unmount()
+			errorSpy.mockRestore()
+		})
 	})
 })

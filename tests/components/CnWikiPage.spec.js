@@ -14,6 +14,9 @@
 
 import { mount } from '@vue/test-utils'
 import CnWikiPage from '@/components/CnWikiPage/CnWikiPage.vue'
+import { useObjectStore } from '@/store/index.js'
+
+jest.mock('@/store/index.js', () => ({ useObjectStore: jest.fn() }))
 
 const stubs = {
 	NcEmptyContent: {
@@ -217,5 +220,66 @@ describe('CnWikiPage', () => {
 			},
 		})
 		expect(wrapper.find('.custom-empty').exists()).toBe(true)
+	})
+})
+
+describe('CnWikiPage register source and book mode', () => {
+	const rows = [
+		{ id: '1', title: 'Rules', parent: null, category: 'rules', order: 2, body: '# Two' },
+		{ id: '2', title: 'Combat', parent: '1', category: 'rules', order: 1, body: 'First' },
+		{ id: '3', title: 'Lore', parent: null, category: 'lore', order: 1, body: 'Other' },
+	]
+	let store
+
+	beforeEach(() => {
+		store = {
+			objectTypeRegistry: {},
+			registerObjectType: jest.fn(),
+			fetchCollectionForOptions: jest.fn().mockResolvedValue(rows),
+		}
+		useObjectStore.mockReturnValue(store)
+	})
+
+	const mountPage = (propsData) => mount(CnWikiPage, {
+		propsData: { register: 'larpinq', schema: 'article', ...propsData },
+		mocks: { $route: { params: { id: '2' } } },
+		stubs,
+	})
+
+	it('reads the tree and the open article from the register', async () => {
+		const wrapper = mountPage({ parentField: 'parent', sidebarSchema: 'article' })
+		await wrapper.vm.$nextTick()
+		await wrapper.vm.$nextTick()
+		expect(store.registerObjectType).toHaveBeenCalledWith('wiki:larpinq:article', 'article', 'larpinq')
+		expect(wrapper.find('.cn-wiki-page__title').text()).toBe('Combat')
+		expect(wrapper.vm.effectiveTree).toHaveLength(2)
+		expect(wrapper.vm.effectiveTree[0].children[0].title).toBe('Combat')
+	})
+
+	it('does not fetch when an article is passed', () => {
+		mountPage({ parentField: 'parent', article: { title: 'Given', body: 'x' } })
+		expect(store.fetchCollectionForOptions).not.toHaveBeenCalled()
+	})
+
+	it('shows a category in order as one document with a table of contents', async () => {
+		const wrapper = mountPage({ mode: 'book', category: 'rules' })
+		await wrapper.vm.$nextTick()
+		await wrapper.vm.$nextTick()
+		const sections = wrapper.findAll('.cn-wiki-page__section')
+		expect(sections).toHaveLength(2)
+		expect(sections.at(0).find('h2').text()).toBe('Combat')
+		expect(sections.at(1).find('h2').text()).toBe('Rules')
+		const links = wrapper.findAll('.cn-wiki-page__toc a')
+		expect(links).toHaveLength(2)
+		expect(links.at(0).attributes('href')).toBe('#' + sections.at(0).attributes('id'))
+		expect(wrapper.text()).not.toContain('Lore')
+	})
+
+	it('carries the print classes that drop the chrome and page-break sections', async () => {
+		const wrapper = mountPage({ mode: 'book', category: 'rules' })
+		await wrapper.vm.$nextTick()
+		await wrapper.vm.$nextTick()
+		expect(wrapper.classes()).toContain('cn-wiki-page--book')
+		expect(wrapper.findAll('section.cn-wiki-page__section')).toHaveLength(2)
 	})
 })

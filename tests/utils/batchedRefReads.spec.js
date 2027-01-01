@@ -143,4 +143,30 @@ describe('readRefBatched', () => {
 		expect(await readRefBatched(makeStore(), '', 'a')).toBeNull()
 		expect(await readRefBatched(makeStore(), 'lms/course', '')).toBeNull()
 	})
+	it('answers an id an options read already fetched whole without a request', async () => {
+		const known = { a: { id: 'a', title: 'known a' }, b: { id: 'b', title: 'known b' } }
+		const store = makeStore({ knownRow: jest.fn((id) => known[id] || null) })
+		const [a, b] = await Promise.all(['a', 'b'].map((id) => readRefBatched(store, 'lms/course', id)))
+		expect(store.fetchCollectionForOptions).not.toHaveBeenCalled()
+		expect(store.fetchObject).not.toHaveBeenCalled()
+		expect([a.title, b.title]).toEqual(['known a', 'known b'])
+		expect(store.objects['lms/course'].a.title).toBe('known a')
+	})
+
+	it('waits for a running options read, then answers from the rows it brought', async () => {
+		const known = {}
+		const store = makeStore({
+			knownRow: jest.fn((id) => known[id] || null),
+			knownRowsSettled: jest.fn(async () => {
+				known.a = { id: 'a', title: 'known a' }
+				return true
+			}),
+		})
+		const [a, b] = await Promise.all(['a', 'b'].map((id) => readRefBatched(store, 'lms/course', id)))
+		expect(store.knownRowsSettled).toHaveBeenCalledTimes(1)
+		expect(store.fetchCollectionForOptions).not.toHaveBeenCalled()
+		expect(store.fetchObject).toHaveBeenCalledTimes(1)
+		expect(store.fetchObject).toHaveBeenCalledWith('lms/course', 'b')
+		expect([a.title, b.title]).toEqual(['known a', 'one b'])
+	})
 })

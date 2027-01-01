@@ -30,6 +30,25 @@
 		<p v-else-if="intro && !absent && !introAsHeading" class="cn-record-list__intro" data-testid="cn-record-list-intro">
 			{{ intro }}
 		</p>
+		<!-- `textFilter`: a typed value sent to the endpoint as its `param` query parameter (endpointSource only). -->
+		<form v-if="textFilterSpec && !absent"
+			class="cn-record-list__text-filter"
+			role="search"
+			data-testid="cn-record-list-text-filter"
+			@submit.prevent="applyTextFilter">
+			<label class="hidden-visually" :for="textFilterId">{{ textFilterSpec.label }}</label>
+			<input
+				:id="textFilterId"
+				v-model="typedDraft"
+				class="cn-record-list__text-filter-input"
+				type="search"
+				autocomplete="off"
+				:placeholder="textFilterSpec.placeholder"
+				data-testid="cn-record-list-text-filter-input">
+			<NcButton type="submit" variant="secondary" data-testid="cn-record-list-text-filter-apply">
+				{{ textFilterSpec.button }}
+			</NcButton>
+		</form>
 		<p v-if="absent" class="cn-record-list__empty" data-testid="cn-record-list-absent">
 			{{ absentLabel }}
 		</p>
@@ -364,7 +383,9 @@
 						:is="item.tag"
 						v-else-if="presentation === 'rows'"
 						class="cn-record-list__row"
-						:class="{ 'cn-record-list__row--link': item.tag !== 'div', 'cn-record-list__row--chosen': item.chosen }"
+						:class="{ 'cn-record-list__row--link': item.tag !== 'div', 'cn-record-list__row--chosen': item.chosen, 'cn-record-list__row--highlighted': item.highlighted }"
+						:aria-current="item.highlighted ? 'true' : null"
+						:data-highlighted="item.highlighted ? 'true' : null"
 						v-bind="item.attrs"
 						v-on="item.chooses ? { click: () => chooseRow(item.key, item.row) } : {}">
 						<span v-if="item.leading"
@@ -1050,10 +1071,20 @@ export default {
 		const objectCtxRaw = inject('cnObjectContext', null)
 		const workspaceRaw = inject('cnWorkspaceContext', null)
 		const appConfigRaw = inject('cnAppConfig', ref({}))
+		// The value confirmed in the `textFilter` box; sent as the declared query parameter.
+		const typedFilter = ref('')
 		const { data, loading, error, refusal, refetch } = useEndpointSource(
 			() => {
 				const app = props.content?.requiresApp
-				return typeof app === 'string' && app !== '' && !isAppInstalled(app) ? null : (props.content?.endpointSource || null)
+				if (typeof app === 'string' && app !== '' && !isAppInstalled(app)) {
+					return null
+				}
+				const source = props.content?.endpointSource || null
+				const param = props.content?.textFilter?.param
+				if (source && typeof param === 'string' && param !== '' && typedFilter.value !== '') {
+					return { ...source, params: { ...(source.params || {}), [param]: typedFilter.value } }
+				}
+				return source
 			},
 			{
 				ctx: () => {
@@ -1145,11 +1176,13 @@ export default {
 				},
 			},
 		)
-		return { epData: data, epLoading: loading, epError: error, epRefusal: refusal, epRefetch: refetch, footnoteValue: footnoteSource.data, footnoteRefetch: footnoteSource.refetch, footerNoteValue: footerNoteSource.data, headerPillValue: headerPillSource.data }
+		return { typedFilter, epData: data, epLoading: loading, epError: error, epRefusal: refusal, epRefetch: refetch, footnoteValue: footnoteSource.data, footnoteRefetch: footnoteSource.refetch, footerNoteValue: footerNoteSource.data, headerPillValue: headerPillSource.data }
 	},
 
 	data() {
 		return {
+			/** What the reader typed in the `textFilter` box, before it is confirmed. */
+			typedDraft: '',
 			/** The reader's sort of a `table`: the column key and `ascending` or `descending`. */
 			tableSort: { key: '', dir: '' },
 			/** The reader's head filters of a `table`: `{ [columnKey]: cellTexts[] }`. */
@@ -1560,6 +1593,22 @@ export default {
 			return this.endpointActive ? JSON.stringify([this.epData, this.epLoading, this.epError]) : ''
 		},
 
+		/**
+		 * The id the page's route query names (`content.highlightFrom: { query }`), '' when the
+		 * list declares none or the query has no value.
+		 *
+		 * @return {string} The id of the row to highlight.
+		 */
+		highlightId() {
+			const name = this.content?.highlightFrom?.query
+			if (typeof name !== 'string' || name === '') {
+				return ''
+			}
+			const value = this.$route?.query?.[name]
+			const first = Array.isArray(value) ? value[0] : value
+			return typeof first === 'string' ? first : ''
+		},
+
 		/** @return {number} The fetch cap. */
 		/** @return {boolean} Whether a row chooses its record for the cards beside the list (`content.selects`). */
 		selects() {
@@ -1611,6 +1660,7 @@ export default {
 					attrs,
 					chooses,
 					chosen: chooses && key === this.selectedKey,
+					highlighted: this.highlightId !== '' && this.rowIdOf(row) === this.highlightId,
 					preview,
 					initials: this.initialsFor(row),
 					avatarIcon: this.avatarIconFor(row),
@@ -1716,6 +1766,31 @@ export default {
 			return columns
 				.filter((col) => col && typeof col === 'object' && isTemplate(col.value))
 				.map((col, index) => ({ ...col, key: `col-${index}`, label: typeof col.label === 'string' ? this.translate(col.label) : '', sortable: col.sortable === true || this.content?.sortable === true }))
+		},
+
+		/**
+		 * The typed text filter (`content.textFilter: { param, label, placeholder?, button? }`),
+		 * read on an `endpointSource` list only; null without a `param` and a `label`.
+		 *
+		 * @return {{param: string, label: string, placeholder: string, button: string}|null} The filter.
+		 */
+		textFilterSpec() {
+			const spec = this.content?.textFilter
+			if (!this.endpointActive || !spec || typeof spec !== 'object' || typeof spec.param !== 'string' || spec.param === '' || typeof spec.label !== 'string' || spec.label === '') {
+				return null
+			}
+			const label = this.translate(spec.label)
+			return {
+				param: spec.param,
+				label,
+				placeholder: typeof spec.placeholder === 'string' && spec.placeholder !== '' ? this.translate(spec.placeholder) : label,
+				button: typeof spec.button === 'string' && spec.button !== '' ? this.translate(spec.button) : this.translate('Filter'),
+			}
+		},
+
+		/** @return {string} The id tying the text filter's label to its box. */
+		textFilterId() {
+			return `cn-record-list-text-filter-${this._uid ?? 'x'}`
 		},
 
 		/**
@@ -2286,6 +2361,11 @@ export default {
 			this.evaluateEmptyTexts()
 			this.loadAggregates()
 			this.keepChoice()
+			this.scrollToHighlighted()
+		},
+
+		highlightId() {
+			this.scrollToHighlighted()
 		},
 
 		footerDisabledKey: {
@@ -2821,6 +2901,20 @@ export default {
 		},
 
 		/**
+		 * What a dialog opened from a row is told about it: the row as
+		 * `object`, and its id (`rowIdField`, else `id`, else `@self.id`) as
+		 * `objectId` when it has one. An action's own props override both.
+		 *
+		 * @param {object} row The row.
+		 * @return {{object: object, objectId?: string}} The props.
+		 * @spec openspec/changes/record-list-dialog-row/specs/record-list/spec.md#requirement-a-rows-dialog-receives-the-row-and-its-id
+		 */
+		rowModalProps(row) {
+			const objectId = this.rowIdOf(row)
+			return objectId === null ? { object: row } : { object: row, objectId }
+		},
+
+		/**
 		 * The id of a row (`rowIdField`, else `id`, else `@self.id`), or null.
 		 *
 		 * @param {object} row The row.
@@ -2835,7 +2929,8 @@ export default {
 		/**
 		 * Run a `rowAction` that is not a plain link through the page's
 		 * dispatcher: a `handler` gets the row as its last argument, an
-		 * `open-modal` gets it as the `row` prop, an `object-op` acts on it.
+		 * `open-modal` gets it as the `row` and `object` props with its id as
+		 * `objectId` (its own props win), an `object-op` acts on it.
 		 * With `endpoint` it calls that app URL for the row, as a `rowActions`
 		 * endpoint entry does.
 		 *
@@ -2857,7 +2952,7 @@ export default {
 			if (type === 'handler') {
 				wrapped = { ...action, args: [...(action.args || []), row] }
 			} else if (type === 'open-modal') {
-				wrapped = { ...action, props: { ...(action.props || {}), row } }
+				wrapped = { ...action, props: { ...this.rowModalProps(row), ...(action.props || {}), row } }
 			}
 			if (typeof this.cnDispatchAction === 'function') {
 				return this.cnDispatchAction(wrapped)
@@ -3210,6 +3305,32 @@ export default {
 		},
 
 		/**
+		 * Bring the highlighted row (`highlightFrom`) into view once it is drawn.
+		 *
+		 * @return {void}
+		 */
+		scrollToHighlighted() {
+			if (this.highlightId === '') {
+				return
+			}
+			this.$nextTick(() => {
+				const row = this.$el?.querySelector?.('[data-highlighted="true"]')
+				if (row && typeof row.scrollIntoView === 'function') {
+					row.scrollIntoView({ block: 'nearest' })
+				}
+			})
+		},
+
+		/**
+		 * Send the typed text to the endpoint: an empty box drops the filter.
+		 *
+		 * @return {void}
+		 */
+		applyTextFilter() {
+			this.typedFilter = this.typedDraft.trim()
+		},
+
+		/**
 		 * The accessible name of a column's head filter.
 		 *
 		 * @param {string} label The column label.
@@ -3478,7 +3599,9 @@ export default {
 		 * Run one of `rowActions` for a row: an `endpoint` is called with the
 		 * row's `{field}` tokens and the page's `@objectId` filled in, then the
 		 * list reads again; a refusal shows the server's sentence. Any other
-		 * entry is a page action, dispatched as `rowAction` is.
+		 * entry is a page action, dispatched as `rowAction` is; an
+		 * `open-modal` entry's dialog also gets the row as `object` and its id
+		 * as `objectId`, unless the entry's props name them.
 		 *
 		 * @param {object} action The entry.
 		 * @param {object} row The row.
@@ -3494,7 +3617,7 @@ export default {
 				if (type === 'handler') {
 					wrapped = { ...declared, args: [...(declared.args || []), row] }
 				} else if (type === 'open-modal') {
-					wrapped = { ...declared, props: { ...resolveDeepTokens(declared.props || {}, this.tokenCtx), row } }
+					wrapped = { ...declared, props: { ...this.rowModalProps(row), ...resolveDeepTokens(declared.props || {}, this.tokenCtx), row } }
 				}
 				if (typeof this.cnDispatchAction === 'function') {
 					this.cnDispatchAction(wrapped)
@@ -4271,6 +4394,7 @@ button.cn-record-list__row {
 }
 
 button.cn-record-list__row:hover,
+.cn-record-list__row--highlighted,
 .cn-record-list__row--chosen {
 	background: var(--color-background-hover);
 }
@@ -4544,6 +4668,19 @@ button.cn-record-list__row:hover,
 .cn-record-list__table .cn-record-list__cell--alert {
 	color: var(--color-text-error, var(--color-error-text));
 	font-weight: 700;
+}
+
+.cn-record-list__text-filter {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	margin: 0 0 8px;
+}
+
+.cn-record-list__text-filter-input {
+	flex: 1 1 auto;
+	min-width: 0;
+	margin: 0;
 }
 
 .cn-record-list__intro {

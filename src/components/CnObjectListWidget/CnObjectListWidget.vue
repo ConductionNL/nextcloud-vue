@@ -93,6 +93,27 @@
 				</button>
 			</div>
 
+			<!-- Filter chips (`content.filterChips`): All plus one chip per declared
+			     condition, each with the number of loaded rows it holds for.
+			     Picking one narrows the rendered rows client-side, no refetch. -->
+			<div v-if="filterChipOptions.length > 0"
+				class="cn-object-list-widget__facet cn-object-list-widget__filter-chips"
+				role="group"
+				:aria-label="filterChipsLabel"
+				data-testid="object-list-filter-chips">
+				<button
+					v-for="chip in filterChipOptions"
+					:key="chip.id"
+					type="button"
+					class="cn-object-list-widget__facet-chip"
+					:class="{ 'cn-object-list-widget__facet-chip--active': filterChipSelected === chip.id }"
+					:aria-pressed="filterChipSelected === chip.id"
+					data-testid="object-list-filter-chip"
+					@click="filterChipSelected = chip.id">
+					{{ chip.label }} <span class="cn-object-list-widget__filter-chip-count">{{ chip.count }}</span>
+				</button>
+			</div>
+
 			<!-- Bulk-actions bar (`content.selectable` + `content.bulkActions`).
 			     Renders only once something is selected, so a selectable widget
 			     with nothing picked looks exactly like a non-selectable one. -->
@@ -698,6 +719,12 @@ export default {
 		 * those carrying a selected value. Client-side over the fetched page,
 		 * like the rest of this widget's row set.
 		 *
+		 * `filterChips` (`{ label?, allLabel?, chips: [{ id, label, when }] }`)
+		 * draws All plus one chip per entry, each with the number of loaded
+		 * rows its `when` condition (the `visibleWhen` shape, `all`/`any`
+		 * included) holds for; picking one narrows the rendered rows to those.
+		 * Labels go through the host translate. Client-side, like `facet`.
+		 *
 		 * `createAction` (one action of the `rowActions` shape) replaces the
 		 * list's own create form: every Add, here and in the host card's menu,
 		 * runs it instead, labelled with its `label`. Its `visibleWhen` is
@@ -741,7 +768,7 @@ export default {
 		 * it right after its title (as CnRecordListWidget's `headerCount`).
 		 *
 		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-small-opt-ins-from-the-decidiq-and-learniq-lanes
-		 * @type {{register?: string, schema?: string, filter?: object, sort?: {field?: string, dir?: string}, limit?: number, extend?: Array<string>, columns?: Array, rowActions?: Array<object>, dropZone?: object, upload?: boolean, groupBy?: string, groupLabel?: string, groupLabelResolve?: {register: string, schema: string, labelField?: string}, selectable?: boolean, bulkActions?: Array<object>, sortable?: boolean, facet?: {field: string, label?: string}, rowRoute?: string, rowIdField?: string, prompt?: string, emptyText?: string, footnote?: string, viewAllRoute?: string, viewAllQuery?: object, hideHeader?: boolean, export?: {label?: string, format?: ('csv'|'excel'), group?: string}, tableBleed?: boolean, tableFrame?: boolean}}
+		 * @type {{register?: string, schema?: string, filter?: object, sort?: {field?: string, dir?: string}, limit?: number, extend?: Array<string>, columns?: Array, rowActions?: Array<object>, dropZone?: object, upload?: boolean, groupBy?: string, groupLabel?: string, groupLabelResolve?: {register: string, schema: string, labelField?: string}, selectable?: boolean, bulkActions?: Array<object>, sortable?: boolean, facet?: {field: string, label?: string}, filterChips?: {label?: string, allLabel?: string, chips: Array<{id: string, label: string, when: object}>}, rowRoute?: string, rowIdField?: string, prompt?: string, emptyText?: string, footnote?: string, viewAllRoute?: string, viewAllQuery?: object, hideHeader?: boolean, export?: {label?: string, format?: ('csv'|'excel'), group?: string}, tableBleed?: boolean, tableFrame?: boolean}}
 		 * `children` (`{ register?, schema, filter, columns, reorder, rowActions,
 		 * … }`) shows each row's child records under it, as a list of the same
 		 * kind: `filter` names the link with an `@row.<field>` token
@@ -851,6 +878,8 @@ export default {
 			headerFilters: {},
 			/** Facet values currently toggled on (`content.facet`). */
 			facetSelected: [],
+			/** The picked `content.filterChips` chip id; '' is All. */
+			filterChipSelected: '',
 			/** Child rows per parent row id (`content.children`). */
 			childRows: {},
 		}
@@ -1496,10 +1525,12 @@ export default {
 		 */
 		facetedRows() {
 			const facet = this.content.facet
+			const chip = this.filterChipCondition
+			const rows = chip ? this.visibleRows.filter((row) => evaluateVisibleWhenLocal(chip, row)) : this.visibleRows
 			if (!facet || !facet.field || this.facetSelected.length === 0) {
-				return this.visibleRows
+				return rows
 			}
-			return this.visibleRows.filter((row) => {
+			return rows.filter((row) => {
 				const raw = objectFieldValue(row, facet.field)
 				const list = Array.isArray(raw) ? raw : (raw !== undefined && raw !== null ? [raw] : [])
 				return list.some((v) => this.facetSelected.includes(v))
@@ -1514,7 +1545,64 @@ export default {
 		 * @return {boolean}
 		 */
 		showNoFacetMatchState() {
-			return !this.loading && this.rows.length > 0 && this.facetSelected.length > 0 && this.facetedRows.length === 0
+			const narrowed = this.facetSelected.length > 0 || this.filterChipCondition !== null
+			return !this.loading && this.rows.length > 0 && narrowed && this.facetedRows.length === 0
+		},
+
+		/**
+		 * The declared `content.filterChips` entries that carry an id, a label
+		 * and a condition.
+		 *
+		 * @return {Array<object>}
+		 */
+		filterChipEntries() {
+			const declared = this.content.filterChips
+			const chips = declared && Array.isArray(declared.chips) ? declared.chips : []
+			return chips.filter((chip) => chip && typeof chip.id === 'string' && chip.id !== '' && typeof chip.label === 'string' && chip.when && typeof chip.when === 'object')
+		},
+
+		/**
+		 * The chip row: All first, then every declared chip, each with the
+		 * number of loaded rows it holds for. Empty without chips or rows.
+		 *
+		 * @return {Array<{id: string, label: string, count: number}>}
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-offer-filter-chips-with-counts
+		 */
+		filterChipOptions() {
+			if (this.filterChipEntries.length === 0 || this.visibleRows.length === 0) {
+				return []
+			}
+			const fn = typeof this.cnTranslate === 'function' ? this.cnTranslate : (k) => k
+			const allLabel = this.content.filterChips.allLabel
+			return [
+				{ id: '', label: allLabel ? fn(allLabel) : t('nextcloud-vue', 'All'), count: this.visibleRows.length },
+				...this.filterChipEntries.map((chip) => ({
+					id: chip.id,
+					label: fn(chip.label),
+					count: this.visibleRows.filter((row) => evaluateVisibleWhenLocal(chip.when, row)).length,
+				})),
+			]
+		},
+
+		/** Accessible name of the chip row (`content.filterChips.label`, else "Filter"). */
+		filterChipsLabel() {
+			const fn = typeof this.cnTranslate === 'function' ? this.cnTranslate : (k) => k
+			const label = this.content.filterChips && this.content.filterChips.label
+			return label ? fn(label) : t('nextcloud-vue', 'Filter')
+		},
+
+		/**
+		 * The condition of the picked chip, or null on All (or when the picked
+		 * chip is no longer declared).
+		 *
+		 * @return {object|null}
+		 */
+		filterChipCondition() {
+			if (this.filterChipSelected === '') {
+				return null
+			}
+			const chip = this.filterChipEntries.find((entry) => entry.id === this.filterChipSelected)
+			return chip ? chip.when : null
 		},
 
 		/** Whether `content.groupBy` is declared, so the template picks the grouped render path. */
@@ -4338,6 +4426,7 @@ export default {
 		 */
 		clearFacet() {
 			this.facetSelected = []
+			this.filterChipSelected = ''
 		},
 	},
 }
@@ -4594,6 +4683,11 @@ export default {
 	font: inherit;
 	font-size: 0.85em;
 	padding: 2px 10px;
+}
+
+.cn-object-list-widget__filter-chip-count {
+	color: var(--color-text-maxcontrast);
+	margin-inline-start: 4px;
 }
 
 .cn-object-list-widget__facet-chip--active {

@@ -39,6 +39,7 @@ const {
 | `options.defaultPageSize` | `number` | Initial `_limit`. Default `20`. |
 | `options.debounceMs` | `number` | Search debounce. Default `300`. |
 | `options.defaultSort` | `{ key, order }` | Applied on mount. `order` is `'asc'` or `'desc'`. |
+| `options.fallbackOrder` | `() => { key, order } \| null` | Getter for an order sent as `_order` on every fetch while no sort is chosen. A chosen sort replaces it. Default none. Used by `CnIndexPage` to order a ranked list (`rankField`) on the server, so page 2 continues where page 1 stops. |
 | `options.defaultActiveFilters` | `object` | Initial facet-filter map, applied on mount. Used by `CnIndexPage` to restore filters deep-linked in the route query so a shared link opens on the same filtered list. Default `{}`. |
 | `options.defaultSearchTerm` | `string` | Initial search term, applied on mount. Used by `CnIndexPage` to restore `_search` from the route query. Default `''`. |
 | `options.defaultVisibleColumns` | `Array<string> \| null` | Initial visible-column key set. Seeds the sidebar's Columns tab with the curated default (e.g. a manifest `columns` list) so toggles add/remove from it. Omit (or `null`) for schema-driven tables where every column starts visible. |

@@ -1,0 +1,9 @@
+{
+	"change": "settings-section-from-registry",
+	"tracking_issue": 3831,
+	"feature_branch": "feature/3831/settings-section-from-registry",
+	"tasks": [
+		{ "id": 1, "title": "Resolve section and widget components from cnRegistry after customComponents", "status": "done" },
+		{ "id": 2, "title": "Tests and docs", "status": "done" }
+	]
+}

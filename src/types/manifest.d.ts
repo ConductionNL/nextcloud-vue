@@ -152,6 +152,41 @@ export interface TManifestPrimaryAction {
 }
 
 /**
+ * One schema of a `type: "index"` page that lists several schemas as one
+ * list (`config.sources`). The rows carry `label`, else `schema`, as their type.
+ */
+export interface TManifestIndexSource {
+	/** The register; the page's `register` when left out. */
+	register?: string
+	schema: string
+	label?: string
+	/** Rows read from this source (50 by default). */
+	limit?: number
+}
+
+/**
+ * The `config.sourceConfig` of an index page with `entitySource: "endpoint"`:
+ * rows from an app's own endpoint. Other keys go along as query parameters.
+ */
+export interface TManifestEndpointSourceConfig {
+	/** An app path such as `/apps/shillinq/api/v1/accounts/hierarchy`. */
+	url: string
+	/** Where the rows sit in the answer (`results` by default; a bare array is taken as is). */
+	rowsPath?: string
+	/** The list each entry holds: one row per child, keeping the entry's plain fields. */
+	rowsFlatten?: string
+	/**
+	 * The field each row of a nested answer holds its children in. The table
+	 * lists every row, parents first; with `tree` in `viewModes` the page can
+	 * draw the nesting as a tree.
+	 */
+	childrenPath?: string
+	/** With `childrenPath`: the row field shown as a tree node's label. */
+	labelField?: string
+	[key: string]: unknown
+}
+
+/**
  * A page definition. `id` doubles as the vue-router route name; the
  * renderer matches by `$route.name === page.id`. `route` is the path
  * pattern, used when the consuming app builds its router config.
@@ -165,6 +200,12 @@ export interface TManifestPage {
 	component?: string
 	headerComponent?: string
 	actionsComponent?: string
+	/** Opened by an anonymous visitor through a token route; the shell draws it without app chrome. */
+	public?: boolean
+	/** `none`: the page owns the whole window, with no app navigation, header or sidebar. */
+	chrome?: 'app' | 'none'
+	/** The page may hold router navigation until it releases it. */
+	guard?: boolean
 	/**
 	 * Generic slot-override map: slot name → registry component name.
 	 * Forwarded by CnPageRenderer to the dispatched page component as
@@ -201,6 +242,29 @@ export interface TManifestPage {
 	 * at, on focus and on hover, without leaving the page.
 	 */
 	referencePreview?: boolean
+}
+
+/**
+ * The Gantt view of an index page (`config.gantt`): rows as bars with their
+ * dependencies as arrows. Offered when `config.viewModes` lists `gantt`.
+ */
+export interface TManifestGanttView {
+	/** Where a row's start date is. */
+	startField: string
+	/** Where a row's end date is. */
+	endField: string
+	/** The ids of the rows this one waits on; each becomes an arrow. */
+	dependsOnField?: string
+	/** The parent a row is grouped under; a group collapses to one summary bar. */
+	groupField?: string
+	/** The field a bar is named by. */
+	labelField?: string
+	/** The scale the chart opens on. */
+	zoom?: 'day' | 'week' | 'month'
+	/** Whether bars can be moved by drag and the arrow keys. */
+	editable?: boolean
+	/** A registry function that saves a move instead of the default PATCH. */
+	moveHandler?: string
 }
 
 /** The list and one open record, side by side. Declared on an index page. */

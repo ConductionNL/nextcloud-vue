@@ -50,6 +50,9 @@
 					{{ tr('Add task') }}
 				</NcButton>
 			</form>
+			<p v-if="tableRows.length === 0 && emptyTitleLabel" class="cn-tasks-widget__empty-title" data-testid="cn-tasks-widget-empty-title">
+				{{ emptyTitleLabel }}
+			</p>
 			<p v-if="tableRows.length === 0" class="cn-tasks-widget__empty">
 				{{ emptyLabel }}
 			</p>
@@ -264,9 +267,14 @@
 				@claim="claim(focusTask)"
 				@complete="completeInPlace(focusTask)"
 				@cancel="cancel(focusTask)" />
-			<p v-else class="cn-tasks-widget__empty" data-testid="cn-tasks-widget-empty">
-				{{ emptyLabel }}
-			</p>
+			<div v-else class="cn-tasks-widget__empty-state">
+				<p v-if="emptyTitleLabel" class="cn-tasks-widget__empty-title" data-testid="cn-tasks-widget-empty-title">
+					{{ emptyTitleLabel }}
+				</p>
+				<p class="cn-tasks-widget__empty" data-testid="cn-tasks-widget-empty">
+					{{ emptyLabel }}
+				</p>
+			</div>
 			<div v-if="otherOpenTasks.length > 0" class="cn-tasks-widget__others" data-testid="cn-tasks-widget-others">
 				<h5 class="cn-tasks-widget__others-title">
 					{{ tr('Other open tasks') }}
@@ -321,9 +329,14 @@
 				{{ focusViewAll.label }}
 			</router-link>
 		</template>
-		<p v-else-if="rows.length === 0" class="cn-tasks-widget__empty">
-			{{ emptyLabel }}
-		</p>
+		<div v-else-if="rows.length === 0" class="cn-tasks-widget__empty-state">
+			<p v-if="emptyTitleLabel" class="cn-tasks-widget__empty-title" data-testid="cn-tasks-widget-empty-title">
+				{{ emptyTitleLabel }}
+			</p>
+			<p class="cn-tasks-widget__empty" data-testid="cn-tasks-widget-empty-default">
+				{{ emptyLabel }}
+			</p>
+		</div>
 		<template v-else>
 			<!-- The count states the server TOTAL, never the rendered length
 			     (ADR-062): the number a person acts on is how much work
@@ -587,6 +600,12 @@ export default {
 		 *   receiving the task uuid as `:id`. Omitted = the click opens the
 		 *   task's openregister deep link instead.
 		 * - `emptyText` — override for the empty-inbox line.
+		 * - `emptyTitle` — a title drawn above that line when nothing is listed
+		 *   ("No tasks for today"). Default: none.
+		 * - `dueWithin` — `"today"` lists only the tasks due by the end of
+		 *   today, overdue ones included, and counts all of those (the read
+		 *   is asked for the tasks due before tomorrow). Default: every
+		 *   open task.
 		 * - `variant` — `list` draws a checkbox list: a checkbox that completes
 		 *   the viewer's own task, the title, the subject on a second muted
 		 *   line and the due date at its right. Default: the compact rows.
@@ -642,8 +661,8 @@ export default {
 		 * A task that carries a form is completed through CnTaskFormDialog, or
 		 * with its form inline in the focus and opened-row cards.
 		 *
-		 * @type {{scope?: string, limit?: number, pollSeconds?: number, rowRoute?: string, emptyText?: string, variant?: string, viewAllRoute?: (string|object), viewAllLabel?: string, objectUuid?: string, includeDone?: boolean, create?: (boolean|{appId?: string, label?: string}), completeAny?: boolean, cancel?: boolean, expandRows?: boolean, completeUrl?: string, cancelUrl?: string, claimCapabilityUrl?: string, delegate?: boolean, dueFormat?: string, stateLabels?: object, stateColors?: object, viewAllPlacement?: string}}
-		 * @type {{scope?: string, limit?: number, pollSeconds?: number, rowRoute?: string, emptyText?: string, variant?: string, viewAllRoute?: (string|object), viewAllLabel?: string, objectUuid?: string, includeDone?: boolean, create?: (boolean|{appId?: string, label?: string}), completeAny?: boolean, cancel?: boolean, expandRows?: boolean, completeUrl?: string, cancelUrl?: string, claimCapabilityUrl?: string, delegate?: boolean, stateVariants?: {[state: string]: string}}}
+		 * @type {{scope?: string, limit?: number, pollSeconds?: number, rowRoute?: string, emptyText?: string, emptyTitle?: string, dueWithin?: string, variant?: string, viewAllRoute?: (string|object), viewAllLabel?: string, objectUuid?: string, includeDone?: boolean, create?: (boolean|{appId?: string, label?: string}), completeAny?: boolean, cancel?: boolean, expandRows?: boolean, completeUrl?: string, cancelUrl?: string, claimCapabilityUrl?: string, delegate?: boolean, dueFormat?: string, stateLabels?: object, stateColors?: object, viewAllPlacement?: string}}
+		 * @type {{scope?: string, limit?: number, pollSeconds?: number, rowRoute?: string, emptyText?: string, emptyTitle?: string, dueWithin?: string, variant?: string, viewAllRoute?: (string|object), viewAllLabel?: string, objectUuid?: string, includeDone?: boolean, create?: (boolean|{appId?: string, label?: string}), completeAny?: boolean, cancel?: boolean, expandRows?: boolean, completeUrl?: string, cancelUrl?: string, claimCapabilityUrl?: string, delegate?: boolean, stateVariants?: {[state: string]: string}}}
 		 */
 		content: {
 			type: Object,
@@ -718,6 +737,10 @@ export default {
 			// widget lists a record's work, done included (`includeDone`).
 			if (content.includeDone !== true) {
 				params.isTerminal = 'false'
+			}
+			// Ask the server for the tasks due by the end of today, so its total is the honest count.
+			if (content.dueWithin === 'today') {
+				params.dueBefore = startOfTomorrow().toISOString()
 			}
 			return { url: FLOW_TASKS_URL, method: 'GET', params }
 		}
@@ -1055,11 +1078,31 @@ export default {
 		 * @return {Array<object>} The task rows.
 		 */
 		rows() {
+			return this.dueRows.slice(0, normaliseLimit(this.content.limit))
+		},
+
+		/**
+		 * The read's rows, narrowed by `content.dueWithin`: with `"today"` only
+		 * the tasks due by the end of today (overdue ones included) stay, and
+		 * a task without a deadline leaves.
+		 *
+		 * @return {Array<object>}
+		 * @spec openspec/specs/cn-tasks-entity-source/spec.md#requirement-the-tasks-card-can-show-only-todays-tasks
+		 */
+		dueRows() {
 			const results = (this.payload && this.payload.results) || []
 			if (Array.isArray(results) === false) {
 				return []
 			}
-			return results.slice(0, normaliseLimit(this.content.limit))
+			if (this.content.dueWithin !== 'today') {
+				return results
+			}
+			const end = new Date()
+			end.setHours(23, 59, 59, 999)
+			return results.filter((task) => {
+				const time = parseDue(task?.dueAt || task?.dueDate || '')
+				return Number.isFinite(time) && time <= end.getTime()
+			})
 		},
 
 		/**
@@ -1068,6 +1111,12 @@ export default {
 		 * @return {number} The open-task total (never negative).
 		 */
 		total() {
+			// A narrowed card asked the server for the tasks due by today, so its total counts them all;
+			// the rows kept are the floor when the server answers without one.
+			if (this.content.dueWithin === 'today') {
+				const dueTotal = Number(this.payload && this.payload.total)
+				return Math.max(this.dueRows.length, Number.isFinite(dueTotal) ? dueTotal : 0)
+			}
 			const total = Number((this.payload && this.payload.total) ?? this.rows.length)
 			if (Number.isFinite(total) === false) {
 				return 0
@@ -1095,6 +1144,18 @@ export default {
 		/** The "+N more" line. */
 		moreLabel() {
 			return this.tr('+{count} more').replace('{count}', String(this.hiddenCount))
+		},
+
+		/**
+		 * The empty card's title (`content.emptyTitle`), drawn above the
+		 * empty line; empty draws none.
+		 *
+		 * @return {string}
+		 * @spec openspec/specs/cn-tasks-entity-source/spec.md#requirement-the-empty-tasks-card-can-carry-a-title
+		 */
+		emptyTitleLabel() {
+			const title = this.content.emptyTitle
+			return typeof title === 'string' && title !== '' ? this.tr(title) : ''
 		},
 
 		/** The empty-inbox line. */
@@ -1919,6 +1980,32 @@ function normaliseLimit(raw) {
 }
 
 /**
+ * The first instant of tomorrow in the reader's timezone.
+ *
+ * @return {Date} Local midnight at the end of today.
+ */
+function startOfTomorrow() {
+	const at = new Date()
+	at.setHours(0, 0, 0, 0)
+	at.setDate(at.getDate() + 1)
+	return at
+}
+
+/**
+ * A deadline as a timestamp; a bare `YYYY-MM-DD` is the reader's local date, not UTC midnight.
+ *
+ * @param {string} value The deadline as the endpoint returns it.
+ * @return {number} Milliseconds since the epoch, NaN when it is not a date.
+ */
+function parseDue(value) {
+	const bare = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value).trim())
+	if (bare !== null) {
+		return new Date(Number(bare[1]), Number(bare[2]) - 1, Number(bare[3])).getTime()
+	}
+	return Date.parse(value)
+}
+
+/**
  * Clamp a configured scope onto the endpoint's vocabulary.
  *
  * @param {unknown} raw The configured scope.
@@ -2109,6 +2196,13 @@ function recordUuid(configured, objectId) {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 4px;
+}
+
+.cn-tasks-widget__empty-title {
+	margin: 0 0 4px;
+	color: var(--color-main-text);
+	font-size: 14px;
+	font-weight: 600;
 }
 
 .cn-tasks-widget__empty,
