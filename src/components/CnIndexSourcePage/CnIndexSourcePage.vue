@@ -17,6 +17,7 @@
 			v-bind="$attrs"
 			:register="pickedRegister"
 			:schema="pickedSchema"
+			:bulkModalProps="{ register: pickedRegister, schema: pickedSchema }"
 			:title="pickedTitle">
 			<!-- @slot Every slot is passed on to the CnIndexPage it mounts. -->
 			<template v-for="(_, name) in $slots" :key="name" #[name]="scope">

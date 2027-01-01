@@ -5758,6 +5758,18 @@ export default {
 		},
 
 		/**
+		 * Props every declared bulk dialog (`bulkActions[]` with a `target`) receives, merged
+		 * under the entry's own props and over `selectedIds` and `count`. CnIndexSourcePage
+		 * sets it to the reader's `{ register, schema }` pick, so a dialog knows what it acts on.
+		 *
+		 * @type {object|null}
+		 */
+		bulkModalProps: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * Where the running bulk jobs are listed (OpenRegister: its Operations page). When a
 		 * Change a field or Run a step dialog closes over a job that is still writing, the page
 		 * shows "1 job running" above the list, as a link to this address; without it the line
@@ -14265,7 +14277,8 @@ export default {
 				// eslint-disable-next-line no-console
 				console.warn(`CnIndexPage: bulkActions[].id "${entry.id}" declares its own "selectedIds" prop, which shadows the live selection; the modal will not see what the user selected.`)
 			}
-			const props = { selectedIds, count, ...own }
+			const shared = (this.bulkModalProps && typeof this.bulkModalProps === 'object') ? this.bulkModalProps : {}
+			const props = { selectedIds, count, ...shared, ...own }
 			// The app root opens the modal, as a row action's open-modal does;
 			// without one the host gets the event and opens it itself.
 			if (typeof this.cnOpenModal === 'function') {
