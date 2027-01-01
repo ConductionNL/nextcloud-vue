@@ -18,3 +18,8 @@ The `data-matrix` widget SHALL read rows, columns and cells from the endpoint na
 - **GIVEN** `source.params` names `@object.id` and the page record has not loaded
 - **WHEN** the widget mounts
 - **THEN** no request is sent
+
+#### Scenario: A page picker narrows the source
+- **GIVEN** `source.params` names `@workspace.subject` and the page has a picker that writes `subject` to the workspace
+- **WHEN** the user picks a subject
+- **THEN** the widget reads the source again with `subject` as a query parameter, and without a choice the parameter is left out

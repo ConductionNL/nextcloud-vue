@@ -88,9 +88,12 @@ describe('CnIndexSourcePage', () => {
 describe('CnPageRenderer and the source picker', () => {
 	const ctx = (page) => ({ currentPage: page, effectivePageTypes: { index: 'CnIndexPageComponent' }, tr: (k) => k, $route: { params: {} } })
 
-	it('mounts CnIndexSourcePage for an index page with config.sourcePicker', () => {
+	it('mounts CnIndexSourcePage for an index page with config.sourcePicker', async () => {
 		const page = { id: 'tables', type: 'index', config: { sourcePicker: true } }
-		expect(CnPageRenderer.computed.resolvedComponent.call(ctx(page))).toBe(CnIndexSourcePage)
+		const resolved = CnPageRenderer.computed.resolvedComponent.call(ctx(page))
+		// Loaded on demand, so CnIndexPage stays out of the main chunk of apps that never use the picker.
+		expect(typeof resolved.__asyncLoader).toBe('function')
+		expect(await resolved.__asyncLoader()).toBe(CnIndexSourcePage)
 	})
 
 	it('leaves an index page without the flag on its own page type', () => {

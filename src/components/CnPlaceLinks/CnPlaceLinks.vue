@@ -81,25 +81,50 @@
 </template>
 
 <script>
-import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
-import { generateOcsUrl, getRootUrl } from '@nextcloud/router'
+import { getRootUrl } from '@nextcloud/router'
 import { NcButton, NcCheckboxRadioSwitch, NcTextField } from '@nextcloud/vue'
 import { NcReferenceWidget } from '@nextcloud/vue/components/NcRichText'
 import { pickPlaceLink } from './linkPicker.js'
+import { canonicalPlacePath, isPlacePath, placeLinkHref, resolvePlaceReferences } from './placeLinks.js'
+
+/**
+ * The injections that hide the host app's router from the reference previews.
+ * NcReferenceWidget turns a link its host's router matches into a RouterLink,
+ * and an app router with a catch-all route matches every instance path, so
+ * `/apps/files/…` would open as `/apps/<app>/apps/files/…`. The router's
+ * injection key is the app-level provide whose value is the router itself.
+ *
+ * @param {object} vm The component.
+ * @return {object} The provides that set the router to null.
+ */
+function withoutAppRouter(vm) {
+	const router = vm.$router
+	const provides = vm.$?.appContext?.provides
+	if (!router || !provides) {
+		return {}
+	}
+	return Object.fromEntries(Object.getOwnPropertySymbols(provides)
+		.filter((key) => provides[key] === router)
+		.map((key) => [key, null]))
+}
 
 /**
  * A list of links to places in the same Nextcloud, for an object such as an
  * agenda item or a case.
  *
  * Each link is `{ label, path, newTab }`. The `path` is relative to the web
- * root, so the link keeps working under every address the instance answers on.
+ * root, so the link keeps working under every address the instance answers on;
+ * a Files address is kept in its short form `/f/<id>`.
  * A link whose target a Nextcloud reference provider knows is shown as that
  * provider's preview (resolved as the signed-in viewer, so what the viewer may
  * not open is marked "No access"); any other link is a plain link showing its
- * label. A link opens in the same tab unless it asks for a new one, and every
- * link offers "Open in new tab". With `editable`, a link is added with
- * Nextcloud's link picker or by pasting an address, and its label and new-tab
+ * label. The links of one list are resolved in one request; a page showing many
+ * lists resolves them once with `resolvePlaceReferences()` and passes the
+ * result as `references`. A link opens in the same tab unless it asks for a
+ * new one, and every link offers "Open in new tab". With `editable`, a link is
+ * added with Nextcloud's link picker or by pasting an address, labelled with
+ * the title Nextcloud resolves for it when none is given, and its label and new-tab
  * option are changed in place. The component stores nothing: it emits the new
  * list and the parent saves it. The server decides which addresses it accepts.
  *
@@ -108,6 +133,11 @@ import { pickPlaceLink } from './linkPicker.js'
 export default {
 	name: 'CnPlaceLinks',
 	components: { NcButton, NcCheckboxRadioSwitch, NcReferenceWidget, NcTextField },
+
+	provide() {
+		return withoutAppRouter(this)
+	},
+
 	props: {
 		/**
 		 * The links, each `{ label, path, newTab }`.
@@ -121,6 +151,20 @@ export default {
 		max: { type: Number, default: 20 },
 		/** Whether a link is resolved to a reference preview. */
 		resolveReferences: { type: Boolean, default: true },
+		/**
+		 * Whether a resolved link is shown as its provider's preview. Without
+		 * previews a resolved link is a plain link with its title, still
+		 * marked "No access" when the viewer may not open it.
+		 */
+		previews: { type: Boolean, default: true },
+		/**
+		 * References already resolved by the page, by stored path, as
+		 * `resolvePlaceReferences()` answers them. When given, the list
+		 * resolves nothing itself.
+		 *
+		 * @type {{[path: string]: (object|null)}|null}
+		 */
+		references: { type: Object, default: null },
 	},
 
 	emits: ['update:modelValue'],
@@ -128,13 +172,17 @@ export default {
 	data() {
 		return {
 			pasted: '',
-			references: {},
+			resolved: {},
 		}
 	},
 
 	computed: {
 		links() {
 			return Array.isArray(this.modelValue) ? this.modelValue : []
+		},
+
+		referenceMap() {
+			return this.references ?? this.resolved
 		},
 
 		atLimit() {
@@ -186,8 +234,8 @@ export default {
 		links: {
 			immediate: true,
 			handler(links) {
-				if (this.resolveReferences) {
-					links.forEach((link) => this.resolveLink(link))
+				if (this.resolveReferences && this.references === null) {
+					this.resolvePaths(links.map((link) => link.path))
 				}
 			},
 		},
@@ -198,33 +246,32 @@ export default {
 		 * The full address of a stored path.
 		 *
 		 * @param {{path: string}} link The link.
-		 * @return {string} The address on this instance.
+		 * @return {string|null} The address on this instance, or null for anything else.
 		 */
 		hrefOf(link) {
-			return this.isPlacePath(link.path) ? getRootUrl() + link.path : null
+			return placeLinkHref(link.path)
 		},
 
 		/**
-		 * Whether a stored path is a path on this instance. Anything else (another
-		 * site, a `javascript:` address, a protocol-relative `//host`) gets no
-		 * address, whatever the server that saved it accepted.
-		 *
-		 * @param {string} path The stored path.
-		 * @return {boolean} True for a path under the web root.
-		 */
-		isPlacePath(path) {
-			return typeof path === 'string' && path.startsWith('/') && !path.startsWith('//') && !path.startsWith('/\\')
-		},
-
-		/**
-		 * The text of a link: its own label, else the title Nextcloud resolved for it, else its path.
+		 * The text of a link: its own label, else the title Nextcloud resolved
+		 * for it, else its path. A label that only repeats the path counts as none.
 		 *
 		 * @param {{label: string, path: string}} link The link.
 		 * @return {string} The text.
 		 */
 		labelOf(link) {
-			const resolved = this.references[link.path]?.openGraphObject?.name
-			return link.label || resolved || link.path
+			const own = link.label && link.label !== link.path ? link.label : ''
+			return own || this.titleOf(link.path) || link.path
+		},
+
+		/**
+		 * The title Nextcloud resolved for a path.
+		 *
+		 * @param {string} path The stored path.
+		 * @return {string} The title, empty when none resolved.
+		 */
+		titleOf(path) {
+			return this.referenceMap[path]?.openGraphObject?.name ?? ''
 		},
 
 		/**
@@ -234,38 +281,37 @@ export default {
 		 * @return {object|null} The reference, or null for a plain link.
 		 */
 		previewOf(link) {
-			const reference = this.references[link.path]
-			if (!reference || reference.accessible === false || !reference.richObjectType) {
+			const reference = this.referenceMap[link.path]
+			if (!this.previews || !reference || reference.accessible === false || !reference.richObjectType) {
 				return null
 			}
 			return reference
 		},
 
 		isInaccessible(link) {
-			const reference = this.references[link.path]
+			const reference = this.referenceMap[link.path]
 			return Boolean(reference) && reference.accessible === false
 		},
 
-		async resolveLink(link) {
-			if (!this.isPlacePath(link.path) || link.path in this.references) {
+		/**
+		 * Resolve the paths not resolved yet, in one request.
+		 *
+		 * @param {Array<string>} paths The stored paths.
+		 */
+		async resolvePaths(paths) {
+			const missing = [...new Set(paths)].filter((path) => isPlacePath(path) && !(path in this.resolved))
+			if (missing.length === 0) {
 				return
 			}
-			this.references = { ...this.references, [link.path]: null }
-			try {
-				const url = window.location.origin + this.hrefOf(link)
-				const response = await axios.get(generateOcsUrl('/references/resolve'), { params: { reference: url } })
-				const reference = response?.data?.ocs?.data?.references?.[url] ?? null
-				this.references = { ...this.references, [link.path]: reference }
-			} catch (error) {
-				const status = error?.response?.status
-				const reference = (status === 403 || status === 404) ? { accessible: false } : null
-				this.references = { ...this.references, [link.path]: reference }
-			}
+			this.resolved = { ...this.resolved, ...Object.fromEntries(missing.map((path) => [path, null])) }
+			const answered = await resolvePlaceReferences(missing)
+			this.resolved = { ...this.resolved, ...answered }
 		},
 
 		/**
-		 * The path of an address on this instance, relative to the web root.
-		 * An address of another site stays as it is, so the server can refuse it.
+		 * The path of an address on this instance, relative to the web root, a
+		 * Files address in its short form. An address of another site stays as
+		 * it is, so the server can refuse it.
 		 *
 		 * @param {string} address A path or an address.
 		 * @return {string} The path.
@@ -274,12 +320,12 @@ export default {
 			const own = window.location.origin + getRootUrl()
 			const text = address.trim()
 			if (text.startsWith(own + '/')) {
-				return text.slice(own.length)
+				return canonicalPlacePath(text.slice(own.length))
 			}
 			if (getRootUrl() !== '' && text.startsWith(getRootUrl() + '/')) {
-				return text.slice(getRootUrl().length)
+				return canonicalPlacePath(text.slice(getRootUrl().length))
 			}
-			return text
+			return isPlacePath(text) ? canonicalPlacePath(text) : text
 		},
 
 		/**
@@ -296,12 +342,14 @@ export default {
 		},
 
 		/**
-		 * Add a link, unless the list is full or already holds its path.
+		 * Add a link, unless the list is full or already holds its path. Without
+		 * a label it is labelled with the title Nextcloud resolves for it, so the
+		 * stored label does not depend on a later lookup.
 		 *
 		 * @param {string} address A path or an address.
-		 * @param {string} label The label to store, empty for none.
+		 * @param {string} label The label to store, empty for the resolved title.
 		 */
-		addLink(address, label = '') {
+		async addLink(address, label = '') {
 			if (this.atLimit || address.trim() === '') {
 				return
 			}
@@ -309,13 +357,15 @@ export default {
 			if (this.links.some((link) => link.path === path)) {
 				return
 			}
-			this.emitLinks([...this.links, { label, path, newTab: false }])
+			let text = label.trim()
+			if (text === '' && this.resolveReferences && isPlacePath(path)) {
+				await this.resolvePaths([path])
+				text = this.titleOf(path)
+			}
+			this.emitLinks([...this.links, { label: text, path, newTab: false }])
 		},
 
-		/**
-		 * Add a link chosen in the picker, labelled with the title Nextcloud
-		 * resolves for it, so the stored label does not depend on a later lookup.
-		 */
+		/** Add a link chosen in Nextcloud's link picker. */
 		async pickLink() {
 			let address
 			try {
@@ -324,16 +374,13 @@ export default {
 				// The picker was closed without a choice.
 				return
 			}
-			const path = this.pathOf(address)
-			if (this.resolveReferences && this.isPlacePath(path)) {
-				await this.resolveLink({ path })
-			}
-			this.addLink(address, this.references[path]?.openGraphObject?.name ?? '')
+			await this.addLink(address)
 		},
 
-		addPasted() {
-			this.addLink(this.pasted)
+		async addPasted() {
+			const address = this.pasted
 			this.pasted = ''
+			await this.addLink(address)
 		},
 
 		changeLink(index, change) {
