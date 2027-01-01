@@ -81,6 +81,7 @@
 <script>
 import CnWidgetWrapper from '../CnWidgetWrapper/CnWidgetWrapper.vue'
 import CnUnknownWidget from './CnUnknownWidget.vue'
+import { pickDeclaredProps } from '../../utils/declaredProps.js'
 import { reportDiagnosticOnce } from '../../utils/diagnostics.js'
 import { fillConfigTokens } from '../../utils/fillConfigTokens.js'
 import { cnGridCellStyle, hasGridRow } from '../../utils/grid.js'
@@ -91,9 +92,36 @@ import { canonicalWidgetType } from '../../utils/widgetTypeAliases.js'
 import { BUILT_IN_WIDGETS } from './builtInWidgets.js'
 import { dashboardWidgetRegistry, getWidgetTypeEntry } from './dashboardWidgetRegistry.js'
 
+/**
+ * Whether a tabs widget hosts this entry (`hostedBy` names it).
+ *
+ * @param {object} widget A widget entry
+ * @return {boolean} True for a hosted entry
+ */
+function isHosted(widget) {
+	return Boolean(widget && typeof widget.hostedBy === 'string' && widget.hostedBy !== '')
+}
+
 // Per-slot column counts and slot→columns resolution now live in
 // src/utils/resolveSlotColumns.js (shared with validateManifest so the grid
 // bound the validator enforces matches what this component renders).
+
+/**
+ * The keys of a widget entry's `props.content` that its renderer declares as
+ * props, so a converted typed widget gets them bound as the typed host does.
+ *
+ * @param {object|((...args: unknown[]) => unknown)} component The widget's renderer.
+ * @param {object|undefined} props The entry's `props`.
+ * @param {string} key The widget key, for the warning.
+ * @return {object} The declared content bindings, `{}` without a content object.
+ */
+function contentProps(component, props, key) {
+	const content = props && props.content
+	if (!content || typeof content !== 'object' || Array.isArray(content)) {
+		return {}
+	}
+	return pickDeclaredProps(component, content, key)
+}
 
 export default {
 	name: 'CnWidgetGrid',
@@ -298,11 +326,32 @@ export default {
 			return (this.host || this.cnHost) === 'public'
 		},
 
+		/**
+		 * This slot's entries as the widget defs a `tabs` widget looks its tabs
+		 * up in: `{ id, type, ...props }`, the shape the entries were converted
+		 * from, with the entry-level fields (`visibleWhen`, `roles`, ...) kept.
+		 *
+		 * @return {object[]} The defs, one per entry that has an id.
+		 */
+		hostableDefs() {
+			return (this.widgets || [])
+				.filter((widget) => widget && typeof widget === 'object' && widget.id !== undefined && widget.id !== null)
+				.map((widget) => {
+					const { widgetKey, slot, gridX, gridY, gridWidth, gridHeight, props, hostedBy, ...entryLevel } = widget
+					return { ...entryLevel, ...(props || {}), id: widget.id, type: widgetKey }
+				})
+		},
+
 		resolvedWidgets() {
 			const columns = this.gridColumns
 			const result = []
 
 			for (const widget of this.widgets) {
+				// A widget a `tabs` widget hosts (`hostedBy`) is drawn inside its
+				// tab, not as a cell of its own.
+				if (isHosted(widget)) {
+					continue
+				}
 				// The read-only grid hides an entry whose own `visibleWhen` does not
 				// hold. The editable body keeps every entry: its geometry write-back
 				// pairs resolved widgets with `widgets` by index.
@@ -379,6 +428,7 @@ export default {
 					// leave a blank pane (2026-07-06 audit: petstore dashboard).
 					result.push({
 						id: widget.id ?? `unknown-${key}-${result.length}`,
+						entry: widget,
 						widgetKey: key,
 						component: CnUnknownWidget,
 						props: { widgetKey: key },
@@ -410,8 +460,14 @@ export default {
 					? { dataSource: fillConfigTokens(widget.dataSource, this.appConfigValues) }
 					: {}
 
+				const filledProps = fillConfigTokens(widget.props ?? {}, this.appConfigValues)
+				// A `tabs` widget resolves the widgets its tabs name from the
+				// entries of this slot.
+				const hostProps = canonical === 'tabs' ? { availableWidgets: this.hostableDefs } : {}
+
 				result.push({
 					id: widget.id,
+					entry: widget,
 					widgetKey: key,
 					component,
 					// A catalog card widget (stat, gauge, delta, stats-block) draws its
@@ -424,12 +480,18 @@ export default {
 					// manifest's per-widget `props` last so explicit props win.
 					props: {
 						...this.detailContextProps,
+						...hostProps,
 						...dataSourceProp,
 						...(widget.title ? { title: widget.title } : {}),
 						...(widget.documentationUrl ? { documentationUrl: widget.documentationUrl } : {}),
 						// Maker code: the entry's top-level `code` block and its id.
 						...(key === 'code-frame' && widget.code ? { code: widget.code, widgetId: String(widget.id || '') } : {}),
-						...fillConfigTokens(widget.props ?? {}, this.appConfigValues),
+						// A typed widget's `content` reaches its renderer as `content` and,
+						// for the keys the renderer declares, as props of their own, the
+						// way CnDashboardPage binds it; a converted entry keeps it in
+						// `props.content`, so it gets the same binding here.
+						...contentProps(component, filledProps, key),
+						...filledProps,
 					},
 					gridX: typeof widget.gridX === 'number' ? widget.gridX : 0,
 					gridY: typeof widget.gridY === 'number' ? widget.gridY : 0,
@@ -563,7 +625,7 @@ export default {
 			this.resolvedWidgets.forEach((resolved, index) => {
 				const key = String(this.gsId(resolved, index))
 				const g = geom.get(key)
-				const target = this.widgets[index]
+				const target = resolved.entry || this.widgets[index]
 				if (!g || !target) {
 					return
 				}

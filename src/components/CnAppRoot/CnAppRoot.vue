@@ -742,8 +742,7 @@
 				:is="activeModalComponent"
 				v-if="activeModalComponent"
 				v-bind="activeModalProps"
-				@close="activeModalKey = null"
-				@update:open="activeModalKey = null" />
+				v-on="activeModalListeners" />
 		</template>
 	</NcContent>
 </template>
@@ -808,6 +807,7 @@ import { countFilterParams } from '../../utils/fetchFilterCounts.js'
 import { DEFAULT_FORGE, resolveForge } from '../../utils/forge.js'
 import { BUILT_IN_KB_PROVIDERS } from '../../utils/kbSearchProviders.js'
 import { appCatalogHas, createManifestTranslate } from '../../utils/manifestTranslate.js'
+import { resolveModalNavigateTarget } from '../../utils/modalNavigateOn.js'
 import { installModalStack, uninstallModalStack } from '../../utils/modalStack.js'
 import { loadMyTeam } from '../../utils/myTeam.js'
 import { OBJECTS_CHANGED_EVENT } from '../../utils/objectSignals.js'
@@ -818,6 +818,7 @@ import { dropOptionalUnresolved, MY_TEAM_TOKEN, resolveFilterTokens } from '../.
 import { pageOffersSavedViews } from '../../utils/savedViewHelpers.js'
 import { normalizeSavedViewMenu, SAVED_VIEW_MENU_KEY, SAVED_VIEW_MENU_PREFIX, syncSavedViewMenu, toggleSavedViewMenuEntry, withSavedViewMenu } from '../../utils/savedViewMenu.js'
 import { thematiqDrawsTopBarBrand } from '../../utils/thematiqLightLayout.js'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 import { passesContextPredicates } from '../../utils/visibleIfContext.js'
 import { defaultPageSidebars } from '../CnPageRenderer/pageTypes.js'
 
@@ -905,6 +906,26 @@ function readFeatureState(appId) {
 		return loadState(appId, 'features', null)
 	} catch {
 		return null
+	}
+}
+
+/**
+ * The app config the server provisions as `config` initial state, for
+ * `@config.<key>` tokens on pages that are given no config of their own.
+ * Anything but a plain object reads as none.
+ *
+ * @param {string} appId The app id.
+ * @return {object}
+ */
+function readAppConfigState(appId) {
+	if (!appId) {
+		return {}
+	}
+	try {
+		const value = loadState(appId, 'config', {})
+		return value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+	} catch {
+		return {}
 	}
 }
 
@@ -1178,6 +1199,15 @@ export default {
 			 * wiring.
 			 */
 			cnAppId: this.appId,
+			/**
+			 * The app config `@config.<key>` tokens resolve against on pages
+			 * that set none (an index page's quick filters, footer note and
+			 * default filters), read once from the app's `config` initial
+			 * state. A dashboard or detail page providing its own wins below it.
+			 *
+			 * @spec openspec/specs/index-page/spec.md#requirement-an-index-page-reads-the-app-config-the-server-provisions
+			 */
+			cnAppConfig: readAppConfigState(this.appId),
 			/**
 			 * The app's labels for its notification rules, read by the
 			 * notification-preferences pane in the user-settings modal. A
@@ -3236,9 +3266,9 @@ export default {
 			const vars = { n: index + 1, m: steps.length }
 			const title = steps[index].title ? this.translate(steps[index].title) : ''
 			if (!title) {
-				return t('nextcloud-vue', 'You\'re at step {n} of {m}', vars, undefined, { escape: false })
+				return translateUnescaped('nextcloud-vue', 'You\'re at step {n} of {m}', vars)
 			}
-			return t('nextcloud-vue', 'You\'re at step {n} of {m}: {title}', { ...vars, title }, undefined, { escape: false })
+			return translateUnescaped('nextcloud-vue', 'You\'re at step {n} of {m}: {title}', { ...vars, title })
 		},
 
 		phase() {
@@ -3556,6 +3586,32 @@ export default {
 			}
 			const entry = resolveModalEntry(this.registry, this.activeModalKey)
 			return (entry && entry.component) ? entry.component : null
+		},
+
+		/**
+		 * Listeners for the open registry modal: it closes on `close` and
+		 * `update:open`, and an entry with `navigateOn` also closes it and
+		 * opens that page when the named event arrives.
+		 *
+		 * @return {object}
+		 */
+		activeModalListeners() {
+			const close = () => {
+				this.activeModalKey = null
+			}
+			const listeners = { close, 'update:open': close }
+			const entry = this.activeModalKey ? resolveModalEntry(this.registry, this.activeModalKey) : null
+			const navigateOn = entry && entry.navigateOn
+			if (navigateOn && typeof navigateOn.event === 'string' && navigateOn.event !== '') {
+				listeners[navigateOn.event] = (payload) => {
+					close()
+					const target = resolveModalNavigateTarget(navigateOn, payload)
+					if (target && this.$router && typeof this.$router.push === 'function') {
+						this.$router.push(target)
+					}
+				}
+			}
+			return listeners
 		},
 	},
 

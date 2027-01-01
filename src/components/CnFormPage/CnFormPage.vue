@@ -117,9 +117,20 @@
 			</div>
 		</NcNoteCard>
 
+		<!-- The record a `loadEndpoint` form edits: loading, or refused. -->
+		<div v-if="recordLoading" class="cn-form-page__loading" data-testid="cn-form-page-record-loading">
+			<NcLoadingIcon :size="32" />
+		</div>
+		<NcNoteCard
+			v-else-if="recordRefusal"
+			type="error"
+			data-testid="cn-form-page-record-refused">
+			{{ recordRefusal }}
+		</NcNoteCard>
+
 		<!-- Form body -->
 		<form
-			v-if="!submitted || mode !== 'public'"
+			v-if="(!submitted || mode !== 'public') && !recordLoading && !recordRefusal"
 			class="cn-form-page__form"
 			@submit.prevent="submit">
 			<!-- Spam protection: a field no person sees or reaches. A filled one
@@ -305,6 +316,12 @@
 					data-testid="cn-form-page-calc-error">
 					{{ calcErrors[field.key] }}
 				</small>
+				<small
+					v-if="endpointOptionsEmpty(field)"
+					class="cn-form-page__field-help"
+					data-testid="cn-form-page-no-options">
+					{{ t('nextcloud-vue', 'There is nothing to choose from.') }}
+				</small>
 			</div>
 
 			<!-- Error -->
@@ -464,6 +481,45 @@ function resolveParams(url, params) {
 		const value = params[name]
 		return value === undefined || value === null ? match : encodeURIComponent(String(value))
 	})
+}
+
+/**
+ * The `{ label, value }` options of an endpoint answer: the list at the
+ * field's `optionsPath` (the answer itself when empty), each entry's
+ * `optionValue` and `optionLabel` keys (`value` and `label` by default).
+ * Entries without a value are dropped; bare strings and numbers are their
+ * own label.
+ *
+ * @param {unknown} body The endpoint's answer.
+ * @param {object} field The formField shape.
+ * @return {Array<{label: string, value: unknown}>} The options.
+ */
+function endpointOptionList(body, field) {
+	const path = typeof field.optionsPath === 'string' ? field.optionsPath : ''
+	const list = path === ''
+		? body
+		: path.split('.').reduce((value, key) => (value === null || value === undefined ? undefined : value[key]), body)
+	if (!Array.isArray(list)) {
+		return []
+	}
+	const valueKey = typeof field.optionValue === 'string' && field.optionValue !== '' ? field.optionValue : 'value'
+	const labelKey = typeof field.optionLabel === 'string' && field.optionLabel !== '' ? field.optionLabel : 'label'
+	return list
+		.map((entry) => {
+			if (typeof entry === 'string' || typeof entry === 'number') {
+				return { label: String(entry), value: entry }
+			}
+			if (!entry || typeof entry !== 'object') {
+				return null
+			}
+			const value = entry[valueKey]
+			if (value === undefined || value === null || value === '') {
+				return null
+			}
+			const label = entry[labelKey]
+			return { label: label === undefined || label === null || label === '' ? String(value) : String(label), value }
+		})
+		.filter((option) => option !== null)
 }
 
 /**
@@ -672,6 +728,43 @@ export default {
 			default: '',
 		},
 
+		/**
+		 * App endpoint the form reads the record it edits from
+		 * (`/apps/<app>/api/<path>`; `:param` segments are filled from the
+		 * route). The fields open with the record at `recordPath`. On submit
+		 * a loaded record with an `id` is PUT to `submitEndpoint` with
+		 * `{id}` filled in; without one the values are POSTed to
+		 * `createEndpoint` (else `submitEndpoint` without its `/{id}`), and
+		 * the answer becomes the record the form edits. Empty (default):
+		 * the form loads nothing.
+		 */
+		loadEndpoint: {
+			type: String,
+			default: '',
+		},
+
+		/**
+		 * Dot path of the record in the `loadEndpoint` answer (`policy`,
+		 * `results.0`). Empty (default): the whole answer is the record. An
+		 * empty or missing value means there is no record yet.
+		 */
+		recordPath: {
+			type: String,
+			default: '',
+		},
+
+		/** Endpoint a `loadEndpoint` form POSTs to when it has no record yet. Empty: `submitEndpoint` without its `/{id}`. */
+		createEndpoint: {
+			type: String,
+			default: '',
+		},
+
+		/** What a refused (403) `loadEndpoint` load says when the endpoint gave no message of its own. */
+		refusedText: {
+			type: String,
+			default: '',
+		},
+
 		/** HTTP method for endpoint mode. POST | PUT | PATCH. */
 		submitMethod: {
 			type: String,
@@ -808,6 +901,12 @@ export default {
 
 	data() {
 		return {
+			/** A `loadEndpoint` form is reading its record. */
+			recordLoading: this.loadEndpoint !== '',
+			/** The sentence a refused or failed record load is shown with, or ''. */
+			recordRefusal: '',
+			/** The record a `loadEndpoint` form edits, once loaded or created; null when there is none. */
+			loadedRecord: null,
 			formData: this.initialWithDefaults(),
 			/** The values the form opened with (initial values plus defaults), to tell a changed form from a fresh one. */
 			baseline: JSON.stringify(this.initialWithDefaults()),
@@ -851,6 +950,12 @@ export default {
 			 * hidden, mirroring CnBannerWidget's fail-safe/pending posture.
 			 */
 			remoteVisibility: {},
+			/**
+			 * Options an `enum` field with `optionsEndpoint` read from its
+			 * endpoint, keyed by field.key, as `{ label, value }`. Absent
+			 * while the endpoint has not answered; empty when it failed.
+			 */
+			endpointOptions: {},
 			/**
 			 * Answers of `visibleWhen.expression` from the page's evaluator, by
 			 * field key. Not yet answered or failed reads as hidden.
@@ -1153,6 +1258,10 @@ export default {
 		if (this.formDraftKey) {
 			this.draftOffer = readDraft(this.formDraftKey)
 		}
+		if (this.loadEndpoint !== '') {
+			this.loadRecord()
+		}
+		this.loadEndpointOptions()
 	},
 
 	mounted() {
@@ -1247,6 +1356,7 @@ export default {
 		 * @return {string[]} The values.
 		 */
 		enumValues(field) {
+			field = this.withEndpointOptions(field)
 			const raw = Array.isArray(field.enum) ? field.enum : (Array.isArray(field.options) ? field.options : [])
 			return raw.map((o) => (o && typeof o === 'object' ? o.value : o)).filter((v) => v !== undefined && v !== null).map(String)
 		},
@@ -1662,7 +1772,7 @@ export default {
 		 */
 		resolveFieldRender(field) {
 			const rendered = cnRenderFormField({
-				field: this.withDependentValues(field),
+				field: this.withDependentValues(this.withEndpointOptions(field)),
 				value: this.formData[field.key],
 				values: this.formData,
 				onInput: field.type === 'location'
@@ -2246,7 +2356,9 @@ export default {
 				return true
 			}
 			try {
-				if (this.submitEndpoint) {
+				if (this.loadEndpoint !== '') {
+					await this.submitLoadedRecord()
+				} else if (this.submitEndpoint) {
 					await this.submitViaEndpoint()
 				} else if (this.submitHandler) {
 					await this.submitViaHandler()
@@ -2322,6 +2434,144 @@ export default {
 		 */
 		onConnectionChange() {
 			this.deviceOffline = typeof navigator !== 'undefined' && navigator.onLine === false
+		},
+
+		/**
+		 * An app path made absolute with `generateUrl`, its `:param`
+		 * segments filled from the route and `{id}` from `id`.
+		 *
+		 * @param {string} path The app path (`/apps/hermiq/api/policies/{id}`) or a full URL.
+		 * @param {string} [id] The record id for `{id}`.
+		 * @return {string} The URL.
+		 */
+		recordUrl(path, id = '') {
+			let url = resolveParams(path, this.$route?.params || {})
+			url = url.replace(/\{id\}/g, encodeURIComponent(String(id)))
+			return url.startsWith('/apps/') ? generateUrl(url) : url
+		},
+
+		/**
+		 * Read the options of every `enum` field that has an
+		 * `optionsEndpoint`, once, when the page opens. Each entry of the
+		 * list at `optionsPath` becomes `{ label: entry[optionLabel],
+		 * value: entry[optionValue] }`; a failed or unusable answer leaves
+		 * the field with no options.
+		 *
+		 * @spec openspec/changes/form-field-options-from-endpoint/specs/manifest-form-page-type/spec.md
+		 * @return {Promise<void>}
+		 */
+		async loadEndpointOptions() {
+			const fields = (Array.isArray(this.fields) ? this.fields : [])
+				.filter((f) => f && f.type === 'enum' && typeof f.optionsEndpoint === 'string' && f.optionsEndpoint !== '')
+			await Promise.all(fields.map(async (field) => {
+				let options
+				try {
+					const response = await axios.get(this.recordUrl(field.optionsEndpoint))
+					options = endpointOptionList(response ? response.data : null, field)
+				} catch {
+					options = []
+				}
+				this.endpointOptions = { ...this.endpointOptions, [field.key]: options }
+			}))
+		},
+
+		/**
+		 * The field with the options its `optionsEndpoint` answered, in
+		 * place of any static `enum` / `options`. A field without an
+		 * endpoint is returned as it is.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {object} The field, or a copy carrying the loaded options.
+		 */
+		withEndpointOptions(field) {
+			if (!field || typeof field.optionsEndpoint !== 'string' || field.optionsEndpoint === '') {
+				return field
+			}
+			const { enum: _static, ...rest } = field
+			return { ...rest, options: this.endpointOptions[field.key] || [] }
+		},
+
+		/**
+		 * Whether an endpoint-fed field's endpoint answered and gave nothing to choose.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {boolean} True when the loaded list is empty.
+		 */
+		endpointOptionsEmpty(field) {
+			if (!field || typeof field.optionsEndpoint !== 'string' || field.optionsEndpoint === '') {
+				return false
+			}
+			const loaded = this.endpointOptions[field.key]
+			return Array.isArray(loaded) && loaded.length === 0
+		},
+
+		/**
+		 * Read the record this form edits from `loadEndpoint` and open the
+		 * fields with it. A 403 shows the endpoint's message (else
+		 * `refusedText`) and no form; any other failure says the record
+		 * could not be loaded.
+		 *
+		 * @spec openspec/changes/form-page-endpoint-record/specs/manifest-form-page-type/spec.md
+		 * @return {Promise<void>}
+		 */
+		async loadRecord() {
+			this.recordLoading = true
+			this.recordRefusal = ''
+			try {
+				const response = await axios.get(this.recordUrl(this.loadEndpoint))
+				const body = response ? response.data : null
+				const record = this.recordPath === ''
+					? body
+					: this.recordPath.split('.').reduce((value, key) => (value === null || value === undefined ? undefined : value[key]), body)
+				this.takeRecord(record && typeof record === 'object' && !Array.isArray(record) ? record : null)
+			} catch (err) {
+				const status = err?.response?.status
+				const message = err?.response?.data?.message
+				if (status === 403) {
+					this.recordRefusal = (typeof message === 'string' && message !== '') ? message : (this.refusedText ? this.resolveLabel(this.refusedText) : t('nextcloud-vue', 'You may not see this record.'))
+				} else {
+					this.recordRefusal = t('nextcloud-vue', 'The record could not be loaded.')
+				}
+			} finally {
+				this.recordLoading = false
+			}
+		},
+
+		/**
+		 * Make `record` the one this form edits: the fields open with its
+		 * values over the initial values and defaults.
+		 *
+		 * @param {object|null} record The record, or null for none yet.
+		 * @return {void}
+		 */
+		takeRecord(record) {
+			this.loadedRecord = record
+			this.formData = { ...this.initialWithDefaults(), ...(record || {}) }
+			this.baseline = JSON.stringify(this.formData)
+			this.handEdited = {}
+		},
+
+		/**
+		 * Save a `loadEndpoint` form: PUT the record it edits to
+		 * `submitEndpoint` with `{id}` filled, or POST a new one to
+		 * `createEndpoint` (else `submitEndpoint` without `/{id}`) and edit
+		 * the record the endpoint answers with from then on.
+		 *
+		 * @spec openspec/changes/form-page-endpoint-record/specs/manifest-form-page-type/spec.md
+		 * @return {Promise<void>}
+		 */
+		async submitLoadedRecord() {
+			const id = this.loadedRecord ? (this.loadedRecord.id ?? this.loadedRecord.uuid ?? '') : ''
+			if (id !== '' && id !== null) {
+				await axios.put(this.recordUrl(this.submitEndpoint, id), this.effectivePayload)
+				return
+			}
+			const target = this.createEndpoint !== '' ? this.createEndpoint : this.submitEndpoint.replace(/\/?\{id\}$/, '')
+			const response = await axios.post(this.recordUrl(target), this.effectivePayload)
+			const created = response ? response.data : null
+			if (created && typeof created === 'object' && !Array.isArray(created)) {
+				this.loadedRecord = created
+			}
 		},
 
 		async submitViaEndpoint() {

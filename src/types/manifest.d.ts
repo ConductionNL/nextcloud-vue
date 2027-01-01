@@ -152,6 +152,19 @@ export interface TManifestPrimaryAction {
 }
 
 /**
+ * One schema of a `type: "index"` page that lists several schemas as one
+ * list (`config.sources`). The rows carry `label`, else `schema`, as their type.
+ */
+export interface TManifestIndexSource {
+	/** The register; the page's `register` when left out. */
+	register?: string
+	schema: string
+	label?: string
+	/** Rows read from this source (50 by default). */
+	limit?: number
+}
+
+/**
  * A page definition. `id` doubles as the vue-router route name; the
  * renderer matches by `$route.name === page.id`. `route` is the path
  * pattern, used when the consuming app builds its router config.
@@ -207,6 +220,29 @@ export interface TManifestPage {
 	 * at, on focus and on hover, without leaving the page.
 	 */
 	referencePreview?: boolean
+}
+
+/**
+ * The Gantt view of an index page (`config.gantt`): rows as bars with their
+ * dependencies as arrows. Offered when `config.viewModes` lists `gantt`.
+ */
+export interface TManifestGanttView {
+	/** Where a row's start date is. */
+	startField: string
+	/** Where a row's end date is. */
+	endField: string
+	/** The ids of the rows this one waits on; each becomes an arrow. */
+	dependsOnField?: string
+	/** The parent a row is grouped under; a group collapses to one summary bar. */
+	groupField?: string
+	/** The field a bar is named by. */
+	labelField?: string
+	/** The scale the chart opens on. */
+	zoom?: 'day' | 'week' | 'month'
+	/** Whether bars can be moved by drag and the arrow keys. */
+	editable?: boolean
+	/** A registry function that saves a move instead of the default PATCH. */
+	moveHandler?: string
 }
 
 /** The list and one open record, side by side. Declared on an index page. */

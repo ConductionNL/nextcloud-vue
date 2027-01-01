@@ -52,6 +52,30 @@ function chosenValues(raw) {
 }
 
 /**
+ * The two query parameters a range declaration names, or null when it is not a range.
+ *
+ * A range is written `{ range: ['dateFrom', 'dateTo'] }` or, naming each bound,
+ * `{ from: { param: 'dateFrom' }, to: { param: 'dateTo' } }`. Either bound may
+ * be left out of the second form: that bound is then never sent.
+ *
+ * @param {object|null} declaration One `searchFields` entry.
+ *
+ * @return {Array<string|null>|null} `[fromParam, toParam]`, or null.
+ */
+export function rangeBounds(declaration) {
+	if (!declaration || typeof declaration !== 'object') {
+		return null
+	}
+	if (Array.isArray(declaration.range)) {
+		return [declaration.range[0] || null, declaration.range[1] || null]
+	}
+	const named = (bound) => (bound && typeof bound === 'object' && typeof bound.param === 'string' && bound.param !== '' ? bound.param : null)
+	const fromParam = named(declaration.from)
+	const toParam = named(declaration.to)
+	return fromParam || toParam ? [fromParam, toParam] : null
+}
+
+/**
  * One field's contribution to the loader config.
  *
  * @param {string} key The sidebar field key.
@@ -64,16 +88,17 @@ function fieldParams(key, declaration, raw) {
 	// A range is the one field that is TWO arguments. Its value is the
 	// `{ from, to }` CnDateRangePicker emits, or a two-element array; either
 	// half may be absent, and an open-ended window is a legitimate question.
-	if (Array.isArray(declaration.range)) {
-		const [fromParam, toParam] = declaration.range
+	const bounds = rangeBounds(declaration)
+	if (bounds) {
+		const [fromParam, toParam] = bounds
 		const value = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : null
 		const from = value ? value.from : (Array.isArray(raw) ? raw[0] : null)
 		const to = value ? value.to : (Array.isArray(raw) ? raw[1] : null)
 		const out = {}
-		if (isMeaningful(from)) {
+		if (fromParam && isMeaningful(from)) {
 			out[fromParam] = String(from)
 		}
-		if (isMeaningful(to)) {
+		if (toParam && isMeaningful(to)) {
 			out[toParam] = String(to)
 		}
 		return out
@@ -105,7 +130,8 @@ function fieldParams(key, declaration, raw) {
  *
  * @param {object|null} searchFields The source's `searchFields` declaration,
  *   keyed by the sidebar field name. Each entry is one of
- *   `{ param, single }`, `{ param, join }` or `{ range: [fromParam, toParam] }`.
+ *   `{ param, single }`, `{ param, join }`, `{ range: [fromParam, toParam] }` or
+ *   `{ from: { param }, to: { param } }`.
  * @param {object|null} activeFilters The sidebar's `{ key: values }` map.
  * @param {string} [sourceName] The source name, for the console error.
  *
@@ -179,12 +205,12 @@ export function narrowRangesWithinLens(lens, fields, searchFields) {
 	}
 	const out = { ...fields }
 	for (const declaration of Object.values(searchFields)) {
-		const range = declaration && Array.isArray(declaration.range) ? declaration.range : null
+		const range = rangeBounds(declaration)
 		if (!range) {
 			continue
 		}
 		range.forEach((param, index) => {
-			if (!(param in lens) || !(param in out)) {
+			if (!param || !(param in lens) || !(param in out)) {
 				return
 			}
 			const lensAt = boundMoment(lens[param])
