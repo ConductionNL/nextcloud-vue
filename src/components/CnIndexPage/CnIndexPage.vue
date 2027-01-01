@@ -1812,10 +1812,12 @@ import { cnFetchJson } from '../../utils/cnFetch.js'
 import { isColumnSortable } from '../../utils/columnFilters.js'
 import { carryCountMemo, countAskingOnlyNew } from '../../utils/countAskingOnlyNew.js'
 import { countLine, footerNoteForView } from '../../utils/countLine.js'
+import { filtersToFields } from '../../utils/declaredFilters.js'
 import { reportBindingProblems } from '../../utils/diagnostics.js'
 import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { endpointSaveErrors, endpointSaveRequest } from '../../utils/endpointSave.js'
 import { MERGED_SEPARATOR } from '../../utils/facets.js'
+import { facetsFromSource, matchedIds, narrowRows, recountFacets } from '../../utils/facetSource.js'
 import { fetchAggregateValue, fetchGroupedCounts } from '../../utils/fetchAggregate.js'
 import { fetchFilterCounts, fetchListTotals } from '../../utils/fetchFilterCounts.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
@@ -1825,8 +1827,7 @@ import { folderRowsInFlight, shareFolderRows } from '../../utils/folderRowsInFli
 import { unwrapAppConfig } from '../../utils/formatMetric.js'
 import { schemaFromFormFields } from '../../utils/formFieldsSchema.js'
 import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
-import { prefixUrl } from '../../utils/headers.js'
-import { buildHeaders } from '../../utils/headers.js'
+import { buildHeaders, buildQueryString, prefixUrl } from '../../utils/headers.js'
 import { HEADING_LEVEL } from '../../utils/headingLevel.js'
 import { buildExportUrl } from '../../utils/indexExportHelpers.js'
 import { labelsByField } from '../../utils/labelsByField.js'
@@ -1870,7 +1871,7 @@ import { annotateRows, filterSourceRows, pageSourceRows, rowsFromSourceBody } fr
 import { stripTrailingSlashes } from '../../utils/trailingSlashes.js'
 import { UNION_TYPE_KEY } from '../../utils/unionSources.js'
 import { userDisplayName } from '../../utils/userDisplayName.js'
-import { evaluateVisibleWhen } from '../../utils/visibleWhen.js'
+import { evaluateVisibleWhen, splitRowVisibleWhen } from '../../utils/visibleWhen.js'
 import { dispatchObjectCreated } from '../../utils/walkthroughSignals.js'
 import { mondayOf, weekHourRows, weekItems, weekRange } from '../../utils/weekCalendar.js'
 import { CnActionButtons } from '../CnActionButtons/index.js'
@@ -2040,7 +2041,7 @@ function isRangeControl(prop) {
  */
 function declaredFilterFields(props) {
 	const fields = props.sidebar && props.sidebar.fields
-	const declared = (fields && typeof fields === 'object') ? { ...fields } : {}
+	const declared = { ...filtersToFields(props.declaredFilters), ...((fields && typeof fields === 'object') ? fields : {}) }
 	// An endpoint source's facet pickers are filters the address carries too.
 	const facets = props.sourceConfig && Array.isArray(props.sourceConfig.facets) ? props.sourceConfig.facets : []
 	for (const facet of facets) {
@@ -2392,6 +2393,32 @@ function quickFilterSignature(tab) {
 
 /** The event-bus channel a dialog fires after it acted on the page's rows. */
 const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
+
+/**
+ * A row action with the page's verdict on its `visibleWhen` applied: the
+ * page part (an endpoint, a source) is replaced by that verdict, and the row
+ * part stays for each row to decide. Until the verdict is in, it is false.
+ *
+ * @param {object} action The resolved row action.
+ * @param {object} verdicts The page's verdicts, by action id or label.
+ * @return {object} The action to draw.
+ * @spec openspec/changes/row-action-endpoint-visibility/specs/index-page/spec.md#requirement-a-row-action-can-be-hidden-on-an-endpoints-answer
+ */
+function applyRowActionPageVerdict(action, verdicts) {
+	if (!action || action.builtin === true || !action.visibleWhen) {
+		return action
+	}
+	const { local, page } = splitRowVisibleWhen(action.visibleWhen)
+	if (!page) {
+		return action
+	}
+	const allowed = verdicts[String(action.id ?? action.label)] === true
+	const own = action.visible
+	const visible = typeof own === 'function'
+		? (row) => allowed && !!own(row)
+		: allowed && (own === undefined || !!own)
+	return { ...action, visibleWhen: local || undefined, visible }
+}
 
 export default {
 	name: 'CnIndexPage',
@@ -3700,6 +3727,22 @@ export default {
 		 * Config handed to the named source's loader (e.g. `{ app: 'dossiq' }`).
 		 */
 		sourceConfig: { type: Object, default: null },
+
+		/**
+		 * Facets from their own endpoint: `{ url, params? }`. The endpoint answers with dimensions, each value
+		 * with a count and the ids it matches; the sidebar shows them and ticked values narrow the rows.
+		 *
+		 * @type {{ url: string, params?: object }|null}
+		 */
+		facetSource: { type: Object, default: null },
+
+		/**
+		 * Declared filters, `[{ field, type, label? }]` with `type` one of `search`, `year`, `number-range` and `date-range`.
+		 * They become the sidebar's filter fields, narrow the list and stay in the address (manifest: `config.declaredFilters`).
+		 *
+		 * @type {Array<{field: string, type: string, label?: string}>|null}
+		 */
+		declaredFilters: { type: Array, default: null },
 
 		/** Pagination state: { page, pages, total, limit } */
 		pagination: {
@@ -5832,6 +5875,8 @@ export default {
 		// The selected folder's own `{ schema, register? }`, or null. Written by
 		// onFolderSelect(); useSelfFetchList turns it into the loaded object type.
 		const activeFolderSchema = ref(null)
+		// The dimension keys `facetSource` answered with; they narrow the loaded rows and stay out of the server query.
+		const facetSourceKeys = ref([])
 
 		const {
 			isSelfFetch,
@@ -5843,7 +5888,7 @@ export default {
 			contentSearch,
 			selfFetchTokenCtx,
 			initialQueryFilterKeys,
-		} = useSelfFetchList(props, getCurrentInstance(), inject, { activeFolderSchema })
+		} = useSelfFetchList(props, getCurrentInstance(), inject, { activeFolderSchema, facetSourceKeys })
 
 		// The sidebar's chosen values on a NAMED-SOURCE page. Self-fetch keeps
 		// its own in `useSelfFetchList`; a named source had nowhere to put
@@ -5927,6 +5972,7 @@ export default {
 			selectedQuickFilterIndices,
 			contentSearch,
 			activeFolderSchema,
+			facetSourceKeys,
 			selfFetchTokenCtx,
 			initialQueryFilterKeys,
 		}
@@ -5934,6 +5980,8 @@ export default {
 
 	data() {
 		return {
+			/** The facets `facetSource` answered with, in the sidebar's shape. */
+			facetSourceFacets: {},
 			/** Create-dialog seed read from the address (`createQueryFields`), by field name. */
 			querySeed: {},
 			/** Per-row counts of the `countFrom` columns, by column key and row key (null: unreadable). */
@@ -5950,6 +5998,8 @@ export default {
 			objectBulkActions: [],
 			/** The verdict of each header action's `visibleWhen`, by id; an action waits hidden until it is in. */
 			headerActionVisibility: {},
+			/** The verdict of the page part (an endpoint, a source) of each row action's `visibleWhen`, by id or label; the action waits hidden until it is in. */
+			rowActionPageVisibility: {},
 			/** Whether each header action's `disabledWhen` holds, by id. */
 			headerActionDisabled: {},
 			/** The verdict of each quick filter's `visibleWhen`, by its signature; its Active chip waits hidden until it is in. */
@@ -7074,11 +7124,21 @@ export default {
 			// neither writes anything onto the records.
 			const patched = applyRowPatches(this.sortedObjects, this.splitRowPatches, this.rowKey)
 			if (this.rankOrderActive) {
-				return sortByRank(this.withRankPatches(patched), this.rankField)
+				return narrowRows(sortByRank(this.withRankPatches(patched), this.rankField), this.facetSourceIds)
 			}
-			return this.manualOrderActive
+			const ordered = this.manualOrderActive
 				? applyManualOrder(patched, this.manualOrderIds, this.rowKey)
 				: patched
+			return narrowRows(ordered, this.facetSourceIds)
+		},
+
+		/**
+		 * The ids the ticked `facetSource` values match, or null when the page has no facet source or nothing is ticked.
+		 *
+		 * @return {Set<string>|null}
+		 */
+		facetSourceIds() {
+			return this.facetSource ? matchedIds(this.facetSourceFacets, this.effectiveActiveFilters) : null
 		},
 
 		/**
@@ -9243,6 +9303,9 @@ export default {
 		 * @return {object} `{ fieldName: { values: [...] } }`, possibly empty.
 		 */
 		effectiveFacetData() {
+			if (this.facetSource) {
+				return recountFacets(this.facetSourceFacets, this.facetSourceIds)
+			}
 			const data = this.groupFacetsByName(this.storeFacets || this.resolvedSidebar.facets || {})
 			if (this.refLabelSpecs.length === 0) {
 				return data
@@ -10459,7 +10522,7 @@ export default {
 					console.warn(`[CnIndexPage] "${this.title}": ${warning.message}`)
 				}
 			}
-			return actions
+			return actions.map((action) => applyRowActionPageVerdict(action, this.rowActionPageVisibility || {}))
 		},
 
 		hasRowActions() {
@@ -11723,6 +11786,10 @@ export default {
 		 * with `enabled: false`: the saved views live in its Search tab.
 		 */
 		resolvedSidebar() {
+			const declared = filtersToFields(this.declaredFilters)
+			if ((Object.keys(declared).length > 0 || this.facetSource) && !(this.sidebar && this.sidebar.enabled === false)) {
+				return { ...(this.sidebar || {}), enabled: true, fields: { ...declared, ...((this.sidebar && this.sidebar.fields) || {}) } }
+			}
 			if (this.sidebar && this.sidebar.enabled !== false && (this.sidebar.enabled || !this.allowSavedViews)) {
 				return this.sidebar
 			}
@@ -11896,6 +11963,14 @@ export default {
 	},
 
 	watch: {
+		/** The facet endpoint or its params changed (a reused page): read the dimensions again. */
+		facetSource: {
+			deep: true,
+			handler() {
+				this.loadFacetSource()
+			},
+		},
+
 		/** The visible page or the counting columns changed: count the rows again. */
 		rowCountRequest: {
 			handler() {
@@ -11971,6 +12046,13 @@ export default {
 			immediate: true,
 			handler() {
 				this.evaluateHeaderActionVisibility()
+			},
+		},
+
+		actions: {
+			immediate: true,
+			handler() {
+				this.evaluateRowActionPageVisibility()
 			},
 		},
 
@@ -12517,6 +12599,7 @@ export default {
 	},
 
 	created() {
+		this.loadFacetSource()
 		this.applyViewModeFromRoute()
 		this.prefetchRowCounts()
 		this.pushAiContext()
@@ -12793,6 +12876,47 @@ export default {
 				next[quickFilterSignature(tab)] = verdicts[index] === true
 			})
 			this.quickFilterVisibility = next
+		},
+
+		/**
+		 * A row action with the page's verdict on its `visibleWhen` applied:
+		 * the page part is replaced by that verdict, and the row part stays
+		 * for each row to decide.
+		 *
+		 * @param {object} action The resolved row action.
+		 * @return {object} The action to draw.
+		 * @spec openspec/changes/row-action-endpoint-visibility/specs/index-page/spec.md#requirement-a-row-action-can-be-hidden-on-an-endpoints-answer
+		 */
+		withRowActionPageVerdict(action) {
+			return applyRowActionPageVerdict(action, this.rowActionPageVisibility || {})
+		},
+
+		/**
+		 * Ask the page part of each row action's `visibleWhen` once (an
+		 * endpoint such as `{ endpoint: "/apps/x/api/fields/status", field:
+		 * "available", op: "eq", value: true }`, a source, reader groups),
+		 * instead of once per row. The action stays hidden on every row until
+		 * the answer holds; a failed request hides it. Asked again when the
+		 * page refreshes.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/row-action-endpoint-visibility/specs/index-page/spec.md#requirement-a-row-action-can-be-hidden-on-an-endpoints-answer
+		 */
+		async evaluateRowActionPageVisibility() {
+			const entries = (this.actions || [])
+				.filter((entry) => entry && typeof entry === 'object' && entry.visibleWhen)
+				.map((entry) => ({ key: String(entry.id ?? entry.label), page: splitRowVisibleWhen(entry.visibleWhen).page }))
+				.filter((entry) => entry.page)
+			if (entries.length === 0) {
+				return
+			}
+			const ctx = { config: this.effectiveAppConfig }
+			const verdicts = await Promise.all(entries.map((entry) => evaluateVisibleWhen(entry.page, ctx).catch(() => false)))
+			const next = {}
+			entries.forEach((entry, index) => {
+				next[entry.key] = verdicts[index] === true
+			})
+			this.rowActionPageVisibility = next
 		},
 
 		async evaluateHeaderActionVisibility() {
@@ -15462,7 +15586,7 @@ export default {
 			if (prop && typeof prop.title === 'string' && prop.title !== '') {
 				return this.cnTranslate(prop.title)
 			}
-			const declared = declaredFilterFields({ sidebar: this.sidebar, sourceConfig: this.sourceConfig })[field]
+			const declared = declaredFilterFields({ sidebar: this.sidebar, sourceConfig: this.sourceConfig, declaredFilters: this.declaredFilters })[field]
 			if (declared && typeof declared.title === 'string' && declared.title !== '') {
 				return this.cnTranslate(declared.title)
 			}
@@ -15674,6 +15798,21 @@ export default {
 			return isGroupProp(this.effectiveSchema?.properties?.[key])
 		},
 
+		/** Read the dimensions of `facetSource` once; an unreadable answer leaves the sidebar empty. */
+		async loadFacetSource() {
+			if (!this.facetSource || typeof this.facetSource.url !== 'string' || this.facetSource.url === '') {
+				return
+			}
+			try {
+				const query = buildQueryString(this.facetSource.params || {})
+				const url = query === '' ? this.facetSource.url : this.facetSource.url + (this.facetSource.url.includes('?') ? '&' : '?') + query.replace(/^\?/, '')
+				this.facetSourceFacets = facetsFromSource(await cnFetchJson(url))
+			} catch {
+				this.facetSourceFacets = {}
+			}
+			this.facetSourceKeys = Object.keys(this.facetSourceFacets)
+		},
+
 		/**
 		 * Facets with the buckets of a group field labelled by the group's
 		 * display name ("Woo en informatie", not "zuiddrecht-woo-en-informatie").
@@ -15771,7 +15910,7 @@ export default {
 					return name
 				}
 			}
-			const field = declaredFilterFields({ sidebar: this.sidebar, sourceConfig: this.sourceConfig })[key]
+			const field = declaredFilterFields({ sidebar: this.sidebar, sourceConfig: this.sourceConfig, declaredFilters: this.declaredFilters })[key]
 			const enumLabel = field && field.enumLabels && field.enumLabels[id]
 			if (typeof enumLabel === 'string' && enumLabel !== '') {
 				return this.cnTranslate(enumLabel)
@@ -16794,6 +16933,7 @@ export default {
 		/** @return {Promise<void>} */
 		async onRefreshEvent() {
 			this.$emit('refresh')
+			this.evaluateRowActionPageVisibility()
 			if (this.unionActive) {
 				this.internalRefreshing = true
 				try {
