@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.286.0",
+	"version": "2.289.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -4674,6 +4674,29 @@
 			"additionalProperties": false,
 			"description": "A v2 page definition. CnPageRenderer dispatches by type and matches by $route.name === page.id. All page types support a uniform widgets[] array for declarative slot placement. Sentinels (@resolve:*) are NOT allowed in id, route, component, headerComponent, actionsComponent, or slots.* — those are router and registry invariants.",
 			"properties": {
+				"redirectByState": {
+					"type": "object",
+					"required": ["state", "routes"],
+					"additionalProperties": false,
+					"description": "Sends the reader who opens this page's route to another page, chosen by a value the server provisioned in initial state (for example a role). The router replaces the route with the mapped page. A value with no mapping goes to `default`; with no `default` either, the page renders as usual, so it shows its own not-found state instead of a blank page. `routes` values and `default` are page ids of this manifest.",
+					"properties": {
+						"state": {
+							"type": "object",
+							"required": ["app", "key"],
+							"additionalProperties": false,
+							"properties": {
+								"app": { "type": "string", "minLength": 1, "description": "The app id the initial-state key is provisioned under." },
+								"key": { "type": "string", "minLength": 1, "description": "The initial-state key holding the value." }
+							}
+						},
+						"routes": {
+							"type": "object",
+							"description": "Maps a state value to the id of the page to open.",
+							"additionalProperties": { "type": "string", "minLength": 1 }
+						},
+						"default": { "type": "string", "minLength": 1, "description": "Page id to open when the value has no mapping." }
+					}
+				},
 				"requiresApp": {
 					"description": "Soft dependency gating this WHOLE page. When the named Nextcloud app is not installed, the page renders the missing-dependency screen instead of its body. This is for the DEEP LINK: an entry gated by visibleIf.appInstalled is already hidden from the menu, so the remaining ways in are a bookmark, a shared URL, a redirect or an e2e spec, and those otherwise land on an empty page where 'not installed' looks the same as 'no data'. Gate a single WIDGET with visibleIf.appInstalled instead: a detail page may carry many widgets where only one needs the app, and that widget should hide while the page renders normally.",
 					"oneOf": [
@@ -4944,7 +4967,7 @@
 							"enum": ["flows", "flowRuns", "tasks", "endpoint", "search", "users", "organisations"],
 							"description": "Name a registered NON-OBJECT entity collection for a type='index' page, instead of register+schema. Deliberately NOT called `source`: that key is already taken on page config and is polymorphic (a URL string in some manifests, an object with `params` in others), so reusing it would give one key two meanings and break six deployed shillinq pages. A flow definition is deliberately not an OpenRegister object, so an index had nothing to bind to and such lists became bespoke type='custom' pages. With a source the index loads the list itself. Takes precedence over register/schema; non-empty `objects` still wins over both. Registered sources live in src/composables/indexSources.js. `tasks` lists the viewer's task inbox from OpenRegister's flow-tasks read (cn-tasks-entity-source). `organisations` lists the OpenRegister organisations the viewer belongs to. On a type='detail' page a source that reads one record (today `organisations`) loads the record whose id is the route's objectId, instead of register+schema, and feeds the header, pills, widgets and @objectId / @object.* tokens like a fetched object (organisations-entity-source)."
 						},
-						"sources": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["schema"], "additionalProperties": false, "properties": { "register": { "type": "string", "minLength": 1, "description": "The source's register; the page's `register` when left out." }, "schema": { "type": "string", "minLength": 1 }, "label": { "type": "string", "description": "The type this source's rows carry (translated); the schema when left out." }, "limit": { "type": "integer", "minimum": 1, "description": "Rows read from this source (50 by default)." } } }, "description": "type='index': several schemas listed as one index. Every source is read at once; the rows are sorted together on `sortKey` / `sortOrder`, each with its type under `_sourceType`, shown in a Type column and narrowed by a type filter. A `quickFilters` tab may carry its own source instead (`schema` with `register`, `typeLabel` and `limit`, or `sources` in this shape): while it is active the page lists that source. A `register` or `schema` of `:<param>` takes that route parameter (a comma-separated value makes one source per entry) and follows it. Maps to CnIndexPage `sources`." },
+						"sources": { "type": "array", "minItems": 1, "items": { "type": "object", "anyOf": [{ "required": ["schema"] }, { "required": ["url"] }], "additionalProperties": false, "properties": { "id": { "type": "string", "minLength": 1, "description": "type='search': the list's key in the Type filter and the results." }, "register": { "type": "string", "minLength": 1, "description": "The source's register; the page's `register` when left out." }, "schema": { "type": "string", "minLength": 1 }, "url": { "type": "string", "minLength": 1, "description": "type='search': an endpoint of the app to search instead of a schema, a path under the Nextcloud root answering `{ results, total }`." }, "label": { "type": "string", "description": "The type this source's rows carry (translated); the schema when left out." }, "limit": { "type": "integer", "minimum": 1, "description": "Rows read from this source (50 by default)." }, "route": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "object" }], "description": "type='search': the page a result opens, with its id, or a route object `{ name?, nameField?, nameMap?, params?, query? }` filled from the found row." }, "titleField": { "type": "string", "minLength": 1, "description": "type='search': the field shown as a result's title." }, "snippetField": { "type": "string", "minLength": 1, "description": "type='search': the field shown as a result's snippet." }, "subtitleField": { "type": "string", "minLength": 1, "description": "type='search': the field shown under a result's title." } } }, "description": "type='search': the lists CnSearchPage searches itself, each a schema or an app endpoint (maps to CnSearchPage `sources`). type='index': several schemas listed as one index. Every source is read at once; the rows are sorted together on `sortKey` / `sortOrder`, each with its type under `_sourceType`, shown in a Type column and narrowed by a type filter. A `quickFilters` tab may carry its own source instead (`schema` with `register`, `typeLabel` and `limit`, or `sources` in this shape): while it is active the page lists that source. A `register` or `schema` of `:<param>` takes that route parameter (a comma-separated value makes one source per entry) and follows it. Maps to CnIndexPage `sources`." },
 						"bulkBandAlways": { "type": "boolean", "default": false, "description": "type='index', board look: draw the bulk band (its actions and hint) before a selection too, its buttons disabled until rows are selected (DqZaken, DqWerkbord). Maps to CnIndexPage `bulkBandAlways`." },
 						"quickFilterPlacement": { "type": "string", "enum": ["", "toolbar", "row", "active"], "default": "", "description": "type='index': where the quick-filter chips sit. `toolbar` keeps them on one row with the Filter button and the view switch beside a side panel, the chips that do not fit behind the overflow chip (DqTeamwachtrij). `row` puts them on a row of their own above the toolbar, wrapping onto more lines. `active` draws no tabs: a chosen tab with an `activeLabel` shows only on the Active line, where it can be removed (DqAanMijToegewezen). Maps to CnIndexPage `quickFilterPlacement`." },
 						"live": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "type='index' (pl4-index-live): object types whose live changes the list follows; it reads itself again shortly after a change." },

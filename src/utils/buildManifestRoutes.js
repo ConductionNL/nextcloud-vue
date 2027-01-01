@@ -23,6 +23,7 @@
  * @module utils/buildManifestRoutes
  */
 
+import { loadState } from '@nextcloud/initial-state'
 import { routeParamNames } from './routeParams.js'
 import { stripTrailingSlashes } from './trailingSlashes.js'
 
@@ -144,6 +145,7 @@ export function buildManifestRoutes(manifest, options = {}) {
 			component,
 			...(props === undefined ? {} : { props }),
 			meta: { cnPageId: page.id },
+			...(page.redirectByState ? { beforeEnter: redirectByStateGuard(page.redirectByState) } : {}),
 		}, decorate))
 
 		if (pageHasSplitView(page)) {
@@ -162,6 +164,58 @@ export function buildManifestRoutes(manifest, options = {}) {
 	}
 
 	return records
+}
+
+/**
+ * The page id a `redirectByState` maps the provisioned state value to.
+ *
+ * @param {object} redirect The page's `redirectByState`.
+ * @return {string|null} The page id to open, or null when neither the value nor a default maps.
+ * @spec openspec/changes/page-redirect-by-state/specs/page-redirect-by-state/spec.md
+ */
+export function redirectTargetByState(redirect) {
+	const { state, routes, default: fallback } = redirect || {}
+	if (!state || typeof state.app !== 'string' || typeof state.key !== 'string') {
+		return typeof fallback === 'string' ? fallback : null
+	}
+	const value = readState(state)
+	const mapped = value !== null && value !== undefined && routes && Object.hasOwn(routes, String(value))
+		? routes[String(value)]
+		: null
+	if (typeof mapped === 'string' && mapped !== '') {
+		return mapped
+	}
+	return typeof fallback === 'string' && fallback !== '' ? fallback : null
+}
+
+/**
+ * The provisioned value, or null when the server served none.
+ *
+ * @param {{app: string, key: string}} state The initial-state key.
+ * @return {unknown} The value or null.
+ */
+function readState(state) {
+	try {
+		return loadState(state.app, state.key, null)
+	} catch {
+		return null
+	}
+}
+
+/**
+ * A `beforeEnter` guard that replaces the page's route with the mapped page's.
+ * Without a target it lets the navigation stand, so the page renders its own
+ * not-found state rather than a blank one.
+ *
+ * @param {object} redirect The page's `redirectByState`.
+ * @return {function(): (true|{name: string, replace: true})} The guard.
+ * @spec openspec/changes/page-redirect-by-state/specs/page-redirect-by-state/spec.md
+ */
+function redirectByStateGuard(redirect) {
+	return () => {
+		const target = redirectTargetByState(redirect)
+		return target ? { name: target, replace: true } : true
+	}
 }
 
 /**
