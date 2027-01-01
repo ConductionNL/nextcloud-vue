@@ -4393,7 +4393,12 @@
     "waits on {names}": "wacht op {names}",
     "Hide the rows under this row": "Verberg de rijen onder deze rij",
     "Show the rows under this row": "Toon de rijen onder deze rij",
-    "Loading failed for: {sets}": "Laden is mislukt voor: {sets}"
+    "Loading failed for: {sets}": "Laden is mislukt voor: {sets}",
+    "Show photos of {album}": "Foto's van {album} tonen",
+    "Photos in {album}": "Foto's in {album}",
+    "This album has no photos": "Dit album heeft geen foto's",
+    "Photo": "Foto",
+    "Could not load the photos of this album.": "Kon de foto's van dit album niet laden."
   },
   "plurals": {
     "{count} page found": [

@@ -63,4 +63,32 @@ describe('scrollToSection', () => {
 		expect(found).toBe(false)
 		expect(looks).toBe(4)
 	})
+
+	it('jumps instead of animating when the reader asked for reduced motion', async () => {
+		const original = window.matchMedia
+		window.matchMedia = jest.fn(() => ({ matches: true }))
+		const element = { scrollIntoView: jest.fn() }
+		try {
+			await scrollToSection(() => element, { wait: now })
+		} finally {
+			window.matchMedia = original
+		}
+		expect(element.scrollIntoView).toHaveBeenCalledWith({ block: 'start', behavior: 'auto' })
+	})
+
+	it('stops looking and clears its timer when cancelled', async () => {
+		const clear = jest.fn()
+		let looks = 0
+		const wait = jest.fn(() => 'timer-1')
+		const look = scrollToSection(() => {
+			looks++
+			return null
+		}, { tries: 5, wait, clear })
+		expect(looks).toBe(1)
+		look.cancel()
+		expect(clear).toHaveBeenCalledWith('timer-1')
+		expect(await look).toBe(false)
+		wait.mock.calls[0][0]()
+		expect(looks).toBe(1)
+	})
 })

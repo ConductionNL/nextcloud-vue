@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 
 import { schemaFromFormFields } from '../../src/utils/formFieldsSchema.js'
+import { fieldsFromSchema } from '../../src/utils/schema.js'
 
 describe('schemaFromFormFields', () => {
 	it('builds one property per declared field, in the declared order', () => {
@@ -39,5 +40,30 @@ describe('schemaFromFormFields', () => {
 		expect(schemaFromFormFields(undefined)).toBeNull()
 		expect(schemaFromFormFields({ key: 'x' })).toBeNull()
 		expect(schemaFromFormFields([{ label: 'x' }])).toBeNull()
+	})
+	it('puts an optionsFrom source on the property, and on the items of an array', () => {
+		const from = { register: 'filinq', schema: 'base', valueField: 'slug', labelField: 'name' }
+		const schema = schemaFromFormFields([
+			{ key: 'basis', optionsFrom: from },
+			{ key: 'bases', type: 'array', optionsFrom: from },
+		])
+
+		expect(schema.properties.basis['x-options-from']).toEqual(from)
+		expect(schema.properties.bases.items).toEqual({ type: 'string', 'x-options-from': from })
+		expect(schema.properties.bases['x-options-from']).toBeUndefined()
+	})
+
+	it('ignores an optionsFrom that names no source', () => {
+		const schema = schemaFromFormFields([{ key: 'a', optionsFrom: {} }, { key: 'b', optionsFrom: 'x' }])
+
+		expect(schema.properties.a['x-options-from']).toBeUndefined()
+		expect(schema.properties.b['x-options-from']).toBeUndefined()
+	})
+
+	it('reads the source back as the field options when the form is built from the schema', () => {
+		const from = { register: 'filinq', schema: 'base' }
+		const fields = fieldsFromSchema(schemaFromFormFields([{ key: 'bases', type: 'array', optionsFrom: from }]))
+
+		expect(fields.find((field) => field.key === 'bases').optionsFrom).toEqual(from)
 	})
 })

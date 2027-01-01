@@ -3441,7 +3441,12 @@
     "No group": "No group",
     "Hide the rows under this row": "Hide the rows under this row",
     "Show the rows under this row": "Show the rows under this row",
-    "Loading failed for: {sets}": "Loading failed for: {sets}"
+    "Loading failed for: {sets}": "Loading failed for: {sets}",
+    "Show photos of {album}": "Show photos of {album}",
+    "Photos in {album}": "Photos in {album}",
+    "This album has no photos": "This album has no photos",
+    "Photo": "Photo",
+    "Could not load the photos of this album.": "Could not load the photos of this album."
   },
   "plurals": {
     "{count} page found": [
