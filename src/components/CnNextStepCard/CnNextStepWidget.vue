@@ -12,17 +12,21 @@
 </template>
 
 <script>
+import { subscribe, unsubscribe } from '@nextcloud/event-bus'
 import CnNextStepCard from './CnNextStepCard.vue'
 import { fetchEndpointSource } from '../../composables/useEndpointSource.js'
 import { nextStepSourceOf, resolveNextStep } from '../../utils/detailActionModel.js'
 import { firstFilled } from '../../utils/fillTemplate.js'
+
+const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
 
 /**
  * CnNextStepWidget: the `next-step` detail widget type.
  *
  * Renders CnNextStepCard for the bound record's stage from
  * `content: { field?, stages: { <stage>: { title?, checklist, after?, source? } } }`.
- * Labels take `{path}` tokens; a stage's `source` endpoint answers under `@source`.
+ * Labels take `{path}` tokens; a stage's `source` endpoint answers under `@source`,
+ * read again on a page refresh (`cn:page:refresh`).
  * The checklist only: the page's own primary button stays where the page
  * puts it. Resolved by its registry key, and exported for an app that renders it itself.
  */
@@ -104,6 +108,17 @@ export default {
 				this.readSource()
 			},
 		},
+	},
+
+	mounted() {
+		this._onPageRefresh = (payload) => {
+			payload?.waitUntil?.(this.readSource())
+		}
+		subscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
+	},
+
+	beforeUnmount() {
+		unsubscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
 	},
 
 	methods: {

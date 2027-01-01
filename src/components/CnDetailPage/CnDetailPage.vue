@@ -8727,9 +8727,11 @@ export default {
 
 		/**
 		 * A `cn:page:refresh` reached the page — re-read the object so every
-		 * object-bound widget re-renders from what the backend now holds.
+		 * object-bound widget re-renders from what the backend now holds, and
+		 * read the "what now" stage's `source` again, which can change while the
+		 * record does not (a member's own answer in a written round).
 		 *
-		 * Deliberately a no-op while `internalRefreshing` is set. The header's
+		 * The record read is deliberately a no-op while `internalRefreshing` is set. The header's
 		 * own Refresh item emits `@refresh` FIRST and only then emits on this
 		 * channel (see CnActionsMenu.onRefreshClick), and `onHeaderRefresh`
 		 * sets the flag synchronously before awaiting its fetch — so without
@@ -8740,6 +8742,8 @@ export default {
 		 */
 		onPageRefreshBus(payload) {
 			this.refreshPillCounts()
+			const source = this.refreshNextStepSource()
+			payload?.waitUntil?.(source)
 			if (!this.selfFetchesRecord) {
 				return
 			}
