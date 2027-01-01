@@ -50,6 +50,11 @@ const CONTENT = {
 }
 
 /**
+ * The shift's year: the current one, because a date in another year is shown with its year.
+ */
+const SHIFT_YEAR = new Date().getFullYear()
+
+/**
  * Answer the reads: the shift, the refunds, and one related object.
  *
  * @return {void}
@@ -57,7 +62,7 @@ const CONTENT = {
 function serve() {
 	mockGet.mockImplementation((url) => {
 		if (url.includes('/objects/pipelinq/cashShift/s-1')) {
-			return Promise.resolve({ data: { id: 's-1', floatAt: '2026-10-07T08:30:00', drawer: 'Balie 2' } })
+			return Promise.resolve({ data: { id: 's-1', floatAt: `${SHIFT_YEAR}-10-07T08:30:00`, drawer: 'Balie 2' } })
 		}
 		if (url.includes('posRefund')) {
 			return Promise.resolve({ data: { results: [{ id: 'rf-1', reference: 'RF-2026-0058', status: 'pending' }] } })
