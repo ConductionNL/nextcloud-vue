@@ -125,3 +125,26 @@ describe('CnDetailPage — createForm config (auto | never | always)', () => {
 		expect(w.vm.isCreateMode).toBe(true)
 	})
 })
+
+describe('CnDetailPage — route id "new"', () => {
+	it('is in create mode and does not fetch a record called new', () => {
+		const store = makeStore()
+		const w = mount(CnDetailPage, {
+			propsData: { title: 'New task', register: 'proc', schema: 'task', objectId: 'new', objectStore: store },
+			mocks: { $route: { query: {} }, $router: { push: jest.fn(() => Promise.resolve()), back: jest.fn() } },
+			stubs: { CnFormDialog: { name: 'CnFormDialog', template: '<div class="stub-create-form" />' } },
+		})
+		expect(w.vm.isCreateMode).toBe(true)
+		expect(w.find('.stub-create-form').exists()).toBe(true)
+		expect(store.fetchObject).not.toHaveBeenCalled()
+	})
+
+	it('still treats a real id as edit mode', () => {
+		const w = mount(CnDetailPage, {
+			propsData: { title: 'Task', register: 'proc', schema: 'task', objectId: 'abc', objectStore: makeStore() },
+			mocks: { $route: { query: {} }, $router: { push: jest.fn(() => Promise.resolve()), back: jest.fn() } },
+			stubs: { CnFormDialog: true },
+		})
+		expect(w.vm.isCreateMode).toBe(false)
+	})
+})

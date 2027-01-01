@@ -40,6 +40,9 @@ at `GET /api/case-types/{id}/phases`; the widget is generic and reads any payloa
 | `extraGroup` | `{ title, path, itemText, join? }`: a dashed box of entries read at `path`, on one line. |
 | `columns` | Groups side by side (1 to 4, default 2); one column on a narrow screen. |
 | `actions` | A row of actions above the groups, as CnActionButtons draws them, drawn also while there are no groups (DqZaaktype "Bekijken als flow", "Taak toevoegen"). |
+| `detail` | `{ url, params?, responsePath?, title?, fields: [{ label, value }] }`: each card's title becomes a button that opens a panel below the groups. `url` is read for the card (`@item.<path>` is the card's own value, URL-encoded), `title` and each field's `value` are templates filled from the answer, and a field that does not fill is left out. Closing the panel returns the focus to the card. |
+| `download` | `{ label?, fileName?, columns: [{ header, value }] }`: a button above the groups that downloads a CSV of the cards shown (the groups as drawn, so the answer's own filter is applied). `value` is a template filled from the card, `{group}` being its group's title; a cell that starts with `=`, `+`, `-` or `@` is written as text. `fileName` defaults to `export.csv`. |
+| `truncatedPath`, `truncatedText` | The payload path that is `true` when the endpoint cut its answer short (default `truncated`), and the warning then drawn above the groups (default "Not every item is shown: the list was cut short."). |
 | `emptyText`, `groupEmptyText`, `errorText` | The texts of an empty grid, an empty group and a failed read. A failed read offers Try again. |
 | `groupLines` | Templates drawn under a group's title, each left out when it does not fill. An entry `{ text, when }` is drawn only when the local condition `when` (`{ field, op, value }`, `all` / `any`) holds on the group; an entry `{ count, one, other }` (with an optional `when`) counts as an `itemMeta` part does. |
 | `itemActions` | Actions on every card, drawn as CnActionButtons draws them (`api-call`, `open-form`, `navigate`, ...). `@item.<path>` and `@group.<path>` in their strings read the card and its group: URL-encoded in `url`, `target` and `href`; a string that is exactly one token takes the value with its type. `visibleWhen` is the local condition over `item.<path>` and `group.<path>`, so Join, Move here and Leave each show when they apply. |
@@ -57,6 +60,36 @@ A template, or a part of `itemMeta`, may be a list of candidates: the first that
 
 A language map (`{ "nl": "Ontvangst", "en": "Intake" }`) reads in the user's Nextcloud language, then Dutch, then
 English. A list of plain values reads joined with ", ". Every text goes through the app's translate.
+
+## Example: a detail panel, a download and the truncation warning
+
+```json
+{
+  "type": "grouped-cards",
+  "content": {
+    "endpointSource": { "url": "/apps/stackiq/api/gemma" },
+    "groupTitle": "{name}",
+    "itemTitle": "{title}",
+    "detail": {
+      "url": "/apps/stackiq/api/components/@item.id",
+      "title": "{name}",
+      "fields": [
+        { "label": "Owner", "value": "{owner}" },
+        { "label": "Supplier", "value": "{supplier}" }
+      ]
+    },
+    "download": {
+      "label": "Download as CSV",
+      "fileName": "gemma-plate",
+      "columns": [
+        { "header": "Layer", "value": "{group}" },
+        { "header": "Component", "value": "{title}" }
+      ]
+    },
+    "truncatedText": "Only the first 500 components are shown."
+  }
+}
+```
 
 ## Accessibility
 
