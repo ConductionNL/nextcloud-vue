@@ -175,6 +175,54 @@ describe('CnFilesPage declared filters', () => {
 		expect(axios.get).toHaveBeenLastCalledWith('/index.php/apps/openregister/api/v1/files', { params: { limit: 20 } })
 	})
 
+	it('reads the source again when the rendered filter bar emits a change', async () => {
+		const FilterBar = { name: 'CnFilterBar', template: '<div class="filter-bar-stub" />', props: ['filters', 'searchValue', 'searchPlaceholder'] }
+		const wrapper = mount(CnFilesPage, {
+			props: { folder: '/x', source, filters, searchParam: 'search' },
+			global: { stubs: { ...stubs, CnFilterBar: FilterBar } },
+		})
+		await flushPromises()
+
+		wrapper.findComponent(FilterBar).vm.$emit('filter-change', { key: 'status', value: 'failed' })
+		await flushPromises()
+		expect(axios.get).toHaveBeenLastCalledWith('/index.php/apps/openregister/api/v1/files', { params: { limit: 20, status: 'failed' } })
+
+		wrapper.findComponent(FilterBar).vm.$emit('clear-all')
+		await flushPromises()
+		expect(axios.get).toHaveBeenLastCalledWith('/index.php/apps/openregister/api/v1/files', { params: { limit: 20 } })
+	})
+
+	it('does not read the source after the page unmounts during a search pause', async () => {
+		jest.useFakeTimers()
+		const wrapper = mountWithSource({ searchParam: 'search' })
+		await flushPromises()
+
+		wrapper.vm.onSearch('report')
+		wrapper.unmount()
+		jest.advanceTimersByTime(300)
+		jest.useRealTimers()
+
+		expect(axios.get).toHaveBeenCalledTimes(1)
+	})
+
+	it('keeps the newest answer when an older request answers last', async () => {
+		let answerFirst
+		axios.get
+			.mockResolvedValueOnce({ data: rows })
+			.mockImplementationOnce(() => new Promise((resolve) => { answerFirst = resolve }))
+			.mockResolvedValueOnce({ data: [rows[1]] })
+		const wrapper = mountWithSource({ filters })
+		await flushPromises()
+
+		const older = wrapper.vm.onFilterChange({ key: 'status', value: 'completed' })
+		await wrapper.vm.onFilterChange({ key: 'status', value: 'failed' })
+		answerFirst({ data: [rows[0]] })
+		await older
+		await flushPromises()
+
+		expect(wrapper.findComponent(stubs.CnDataTable).props('rows')).toEqual([rows[1]])
+	})
+
 	it('draws no filter bar without a source', () => {
 		const wrapper = mount(CnFilesPage, { props: { folder: '/x', filters }, global: { stubs } })
 

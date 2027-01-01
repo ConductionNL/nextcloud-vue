@@ -377,6 +377,7 @@ export default {
 			filterValues: {},
 			searchTerm: '',
 			searchTimer: null,
+			sourceRequest: 0,
 			shownField: null,
 		}
 	},
@@ -460,9 +461,14 @@ export default {
 		},
 	},
 
+	beforeUnmount() {
+		clearTimeout(this.searchTimer)
+	},
+
 	methods: {
 		/**
-		 * Read the rows from `source`. Does nothing without a source.
+		 * Read the rows from `source`. Does nothing without a source. An answer
+		 * that arrives after a newer request was sent is dropped.
 		 *
 		 * @return {Promise<void>}
 		 */
@@ -470,17 +476,26 @@ export default {
 			if (!this.source || !this.source.url) {
 				return
 			}
+			const request = ++this.sourceRequest
 			this.sourceLoading = true
 			this.sourceError = null
 			try {
 				const response = await axios.get(generateUrl(this.source.url), { params: this.sourceQuery })
+				if (request !== this.sourceRequest) {
+					return
+				}
 				const data = response.data
 				this.sourceRows = Array.isArray(data) ? data : (Array.isArray(data?.results) ? data.results : [])
 			} catch (e) {
+				if (request !== this.sourceRequest) {
+					return
+				}
 				this.sourceError = e
 				this.sourceRows = []
 			} finally {
-				this.sourceLoading = false
+				if (request === this.sourceRequest) {
+					this.sourceLoading = false
+				}
 			}
 		},
 
@@ -621,7 +636,7 @@ export default {
 
 .cn-files-page__field-text {
 	white-space: pre-wrap;
-	word-break: break-word;
+	overflow-wrap: anywhere;
 }
 
 .cn-files-page__filters {
