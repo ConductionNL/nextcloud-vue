@@ -19,6 +19,7 @@
 | `banner` | Object | `null` | Board look: the register banner `{ settingsUrl?, settingsLabel?, installNote? }` over `registry: { name, url }` from the items response |
 | `publishable` | Boolean | `false` | The app accepts a publish: Publish opens the publish dialog instead of following `publishRoute` |
 | `sections` | Array | `[]` | More sources, each its own titled section under the registry results: `[{ id, title, description?, url, params?, itemsPath?, fields?, emptyLabel?, hideWhenEmpty?, actionLabel?, actionRoute? }]`. `url` is an app route; `actionRoute` (for example `/templates/{key}/use`) is where a card action goes, filled from the item; `itemsPath` names the list in the response (`results` by default); `fields` maps `key`, `title`, `description`, `category` and `version` onto item paths, and `fields.meta` lists item paths shown as chips on the card. With `queryParam` the search text goes to the route under that name instead of narrowing the cards in the browser. Also read from `page.config.sections`. |
+| `mainSearch` | Boolean | `true` | Whether the page runs its own catalogue search against `/apps/<app>/api/store/items`. Set `false` on a page that only draws `sections`. Also read from `page.config.mainSearch`. |
 
 See the component source for the title and description props.
 
