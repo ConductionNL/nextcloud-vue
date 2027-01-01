@@ -97,6 +97,27 @@ describe('CnPlaceLinks', () => {
 		expect(w.emitted('update:modelValue')[0][0]).toEqual([{ label: '', path: '/apps/deck/board/3', newTab: false }])
 	})
 
+	it('stores the title Nextcloud resolves as the label of a picked link', async () => {
+		resolvesTo({ openGraphObject: { name: 'Board 3' } })
+		pickPlaceLink.mockResolvedValue(window.location.origin + '/nextcloud/apps/deck/board/3')
+		const w = mount(CnPlaceLinks, { props: { modelValue: [], editable: true } })
+		await w.vm.pickLink()
+		expect(w.emitted('update:modelValue')[0][0]).toEqual([{ label: 'Board 3', path: '/apps/deck/board/3', newTab: false }])
+	})
+
+	it('does not add a path the list already holds', () => {
+		resolvesTo(null)
+		const w = mount(CnPlaceLinks, { props: { modelValue: [link()], editable: true } })
+		w.vm.addLink(window.location.origin + '/nextcloud/apps/dashboard/')
+		expect(w.emitted('update:modelValue')).toBeUndefined()
+	})
+
+	it('names the paste button apart from the picker button', () => {
+		resolvesTo(null)
+		const w = mount(CnPlaceLinks, { props: { modelValue: [], editable: true } })
+		expect(w.find('[data-testid="cn-place-links-add-pasted"]').attributes('aria-label')).toBe('Add pasted link')
+	})
+
 	it('adds nothing when the picker is closed', async () => {
 		pickPlaceLink.mockRejectedValue(new Error('closed'))
 		const w = mount(CnPlaceLinks, { props: { modelValue: [], editable: true } })
