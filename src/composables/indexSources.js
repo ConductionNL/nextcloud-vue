@@ -1254,8 +1254,8 @@ function endpointSource(declared = {}, context = {}) {
 		const sentence = own || (typeof refusedText === 'string' && refusedText !== '' ? translate(refusedText) : t('nextcloud-vue', 'This setting could not be changed.'))
 		const blocking = Array.isArray(data.blocking)
 			? data.blocking.map((entry) => (entry && typeof entry === 'object' ? (entry.name ?? entry.label ?? entry.title ?? entry.id) : entry))
-				.filter((name) => name !== undefined && name !== null && name !== '')
-				.map(String)
+					.filter((name) => name !== undefined && name !== null && name !== '')
+					.map(String)
 			: []
 		return blocking.length > 0 ? `${sentence} ${t('nextcloud-vue', 'Blocked by: {names}', { names: blocking.join(', ') })}` : sentence
 	}
