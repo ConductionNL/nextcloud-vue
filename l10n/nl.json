@@ -4416,7 +4416,8 @@
     "No access": "Geen toegang",
     "Paste a link": "Plak een link",
     "Open in a new tab": "Openen in een nieuw tabblad",
-    "No links": "Geen links"
+    "No links": "Geen links",
+    "Add pasted link": "Geplakte link toevoegen"
   },
   "plurals": {
     "{count} page found": [

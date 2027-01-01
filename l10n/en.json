@@ -3466,7 +3466,8 @@
     "Paste a link": "Paste a link",
     "Open in a new tab": "Open in a new tab",
     "Remove link": "Remove link",
-    "No links": "No links"
+    "No links": "No links",
+    "Add pasted link": "Add pasted link"
   },
   "plurals": {
     "{count} page found": [
