@@ -93,6 +93,11 @@ const WIDGET_REFRESH_CHANNEL = 'cn:widget:refresh'
  */
 const responseCache = new Map()
 
+// Per cache key: when a `refreshInterval` poll last forced a fresh read. The
+// other widgets on that source that poll in the same round read that answer
+// instead of sending their own request.
+const pollReads = new Map()
+
 /**
  * Read a dot-path off an object (e.g. `"data.totalLeads"`, `"series.0.value"`).
  * Returns the object itself for an empty path and `undefined` when any
@@ -212,6 +217,7 @@ export function endpointCacheKey(request) {
  */
 export function invalidateEndpointSourceCache() {
 	responseCache.clear()
+	pollReads.clear()
 }
 
 /**
@@ -434,6 +440,26 @@ export function isTruncatedBody(body) {
  */
 function read(v) {
 	return typeof v === 'function' ? v() : unref(v)
+}
+
+/**
+ * Whether a `stopWhen` condition holds for a response body.
+ *
+ * @param {{path: string, op?: string, value?: unknown}} cond Condition read against the whole body.
+ * @param {unknown} answer The response body.
+ * @return {boolean} True when polling should stop.
+ */
+export function endpointStopWhenHolds(cond, answer) {
+	if (!cond || typeof cond.path !== 'string') {
+		return false
+	}
+	const actual = getByPath(answer, cond.path)
+	switch (cond.op || 'eq') {
+		case 'ne': return actual !== cond.value
+		case 'in': return Array.isArray(cond.value) && cond.value.includes(actual)
+		case 'notEmpty': return actual !== undefined && actual !== null && actual !== ''
+		default: return actual === cond.value
+	}
 }
 
 /**
@@ -666,8 +692,55 @@ export function useEndpointSource(source, options) {
 	}
 	subscribe(PAGE_REFRESH_CHANNEL, onPageRefresh)
 	subscribe(WIDGET_REFRESH_CHANNEL, onWidgetRefresh)
+
+	// `refreshInterval` (seconds) re-reads the source on a timer; `stopWhen`
+	// ({ path, op?, value? }, read against the whole response body) ends the
+	// polling for good once it holds, so a finished job stops being asked.
+	let pollTimer = null
+	let pollStopped = false
+	const stopPolling = () => {
+		if (pollTimer !== null) {
+			clearInterval(pollTimer)
+			pollTimer = null
+		}
+	}
+	const startPolling = () => {
+		stopPolling()
+		const cfg = read(source)
+		const seconds = Number(cfg && cfg.refreshInterval)
+		if (pollStopped || !cfg || !cfg.url || !(seconds > 0)) {
+			return
+		}
+		pollTimer = setInterval(() => {
+			if (awaitingRequest.value || loading.value) {
+				return
+			}
+			// One forced read per source per round: a widget whose source was
+			// polled less than half an interval ago reads that answer.
+			const current = read(source)
+			const key = current && current.url ? endpointCacheKey(resolveEndpointRequest(current, readCtx())) : null
+			const last = key !== null ? pollReads.get(key) : undefined
+			const shared = last !== undefined && Date.now() - last < (seconds * 1000) / 2
+			if (key !== null && !shared) {
+				pollReads.set(key, Date.now())
+			}
+			load(!shared)
+		}, seconds * 1000)
+	}
+	watch(body, (answer) => {
+		const cfg = read(source)
+		if (cfg && cfg.stopWhen && answer !== null && endpointStopWhenHolds(cfg.stopWhen, answer)) {
+			pollStopped = true
+			stopPolling()
+		}
+	})
+	watch(requestKey, () => {
+		pollStopped = false
+		startPolling()
+	}, { immediate: true })
 	if (getCurrentScope()) {
 		onScopeDispose(() => {
+			stopPolling()
 			unsubscribe(PAGE_REFRESH_CHANNEL, onPageRefresh)
 			unsubscribe(WIDGET_REFRESH_CHANNEL, onWidgetRefresh)
 		})
