@@ -104,3 +104,22 @@ describe('pageViews: a view shown by the reader\'s role', () => {
 		expect(offered(wrapper)).toEqual(['yes'])
 	})
 })
+
+describe('app-manifest v2: visibleIf on a view (2.276.0)', () => {
+	const { validateManifest } = jest.requireActual('../../src/utils/validateManifest.js')
+	const schemaUrl = 'https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json'
+	const withView = (extra) => ({
+		$schema: schemaUrl,
+		version: '2.0.0',
+		menu: [],
+		pages: [{ id: 'Dashboard', route: '/', type: 'dashboard', title: 'Today', config: { widgets: [], layout: [], views: [{ id: 'school', label: 'School', widgets: [], layout: [], ...extra }] } }],
+	})
+
+	it('accepts a role test on a view', () => {
+		expect(validateManifest(withView({ visibleIf: HEADS })).valid).toBe(true)
+	})
+
+	it('still refuses an unknown key on a view', () => {
+		expect(validateManifest(withView({ visibleIff: HEADS })).valid).toBe(false)
+	})
+})
