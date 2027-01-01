@@ -67,7 +67,9 @@ import { resolveFilterValue } from '../../utils/resolveFilterTokens.js'
  * A side is `{ record }` (an object already in hand), `{ endpoint }` (an app path
  * whose JSON answer is compared) or `{ register, schema, id | idParam }`, where
  * `idParam` names a route parameter and `id` may be `@objectId` or `@object.<field>`
- * off the detail page's record (a list field gives its first entry). Lists and objects are compared per item.
+ * off the detail page's record (a list field gives its first entry). An `endpoint` may
+ * carry `{name}` placeholders filled from the route's params, then its query
+ * (`/apps/x/api/runs/{left}`, `?left=` on the page address). Lists and objects are compared per item.
  * With `pick: true` each side offers `options` (`[{ id, label }]`) to load another
  * record; that side reloads.
  *
@@ -112,7 +114,7 @@ export default {
 
 		/** The two ids the sides read now, so a change to another field of the record reloads nothing. */
 		sideIds() {
-			return this.idFor('left') + '|' + this.idFor('right')
+			return this.idFor('left') + '|' + this.idFor('right') + '|' + this.endpointFor('left') + '|' + this.endpointFor('right')
 		},
 
 		pick() {
@@ -188,13 +190,46 @@ export default {
 		urlFor(side) {
 			const source = this.content[side] || {}
 			if (source.endpoint) {
-				return source.endpoint
+				return this.fillEndpoint(source.endpoint)
 			}
 			const id = this.ids[side]
 			if (source.register && source.schema && id) {
 				return `/apps/openregister/api/objects/${source.register}/${source.schema}/${encodeURIComponent(id)}`
 			}
 			return null
+		},
+
+		/**
+		 * An endpoint with its `{name}` placeholders filled from the route's params,
+		 * then its query, and URL-encoded. A placeholder with no value gives no
+		 * address, so the side stays empty instead of calling a half-built path.
+		 *
+		 * @param {string} endpoint The declared app path.
+		 * @return {string|null} The path, or null when a placeholder has no value.
+		 */
+		fillEndpoint(endpoint) {
+			const params = (this.$route && this.$route.params) || {}
+			const query = (this.$route && this.$route.query) || {}
+			let missing = false
+			const filled = String(endpoint).replace(/\{([A-Za-z0-9_-]+)\}/g, (match, name) => {
+				const raw = params[name] !== undefined && params[name] !== '' ? params[name] : query[name]
+				const value = Array.isArray(raw) ? raw[0] : raw
+				if (value === undefined || value === null || value === '') {
+					missing = true
+					return ''
+				}
+				return encodeURIComponent(String(value))
+			})
+			return missing ? null : filled
+		},
+
+		/**
+		 * @param {string} side `left` or `right`.
+		 * @return {string|null} The side's filled endpoint, or null when it has none.
+		 */
+		endpointFor(side) {
+			const source = this.content[side] || {}
+			return source.endpoint ? this.fillEndpoint(source.endpoint) : null
 		},
 
 		idFor(side) {
