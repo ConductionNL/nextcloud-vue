@@ -43,6 +43,8 @@ Recording a retain posts `{ answer: "retain", reason, newArchiefactiedatum: "203
 | `itemsPath` | A path to the rows inside the response, when `responsePath` is not used |
 | `idField` | The row id's path (default `id`) |
 | `title`, `meta` | Templates filled from a row, through the app's translate |
+| `link` | A URL template filled from a row; the row's title links to it. A template that fills to nothing, or to anything but a path on this server or an http(s) URL, leaves a plain title |
+| `parts` | `{ path, template }`: the list at `path` in a row, one line per item filled from `template`, shown under the meta line |
 | `answers` | `[{ value, label, fields? }]`; `fields` are `[{ field, type?: "date" \| "text", label?, required? }]` that answer asks for, required by default |
 | `answerField` | The key the answer is sent as (default `answer`) |
 | `answerLabel` | The answer field's label (default "Your answer") |
@@ -63,11 +65,13 @@ Humaniq's close-my-day page reads the rows of one day and shows the minutes stil
   "itemsPath": "rows",
   "idField": "object",
   "dateParam": "date",
-  "total": { "path": "proposedMinutes", "label": "Minutes to book" }
+  "total": { "path": "proposedMinutes", "label": "Minutes to book" },
+  "link": "{url}",
+  "parts": { "path": "blocks", "template": "{start} to {end}" }
 }
 ```
 
-The widget asks `/apps/humaniq/api/my-day/close?date=2026-12-30` and shows `Minutes to book: 140` above the rows. Picking another day reads that day and writes `?date=` into the page URL.
+The widget asks `/apps/humaniq/api/my-day/close?date=2026-12-30` and shows `Minutes to book: 140` above the rows. Picking another day reads that day and writes `?date=` into the page URL. Each row's title links to its `url`, and its time blocks are listed under it.
 
 ## Props
 

@@ -329,6 +329,22 @@
 				{{ lastError }}
 			</p>
 
+			<!-- A 409 the user may override (onConflict: confirm-override). -->
+			<NcNoteCard
+				v-if="conflictMessage"
+				type="warning"
+				class="cn-form-page__conflict"
+				data-testid="cn-form-page-conflict">
+				<p>{{ conflictMessage }}</p>
+				<NcButton
+					type="button"
+					data-testid="cn-form-page-conflict-resend"
+					:disabled="submitting"
+					@click="resendWithOverride">
+					{{ t('nextcloud-vue', 'Send anyway') }}
+				</NcButton>
+			</NcNoteCard>
+
 			<!-- Conditions the host reports as unmet; with blockSubmit they hold the submit. -->
 			<NcNoteCard
 				v-if="unmetConditions.length > 0"
@@ -408,7 +424,7 @@
 						type="submit"
 						:disabled="submitting || submitBlocked"
 						:title="blockedReason || null"
-						:aria-describedby="submitBlocked ? 'cn-form-page-unmet-list' : null">
+						:aria-describedby="unmetBlocked ? 'cn-form-page-unmet-list' : null">
 						<template #icon>
 							<NcLoadingIcon v-if="submitting" :size="20" />
 							<Send v-else :size="20" />
@@ -457,6 +473,7 @@ import { loadCurrentUserProfile } from '../../utils/currentUserProfile.js'
 import { conditionHolds } from '../../utils/fieldCondition.js'
 import { computeAssignments, resolveFieldDefaults } from '../../utils/formAssign.js'
 import { validateFieldValue } from '../../utils/formValidation.js'
+import { formTokenKeys, isOptionsFrom, loadOptionsFrom, resolveFormTokens } from '../../utils/optionsFrom.js'
 import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
 import { evaluateVisibleWhen, evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
 import { CnPageHeader } from '../CnPageHeader/index.js'
@@ -659,6 +676,23 @@ export default {
 		unmetConditions: {
 			type: Array,
 			default: () => [],
+		},
+
+		/**
+		 * What a 409 answer to the submit does. `'confirm-override'` shows the
+		 * server's conflict message with a "Send anyway" button that resends
+		 * the payload with `conflictOverrideKey: true`. Empty (default): a 409
+		 * is an error like any other.
+		 */
+		onConflict: {
+			type: String,
+			default: '',
+		},
+
+		/** The payload key set to `true` when the user resends after a conflict. */
+		conflictOverrideKey: {
+			type: String,
+			default: 'override',
 		},
 
 		/** Disable submit while `unmetConditions` is not empty; the first message is the reason. */
@@ -897,7 +931,7 @@ export default {
 	 * @event step
 	 * @description Fired on Next/Back step navigation; payload is `{ from, to }` (step indices).
 	 */
-	emits: ['submit', 'error', 'input', 'step', 'cancel', 'queued'],
+	emits: ['submit', 'error', 'input', 'step', 'cancel', 'queued', 'conflict'],
 
 	data() {
 		return {
@@ -931,6 +965,12 @@ export default {
 			submitting: false,
 			submitted: false,
 			lastError: null,
+			/** The server's message for a 409 the user may override; null when there is none. */
+			conflictMessage: null,
+			/** Options read through a field's `optionsFrom`, by field key, as `{ label, value }`. */
+			sourcedOptions: {},
+			/** Whether the next dispatch carries the conflict override flag. */
+			sendOverride: false,
 			/** Whether the device has no connection (tracked for an offline form only). */
 			deviceOffline: false,
 			/** Queue id of the submission this offline form saved on the device, or null. */
@@ -965,6 +1005,17 @@ export default {
 	},
 
 	computed: {
+		/** The answers the fields' `optionsFrom` sources read, as one string that changes with them. */
+		sourcedOptionsToken() {
+			const keys = new Set()
+			for (const f of this.fields) {
+				if (f && isOptionsFrom(f.optionsFrom)) {
+					formTokenKeys(f.optionsFrom).forEach((k) => keys.add(k))
+				}
+			}
+			return JSON.stringify([...keys].map((k) => this.formData[k]))
+		},
+
 		/**
 		 * A signature of the controlling values every dependent-values table
 		 * reads; a change clears values the new row does not allow.
@@ -1017,12 +1068,36 @@ export default {
 
 		/** Whether the host's unmet conditions hold the submit. */
 		submitBlocked() {
+			return this.unmetBlocked || this.openGates.length > 0
+		},
+
+		/** Whether the host's unmet conditions hold the submit (`blockSubmit`). */
+		unmetBlocked() {
 			return this.blockSubmit === true && this.unmetConditions.length > 0
 		},
 
-		/** The reason shown for a held submit: the first unmet message. */
+		/**
+		 * Visible consent fields (`gate: true`) that are not ticked yet. Each
+		 * one holds the submit until the user ticks it; a gate hidden by its
+		 * `visibleWhen` holds nothing.
+		 *
+		 * @return {Array<object>}
+		 */
+		openGates() {
+			return this.fields.filter((f) => f && f.gate === true && typeof f.key === 'string'
+				&& this.isFieldVisible(f.key) && this.formData[f.key] !== true)
+		},
+
+		/** The reason shown for a held submit: the first unmet message, else the first open gate's label. */
 		blockedReason() {
-			return this.submitBlocked ? String(this.unmetConditions[0].message || '') : ''
+			if (this.unmetBlocked) {
+				return String(this.unmetConditions[0].message || '')
+			}
+			if (this.openGates.length > 0) {
+				const gate = this.openGates[0]
+				return String(this.resolveLabel(gate.gateMessage || gate.label || gate.key) || '')
+			}
+			return ''
 		},
 
 		/** Whether any field has changed since mount. */
@@ -1218,6 +1293,12 @@ export default {
 			this.clearDisallowedDependentValues()
 		},
 
+		// A source that names `@answer.<key>` is read again when that answer changes.
+		sourcedOptionsToken() {
+			this.sourcedOptions = {}
+			this.loadSourcedOptions()
+		},
+
 		// Keep the local draft in step with what is typed. Only a form that differs
 		// from its initial values counts as typed-in, and nothing is written while
 		// an earlier draft is being offered (the user has not chosen yet).
@@ -1270,6 +1351,8 @@ export default {
 		this.resolveSmartPaste()
 		this.runAssignments(null)
 		this.loadProfileDefaults()
+		this.loadEndpointDefaults()
+		this.loadSourcedOptions()
 		if (this.offlineForm) {
 			this.deviceOffline = typeof navigator !== 'undefined' && navigator.onLine === false
 			window.addEventListener('online', this.onConnectionChange)
@@ -1772,7 +1855,7 @@ export default {
 		 */
 		resolveFieldRender(field) {
 			const rendered = cnRenderFormField({
-				field: this.withDependentValues(this.withEndpointOptions(field)),
+				field: this.withDependentValues(this.withEndpointOptions(this.withSourcedOptions(field))),
 				value: this.formData[field.key],
 				values: this.formData,
 				onInput: field.type === 'location'
@@ -2190,6 +2273,71 @@ export default {
 		},
 
 		/**
+		 * Read the options of every field with an `optionsFrom` source once,
+		 * at mount. A failed or empty read leaves the field as declared.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadSourcedOptions() {
+			const sourced = this.fields.filter((f) => f && typeof f.key === 'string' && isOptionsFrom(f.optionsFrom))
+			await Promise.all(sourced.map(async (field) => {
+				let options
+				try {
+					options = await loadOptionsFrom(resolveFormTokens(field.optionsFrom, this.formData))
+				} catch {
+					options = []
+				}
+				if (options.length > 0) {
+					this.sourcedOptions = { ...this.sourcedOptions, [field.key]: options.map((o) => ({ label: o.label, value: o.id })) }
+				}
+			}))
+		},
+
+		/**
+		 * A field whose `optionsFrom` gave options, drawn as a select over them.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {object} The field, as a select when its source gave options.
+		 */
+		withSourcedOptions(field) {
+			const options = field && this.sourcedOptions[field.key]
+			if (!Array.isArray(options)) {
+				return field
+			}
+			return { ...field, type: 'enum', enum: undefined, options, ...(field.type === 'array' ? { multiple: true } : {}) }
+		},
+
+		/**
+		 * Fill fields that declare `defaultFrom` (an endpoint, `:param`
+		 * segments from the route) with the value it returns: the response's
+		 * `value` key when it has one, else the whole body. A field that
+		 * already holds a value, or that the user edited meanwhile, is left
+		 * alone; a failed request leaves the field empty.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadEndpointDefaults() {
+			const blank = (v) => v === undefined || v === null || v === ''
+			const needs = this.fields.filter((f) => f && typeof f.key === 'string' && typeof f.defaultFrom === 'string' && f.defaultFrom !== '' && blank(this.formData[f.key]))
+			if (needs.length === 0) {
+				return
+			}
+			const params = this.$route?.params || {}
+			await Promise.all(needs.map(async (field) => {
+				try {
+					const { data } = await axios.get(resolveParams(field.defaultFrom, params))
+					const value = data !== null && typeof data === 'object' && !Array.isArray(data) && 'value' in data ? data.value : data
+					if (!this.handEdited[field.key] && blank(this.formData[field.key]) && !blank(value)) {
+						this.formData[field.key] = value
+					}
+				} catch {
+					// A default only helps; without it the field starts empty.
+				}
+			}))
+			this.baseline = JSON.stringify(this.formData)
+		},
+
+		/**
 		 * Fill in `@me.*` defaults the sync resolver could not: the e-mail comes
 		 * from the user's profile, asked for once and only when a default needs it.
 		 *
@@ -2252,6 +2400,7 @@ export default {
 			}
 
 			this.lastError = null
+			this.conflictMessage = null
 			if (this.honeypot && this.honeypotValue !== '') {
 				// A bot filled the field no person sees: send nothing, look done.
 				this.submitted = true
@@ -2286,6 +2435,18 @@ export default {
 				// The server's own sentence, when it sent one. An axios message
 				// describes the transport ("Request failed with status code 400")
 				// and leaves the user to guess which field it meant.
+				if (this.onConflict === 'confirm-override' && err?.response?.status === 409) {
+					// The user decides: the conflict is shown with a resend button, not as an error.
+					this.conflictMessage = serverErrorMessage(err)
+					/**
+					 * The submit answered 409 and the form offers to override it.
+					 *
+					 * @event conflict
+					 * @type {Error}
+					 */
+					this.$emit('conflict', err)
+					return
+				}
 				this.lastError = serverErrorMessage(err)
 				// A refusal that names its fields (`findings[]`, as OpenRegister's
 				// form destination check answers 422) is marked on each field.
@@ -2412,6 +2573,30 @@ export default {
 		},
 
 		/**
+		 * The payload a dispatch sends: the effective payload, plus the
+		 * override flag when the user resends after a conflict.
+		 *
+		 * @return {object}
+		 */
+		outgoingPayload() {
+			return this.sendOverride ? { ...this.effectivePayload, [this.conflictOverrideKey]: true } : this.effectivePayload
+		},
+
+		/**
+		 * Resend the form after a 409, with the override flag set.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async resendWithOverride() {
+			this.sendOverride = true
+			try {
+				await this.submit()
+			} finally {
+				this.sendOverride = false
+			}
+		},
+
+		/**
 		 * Online submit of a form that names only its register and schema:
 		 * create through the object API, or update the route's record in edit mode.
 		 *
@@ -2421,10 +2606,10 @@ export default {
 			const base = generateUrl(`/apps/openregister/api/objects/${this.register}/${this.schema}`)
 			const targetId = this.editTargetId()
 			if (targetId !== '') {
-				await axios.put(`${base}/${targetId}`, this.effectivePayload)
+				await axios.put(`${base}/${targetId}`, this.outgoingPayload())
 				return
 			}
-			await axios.post(base, this.effectivePayload)
+			await axios.post(base, this.outgoingPayload())
 		},
 
 		/**
@@ -2580,7 +2765,7 @@ export default {
 			if (typeof axios[method] !== 'function') {
 				throw new Error(`CnFormPage: unsupported HTTP method "${this.submitMethod}"`)
 			}
-			await axios[method](url, this.effectivePayload)
+			await axios[method](url, this.outgoingPayload())
 		},
 
 		async submitViaHandler() {
@@ -2590,7 +2775,7 @@ export default {
 				console.warn(`[CnFormPage] handler "${this.submitHandler}" not found in customComponents (or not a function). Did you register it?`)
 				throw new Error(`CnFormPage: handler "${this.submitHandler}" not registered`)
 			}
-			await handler(this.effectivePayload, this.$route, this.$router)
+			await handler(this.outgoingPayload(), this.$route, this.$router)
 		},
 	},
 }
