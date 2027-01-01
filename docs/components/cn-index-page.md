@@ -506,10 +506,12 @@ modes afterwards; that choice lasts for the visit and does not change the view.
 
 The view's own settings come before the page's while it is applied: a calendar
 view's `dateField` and `endDateField` over `config.calendar`, and a kanban
-view's `groupByField` (as `statusField`) and `cardFields` over `config.board`.
-A saved calendar or kanban view so opens even on a page without that config
-block. Applying a view without a presentation, or clearing the view, brings the
-page's own settings back.
+view's `groupByField` (as `statusField`) and `cardFields` over `config.board`,
+and a gallery view's `coverField`, `titleField`, `cardFields` and `cardSize`
+over `config.gallery`. A saved calendar, kanban or gallery view so opens even on
+a page without that config block. Applying a view without a presentation, or clearing the view, brings the
+page's own settings back. When that leaves the page on a board, calendar or gallery it does not offer on its
+own, the page goes back to its own view mode (`viewMode`), or to the first mode it offers.
 
 ## Saved views: the tree, the labels and what a view is called
 
