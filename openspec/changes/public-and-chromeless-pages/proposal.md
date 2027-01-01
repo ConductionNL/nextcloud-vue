@@ -9,7 +9,7 @@ Ten pages in five apps (dossiq, learniq, keepiq, larpinq, shillinq) are still ha
 - A page may declare `"public": true`. The shell draws it without app navigation, sidebar or companion, and its widgets read `#[PublicPage]` endpoints with the route token as bearer credential.
 - A page may declare `"chrome": "none"`. The shell draws it over the whole window, without navigation, header or sidebar.
 - A page may declare `"guard": true`. The shell keeps router navigation from leaving the page until the page releases it.
-- The v1 and v2 manifest schemas, `validateManifest` and `manifest.d.ts` accept the three keys (schema 2.277.0).
+- The v1 and v2 manifest schemas, `validateManifest` and `manifest.d.ts` accept the three keys (schema 2.278.0).
 
 The shell decides. No page or widget branches on the host.
 

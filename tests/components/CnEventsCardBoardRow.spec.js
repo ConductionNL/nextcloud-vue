@@ -23,8 +23,10 @@ describe('CnEventsCard board row', () => {
 	})
 
 	it('writes the day and the hours, the place and the invitee, and where the invitee stands', async () => {
+		// An appointment in the current year, which the row writes without its year.
+		const year = new Date().getFullYear()
 		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ results: [
-			{ id: 'e1', summary: 'Hoorzitting bezwaar parkeerboete', dtstart: '2026-10-21T14:00:00', dtend: '2026-10-21T15:00:00', location: 'Stadskantoor, zaal 2.04', attendees: [{ name: 'Fatima El-Amrani', status: 'invited' }] },
+			{ id: 'e1', summary: 'Hoorzitting bezwaar parkeerboete', dtstart: `${year}-10-21T14:00:00`, dtend: `${year}-10-21T15:00:00`, location: 'Stadskantoor, zaal 2.04', attendees: [{ name: 'Fatima El-Amrani', status: 'invited' }] },
 		] }) })
 		const w = mount(CnEventsCard, {
 			props: { objectId: 'task-1', content: { source: { kind: 'flow-task' } } },
@@ -34,7 +36,7 @@ describe('CnEventsCard board row', () => {
 		const when = w.find('.cn-events-card__when').text()
 		expect(when).toContain('14:00')
 		expect(when).toContain('15:00')
-		expect(when).not.toContain('2026')
+		expect(when).not.toContain(String(year))
 		expect(w.find('.cn-events-card__who').text()).toBe('Fatima El-Amrani')
 		expect(w.find('.cn-events-card__status').text()).toBe('Invited')
 	})

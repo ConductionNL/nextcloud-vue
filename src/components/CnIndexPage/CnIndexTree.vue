@@ -57,6 +57,7 @@ import {
 	hierarchyParentField,
 	LEVEL_LIMIT,
 	needsBranch,
+	nestedTreeNodes,
 	newlyOpened,
 	recordId,
 	rememberBranches,
@@ -78,6 +79,9 @@ import {
  * them first. Choosing a record emits `open`; CnIndexPage opens it as a row
  * click. Arrow keys open and close branches (CnTreeView `focusableRows`). The
  * open branches are remembered per register and schema for the page load.
+ *
+ * Given `rows` that already nest their children (an endpoint index with
+ * `sourceConfig.childrenPath`), it draws those instead and fetches nothing.
  *
  * Internal to CnIndexPage; not exported from the barrel.
  *
@@ -122,6 +126,34 @@ export default {
 			type: Function,
 			default: null,
 		},
+
+		/**
+		 * Rows that already hold the whole tree, each with its children at
+		 * `childrenPath` (an endpoint index with `sourceConfig.childrenPath`).
+		 * Set, nothing is fetched and every branch opens at once. Null loads
+		 * from the schema's hierarchy, one level at a time.
+		 */
+		rows: {
+			type: Array,
+			default: null,
+		},
+
+		/**
+		 * The field each of `rows` holds its children in.
+		 */
+		childrenPath: {
+			type: String,
+			default: 'children',
+		},
+
+		/**
+		 * Where the open branches are remembered for the page load, for a tree
+		 * over `rows` (such as the endpoint url). Empty uses the register and schema.
+		 */
+		treeKey: {
+			type: String,
+			default: '',
+		},
 	},
 
 	emits: ['open'],
@@ -152,12 +184,25 @@ export default {
 
 		/** @return {string} Where the open branches are remembered. */
 		memoryKey() {
-			return `${this.register}/${this.schemaKey}`
+			return this.treeKey !== '' ? this.treeKey : `${this.register}/${this.schemaKey}`
+		},
+
+		/** @return {boolean} Whether the tree comes from `rows` instead of the hierarchy. */
+		fromRows() {
+			return Array.isArray(this.rows)
 		},
 
 		/** @return {boolean} Whether some roots are there because their parent is hidden. */
 		hasHiddenParents() {
 			return this.nodes.some((node) => node.parentHidden)
+		},
+	},
+
+	watch: {
+		rows() {
+			if (this.fromRows) {
+				this.nodes = nestedTreeNodes(this.rows, this.childrenPath, this.labelField)
+			}
 		},
 	},
 
@@ -174,6 +219,11 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async start() {
+			if (this.fromRows) {
+				this.nodes = nestedTreeNodes(this.rows, this.childrenPath, this.labelField)
+				this.expandedIds = rememberedBranches(this.memoryKey).filter((id) => findNode(this.nodes, id))
+				return
+			}
 			if (!this.parentField) {
 				return
 			}
