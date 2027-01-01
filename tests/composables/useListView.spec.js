@@ -87,6 +87,17 @@ describe('useListView — fixedFilters', () => {
 		expect(last._search).toBe('hello')
 	})
 
+	it('keeps the localFilterKeys out of the fetch query and sends the other filters', async () => {
+		const store = makeStore()
+		const w = mountList(store, { localFilterKeys: () => ['year'], defaultActiveFilters: { year: ['2026'], status: ['open'] } })
+		await new Promise((resolve) => setTimeout(resolve))
+		await w.vm.list.refresh(1)
+		const last = store.fetchCollection.mock.calls[store.fetchCollection.mock.calls.length - 1][1]
+
+		expect(last.year).toBeUndefined()
+		expect(last.status).toBe('open')
+	})
+
 	it('a getter fixedFilters is re-read on each fetch', async () => {
 		const store = makeStore()
 		const scope = ref('alpha')

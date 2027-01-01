@@ -1801,10 +1801,12 @@ import { cnFetchJson } from '../../utils/cnFetch.js'
 import { isColumnSortable } from '../../utils/columnFilters.js'
 import { carryCountMemo, countAskingOnlyNew } from '../../utils/countAskingOnlyNew.js'
 import { countLine, footerNoteForView } from '../../utils/countLine.js'
+import { filtersToFields } from '../../utils/declaredFilters.js'
 import { reportBindingProblems } from '../../utils/diagnostics.js'
 import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { endpointSaveErrors, endpointSaveRequest } from '../../utils/endpointSave.js'
 import { MERGED_SEPARATOR } from '../../utils/facets.js'
+import { facetsFromSource, matchedIds, narrowRows, recountFacets } from '../../utils/facetSource.js'
 import { fetchAggregateValue, fetchGroupedCounts } from '../../utils/fetchAggregate.js'
 import { fetchFilterCounts, fetchListTotals } from '../../utils/fetchFilterCounts.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
@@ -1814,8 +1816,7 @@ import { folderRowsInFlight, shareFolderRows } from '../../utils/folderRowsInFli
 import { unwrapAppConfig } from '../../utils/formatMetric.js'
 import { schemaFromFormFields } from '../../utils/formFieldsSchema.js'
 import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
-import { prefixUrl } from '../../utils/headers.js'
-import { buildHeaders } from '../../utils/headers.js'
+import { buildHeaders, buildQueryString, prefixUrl } from '../../utils/headers.js'
 import { HEADING_LEVEL } from '../../utils/headingLevel.js'
 import { buildExportUrl } from '../../utils/indexExportHelpers.js'
 import { labelsByField } from '../../utils/labelsByField.js'
@@ -2029,7 +2030,7 @@ function isRangeControl(prop) {
  */
 function declaredFilterFields(props) {
 	const fields = props.sidebar && props.sidebar.fields
-	const declared = (fields && typeof fields === 'object') ? { ...fields } : {}
+	const declared = { ...filtersToFields(props.declaredFilters), ...((fields && typeof fields === 'object') ? fields : {}) }
 	// An endpoint source's facet pickers are filters the address carries too.
 	const facets = props.sourceConfig && Array.isArray(props.sourceConfig.facets) ? props.sourceConfig.facets : []
 	for (const facet of facets) {
@@ -3689,6 +3690,22 @@ export default {
 		 * Config handed to the named source's loader (e.g. `{ app: 'dossiq' }`).
 		 */
 		sourceConfig: { type: Object, default: null },
+
+		/**
+		 * Facets from their own endpoint: `{ url, params? }`. The endpoint answers with dimensions, each value
+		 * with a count and the ids it matches; the sidebar shows them and ticked values narrow the rows.
+		 *
+		 * @type {{ url: string, params?: object }|null}
+		 */
+		facetSource: { type: Object, default: null },
+
+		/**
+		 * Declared filters, `[{ field, type, label? }]` with `type` one of `search`, `year`, `number-range` and `date-range`.
+		 * They become the sidebar's filter fields, narrow the list and stay in the address (manifest: `config.declaredFilters`).
+		 *
+		 * @type {Array<{field: string, type: string, label?: string}>|null}
+		 */
+		declaredFilters: { type: Array, default: null },
 
 		/** Pagination state: { page, pages, total, limit } */
 		pagination: {
@@ -5821,6 +5838,8 @@ export default {
 		// The selected folder's own `{ schema, register? }`, or null. Written by
 		// onFolderSelect(); useSelfFetchList turns it into the loaded object type.
 		const activeFolderSchema = ref(null)
+		// The dimension keys `facetSource` answered with; they narrow the loaded rows and stay out of the server query.
+		const facetSourceKeys = ref([])
 
 		const {
 			isSelfFetch,
@@ -5832,7 +5851,7 @@ export default {
 			contentSearch,
 			selfFetchTokenCtx,
 			initialQueryFilterKeys,
-		} = useSelfFetchList(props, getCurrentInstance(), inject, { activeFolderSchema })
+		} = useSelfFetchList(props, getCurrentInstance(), inject, { activeFolderSchema, facetSourceKeys })
 
 		// The sidebar's chosen values on a NAMED-SOURCE page. Self-fetch keeps
 		// its own in `useSelfFetchList`; a named source had nowhere to put
@@ -5916,6 +5935,7 @@ export default {
 			selectedQuickFilterIndices,
 			contentSearch,
 			activeFolderSchema,
+			facetSourceKeys,
 			selfFetchTokenCtx,
 			initialQueryFilterKeys,
 		}
@@ -5923,6 +5943,8 @@ export default {
 
 	data() {
 		return {
+			/** The facets `facetSource` answered with, in the sidebar's shape. */
+			facetSourceFacets: {},
 			/** Create-dialog seed read from the address (`createQueryFields`), by field name. */
 			querySeed: {},
 			/** Per-row counts of the `countFrom` columns, by column key and row key (null: unreadable). */
@@ -7061,11 +7083,21 @@ export default {
 			// neither writes anything onto the records.
 			const patched = applyRowPatches(this.sortedObjects, this.splitRowPatches, this.rowKey)
 			if (this.rankOrderActive) {
-				return sortByRank(this.withRankPatches(patched), this.rankField)
+				return narrowRows(sortByRank(this.withRankPatches(patched), this.rankField), this.facetSourceIds)
 			}
-			return this.manualOrderActive
+			const ordered = this.manualOrderActive
 				? applyManualOrder(patched, this.manualOrderIds, this.rowKey)
 				: patched
+			return narrowRows(ordered, this.facetSourceIds)
+		},
+
+		/**
+		 * The ids the ticked `facetSource` values match, or null when the page has no facet source or nothing is ticked.
+		 *
+		 * @return {Set<string>|null}
+		 */
+		facetSourceIds() {
+			return this.facetSource ? matchedIds(this.facetSourceFacets, this.effectiveActiveFilters) : null
 		},
 
 		/**
@@ -9206,6 +9238,9 @@ export default {
 		 * @return {object} `{ fieldName: { values: [...] } }`, possibly empty.
 		 */
 		effectiveFacetData() {
+			if (this.facetSource) {
+				return recountFacets(this.facetSourceFacets, this.facetSourceIds)
+			}
 			const data = this.groupFacetsByName(this.storeFacets || this.resolvedSidebar.facets || {})
 			if (this.refLabelSpecs.length === 0) {
 				return data
@@ -11686,6 +11721,10 @@ export default {
 		 * with `enabled: false`: the saved views live in its Search tab.
 		 */
 		resolvedSidebar() {
+			const declared = filtersToFields(this.declaredFilters)
+			if ((Object.keys(declared).length > 0 || this.facetSource) && !(this.sidebar && this.sidebar.enabled === false)) {
+				return { ...(this.sidebar || {}), enabled: true, fields: { ...declared, ...((this.sidebar && this.sidebar.fields) || {}) } }
+			}
 			if (this.sidebar && this.sidebar.enabled !== false && (this.sidebar.enabled || !this.allowSavedViews)) {
 				return this.sidebar
 			}
@@ -11859,6 +11898,14 @@ export default {
 	},
 
 	watch: {
+		/** The facet endpoint or its params changed (a reused page): read the dimensions again. */
+		facetSource: {
+			deep: true,
+			handler() {
+				this.loadFacetSource()
+			},
+		},
+
 		/** The visible page or the counting columns changed: count the rows again. */
 		rowCountRequest: {
 			handler() {
@@ -12480,6 +12527,7 @@ export default {
 	},
 
 	created() {
+		this.loadFacetSource()
 		this.applyViewModeFromRoute()
 		this.prefetchRowCounts()
 		this.pushAiContext()
@@ -15425,7 +15473,7 @@ export default {
 			if (prop && typeof prop.title === 'string' && prop.title !== '') {
 				return this.cnTranslate(prop.title)
 			}
-			const declared = declaredFilterFields({ sidebar: this.sidebar, sourceConfig: this.sourceConfig })[field]
+			const declared = declaredFilterFields({ sidebar: this.sidebar, sourceConfig: this.sourceConfig, declaredFilters: this.declaredFilters })[field]
 			if (declared && typeof declared.title === 'string' && declared.title !== '') {
 				return this.cnTranslate(declared.title)
 			}
@@ -15637,6 +15685,21 @@ export default {
 			return isGroupProp(this.effectiveSchema?.properties?.[key])
 		},
 
+		/** Read the dimensions of `facetSource` once; an unreadable answer leaves the sidebar empty. */
+		async loadFacetSource() {
+			if (!this.facetSource || typeof this.facetSource.url !== 'string' || this.facetSource.url === '') {
+				return
+			}
+			try {
+				const query = buildQueryString(this.facetSource.params || {})
+				const url = query === '' ? this.facetSource.url : this.facetSource.url + (this.facetSource.url.includes('?') ? '&' : '?') + query.replace(/^\?/, '')
+				this.facetSourceFacets = facetsFromSource(await cnFetchJson(url))
+			} catch {
+				this.facetSourceFacets = {}
+			}
+			this.facetSourceKeys = Object.keys(this.facetSourceFacets)
+		},
+
 		/**
 		 * Facets with the buckets of a group field labelled by the group's
 		 * display name ("Woo en informatie", not "zuiddrecht-woo-en-informatie").
@@ -15734,7 +15797,7 @@ export default {
 					return name
 				}
 			}
-			const field = declaredFilterFields({ sidebar: this.sidebar, sourceConfig: this.sourceConfig })[key]
+			const field = declaredFilterFields({ sidebar: this.sidebar, sourceConfig: this.sourceConfig, declaredFilters: this.declaredFilters })[key]
 			const enumLabel = field && field.enumLabels && field.enumLabels[id]
 			if (typeof enumLabel === 'string' && enumLabel !== '') {
 				return this.cnTranslate(enumLabel)

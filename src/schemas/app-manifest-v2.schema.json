@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.281.0",
+	"version": "2.284.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -4397,6 +4397,18 @@
 					"default": "mount",
 					"description": "When the widget reads. \"request\" reads nothing until the reader presses its button (requestLabel), and again only on the next press once the request changes; for an endpoint that records every read, so a plain visit records nothing."
 				},
+				"refreshInterval": { "type": "number", "exclusiveMinimum": 0, "description": "Read the endpoint again every this many seconds. Stops when stopWhen holds." },
+				"stopWhen": {
+					"type": "object",
+					"required": ["path"],
+					"additionalProperties": false,
+					"description": "With refreshInterval: stop polling for good once this condition holds on the response body.",
+					"properties": {
+						"path": { "type": "string", "description": "Dot path read in the whole response body." },
+						"op": { "type": "string", "enum": ["eq", "ne", "in", "notEmpty"], "description": "Comparison; default eq." },
+						"value": { "description": "Value compared against (an array for in)." }
+					}
+				},
 				"requestLabel": { "type": "string", "description": "With loadOn \"request\": the button label, through the app's translate (default \"Show\")." },
 				"requestHint": { "type": "string", "description": "With loadOn \"request\": a sentence above the button, through the app's translate." },
 				"truncatedText": { "type": "string", "description": "The sentence shown when the answer declares itself truncated, through the app's translate; replaces the default." },
@@ -4432,6 +4444,18 @@
 					"enum": ["mount", "request"],
 					"default": "mount",
 					"description": "When the widget reads. \"request\" reads nothing until the reader presses its button (requestLabel), and again only on the next press once the request changes; for an endpoint that records every read, so a plain visit records nothing."
+				},
+				"refreshInterval": { "type": "number", "exclusiveMinimum": 0, "description": "Read the endpoint again every this many seconds. Stops when stopWhen holds." },
+				"stopWhen": {
+					"type": "object",
+					"required": ["path"],
+					"additionalProperties": false,
+					"description": "With refreshInterval: stop polling for good once this condition holds on the response body.",
+					"properties": {
+						"path": { "type": "string", "description": "Dot path read in the whole response body." },
+						"op": { "type": "string", "enum": ["eq", "ne", "in", "notEmpty"], "description": "Comparison; default eq." },
+						"value": { "description": "Value compared against (an array for in)." }
+					}
 				},
 				"requestLabel": { "type": "string", "description": "With loadOn \"request\": the button label, through the app's translate (default \"Show\")." },
 				"requestHint": { "type": "string", "description": "With loadOn \"request\": a sentence above the button, through the app's translate." },
@@ -4952,6 +4976,8 @@
 								}
 							}
 						},
+						"facetSource": { "type": "object", "additionalProperties": false, "required": ["url"], "description": "type='index': facets from their own endpoint. `url` answers with dimensions (`{ dimensions: [{ key, label?, values: [{ value, label?, count, ids }] }] }` or `{ facets: { key: { values } } }`); the sidebar shows them with counts, and ticked values narrow the rows to the matched ids. `params` go along as query parameters. Maps to CnIndexPage `facetSource`.", "properties": { "url": { "type": "string", "minLength": 1 }, "params": { "type": "object", "additionalProperties": true } } },
+						"declaredFilters": { "type": "array", "description": "type='index': declared filters. Each `{ field, type, label? }` with `type` one of `search`, `year`, `number-range`, `date-range` becomes a filter in the side panel; it narrows the list and stays in the address. Maps to CnIndexPage `declaredFilters`.", "items": { "type": "object", "required": ["field", "type"], "additionalProperties": false, "properties": { "field": { "type": "string", "minLength": 1 }, "type": { "type": "string", "enum": ["search", "year", "number-range", "date-range"] }, "label": { "type": "string" } } } },
 						"sourceConfig": { "type": "object", "additionalProperties": true, "description": "type='index' with `entitySource`: what the named source loads with. `endpoint`: `url` (an app path, required) and `rowsPath` (default `results`) and `rowsFlatten` (the list each entry holds, so one row per child that keeps the entry's plain fields, such as a role's members); `childrenPath` (a nested answer: every row listed, and drawn as a tree in the `tree` view mode) with `labelField`; `deleteEndpoint` (a url with `{id}`, draws Delete and the confirm dialog) and `singleton` (a detail page reads the one record, no `:id`); its other keys go along as query parameters. `search`: `kinds` (`{ id, label, register, schema, titleField?, subtitleField?, statusField?, href?, limit? }` or `{ id, label, files: true }`), `term` and `termQuery` (default `q`). `users`: `defaultGroup`, `functionField`, `rolesField`. `flows` / `tasks`: `app`, `scope`. Maps to CnIndexPage `sourceConfig`.", "properties": { "url": { "type": "string", "minLength": 1 }, "rowsPath": { "type": "string", "minLength": 1 }, "childrenPath": { "type": "string", "minLength": 1, "description": "`endpoint` source: the field each row of a nested answer holds its children in. The table lists every row, parents before children; `viewModes` with `tree` draws the nesting, with branches that open and close." }, "labelField": { "type": "string", "minLength": 1, "description": "`endpoint` source with `childrenPath`: the row field the tree shows as each node's label (the row's `name` or `title` by default)." }, "deleteEndpoint": { "type": "string", "minLength": 1, "description": "`endpoint` source: the url a row delete is sent to (DELETE), with `{id}` standing for the row id." }, "singleton": { "type": "boolean", "description": "`endpoint` source on a detail page: read the one record the url returns, on a route without `:id`." }, "kinds": { "type": "array", "items": { "type": "object", "required": ["id"], "additionalProperties": true, "properties": { "id": { "type": "string", "minLength": 1 }, "label": { "type": "string" }, "register": { "type": "string" }, "schema": { "type": "string" }, "files": { "type": "boolean" } } } }, "term": { "type": "string" }, "termQuery": { "type": "string", "minLength": 1 }, "defaultGroup": { "type": "string", "minLength": 1 }, "limit": { "type": "integer", "minimum": 1, "description": "A paging source: rows per page (20 by default); the pager moves through the pages." } } },
 						"app": {
 							"type": "string",

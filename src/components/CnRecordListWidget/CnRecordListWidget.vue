@@ -788,15 +788,27 @@
 				{{ entry.label }}
 			</NcButton>
 		</div>
+		<!-- A row action of type open-form: a form for that row, saved to the action's endpoint. -->
+		<CnFormDialog
+			v-if="rowForm"
+			ref="rowFormDialog"
+			:schema="rowForm.schema"
+			:item="null"
+			:initialData="rowForm.initial"
+			:dialogTitle="rowForm.title"
+			:confirmLabel="rowForm.confirmLabel"
+			data-testid="cn-record-list-row-form"
+			@confirm="onRowFormConfirm"
+			@close="closeRowForm" />
 	</div>
 </template>
 
 <script>
-import { subscribe, unsubscribe } from '@nextcloud/event-bus'
+import { emit, subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcActionButton, NcActionCheckbox, NcActionLink, NcActions, NcButton } from '@nextcloud/vue'
-import { inject, ref } from 'vue'
+import { defineAsyncComponent, inject, ref } from 'vue'
 import Check from 'vue-material-design-icons/Check.vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
 import ChevronRight from 'vue-material-design-icons/ChevronRight.vue'
@@ -825,8 +837,11 @@ import { pageFilter, pageSort } from '../../utils/pageControls.js'
 import { readPath } from '../../utils/readPath.js'
 import { dropOptionalUnresolved, hasUnresolvedTokens, resolveDeepTokens, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { cellsOf, fetchRowAggregates, isRowAggregate } from '../../utils/rowAggregate.js'
+import { fillRowTokens } from '../../utils/rowTokens.js'
 import { evaluateVisibleWhen, evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
 import { fetchObjectRecord } from '../CnReferencePreview/fetchObjectRecord.js'
+
+const CnFormDialog = defineAsyncComponent(() => import('../CnFormDialog/CnFormDialog.vue').then((m) => m.default))
 
 const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
 
@@ -921,7 +936,7 @@ const SECTION_FOOTER_KEYS = ['footnote', 'footnoteVariant', 'footerLink', 'foote
 export default {
 	name: 'CnRecordListWidget',
 
-	components: { CnWidgetPlaceholder, Check, ChevronDown, ChevronRight, ChevronUp, CnIcon, CnRecordNoteRows, CnReferencePreview, CnStatusBadge, FilterOutline, NcActionButton, NcActionCheckbox, NcActionLink, NcActions, NcButton },
+	components: { CnFormDialog, CnWidgetPlaceholder, Check, ChevronDown, ChevronRight, ChevronUp, CnIcon, CnRecordNoteRows, CnReferencePreview, CnStatusBadge, FilterOutline, NcActionButton, NcActionCheckbox, NcActionLink, NcActions, NcButton },
 
 	mixins: [widgetLoaded],
 
@@ -1181,6 +1196,8 @@ export default {
 
 	data() {
 		return {
+			/** The open row form of an `open-form` row action: `{ action, row, schema, initial, title, confirmLabel }`, or null. */
+			rowForm: null,
 			/** What the reader typed in the `textFilter` box, before it is confirmed. */
 			typedDraft: '',
 			/** The reader's sort of a `table`: the column key and `ascending` or `descending`. */
@@ -2944,7 +2961,7 @@ export default {
 			if (!action || typeof action !== 'object') {
 				return undefined
 			}
-			if (typeof action.endpoint === 'string' && action.endpoint !== '') {
+			if (action.type === 'open-form' || (typeof action.endpoint === 'string' && action.endpoint !== '')) {
 				return this.runRowActionEntry(action, row)
 			}
 			const type = action.type || 'handler'
@@ -3610,6 +3627,10 @@ export default {
 		 */
 		async runRowActionEntry(action, row) {
 			this.actionError = ''
+			if (action.type === 'open-form') {
+				this.openRowForm(action, row)
+				return
+			}
 			if (typeof action.endpoint !== 'string' || action.endpoint === '') {
 				const { label, ...declared } = action
 				const type = declared.type || 'handler'
@@ -3631,17 +3652,104 @@ export default {
 			const method = typeof action.method === 'string' ? action.method.toLowerCase() : 'post'
 			try {
 				await axios.request({ method, url: generateUrl(path) })
-				if (typeof this.epRefetch === 'function' && this.endpointActive) {
-					await this.epRefetch(true)
-				} else {
-					await this.fetchRows()
-				}
+				await this.reloadAfterRowWrite()
 			} catch (error) {
 				const said = error?.response?.data?.error ?? error?.response?.data?.message
 				this.actionError = typeof said === 'string' && said !== ''
 					? said
 					: (action.errorText ? this.translate(action.errorText) : t('nextcloud-vue', 'This did not work. Try again.'))
 			}
+		},
+
+		/**
+		 * Open the form of an `open-form` row action for one row: its fields
+		 * are the action's `formProperties`, its values the action's `props`
+		 * with `@row.<field>` filled from the row.
+		 *
+		 * @param {object} action The `open-form` action, with `endpoint` and `formProperties`.
+		 * @param {object} row The row.
+		 * @spec openspec/changes/record-list-row-open-form/specs/record-widgets/spec.md#requirement-a-record-list-row-action-can-open-a-form-for-its-row
+		 */
+		openRowForm(action, row) {
+			const properties = action.formProperties && typeof action.formProperties === 'object' && !Array.isArray(action.formProperties) ? action.formProperties : {}
+			const props = action.props && typeof action.props === 'object' && !Array.isArray(action.props) ? action.props : {}
+			this.rowForm = {
+				action,
+				row,
+				schema: { type: 'object', properties },
+				initial: fillRowTokens(props, row),
+				title: action.formTitle ? this.translate(action.formTitle) : (action.label ? this.translate(action.label) : ''),
+				confirmLabel: action.formConfirmLabel ? this.translate(action.formConfirmLabel) : '',
+			}
+		},
+
+		/**
+		 * Save the row form to the action's endpoint (`endpoint.url` with
+		 * `endpoint.method`, POST by default; a plain string is the URL), with
+		 * `@row.<field>` and the page's tokens filled in. On success the list
+		 * reads again and the form closes; a failure keeps it open with the
+		 * server's sentence.
+		 *
+		 * @param {object} formData The form's values.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/record-list-row-open-form/specs/record-widgets/spec.md#requirement-a-record-list-row-action-can-open-a-form-for-its-row
+		 */
+		async onRowFormConfirm(formData) {
+			const form = this.rowForm
+			if (!form) {
+				return
+			}
+			const dialog = this.$refs.rowFormDialog
+			const endpoint = typeof form.action.endpoint === 'string' ? { url: form.action.endpoint } : (form.action.endpoint || {})
+			const keys = Object.keys(form.schema.properties)
+			const body = Object.fromEntries(keys.filter((key) => formData && key in formData).map((key) => [key, formData[key]]))
+			try {
+				const [{ default: axios }, router] = await Promise.all([import('@nextcloud/axios'), import('@nextcloud/router')])
+				const path = interpolateUrlTokens(String(fillRowTokens(String(endpoint.url || ''), form.row, { encode: true })), this.rowTokenCtx(form.row))
+				const method = typeof endpoint.method === 'string' && endpoint.method !== '' ? endpoint.method.toLowerCase() : 'post'
+				await axios.request({ method, url: /^https?:\/\//i.test(path) ? path : router.generateUrl(path), data: body })
+				if (dialog && typeof dialog.setResult === 'function') {
+					dialog.setResult({ success: true })
+				}
+				this.rowForm = null
+				await this.reloadAfterRowWrite()
+			} catch (error) {
+				const said = error?.response?.data?.error ?? error?.response?.data?.message
+				const text = typeof said === 'string' && said !== ''
+					? said
+					: (form.action.errorText ? this.translate(form.action.errorText) : t('nextcloud-vue', 'This did not work. Try again.'))
+				if (dialog && typeof dialog.setResult === 'function') {
+					dialog.setResult({ error: text })
+				}
+			}
+		},
+
+		/**
+		 * Show a row write: an endpoint source reads again past its cache; rows
+		 * taken from the page's record (`objectRows`) announce `cn:page:refresh`,
+		 * so the page reads its record again and the rows follow it; other rows
+		 * are read again.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/record-list-row-save-refreshes-page/specs/record-widgets/spec.md#requirement-a-row-save-on-rows-from-the-page-record-refreshes-the-page
+		 */
+		async reloadAfterRowWrite() {
+			if (typeof this.epRefetch === 'function' && this.endpointActive) {
+				await this.epRefetch(true)
+				return
+			}
+			if (this.objectRowsActive) {
+				emit(PAGE_REFRESH_CHANNEL, {})
+				return
+			}
+			await this.fetchRows()
+		},
+
+		/**
+		 * Close the row form without saving.
+		 */
+		closeRowForm() {
+			this.rowForm = null
 		},
 
 		/**
