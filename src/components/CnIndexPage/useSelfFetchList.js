@@ -318,6 +318,7 @@ export function useSelfFetchList(props, instance, inject, extras = {}) {
 	let listHandle = null
 	const list = useListView(() => objectType.value, {
 		objectStore,
+		localFilterKeys: () => (extras.facetSourceKeys ? extras.facetSourceKeys.value : []),
 		sidebarState,
 		defaultSort: props.sortKey ? { key: props.sortKey, order: props.sortOrder || 'asc' } : undefined,
 		defaultSortKeys: initialSortKeys,

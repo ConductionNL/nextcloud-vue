@@ -1595,7 +1595,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.279.0: a page may be `public`, `chrome: "none"` and declare a `guard` (public-and-chromeless-pages).
 		// 2.281.0: a form-page field may be a consent `gate` and may read its default from `defaultFrom`.
 		// 2.282.0: an `endpointSource` can poll with `refreshInterval` and end it with `stopWhen`.
-		expect(schema.version).toBe('2.282.0')
+		// 2.284.0: an object index takes `facetSource` and `declaredFilters` (index-facet-source).
+		expect(schema.version).toBe('2.284.0')
 	})
 
 	it('accepts a wiki page in article or book mode and refuses an unknown mode (2.278.0)', () => {
