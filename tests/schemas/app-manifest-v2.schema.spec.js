@@ -1602,7 +1602,17 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.288.0: a page may declare `redirectByState` (page-redirect-by-state).
 		// 2.289.0: a board view's `onDrop` api-call and the @column / @columnKey tokens (board-drop-actions).
 		// 2.290.0: a form page field may be `type: "lines"` with its own `fields` (form-page-lines-field).
-		expect(schema.version).toBe('2.290.0')
+		// 2.291.0: a form page field may be `type: "widget"` naming a registered `component` (form-widget-field).
+		expect(schema.version).toBe('2.291.0')
+	})
+
+	it('accepts a form page widget field with a component and refuses one without it (2.291.0)', () => {
+		const form = (field) => ({ ...MINIMAL_V2, pages: [{ id: 'sign', route: '/sign', type: 'form', title: 'Sign', config: { submitEndpoint: '/api/sign', fields: [field] } }] })
+		expect(validateManifestV2(form({ key: 'placements', type: 'widget', component: 'FieldPlacementField' })).valid).toBe(true)
+		expect(validateManifestV2(form({ key: 'bulk', type: 'widget', component: 'BulkSendButton', payload: false })).valid).toBe(true)
+		expect(validateManifestV2(form({ key: 'placements', type: 'widget' })).valid).toBe(false)
+		expect(validateManifestV2(form({ key: 'placements', type: 'widget', component: '' })).valid).toBe(false)
+		expect(validateManifestV2(form({ key: 'bulk', type: 'widget', component: 'BulkSendButton', payload: 'no' })).valid).toBe(false)
 	})
 
 	it('accepts a form page lines field with sub-fields and refuses one without them (2.290.0)', () => {

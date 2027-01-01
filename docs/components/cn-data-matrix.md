@@ -71,6 +71,7 @@ function onCellEdit({ rowId, colKey, value }) {
 | `rankLabel` | String | `''` | Header of the rank column; the library default is "Rank". |
 | `highlightTopRank` | Boolean | `false` | Tints the row ranked first. |
 | `rowSublabelKey` | String | `''` | Field drawn as a second line under each row label. |
+| `rowReadOnlyKey` | String | `''` | Field on each row that, when truthy, makes every cell of that row read only. |
 
 ## Computed columns
 

@@ -6893,16 +6893,10 @@ export default {
 		},
 
 		/**
-		 * The summary entries the named source read off its last answer.
-		 *
-		 * @return {Array<{label: string, value: string}>}
-		 * @spec openspec/changes/endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-shows-a-summary-of-its-answer
-		 */
-		/**
 		 * The declared flag switch of an endpoint source, once its answer holds the flag.
 		 *
 		 * @return {object|null} `sourceConfig.flagSwitch`, or null.
-		 * @spec openspec/changes/endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
+		 * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
 		 */
 		sourceFlagSwitch() {
 			const declared = this.sourceConfig && this.sourceConfig.flagSwitch
@@ -6927,6 +6921,12 @@ export default {
 			return this.sourceFlagSwitch ? (this.namedSource.flagRefusal() || '') : ''
 		},
 
+		/**
+		 * The summary entries the named source read off its last answer.
+		 *
+		 * @return {Array<{label: string, value: string}>}
+		 * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-shows-a-summary-of-its-answer
+		 */
 		sourceSummary() {
 			const summary = this.isNamedSource && this.namedSource && typeof this.namedSource.summary === 'function' ? this.namedSource.summary() : []
 			return Array.isArray(summary) ? summary : []
@@ -15184,7 +15184,7 @@ export default {
 		 *
 		 * @param {boolean} value The value asked for.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
+		 * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
 		 */
 		async onSourceFlagToggle(value) {
 			try {
