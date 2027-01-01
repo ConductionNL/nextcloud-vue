@@ -200,6 +200,12 @@ export interface TManifestPage {
 	component?: string
 	headerComponent?: string
 	actionsComponent?: string
+	/** Opened by an anonymous visitor through a token route; the shell draws it without app chrome. */
+	public?: boolean
+	/** `none`: the page owns the whole window, with no app navigation, header or sidebar. */
+	chrome?: 'app' | 'none'
+	/** The page may hold router navigation until it releases it. */
+	guard?: boolean
 	/**
 	 * Generic slot-override map: slot name → registry component name.
 	 * Forwarded by CnPageRenderer to the dispatched page component as
