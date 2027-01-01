@@ -4410,7 +4410,12 @@
     "Thank you for your feedback": "Bedankt voor je feedback",
     "Send anyway": "Toch versturen",
     "Filter threads": "Gesprekken filteren",
-    "Mark all as read": "Alles als gelezen markeren"
+    "Mark all as read": "Alles als gelezen markeren",
+    "At most {max} links can be added": "Er kunnen maximaal {max} links worden toegevoegd",
+    "No access": "Geen toegang",
+    "Paste a link": "Plak een link",
+    "Open in a new tab": "Openen in een nieuw tabblad",
+    "No links": "Geen links"
   },
   "plurals": {
     "{count} page found": [
