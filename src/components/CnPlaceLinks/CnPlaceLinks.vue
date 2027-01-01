@@ -6,7 +6,7 @@
 		<ul v-if="links.length > 0" class="cn-place-links__list">
 			<li
 				v-for="(link, index) in links"
-				:key="index"
+				:key="link.path"
 				class="cn-place-links__item"
 				data-testid="cn-place-links-item">
 				<NcReferenceWidget
@@ -68,6 +68,7 @@
 				@keyup.enter="addPasted" />
 			<NcButton
 				:disabled="atLimit || pasted.trim() === ''"
+				:aria-label="addPastedLabel"
 				data-testid="cn-place-links-add-pasted"
 				@click="addPasted">
 				{{ addLinkLabel }}
@@ -154,6 +155,10 @@ export default {
 
 		addLinkLabel() {
 			return t('nextcloud-vue', 'Add link')
+		},
+
+		addPastedLabel() {
+			return t('nextcloud-vue', 'Add pasted link')
 		},
 
 		pasteLabel() {
@@ -290,19 +295,40 @@ export default {
 			this.$emit('update:modelValue', links)
 		},
 
-		addLink(address) {
+		/**
+		 * Add a link, unless the list is full or already holds its path.
+		 *
+		 * @param {string} address A path or an address.
+		 * @param {string} label The label to store, empty for none.
+		 */
+		addLink(address, label = '') {
 			if (this.atLimit || address.trim() === '') {
 				return
 			}
-			this.emitLinks([...this.links, { label: '', path: this.pathOf(address), newTab: false }])
+			const path = this.pathOf(address)
+			if (this.links.some((link) => link.path === path)) {
+				return
+			}
+			this.emitLinks([...this.links, { label, path, newTab: false }])
 		},
 
+		/**
+		 * Add a link chosen in the picker, labelled with the title Nextcloud
+		 * resolves for it, so the stored label does not depend on a later lookup.
+		 */
 		async pickLink() {
+			let address
 			try {
-				this.addLink(await pickPlaceLink())
+				address = await pickPlaceLink()
 			} catch {
 				// The picker was closed without a choice.
+				return
 			}
+			const path = this.pathOf(address)
+			if (this.resolveReferences && this.isPlacePath(path)) {
+				await this.resolveLink({ path })
+			}
+			this.addLink(address, this.references[path]?.openGraphObject?.name ?? '')
 		},
 
 		addPasted() {
