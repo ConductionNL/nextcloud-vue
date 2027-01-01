@@ -4397,7 +4397,15 @@
         "{name}, {from} to {to}": "{name}, {from} tot {to}",
         "{name}, no dates": "{name}, geen datums",
         "Hide the rows under this row": "Verberg de rijen onder deze rij",
-        "Show the rows under this row": "Toon de rijen onder deze rij"
+        "Show the rows under this row": "Toon de rijen onder deze rij",
+        "Threads": "Gesprekken",
+        "Search threads": "Gesprekken zoeken",
+        "Link to a record": "Koppel aan een record",
+        "New thread": "Nieuw gesprek",
+        "No agent is available yet": "Er is nog geen assistent beschikbaar",
+        "Helpful": "Nuttig",
+        "Not helpful": "Niet nuttig",
+        "Thank you for your feedback": "Bedankt voor je feedback"
     },
     "plurals": {
         "{count} page found": [

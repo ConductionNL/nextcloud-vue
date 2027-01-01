@@ -802,8 +802,8 @@
 		},
 		"CnChatPage": {
 			"direct": 0,
-			"transitive": 0,
-			"tier": "none",
+			"transitive": 2,
+			"tier": "light",
 			"via": [],
 			"page": "cn-chat-page"
 		},
