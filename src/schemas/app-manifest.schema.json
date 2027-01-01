@@ -565,6 +565,22 @@
 					"type": "string",
 					"description": "Optional registry name for a component injected into the page's #actions slot. Enables partial bailout without going full type='custom'. Equivalent to `slots.actions`; takes precedence when both are set."
 				},
+				"public": {
+					"type": "boolean",
+					"default": false,
+					"description": "The page is opened by an anonymous visitor, usually through a token route such as `/public/status/:token`. The shell draws it without app navigation, sidebar or user chrome; its widgets read `#[PublicPage]` endpoints with the route token as bearer credential, never in another url or a log line."
+				},
+				"chrome": {
+					"type": "string",
+					"enum": ["app", "none"],
+					"default": "app",
+					"description": "`none`: the page owns the whole window, with no app navigation, header or sidebar (a lock screen, a kiosk view). `app` (default): the normal shell."
+				},
+				"guard": {
+					"type": "boolean",
+					"default": false,
+					"description": "The page may hold router navigation: while it holds, the shell keeps the router from leaving the page until the page releases (a lock screen that must be unlocked first)."
+				},
 				"sidebarComponent": {
 					"type": "string",
 					"minLength": 1,
