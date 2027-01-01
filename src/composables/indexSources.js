@@ -1199,7 +1199,7 @@ function endpointSource(declared = {}, context = {}) {
 	 * @param {object|Array|null} body The response body.
 	 * @param {Array|undefined} declaredSummary The declared entries.
 	 * @return {Array<{label: string, value: string}>} The entries found.
-	 * @spec openspec/changes/endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-shows-a-summary-of-its-answer
+	 * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-shows-a-summary-of-its-answer
 	 */
 	const summaryOf = (body, declaredSummary) => {
 		if (!Array.isArray(declaredSummary) || !body || typeof body !== 'object' || Array.isArray(body)) {
@@ -1228,7 +1228,7 @@ function endpointSource(declared = {}, context = {}) {
 	 * @param {object|Array|null} body The response body.
 	 * @param {object|undefined} flagSwitch The declared switch, `{ path, url, label?, refusedText? }`.
 	 * @return {boolean|null} The flag.
-	 * @spec openspec/changes/endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
+	 * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
 	 */
 	const flagOf = (body, flagSwitch) => {
 		if (!flagSwitch || typeof flagSwitch.path !== 'string' || flagSwitch.path === '' || !body || typeof body !== 'object' || Array.isArray(body)) {
@@ -1246,7 +1246,7 @@ function endpointSource(declared = {}, context = {}) {
 	 * @param {object} body The 409 answer.
 	 * @param {string} [refusedText] The declared sentence.
 	 * @return {string} The refusal.
-	 * @spec openspec/changes/endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
+	 * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
 	 */
 	const flagRefusalOf = (body, refusedText) => {
 		const data = body && typeof body === 'object' ? body : {}
@@ -1430,6 +1430,8 @@ function endpointSource(declared = {}, context = {}) {
 				state.rows = []
 				state.tree = []
 				state.total = 0
+				state.summary = []
+				state.flag = null
 				if (!warned) {
 					warned = true
 					const page = (config && (config.title || config.id)) || 'an index page'
@@ -1446,6 +1448,7 @@ function endpointSource(declared = {}, context = {}) {
 				state.failed = false
 				state.note = ''
 				state.summary = []
+				state.flag = null
 				answered = null
 				return
 			}
@@ -1481,6 +1484,7 @@ function endpointSource(declared = {}, context = {}) {
 				state.total = 0
 				state.note = ''
 				state.summary = []
+				state.flag = null
 				const refused = error && error.response && error.response.status === 403
 				state.refusal = refused ? refusalOf(error.response.data, refusedText) : ''
 				state.failed = !refused
@@ -1566,19 +1570,19 @@ function endpointSource(declared = {}, context = {}) {
 
 		/**
 		 * @return {Array<{label: string, value: string}>} The declared summary of the last answer, `sourceConfig.summary`.
-		 * @spec openspec/changes/endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-shows-a-summary-of-its-answer
+		 * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-shows-a-summary-of-its-answer
 		 */
 		summary: () => state.summary,
 
 		/**
 		 * @return {boolean|null} The value of the declared switch's flag in the last answer, or null.
-		 * @spec openspec/changes/endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
+		 * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
 		 */
 		flag: () => state.flag,
 
 		/**
 		 * @return {string} Why the last flag change was refused, with the blocking entries named, or ''.
-		 * @spec openspec/changes/endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
+		 * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
 		 */
 		flagRefusal: () => state.flagRefusal,
 
@@ -1595,7 +1599,7 @@ function endpointSource(declared = {}, context = {}) {
 		 * @param {object} config The page's source config, holding `flagSwitch`.
 		 * @param {boolean} enabled The value asked for.
 		 * @return {Promise<boolean>} Whether the change was saved.
-		 * @spec openspec/changes/endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
+		 * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
 		 */
 		setFlag: async (config, enabled) => {
 			const flagSwitch = config && config.flagSwitch
