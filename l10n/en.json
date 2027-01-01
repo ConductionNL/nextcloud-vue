@@ -3459,7 +3459,14 @@
     "Thank you for your feedback": "Thank you for your feedback",
     "Send anyway": "Send anyway",
     "Filter threads": "Filter threads",
-    "Mark all as read": "Mark all as read"
+    "Mark all as read": "Mark all as read",
+    "At most {max} links can be added": "At most {max} links can be added",
+    "No access": "No access",
+    "Add link": "Add link",
+    "Paste a link": "Paste a link",
+    "Open in a new tab": "Open in a new tab",
+    "Remove link": "Remove link",
+    "No links": "No links"
   },
   "plurals": {
     "{count} page found": [
