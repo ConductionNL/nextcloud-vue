@@ -956,6 +956,51 @@ function readRowsPath(body, path) {
 }
 
 /**
+ * A nested answer as one flat list, parents before their children, for an
+ * endpoint source with `sourceConfig.childrenPath`: the table lists every row
+ * and the tree view draws the nesting from the same answer.
+ *
+ * @param {Array<object>} rows The root rows, each holding its children at `key`.
+ * @param {string} key The field that holds a row's children.
+ * @return {Array<object>} Every row, depth-first.
+ */
+function flattenTree(rows, key) {
+	if (!key || !Array.isArray(rows)) {
+		return rows
+	}
+	const out = []
+	const walk = (list) => {
+		for (const row of list) {
+			if (!row || typeof row !== 'object') {
+				continue
+			}
+			out.push(row)
+			if (Array.isArray(row[key])) {
+				walk(row[key])
+			}
+		}
+	}
+	walk(rows)
+	return out
+}
+
+/**
+ * The rows of an answer: a `childrenPath` tree flattened depth-first, else
+ * the rows with `rowsFlatten` applied.
+ *
+ * @param {Array<object>} rows The rows the answer holds at `rowsPath`.
+ * @param {object} config The source config, for `childrenPath` and `rowsFlatten`.
+ * @return {Array<object>} The rows the page lists.
+ */
+function answerRows(rows, config) {
+	const { childrenPath, rowsFlatten } = config || {}
+	if (typeof childrenPath === 'string' && childrenPath !== '') {
+		return flattenTree(rows, childrenPath)
+	}
+	return flattenRows(rows, rowsFlatten)
+}
+
+/**
  * Rows of a grouped answer, one row per child: `rowsFlatten` names the list on
  * each group (`members` of `{ role, members: [...] }`), and a child row keeps
  * the group's own plain fields (`role`) unless it carries a field of that name.
@@ -1029,7 +1074,7 @@ const PATH_TOKEN = /\{(\w+)\}/g
  *
  * @type {Array<string>}
  */
-const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets', 'rowsFlatten', 'pages', 'queryParams', 'deleteEndpoint', 'singleton', 'requiresInput']
+const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets', 'rowsFlatten', 'childrenPath', 'labelField', 'pages', 'queryParams', 'deleteEndpoint', 'singleton', 'requiresInput']
 
 /**
  * The endpoint source: rows from an app's own endpoint
@@ -1084,7 +1129,7 @@ const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'se
  * @spec openspec/changes/archive/2026-12-05-index-endpoint-source/specs/index-page/spec.md#requirement-an-index-page-can-list-rows-from-an-app-endpoint
  */
 function endpointSource(declared = {}, context = {}) {
-	const state = reactive({ rows: [], total: 0, loading: false, refusal: '', failed: false, note: '', facets: {}, records: {}, recordErrors: {} })
+	const state = reactive({ rows: [], tree: [], total: 0, loading: false, refusal: '', failed: false, note: '', facets: {}, records: {}, recordErrors: {} })
 	const translate = typeof context.translate === 'function' ? context.translate : (text) => text
 	const searchParam = typeof declared.searchParam === 'string' && declared.searchParam !== '' ? declared.searchParam : null
 	const searchFields = declared.searchFields && typeof declared.searchFields === 'object' && !Array.isArray(declared.searchFields) ? declared.searchFields : null
@@ -1300,10 +1345,11 @@ function endpointSource(declared = {}, context = {}) {
 		 * @return {Promise<void>} Resolves when loaded or refused; a failed request leaves no rows and rethrows.
 		 */
 		load: async (config) => {
-			const { rowsPath, rowsFlatten, totalPath, notePath, noteText, refusedText } = config || {}
+			const { rowsPath, totalPath, notePath, noteText, refusedText } = config || {}
 			const mine = ++seq
 			if (!requestable(config)) {
 				state.rows = []
+				state.tree = []
 				state.total = 0
 				if (!warned) {
 					warned = true
@@ -1315,6 +1361,7 @@ function endpointSource(declared = {}, context = {}) {
 			}
 			if (waiting(config)) {
 				state.rows = []
+				state.tree = []
 				state.total = 0
 				state.refusal = ''
 				state.failed = false
@@ -1329,9 +1376,11 @@ function endpointSource(declared = {}, context = {}) {
 				const { default: axios } = await import('@nextcloud/axios')
 				const res = await axios.get(generateUrl(path), { params })
 				const body = res ? res.data : null
-				const rows = flattenRows(Array.isArray(body) ? body : readRowsPath(body, rowsPath || 'results'), rowsFlatten)
+				const rawRows = Array.isArray(body) ? body : readRowsPath(body, rowsPath || 'results')
+				const rows = answerRows(rawRows, config)
 				if (mine === seq) {
 					state.rows = Array.isArray(rows) ? rows : []
+					state.tree = config.childrenPath && Array.isArray(rawRows) ? rawRows : []
 					const total = totalOf(body, state.rows, totalPath)
 					state.total = Number.isFinite(total) ? total : state.rows.length
 					answered = { key: requestKeyOf(path, params), total: state.total }
@@ -1346,6 +1395,7 @@ function endpointSource(declared = {}, context = {}) {
 				}
 				answered = null
 				state.rows = []
+				state.tree = []
 				state.total = 0
 				state.note = ''
 				const refused = error && error.response && error.response.status === 403
@@ -1375,7 +1425,7 @@ function endpointSource(declared = {}, context = {}) {
 			if (!requestable(config) || waiting(config)) {
 				return Number.NaN
 			}
-			const { rowsPath, rowsFlatten, totalPath } = config
+			const { rowsPath, totalPath } = config
 			const params = paramsOf(config)
 			const path = pathOf(config).url
 			if (answered !== null && answered.key === requestKeyOf(path, params)) {
@@ -1384,7 +1434,7 @@ function endpointSource(declared = {}, context = {}) {
 			const { default: axios } = await import('@nextcloud/axios')
 			const res = await axios.get(generateUrl(path), { params })
 			const body = res ? res.data : null
-			const rows = flattenRows(Array.isArray(body) ? body : readRowsPath(body, rowsPath || 'results'), rowsFlatten)
+			const rows = answerRows(Array.isArray(body) ? body : readRowsPath(body, rowsPath || 'results'), config)
 			return totalOf(body, rows, totalPath)
 		},
 
@@ -1392,6 +1442,14 @@ function endpointSource(declared = {}, context = {}) {
 		 * @return {Array<object>} The rows the endpoint returned.
 		 */
 		rows: () => state.rows,
+
+		/**
+		 * The root rows of the last answer, each holding its children at
+		 * `sourceConfig.childrenPath`, for the tree view; empty without one.
+		 *
+		 * @return {Array<object>} The root rows.
+		 */
+		tree: () => state.tree,
 
 		/**
 		 * The total the last answer reported at `totalPath` (`total` by
