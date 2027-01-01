@@ -516,6 +516,16 @@
 			@entries="dialogHeaderRuns = $event"
 			@created="onHeaderActionCreated" />
 
+		<!-- A board drop's form (onDrop.dialog): its answers go along with the call. -->
+		<CnFormDialog
+			v-if="boardDropForm !== null"
+			:schema="boardDropForm.dialog.schema"
+			:dialogTitle="boardDropForm.dialog.title || undefined"
+			:confirmLabel="boardDropForm.dialog.confirmLabel || undefined"
+			data-testid="cn-board-drop-form"
+			@confirm="onBoardDropFormConfirm"
+			@close="onBoardDropFormClose" />
+
 		<!-- Quick edit: a few fields of one row, over the list, with the list
 		     keeping its place. -->
 		<CnQuickEditDialog
@@ -1283,7 +1293,7 @@
 				-->
 				<CnBoardView
 					v-else-if="currentViewMode === 'board'"
-					:rows="displayObjects"
+					:rows="boardRows"
 					:statusFieldSchema="boardFieldSchema"
 					:statusField="boardColumnField"
 					:columnKeyOf="boardColumnKeyOf"
@@ -1782,6 +1792,7 @@ import { useObjectStore } from '../../store/useObjectStore.js'
 import { followItemActionLink, headerActionAsLink, resolveItemActionLink, routeHref } from '../../utils/actionLink.js'
 import { buildOnSuccessRoute, dispatchAction as dispatchSharedAction, fetchApiCallPreview, isExternalActionTarget, resolveRegisteredHandler } from '../../utils/actionsDispatcher.js'
 import { asksBeforeRunning } from '../../utils/asksBeforeRunning.js'
+import { isBoardDropCall, runBoardDropCall } from '../../utils/boardDropCall.js'
 import {
 	buildReferenceStages,
 	buildValueStages,
@@ -6112,6 +6123,8 @@ export default {
 			focusedRowIndex: -1,
 			// The row the context menu shows: set on open, never cleared on close, so a closing menu keeps its entries and a late close cannot null a reopened one.
 			contextMenuShownRow: null,
+			/** The open board drop form: `{ dialog, resolve, reject }`, or null. */
+			boardDropForm: null,
 			/** The row a quick edit is open on, or null. */
 			quickEditRow: null,
 			/** The row as the server holds it, after a stale save. */
@@ -7749,6 +7762,20 @@ export default {
 		},
 
 		/**
+		 * The rows the board draws, in its declared `sort` (a `{ field, order }`
+		 * key or a list of them) within every column and lane; the list's own
+		 * order without one.
+		 *
+		 * @return {Array<object>} The rows.
+		 * @spec openspec/changes/board-drop-actions/specs/board-view/spec.md#requirement-swimlanes-follow-a-declared-sort
+		 */
+		boardRows() {
+			const declared = this.board?.sort
+			const spec = Array.isArray(declared) ? declared : (declared && typeof declared === 'object' ? [declared] : [])
+			return spec.length > 0 ? multiKeySort(this.displayObjects, spec) : this.displayObjects
+		},
+
+		/**
 		 * The save a Gantt move runs, or null for a chart that does not move.
 		 *
 		 * A named `moveHandler` (from the app's registry) gets `{ row,
@@ -7788,8 +7815,10 @@ export default {
 		 * `{ card, toKey, field, value, target }` and owns the write; the
 		 * status of a case goes through the app's transition this way. A
 		 * reference or values field without one has its value written on the
-		 * row (PATCH). `readOnly` gives no move. A board on `statusField` with
-		 * neither keeps the `runTransition` prop.
+		 * row (PATCH). A view's `onDrop: { type: 'api-call', url, payload }`
+		 * sends that call in place of the PATCH, and a refused call returns the
+		 * card with the server's words. `readOnly` gives no move. A board on
+		 * `statusField` with none of these keeps the `runTransition` prop.
 		 *
 		 * With `source.capacityField`, a drop that would fill the referenced
 		 * row past its limit is refused before the handler or the PATCH runs.
@@ -7797,6 +7826,7 @@ export default {
 		 *
 		 * @return {((move: {card: object, toKey: string}) => Promise<object>)|null} The move, or null for a read-only board.
 		 * @spec openspec/specs/board-view/spec.md#requirement-a-drop-writes-the-reference
+		 * @spec openspec/changes/board-drop-actions/specs/board-view/spec.md#requirement-a-drop-can-call-an-endpoint
 		 */
 		boardRunTransition() {
 			const active = this.boardActiveColumnField
@@ -7810,7 +7840,10 @@ export default {
 				return null
 			}
 			const stages = this.boardStages
-			if (!handler && !stages) {
+			// A declared `onDrop` api-call replaces the PATCH; a named handler still wins.
+			const onDrop = active?.onDrop || (onStatusField ? this.board?.onDrop : null) || null
+			const dropCall = !handler && isBoardDropCall(onDrop) ? onDrop : null
+			if (!handler && !stages && !dropCall) {
 				return this.runTransition
 			}
 			const field = this.boardColumnField
@@ -7833,6 +7866,10 @@ export default {
 				}
 				if (handler) {
 					return handler({ card, toKey, field, value: drop.value, target: drop.target })
+				}
+				if (dropCall) {
+					const values = dropCall.dialog?.schema ? await this.askBoardDropForm(dropCall.dialog) : null
+					return runBoardDropCall(dropCall, { card, toKey, value: drop.value, values })
 				}
 				const id = card?.id ?? card?.['@self']?.id ?? card?.[this.rowKey]
 				const url = objectUrlOf(this.register, this.exportSchemaSlug, id)
@@ -16119,6 +16156,42 @@ export default {
 			}
 			this.quickEditServerRow = null
 			this.quickEditRow = row
+		},
+
+		/**
+		 * Open a board drop's form and wait for its answers.
+		 *
+		 * @param {object} dialog The drop's `dialog` (`schema`, `title?`, `confirmLabel?`).
+		 * @return {Promise<object>} The answers; rejects when the form is closed without them.
+		 * @spec openspec/changes/board-drop-actions/specs/board-view/spec.md#requirement-a-drop-can-ask-a-form-first
+		 */
+		askBoardDropForm(dialog) {
+			return new Promise((resolve, reject) => {
+				this.boardDropForm = { dialog, resolve, reject }
+			})
+		},
+
+		/**
+		 * The drop form was confirmed: the move goes on with its answers.
+		 *
+		 * @param {object} values The form's answers.
+		 * @return {void}
+		 */
+		onBoardDropFormConfirm(values) {
+			const form = this.boardDropForm
+			this.boardDropForm = null
+			form?.resolve(values && typeof values === 'object' ? values : {})
+		},
+
+		/**
+		 * The drop form closed without answers: the card goes back, no call is sent.
+		 *
+		 * @return {void}
+		 */
+		onBoardDropFormClose() {
+			const form = this.boardDropForm
+			this.boardDropForm = null
+			form?.reject(new Error(t('nextcloud-vue', 'The move was cancelled.')))
 		},
 
 		/**

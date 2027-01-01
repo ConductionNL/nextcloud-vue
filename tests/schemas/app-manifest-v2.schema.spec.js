@@ -1600,8 +1600,9 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.286.0: a search page's `sources` take CnSearchPage's own shape (#3955).
 		// 2.287.0: a search page's `sources` also take an app endpoint (`url`), a route object and the result fields.
 		// 2.288.0: a page may declare `redirectByState` (page-redirect-by-state).
-		// 2.289.0: a form page in action mode declares its `result` panel.
-		expect(schema.version).toBe('2.289.0')
+		// 2.289.0: a board view's `onDrop` api-call and the @column / @columnKey tokens (board-drop-actions).
+		// 2.290.0: a form page in action mode declares its `result` panel.
+		expect(schema.version).toBe('2.290.0')
 	})
 
 	it('accepts a wiki page in article or book mode and refuses an unknown mode (2.278.0)', () => {
@@ -2840,6 +2841,33 @@ describe('app-manifest-v2: board columns from a referenced field (screens-board-
 		expect(validateManifestV2(index({ statusField: 'status', columnFields: [{ field: 'a', colour: 'red' }] })).valid).toBe(false)
 		expect(validateManifestV2(index({ statusField: 'status', narrow: { label: 'x' } })).valid).toBe(false)
 		expect(validateManifestV2(index({ statusField: 'status', card: { formatters: { caseType: 7 } } })).valid).toBe(false)
+	})
+})
+
+describe('app-manifest-v2: a board drop can call an endpoint (board-drop-actions)', () => {
+	const index = (board) => ({
+		...MINIMAL_V2,
+		pages: [{ id: 'Leads', route: '/leads', type: 'index', title: 'Leads', config: { register: 'r', schema: 'lead', viewModes: ['table', 'board'], board } }],
+	})
+	const onDrop = { type: 'api-call', url: '/apps/pipelinq/api/leads/@row.id/move', method: 'POST', payload: { to: '@column' } }
+
+	it('accepts onDrop on the board and on a column field', () => {
+		expect(validateManifestV2(index({ statusField: 'stage', onDrop })).valid).toBe(true)
+		expect(validateManifestV2(index({ statusField: 'stage', columnFields: [{ field: 'owner', kind: 'values', onDrop }] })).valid).toBe(true)
+		expect(validateManifestV2(index({ statusField: 'stage', onDrop: { ...onDrop, dialog: { title: 'Why?', schema: { type: 'object', properties: { reason: { type: 'string' } } } } } })).valid).toBe(true)
+	})
+
+	it('accepts a card sort as one key or a list, and refuses one without a field', () => {
+		expect(validateManifestV2(index({ statusField: 'stage', sort: { field: 'due', order: 'asc' } })).valid).toBe(true)
+		expect(validateManifestV2(index({ statusField: 'stage', sort: [{ field: 'priority', levels: ['high', 'low'] }, { field: 'due' }] })).valid).toBe(true)
+		expect(validateManifestV2(index({ statusField: 'stage', sort: { order: 'asc' } })).valid).toBe(false)
+	})
+
+	it('refuses an onDrop without a url, of another type, or with an unknown key', () => {
+		expect(validateManifestV2(index({ statusField: 'stage', onDrop: { type: 'api-call' } })).valid).toBe(false)
+		expect(validateManifestV2(index({ statusField: 'stage', onDrop: { type: 'patch', url: '/x' } })).valid).toBe(false)
+		expect(validateManifestV2(index({ statusField: 'stage', onDrop: { ...onDrop, target: '_blank' } })).valid).toBe(false)
+		expect(validateManifestV2(index({ statusField: 'stage', onDrop: { ...onDrop, dialog: { title: 'Why?' } } })).valid).toBe(false)
 	})
 })
 
