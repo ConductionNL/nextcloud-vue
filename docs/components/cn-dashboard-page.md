@@ -545,6 +545,21 @@ A manifest renderer typically seeds `appConfig` from `loadState(appId, 'config',
 }
 ```
 
+## The name of the instance's school (`descriptionSchool`)
+
+A `description` or `descriptionByRole` line can hold the token `{school}`. `descriptionSchool: { register, schema, nameProperty?, without? }` says where its name comes from: when the schema holds exactly one object, the token becomes that object's `nameProperty` (default `name`). With none, several or a failed read, the page shows the role's line from `without` (`{ "<role>": "text" }`); a role without one shows its line with the token and the space before it dropped. A page without `descriptionSchool`, or whose lines hold no `{school}`, reads nothing.
+
+```json
+"config": {
+  "descriptionByRole": { "hr": "HR employee · all locations of {school}" },
+  "descriptionSchool": {
+    "register": "learniq",
+    "schema": "school",
+    "without": { "hr": "HR employee · all locations" }
+  }
+}
+```
+
 ## A description read from an endpoint (`descriptionSource`)
 
 `descriptionSource: { url, path? }` replaces `description` with the text at `path` (default `text`) of the url's answer; an unreadable answer keeps `description`. The url may name the page's tokens, `@workspace.<key>` (a page filter's value), `@config.<key>` and `@objectId`, filled as a widget's `endpointSource` is. It does not read while a workspace value the url names (without `?`) is still empty, so a filter that sets its value after the page opens causes no half-built request. When a page filter changes the filled url, the page reads the description again; when that read fails it shows `description`, not the line of the previous value. A url without tokens is read once per load.

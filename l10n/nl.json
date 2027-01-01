@@ -2190,6 +2190,10 @@
         "Whoever gets the view sees it under Shared with me. It is yours and stays yours.": "Wie de weergave krijgt, ziet hem onder Gedeeld met mij. Hij is van u en blijft dat.",
         "Whoever you share the view with sees the change at once.": "Iedereen met wie u de weergave deelt, ziet de wijziging meteen.",
         "Reason": "Reden",
+        "Commit": "Doorvoeren",
+        "Loading preview …": "Voorbeeld laden …",
+        "The preview could not be loaded.": "Het voorbeeld kon niet worden geladen.",
+        "{succeeded} succeeded, {failed} failed.": "{succeeded} geslaagd, {failed} mislukt.",
         "Could not be read": "Kon niet worden gelezen",
         "The action could not be completed.": "De actie kon niet worden uitgevoerd.",
         "Whether this is ready could not be read.": "Of dit klaar is, kon niet worden gelezen.",
@@ -4316,6 +4320,7 @@
         "The same delivery id within 24 hours returns the same run.": "Hetzelfde leveringskenmerk binnen 24 uur geeft dezelfde run terug.",
         "A wrong or missing signature answers 404 and starts no run.": "Een foute of ontbrekende handtekening antwoordt 404 en start geen run.",
         "A wrong or missing key answers 401 and starts no run.": "Een foute of ontbrekende sleutel antwoordt 401 en start geen run.",
+        "Loading failed for: {sets}": "Laden is mislukt voor: {sets}",
         "Camera details": "Cameragegevens",
         "No camera details": "Geen cameragegevens",
         "Date taken": "Opnamedatum",
@@ -4325,6 +4330,11 @@
         "Aperture": "Diafragma",
         "ISO": "ISO",
         "Focal length": "Brandpuntsafstand",
+        "Show photos of {album}": "Foto's van {album} tonen",
+        "Photos in {album}": "Foto's in {album}",
+        "This album has no photos": "Dit album heeft geen foto's",
+        "Photo": "Foto",
+        "Could not load the photos of this album.": "Kon de foto's van dit album niet laden.",
         "You may not see this record.": "Je mag dit record niet zien.",
         "The record could not be loaded.": "Het record kon niet worden geladen.",
         "There is nothing to choose from.": "Er is niets om uit te kiezen.",
@@ -4379,12 +4389,23 @@
         "No group": "Geen groep",
         "This record cannot be moved.": "Dit record kan niet worden verplaatst.",
         "the change was refused": "de wijziging is geweigerd",
-        "{name} moved to {from} to {to}": "{name} verplaatst naar {from} tot {to}",
+        "{name} now runs from {from} to {to}": "{name} loopt nu van {from} tot {to}",
+        "waits on {names}": "wacht op {names}",
         "{name} was not moved: {reason}": "{name} is niet verplaatst: {reason}",
         "Nothing to place on a time scale": "Niets om op een tijdschaal te plaatsen",
         "Unplanned": "Niet ingepland",
         "{name}, {from} to {to}": "{name}, {from} tot {to}",
-        "{name}, no dates": "{name}, geen datums"
+        "{name}, no dates": "{name}, geen datums",
+        "Hide the rows under this row": "Verberg de rijen onder deze rij",
+        "Show the rows under this row": "Toon de rijen onder deze rij",
+        "Threads": "Gesprekken",
+        "Search threads": "Gesprekken zoeken",
+        "Link to a record": "Koppel aan een record",
+        "New thread": "Nieuw gesprek",
+        "No agent is available yet": "Er is nog geen assistent beschikbaar",
+        "Helpful": "Nuttig",
+        "Not helpful": "Niet nuttig",
+        "Thank you for your feedback": "Bedankt voor je feedback"
     },
     "plurals": {
         "{count} page found": [
@@ -4610,6 +4631,10 @@
         "within %n day": [
             "binnen %n dag",
             "binnen %n dagen"
+        ],
+        "%n action completed.": [
+            "%n actie voltooid.",
+            "%n acties voltooid."
         ],
         "%n other": [
             "%n andere",

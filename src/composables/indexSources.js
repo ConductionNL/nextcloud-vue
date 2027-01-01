@@ -26,6 +26,7 @@ import { flowRunDurationMs, formatFlowDuration } from '../utils/flowRunLog.js'
 import { FLOW_RUN_ERROR_STATUSES, flowRunCounters, flowRunOutcome, flowRunStatuses, flowRunSubjects } from '../utils/flowRunStatus.js'
 import { fetchGroupMembers, fetchPresence, fetchStatuses, fetchStatusesOf, fetchUsers } from '../utils/nextcloudDirectory.js'
 import { readPath } from '../utils/readPath.js'
+import { rangeBounds } from '../utils/searchFieldParams.js'
 import { resolveNextcloudUser } from '../utils/userAutocomplete.js'
 import { useFlowStore } from './useFlowStore.js'
 import { organisationRecord, useOrganisationStore } from './useOrganisationStore.js'
@@ -1007,6 +1008,14 @@ function attachedParts(body, attach) {
 }
 
 /**
+ * The record key a detail page reads for a `sourceConfig.singleton` endpoint,
+ * whose url names the one record without an id.
+ *
+ * @type {string}
+ */
+export const SINGLETON_RECORD = '@singleton'
+
+/**
  * A path token in an endpoint source's url: `{register}` takes the config's
  * `register`.
  *
@@ -1020,7 +1029,7 @@ const PATH_TOKEN = /\{(\w+)\}/g
  *
  * @type {Array<string>}
  */
-const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets', 'rowsFlatten', 'pages', 'queryParams']
+const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets', 'rowsFlatten', 'pages', 'queryParams', 'deleteEndpoint', 'singleton', 'requiresInput']
 
 /**
  * The endpoint source: rows from an app's own endpoint
@@ -1061,6 +1070,9 @@ const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'se
  *   registered source declares them (`{ status: { param: 'status', single:
  *   true } }`), so a filter strip or sidebar on the page narrows the
  *   endpoint's query.
+ * - `requiresInput`: with `true`, nothing is requested until the search box or
+ *   one of the `searchFields` holds a value; the list stays empty and its
+ *   count unknown meanwhile.
  * - `facets`: the values the endpoint counts in its answer, offered as a
  *   picker after the search (`[{ field, path, label?, allLabel?, labels? }]`,
  *   the answer holding `[{ value, count }]` at `path`). A choice is a page
@@ -1077,8 +1089,23 @@ function endpointSource(declared = {}, context = {}) {
 	const searchParam = typeof declared.searchParam === 'string' && declared.searchParam !== '' ? declared.searchParam : null
 	const searchFields = declared.searchFields && typeof declared.searchFields === 'object' && !Array.isArray(declared.searchFields) ? declared.searchFields : null
 	const queryParams = Array.isArray(declared.queryParams)
-		? declared.queryParams.filter((key) => typeof key === 'string' && key !== '')
+		// The source's own keys (`url`, the paths, the texts) are never read
+		// from the address: `?url=` would otherwise replace the source's url.
+		? declared.queryParams.filter((key) => typeof key === 'string' && key !== '' && !ENDPOINT_SOURCE_KEYS.includes(key))
 		: []
+	// `requiresInput: true`: nothing is requested until the search box or one
+	// of the `searchFields` holds a value, for an endpoint that refuses an
+	// empty search (filinq's entity search logs every search it runs).
+	const requiresInput = declared.requiresInput === true
+	const inputKeys = [searchParam, ...Object.values(searchFields || {}).flatMap((field) => (rangeBounds(field) || [field && field.param]))]
+		.filter((key) => typeof key === 'string' && key !== '')
+	const hasInput = (config) => inputKeys.some((key) => {
+		const value = config[key]
+		if (Array.isArray(value)) {
+			return value.length > 0
+		}
+		return value !== undefined && value !== null && String(value).trim() !== ''
+	})
 	const facetDeclarations = Array.isArray(declared.facets)
 		? declared.facets.filter((facet) => facet && typeof facet.field === 'string' && facet.field !== '' && typeof facet.path === 'string' && facet.path !== '')
 		: []
@@ -1200,7 +1227,7 @@ function endpointSource(declared = {}, context = {}) {
 	 * @param {object} config The config.
 	 * @return {boolean}
 	 */
-	const waiting = (config) => pathOf(config) === null
+	const waiting = (config) => pathOf(config) === null || (requiresInput && !hasInput(config))
 
 	/**
 	 * The note read off an answer, in the page's sentence.
@@ -1425,7 +1452,8 @@ function endpointSource(declared = {}, context = {}) {
 		loadRecord: async (id) => {
 			const key = String(id)
 			const template = recordConfig && typeof recordConfig.url === 'string' ? recordConfig.url : ''
-			if (template === '' || !template.includes('{id}')) {
+			const singleton = recordConfig?.singleton === true && key === SINGLETON_RECORD
+			if (template === '' || (!singleton && !template.includes('{id}'))) {
 				// eslint-disable-next-line no-console
 				console.error('[CnDetailPage] entitySource "endpoint" needs a sourceConfig url with {id}; no record is read.')
 				state.recordErrors = { ...state.recordErrors, [key]: 404 }
@@ -1434,7 +1462,7 @@ function endpointSource(declared = {}, context = {}) {
 			state.loading = true
 			try {
 				const { default: axios } = await import('@nextcloud/axios')
-				const res = await axios.get(generateUrl(template.replace(/\{id\}/g, encodeURIComponent(key))))
+				const res = await axios.get(generateUrl(singleton ? template : template.replace(/\{id\}/g, encodeURIComponent(key))))
 				const body = res ? res.data : null
 				const found = recordConfig.recordPath ? readRowsPath(body, recordConfig.recordPath) : body
 				if (!found || typeof found !== 'object' || Array.isArray(found)) {
@@ -1465,6 +1493,33 @@ function endpointSource(declared = {}, context = {}) {
 		 * @return {number|null} The HTTP status of a failed read of this id, or null.
 		 */
 		recordError: (id) => state.recordErrors[String(id)] ?? null,
+
+		...endpointDelete(declared.deleteEndpoint),
+	}
+}
+
+/**
+ * The `deleteRow` hook of an endpoint source, when `sourceConfig.deleteEndpoint`
+ * names a url with `{id}` (`/apps/filinq/api/dictionary/{id}`): the row is
+ * DELETEd there, and the server decides. Without it the source has no
+ * `deleteRow`, so the page draws no Delete action.
+ *
+ * @param {string|undefined} template The declared delete url.
+ * @return {{deleteRow?: Function}} The hook, or nothing.
+ */
+export function endpointDelete(template) {
+	if (typeof template !== 'string' || !template.includes('{id}')) {
+		return {}
+	}
+	return {
+		deleteRow: async (row) => {
+			const id = row?.id ?? row?.uuid
+			if (id === undefined || id === null || id === '') {
+				throw new Error('The row has no id to delete')
+			}
+			const { default: axios } = await import('@nextcloud/axios')
+			await axios.delete(generateUrl(template.replace(/\{id\}/g, encodeURIComponent(String(id)))))
+		},
 	}
 }
 

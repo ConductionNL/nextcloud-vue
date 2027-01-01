@@ -99,6 +99,25 @@ dispatchAction(
 )
 ```
 
+A modal registry entry can name where the reader goes when the modal
+reports it finished. `CnAppRoot`'s modal host then closes the modal and
+opens that page:
+
+```js
+registry: {
+    'article-edit': {
+        kind: 'modal',
+        component: ArticleEditModal,
+        navigateOn: { event: 'saved', route: 'ArticleDetail', params: { id: '@payload.id' } },
+    },
+}
+```
+
+`params` values written `@payload.<path>` read that path off what the modal
+emitted (`@payload.id` falls back to `uuid`); other values are used as
+written. When a param cannot be read the modal closes and the reader stays on
+the page. An entry without `navigateOn` behaves as before.
+
 ### `open-page` / `navigate`
 
 Both push to `context.router`. `navigate` is the literal `router.push`;

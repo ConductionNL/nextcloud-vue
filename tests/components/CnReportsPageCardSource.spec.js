@@ -92,4 +92,26 @@ describe('CnReportsPage cardSource', () => {
 
 		expect(axios.get).not.toHaveBeenCalled()
 	})
+
+	it('counts a list in meta and words it with countLabel', async () => {
+		axios.get.mockResolvedValue({ data: { results: [
+			{ id: 'd1', title: 'Quality', widgets: [{}, {}, {}] },
+		] } })
+		const w = mountPage({ cardSource: { ...CONFIG.cardSource, fields: { label: 'title', meta: 'widgets' }, countLabel: 'Widgets: {count}' } })
+		await flushPromises()
+		expect(w.vm.resolvedCards.map((c) => c.meta)).toEqual(['Widgets: 3'])
+	})
+	it('prints each card\'s meta line in the default grid, and no meta element for a card without one', async () => {
+		axios.get.mockResolvedValue({ data: { results: [
+			{ id: 'd1', title: 'Quality', widgets: [{ type: 'kpi' }, { type: 'chart' }, { type: 'table' }] },
+			{ id: 'd2', title: 'Usage' },
+		] } })
+		const w = mountPage({ cardSource: { ...CONFIG.cardSource, fields: { label: 'title', meta: 'widgets' }, countLabel: 'Widgets: {count}' } })
+		await flushPromises()
+
+		const cards = w.findAll('[data-testid="cn-report-card"]')
+		expect(cards).toHaveLength(2)
+		expect(cards[0].find('[data-testid="cn-report-card-meta"]').text()).toBe('Widgets: 3')
+		expect(cards[1].find('[data-testid="cn-report-card-meta"]').exists()).toBe(false)
+	})
 })

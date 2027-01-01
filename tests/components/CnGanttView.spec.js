@@ -99,6 +99,33 @@ describe('each record is a bar and each dependency an arrow', () => {
 	})
 })
 
+describe('the dependencies are available to assistive technology', () => {
+	it('describes a bar by the records it waits on', () => {
+		const wrapper = mountGantt()
+
+		const ids = bar(wrapper, 'b').attributes('aria-describedby').split(' ')
+		expect(wrapper.find('#' + ids[0]).text()).toBe('waits on Design')
+	})
+
+	it('gives a bar that waits on nothing no dependency description', () => {
+		const wrapper = mountGantt()
+
+		expect(bar(wrapper, 'a').attributes('aria-describedby')).toBeUndefined()
+	})
+
+	it('starts an arrow into a collapsed group at the summary bar edge', async () => {
+		const rows = tasks().map((row) => (row.id === 'c' ? { ...row, after: 'a' } : row))
+		const wrapper = mountGantt({ rows, collapsedGroups: ['Alpha'] })
+		await flushPromises()
+
+		const startX = (chart, from) => Number(chart.find(`[data-testid="cn-gantt-arrow"][data-from="${from}"][data-to="c"]`).attributes('d').split(' ')[1])
+		// Expanded, the arrow leaves bar b at its end, which is the summary bar's end too.
+		const expanded = mountGantt()
+
+		expect(startX(wrapper, 'a')).toBeCloseTo(startX(expanded, 'b'), 5)
+	})
+})
+
 describe('a collapsed group is one summary bar', () => {
 	it('replaces the group bars with one bar from the earliest start to the latest end', async () => {
 		const wrapper = mountGantt()
@@ -156,7 +183,7 @@ describe('a dragged bar saves its new dates, and a refused save puts it back', (
 		expect(move.startValue).toBe('2026-03-05')
 		expect(move.endValue).toBe('2026-03-08')
 		expect(wrapper.emitted('moved')).toHaveLength(1)
-		expect(wrapper.find('[data-testid="cn-gantt-announce"]').text()).toBe('Design moved to 2026-03-05 to 2026-03-08')
+		expect(wrapper.find('[data-testid="cn-gantt-announce"]').text()).toBe('Design now runs from 2026-03-05 to 2026-03-08')
 	})
 
 	it('puts the bar back and says why when the save is refused', async () => {
@@ -201,6 +228,48 @@ describe('a dragged bar saves its new dates, and a refused save puts it back', (
 	})
 })
 
+describe('a datetime without an offset keeps the day that was entered', () => {
+	const stamped = () => [
+		{ id: 'a', title: 'Design', project: 'Alpha', from: '2026-01-05T00:00', to: '2026-01-08T00:00' },
+	]
+
+	it('names the entered day on the bar and the announcement, and saves in the same shape', async () => {
+		const save = jest.fn().mockResolvedValue({})
+		const wrapper = mountGantt({ rows: stamped(), editable: true, save })
+
+		expect(bar(wrapper, 'a').attributes('aria-label')).toBe('Design, 2026-01-05 to 2026-01-08')
+
+		await bar(wrapper, 'a').trigger('keydown', { key: 'ArrowRight' })
+		await flushPromises()
+
+		expect(save.mock.calls[0][0]).toMatchObject({ startValue: '2026-01-06T00:00', endValue: '2026-01-09T00:00' })
+		expect(wrapper.find('[data-testid="cn-gantt-announce"]').text()).toBe('Design now runs from 2026-01-06 to 2026-01-09')
+	})
+})
+
+describe('a cancelled touch drag puts the bar back', () => {
+	it('restores the bar, saves nothing and removes the window listeners', async () => {
+		const save = jest.fn().mockResolvedValue({})
+		const wrapper = mountGantt({ editable: true, save })
+		const removed = jest.spyOn(window, 'removeEventListener')
+
+		bar(wrapper, 'a').element.parentElement.getBoundingClientRect = () => ({ width: 210 })
+		await bar(wrapper, 'a').trigger('pointerdown', { button: 0, clientX: 100 })
+		window.dispatchEvent(Object.assign(new Event('pointermove'), { clientX: 130 }))
+		await wrapper.vm.$nextTick()
+		expect(bar(wrapper, 'a').attributes('aria-label')).toBe('Design, 2026-03-05 to 2026-03-08')
+
+		window.dispatchEvent(new Event('pointercancel'))
+		await flushPromises()
+
+		expect(save).not.toHaveBeenCalled()
+		expect(bar(wrapper, 'a').attributes('aria-label')).toBe('Design, 2026-03-02 to 2026-03-05')
+		const names = removed.mock.calls.map((call) => call[0])
+		expect(names).toEqual(expect.arrayContaining(['pointermove', 'pointerup', 'pointercancel']))
+		removed.mockRestore()
+	})
+})
+
 describe('a keyboard user moves a focused bar with the arrow keys and hears the dates', () => {
 	it('moves a day with an arrow key and a week with Shift', async () => {
 		const save = jest.fn().mockResolvedValue({})
@@ -213,7 +282,7 @@ describe('a keyboard user moves a focused bar with the arrow keys and hears the 
 
 		expect(save.mock.calls[0][0]).toMatchObject({ startValue: '2026-03-07', endValue: '2026-03-11' })
 		expect(save.mock.calls[1][0]).toMatchObject({ startValue: '2026-03-05', endValue: '2026-03-13' })
-		expect(wrapper.find('[data-testid="cn-gantt-announce"]').text()).toBe('Launch moved to 2026-03-05 to 2026-03-13')
+		expect(wrapper.find('[data-testid="cn-gantt-announce"]').text()).toBe('Launch now runs from 2026-03-05 to 2026-03-13')
 	})
 
 	it('tells a keyboard user how to move a bar', () => {
@@ -230,6 +299,6 @@ describe('a keyboard user moves a focused bar with the arrow keys and hears the 
 		await bar(wrapper, 'b').trigger('keydown', { key: 'ArrowRight' })
 
 		expect(save).not.toHaveBeenCalled()
-		expect(bar(wrapper, 'b').attributes('aria-describedby')).toBeUndefined()
+		expect(bar(wrapper, 'a').attributes('aria-describedby')).toBeUndefined()
 	})
 })

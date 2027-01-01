@@ -7,7 +7,7 @@
  * /apps/filinq/api/documents/{fileId}/versions with `?fileId=` from its own
  * address. A url that names a key the request does not hold is not read.
  *
- * @spec openspec/changes/endpoint-url-from-route/specs/index-page/spec.md#requirement-an-endpoint-source-may-fill-its-url-from-the-page-address
+ * @spec openspec/specs/index-page/spec.md#requirement-an-endpoint-source-may-fill-its-url-from-the-page-address
  */
 
 var mockGet = jest.fn()
@@ -58,6 +58,12 @@ describe('endpoint source url from the page address', () => {
 		expect(mockGet).not.toHaveBeenCalled()
 		expect(source.rows()).toEqual([])
 		expect(Number.isNaN(await source.count({ ...sourceConfig }))).toBe(true)
+	})
+
+	it('never reads one of its own keys from the address', () => {
+		const source = resolveIndexSource('endpoint', { ...sourceConfig, queryParams: ['url', 'rowsPath', 'fileId'] }, {})
+		expect(source.queryParams).toEqual(['fileId'])
+		expect(routeQueryParams(source, { url: '/apps/other/api/secret', rowsPath: 'x', fileId: '42' })).toEqual({ fileId: '42' })
 	})
 
 	it('keeps a url without placeholders as it was', async () => {
