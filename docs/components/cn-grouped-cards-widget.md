@@ -60,6 +60,36 @@ A template, or a part of `itemMeta`, may be a list of candidates: the first that
 A language map (`{ "nl": "Ontvangst", "en": "Intake" }`) reads in the user's Nextcloud language, then Dutch, then
 English. A list of plain values reads joined with ", ". Every text goes through the app's translate.
 
+## Example: a detail panel, a download and the truncation warning
+
+```json
+{
+  "type": "grouped-cards",
+  "content": {
+    "endpointSource": { "url": "/apps/stackiq/api/gemma" },
+    "groupTitle": "{name}",
+    "itemTitle": "{title}",
+    "detail": {
+      "url": "/apps/stackiq/api/components/@item.id",
+      "title": "{name}",
+      "fields": [
+        { "label": "Owner", "value": "{owner}" },
+        { "label": "Supplier", "value": "{supplier}" }
+      ]
+    },
+    "download": {
+      "label": "Download as CSV",
+      "fileName": "gemma-plate",
+      "columns": [
+        { "header": "Layer", "value": "{group}" },
+        { "header": "Component", "value": "{title}" }
+      ]
+    },
+    "truncatedText": "Only the first 500 components are shown."
+  }
+}
+```
+
 ## Accessibility
 
 Each group is a `section` named by its heading, its cards a list, so a screen reader announces "Phase 1: Intake, 2
