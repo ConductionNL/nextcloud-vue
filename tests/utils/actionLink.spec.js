@@ -155,6 +155,30 @@ describe('resolveManifestHref', () => {
 	})
 })
 
+describe('headerActionAsLink with record tokens', () => {
+	const ctx = { objectId: 'abc', object: { id: 'abc', '@self': { uri: 'https://other.example:8443/index.php/apps/x/api/objects/abc' } } }
+	const action = { id: 'source', label: 'Open at the source', type: 'handler', href: '@object.@self.uri|origin/index.php/apps/opencatalogi/publications/@object.id' }
+
+	it('fills the address from the record', () => {
+		const link = headerActionAsLink(action, ctx)
+		expect(link.href).toBe('https://other.example:8443/index.php/apps/opencatalogi/publications/abc')
+	})
+
+	it('returns null for a link whose token stays empty', () => {
+		expect(headerActionAsLink(action, { object: { id: 'abc', '@self': {} } })).toBeNull()
+	})
+
+	it('drops an empty-token child and keeps the others', () => {
+		const parent = { id: 'p', label: 'More', children: [action, { id: 'b', label: 'B', href: 'https://a.example/' }] }
+		const out = headerActionAsLink(parent, { object: {} })
+		expect(out.children.map((c) => c.id)).toEqual(['b'])
+	})
+
+	it('leaves a literal href as before', () => {
+		expect(headerActionAsLink({ id: 'l', label: 'L', href: 'https://a.example/x' }, { object: {} }).href).toBe('https://a.example/x')
+	})
+})
+
 describe('headerActionAsLink', () => {
 	it('returns an entry without href as is', () => {
 		const entry = { id: 'sync', label: 'Sync', handler: 'sync' }

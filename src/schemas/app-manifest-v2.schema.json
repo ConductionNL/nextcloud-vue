@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.273.0",
+	"version": "2.274.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -4188,8 +4188,8 @@
 				"label": { "type": "string", "description": "i18n key resolved by the consuming app's t() function at render time." },
 				"href": {
 					"type": "string",
-					"pattern": "^(https?://|mailto:|tel:|/)",
-					"description": "The link. An absolute `http(s)`, `mailto:` or `tel:` URL and a protocol-relative `//host/...` URL are used as written. A path starting with a Nextcloud entry point (`/index.php/`, `/remote.php/`, `/public.php/`, `/ocs/`) is prefixed with the instance root unless it already starts with it; any other instance path (leading `/`, e.g. `/apps/integriq/connections`) goes through `generateUrl()`."
+					"pattern": "^(https?://|mailto:|tel:|/|@(object|page|workspace|config|range|objectId))",
+					"description": "The link. On a detail page it may start with, or hold, record tokens such as `@object.id` or `@object.@self.uri|origin` (the origin of a record URL), filled from the open record; a token that stays empty hides the link. An absolute `http(s)`, `mailto:` or `tel:` URL and a protocol-relative `//host/...` URL are used as written. A path starting with a Nextcloud entry point (`/index.php/`, `/remote.php/`, `/public.php/`, `/ocs/`) is prefixed with the instance root unless it already starts with it; any other instance path (leading `/`, e.g. `/apps/integriq/connections`) goes through `generateUrl()`."
 				},
 				"target": { "type": "string", "enum": ["_blank", "_self"], "default": "_self", "description": "`_blank` opens the link in a new tab; `_self` opens it in place." },
 				"type": { "const": "handler", "description": "Only the default; a link has no other behaviour." },

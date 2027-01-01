@@ -47,7 +47,7 @@ export function interpolateUrlTokens(str, ctx) {
  *
  * @param {object|undefined} object The record.
  * @param {string} path The dotted path; a segment may start with `@` (`@self`).
- * @return {*} The value, or undefined when any segment is missing.
+ * @return {unknown} The value, or undefined when any segment is missing.
  */
 function readObjectPath(object, path) {
 	let value = object
@@ -69,4 +69,22 @@ function readObjectPath(object, path) {
 function originOf(url) {
 	const match = /^(https?:\/\/[^/?#\s]+)/i.exec(url)
 	return match ? match[1] : ''
+}
+
+/** Every token `interpolateUrlTokens` fills, so each can be checked on its own. */
+const URL_TOKEN = /@(?:(?:page|workspace|config|range)\.[A-Za-z0-9_]+|objectId|object\.(?:@self(?:\.[A-Za-z0-9_]+)+|[A-Za-z0-9_]+)(?:\|origin)?)/g
+
+/**
+ * Whether a URL template has a token that the context leaves empty, so the
+ * address built from it would point nowhere.
+ *
+ * @param {string} str The raw URL template.
+ * @param {object} [ctx] The token context, as for {@link interpolateUrlTokens}.
+ * @return {boolean} True when at least one token fills to an empty string.
+ */
+export function hasEmptyUrlToken(str, ctx) {
+	if (typeof str !== 'string') {
+		return false
+	}
+	return (str.match(URL_TOKEN) || []).some((token) => interpolateUrlTokens(token, ctx) === '')
 }

@@ -3,8 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  */
 
-import { describe, it, expect } from 'vitest'
-import { interpolateUrlTokens } from '../../src/utils/interpolateUrlTokens.js'
+import { hasEmptyUrlToken, interpolateUrlTokens } from '../../src/utils/interpolateUrlTokens.js'
 
 describe('interpolateUrlTokens record paths', () => {
 	const ctx = { object: { id: 'abc', '@self': { uri: 'https://other.example:8443/index.php/apps/x/api/objects/abc?q=1' } } }
@@ -25,5 +24,27 @@ describe('interpolateUrlTokens record paths', () => {
 
 	it('keeps a plain field token working', () => {
 		expect(interpolateUrlTokens('/publications/@object.id.html', ctx)).toBe('/publications/abc.html')
+	})
+})
+
+describe('hasEmptyUrlToken', () => {
+	const ctx = { objectId: '7', object: { id: 'abc', '@self': { uri: 'https://other.example/x' } } }
+
+	it('is false when every token fills', () => {
+		expect(hasEmptyUrlToken('@object.@self.uri|origin/publications/@object.id', ctx)).toBe(false)
+		expect(hasEmptyUrlToken('/static/path', ctx)).toBe(false)
+	})
+
+	it('is true when a record field is missing', () => {
+		expect(hasEmptyUrlToken('@object.@self.directory|origin/x', ctx)).toBe(true)
+		expect(hasEmptyUrlToken('/p/@object.slug', ctx)).toBe(true)
+	})
+
+	it('is true when the origin filter meets a relative value', () => {
+		expect(hasEmptyUrlToken('@object.@self.uri|origin/x', { object: { '@self': { uri: '/relative' } } })).toBe(true)
+	})
+
+	it('is false for a non-string', () => {
+		expect(hasEmptyUrlToken(undefined, ctx)).toBe(false)
 	})
 })
