@@ -32,8 +32,16 @@
 		</slot>
 
 		<!-- Actions slot -->
-		<div v-if="$slots.actions || $slots.actions" class="cn-chat-page__actions">
+		<div v-if="$slots.actions || markAllReadEndpoint" class="cn-chat-page__actions">
 			<slot name="actions" />
+			<button
+				v-if="markAllReadEndpoint && !readOnly"
+				type="button"
+				class="cn-chat-page__mark-all-read"
+				data-testid="cn-chat-page-mark-all-read"
+				@click="markAllRead">
+				{{ markAllReadLabel }}
+			</button>
 		</div>
 
 		<!-- Conversation body — overridable via #conversation slot. The
@@ -92,6 +100,23 @@
 							{{ newThreadLabel }}
 						</button>
 					</form>
+					<div
+						v-if="threadFilters.length > 0"
+						class="cn-chat-page__filters"
+						role="group"
+						:aria-label="filtersLabel">
+						<button
+							v-for="filter in threadFilters"
+							:key="filter.id"
+							type="button"
+							class="cn-chat-page__filter"
+							:class="{ 'cn-chat-page__filter--active': filter.id === activeFilter }"
+							:aria-pressed="filter.id === activeFilter ? 'true' : 'false'"
+							data-testid="cn-chat-page-filter"
+							@click="chooseFilter(filter.id)">
+							{{ filter.label }}
+						</button>
+					</div>
 					<ul class="cn-chat-page__threads" :aria-label="threadsLabel">
 						<li v-for="row in shownThreads" :key="row.id">
 							<button
@@ -102,6 +127,10 @@
 								data-testid="cn-chat-page-thread"
 								@click="openThread(row.id)">
 								{{ row.title }}
+								<span
+									v-if="row.unread > 0"
+									class="cn-chat-page__unread"
+									data-testid="cn-chat-page-unread">{{ row.unread }}</span>
 							</button>
 						</li>
 					</ul>
@@ -343,6 +372,27 @@ export default {
 		},
 
 		/**
+		 * Filters above the thread list, each `{ id, label }`. Choosing one
+		 * reads `threadsEndpoint` again with `?filter=<id>`; choosing it again
+		 * clears it.
+		 *
+		 * @type {Array<{id: string, label: string}>}
+		 */
+		threadFilters: {
+			type: Array,
+			default: () => [],
+		},
+
+		/**
+		 * App endpoint the "Mark all as read" header action POSTs to; the thread
+		 * list is read again afterwards. Empty draws no action.
+		 */
+		markAllReadEndpoint: {
+			type: String,
+			default: '',
+		},
+
+		/**
 		 * App endpoint that lists the records a new thread may be linked to
 		 * (`[{ id, title }]`, bare or under `results`). With `threadsEndpoint` it
 		 * draws a record chooser above the thread list; starting a thread POSTs
@@ -389,6 +439,7 @@ export default {
 			answer: null,
 			rated: {},
 			threadQuery: '',
+			activeFilter: '',
 			records: [],
 			newThreadRecord: '',
 			agents: [],
@@ -461,6 +512,16 @@ export default {
 		shownThreads() {
 			const query = this.threadQuery.trim().toLowerCase()
 			return query === '' ? this.threads : this.threads.filter((row) => row.title.toLowerCase().includes(query))
+		},
+
+		/** @return {string} The label of the thread filter group. */
+		filtersLabel() {
+			return t('nextcloud-vue', 'Filter threads')
+		},
+
+		/** @return {string} The label of the header action that marks every thread read. */
+		markAllReadLabel() {
+			return t('nextcloud-vue', 'Mark all as read')
 		},
 
 		/** @return {string} The thread search's label. */
@@ -549,7 +610,9 @@ export default {
 				return
 			}
 			try {
-				const response = await axios.get(prefixUrl(this.threadsEndpoint))
+				const response = this.activeFilter === ''
+					? await axios.get(prefixUrl(this.threadsEndpoint))
+					: await axios.get(prefixUrl(this.threadsEndpoint), { params: { filter: this.activeFilter } })
 				this.threads = chatThreadsOf(response?.data)
 			} catch (error) {
 				this.threads = []
@@ -560,6 +623,33 @@ export default {
 			if (this.activeThread === null && this.threads.length > 0) {
 				this.openThread(this.threads[0].id)
 			}
+		},
+
+		/**
+		 * Narrow the thread list to a filter, or clear it when it is already chosen.
+		 *
+		 * @param {string} id The filter's id.
+		 * @return {Promise<void>}
+		 */
+		async chooseFilter(id) {
+			this.activeFilter = this.activeFilter === id ? '' : id
+			await this.loadThreads()
+		},
+
+		/**
+		 * POST to `markAllReadEndpoint`, then read the thread list again.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async markAllRead() {
+			try {
+				await axios.post(prefixUrl(this.markAllReadEndpoint), {})
+			} catch (error) {
+				// eslint-disable-next-line no-console
+				console.error('[CnChatPage] could not mark the threads as read', error)
+				return
+			}
+			await this.loadThreads()
 		},
 
 		/**
@@ -830,6 +920,27 @@ export default {
 
 .cn-chat-page__thread--active {
 	background: var(--color-primary-element-light);
+}
+
+.cn-chat-page__filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin-bottom: 8px;
+}
+
+.cn-chat-page__filter--active {
+	background: var(--color-primary-element);
+	color: var(--color-primary-element-text);
+}
+
+.cn-chat-page__unread {
+	margin-inline-start: 6px;
+	padding: 0 6px;
+	border-radius: var(--border-radius-pill);
+	background: var(--color-primary-element);
+	color: var(--color-primary-element-text);
+	font-size: 12px;
 }
 
 .cn-chat-page__thread-body {

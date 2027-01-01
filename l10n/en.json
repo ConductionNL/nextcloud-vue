@@ -3455,7 +3455,9 @@
     "Helpful": "Helpful",
     "Not helpful": "Not helpful",
     "Thank you for your feedback": "Thank you for your feedback",
-    "Contents": "Contents"
+    "Contents": "Contents",
+    "Filter threads": "Filter threads",
+    "Mark all as read": "Mark all as read"
   },
   "plurals": {
     "{count} page found": [

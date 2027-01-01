@@ -219,4 +219,54 @@ describe('CnDecisionListWidget', () => {
 			expect(axios.get.mock.calls[0][1]).toEqual({ params: {} })
 		})
 	})
+
+	describe('a row link and its parts', () => {
+		const LINKED = {
+			source: { url: '/apps/humaniq/api/my-day/close' },
+			itemsPath: 'rows',
+			idField: 'object',
+			title: '{title}',
+			link: '{url}',
+			parts: { path: 'blocks', template: '{start} to {end}' },
+			answers: [{ value: 'book', label: 'Book' }],
+			reason: false,
+			submit: { request: { url: '/apps/humaniq/api/my-day/close/answer' } },
+		}
+		const rows = (list) => ({ data: { rows: list } })
+
+		beforeEach(() => invalidateEndpointSourceCache())
+
+		it('links the title to the filled URL and lists each part under the row', async () => {
+			axios.get.mockResolvedValueOnce(rows([{ object: 'a', title: 'Case A', url: '/apps/dossiq/cases/a', blocks: [{ start: '09:00', end: '09:45' }, { start: '14:00', end: '14:30' }] }]))
+			const w = await mountList(LINKED)
+			const link = w.find('[data-testid="cn-decision-list-link-a"]')
+			expect(link.attributes('href')).toBe('/apps/dossiq/cases/a')
+			expect(link.text()).toBe('Case A')
+			expect(w.findAll('[data-testid="cn-decision-list-parts-a"] li').map((li) => li.text())).toEqual(['09:00 to 09:45', '14:00 to 14:30'])
+		})
+
+		it('shows a plain title when the link fills to nothing or to an unsafe URL', async () => {
+			axios.get.mockResolvedValueOnce(rows([{ object: 'a', title: 'No link' }, { object: 'b', title: 'Script', url: 'javascript:alert(1)' }, { object: 'c', title: 'Other host', url: 'https://example.org/c' }]))
+			const w = await mountList(LINKED)
+			expect(w.find('[data-testid="cn-decision-list-link-a"]').exists()).toBe(false)
+			expect(w.find('[data-testid="cn-decision-list-row-a"]').text()).toContain('No link')
+			expect(w.find('[data-testid="cn-decision-list-link-b"]').exists()).toBe(false)
+			expect(w.find('[data-testid="cn-decision-list-link-c"]').attributes('href')).toBe('https://example.org/c')
+		})
+
+		it('lists no parts when the row has no list at the path', async () => {
+			axios.get.mockResolvedValueOnce(rows([{ object: 'a', title: 'Case A', url: '/x', blocks: 'not a list' }]))
+			const w = await mountList(LINKED)
+			expect(w.find('[data-testid="cn-decision-list-parts-a"]').exists()).toBe(false)
+		})
+
+		it('renders as before without link or parts', async () => {
+			const { link, parts, ...plain } = LINKED
+			axios.get.mockResolvedValueOnce(rows([{ object: 'a', title: 'Case A', url: '/x', blocks: [{ start: '09:00', end: '10:00' }] }]))
+			const w = await mountList(plain)
+			expect(w.find('[data-testid="cn-decision-list-link-a"]').exists()).toBe(false)
+			expect(w.find('[data-testid="cn-decision-list-parts-a"]').exists()).toBe(false)
+			expect(w.find('.cn-decision-list__title').text()).toBe('Case A')
+		})
+	})
 })

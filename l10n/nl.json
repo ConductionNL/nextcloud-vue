@@ -4407,7 +4407,9 @@
     "Helpful": "Nuttig",
     "Not helpful": "Niet nuttig",
     "Thank you for your feedback": "Bedankt voor je feedback",
-    "Contents": "Inhoudsopgave"
+    "Contents": "Inhoudsopgave",
+    "Filter threads": "Gesprekken filteren",
+    "Mark all as read": "Alles als gelezen markeren"
   },
   "plurals": {
     "{count} page found": [
