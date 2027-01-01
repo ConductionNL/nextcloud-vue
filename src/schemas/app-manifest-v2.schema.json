@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.279.0",
+	"version": "2.281.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -5129,6 +5129,9 @@
 										"oneOf": [{ "$ref": "#/$defs/expressionCondition" }, { "$ref": "#/$defs/visibleWhen" }],
 										"description": "manifest-form-logic: optional conditional-visibility predicate. LOCAL mode (neither `endpoint` nor `source`) resolves `field` as a dot-path into the live form data — the first dot-segment MUST match a declared `config.fields[].key` (validateManifestV2 post-schema check). `endpoint` / `source` modes keep their existing fail-safe, evaluated-once-at-mount semantics."
 									},
+									"gate": { "type": "boolean", "description": "form-page-field-logic: a consent field (type boolean). While it is visible and not ticked, submit is disabled, with the field's label (or `gateMessage`) as the reason. A gate hidden by its `visibleWhen` holds nothing." },
+									"defaultFrom": { "type": "string", "minLength": 1, "description": "form-page-field-logic: an endpoint (`:param` segments resolve against the route) whose answer is the field's starting value: the body's `value` key when present, else the body. Only fills a field that has no value; a failed request leaves it empty." },
+									"gateMessage": { "type": "string", "minLength": 1, "description": "form-page-field-logic: the reason shown on the held submit button instead of the gate field's label." },
 									"expressionDefault": { "type": "string", "minLength": 1, "description": "sandboxed-code-frame: the field's starting value from an expression over `values`, `user` and `route`, evaluated in the page's sandboxed evaluator frame. A timeout or error leaves the field empty." },
 									"validation": {
 										"$ref": "#/$defs/fieldValidation",

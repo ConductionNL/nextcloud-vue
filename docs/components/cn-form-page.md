@@ -57,6 +57,8 @@ Use `type: "form"` when the entire route is "render this list of fields, send th
 | `calculate` | Function | `null` | Host function `(fieldKey, answers) => Promise<value>` for fields declaring `calculate.inputs`. See [Live values](#live-values). |
 | `unmetConditions` | Array | `[]` | Conditions the host reports as unmet, `[{ message }]`, shown above the submit button. |
 | `blockSubmit` | Boolean | `false` | Disable submit while `unmetConditions` is not empty; the first message is the reason. |
+| `onConflict` | String | `''` | `'confirm-override'`: a 409 answer shows the server's message with a "Send anyway" button that resends with the override flag. Empty: a 409 is an ordinary error. |
+| `conflictOverrideKey` | String | `'override'` | The payload key set to `true` when the user resends after a conflict. |
 | `title` | String | `''` | Page title forwarded to `CnPageHeader` |
 | `description` | String | `''` | Page description forwarded to `CnPageHeader` |
 | `translate` | Function | `null` | Optional translator applied to field labels and i18n keys |
@@ -146,6 +148,7 @@ The page calls `axios.post('/api/contact', formData)` on submit. Use the `:param
 | `@step` | `{ from, to }` | Wizard step navigation (Next/Back) — manifest-form-logic |
 | `@submit` | the effective payload | Submit succeeded. Hidden-by-condition field keys are removed (see "Conditional fields") |
 | `@error` | `error` | Submit failed (the component already displays the error message in the form's error block) |
+| `@conflict` | `error` | The submit answered 409 and `onConflict: "confirm-override"` offers to resend |
 | `@queued` | the queue operation id | An offline form saved its submission on the device instead of sending it (see `offline`) |
 
 ## Multi-step wizards
@@ -187,6 +190,38 @@ A field that carries `requiredWhen` (as `fieldsFromSchema` gives it from a prope
 Rendering: an accessible step indicator (`<nav aria-label="Form steps">` wrapping an `<ol>`, the current step's `<li>` carrying `aria-current="step"`), only the current step's fields, and a Back / Next / Submit footer. Back never validates; Next validates the current step's *visible* fields and blocks on failure; Submit (last step) validates every visible field across every step and, on failure, jumps to the earliest invalid step. A step whose fields are **all** hidden by `visibleWhen` conditions is skipped by Next/Back in both directions. The step indicator draws such a step muted, without the completed check, with a hidden "Skipped" for screen readers.
 
 Absent `steps`, `CnFormPage` renders exactly as it did before this capability existed — one field column, one submit button.
+
+## Consent, computed defaults and conflicts
+
+Three field and page options cover forms that used to be hand-built.
+
+- **Consent gate.** A boolean field with `gate: true` holds the submit while it is visible and not ticked. The held button's title is the field's `gateMessage`, else its label. A gate hidden by its `visibleWhen` holds nothing.
+- **Computed default.** A field with `defaultFrom` (an endpoint; `:param` segments come from the route) starts with the value that endpoint returns: the body's `value` key when it has one, else the whole body. A field that already has a value is left alone, and a failed request leaves it empty.
+- **Conflict override.** With `onConflict: "confirm-override"`, a 409 answer shows the server's message and a "Send anyway" button. It resends the same payload with `override: true` (rename the key with `conflictOverrideKey`).
+
+```json
+{
+  "id": "export-destination-new",
+  "type": "form",
+  "config": {
+    "submitEndpoint": "/apps/pipelinq/api/export-destinations",
+    "onConflict": "confirm-override",
+    "fields": [
+      { "key": "name", "type": "string", "label": "Name" },
+      { "key": "number", "type": "string", "label": "Number", "defaultFrom": "/apps/pipelinq/api/export-destinations/next-number" },
+      { "key": "consent", "type": "boolean", "label": "I may send these records to this destination", "gate": true }
+    ]
+  }
+}
+```
+
+## Options from another collection
+
+A field with `optionsFrom` is drawn as a select over the records of another schema (`{ "register": "crm", "schema": "client" }`) or an endpoint (`{ "url": "/apps/myapp/api/clients" }`). The select filters as the user types, over up to 500 records. A field of `type: "array"` becomes a multiple select. A source that names `@answer.<key>` in its `params` or `filter` is read again when that answer changes. A source that fails or gives nothing leaves the field as declared.
+
+```json
+{ "key": "contact", "type": "string", "label": "Contact", "optionsFrom": { "url": "/apps/myapp/api/contacts", "params": { "client": "@answer.client" } } }
+```
 
 ## Conditional fields
 
