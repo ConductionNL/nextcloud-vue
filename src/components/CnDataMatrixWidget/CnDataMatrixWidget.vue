@@ -23,6 +23,7 @@
 			</label>
 		</fieldset>
 		<CnDataMatrix :title="tr(content.title || '')"
+			:groupKey="hasGroups ? 'group' : ''"
 			:rowHeader="tr(content.rowHeader || '')"
 			:rows="matrixRows"
 			:columns="shownColumns"
@@ -90,6 +91,11 @@ function cellKey(rowId, colKey) {
  * - `columns` — static columns `[{ key, label, type? }]`, or `columnSource` `{ register, schema, filter?, keyField?, labelField? }`; every column takes `cellType` (`number`, `string` or `tristate`) unless it names its own.
  * - `cells` — `{ register, schema, filter?, rowField, columnField, valueField }`: one record per cell.
  *
+ * - `source` — `{ url, params? }`: the app's own endpoint, read once, that returns
+ *   `{ rows: [{ id, label, group? }], columns: [{ key, label }], cells: { <rowId>: { <columnKey>: value } } }`.
+ *   A row with a `group` shows under that heading. The params take the same
+ *   `@objectId` and `@object.<path>` tokens as a filter. With `readOnly` nothing is written.
+ *
  * Editing a cell saves at once: the cell's record is PATCHed, a missing one is
  * created, or with `save` (`{ url, method?, payload? }`, tokens `{value}`,
  * `{object.row}`, `{object.column}`, `{object.cell.<path>}`) the app's own
@@ -120,7 +126,8 @@ export default {
 		/**
 		 * The widget configuration: `rows` / `rowSource`, `columns` / `columnSource`,
 		 * `cellType`, `cells`, `save`, `columnsPicker`, `title`, `rowHeader`,
-		 * `readOnly`, `emptyText`, `rowActions` and `columnActions`
+		 * `readOnly`, `emptyText`, `source` (`{ url, params? }`, an endpoint
+		 * returning rows with an optional `group`, columns and cells), `rowActions` and `columnActions`
 		 * (`[{ id, label, action }]`, dispatched with the row or column).
 		 *
 		 * @type {object}
@@ -149,6 +156,8 @@ export default {
 		return {
 			sourcedRows: [],
 			sourcedColumns: [],
+			/** The cell values an endpoint `source` returned, by row id then column key. */
+			endpointCells: {},
 			/** The cell records by cell key. */
 			cellRecords: {},
 			/** Values written but not yet confirmed, by cell key. */
@@ -166,6 +175,10 @@ export default {
 
 		columnsPicker() {
 			return this.content.columnsPicker === true
+		},
+
+		hasGroups() {
+			return this.rows.some((row) => row.group)
 		},
 
 		emptyLabel() {
@@ -221,7 +234,7 @@ export default {
 
 		matrixRows() {
 			return this.rows.map((row) => {
-				const out = { id: row.id, label: row.label }
+				const out = { id: row.id, label: row.label, group: row.group }
 				for (const col of this.allColumns) {
 					out[col.key] = this.valueOf(row.id, col.key)
 				}
@@ -300,6 +313,7 @@ export default {
 		 */
 		async load() {
 			try {
+				await this.loadEndpoint()
 				const rowSource = this.content.rowSource
 				const columnSource = this.content.columnSource
 				const [rows, columns, cells] = await Promise.all([
@@ -307,14 +321,18 @@ export default {
 					this.list(columnSource),
 					this.list(this.cells),
 				])
-				this.sourcedRows = rows.map((record) => ({
-					id: String(readPath(record, rowSource.idField || 'id')),
-					label: String(readPath(record, rowSource.labelField || 'name') ?? readPath(record, rowSource.idField || 'id')),
-				}))
-				this.sourcedColumns = columns.map((record) => ({
-					key: String(readPath(record, columnSource.keyField || 'id')),
-					label: String(readPath(record, columnSource.labelField || 'name') ?? readPath(record, columnSource.keyField || 'id')),
-				}))
+				if (rowSource) {
+					this.sourcedRows = rows.map((record) => ({
+						id: String(readPath(record, rowSource.idField || 'id')),
+						label: String(readPath(record, rowSource.labelField || 'name') ?? readPath(record, rowSource.idField || 'id')),
+					}))
+				}
+				if (columnSource) {
+					this.sourcedColumns = columns.map((record) => ({
+						key: String(readPath(record, columnSource.keyField || 'id')),
+						label: String(readPath(record, columnSource.labelField || 'name') ?? readPath(record, columnSource.keyField || 'id')),
+					}))
+				}
 				const byCell = {}
 				for (const record of cells) {
 					const rowId = readPath(record, this.cells.rowField)
@@ -334,6 +352,32 @@ export default {
 		},
 
 		/**
+		 * Read rows, columns and cells from the `source` endpoint, when one is declared.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadEndpoint() {
+			const source = this.content.source
+			if (!source || typeof source.url !== 'string' || source.url === '') {
+				return
+			}
+			const params = this.resolveFilter(source.params)
+			if (params === null) {
+				return
+			}
+			const { default: axios } = await import('@nextcloud/axios')
+			const { data } = await axios.get(prefixUrl(source.url), { params })
+			const body = data && typeof data === 'object' ? data : {}
+			this.sourcedRows = (Array.isArray(body.rows) ? body.rows : [])
+				.filter((row) => row && row.id !== undefined)
+				.map((row) => ({ id: String(row.id), label: String(row.label ?? row.id), group: row.group ? String(row.group) : '' }))
+			this.sourcedColumns = (Array.isArray(body.columns) ? body.columns : [])
+				.filter((col) => col && col.key !== undefined)
+				.map((col) => ({ key: String(col.key), label: String(col.label ?? col.key) }))
+			this.endpointCells = body.cells && typeof body.cells === 'object' ? body.cells : {}
+		},
+
+		/**
 		 * The value a cell shows: what is being written, else its record's value.
 		 *
 		 * @param {string} rowId The row id.
@@ -346,7 +390,11 @@ export default {
 				return this.pending[key]
 			}
 			const record = this.cellRecords[key]
-			return record && this.cells ? readPath(record, this.cells.valueField) : undefined
+			if (record && this.cells) {
+				return readPath(record, this.cells.valueField)
+			}
+			const row = this.endpointCells[rowId]
+			return row && typeof row === 'object' ? row[colKey] : undefined
 		},
 
 		/**

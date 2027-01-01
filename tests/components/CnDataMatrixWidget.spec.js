@@ -258,4 +258,51 @@ describe('CnDataMatrixWidget', () => {
 			expect(wrapper.find('[data-testid^="cn-data-matrix-widget-column-actions"]').exists()).toBe(false)
 		})
 	})
+
+	describe('source endpoint', () => {
+		const BODY = {
+			rows: [
+				{ id: 'g1', label: 'Read a text', group: 'Reading' },
+				{ id: 'g2', label: 'Write a text', group: 'Writing' },
+			],
+			columns: [{ key: 'y1', label: 'Year 1' }, { key: 'y2', label: 'Year 2' }],
+			cells: { g1: { y1: 'Planned', y2: 'Both' }, g2: { y1: 'Neither' } },
+		}
+		const SOURCE = { rowHeader: 'Goal', readOnly: true, source: { url: '/apps/learniq/api/coverage', params: { framework: '@object.id' } } }
+
+		it('reads rows, columns and cells from the endpoint with the page tokens filled', async () => {
+			mockGet.mockImplementation(() => Promise.resolve({ data: BODY }))
+			const wrapper = make({ content: SOURCE })
+			await flush()
+			expect(mockGet).toHaveBeenCalledWith('/index.php/apps/learniq/api/coverage', { params: { framework: 'c-1' } })
+			expect(cell(wrapper, 'g1', 'y2').text()).toBe('Both')
+			expect(cell(wrapper, 'g2', 'y1').text()).toBe('Neither')
+			expect(cell(wrapper, 'g2', 'y2').text()).toBe('')
+		})
+
+		it('shows a heading row for each group of rows', async () => {
+			mockGet.mockImplementation(() => Promise.resolve({ data: BODY }))
+			const wrapper = make({ content: SOURCE })
+			await flush()
+			const headings = wrapper.findAll('.cn-data-matrix__group-header').map((h) => h.text())
+			expect(headings).toEqual(['Reading', 'Writing'])
+		})
+
+		it('writes nothing when a cell is clicked in read-only mode', async () => {
+			mockGet.mockImplementation(() => Promise.resolve({ data: BODY }))
+			const wrapper = make({ content: SOURCE })
+			await flush()
+			await cell(wrapper, 'g1', 'y1').trigger('click')
+			expect(wrapper.find('td[data-row-id="g1"][data-col-key="y1"] input').exists()).toBe(false)
+			expect(mockPatch).not.toHaveBeenCalled()
+			expect(mockPost).not.toHaveBeenCalled()
+		})
+
+		it('waits while a page token in the params is unresolved', async () => {
+			mockGet.mockImplementation(() => Promise.resolve({ data: BODY }))
+			make({ content: SOURCE, objectData: null, objectId: '' })
+			await flush()
+			expect(mockGet).not.toHaveBeenCalled()
+		})
+	})
 })
