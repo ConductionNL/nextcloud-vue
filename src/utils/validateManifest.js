@@ -190,6 +190,9 @@ export function validateManifestV2(manifest, options = {}) {
 					seenIds.add(page.id)
 				}
 			}
+			if (page) {
+				validatePageRedirectByState(page, index, clone.pages, errors)
+			}
 		})
 	}
 
@@ -1336,6 +1339,10 @@ export function validateManifest(manifest, options = {}) {
 			// not read, the gate never fires, and the page renders an empty
 			// list that looks like "no data" instead of "install the app".
 			validatePageRequiresApp(page, index, errors)
+
+			// A redirect by initial-state value names pages of this manifest; a
+			// misspelt id would send the reader to no page at all.
+			validatePageRedirectByState(page, index, manifest.pages, errors)
 		})
 	}
 
@@ -2013,6 +2020,56 @@ function validateDetailTabsArray(tabs, tabsPath, errors) {
  * @param {number} pageIndex Index in `manifest.pages`
  * @param {string[]} errors Accumulator
  */
+/**
+ * Validate a page's `redirectByState`: the state key is named, the mapping is
+ * an object of page ids, and every page id it names exists in the manifest.
+ *
+ * @param {object} page      The page definition.
+ * @param {number} pageIndex Index of the page, for the error path.
+ * @param {Array<object>} pages All pages of the manifest.
+ * @param {Array<string>} errors Collected error messages, appended in place.
+ *
+ * @return {void}
+ *
+ * @spec openspec/changes/page-redirect-by-state/specs/page-redirect-by-state/spec.md
+ */
+function validatePageRedirectByState(page, pageIndex, pages, errors) {
+	if (page.redirectByState === undefined) {
+		return
+	}
+
+	const path = `/pages/${pageIndex}/redirectByState`
+	const redirect = page.redirectByState
+	if (!isPlainObject(redirect)) {
+		errors.push(`${path} must be an object`)
+		return
+	}
+
+	const state = redirect.state
+	if (!isPlainObject(state) || typeof state.app !== 'string' || state.app === '' || typeof state.key !== 'string' || state.key === '') {
+		errors.push(`${path}/state must be an { app, key } object of non-empty strings`)
+	}
+
+	if (!isPlainObject(redirect.routes)) {
+		errors.push(`${path}/routes must be an object mapping a value to a page id`)
+	}
+
+	const ids = new Set((Array.isArray(pages) ? pages : []).map((entry) => entry && entry.id))
+	const named = [
+		...(isPlainObject(redirect.routes) ? Object.entries(redirect.routes).map(([value, id]) => [`${path}/routes/${value}`, id]) : []),
+		...(redirect.default !== undefined ? [[`${path}/default`, redirect.default]] : []),
+	]
+	for (const [where, id] of named) {
+		if (typeof id !== 'string' || id === '') {
+			errors.push(`${where} must be a page id`)
+		} else if (!ids.has(id)) {
+			errors.push(`${where} names page "${id}", which does not exist`)
+		} else if (id === page.id) {
+			errors.push(`${where} names the page itself`)
+		}
+	}
+}
+
 /**
  * Validate a page's `requiresApp` soft-dependency gate.
  *

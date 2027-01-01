@@ -1598,7 +1598,20 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.284.0: an object index takes `facetSource` and `declaredFilters` (index-facet-source).
 		// 2.285.0: a header link `href` may start with a record token.
 		// 2.286.0: a search page's `sources` take CnSearchPage's own shape (#3955).
-		expect(schema.version).toBe('2.286.0')
+		// 2.287.0: a search page's `sources` also take an app endpoint (`url`), a route object and the result fields.
+		// 2.288.0: a page may declare `redirectByState` (page-redirect-by-state).
+		// 2.289.0: a board view's `onDrop` api-call and the @column / @columnKey tokens (board-drop-actions).
+		// 2.290.0: a form page field may be `type: "lines"` with its own `fields` (form-page-lines-field).
+		expect(schema.version).toBe('2.290.0')
+	})
+
+	it('accepts a form page lines field with sub-fields and refuses one without them (2.290.0)', () => {
+		const form = (field) => ({ ...MINIMAL_V2, pages: [{ id: 'sign', route: '/sign', type: 'form', title: 'Sign', config: { submitEndpoint: '/api/sign', fields: [field] } }] })
+		const signers = { key: 'signers', type: 'lines', minItems: 1, maxItems: 5, addLabel: 'Add signer', fields: [{ key: 'name', type: 'string', validation: { required: true } }, { key: 'email', type: 'string' }] }
+		expect(validateManifestV2(form(signers)).valid).toBe(true)
+		expect(validateManifestV2(form({ key: 'signers', type: 'lines' })).valid).toBe(false)
+		expect(validateManifestV2(form({ ...signers, fields: [{ type: 'string' }] })).valid).toBe(false)
+		expect(validateManifestV2(form({ ...signers, minItems: 0 })).valid).toBe(false)
 	})
 
 	it('accepts a wiki page in article or book mode and refuses an unknown mode (2.278.0)', () => {
@@ -2837,6 +2850,33 @@ describe('app-manifest-v2: board columns from a referenced field (screens-board-
 		expect(validateManifestV2(index({ statusField: 'status', columnFields: [{ field: 'a', colour: 'red' }] })).valid).toBe(false)
 		expect(validateManifestV2(index({ statusField: 'status', narrow: { label: 'x' } })).valid).toBe(false)
 		expect(validateManifestV2(index({ statusField: 'status', card: { formatters: { caseType: 7 } } })).valid).toBe(false)
+	})
+})
+
+describe('app-manifest-v2: a board drop can call an endpoint (board-drop-actions)', () => {
+	const index = (board) => ({
+		...MINIMAL_V2,
+		pages: [{ id: 'Leads', route: '/leads', type: 'index', title: 'Leads', config: { register: 'r', schema: 'lead', viewModes: ['table', 'board'], board } }],
+	})
+	const onDrop = { type: 'api-call', url: '/apps/pipelinq/api/leads/@row.id/move', method: 'POST', payload: { to: '@column' } }
+
+	it('accepts onDrop on the board and on a column field', () => {
+		expect(validateManifestV2(index({ statusField: 'stage', onDrop })).valid).toBe(true)
+		expect(validateManifestV2(index({ statusField: 'stage', columnFields: [{ field: 'owner', kind: 'values', onDrop }] })).valid).toBe(true)
+		expect(validateManifestV2(index({ statusField: 'stage', onDrop: { ...onDrop, dialog: { title: 'Why?', schema: { type: 'object', properties: { reason: { type: 'string' } } } } } })).valid).toBe(true)
+	})
+
+	it('accepts a card sort as one key or a list, and refuses one without a field', () => {
+		expect(validateManifestV2(index({ statusField: 'stage', sort: { field: 'due', order: 'asc' } })).valid).toBe(true)
+		expect(validateManifestV2(index({ statusField: 'stage', sort: [{ field: 'priority', levels: ['high', 'low'] }, { field: 'due' }] })).valid).toBe(true)
+		expect(validateManifestV2(index({ statusField: 'stage', sort: { order: 'asc' } })).valid).toBe(false)
+	})
+
+	it('refuses an onDrop without a url, of another type, or with an unknown key', () => {
+		expect(validateManifestV2(index({ statusField: 'stage', onDrop: { type: 'api-call' } })).valid).toBe(false)
+		expect(validateManifestV2(index({ statusField: 'stage', onDrop: { type: 'patch', url: '/x' } })).valid).toBe(false)
+		expect(validateManifestV2(index({ statusField: 'stage', onDrop: { ...onDrop, target: '_blank' } })).valid).toBe(false)
+		expect(validateManifestV2(index({ statusField: 'stage', onDrop: { ...onDrop, dialog: { title: 'Why?' } } })).valid).toBe(false)
 	})
 })
 

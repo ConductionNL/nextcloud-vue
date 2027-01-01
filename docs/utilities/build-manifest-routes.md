@@ -32,6 +32,26 @@ const router = createRouter({
 | `props` | Object \| Function \| Boolean | Passed straight through to vue-router. Omit it and the key is left off the record. |
 | `decorate` | `(page, record) => record` | Called with each page and its record. Add a `beforeEnter`, extra `meta` or a per-page component without re-implementing the builder. A hook that returns nothing keeps the record. |
 
+## Redirect by a value from initial state
+
+A page that carries `redirectByState` gets a `beforeEnter` guard that replaces its route with the route of another page, chosen by a value the server provisioned in initial state (for example the reader's role). This lets a landing page such as `/` be manifest config instead of a custom component.
+
+```json
+{
+  "id": "dashboard",
+  "route": "/",
+  "type": "custom",
+  "title": "Dashboard",
+  "redirectByState": {
+    "state": { "app": "learniq", "key": "role" },
+    "routes": { "teacher": "teaching-dashboard", "learner": "learner-dashboard" },
+    "default": "learner-dashboard"
+  }
+}
+```
+
+A value with no mapping goes to `default`. With no `default` either, the navigation stands and the page renders as usual, so the reader sees its not-found state and not a blank page. `routes` values and `default` must be page ids of the manifest; `validateManifest` reports one that does not exist, or that names the page itself. A `decorate` hook that sets its own `beforeEnter` replaces this guard.
+
 ## What it emits
 
 One record per page, named by `page.id` and pathed by `page.route`, plus one extra for every index page declaring `splitView.enabled`:

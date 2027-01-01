@@ -107,7 +107,8 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `savedViewsScope` | String | `''` | Which pages share this page's saved views. By default a view is shared by every page over the same `register` and `schema` and shown on no other page, since a view is filters over one schema's fields. Set a name to share views across pages over different sources, or to keep two pages over one source apart. Written into the saved view's `query.scope` on save; views saved before scoping existed carry no scope and stay visible everywhere. |
 | `actionsFrom` | String | `''` | `openregister` adds to the selection strip every action OpenRegister offers on the bulk surface of this schema (`GET /api/object-actions/{register}/{schema}`, actions whose `surfaces` include `bulk`). Choosing one posts `{ ids, inputs }` to `/api/object-actions/{register}/{schema}/{action}` in one request; a `202` reads as queued. A manifest `bulkActions` entry with `type: "object-action"` and `action: "<key>"` runs the same way. |
 | `actionsInclude` | Array | `[]` | The action keys `actionsFrom` offers, in this order. Empty offers them all. |
-| `bulkEdit` | Object | `null` | `{ fields: ['status', 'theme'] }` adds **Change a field** to the selection strip: the user picks one of these properties, sets one value (or clears it) and applies it to every selected row as one previewed OpenRegister bulk job ([CnBulkEditDialog](./cn-bulk-edit-dialog.md)). Hidden when the instance's `/api/bulk-actions` lacks `openregister:set-properties` |
+| `bulkEdit` | Object | `null` | `{ fields: ['status', 'theme'] }` adds **Change a field** to the selection strip: the user picks one of these properties, sets one value (or clears it) and applies it to every selected row as one previewed OpenRegister bulk job ([CnBulkEditDialog](./cn-bulk-edit-dialog.md)). With `{ fields: 'schema' }` it offers the listed schema's settable properties instead (single plain values that are not read-only, hidden, immutable, a relation or a per-row format), for a page whose schema the reader picks. Hidden when the instance's `/api/bulk-actions` lacks `openregister:set-properties` |
+| `bulkModalProps` | Object | `null` | Props every declared bulk dialog (`bulkActions[]` with a `target`) receives, merged under the entry's own props and over `selectedIds` and `count`. [CnIndexSourcePage](./cn-index-source-page.md) sets it to the reader's `{ register, schema }` pick |
 | `bulkTransitions` | Boolean | `false` | Adds **Run a step** to the selection strip: the lifecycle actions the selected rows allow, each with how many rows allow it, run as one previewed bulk job. Hidden when the instance lacks `openregister:transition` |
 | `jobsHref` | String | `''` | Where the running bulk jobs are listed (OpenRegister: its Operations page). When a Change a field or Run a step dialog closes over a job that is still writing, the page shows "1 job running" above the list as a link here (plain text without it) until the job stops, then re-reads the list and emits `bulk-edit-done` |
 | `listQuery` | Object | `null` | A host-managed list's own request (filters, search, sort; paging is dropped). With a bulk edit on, it lets the page offer **Select all N matching**, and the job selects by this query. A self-fetched list ignores it |
@@ -442,6 +443,31 @@ its message as the refusal. That is how a case status goes through the app's
 transition. Without a handler the field is written with a PATCH. `readOnly: true`
 gives no move at all. A board without `columnFields` keeps reading the schema
 and the `runTransition` prop, as before.
+
+**`onDrop`** sends an endpoint call instead of the PATCH, on the board (for
+`statusField`) or on one column field. The card moves only when the server
+agrees; a refused call puts it back and shows the server's message. `@row.<field>`
+is a field of the card, `@column` the value the target column stands for (the
+referenced id on a reference column) and `@columnKey` the column's key; they
+resolve in `url` and anywhere in `payload`. A `moveHandler` still wins.
+With `dialog: { title, confirmLabel, schema }` the drop opens that form
+first and sends its answers along in the body; closing the form puts the card
+back without a call.
+
+```json
+"board": {
+  "statusField": "stage",
+  "onDrop": {
+    "type": "api-call",
+    "url": "/apps/pipelinq/api/leads/@row.id/move",
+    "payload": { "to": "@column" }
+  }
+}
+```
+
+**`sort`** orders the cards inside every column and swimlane: one
+`{ "field": "due", "order": "asc" }` key, or a list of them (`levels` ranks a
+field such as a priority). Without it the cards keep the list's order.
 
 **`moveTargetsHandler`** answers where one card may go: it gets
 `{ card, field }` and returns the referenced ids the card can reach. The board
@@ -1853,6 +1879,8 @@ The side panel (inline or hoisted to CnAppRoot) is titled with the page title as
 ```
 
 `bulkEdit.fields` names the properties a user may change on many rows at once. The list is the page's to give: a field that is safe to set per row (an identifier, a date of birth) is rarely safe to set on forty. **Change a field** offers only these, with the same control the edit form uses for each.
+
+A page whose register and schema the reader picks (`config.sourcePicker: true`) cannot list fields ahead of time. `"bulkEdit": { "fields": "schema" }` offers the picked schema's settable properties: those holding one plain value (string, number, integer, boolean or an enum of those) that are not read-only, hidden from the form, immutable, a relation or a per-row format such as a uuid, e-mail or file.
 
 `bulkTransitions: true` offers **Run a step**. The steps are never declared on the page: they come from the selected rows (`available-actions`), each with how many rows allow it.
 
