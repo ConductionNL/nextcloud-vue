@@ -523,6 +523,7 @@ export default {
 				if (typeof this.cnOpenModal === 'function') {
 					this.cnOpenModal(action.dialog, { [action.dialogProp || 'row']: row })
 				} else {
+					// eslint-disable-next-line no-console
 					console.warn('[CnFilesPage] the "' + action.dialog + '" dialog action needs CnAppRoot, which provides cnOpenModal')
 				}
 				return
