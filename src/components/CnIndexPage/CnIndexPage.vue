@@ -972,6 +972,26 @@
 					</div>
 				</dl>
 
+				<!-- The switch bound to a flag of the endpoint's answer
+				     (sourceConfig.flagSwitch); a refused change keeps the old
+				     value and says what blocks it. -->
+				<div v-if="sourceFlagSwitch && !sourceRefusal"
+					class="cn-index-page__source-flag">
+					<NcCheckboxRadioSwitch
+						:modelValue="sourceFlag === true"
+						:disabled="sourceFlagSaving"
+						type="switch"
+						data-testid="cn-index-page-source-flag"
+						@update:modelValue="onSourceFlagToggle">
+						{{ sourceFlagSwitch.label ? cnTranslate(sourceFlagSwitch.label) : sourceFlagSwitch.path }}
+					</NcCheckboxRadioSwitch>
+					<NcNoteCard v-if="sourceFlagRefusal"
+						type="error"
+						data-testid="cn-index-page-source-flag-refusal">
+						{{ sourceFlagRefusal }}
+					</NcNoteCard>
+				</div>
+
 				<!-- Offline: the rows downloaded to this device, and when (manifest offline.takeAlong). -->
 				<p v-if="takeAlongActive"
 					class="cn-index-page__offline-status"
@@ -6878,6 +6898,35 @@ export default {
 		 * @return {Array<{label: string, value: string}>}
 		 * @spec openspec/changes/endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-shows-a-summary-of-its-answer
 		 */
+		/**
+		 * The declared flag switch of an endpoint source, once its answer holds the flag.
+		 *
+		 * @return {object|null} `sourceConfig.flagSwitch`, or null.
+		 * @spec openspec/changes/endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
+		 */
+		sourceFlagSwitch() {
+			const declared = this.sourceConfig && this.sourceConfig.flagSwitch
+			if (!this.isNamedSource || !this.namedSource || typeof this.namedSource.flag !== 'function' || !declared || typeof declared !== 'object') {
+				return null
+			}
+			return this.namedSource.flag() === null ? null : declared
+		},
+
+		/** @return {boolean|null} The flag's value in the last answer. */
+		sourceFlag() {
+			return this.sourceFlagSwitch ? this.namedSource.flag() : null
+		},
+
+		/** @return {boolean} Whether a flag change is on its way. */
+		sourceFlagSaving() {
+			return this.sourceFlagSwitch ? this.namedSource.flagSaving() === true : false
+		},
+
+		/** @return {string} Why the last flag change was refused, or ''. */
+		sourceFlagRefusal() {
+			return this.sourceFlagSwitch ? (this.namedSource.flagRefusal() || '') : ''
+		},
+
 		sourceSummary() {
 			const summary = this.isNamedSource && this.namedSource && typeof this.namedSource.summary === 'function' ? this.namedSource.summary() : []
 			return Array.isArray(summary) ? summary : []
@@ -15128,6 +15177,22 @@ export default {
 			}
 			const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
 			return String(resolveFilterValue(raw, ctx)) === String(value) ? raw : value
+		},
+
+		/**
+		 * Save the flag switch's new value through the endpoint source; a refusal stays on the page.
+		 *
+		 * @param {boolean} value The value asked for.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
+		 */
+		async onSourceFlagToggle(value) {
+			try {
+				await this.namedSource.setFlag(this.sourceConfig, value === true)
+			} catch (error) {
+				// eslint-disable-next-line no-console
+				console.error('[CnIndexPage] the flag switch could not be saved', error)
+			}
 		},
 
 		/**

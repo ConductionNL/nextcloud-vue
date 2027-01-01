@@ -20,7 +20,7 @@ An endpoint index page MAY declare a switch bound to a boolean field of its answ
 - **GIVEN** a declared switch bound to a boolean field of that answer with a PUT url and a `{ enabled }` body
 - **WHEN** the reader flips it and the endpoint answers 409 with a `blocking` list
 - **THEN** the switch stays in its old state and the refusal text, with the blocking entries named, is shown on the page
-- @e2e exclude library component without an app page of its own; covered by Jest (to be written with the switch)
+- @e2e exclude library component without an app page of its own; covered by Jest (CnIndexPageEndpointStates.spec.js, indexSourcesEndpointFlagSwitch.spec.js)
 
 ### Requirement: A row modal that saved reloads the list
 

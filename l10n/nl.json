@@ -4418,7 +4418,9 @@
     "Add pasted link": "Geplakte link toevoegen",
     "Paste a link": "Plak een link",
     "Open in a new tab": "Openen in een nieuw tabblad",
-    "No links": "Geen links"
+    "No links": "Geen links",
+    "This setting could not be changed.": "Deze instelling kon niet worden gewijzigd.",
+    "Blocked by: {names}": "Tegengehouden door: {names}"
   },
   "plurals": {
     "{count} page found": [
