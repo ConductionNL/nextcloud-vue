@@ -9139,13 +9139,16 @@ export default {
 			try {
 				await source.loadRecord(String(objectId))
 			} catch (err) {
+				// Only the message: the error object carries the request config, whose
+				// Authorization header holds a public page's token (public-and-chromeless-pages).
 				// eslint-disable-next-line no-console -- the failure is already handled; the console is the only channel a host app can read the detail on
-				console.error('[CnDetailPage] record source fetch failed:', err)
+				console.error('[CnDetailPage] record source fetch failed:', err?.message ?? String(err))
 			} finally {
 				// A newer fetch for another id owns the flags now.
 				if (objectId === this.sourceRecordKey) {
 					const status = typeof source.recordError === 'function' ? source.recordError(String(objectId)) : null
-					this.objectNotFound = !this.currentObject && (status === 403 || status === 404)
+					// 401: a public page's token is wrong or expired.
+					this.objectNotFound = !this.currentObject && (status === 401 || status === 403 || status === 404)
 					this.objectFetchPending = false
 				}
 			}
