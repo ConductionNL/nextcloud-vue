@@ -99,6 +99,30 @@ describe('CnDirectoryPicker', () => {
 		expect(searchNextcloudUsers).toHaveBeenCalledTimes(1)
 		expect(searchNextcloudUsers).toHaveBeenCalledWith('bo')
 	})
+
+	it('keeps the answer to the newest search when an older one arrives later', async () => {
+		let answerOld
+		searchNextcloudUsers.mockReset()
+			.mockImplementationOnce(() => new Promise((resolve) => { answerOld = resolve }))
+			.mockResolvedValueOnce([{ id: 'bob', label: 'Bob' }])
+		const wrapper = mountPicker({ kind: 'user' })
+		await wrapper.vm.search('bo')
+		answerOld([{ id: 'ann', label: 'Ann' }])
+		await flushPromises()
+
+		expect(wrapper.vm.found).toEqual([{ id: 'bob', label: 'Bob' }])
+		expect(wrapper.vm.loading).toBe(false)
+	})
+
+	it('offers no options and stops loading when a search fails', async () => {
+		searchNextcloudUsers.mockReset().mockRejectedValue(new Error('down'))
+		const wrapper = mountPicker({ kind: 'user' })
+		await flushPromises()
+
+		expect(wrapper.vm.found).toEqual([])
+		expect(wrapper.vm.loading).toBe(false)
+		await expect(wrapper.vm.search('x')).resolves.toBeUndefined()
+	})
 })
 
 describe('a user or group form field', () => {

@@ -64,6 +64,8 @@ export default {
 			known: {},
 			loading: false,
 			timer: null,
+			// Counts searches, so an answer to an older query never overwrites a newer one.
+			searchRun: 0,
 		}
 	},
 
@@ -131,15 +133,27 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async search(query) {
+			const searchRun = ++this.searchRun
 			this.loading = true
 			try {
 				const run = this.kind === 'group' ? searchNextcloudGroups : searchNextcloudUsers
-				this.found = await run(query || '')
+				const found = await run(query || '')
+				if (searchRun !== this.searchRun) {
+					return
+				}
+				this.found = Array.isArray(found) ? found : []
 				for (const option of this.found) {
 					this.known = { ...this.known, [option.id]: option }
 				}
+			} catch {
+				// A failed search offers no options instead of rejecting unhandled.
+				if (searchRun === this.searchRun) {
+					this.found = []
+				}
 			} finally {
-				this.loading = false
+				if (searchRun === this.searchRun) {
+					this.loading = false
+				}
 			}
 		},
 
