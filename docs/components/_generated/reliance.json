@@ -4925,6 +4925,13 @@
 			],
 			"page": null
 		},
+		"CnPlaceLinks": {
+			"direct": 0,
+			"transitive": 0,
+			"tier": "none",
+			"via": [],
+			"page": "cn-place-links"
+		},
 		"CnPlanWidget": {
 			"direct": 4,
 			"transitive": 0,

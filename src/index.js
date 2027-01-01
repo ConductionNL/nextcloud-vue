@@ -311,6 +311,7 @@ export {
 	CnPartyPicker,
 	CnPeopleWidget,
 	CnPeopleWidgetForm,
+	CnPlaceLinks,
 	CnPlanWidget,
 	CnPresenceAvatars,
 	CnProcessSteps,
