@@ -804,7 +804,7 @@
 </template>
 
 <script>
-import { subscribe, unsubscribe } from '@nextcloud/event-bus'
+import { emit, subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcActionButton, NcActionCheckbox, NcActionLink, NcActions, NcButton } from '@nextcloud/vue'
@@ -3652,11 +3652,7 @@ export default {
 			const method = typeof action.method === 'string' ? action.method.toLowerCase() : 'post'
 			try {
 				await axios.request({ method, url: generateUrl(path) })
-				if (typeof this.epRefetch === 'function' && this.endpointActive) {
-					await this.epRefetch(true)
-				} else {
-					await this.fetchRows()
-				}
+				await this.reloadAfterRowWrite()
 			} catch (error) {
 				const said = error?.response?.data?.error ?? error?.response?.data?.message
 				this.actionError = typeof said === 'string' && said !== ''
@@ -3716,11 +3712,7 @@ export default {
 					dialog.setResult({ success: true })
 				}
 				this.rowForm = null
-				if (typeof this.epRefetch === 'function' && this.endpointActive) {
-					await this.epRefetch(true)
-				} else {
-					await this.fetchRows()
-				}
+				await this.reloadAfterRowWrite()
 			} catch (error) {
 				const said = error?.response?.data?.error ?? error?.response?.data?.message
 				const text = typeof said === 'string' && said !== ''
@@ -3730,6 +3722,27 @@ export default {
 					dialog.setResult({ error: text })
 				}
 			}
+		},
+
+		/**
+		 * Show a row write: an endpoint source reads again past its cache; rows
+		 * taken from the page's record (`objectRows`) announce `cn:page:refresh`,
+		 * so the page reads its record again and the rows follow it; other rows
+		 * are read again.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/record-list-row-save-refreshes-page/specs/record-widgets/spec.md#requirement-a-row-save-on-rows-from-the-page-record-refreshes-the-page
+		 */
+		async reloadAfterRowWrite() {
+			if (typeof this.epRefetch === 'function' && this.endpointActive) {
+				await this.epRefetch(true)
+				return
+			}
+			if (this.objectRowsActive) {
+				emit(PAGE_REFRESH_CHANNEL, {})
+				return
+			}
+			await this.fetchRows()
 		},
 
 		/**
