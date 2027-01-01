@@ -20,6 +20,11 @@
  * and when it cannot be read, the view is not offered. When the views a
  * condition leaves out leave a single view, the page draws no switch.
  *
+ * A view may also carry `visibleIf`, the same test a menu entry takes
+ * (`{ "user.primaryRole": { "in": [...] } }` against the manifest runtime).
+ * It needs no request, so a role-gated view shows, and its widgets read, in
+ * the first wave; without runtime data the view is not offered (fail-safe).
+ *
  * Used by CnDashboardPage and CnDetailPage. Each renders the chosen view's
  * `layout` with its own grid, so a view looks exactly like the page's own
  * grid.
@@ -37,6 +42,7 @@
 import { translate as t } from '@nextcloud/l10n'
 import { readUserPreference, USER_PREFERENCE_STORAGE_PREFIX, writeUserPreference } from '../composables/useUserPreferences.js'
 import { dashboardLayoutKey, LAYOUT_GEOMETRY_FIELDS, mergeUserLayout, resolveUserLayoutApi } from '../store/plugins/dashboardLayouts.js'
+import { passesContextPredicates } from '../utils/visibleIfContext.js'
 import { evaluateVisibleWhen } from '../utils/visibleWhen.js'
 
 /** The query parameter that carries the chosen view. */
@@ -114,6 +120,8 @@ export const pageViews = {
 	inject: {
 		/** The host app id, provided by CnAppRoot; keys the stored view. */
 		cnPageViewsAppId: { from: 'cnAppId', default: '' },
+		/** The manifest CnAppRoot provides; its `runtime` decides a view's `visibleIf`. */
+		cnPageViewsManifest: { from: 'cnManifest', default: null },
 	},
 
 	emits: ['view-layout-change', 'view-layout-reset'],
@@ -239,6 +247,7 @@ export const pageViews = {
 					title: typeof view.title === 'string' && view.title !== '' ? translate(view.title) : '',
 					gridSideColumn: view.gridSideColumn && typeof view.gridSideColumn === 'object' ? view.gridSideColumn : null,
 					visibleWhen: view.visibleWhen && typeof view.visibleWhen === 'object' ? view.visibleWhen : null,
+					visibleIf: view.visibleIf && typeof view.visibleIf === 'object' ? view.visibleIf : null,
 				}))
 		},
 
@@ -251,7 +260,8 @@ export const pageViews = {
 		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-view-is-offered-only-to-the-readers-its-condition-names
 		 */
 		normalizedViews() {
-			return this.declaredViews.filter((view) => !view.visibleWhen || this.viewConditionVerdicts[view.id] === true)
+			return this.declaredViews.filter((view) => this.viewPassesVisibleIf(view)
+				&& (!view.visibleWhen || this.viewConditionVerdicts[view.id] === true))
 		},
 
 		/**
@@ -475,6 +485,24 @@ export const pageViews = {
 
 	methods: {
 		/**
+		 * Whether a view's `visibleIf` holds against the manifest runtime,
+		 * the same test a menu entry's `visibleIf` takes. It needs no
+		 * request, so a view shown by the reader's role renders, and its
+		 * widgets read, in the first wave. No `visibleIf` holds.
+		 *
+		 * @param {object} view A declared view.
+		 * @return {boolean}
+		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-view-can-be-offered-by-the-readers-role-without-a-request
+		 */
+		viewPassesVisibleIf(view) {
+			if (!view.visibleIf) {
+				return true
+			}
+			const manifest = this.cnPageViewsManifest
+			return passesContextPredicates(view.visibleIf, manifest?.runtime ?? null)
+		},
+
+		/**
 		 * Read each view's `visibleWhen` into `viewConditionVerdicts`,
 		 * fail-safe: a condition that throws or cannot be read is false.
 		 * An unchanged set of conditions is not read again.
@@ -483,7 +511,8 @@ export const pageViews = {
 		 * @spec openspec/specs/view-switch-containers/spec.md#requirement-a-view-is-offered-only-to-the-readers-its-condition-names
 		 */
 		async evaluateViewConditions() {
-			const conditional = this.declaredViews.filter((view) => view.visibleWhen)
+			// A view the reader's role already leaves out is not read for.
+			const conditional = this.declaredViews.filter((view) => view.visibleWhen && this.viewPassesVisibleIf(view))
 			const signature = JSON.stringify(conditional.map((view) => [view.id, view.visibleWhen]))
 			if (signature === this.viewConditionSignature) {
 				return
