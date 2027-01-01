@@ -7,7 +7,7 @@
  * /apps/filinq/api/documents/{fileId}/versions with `?fileId=` from its own
  * address. A url that names a key the request does not hold is not read.
  *
- * @spec openspec/changes/endpoint-url-from-route/specs/index-page/spec.md#requirement-an-endpoint-source-may-fill-its-url-from-the-page-address
+ * @spec openspec/specs/index-page/spec.md#requirement-an-endpoint-source-may-fill-its-url-from-the-page-address
  */
 
 var mockGet = jest.fn()
