@@ -3460,7 +3460,14 @@
     "Filter threads": "Filter threads",
     "Mark all as read": "Mark all as read",
     "Registers": "Registers",
-    "Schemas": "Schemas"
+    "Schemas": "Schemas",
+    "At most {max} links can be added": "At most {max} links can be added",
+    "No access": "No access",
+    "Add link": "Add link",
+    "Paste a link": "Paste a link",
+    "Open in a new tab": "Open in a new tab",
+    "Remove link": "Remove link",
+    "No links": "No links"
   },
   "plurals": {
     "{count} page found": [
