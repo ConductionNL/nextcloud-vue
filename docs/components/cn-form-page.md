@@ -268,6 +268,7 @@ The renderer delegates to `cnRenderFormField` from `@conduction/nextcloud-vue/co
 | `enum` | `NcSelect` | Options from `field.enum` (preferred) or `field.options` |
 | `json` | `CnJsonViewer` | Read-only display in this revision |
 | `file` | `CnFileField` | The value is the picked file as a `data:` URL. Form pages only. See "File fields" |
+| `lines` | `CnFormLinesField` | Rows of the field's own `fields`; the value is an array of objects. Form pages only. See "Line items" |
 
 Unknown `field.type` values fall back to `NcTextField` and emit a one-shot `console.warn` so the manifest typo surfaces during development.
 
@@ -376,6 +377,24 @@ A field of `type: "array"` whose `items` is an object schema, or any field with 
 { "key": "products", "label": "Products", "type": "array", "widget": "sub-objects", "maxItems": 10, "addLabel": "Add product",
   "items": { "type": "object", "properties": { "product": { "type": "string", "title": "Product", "enum": ["parking", "waste"] }, "count": { "type": "integer", "title": "Count" } } } }
 ```
+
+## Line items
+
+A field of `type: "lines"` repeats its own sub-fields as rows, edited in place on the form: a signer chain, the lines of an order. Use it when every row is short enough to fill in on one line; use a list of objects (above) when a row needs a dialog of its own.
+
+```json
+{ "key": "signers", "label": "Signers", "type": "lines", "minItems": 1, "maxItems": 5, "addLabel": "Add signer",
+  "fields": [
+    { "key": "name", "label": "Name", "type": "string", "validation": { "required": true } },
+    { "key": "email", "label": "Email", "type": "string" }
+  ] }
+```
+
+- `fields` are the sub-fields of one row, in the same shape as a form field (`key`, `label`, `type`, `validation`). The schema refuses a `lines` field without them.
+- The form opens with `minItems` empty rows (default 1). Each row has a Remove button, disabled while `minItems` rows are left. Add sits below the rows and is disabled once `maxItems` rows are shown. `addLabel` names it (default "Add row").
+- The value is an array of objects, one per row, keyed by sub-field key, in the order shown. That array is what submit sends.
+- Each row's sub-fields are validated like top-level fields. A failing cell blocks Next and submit, shows its error on that row, and the field names the first failing row ("Row 2: Name is required.").
+- An initial value or a loaded record that holds the array fills one row per entry.
 
 
 

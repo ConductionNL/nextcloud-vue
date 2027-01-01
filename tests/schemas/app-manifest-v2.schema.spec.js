@@ -1600,7 +1600,17 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.286.0: a search page's `sources` take CnSearchPage's own shape (#3955).
 		// 2.287.0: a search page's `sources` also take an app endpoint (`url`), a route object and the result fields.
 		// 2.288.0: a page may declare `redirectByState` (page-redirect-by-state).
-		expect(schema.version).toBe('2.288.0')
+		// 2.289.0: a form page field may be `type: "lines"` with its own `fields` (form-page-lines-field).
+		expect(schema.version).toBe('2.289.0')
+	})
+
+	it('accepts a form page lines field with sub-fields and refuses one without them (2.289.0)', () => {
+		const form = (field) => ({ ...MINIMAL_V2, pages: [{ id: 'sign', route: '/sign', type: 'form', title: 'Sign', config: { submitEndpoint: '/api/sign', fields: [field] } }] })
+		const signers = { key: 'signers', type: 'lines', minItems: 1, maxItems: 5, addLabel: 'Add signer', fields: [{ key: 'name', type: 'string', validation: { required: true } }, { key: 'email', type: 'string' }] }
+		expect(validateManifestV2(form(signers)).valid).toBe(true)
+		expect(validateManifestV2(form({ key: 'signers', type: 'lines' })).valid).toBe(false)
+		expect(validateManifestV2(form({ ...signers, fields: [{ type: 'string' }] })).valid).toBe(false)
+		expect(validateManifestV2(form({ ...signers, minItems: 0 })).valid).toBe(false)
 	})
 
 	it('accepts a wiki page in article or book mode and refuses an unknown mode (2.278.0)', () => {
