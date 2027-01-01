@@ -1,5 +1,6 @@
 {
     "translations": {
+        "Contents": "Inhoudsopgave",
         "No longer kept": "Niet meer bewaard",
         "{value}, of which {count}": "{value}, waarvan {count}",
         "{value}, {remaining} left": "{value}, nog {remaining} over",

@@ -23,7 +23,7 @@ describe('CnEventsCard board row', () => {
 	})
 
 	it('writes the day and the hours, the place and the invitee, and where the invitee stands', async () => {
-		// An appointment in the current year, which the row writes without its year.
+		// A day of the current year is written without its year, so the appointment is in this year.
 		const year = new Date().getFullYear()
 		global.fetch = jest.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ results: [
 			{ id: 'e1', summary: 'Hoorzitting bezwaar parkeerboete', dtstart: `${year}-10-21T14:00:00`, dtend: `${year}-10-21T15:00:00`, location: 'Stadskantoor, zaal 2.04', attendees: [{ name: 'Fatima El-Amrani', status: 'invited' }] },
