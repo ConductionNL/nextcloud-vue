@@ -96,6 +96,21 @@ describe('CnFormPage action mode with a job', () => {
 		expect(wrapper.find('[data-testid="cn-form-page-result-done"]').exists()).toBe(true)
 	})
 
+	it.each([
+		['an absolute url', 'https://elsewhere.example/api/jobs/7'],
+		['a protocol-relative url', '//elsewhere.example/api/jobs/7'],
+	])('never reads a job url on another origin (%s), and shows the answer instead', async (_name, jobUrl) => {
+		axios.post.mockResolvedValue({ status: 202, data: { jobUrl, queued: 1 } })
+		const wrapper = mountForm({})
+		await wrapper.find('form').trigger('submit')
+		await tick(2000)
+		await wrapper.vm.$nextTick()
+
+		expect(axios.get).not.toHaveBeenCalled()
+		expect(wrapper.find('[data-testid="cn-form-page-job"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="cn-form-page-result-queued"]').text()).toBe('1')
+	})
+
 	it('shows a 200 answer at once without reading any job', async () => {
 		axios.post.mockResolvedValue({ status: 200, data: { imported: 3 } })
 		const wrapper = mountForm({})

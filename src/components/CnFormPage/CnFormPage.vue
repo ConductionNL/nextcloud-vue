@@ -2956,14 +2956,25 @@ export default {
 
 		/**
 		 * The url of the job a 202 answer names: `jobUrl`, `job.url`, `url` or the Location header.
+		 * Only a url on this Nextcloud's own origin is followed: the job is read with
+		 * `@nextcloud/axios`, which sends the user's request token, so a url on another
+		 * host is never read.
 		 *
 		 * @param {object} response The axios response.
-		 * @return {string} The url, or '' when the answer names none.
+		 * @return {string} The url, or '' when the answer names none or names another origin.
 		 */
 		jobUrlOf(response) {
 			const data = (response && response.data) || {}
 			const headers = (response && response.headers) || {}
-			return String(data.jobUrl || (data.job && data.job.url) || data.url || headers.location || '')
+			const url = String(data.jobUrl || (data.job && data.job.url) || data.url || headers.location || '')
+			if (url === '') {
+				return ''
+			}
+			try {
+				return new URL(url, window.location.href).origin === window.location.origin ? url : ''
+			} catch {
+				return ''
+			}
 		},
 
 		/**
