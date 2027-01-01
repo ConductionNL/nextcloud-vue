@@ -647,12 +647,14 @@ import CnColumnFilterPopover from './CnColumnFilterPopover.vue'
 import { useClickDragGuard } from '../../composables/useClickDragGuard.js'
 import { normalizeLook } from '../../composables/useLook.js'
 import innerHeading from '../../mixins/innerHeading.js'
+import { useObjectStore } from '../../store/useObjectStore.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { clearedColumnFilterParams, columnFilterDef, columnFilterParams, columnFilterState, isColumnFilterActive, isColumnSortable } from '../../utils/columnFilters.js'
 import { fillTemplate, firstFilled, joinTemplateParts } from '../../utils/fillTemplate.js'
 import { listText } from '../../utils/filterRangeLabel.js'
 import { lensUnavailableText, readLensReports } from '../../utils/lensAvailability.js'
 import { followLinkClick, openRowTarget, resolveHref } from '../../utils/linkNavigation.js'
+import { takeRefObjects, withRefExtends } from '../../utils/listReadRefs.js'
 import { localHeaderRows } from '../../utils/localHeaderRows.js'
 import { nextSortState } from '../../utils/multiColumnSort.js'
 import { nestRows } from '../../utils/nestRows.js'
@@ -675,6 +677,19 @@ import { CnUnreadMarker } from '../CnUnreadMarker/index.js'
 // shared table stylesheet. Import it here so the table is styled even when the
 // consuming app does not pull in the library's global css/index.css.
 import '../../css/table.css'
+
+/**
+ * The shared object store the reference cells read, or null when no Pinia is active.
+ *
+ * @return {object|null} The store.
+ */
+function refObjectStore() {
+	try {
+		return useObjectStore()
+	} catch {
+		return null
+	}
+}
 
 /**
  * Whether a column is synthetic: added by a wrapping page (key `__…`, such as
@@ -2724,11 +2739,16 @@ export default {
 					register: String(this.register),
 					schemaId: String(this.schemaId),
 				})
+				// The list read also carries the objects the reference cells
+				// point to, so they need no second round of reads.
+				const params = withRefExtends(this.fetchParams, this.allColumns)
 				const { data } = await axios.get(url, {
 					headers: { 'OCS-APIREQUEST': 'true' },
-					...(this.fetchParams ? { params: this.fetchParams } : {}),
+					...(params ? { params } : {}),
 				})
-				this.fetchedRows = (data && data.results) || (Array.isArray(data) ? data : [])
+				const rows = (data && data.results) || (Array.isArray(data) ? data : [])
+				takeRefObjects(rows, this.allColumns, refObjectStore())
+				this.fetchedRows = rows
 				this.fetchedLenses = readLensReports(data)
 			} catch {
 				this.fetchedRows = []

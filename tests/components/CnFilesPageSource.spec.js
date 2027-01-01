@@ -130,3 +130,175 @@ describe('CnFilesPage with a declared source', () => {
 		expect(wrapper.find('.cn-files-page__empty').exists()).toBe(true)
 	})
 })
+
+describe('CnFilesPage declared filters', () => {
+	const filters = [{ key: 'status', label: 'Status', type: 'select', options: [{ value: 'failed', label: 'Failed' }] }]
+
+	beforeEach(() => {
+		axios.mockReset()
+		axios.get.mockReset()
+		axios.get.mockResolvedValue({ data: rows })
+	})
+
+	it('sends a chosen filter as a query parameter and reads the source again', async () => {
+		const wrapper = mountWithSource({ filters })
+		await flushPromises()
+
+		await wrapper.vm.onFilterChange({ key: 'status', value: { value: 'failed', label: 'Failed' } })
+		await flushPromises()
+
+		expect(axios.get).toHaveBeenLastCalledWith('/index.php/apps/openregister/api/v1/files', { params: { limit: 20, status: 'failed' } })
+	})
+
+	it('sends the search text under the declared parameter once typing pauses', async () => {
+		jest.useFakeTimers()
+		const wrapper = mountWithSource({ searchParam: 'search' })
+		await flushPromises()
+
+		wrapper.vm.onSearch('report')
+		expect(axios.get).toHaveBeenCalledTimes(1)
+		jest.advanceTimersByTime(300)
+		await flushPromises()
+		jest.useRealTimers()
+
+		expect(axios.get).toHaveBeenLastCalledWith('/index.php/apps/openregister/api/v1/files', { params: { limit: 20, search: 'report' } })
+	})
+
+	it('clears the filters and the search text', async () => {
+		const wrapper = mountWithSource({ filters, searchParam: 'search' })
+		await flushPromises()
+		await wrapper.vm.onFilterChange({ key: 'status', value: 'failed' })
+
+		await wrapper.vm.clearFilters()
+		await flushPromises()
+
+		expect(axios.get).toHaveBeenLastCalledWith('/index.php/apps/openregister/api/v1/files', { params: { limit: 20 } })
+	})
+
+	it('reads the source again when the rendered filter bar emits a change', async () => {
+		const FilterBar = { name: 'CnFilterBar', template: '<div class="filter-bar-stub" />', props: ['filters', 'searchValue', 'searchPlaceholder'] }
+		const wrapper = mount(CnFilesPage, {
+			props: { folder: '/x', source, filters, searchParam: 'search' },
+			global: { stubs: { ...stubs, CnFilterBar: FilterBar } },
+		})
+		await flushPromises()
+
+		wrapper.findComponent(FilterBar).vm.$emit('filter-change', { key: 'status', value: 'failed' })
+		await flushPromises()
+		expect(axios.get).toHaveBeenLastCalledWith('/index.php/apps/openregister/api/v1/files', { params: { limit: 20, status: 'failed' } })
+
+		wrapper.findComponent(FilterBar).vm.$emit('clear-all')
+		await flushPromises()
+		expect(axios.get).toHaveBeenLastCalledWith('/index.php/apps/openregister/api/v1/files', { params: { limit: 20 } })
+	})
+
+	it('does not read the source after the page unmounts during a search pause', async () => {
+		jest.useFakeTimers()
+		const wrapper = mountWithSource({ searchParam: 'search' })
+		await flushPromises()
+
+		wrapper.vm.onSearch('report')
+		wrapper.unmount()
+		jest.advanceTimersByTime(300)
+		jest.useRealTimers()
+
+		expect(axios.get).toHaveBeenCalledTimes(1)
+	})
+
+	it('keeps the newest answer when an older request answers last', async () => {
+		let answerFirst
+		axios.get
+			.mockResolvedValueOnce({ data: rows })
+			.mockImplementationOnce(() => new Promise((resolve) => { answerFirst = resolve }))
+			.mockResolvedValueOnce({ data: [rows[1]] })
+		const wrapper = mountWithSource({ filters })
+		await flushPromises()
+
+		const older = wrapper.vm.onFilterChange({ key: 'status', value: 'completed' })
+		await wrapper.vm.onFilterChange({ key: 'status', value: 'failed' })
+		answerFirst({ data: [rows[0]] })
+		await older
+		await flushPromises()
+
+		expect(wrapper.findComponent(stubs.CnDataTable).props('rows')).toEqual([rows[1]])
+	})
+
+	it('draws no filter bar without a source', () => {
+		const wrapper = mount(CnFilesPage, { props: { folder: '/x', filters }, global: { stubs } })
+
+		expect(wrapper.find('.cn-files-page__filters').exists()).toBe(false)
+	})
+})
+
+describe('CnFilesPage show-field action', () => {
+	it('opens the named field of the row in a dialog without calling a route', async () => {
+		axios.mockReset()
+		axios.get.mockReset()
+		axios.get.mockResolvedValue({ data: [{ id: 2, status: 'failed', extractionError: 'Encrypted PDF' }] })
+		const viewError = { id: 'view-error', label: 'View error', show: 'extractionError', when: { status: 'failed' } }
+		const wrapper = mount(CnFilesPage, {
+			props: { folder: '/x', source, rowActions: [viewError] },
+			global: { stubs: { ...stubs, NcDialog: { template: '<div class="dialog-stub"><slot /></div>', props: ['name'] } } },
+		})
+		await flushPromises()
+
+		await wrapper.vm.runAction(viewError, { id: 2, extractionError: 'Encrypted PDF' })
+
+		expect(axios).not.toHaveBeenCalled()
+		expect(wrapper.find('.dialog-stub').text()).toBe('Encrypted PDF')
+	})
+})
+
+describe('CnFilesPage dialog action', () => {
+	const share = { id: 'share', label: 'Share by link', dialog: 'FileAccessLinksModal', dialogProp: 'file', whenPresent: ['objectUuid'] }
+
+	function mountShare(cnOpenModal) {
+		axios.mockReset()
+		axios.get.mockReset()
+		axios.get.mockResolvedValue({ data: { results: [], total: 0 } })
+		return mount(CnFilesPage, {
+			props: { folder: '/x', source, rowActions: [share] },
+			global: { stubs, provide: { cnOpenModal } },
+		})
+	}
+
+	it('opens the registry modal with the row under the declared prop, without calling a route', async () => {
+		const cnOpenModal = jest.fn()
+		const wrapper = mountShare(cnOpenModal)
+		await flushPromises()
+		const row = { id: 3, fileName: 'c.pdf', objectUuid: 'u-1' }
+
+		await wrapper.vm.runAction(share, row)
+
+		expect(axios).not.toHaveBeenCalled()
+		expect(cnOpenModal).toHaveBeenCalledWith('FileAccessLinksModal', { file: row })
+	})
+
+	it('passes the row as `row` when no prop name is declared', async () => {
+		const cnOpenModal = jest.fn()
+		const wrapper = mountShare(cnOpenModal)
+		await flushPromises()
+		const row = { id: 4, objectUuid: 'u-2' }
+
+		await wrapper.vm.runAction({ id: 'x', label: 'X', dialog: 'Other' }, row)
+
+		expect(cnOpenModal).toHaveBeenCalledWith('Other', { row })
+	})
+
+	it('shows the action only on rows where the listed fields are filled', async () => {
+		const wrapper = mountShare(jest.fn())
+		await flushPromises()
+
+		expect(wrapper.vm.actionsFor({ id: 1, objectUuid: 'u-1' })).toEqual([share])
+		expect(wrapper.vm.actionsFor({ id: 2, objectUuid: null })).toEqual([])
+	})
+
+	it('does nothing when the page runs outside an app shell', async () => {
+		const wrapper = mountShare(null)
+		await flushPromises()
+
+		await wrapper.vm.runAction(share, { id: 3, objectUuid: 'u-1' })
+
+		expect(axios).not.toHaveBeenCalled()
+	})
+})
