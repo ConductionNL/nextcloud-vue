@@ -1,0 +1,6 @@
+{
+  "change": "multi-source-index-timeline",
+  "tracking_issue": 3781,
+  "feature_branch": "feature/3781/multi-source-index-timeline",
+  "repo": "ConductionNL/nextcloud-vue"
+}

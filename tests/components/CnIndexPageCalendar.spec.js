@@ -44,11 +44,13 @@ const { mount } = require('@vue/test-utils')
 const CnIndexPage = require('../../src/components/CnIndexPage/CnIndexPage.vue').default
 const { lazyStub } = require('../support/lazyStub.js')
 const CnObjectCalendarComponent = require('../../src/components/CnObjectCalendar/CnObjectCalendar.vue').default
+const CnWeekGridComponent = require('../../src/components/CnWeekGrid/CnWeekGrid.vue').default
 
 const stubs = {
 	CnDataTable: true,
 	CnCardGrid: true,
 	CnObjectCalendar: lazyStub(CnObjectCalendarComponent),
+	CnWeekGrid: lazyStub(CnWeekGridComponent),
 	CnPagination: true,
 	CnActionsBar: true,
 	CnContextMenu: true,
@@ -102,6 +104,12 @@ describe('CnIndexPage calendar view mode', () => {
 		expect(calendar.props('titleField')).toBe('title')
 		expect(calendar.props('objects')).toHaveLength(2)
 		expect(wrapper.findComponent({ name: 'CnDataTable' }).exists()).toBe(false)
+		wrapper.unmount()
+	})
+
+	it('hands calendar.groupBy to the calendar', () => {
+		const wrapper = mountPage({ viewMode: 'calendar', viewModes: ['table', 'calendar'], calendar: { ...CALENDAR, groupBy: 'title' } })
+		expect(wrapper.findComponent({ name: 'CnObjectCalendar' }).props('groupBy')).toBe('title')
 		wrapper.unmount()
 	})
 
@@ -180,6 +188,25 @@ describe('CnIndexPage calendar month range', () => {
 		wrapper.unmount()
 	})
 
+	it('asks an endpoint source for the visible range as start and end, again on each move', async () => {
+		const wrapper = mount(CnIndexPage, {
+			propsData: { title: 'Inspections', register: 'inspect', schema: 'inspection', collectionUrl: '/apps/inspect/api/agenda', viewMode: 'calendar', viewModes: ['table', 'calendar'], calendar: CALENDAR },
+			stubs,
+			mocks: { $route: { params: {}, query: {} }, $router: { push: jest.fn(), replace: jest.fn() } },
+		})
+		await tick()
+		wrapper.vm.onCalendarRange({ rangeStart: '2026-08-30', rangeEnd: '2026-10-03' })
+		await tick()
+		expect(lastParams().start).toBe('2026-08-30')
+		expect(lastParams().end).toBe('2026-10-03')
+		expect(lastParams()['inspectionDate[lte]']).toBeUndefined()
+		wrapper.vm.onCalendarRange({ rangeStart: '2026-09-27', rangeEnd: '2026-10-31' })
+		await tick()
+		expect(lastParams().start).toBe('2026-09-27')
+		expect(lastParams().end).toBe('2026-10-31')
+		wrapper.unmount()
+	})
+
 	it('removes the range when leaving calendar mode', async () => {
 		const wrapper = await mountSelfFetch()
 		wrapper.vm.onViewModeChange('calendar')
@@ -192,6 +219,75 @@ describe('CnIndexPage calendar month range', () => {
 		await tick()
 		expect(lastParams()['inspectionDate[lte]']).toBeUndefined()
 		expect(lastParams()['inspectionEnd[gte]']).toBeUndefined()
+		wrapper.unmount()
+	})
+})
+
+describe('CnIndexPage calendar week view', () => {
+	function lastParams() {
+		const calls = mockStore.fetchCollection.mock.calls
+		return calls[calls.length - 1][1] || {}
+	}
+
+	const WEEK = { dateField: 'start', view: 'week', dayStart: 8, dayEnd: 12, availabilityField: 'free' }
+
+	it('draws a week grid with the loaded rows and their availability blocks', () => {
+		const rows = [
+			{ id: 'a', title: 'Intake', start: '2026-10-12T09:15:00' },
+			{ id: 'b', title: 'Open slot', start: '2026-10-13T10:00:00', free: true },
+		]
+		const wrapper = mountPage({ objects: rows, viewMode: 'calendar', viewModes: ['table', 'calendar'], calendar: { ...WEEK, titleField: 'title' } })
+		const grid = wrapper.findComponent({ name: 'CnWeekGrid' })
+		expect(grid.exists()).toBe(true)
+		expect(wrapper.findComponent({ name: 'CnObjectCalendar' }).exists()).toBe(false)
+		expect(grid.props('rows')).toHaveLength(4)
+		expect(grid.props('items').map((item) => [item.date, item.row, !!item.pill])).toEqual([
+			['2026-10-12', '9', false],
+			['2026-10-13', '10', true],
+		])
+		grid.vm.$emit('week-change', new Date(2026, 9, 19))
+		expect(wrapper.vm.calendarRange).toEqual({ rangeStart: '2026-10-19', rangeEnd: '2026-10-23' })
+		wrapper.unmount()
+	})
+
+	it('hands the clicked record, not the grid entry, to the row click', () => {
+		const rows = [{ id: 'a', title: 'Intake', start: '2026-10-12T09:15:00' }]
+		const wrapper = mountPage({ objects: rows, selectable: false, viewMode: 'calendar', viewModes: ['table', 'calendar'], calendar: WEEK })
+		const grid = wrapper.findComponent({ name: 'CnWeekGrid' })
+		const entry = grid.props('items')[0]
+		grid.vm.$emit('item-click', entry, new MouseEvent('click'))
+		expect(wrapper.emitted('row-click')[0][0]).toEqual(rows[0])
+		wrapper.unmount()
+	})
+
+	it('asks an endpoint source for the week as start and end, again when the week moves', async () => {
+		const wrapper = mount(CnIndexPage, {
+			propsData: { title: 'Bookings', register: 'book', schema: 'booking', collectionUrl: '/apps/book/api/agenda', viewMode: 'calendar', viewModes: ['table', 'calendar'], calendar: WEEK },
+			stubs,
+			mocks: { $route: { params: {}, query: {} }, $router: { push: jest.fn(), replace: jest.fn() } },
+		})
+		await tick()
+		wrapper.vm.onCalendarWeek(new Date(2026, 9, 12))
+		await tick()
+		expect(lastParams().start).toBe('2026-10-12')
+		expect(lastParams().end).toBe('2026-10-16')
+		wrapper.vm.onCalendarWeek(new Date(2026, 9, 19))
+		await tick()
+		expect(lastParams().start).toBe('2026-10-19')
+		wrapper.unmount()
+	})
+
+	it('reads an object source up to the end of the last day of the week', async () => {
+		const wrapper = mount(CnIndexPage, {
+			propsData: { title: 'Bookings', register: 'book', schema: 'booking', viewMode: 'calendar', viewModes: ['table', 'calendar'], calendar: WEEK },
+			stubs,
+			mocks: { $route: { params: {}, query: {} }, $router: { push: jest.fn(), replace: jest.fn() } },
+		})
+		await tick()
+		wrapper.vm.onCalendarWeek(new Date(2026, 9, 12))
+		await tick()
+		expect(lastParams()['start[gte]']).toBe('2026-10-12')
+		expect(lastParams()['start[lte]']).toBe('2026-10-16T23:59:59')
 		wrapper.unmount()
 	})
 })

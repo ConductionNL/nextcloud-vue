@@ -82,6 +82,23 @@ renderer hands to `CnDetailPage` as its `widgets`, so the side column still
 finds it and the body grid does not draw it a second time. A side-column widget
 that a layout cell does place is converted like any other.
 
+### Widgets a tabs widget hosts
+
+In dialect-B a `tabs` widget is often the only widget in `config.layout[]`: the
+widgets its tabs name (`content.tabs[].widgetId` or `widgetIds`) are declared in
+`config.widgets[]` but have no cell, because they are drawn inside their tab.
+`convergeTypedWidgets` keeps such a widget in `widgets[]`, so the tabs widget can
+still resolve it, and sets `hostedBy` to the id of the tabs widget:
+
+```json
+{ "id": "open-invoices", "widgetKey": "object-table", "slot": "body", "hostedBy": "receivables-tabs", "props": { "title": "Open balance" } }
+```
+
+`CnWidgetGrid` gives an entry with `hostedBy` no cell of its own, and hands a
+`tabs` widget the slot's entries (as `{ id, type, ...props }`) as the widgets its
+tabs look up. A widget that has a layout cell keeps it and gets no `hostedBy`,
+even when a tab names it as well, because the old page drew it in both places.
+
 Each transform is unit-tested for correct conversion, unconvertible-flagging,
 and idempotence (`tests/cli/transforms/*.test.js`); the fleet mixed-dialect
 regression lives in `tests/cli/convergence.test.js`.

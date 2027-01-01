@@ -260,12 +260,15 @@ export default {
 			if (this.useServer) {
 				return this.serverActions.map((a) => {
 					const inputs = this.withInputHints(a.action, a.inputs)
+					const declared = this.declaredTransition(a.action)
 					return {
 						action: a.action,
 						to: a.to,
 						label: this.labelFor(a.action, a.to, a.label),
 						description: this.descriptionFor(a.description),
-						variant: 'secondary',
+						...(declared && declared.confirm ? { confirm: declared.confirm } : {}),
+						...(declared && declared.final === true ? { final: true } : {}),
+						variant: (declared && declared.variant) || 'secondary',
 						...(inputs.length > 0 ? { inputs } : {}),
 					}
 				})
@@ -340,6 +343,12 @@ export default {
 	},
 
 	methods: {
+		/** The transition the page declared for an action, so a server-listed action keeps its `confirm`, `variant` and `final`. */
+		declaredTransition(action) {
+			const declared = Array.isArray(this.config.transitions) ? this.config.transitions : []
+			return declared.find((tr) => (tr.action || tr.to) === action) || null
+		},
+
 		/**
 		 * Merge the manifest's input hints (`config.inputs[<action>]`, a list of
 		 * `{ field, picker?, fields? }`) onto a transition's declared inputs by
