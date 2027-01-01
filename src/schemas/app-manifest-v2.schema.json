@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.275.0",
+	"version": "2.278.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -4934,7 +4934,7 @@
 								}
 							}
 						},
-						"sourceConfig": { "type": "object", "additionalProperties": true, "description": "type='index' with `entitySource`: what the named source loads with. `endpoint`: `url` (an app path, required) and `rowsPath` (default `results`) and `rowsFlatten` (the list each entry holds, so one row per child that keeps the entry's plain fields, such as a role's members); `deleteEndpoint` (a url with `{id}`, draws Delete and the confirm dialog) and `singleton` (a detail page reads the one record, no `:id`); its other keys go along as query parameters. `search`: `kinds` (`{ id, label, register, schema, titleField?, subtitleField?, statusField?, href?, limit? }` or `{ id, label, files: true }`), `term` and `termQuery` (default `q`). `users`: `defaultGroup`, `functionField`, `rolesField`. `flows` / `tasks`: `app`, `scope`. Maps to CnIndexPage `sourceConfig`.", "properties": { "url": { "type": "string", "minLength": 1 }, "rowsPath": { "type": "string", "minLength": 1 }, "deleteEndpoint": { "type": "string", "minLength": 1, "description": "`endpoint` source: the url a row delete is sent to (DELETE), with `{id}` standing for the row id." }, "singleton": { "type": "boolean", "description": "`endpoint` source on a detail page: read the one record the url returns, on a route without `:id`." }, "kinds": { "type": "array", "items": { "type": "object", "required": ["id"], "additionalProperties": true, "properties": { "id": { "type": "string", "minLength": 1 }, "label": { "type": "string" }, "register": { "type": "string" }, "schema": { "type": "string" }, "files": { "type": "boolean" } } } }, "term": { "type": "string" }, "termQuery": { "type": "string", "minLength": 1 }, "defaultGroup": { "type": "string", "minLength": 1 }, "limit": { "type": "integer", "minimum": 1, "description": "A paging source: rows per page (20 by default); the pager moves through the pages." } } },
+						"sourceConfig": { "type": "object", "additionalProperties": true, "description": "type='index' with `entitySource`: what the named source loads with. `endpoint`: `url` (an app path, required) and `rowsPath` (default `results`) and `rowsFlatten` (the list each entry holds, so one row per child that keeps the entry's plain fields, such as a role's members); `childrenPath` (a nested answer: every row listed, and drawn as a tree in the `tree` view mode) with `labelField`; `deleteEndpoint` (a url with `{id}`, draws Delete and the confirm dialog) and `singleton` (a detail page reads the one record, no `:id`); its other keys go along as query parameters. `search`: `kinds` (`{ id, label, register, schema, titleField?, subtitleField?, statusField?, href?, limit? }` or `{ id, label, files: true }`), `term` and `termQuery` (default `q`). `users`: `defaultGroup`, `functionField`, `rolesField`. `flows` / `tasks`: `app`, `scope`. Maps to CnIndexPage `sourceConfig`.", "properties": { "url": { "type": "string", "minLength": 1 }, "rowsPath": { "type": "string", "minLength": 1 }, "childrenPath": { "type": "string", "minLength": 1, "description": "`endpoint` source: the field each row of a nested answer holds its children in. The table lists every row, parents before children; `viewModes` with `tree` draws the nesting, with branches that open and close." }, "labelField": { "type": "string", "minLength": 1, "description": "`endpoint` source with `childrenPath`: the row field the tree shows as each node's label (the row's `name` or `title` by default)." }, "deleteEndpoint": { "type": "string", "minLength": 1, "description": "`endpoint` source: the url a row delete is sent to (DELETE), with `{id}` standing for the row id." }, "singleton": { "type": "boolean", "description": "`endpoint` source on a detail page: read the one record the url returns, on a route without `:id`." }, "kinds": { "type": "array", "items": { "type": "object", "required": ["id"], "additionalProperties": true, "properties": { "id": { "type": "string", "minLength": 1 }, "label": { "type": "string" }, "register": { "type": "string" }, "schema": { "type": "string" }, "files": { "type": "boolean" } } } }, "term": { "type": "string" }, "termQuery": { "type": "string", "minLength": 1 }, "defaultGroup": { "type": "string", "minLength": 1 }, "limit": { "type": "integer", "minimum": 1, "description": "A paging source: rows per page (20 by default); the pager moves through the pages." } } },
 						"app": {
 							"type": "string",
 							"description": "Scopes a named `entitySource` to one app (e.g. entitySource='flows' with app='dossiq' lists that app's flows)."
@@ -4970,6 +4970,22 @@
 						"sidebarTitleField": {
 							"type": "string",
 							"description": "type='wiki': property on each sidebar tree node holding its label. Defaults to `titleField`. Maps to CnWikiPage `sidebarTitleField` prop."
+						},
+						"category": {
+							"type": "string",
+							"description": "type='wiki': book mode: the category whose articles make up the book. Maps to CnWikiPage `category` prop."
+						},
+						"categoryField": {
+							"type": "string",
+							"description": "type='wiki': book mode: property on each article holding its category. Defaults to 'category'. Maps to CnWikiPage `categoryField` prop."
+						},
+						"orderField": {
+							"type": "string",
+							"description": "type='wiki': book mode: property on each article that orders the sections. Defaults to 'order'. Maps to CnWikiPage `orderField` prop."
+						},
+						"tocLabel": {
+							"type": "string",
+							"description": "type='wiki': book mode: heading of the table of contents. Maps to CnWikiPage `tocLabel` prop."
 						},
 						"sidebarRegister": {
 							"type": "string",
@@ -5602,7 +5618,7 @@
 						},
 						"parentField": {
 							"type": "string",
-							"description": "The row field that names a row's parent row (a dot-path; a resolved reference is read at its `id`). A child row is shown under its parent, indented, and a parent has a toggle that folds its children away. Inside `rowGroups` sections the nesting stays within each section; a parent that is not among the rows leaves its children as top rows. Maps to CnIndexPage / CnDataTable `parentField`."
+							"description": "The row field that names a row's parent row (a dot-path; a resolved reference is read at its `id`). A child row is shown under its parent, indented, and a parent has a toggle that folds its children away. Inside `rowGroups` sections the nesting stays within each section; a parent that is not among the rows leaves its children as top rows. Maps to CnIndexPage / CnDataTable `parentField`. type='wiki': the property on each article holding its parent's id; with it the page reads its tree and article from register + schema itself. Maps to CnWikiPage `parentField` prop."
 						},
 						"rowGroups": {
 							"type": "object",
@@ -6225,6 +6241,7 @@
 									"icon": { "type": "string", "minLength": 1, "description": "Optional MDI icon name, reserved for an icon-bearing switch." },
 									"emptyText": { "type": "string", "minLength": 1, "description": "The sentence shown when the view has nothing to draw." },
 									"visibleWhen": { "$ref": "#/$defs/visibleWhen", "description": "2.200.0 (view-visible-when): offer this view only when the condition holds for the reader, e.g. `{ \"endpoint\": \"/apps/learniq/api/timetable/mentor-classes\", \"field\": \"classes\", \"op\": \"notEmpty\" }` for a Mentor view only a mentor sees. Same shape as a widget's `visibleWhen`; fail-safe: a condition that cannot be read hides the view. A view whose condition does not hold leaves the switch, and when that leaves one view the page draws no switch." },
+									"visibleIf": { "$ref": "#/$defs/visibleIfCondition", "description": "2.276.0 (view-visible-if): offer this view only when the test holds against the manifest runtime, the same test a menu entry takes, e.g. `{ \"user.primaryRole\": { \"in\": [\"team-lead\", \"admin\"] } }`. It needs no request, so the view and its widgets load in the first wave; without runtime data the view is not offered. With `visibleWhen` too, both must hold, and `visibleWhen` is not read when this fails." },
 									"widgets": { "type": "array", "description": "The view's widget definitions, the same shape as the page's `widgets`.", "items": { "type": "object", "additionalProperties": true } },
 									"layout": { "type": "array", "description": "The view's grid layout, the same shape as the page's `layout`.", "items": { "type": "object", "additionalProperties": true } },
 									"gridSideColumn": { "type": "object", "additionalProperties": false, "required": ["width"], "description": "type='dashboard': draw the grid's side column at a fixed width (2.142.0, dashboard-side-column-width). The placements with `track: side` are `width` px wide (the card without its margins) from column `from` (default 8), those with `track: main` share the rest; a placement without a track keeps the twelve shares. Only on the full twelve-column grid and not while editing.", "properties": { "width": { "type": "number", "exclusiveMinimum": 0 }, "from": { "type": "integer", "minimum": 1, "maximum": 11 } } }
@@ -7033,8 +7050,8 @@
 						},
 						"mode": {
 							"type": "string",
-							"enum": ["edit", "create", "public"],
-							"description": "Authoring / access mode. type='form': 'edit' loads from `data`, 'create' starts blank, 'public' shows the public-form success banner and skips auth-state requirements. type='detail': 'public' marks the route as unauthenticated (token-scoped reader pages — pair with a route-param token via the @route.<param> sentinel). Maps to CnFormPage / CnDetailPage `mode` prop."
+							"enum": ["edit", "create", "public", "article", "book"],
+							"description": "Authoring / access mode. type='form': 'edit' loads from `data`, 'create' starts blank, 'public' shows the public-form success banner and skips auth-state requirements. type='detail': 'public' marks the route as unauthenticated (token-scoped reader pages — pair with a route-param token via the @route.<param> sentinel). Maps to CnFormPage / CnDetailPage `mode` prop. type='wiki': 'article' (default) or 'book'; book shows every article of `category` in order as one document with a table of contents. Maps to CnWikiPage `mode` prop."
 						},
 						"subscribe": {
 							"type": "boolean",
