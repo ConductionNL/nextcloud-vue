@@ -165,6 +165,28 @@ export interface TManifestIndexSource {
 }
 
 /**
+ * The `config.sourceConfig` of an index page with `entitySource: "endpoint"`:
+ * rows from an app's own endpoint. Other keys go along as query parameters.
+ */
+export interface TManifestEndpointSourceConfig {
+	/** An app path such as `/apps/shillinq/api/v1/accounts/hierarchy`. */
+	url: string
+	/** Where the rows sit in the answer (`results` by default; a bare array is taken as is). */
+	rowsPath?: string
+	/** The list each entry holds: one row per child, keeping the entry's plain fields. */
+	rowsFlatten?: string
+	/**
+	 * The field each row of a nested answer holds its children in. The table
+	 * lists every row, parents first; with `tree` in `viewModes` the page can
+	 * draw the nesting as a tree.
+	 */
+	childrenPath?: string
+	/** With `childrenPath`: the row field shown as a tree node's label. */
+	labelField?: string
+	[key: string]: unknown
+}
+
+/**
  * A page definition. `id` doubles as the vue-router route name; the
  * renderer matches by `$route.name === page.id`. `route` is the path
  * pattern, used when the consuming app builds its router config.

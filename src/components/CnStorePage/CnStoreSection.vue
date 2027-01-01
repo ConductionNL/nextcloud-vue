@@ -90,7 +90,7 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { generateUrl } from '@nextcloud/router'
+import { generateUrl, getRootUrl } from '@nextcloud/router'
 import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 
 const DEFAULT_FIELDS = {
@@ -299,7 +299,9 @@ export default {
 			if (!this.isLocalPath(url)) {
 				return ''
 			}
-			const base = url.startsWith('/apps/') ? generateUrl(url) : url
+			// Every path gets the webroot: an app route through generateUrl, any
+			// other path (an OCS route, say) by its root prefix.
+			const base = url.startsWith('/apps/') ? generateUrl(url) : getRootUrl() + url
 			const query = this.query.trim()
 			const params = new URLSearchParams({
 				...(this.section.params || {}),
