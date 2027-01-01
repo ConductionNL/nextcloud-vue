@@ -311,6 +311,15 @@ export default {
 			validator: (value) => ['article', 'book'].includes(value),
 		},
 
+		/**
+		 * Property on each article that scopes the sidebar tree: only rows sharing
+		 * this value with the open article are listed (for example one world).
+		 */
+		scopeField: {
+			type: String,
+			default: '',
+		},
+
 		/** Book mode: the category whose articles make up the book. */
 		category: {
 			type: String,
@@ -399,7 +408,17 @@ export default {
 			if (this.tree.length || !this.isSourced || !this.parentField) {
 				return this.tree
 			}
-			return this.buildTree(this.fetchedRows)
+			return this.buildTree(this.scopedRows)
+		},
+
+		/** The fetched rows, limited to the open article's `scopeField` value when it has one. */
+		scopedRows() {
+			const value = this.scopeField ? this.effectiveArticle?.[this.scopeField] : null
+			if (value === undefined || value === null || value === '') {
+				return this.fetchedRows
+			}
+			const key = (v) => String(v !== null && typeof v === 'object' ? v.id ?? v.uuid : v)
+			return this.fetchedRows.filter((row) => key(row[this.scopeField]) === key(value))
 		},
 
 		/** The article passed in, or the fetched row the route points at. */

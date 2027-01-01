@@ -1650,7 +1650,7 @@ import { cnGridCellStyle, hasGridRow } from '../../utils/grid.js'
 import { isActivityWidget, resolveHeaderMeta } from '../../utils/headerMeta.js'
 import { buildHeaders, prefixUrl } from '../../utils/headers.js'
 import { HEADING_LEVEL } from '../../utils/headingLevel.js'
-import { interpolateUrlTokens } from '../../utils/interpolateUrlTokens.js'
+import { hasEmptyUrlToken, interpolateUrlTokens } from '../../utils/interpolateUrlTokens.js'
 import { languageMapText } from '../../utils/languageMapText.js'
 import { lazyComponent } from '../../utils/lazyComponent.js'
 import { followLinkClick } from '../../utils/linkNavigation.js'
@@ -5130,6 +5130,9 @@ export default {
 				return null
 			}
 			if (typeof action.href === 'string' && action.href !== '') {
+				if (hasEmptyUrlToken(action.href, this.headerLinkTokenCtx)) {
+					return null
+				}
 				const href = resolveManifestHref(interpolateUrlTokens(action.href, this.headerLinkTokenCtx))
 				return href ? { href, to: null, target: '_blank' } : null
 			}
@@ -6143,8 +6146,8 @@ export default {
 				.map((pinned) => pinned.inline)
 			const combined = this.withLabelsFrom(inline.length > 0 ? [...authored, ...inline] : authored)
 			// An entry (or child) with `href` becomes a link CnActionButtons renders as an anchor.
-			const linked = combined.map((action) => headerActionAsLink(action, this.headerLinkTokenCtx))
-			const shown = linked.some((action, index) => action !== combined[index]) ? linked : combined
+			const linked = combined.map((action) => headerActionAsLink(action, this.headerLinkTokenCtx)).filter(Boolean)
+			const shown = linked.length !== combined.length || linked.some((action, index) => action !== combined[index]) ? linked : combined
 			const declared = this.recordUpdateDenied ? shown.filter((action) => !isEditRole(action)) : shown
 			if (!(this.foldsEditIntoActions && this.canEditRecord)) {
 				return declared
@@ -9136,13 +9139,16 @@ export default {
 			try {
 				await source.loadRecord(String(objectId))
 			} catch (err) {
+				// Only the message: the error object carries the request config, whose
+				// Authorization header holds a public page's token (public-and-chromeless-pages).
 				// eslint-disable-next-line no-console -- the failure is already handled; the console is the only channel a host app can read the detail on
-				console.error('[CnDetailPage] record source fetch failed:', err)
+				console.error('[CnDetailPage] record source fetch failed:', err?.message ?? String(err))
 			} finally {
 				// A newer fetch for another id owns the flags now.
 				if (objectId === this.sourceRecordKey) {
 					const status = typeof source.recordError === 'function' ? source.recordError(String(objectId)) : null
-					this.objectNotFound = !this.currentObject && (status === 403 || status === 404)
+					// 401: a public page's token is wrong or expired.
+					this.objectNotFound = !this.currentObject && (status === 401 || status === 403 || status === 404)
 					this.objectFetchPending = false
 				}
 			}

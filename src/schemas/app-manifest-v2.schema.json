@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.278.0",
+	"version": "2.285.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -2884,6 +2884,8 @@
 											"total": { "type": "object", "required": ["path"], "additionalProperties": false, "properties": { "path": { "type": "string", "minLength": 1, "description": "Where the value sits in the whole response." }, "label": { "type": "string" } }, "description": "A value of the whole response shown above the rows (use itemsPath for the rows so the rest of the response stays readable)." },
 											"title": { "type": "string", "description": "A template filled from a row." },
 											"meta": { "type": "string", "description": "A template filled from a row." },
+											"link": { "type": "string", "description": "A URL template filled from a row; the row's title links to it when it fills to a path on this server or an http(s) URL." },
+											"parts": { "type": "object", "required": ["path", "template"], "additionalProperties": false, "properties": { "path": { "type": "string", "minLength": 1, "description": "Where the list sits in a row." }, "template": { "type": "string", "description": "A template filled from each item of the list." } }, "description": "A list in each row, one line per item, shown under the meta line." },
 											"answers": { "type": "array", "items": { "type": "object", "required": ["value", "label"], "additionalProperties": true, "properties": { "value": {}, "label": { "type": "string", "minLength": 1}, "fields": { "type": "array", "items": { "type": "object", "required": ["field"], "additionalProperties": true, "properties": { "field": { "type": "string", "minLength": 1}, "type": { "type": "string", "enum": ["date", "text"] }, "label": { "type": "string" }, "required": { "type": "boolean" } }} }} }},
 											"reason": { "description": "`{ label?, required?, field? }` (required by default, sent as `field`, default `reason`); `false` drops it.", "anyOf": [{ "type": "boolean", "const": false}, { "type": "object", "additionalProperties": false, "properties": { "label": { "type": "string" }, "required": { "type": "boolean" }, "field": { "type": "string", "minLength": 1} }}] },
 											"submit": { "type": "object", "required": ["request"], "additionalProperties": true, "properties": { "label": { "type": "string" }, "request": { "type": "object", "required": ["url"], "additionalProperties": true, "properties": { "method": { "type": "string", "minLength": 1}, "url": { "type": "string", "minLength": 1}, "body": { "type": "object", "additionalProperties": true} }} }},
@@ -4189,8 +4191,8 @@
 				"label": { "type": "string", "description": "i18n key resolved by the consuming app's t() function at render time." },
 				"href": {
 					"type": "string",
-					"pattern": "^(https?://|mailto:|tel:|/)",
-					"description": "The link. An absolute `http(s)`, `mailto:` or `tel:` URL and a protocol-relative `//host/...` URL are used as written. A path starting with a Nextcloud entry point (`/index.php/`, `/remote.php/`, `/public.php/`, `/ocs/`) is prefixed with the instance root unless it already starts with it; any other instance path (leading `/`, e.g. `/apps/integriq/connections`) goes through `generateUrl()`."
+					"pattern": "^(https?://|mailto:|tel:|/|@(object|page|workspace|config|range|objectId))",
+					"description": "The link. On a detail page it may start with, or hold, record tokens such as `@object.id` or `@object.@self.uri|origin` (the origin of a record URL), filled from the open record; a token that stays empty hides the link. An absolute `http(s)`, `mailto:` or `tel:` URL and a protocol-relative `//host/...` URL are used as written. A path starting with a Nextcloud entry point (`/index.php/`, `/remote.php/`, `/public.php/`, `/ocs/`) is prefixed with the instance root unless it already starts with it; any other instance path (leading `/`, e.g. `/apps/integriq/connections`) goes through `generateUrl()`."
 				},
 				"target": { "type": "string", "enum": ["_blank", "_self"], "default": "_self", "description": "`_blank` opens the link in a new tab; `_self` opens it in place." },
 				"type": { "const": "handler", "description": "Only the default; a link has no other behaviour." },
@@ -4395,6 +4397,18 @@
 					"default": "mount",
 					"description": "When the widget reads. \"request\" reads nothing until the reader presses its button (requestLabel), and again only on the next press once the request changes; for an endpoint that records every read, so a plain visit records nothing."
 				},
+				"refreshInterval": { "type": "number", "exclusiveMinimum": 0, "description": "Read the endpoint again every this many seconds. Stops when stopWhen holds." },
+				"stopWhen": {
+					"type": "object",
+					"required": ["path"],
+					"additionalProperties": false,
+					"description": "With refreshInterval: stop polling for good once this condition holds on the response body.",
+					"properties": {
+						"path": { "type": "string", "description": "Dot path read in the whole response body." },
+						"op": { "type": "string", "enum": ["eq", "ne", "in", "notEmpty"], "description": "Comparison; default eq." },
+						"value": { "description": "Value compared against (an array for in)." }
+					}
+				},
 				"requestLabel": { "type": "string", "description": "With loadOn \"request\": the button label, through the app's translate (default \"Show\")." },
 				"requestHint": { "type": "string", "description": "With loadOn \"request\": a sentence above the button, through the app's translate." },
 				"truncatedText": { "type": "string", "description": "The sentence shown when the answer declares itself truncated, through the app's translate; replaces the default." },
@@ -4430,6 +4444,18 @@
 					"enum": ["mount", "request"],
 					"default": "mount",
 					"description": "When the widget reads. \"request\" reads nothing until the reader presses its button (requestLabel), and again only on the next press once the request changes; for an endpoint that records every read, so a plain visit records nothing."
+				},
+				"refreshInterval": { "type": "number", "exclusiveMinimum": 0, "description": "Read the endpoint again every this many seconds. Stops when stopWhen holds." },
+				"stopWhen": {
+					"type": "object",
+					"required": ["path"],
+					"additionalProperties": false,
+					"description": "With refreshInterval: stop polling for good once this condition holds on the response body.",
+					"properties": {
+						"path": { "type": "string", "description": "Dot path read in the whole response body." },
+						"op": { "type": "string", "enum": ["eq", "ne", "in", "notEmpty"], "description": "Comparison; default eq." },
+						"value": { "description": "Value compared against (an array for in)." }
+					}
 				},
 				"requestLabel": { "type": "string", "description": "With loadOn \"request\": the button label, through the app's translate (default \"Show\")." },
 				"requestHint": { "type": "string", "description": "With loadOn \"request\": a sentence above the button, through the app's translate." },
@@ -4705,6 +4731,22 @@
 					"type": "string",
 					"description": "Optional registry name for a component injected into the page's #actions slot. Sentinels (@resolve:*) are NOT allowed."
 				},
+				"public": {
+					"type": "boolean",
+					"default": false,
+					"description": "The page is opened by an anonymous visitor, usually through a token route such as `/public/status/:token`. The shell draws it without app navigation, sidebar or user chrome; its widgets read `#[PublicPage]` endpoints with the route token as bearer credential, never in another url or a log line."
+				},
+				"chrome": {
+					"type": "string",
+					"enum": ["app", "none"],
+					"default": "app",
+					"description": "`none`: the page owns the whole window, with no app navigation, header or sidebar (a lock screen, a kiosk view). `app` (default): the normal shell."
+				},
+				"guard": {
+					"type": "boolean",
+					"default": false,
+					"description": "The page may hold router navigation: while it holds, the shell keeps the router from leaving the page until the page releases (a lock screen that must be unlocked first)."
+				},
 				"sidebarComponent": {
 					"type": "string",
 					"minLength": 1,
@@ -4934,6 +4976,8 @@
 								}
 							}
 						},
+						"facetSource": { "type": "object", "additionalProperties": false, "required": ["url"], "description": "type='index': facets from their own endpoint. `url` answers with dimensions (`{ dimensions: [{ key, label?, values: [{ value, label?, count, ids }] }] }` or `{ facets: { key: { values } } }`); the sidebar shows them with counts, and ticked values narrow the rows to the matched ids. `params` go along as query parameters. Maps to CnIndexPage `facetSource`.", "properties": { "url": { "type": "string", "minLength": 1 }, "params": { "type": "object", "additionalProperties": true } } },
+						"declaredFilters": { "type": "array", "description": "type='index': declared filters. Each `{ field, type, label? }` with `type` one of `search`, `year`, `number-range`, `date-range` becomes a filter in the side panel; it narrows the list and stays in the address. Maps to CnIndexPage `declaredFilters`.", "items": { "type": "object", "required": ["field", "type"], "additionalProperties": false, "properties": { "field": { "type": "string", "minLength": 1 }, "type": { "type": "string", "enum": ["search", "year", "number-range", "date-range"] }, "label": { "type": "string" } } } },
 						"sourceConfig": { "type": "object", "additionalProperties": true, "description": "type='index' with `entitySource`: what the named source loads with. `endpoint`: `url` (an app path, required) and `rowsPath` (default `results`) and `rowsFlatten` (the list each entry holds, so one row per child that keeps the entry's plain fields, such as a role's members); `childrenPath` (a nested answer: every row listed, and drawn as a tree in the `tree` view mode) with `labelField`; `deleteEndpoint` (a url with `{id}`, draws Delete and the confirm dialog) and `singleton` (a detail page reads the one record, no `:id`); its other keys go along as query parameters. `search`: `kinds` (`{ id, label, register, schema, titleField?, subtitleField?, statusField?, href?, limit? }` or `{ id, label, files: true }`), `term` and `termQuery` (default `q`). `users`: `defaultGroup`, `functionField`, `rolesField`. `flows` / `tasks`: `app`, `scope`. Maps to CnIndexPage `sourceConfig`.", "properties": { "url": { "type": "string", "minLength": 1 }, "rowsPath": { "type": "string", "minLength": 1 }, "childrenPath": { "type": "string", "minLength": 1, "description": "`endpoint` source: the field each row of a nested answer holds its children in. The table lists every row, parents before children; `viewModes` with `tree` draws the nesting, with branches that open and close." }, "labelField": { "type": "string", "minLength": 1, "description": "`endpoint` source with `childrenPath`: the row field the tree shows as each node's label (the row's `name` or `title` by default)." }, "deleteEndpoint": { "type": "string", "minLength": 1, "description": "`endpoint` source: the url a row delete is sent to (DELETE), with `{id}` standing for the row id." }, "singleton": { "type": "boolean", "description": "`endpoint` source on a detail page: read the one record the url returns, on a route without `:id`." }, "kinds": { "type": "array", "items": { "type": "object", "required": ["id"], "additionalProperties": true, "properties": { "id": { "type": "string", "minLength": 1 }, "label": { "type": "string" }, "register": { "type": "string" }, "schema": { "type": "string" }, "files": { "type": "boolean" } } } }, "term": { "type": "string" }, "termQuery": { "type": "string", "minLength": 1 }, "defaultGroup": { "type": "string", "minLength": 1 }, "limit": { "type": "integer", "minimum": 1, "description": "A paging source: rows per page (20 by default); the pager moves through the pages." } } },
 						"app": {
 							"type": "string",
@@ -4978,6 +5022,10 @@
 						"categoryField": {
 							"type": "string",
 							"description": "type='wiki': book mode: property on each article holding its category. Defaults to 'category'. Maps to CnWikiPage `categoryField` prop."
+						},
+						"scopeField": {
+							"type": "string",
+							"description": "type='wiki': property on each article that scopes the sidebar tree; only rows sharing its value with the open article are listed. Maps to CnWikiPage `scopeField` prop."
 						},
 						"orderField": {
 							"type": "string",
@@ -5107,6 +5155,9 @@
 										"oneOf": [{ "$ref": "#/$defs/expressionCondition" }, { "$ref": "#/$defs/visibleWhen" }],
 										"description": "manifest-form-logic: optional conditional-visibility predicate. LOCAL mode (neither `endpoint` nor `source`) resolves `field` as a dot-path into the live form data — the first dot-segment MUST match a declared `config.fields[].key` (validateManifestV2 post-schema check). `endpoint` / `source` modes keep their existing fail-safe, evaluated-once-at-mount semantics."
 									},
+									"gate": { "type": "boolean", "description": "form-page-field-logic: a consent field (type boolean). While it is visible and not ticked, submit is disabled, with the field's label (or `gateMessage`) as the reason. A gate hidden by its `visibleWhen` holds nothing." },
+									"defaultFrom": { "type": "string", "minLength": 1, "description": "form-page-field-logic: an endpoint (`:param` segments resolve against the route) whose answer is the field's starting value: the body's `value` key when present, else the body. Only fills a field that has no value; a failed request leaves it empty." },
+									"gateMessage": { "type": "string", "minLength": 1, "description": "form-page-field-logic: the reason shown on the held submit button instead of the gate field's label." },
 									"expressionDefault": { "type": "string", "minLength": 1, "description": "sandboxed-code-frame: the field's starting value from an expression over `values`, `user` and `route`, evaluated in the page's sandboxed evaluator frame. A timeout or error leaves the field empty." },
 									"validation": {
 										"$ref": "#/$defs/fieldValidation",

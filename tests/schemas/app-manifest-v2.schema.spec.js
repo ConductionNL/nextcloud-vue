@@ -1592,7 +1592,12 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.276.0: a page view may carry `visibleIf`, decided against the manifest runtime without a request.
 		// 2.277.0: an endpoint source may set `childrenPath` and `labelField`, a nested answer drawn as a tree.
 		// 2.278.0: a wiki page's `mode` ('article' or 'book') is accepted; its `parentField` and `mode` are no longer declared twice.
-		expect(schema.version).toBe('2.278.0')
+		// 2.279.0: a page may be `public`, `chrome: "none"` and declare a `guard` (public-and-chromeless-pages).
+		// 2.281.0: a form-page field may be a consent `gate` and may read its default from `defaultFrom`.
+		// 2.282.0: an `endpointSource` can poll with `refreshInterval` and end it with `stopWhen`.
+		// 2.284.0: an object index takes `facetSource` and `declaredFilters` (index-facet-source).
+		// 2.285.0: a header link `href` may start with a record token.
+		expect(schema.version).toBe('2.285.0')
 	})
 
 	it('accepts a wiki page in article or book mode and refuses an unknown mode (2.278.0)', () => {
@@ -1600,6 +1605,7 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		expect(validateManifestV2(wiki('book')).valid).toBe(true)
 		expect(validateManifestV2(wiki('article')).valid).toBe(true)
 		expect(validateManifestV2(wiki('chapter')).valid).toBe(false)
+		// 2.279.0: a header link `href` may start with a record token.
 	})
 
 	it('accepts runAction on an example-sets step as a non-empty string (2.275.0)', () => {

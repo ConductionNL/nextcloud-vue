@@ -35,11 +35,22 @@
 				class="cn-decision-list__row"
 				:data-testid="`cn-decision-list-row-${row.id}`">
 				<p class="cn-decision-list__title">
-					{{ row.title }}
+					<a v-if="row.link"
+						:href="row.link"
+						class="cn-decision-list__link"
+						:data-testid="`cn-decision-list-link-${row.id}`">{{ row.title }}</a>
+					<template v-else>
+						{{ row.title }}
+					</template>
 				</p>
 				<p v-if="row.meta" class="cn-decision-list__meta">
 					{{ row.meta }}
 				</p>
+				<ul v-if="row.parts.length > 0" class="cn-decision-list__parts" :data-testid="`cn-decision-list-parts-${row.id}`">
+					<li v-for="(part, index) in row.parts" :key="index">
+						{{ part }}
+					</li>
+				</ul>
 				<div class="cn-decision-list__fields">
 					<NcSelect :modelValue="answerOption(row.id)"
 						:options="answerOptions"
@@ -103,6 +114,23 @@ function dateValue(value) {
 }
 
 /**
+ * A filled link template as a safe href: a path on this server or an http(s)
+ * URL, else empty, so a row never links to a `javascript:` or `data:` URL,
+ * or to another host through `//host` or `/\host`.
+ *
+ * @param {string} url The filled template.
+ * @return {string}
+ */
+function safeHref(url) {
+	const value = String(url || '').trim()
+	// A browser reads a leading `/\` like `//`, so both point off-site.
+	if (value.startsWith('/') && !/^\/[/\\]/.test(value)) {
+		return value
+	}
+	return /^https?:\/\//i.test(value) ? value : ''
+}
+
+/**
  * CnDecisionListWidget — the `decision-list` widget: a worklist where each
  * row takes one answer from a closed set, a reason, and any fields that
  * answer needs, recorded per row (board DqMijnWerk "archival reviews": a
@@ -116,6 +144,11 @@ function dateValue(value) {
  * - `source`: an endpointSource for the rows (`responsePath`), or `itemsPath`
  *   to read them out of the response.
  * - `idField` (default `id`), `title` and `meta`: templates filled from a row.
+ * - `link`: a URL template filled from a row; the row's title links to it. A
+ *   template that fills to nothing, or to anything but a path on this server
+ *   or an http(s) URL, leaves a plain title.
+ * - `parts`: `{ path, template }`: the list at `path` in a row, one line per
+ *   item filled from `template`, shown under the meta line.
  * - `answers`: `[{ value, label, fields? }]`; `fields` are `[{ field, type?:
  *   "date"|"text", label?, required? }]` that answer asks for.
  * - `reason`: `{ label?, required?, field? }`, required by default and sent
@@ -229,10 +262,10 @@ export default {
 		},
 
 		/**
-		 * The rows: id, title and meta filled from each item.
+		 * The rows: id, title, meta, link and parts filled from each item.
 		 *
 		 * @spec openspec/specs/decision-list-widget/spec.md#requirement-a-worklist-of-per-row-decisions
-		 * @return {Array<{id: string, title: string, meta: string, item: object}>}
+		 * @return {Array<{id: string, title: string, meta: string, link: string, parts: string[], item: object}>}
 		 */
 		rows() {
 			const idField = this.content.idField || 'id'
@@ -242,6 +275,8 @@ export default {
 					id,
 					title: (this.content.title ? fillTemplate(this.cnTranslate(this.content.title), item).trim() : '') || String(item.title || id),
 					meta: this.content.meta ? fillTemplate(this.cnTranslate(this.content.meta), item).trim() : '',
+					link: typeof this.content.link === 'string' ? safeHref(fillTemplate(this.content.link, item)) : '',
+					parts: this.partsOf(item),
 					item,
 				}
 			}).filter((row) => row.id !== '')
@@ -256,6 +291,27 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The lines of a row's parts: each item at `parts.path`, filled from `parts.template`.
+		 *
+		 * @param {object} item The row's item.
+		 * @return {string[]}
+		 */
+		partsOf(item) {
+			const parts = this.content.parts
+			if (!parts || typeof parts !== 'object' || typeof parts.path !== 'string' || typeof parts.template !== 'string') {
+				return []
+			}
+			const list = readPath(item, parts.path)
+			if (!Array.isArray(list)) {
+				return []
+			}
+			const template = this.cnTranslate(parts.template)
+			return list
+				.map((part) => (part && typeof part === 'object' ? fillTemplate(template, part).trim() : String(part ?? '').trim()))
+				.filter((line) => line !== '')
+		},
+
 		t,
 
 		/**
@@ -473,6 +529,12 @@ export default {
 .cn-decision-list__title {
 	margin: 0;
 	font-weight: 600;
+}
+
+.cn-decision-list__parts {
+	margin: 0;
+	padding-inline-start: 20px;
+	color: var(--color-text-maxcontrast);
 }
 
 .cn-decision-list__fields {
