@@ -123,6 +123,30 @@ describe('CnPlaceLinks', () => {
 		expect(w.emitted('update:modelValue')[1][0]).toEqual([two[1]])
 	})
 
+	it('gives a stored path that is not on this instance no address and does not resolve it', async () => {
+		resolvesTo(null)
+		const stored = [
+			link({ path: 'javascript:alert(1)' }),
+			link({ path: '//evil.example/x' }),
+			link({ path: '/\\evil.example/x' }),
+			link({ path: 'https://example.org/x' }),
+		]
+		const w = mount(CnPlaceLinks, { props: { modelValue: stored } })
+		await flushPromises()
+		const anchors = w.findAll('a.cn-place-links__link')
+		expect(anchors).toHaveLength(4)
+		anchors.forEach((a) => expect(a.attributes('href')).toBeUndefined())
+		expect(w.find('a.cn-place-links__new-tab').exists()).toBe(false)
+		expect(axios.get).not.toHaveBeenCalled()
+	})
+
+	it('shows the title Nextcloud resolves when a link has no label of its own', async () => {
+		resolvesTo({ openGraphObject: { name: 'Sales dashboard' } })
+		const w = mount(CnPlaceLinks, { props: { modelValue: [link({ label: '' })] } })
+		await flushPromises()
+		expect(w.find('a.cn-place-links__link').text()).toBe('Sales dashboard')
+	})
+
 	it('refuses to add past the limit and says so', () => {
 		resolvesTo(null)
 		const w = mount(CnPlaceLinks, { props: { modelValue: [link(), link({ path: '/b' })], editable: true, max: 2 } })

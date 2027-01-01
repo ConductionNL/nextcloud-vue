@@ -25,6 +25,7 @@
 					data-testid="cn-place-links-no-access">{{ noAccessLabel }}</span>
 				<div class="cn-place-links__actions">
 					<a
+						v-if="hrefOf(link)"
 						class="cn-place-links__new-tab"
 						:href="hrefOf(link)"
 						target="_blank"
@@ -195,11 +196,30 @@ export default {
 		 * @return {string} The address on this instance.
 		 */
 		hrefOf(link) {
-			return getRootUrl() + link.path
+			return this.isPlacePath(link.path) ? getRootUrl() + link.path : null
 		},
 
+		/**
+		 * Whether a stored path is a path on this instance. Anything else (another
+		 * site, a `javascript:` address, a protocol-relative `//host`) gets no
+		 * address, whatever the server that saved it accepted.
+		 *
+		 * @param {string} path The stored path.
+		 * @return {boolean} True for a path under the web root.
+		 */
+		isPlacePath(path) {
+			return typeof path === 'string' && path.startsWith('/') && !path.startsWith('//') && !path.startsWith('/\\')
+		},
+
+		/**
+		 * The text of a link: its own label, else the title Nextcloud resolved for it, else its path.
+		 *
+		 * @param {{label: string, path: string}} link The link.
+		 * @return {string} The text.
+		 */
 		labelOf(link) {
-			return link.label || link.path
+			const resolved = this.references[link.path]?.openGraphObject?.name
+			return link.label || resolved || link.path
 		},
 
 		/**
@@ -222,7 +242,7 @@ export default {
 		},
 
 		async resolveLink(link) {
-			if (!link.path || link.path in this.references) {
+			if (!this.isPlacePath(link.path) || link.path in this.references) {
 				return
 			}
 			this.references = { ...this.references, [link.path]: null }
