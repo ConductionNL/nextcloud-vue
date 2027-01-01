@@ -230,6 +230,8 @@ export default {
 		highlightTopRank: { type: Boolean, default: false },
 		/** Field on each row with a second line under its label, such as a price. */
 		rowSublabelKey: { type: String, default: '' },
+		/** Field on each row that, when truthy, makes every cell of that row read only. */
+		rowReadOnlyKey: { type: String, default: '' },
 	},
 
 	emits: ['cell-edit'],
@@ -370,7 +372,7 @@ export default {
 		 * @return {boolean}
 		 */
 		isCellReadOnly(row, col) {
-			return Boolean(col.readOnly || col.formula)
+			return Boolean(col.readOnly || col.formula || (this.rowReadOnlyKey && row && row[this.rowReadOnlyKey]))
 		},
 
 		/**
