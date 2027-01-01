@@ -3454,7 +3454,8 @@
     "No agent is available yet": "No agent is available yet",
     "Helpful": "Helpful",
     "Not helpful": "Not helpful",
-    "Thank you for your feedback": "Thank you for your feedback"
+    "Thank you for your feedback": "Thank you for your feedback",
+    "Contents": "Contents"
   },
   "plurals": {
     "{count} page found": [

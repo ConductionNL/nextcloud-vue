@@ -4406,7 +4406,8 @@
     "No agent is available yet": "Er is nog geen assistent beschikbaar",
     "Helpful": "Nuttig",
     "Not helpful": "Niet nuttig",
-    "Thank you for your feedback": "Bedankt voor je feedback"
+    "Thank you for your feedback": "Bedankt voor je feedback",
+    "Contents": "Inhoudsopgave"
   },
   "plurals": {
     "{count} page found": [
