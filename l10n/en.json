@@ -3388,6 +3388,11 @@
         "Aperture": "Aperture",
         "ISO": "ISO",
         "Focal length": "Focal length",
+        "Show photos of {album}": "Show photos of {album}",
+        "Photos in {album}": "Photos in {album}",
+        "This album has no photos": "This album has no photos",
+        "Photo": "Photo",
+        "Could not load the photos of this album.": "Could not load the photos of this album.",
         "You may not see this record.": "You may not see this record.",
         "The record could not be loaded.": "The record could not be loaded.",
         "There is nothing to choose from.": "There is nothing to choose from.",
@@ -3440,7 +3445,15 @@
         "Could not load the {side} side.": "Could not load the {side} side.",
         "No group": "No group",
         "Hide the rows under this row": "Hide the rows under this row",
-        "Show the rows under this row": "Show the rows under this row"
+        "Show the rows under this row": "Show the rows under this row",
+        "Threads": "Threads",
+        "Search threads": "Search threads",
+        "Link to a record": "Link to a record",
+        "New thread": "New thread",
+        "No agent is available yet": "No agent is available yet",
+        "Helpful": "Helpful",
+        "Not helpful": "Not helpful",
+        "Thank you for your feedback": "Thank you for your feedback"
     },
     "plurals": {
         "{count} page found": [

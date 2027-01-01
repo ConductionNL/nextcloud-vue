@@ -346,6 +346,12 @@ it scrolls that widget into view: a body-grid widget through its layout entry's
 section that is not on the page is ignored. OpenRegister's notification links use this
 through the `section` of an `object-detail` action target.
 
+Three behaviours hold every time. A second link to the same record with a different
+`?section=` scrolls to that section without reloading the page. Leaving the page while
+it is still looking for the widget stops the look and clears its timer. When the
+reader's system asks for reduced motion (`prefers-reduced-motion: reduce`), the page
+jumps to the section instead of scrolling smoothly.
+
 ## Events
 
 | Event | Payload | Description |

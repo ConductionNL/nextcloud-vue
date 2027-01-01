@@ -23,6 +23,7 @@ const VIEWS = {
 	legacy: { id: 12, name: 'Legacy', query: { filters: {} } },
 	'as-tree': { id: 13, name: 'As tree', query: { filters: {} }, presentation: { viewType: 'tree' } },
 	'by-stage': { id: 15, name: 'By stage', query: { filters: {} }, presentation: { viewType: 'kanban', kanban: { groupByField: 'stage', cardFields: ['title'] } } },
+	'photo-wall': { id: 16, name: 'Photo wall', query: { filters: {} }, presentation: { viewType: 'gallery', gallery: { coverField: 'photo', titleField: 'name', cardFields: ['city'], cardSize: 'large' } } },
 	'by-deadline': { id: 14, name: 'By deadline', query: { filters: {} }, presentation: { viewType: 'calendar', calendar: { dateField: 'deadline', endDateField: 'closedAt' } } },
 }
 
@@ -109,5 +110,77 @@ describe('CnIndexPage applies a saved view\'s presentation', () => {
 		await w.vm.$nextTick()
 		expect(w.vm.currentViewMode).toBe('board')
 		expect(w.vm.viewBoard).toEqual({ statusField: 'stage', swimlaneField: 'assignee', cardFields: ['title'] })
+	})
+
+	it('opens a gallery view with the cover, title, fields and size it was saved with', async () => {
+		const w = mountPage({ viewModes: ['table', 'gallery'], gallery: { coverField: 'image', titleField: 'title', cardSize: 'small' } })
+		await flush()
+		w.vm.onApplySavedView(view(w, 'photo-wall'))
+		await w.vm.$nextTick()
+		expect(w.vm.currentViewMode).toBe('gallery')
+		expect(w.vm.viewGallery).toEqual({ coverField: 'photo', titleField: 'name', cardFields: ['city'], cardSize: 'large' })
+		expect(w.vm.galleryCardSize).toBe('large')
+		expect(w.vm.galleryFields).toEqual(['city'])
+	})
+
+	it('offers the gallery for a saved gallery view on a page without gallery config', async () => {
+		const w = mountPage({ viewModes: ['table', 'gallery'] })
+		await flush()
+		expect(w.vm.viewGallery).toBeNull()
+		expect(w.vm.routeViewModes).not.toContain('gallery')
+		w.vm.onApplySavedView(view(w, 'photo-wall'))
+		await w.vm.$nextTick()
+		expect(w.vm.currentViewMode).toBe('gallery')
+	})
+
+	it('falls back to the page gallery once a view without a presentation is applied', async () => {
+		const w = mountPage({ viewModes: ['table', 'gallery'], gallery: { coverField: 'image' } })
+		await flush()
+		w.vm.onApplySavedView(view(w, 'photo-wall'))
+		w.vm.onApplySavedView(view(w, 'legacy'))
+		await w.vm.$nextTick()
+		expect(w.vm.viewGallery).toEqual({ coverField: 'image' })
+	})
+
+	it('leaves a calendar the page does not offer when the view is left', async () => {
+		const w = mountPage({ viewModes: ['table', 'calendar'] })
+		await flush()
+		w.vm.onApplySavedView(view(w, 'by-deadline'))
+		await w.vm.$nextTick()
+		expect(w.vm.currentViewMode).toBe('calendar')
+		w.vm.leaveSavedView()
+		await w.vm.$nextTick()
+		expect(w.vm.currentViewMode).toBe('table')
+	})
+
+	it('leaves a gallery the page does not offer when the filters are cleared', async () => {
+		const w = mountPage({ viewModes: ['cards', 'gallery'], viewMode: 'cards' })
+		await flush()
+		w.vm.onApplySavedView(view(w, 'photo-wall'))
+		await w.vm.$nextTick()
+		expect(w.vm.currentViewMode).toBe('gallery')
+		w.vm.onClearFilters()
+		await w.vm.$nextTick()
+		expect(w.vm.currentViewMode).toBe('cards')
+	})
+
+	it('leaves a board the page does not offer when a legacy view replaces it', async () => {
+		const w = mountPage({ viewModes: ['table', 'board'] })
+		await flush()
+		w.vm.onApplySavedView(view(w, 'by-stage'))
+		await w.vm.$nextTick()
+		expect(w.vm.currentViewMode).toBe('board')
+		w.vm.onApplySavedView(view(w, 'legacy'))
+		await w.vm.$nextTick()
+		expect(w.vm.currentViewMode).toBe('table')
+	})
+
+	it('keeps a calendar the page itself offers when the view is left', async () => {
+		const w = mountPage({ viewModes: ['table', 'calendar'], calendar: { dateField: 'startDate' } })
+		await flush()
+		w.vm.onApplySavedView(view(w, 'by-deadline'))
+		w.vm.leaveSavedView()
+		await w.vm.$nextTick()
+		expect(w.vm.currentViewMode).toBe('calendar')
 	})
 })

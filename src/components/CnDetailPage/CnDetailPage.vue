@@ -7392,6 +7392,14 @@ export default {
 
 	watch: {
 		/**
+		 * A second link to the same record names another section: follow it
+		 * without reloading the page.
+		 */
+		'$route.query.section': function() {
+			this.openOnRouteSection()
+		},
+
+		/**
 		 * Name the record in the tab title once it has loaded (WCAG 2.4.2).
 		 *
 		 * @spec openspec/specs/page-titles/spec.md#requirement-a-detail-page-names-its-record-req-pgt-002
@@ -7745,6 +7753,7 @@ export default {
 	},
 
 	beforeUnmount() {
+		this.cancelSectionLook()
 		// The record leaves the tab title with its page (REQ-PGT-002).
 		this.cnDocumentTitle?.setRecord?.('')
 		if (this._onPageRefresh) {
@@ -7784,7 +7793,22 @@ export default {
 			if (section === '') {
 				return undefined
 			}
-			return scrollToSection(() => sectionElement(this.$el, section, this.effectiveLayout), { tries: 40 })
+			this.cancelSectionLook()
+			const look = scrollToSection(() => sectionElement(this.$el, section, this.effectiveLayout), { tries: 40 })
+			this._sectionLook = look
+			return look
+		},
+
+		/**
+		 * Stop the look for a section widget, so no timer outlives it.
+		 *
+		 * @return {void}
+		 */
+		cancelSectionLook() {
+			if (this._sectionLook) {
+				this._sectionLook.cancel()
+				this._sectionLook = null
+			}
 		},
 
 		/**

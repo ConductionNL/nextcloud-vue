@@ -506,10 +506,12 @@ modes afterwards; that choice lasts for the visit and does not change the view.
 
 The view's own settings come before the page's while it is applied: a calendar
 view's `dateField` and `endDateField` over `config.calendar`, and a kanban
-view's `groupByField` (as `statusField`) and `cardFields` over `config.board`.
-A saved calendar or kanban view so opens even on a page without that config
-block. Applying a view without a presentation, or clearing the view, brings the
-page's own settings back.
+view's `groupByField` (as `statusField`) and `cardFields` over `config.board`,
+and a gallery view's `coverField`, `titleField`, `cardFields` and `cardSize`
+over `config.gallery`. A saved calendar, kanban or gallery view so opens even on
+a page without that config block. Applying a view without a presentation, or clearing the view, brings the
+page's own settings back. When that leaves the page on a board, calendar or gallery it does not offer on its
+own, the page goes back to its own view mode (`viewMode`), or to the first mode it offers.
 
 ## Saved views: the tree, the labels and what a view is called
 
@@ -582,7 +584,7 @@ A page declaring `splitView` opens a row beside the list rather than instead of 
 | `splitCloseButton` | Boolean | `true` | Whether the pane draws its own close button, at the top of the pane on the inline end. Set false only when the `#split-pane` slot draws one from the slot's `close`. |
 | `splitCloseLabel` | String | `''` | Accessible name and tooltip for that button. Defaults to `Close`. |
 | `manualOrder` | Boolean | `false` | Lets this person drag the rows into an order of their own, held per user and per list. |
-| `rankField` | String | `''` | Field on each record that holds its rank. The rows are ordered by it (ascending) while no sort is chosen, no filter or search hides rows and the whole list fits on one page (a longer list shows the hint, because a rank cannot be placed between rows that are not loaded). A person drags a row to a new place; the moved record's rank is written so it sorts between its new neighbours and only records whose rank changed are saved. A refused save puts the rows back and shows the error. When a sort or filter is active a hint says to sort by rank to reorder. Emits `rank-change` with `{ id, ranks }` after a saved move. Needs `store` and `objectType`. |
+| `rankField` | String | `''` | Field on each record that holds its rank. The rows are ordered by it (ascending) while no sort is chosen, no filter or search hides rows and the whole list fits on one page (a longer list shows the hint, because a rank cannot be placed between rows that are not loaded). A person drags a row to a new place; the moved record's rank is written so it sorts between its new neighbours and only records whose rank changed are saved. A long ranked list is ordered by the server: the self-fetch asks OpenRegister to order by the rank field (ascending) while no sort is chosen, so the rows follow the rank across pages, and a chosen sort is sent instead. A refused save puts the rows back and shows the error. When a sort or filter is active a hint says to sort by rank to reorder. Emits `rank-change` with `{ id, ranks }` after a saved move. Needs `store` and `objectType`. |
 | `manualOrderId` | String | `''` | Stable id the order is held under. Defaults to the object type or the schema. |
 | `personalColumns` | Boolean | `true` | Lets this person order and pin the table columns from the sidebar's Columns tab, and keeps the visible columns, their order and the pinned count per user and per list in their Nextcloud preferences (`columns.<list id>`; the list id is `manualOrderId`, else the page id). `false` keeps show and hide only, stored nowhere. |
 | `copy` | Object | `null` | Copy settings from `config.copy`. `include` lists the link kinds a copy may take along (`relationRows`, `incoming`, `files`); the copy dialogs then list them, ticked, and the copy is one request to OpenRegister's copy endpoint. Without it a copy carries the fields only. `overrides` gives every copy field values over the source's, such as `{ "publicationDate": null }` so a copy is not published with its source; the new name still wins on the name field. |
@@ -840,6 +842,16 @@ from. Declare the fields in `form.fields` and the same form shows them:
 }
 ```
 
+A `form.fields` entry can read its choices from a source with `optionsFrom`
+(`{ register, schema, valueField?, labelField? }` or `{ url, responsePath? }`,
+as in [CnFormDialog](./cn-form-dialog.md#options-from-a-source-optionsfrom)): it
+draws a select over them, and a multiselect when the field has `"type": "array"`:
+
+```json
+{ "key": "bases", "label": "Legal bases", "type": "array",
+  "optionsFrom": { "register": "filinq", "schema": "base", "valueField": "@self.slug", "labelField": "name" } }
+```
+
 `sourceConfig.deleteEndpoint` adds the row Delete action: after the shared
 confirm dialog the row is DELETEd at that url, with `{id}` for the row's `id`
 (or `uuid`). Without it an endpoint list draws no Delete action.
@@ -1086,6 +1098,10 @@ A row whose `@self.register` / `@self.schema` names another pair behaves as a ro
 `register` may be a slug. The page then loads the register once to match it against the rows' `@self.register` ids; passing ids skips that request.
 
 Keep the columns to ones every pair has, such as `@self.name`, `@self.updated` and shared properties. Live updates follow the page's own pair only. Quick-filter and saved-view chips show no count in this mode: the counts can ask one pair's list endpoint, which would not match a list of several pairs. In this mode, any `dispatchObjectsChanged` signal refreshes the list.
+
+## Reloading after a dialog acts on the rows
+
+A dialog that posts its own request (an import, a bulk change) tells the page by firing `cn:page:refresh` on the event bus (`emit('cn:page:refresh')` from `@nextcloud/event-bus`). A page over `register` and `schema` then reads its current page of rows again, keeping its filters, sort, search and page, and stops listening when it is unmounted. A page over an `entitySource` reloads on the same channel through its source, once.
 
 ## A view of the page's own
 
