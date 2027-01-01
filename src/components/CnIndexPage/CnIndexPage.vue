@@ -1806,6 +1806,7 @@ import {
 	refIdOf,
 	resolveDropValue,
 } from '../../utils/boardReferenceColumns.js'
+import { settableSchemaFields } from '../../utils/bulkEditFields.js'
 import { fetchBulkJob, isBulkJobFinished } from '../../utils/bulkJobApi.js'
 import { normalizeNotice, PAGE_NOTICE_CHANNEL } from '../../utils/cardNotices.js'
 import { cnFetchJson } from '../../utils/cnFetch.js'
@@ -5735,7 +5736,11 @@ export default {
 		 * OpenRegister bulk job (`CnBulkEditDialog`). Not offered when absent, when `fields` is
 		 * empty, or when the instance's `/api/bulk-actions` lacks `openregister:set-properties`.
 		 *
-		 * @type {{fields: Array<string>}|null}
+		 * `fields: 'schema'` offers the listed schema's settable properties instead (single plain
+		 * values that are not read-only, hidden, immutable, a relation or a per-row format), for a
+		 * page whose schema the reader picks.
+		 *
+		 * @type {{fields: Array<string>|'schema'}|null}
 		 */
 		bulkEdit: {
 			type: Object,
@@ -5750,6 +5755,18 @@ export default {
 		bulkTransitions: {
 			type: Boolean,
 			default: false,
+		},
+
+		/**
+		 * Props every declared bulk dialog (`bulkActions[]` with a `target`) receives, merged
+		 * under the entry's own props and over `selectedIds` and `count`. CnIndexSourcePage
+		 * sets it to the reader's `{ register, schema }` pick, so a dialog knows what it acts on.
+		 *
+		 * @type {object|null}
+		 */
+		bulkModalProps: {
+			type: Object,
+			default: null,
 		},
 
 		/**
@@ -11180,11 +11197,16 @@ export default {
 		},
 
 		/**
-		 * The `bulkEdit.fields` the page declared.
+		 * The `bulkEdit.fields` the page declared, or with `fields: 'schema'` the
+		 * listed schema's settable properties.
 		 *
 		 * @return {Array<string>}
 		 */
 		bulkEditFields() {
+			if (this.bulkEdit && this.bulkEdit.fields === 'schema') {
+				const schema = this.effectiveSchema
+				return schema && typeof schema === 'object' ? settableSchemaFields(schema) : []
+			}
 			const fields = this.bulkEdit && Array.isArray(this.bulkEdit.fields) ? this.bulkEdit.fields : []
 			return fields.filter((key) => typeof key === 'string' && key !== '')
 		},
@@ -14255,7 +14277,8 @@ export default {
 				// eslint-disable-next-line no-console
 				console.warn(`CnIndexPage: bulkActions[].id "${entry.id}" declares its own "selectedIds" prop, which shadows the live selection; the modal will not see what the user selected.`)
 			}
-			const props = { selectedIds, count, ...own }
+			const shared = (this.bulkModalProps && typeof this.bulkModalProps === 'object') ? this.bulkModalProps : {}
+			const props = { selectedIds, count, ...shared, ...own }
 			// The app root opens the modal, as a row action's open-modal does;
 			// without one the host gets the event and opens it itself.
 			if (typeof this.cnOpenModal === 'function') {
