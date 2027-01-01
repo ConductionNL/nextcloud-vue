@@ -115,14 +115,16 @@ function dateValue(value) {
 
 /**
  * A filled link template as a safe href: a path on this server or an http(s)
- * URL, else empty, so a row never links to a `javascript:` or `data:` URL.
+ * URL, else empty, so a row never links to a `javascript:` or `data:` URL,
+ * or to another host through `//host` or `/\host`.
  *
  * @param {string} url The filled template.
  * @return {string}
  */
 function safeHref(url) {
 	const value = String(url || '').trim()
-	if (value.startsWith('/') && !value.startsWith('//')) {
+	// A browser reads a leading `/\` like `//`, so both point off-site.
+	if (value.startsWith('/') && !/^\/[/\\]/.test(value)) {
 		return value
 	}
 	return /^https?:\/\//i.test(value) ? value : ''
