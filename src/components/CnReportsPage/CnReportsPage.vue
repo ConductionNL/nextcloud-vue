@@ -311,6 +311,9 @@
 					<span v-if="categoryName(card)" class="cn-reports-page__card-category">
 						{{ categoryName(card) }}
 					</span>
+					<span v-if="card.meta" class="cn-reports-page__card-meta" data-testid="cn-report-card-meta">
+						{{ card.meta }}
+					</span>
 				</a>
 				<div v-if="actionsFor(card).length > 0" class="cn-reports-page__card-actions" data-testid="cn-report-card-actions">
 					<NcButton v-for="action in actionsFor(card)"
@@ -1463,7 +1466,8 @@ export default {
 }
 
 .cn-reports-page__card-description,
-.cn-reports-page__card-category {
+.cn-reports-page__card-category,
+.cn-reports-page__card-meta {
 	color: var(--color-text-maxcontrast);
 	font-size: 0.9em;
 }
