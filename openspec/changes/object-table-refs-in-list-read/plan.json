@@ -1,0 +1,5 @@
+{
+  "change": "object-table-refs-in-list-read",
+  "tracking_issue": 3928,
+  "feature_branch": "feature/3928/object-table-refs-in-list-read"
+}

@@ -831,6 +831,11 @@ export function validateManifestV2(manifest, options = {}) {
 					}
 				}
 
+				// form-page-field-logic: a consent gate is a tick box; a gate on any other type could never be satisfied.
+				if (field.gate === true && fieldType !== 'boolean') {
+					errors.push(`${fieldPath}/gate: a consent gate must be a boolean field, not "${fieldType}"`)
+				}
+
 				const visibleWhen = isPlainObject(field.visibleWhen) ? field.visibleWhen : null
 				if (visibleWhen && !visibleWhen.endpoint && !visibleWhen.source && typeof visibleWhen.field === 'string') {
 					const firstSegment = visibleWhen.field.split('.')[0]
@@ -1288,6 +1293,19 @@ export function validateManifest(manifest, options = {}) {
 				}
 			}
 
+			// `public`, `chrome` and `guard`: a page an anonymous visitor
+			// opens, a page that owns the whole window, and a page that may
+			// hold router navigation (public-and-chromeless-pages).
+			if (page.public !== undefined && typeof page.public !== 'boolean') {
+				errors.push(`/pages/${index}/public must be a boolean`)
+			}
+			if (page.chrome !== undefined && page.chrome !== 'app' && page.chrome !== 'none') {
+				errors.push(`/pages/${index}/chrome must be "app" or "none"`)
+			}
+			if (page.guard !== undefined && typeof page.guard !== 'boolean') {
+				errors.push(`/pages/${index}/guard must be a boolean`)
+			}
+
 			// `sidebarComponent` (per-page named-view sidebar swap) MUST
 			// be a non-empty string when set. Free-form otherwise — the
 			// registry-membership check is a runtime concern handled by
@@ -1623,7 +1641,7 @@ function validateTypeConfig(page, index, errors) {
 			if (!hasConversationSource && !hasPostUrl && !hasMessagesEndpoint) {
 				errors.push(`${pathSlash}: ${pathBracket}: must declare conversationSource, postUrl or messagesEndpoint`)
 			}
-			for (const key of ['threadsEndpoint', 'messagesEndpoint', 'feedbackEndpoint', 'recordsEndpoint', 'agentsEndpoint']) {
+			for (const key of ['threadsEndpoint', 'messagesEndpoint', 'feedbackEndpoint', 'recordsEndpoint', 'agentsEndpoint', 'markAllReadEndpoint']) {
 				if (cfg && cfg[key] !== undefined && typeof cfg[key] !== 'string') {
 					errors.push(`${pathSlash}/${key}: ${pathBracket}.${key}: must be a string`)
 				}
@@ -1631,6 +1649,13 @@ function validateTypeConfig(page, index, errors) {
 			for (const key of ['readOnly', 'stream', 'threadSearch']) {
 				if (cfg && cfg[key] !== undefined && typeof cfg[key] !== 'boolean') {
 					errors.push(`${pathSlash}/${key}: ${pathBracket}.${key}: must be a boolean`)
+				}
+			}
+			if (cfg && cfg.threadFilters !== undefined) {
+				const filters = cfg.threadFilters
+				const valid = Array.isArray(filters) && filters.every((f) => f && typeof f.id === 'string' && f.id !== '' && typeof f.label === 'string')
+				if (!valid) {
+					errors.push(`${pathSlash}/threadFilters: ${pathBracket}.threadFilters: must be an array of { id, label } strings`)
 				}
 			}
 			break
@@ -1787,6 +1812,7 @@ function validateWikiConfigFields(cfg, pathSlash, errors) {
 		'mode',
 		'category',
 		'categoryField',
+		'scopeField',
 		'orderField',
 		'tocLabel',
 		'sidebarRegister',
