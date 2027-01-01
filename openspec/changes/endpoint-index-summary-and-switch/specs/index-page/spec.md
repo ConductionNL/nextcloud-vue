@@ -24,11 +24,11 @@ An endpoint index page MAY declare a switch bound to a boolean field of its answ
 
 ### Requirement: A row modal that saved reloads the list
 
-A row action that opens a registered modal with the row as props SHALL reload the list when the modal reports it saved.
+A row action that opens a registered modal with the row as props SHALL reload the list when the modal reports it saved. The modal's registry entry names the event that reports it with `refreshOn`; on that event the app root SHALL fire `cn:page:refresh` and close the modal. An entry without `refreshOn` SHALL behave as before.
 
 #### Scenario: The list reloads after the modal saved
 
 - **GIVEN** a row action that opens a registered modal with the row as props
 - **WHEN** the modal reports it saved
 - **THEN** the list reloads
-- @e2e exclude library component without an app page of its own; covered by Jest (to be written with the row modal)
+- @e2e exclude library component without an app page of its own; covered by Jest (CnAppRoot.registry.spec.js; the index page reloads on cn:page:refresh as before)
