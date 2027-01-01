@@ -522,6 +522,9 @@ export default {
 			if (action.dialog) {
 				if (typeof this.cnOpenModal === 'function') {
 					this.cnOpenModal(action.dialog, { [action.dialogProp || 'row']: row })
+				} else {
+					// eslint-disable-next-line no-console
+					console.warn('[CnFilesPage] the "' + action.dialog + '" dialog action needs CnAppRoot, which provides cnOpenModal')
 				}
 				return
 			}
@@ -580,6 +583,7 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		clearFilters() {
+			clearTimeout(this.searchTimer)
 			this.filterValues = {}
 			this.searchTerm = ''
 			return this.loadSource()
