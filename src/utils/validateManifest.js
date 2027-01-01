@@ -1293,6 +1293,19 @@ export function validateManifest(manifest, options = {}) {
 				}
 			}
 
+			// `public`, `chrome` and `guard`: a page an anonymous visitor
+			// opens, a page that owns the whole window, and a page that may
+			// hold router navigation (public-and-chromeless-pages).
+			if (page.public !== undefined && typeof page.public !== 'boolean') {
+				errors.push(`/pages/${index}/public must be a boolean`)
+			}
+			if (page.chrome !== undefined && page.chrome !== 'app' && page.chrome !== 'none') {
+				errors.push(`/pages/${index}/chrome must be "app" or "none"`)
+			}
+			if (page.guard !== undefined && typeof page.guard !== 'boolean') {
+				errors.push(`/pages/${index}/guard must be a boolean`)
+			}
+
 			// `sidebarComponent` (per-page named-view sidebar swap) MUST
 			// be a non-empty string when set. Free-form otherwise — the
 			// registry-membership check is a runtime concern handled by
