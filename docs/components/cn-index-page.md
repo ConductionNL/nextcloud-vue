@@ -1332,6 +1332,8 @@ A row action of `type: "open-modal"` opens its `target` (a registry modal, or a 
 
 ### A row action that calls an endpoint
 
+A row action's `visibleWhen` may also ask an endpoint or a source, alone or inside `all` next to conditions on the row: `{ "all": [{ "endpoint": "/apps/filinq/api/extraction/fields/status", "field": "available", "op": "eq", "value": true }, { "field": "file", "op": "notEmpty" }] }`. The page asks that part once, on load and after a refresh, not once per row; the row part is still decided per row. Until the answer is in, and when the request fails, the action is hidden on every row.
+
 A row action of `type: "api-call"` posts (or `method: "PUT"`) to its `url` for the row it was picked on: `{objectId}` is the row's key and `{field}` any row field. It toasts `successMessage` or `errorMessage` (the server's sentence when none is set) and reads the list again after a success, unless `refresh: false`. Nothing is sent while the menu is drawn. With `visibleWhen` an Enable and a Disable action can share one row:
 
 ```jsonc

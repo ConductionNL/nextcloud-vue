@@ -698,6 +698,37 @@ export function evaluateVisibleWhenLocal(cond, data) {
 }
 
 /**
+ * Split a row action's `visibleWhen` into the part each row decides and the
+ * part the page asks once. A condition the row can decide is all local; an
+ * `all` list is split entry by entry; anything else (an endpoint, a source,
+ * an `any` that mixes them) is asked once for the page.
+ *
+ * @param {object|null|undefined} cond The condition.
+ * @return {{local: object|null, page: object|null}} The row part and the page part; null where there is none.
+ * @spec openspec/changes/row-action-endpoint-visibility/specs/index-page/spec.md#requirement-a-row-action-can-be-hidden-on-an-endpoints-answer
+ */
+export function splitRowVisibleWhen(cond) {
+	if (cond === null || cond === undefined) {
+		return { local: null, page: null }
+	}
+	if (isLocallyDecidableVisibleWhen(cond)) {
+		return { local: cond, page: null }
+	}
+	if (cond && typeof cond === 'object' && Array.isArray(cond.all) && !Array.isArray(cond.any)) {
+		const local = cond.all.filter((part) => isLocallyDecidableVisibleWhen(part))
+		const page = cond.all.filter((part) => !isLocallyDecidableVisibleWhen(part))
+		const join = (parts) => {
+			if (parts.length === 0) {
+				return null
+			}
+			return parts.length === 1 ? parts[0] : { all: parts }
+		}
+		return { local: join(local), page: join(page) }
+	}
+	return { local: null, page: cond }
+}
+
+/**
  * Whether {@link evaluateVisibleWhenLocal} can actually DECIDE a condition.
  *
  * It answers `false` to anything naming an `endpoint` or a `source`, because it
