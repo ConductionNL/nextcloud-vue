@@ -1,0 +1,4 @@
+- [x] Add a register and schema source to `CnWikiPage` next to the `article` and `tree` props.
+- [x] Book mode with table of contents and print styles.
+- [x] Manifest schema, unit tests and docs.
+- [x] Spec delta in `openspec/changes/wiki-page-source-and-book/`.

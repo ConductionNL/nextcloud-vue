@@ -802,8 +802,8 @@
 		},
 		"CnChatPage": {
 			"direct": 0,
-			"transitive": 0,
-			"tier": "none",
+			"transitive": 2,
+			"tier": "light",
 			"via": [],
 			"page": "cn-chat-page"
 		},
@@ -7096,9 +7096,9 @@
 			"page": "cn-widget-wrapper"
 		},
 		"CnWikiPage": {
-			"direct": 1,
-			"transitive": 0,
-			"tier": "light",
+			"direct": 3,
+			"transitive": 10,
+			"tier": "heavy",
 			"via": [],
 			"page": "cn-wiki-page"
 		},

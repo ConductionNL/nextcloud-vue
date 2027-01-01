@@ -762,6 +762,14 @@ leave a single view, the page draws no switch, and an address naming a hidden vi
 ] }
 ```
 
+When the reader's role decides, use `visibleIf` instead: the same test a menu entry takes, against the manifest runtime. It
+needs no request, so the view and its widgets load at once instead of after a condition read. Without runtime data the view
+is not offered. A view with both keys is offered only when both hold, and its `visibleWhen` is not read when `visibleIf` fails.
+
+```json
+{ "id": "school", "label": "School today", "visibleIf": { "user.primaryRole": { "in": ["administration-manager", "team-lead", "admin"] } } }
+```
+
 ## Arrange the page in a side panel (`layoutPanel`)
 
 | Prop | Type | Default | Description |
