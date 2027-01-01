@@ -3446,7 +3446,15 @@
     "Photos in {album}": "Photos in {album}",
     "This album has no photos": "This album has no photos",
     "Photo": "Photo",
-    "Could not load the photos of this album.": "Could not load the photos of this album."
+    "Could not load the photos of this album.": "Could not load the photos of this album.",
+    "Threads": "Threads",
+    "Search threads": "Search threads",
+    "Link to a record": "Link to a record",
+    "New thread": "New thread",
+    "No agent is available yet": "No agent is available yet",
+    "Helpful": "Helpful",
+    "Not helpful": "Not helpful",
+    "Thank you for your feedback": "Thank you for your feedback"
   },
   "plurals": {
     "{count} page found": [

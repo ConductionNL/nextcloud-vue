@@ -4398,7 +4398,15 @@
     "Photos in {album}": "Foto's in {album}",
     "This album has no photos": "Dit album heeft geen foto's",
     "Photo": "Foto",
-    "Could not load the photos of this album.": "Kon de foto's van dit album niet laden."
+    "Could not load the photos of this album.": "Kon de foto's van dit album niet laden.",
+    "Threads": "Gesprekken",
+    "Search threads": "Gesprekken zoeken",
+    "Link to a record": "Koppel aan een record",
+    "New thread": "Nieuw gesprek",
+    "No agent is available yet": "Er is nog geen assistent beschikbaar",
+    "Helpful": "Nuttig",
+    "Not helpful": "Niet nuttig",
+    "Thank you for your feedback": "Bedankt voor je feedback"
   },
   "plurals": {
     "{count} page found": [

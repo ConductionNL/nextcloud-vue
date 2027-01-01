@@ -26,6 +26,7 @@ import { flowRunDurationMs, formatFlowDuration } from '../utils/flowRunLog.js'
 import { FLOW_RUN_ERROR_STATUSES, flowRunCounters, flowRunOutcome, flowRunStatuses, flowRunSubjects } from '../utils/flowRunStatus.js'
 import { fetchGroupMembers, fetchPresence, fetchStatuses, fetchStatusesOf, fetchUsers } from '../utils/nextcloudDirectory.js'
 import { readPath } from '../utils/readPath.js'
+import { rangeBounds } from '../utils/searchFieldParams.js'
 import { resolveNextcloudUser } from '../utils/userAutocomplete.js'
 import { useFlowStore } from './useFlowStore.js'
 import { organisationRecord, useOrganisationStore } from './useOrganisationStore.js'
@@ -1096,7 +1097,7 @@ function endpointSource(declared = {}, context = {}) {
 	// of the `searchFields` holds a value, for an endpoint that refuses an
 	// empty search (filinq's entity search logs every search it runs).
 	const requiresInput = declared.requiresInput === true
-	const inputKeys = [searchParam, ...Object.values(searchFields || {}).map((field) => field && field.param)]
+	const inputKeys = [searchParam, ...Object.values(searchFields || {}).flatMap((field) => (rangeBounds(field) || [field && field.param]))]
 		.filter((key) => typeof key === 'string' && key !== '')
 	const hasInput = (config) => inputKeys.some((key) => {
 		const value = config[key]
