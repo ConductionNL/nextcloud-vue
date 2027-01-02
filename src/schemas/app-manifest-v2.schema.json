@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.296.0",
+	"version": "2.297.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -4341,6 +4341,10 @@
 					"minItems": 1,
 					"items": { "$ref": "#/$defs/visibleWhen" },
 					"description": "At least one listed condition must hold. Ignored when `all` is also present."
+				},
+				"not": {
+					"$ref": "#/$defs/visibleWhen",
+					"description": "The element shows when this condition does NOT hold, for example `{ \"not\": { \"readerGroups\": [\"admin\"] } }` for every reader outside the admin group (2.297.0, visible-when-not). It composes with `all` / `any` both ways and may nest. It is the whole condition: keys next to it are not read. While the inner condition is pending, and when it fails or cannot be decided, the element stays hidden as for any other condition; only a condition decided false shows it."
 				}
 			}
 		},

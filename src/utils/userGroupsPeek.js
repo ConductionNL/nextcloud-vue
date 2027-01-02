@@ -30,6 +30,9 @@ const _peek = reactive({ byUser: {} })
 /** The group lookup per user id, shared by every peek and load (not reactive on purpose). */
 const _requests = new Map()
 
+/** The user ids whose group lookup failed, so a negated `readerGroups` can stay hidden. */
+const _failed = new Set()
+
 /**
  * Get the current Nextcloud user ID from OC.currentUser.
  *
@@ -84,9 +87,17 @@ export function loadCurrentUserGroups() {
 	}
 	if (!_requests.has(userId)) {
 		_requests.set(userId, import('./widgetVisibility.js')
-			.then((module) => module.getCurrentUserGroups())
+			.then((module) => module.getCurrentUserGroups().then((groups) => {
+				if (typeof module.groupsLookupFailed === 'function' && module.groupsLookupFailed(userId)) {
+					_failed.add(userId)
+				}
+				return groups
+			}))
 			.then((groups) => (Array.isArray(groups) ? [...groups] : []))
-			.catch(() => [])
+			.catch(() => {
+				_failed.add(userId)
+				return []
+			})
 			.then((groups) => {
 				_peek.byUser[userId] = groups
 				return groups
@@ -96,12 +107,25 @@ export function loadCurrentUserGroups() {
 }
 
 /**
+ * Whether the current user's group lookup failed. A failed lookup reads as no
+ * groups, which is right for `readerGroups` and wrong for a negation of it.
+ *
+ * @spec openspec/changes/visible-when-not/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-be-negated
+ * @return {boolean} True when the lookup failed.
+ */
+export function currentUserGroupsFailed() {
+	const userId = getCurrentUserId()
+	return Boolean(userId) && _failed.has(userId)
+}
+
+/**
  * Forget every peeked group list. `resetVisibilityCache()` calls this.
  *
  * @spec exclude test helper behind resetVisibilityCache, no behaviour of its own
  */
 export function resetGroupsPeek() {
 	_requests.clear()
+	_failed.clear()
 	for (const key of Object.keys(_peek.byUser)) {
 		delete _peek.byUser[key]
 	}

@@ -1413,6 +1413,9 @@ function localConditionFields(cond, fields = []) {
 		parts.forEach((part) => localConditionFields(part, fields))
 		return fields
 	}
+	if (isPlainObject(cond.not)) {
+		return localConditionFields(cond.not, fields)
+	}
 	if (typeof cond.field === 'string' && cond.field !== '' && !cond.field.startsWith('@')) {
 		fields.push(cond.field.split('.')[0])
 	}
