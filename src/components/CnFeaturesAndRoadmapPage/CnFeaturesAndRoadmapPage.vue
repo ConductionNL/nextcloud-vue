@@ -512,6 +512,9 @@ export default {
 	gap: 4px 12px;
 	margin: 0;
 	padding: 12px 12px 0;
+	/* Clear the Nextcloud navigation toggle, overlaid on the content's top-left
+	   (as the detail page header does), so it never covers the link's first letter. */
+	padding-inline-start: 56px;
 }
 
 /* Board look (PqRoadmap): the line stands where the board's page padding puts
@@ -522,6 +525,7 @@ export default {
 	padding: 24px 28px 0;
 	font-size: 14px;
 	line-height: normal;
+	padding-inline-start: 56px;
 }
 
 .cn-features-and-roadmap-page__compare-link {

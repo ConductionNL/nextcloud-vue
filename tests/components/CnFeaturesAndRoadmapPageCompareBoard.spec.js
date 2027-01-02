@@ -18,4 +18,9 @@ describe('the compare line in the board look', () => {
 	it('stands at the board page padding, 14px on the normal line', () => {
 		expect(source).toMatch(/\.cn-look-board \.cn-features-and-roadmap-page__compare \{[^}]*padding: 24px 28px 0;[^}]*font-size: 14px;[^}]*line-height: normal;/)
 	})
+
+	it('keeps the compare line clear of the navigation toggle in both looks', () => {
+		expect(source).toMatch(/\.cn-features-and-roadmap-page__compare \{[^}]*padding: 12px 12px 0;[^}]*padding-inline-start: 56px;/)
+		expect(source).toMatch(/\.cn-look-board \.cn-features-and-roadmap-page__compare \{[^}]*padding: 24px 28px 0;[^}]*padding-inline-start: 56px;/)
+	})
 })
