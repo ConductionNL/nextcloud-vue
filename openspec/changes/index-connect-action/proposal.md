@@ -12,7 +12,7 @@ The library's `api-call` action calls one URL. It cannot post one answer to a se
 - An index page's `returnAction`: an endpoint called with the route's `:id` when the page is opened with `connected=ok` in the query. It is called once, the list reloads and a success note shows. Any other `connected` value shows an error note and calls nothing.
 - A route param on an index page's path (`/social-accounts/:id?`) reaches the hook.
 - Row-action `visibleWhen` (already supported) hides the action on rows that do not meet it.
-- The manifest schema (2.294.0), the validator, the types and the docs describe the new keys.
+- The manifest schema (2.297.0), the validator, the types and the docs describe the new keys.
 
 ## Out of scope
 

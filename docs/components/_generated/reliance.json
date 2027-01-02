@@ -4977,6 +4977,13 @@
 			"via": [],
 			"page": "cn-progress-bar"
 		},
+		"CnProgressListWidget": {
+			"direct": 0,
+			"transitive": 1,
+			"tier": "light",
+			"via": [],
+			"page": "cn-progress-list-widget"
+		},
 		"CnPropertyAccessEditor": {
 			"direct": 0,
 			"transitive": 0,
