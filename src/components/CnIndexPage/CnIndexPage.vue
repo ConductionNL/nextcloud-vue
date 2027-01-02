@@ -6766,7 +6766,7 @@ export default {
 		//    prop otherwise. The template binds to these.
 		/** True when self-fetch mode is active and the useListView instance exists. */
 		isSelfFetchMode() {
-			return this.isSelfFetch && !!this.list
+			return this.isSelfFetch && !!this.list && !this.isNamedSource
 		},
 
 		/**

@@ -30,6 +30,7 @@ import { MY_TEAM_TOKEN } from '../utils/resolveFilterTokens.js'
  * @param {() => string[]} [options.localFilterKeys] Filter keys the page narrows by itself; they stay out of the fetch query. Default none.
  * @param {object|(() => object)} [options.fixedFilters] A filter map (or getter returning one) merged into every fetch AFTER the user's facet filters, so the fixed entries always win. Used e.g. by `CnIndexPage` to apply a route-param-scoped `pages[].config.filter`. Default `{}` — omitting it is behaviourally identical to before.
  * @param {Array<string>|(() => Array<string>)} [options.extend] OpenRegister `_extend[]` values (or a getter returning them) forwarded on every fetch, e.g. `['calculations']` so a schema's `materialise: false` calculations are evaluated and can be shown as columns. Default `[]` — omitting it sends no `_extend` at all, exactly as before.
+ * @param {() => boolean} [options.standDown] Getter; while it answers true no fetch goes out, so a page whose active tab reads another source does not read its objects beside it. Default none: every refresh fetches.
  * @param {(term: string) => (SearchReading|null|Promise<SearchReading|null>)} [options.searchInterpreter] Reads a typed search before it is sent, e.g. a phone number becomes a filter on a normalised field. Its answer `{ search?, filters?, note? }` replaces `_search` with `search` (none when empty), adds `filters` and gives the page `searchNote`; `null` (or a throw) sends the term as typed.
  * @return {object} Reactive state and event handlers
  *
@@ -316,6 +317,9 @@ export function useListView(objectTypeOrOptions, options) {
 	 * @spec openspec/specs/list-waits-for-its-schema/spec.md#requirement-a-list-fetch-waits-for-the-schema-the-mount-is-loading
 	 */
 	async function runRefresh(page, facets) {
+		if (typeof opts.standDown === 'function' && opts.standDown()) {
+			return
+		}
 		// The store asks for facets only once it holds the schema, so a refresh
 		// that starts while the mount is still loading it (a watcher applying
 		// default filters, say) waits for it.

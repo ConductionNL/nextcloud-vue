@@ -232,6 +232,10 @@ export function useNamedSource(props, options = {}) {
 	// place when `quickFilters` change (below), and a prop is never mutated.
 	const ownTabs = hasTabSources ? [...declaredTabs] : declaredTabs
 	const isNamedSource = (!!props.entitySource || hasTabSources) && !objectsProvided
+	// A MIXED page names its own register and schema and no page source: its
+	// plain tabs keep listing the register's objects, and only a tab that names
+	// an `entitySource` reads that source.
+	const mixed = hasTabSources && !props.entitySource && !!(props.register && props.schema)
 
 	if (!isNamedSource) {
 		return {
@@ -254,6 +258,9 @@ export function useNamedSource(props, options = {}) {
 	const tabSourceList = hasTabSources ? resolveTabSources(ownTabs) : []
 	const activeIndexRef = options.activeQuickFilterIndex || null
 	const activeTabIndex = () => (activeIndexRef && activeIndexRef.value !== null && activeIndexRef.value !== undefined ? activeIndexRef.value : -1)
+	// On a mixed page the source answers only while a tab that names one is active.
+	const activeTabReads = () => tabHasSource((withPersonalLenses(props.quickFilters, props.personalLenses) || [])[activeTabIndex()])
+	const namedActive = mixed ? computed(activeTabReads) : true
 	const source = hasTabSources
 		? tabSwitchingSource(ownTabs, tabSourceList, pageSource, activeTabIndex)
 		: pageSource
@@ -262,7 +269,7 @@ export function useNamedSource(props, options = {}) {
 	// The page then behaves as an empty index rather than throwing.
 	if (!source) {
 		return {
-			isNamedSource: true,
+			isNamedSource: namedActive,
 			namedSource: null,
 			namedRows: computed(() => []),
 			namedLoading: computed(() => false),
@@ -357,6 +364,10 @@ export function useNamedSource(props, options = {}) {
 	 * @return {Promise<void>} Resolves when the load settles.
 	 */
 	const loadActive = async () => {
+		// A plain tab of a mixed page lists the register's objects: no source read.
+		if (mixed && !activeTabReads()) {
+			return
+		}
 		const idx = activeIndex ? activeIndex.value : null
 		const tab = (tabs && idx !== null && idx !== undefined) ? tabs[idx] : null
 		// 🔑 THE FIELD NARROWS WITHIN THE LENS, SO IT IS MERGED LAST. A lens
@@ -509,7 +520,8 @@ export function useNamedSource(props, options = {}) {
 	// to it, and would then miss every update that did not go through load() —
 	// a flow renamed in the editor, for instance.
 	return {
-		isNamedSource: true,
+		// A ref on a mixed page, true while a tab that names a source is active.
+		isNamedSource: namedActive,
 		namedSource: source,
 		namedRows: computed(() => source.rows() || []),
 		namedLoading: computed(() => source.loading()),
