@@ -6777,7 +6777,7 @@ export default {
 		//    prop otherwise. The template binds to these.
 		/** True when self-fetch mode is active and the useListView instance exists. */
 		isSelfFetchMode() {
-			return this.isSelfFetch && !!this.list
+			return this.isSelfFetch && !!this.list && !this.isNamedSource
 		},
 
 		/**
@@ -8860,6 +8860,13 @@ export default {
 			return this.quickFilterMultiple ? null : resolveInitialQuickFilterIndex(this.tabStripEntries)
 		},
 
+		/**
+		 * The tabs the strip draws: the lens tabs, else the quick filters. A
+		 * refused page hides them unless a tab reads its own source.
+		 *
+		 * @return {Array<object>} The tab entries.
+		 * @spec openspec/changes/multi-source-index-timeline/specs/index-sources/spec.md#requirement-an-index-tab-can-read-its-own-app-endpoint
+		 */
 		tabStripEntries() {
 			// A refused page hides its tabs; a tab that reads its own source
 			// keeps them, so the other tabs stay reachable.
@@ -10380,6 +10387,7 @@ export default {
 		 * their say over it.
 		 *
 		 * @return {Array} The declared column list.
+		 * @spec openspec/changes/multi-source-index-timeline/specs/index-sources/spec.md#requirement-an-index-tab-can-read-its-own-app-endpoint
 		 */
 		declaredColumns() {
 			// A NAMED SOURCE SUPPLIES ITS OWN COLUMNS when the manifest does not.

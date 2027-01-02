@@ -118,5 +118,7 @@ The legacy form mirrors the same state shape but exposes lower-level helpers (`t
 
 ## Reading the search before it is sent
 
+`options.standDown()` is a getter; while it answers true, `refresh()` sends no request. CnIndexPage uses it so a page that names a register and schema does not fetch its objects while a tab that reads its own endpoint is active.
+
 `options.searchInterpreter(term)` reads a typed search before a fetch, once per term (answers in flight are shared). Its answer `{ search?, filters?, note? }` decides what is sent: `search` replaces `_search` (nothing is sent when it is empty), `filters` are added to the query, and `note` is exposed as `searchNote`. A `null` answer or a throw sends the term as typed. CnIndexPage wires it from `searchHandler` (a registry handler, manifest `config.searchHandler`).
 

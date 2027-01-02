@@ -60,3 +60,21 @@ and its own `columns` SHALL, while it is active, be listed from that endpoint in
 - **GIVEN** an endpoint that answers 403
 - **WHEN** its tab is active
 - **THEN** the tab shows its `refusedText` in place of the rows
+
+#### Scenario: A page that mixes its register with an endpoint tab
+
+- **GIVEN** an index page with `register` and `schema` and one `quickFilters` tab that carries `entitySource: "endpoint"`
+- **WHEN** a tab without its own source is active
+- **THEN** the page lists the register's objects, and no object fetch runs while the endpoint tab is active
+
+#### Scenario: Endpoint tabs with their own paging and search
+
+- **GIVEN** two endpoint tabs where only one sets `pages: true` or `searchParam`
+- **WHEN** the user switches between them
+- **THEN** each tab is paged and searched as its own `sourceConfig` says
+
+#### Scenario: Tabs that change after mount
+
+- **GIVEN** a page whose `quickFilters` change after mount
+- **WHEN** a new tab names its own endpoint
+- **THEN** that tab reads its endpoint

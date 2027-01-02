@@ -10,6 +10,7 @@ import { withPersonalLenses } from '../../utils/personalLenses.js'
 import { dropOptionalUnresolved, MY_TEAM_TOKEN, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { heldDefaultFilters, parseSortKeysFromQuery, resolveFilterMap, resolveQueryFilters } from '../../utils/routeFilters.js'
 import { orderToSortKeys } from '../../utils/sortOrder.js'
+import { tabHasSource } from './useNamedSource.js'
 
 export function resolveInitialQuickFilterIndex(quickFilters) {
 	const tabs = Array.isArray(quickFilters) ? quickFilters : null
@@ -318,6 +319,9 @@ export function useSelfFetchList(props, instance, inject, extras = {}) {
 	let listHandle = null
 	const list = useListView(() => objectType.value, {
 		objectStore,
+		// While a tab that reads its own endpoint is active, that source lists
+		// the rows, so the register's objects are not fetched beside it.
+		standDown: () => !isMultiQuickFilter && tabHasSource((withPersonalLenses(props.quickFilters, props.personalLenses) || [])[activeQuickFilterIndex.value]),
 		localFilterKeys: () => (extras.facetSourceKeys ? extras.facetSourceKeys.value : []),
 		sidebarState,
 		defaultSort: props.sortKey ? { key: props.sortKey, order: props.sortOrder || 'asc' } : undefined,

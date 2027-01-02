@@ -226,9 +226,16 @@ export function tabSwitchingSource(tabs, tabSourceList, pageSource, activeTabInd
  */
 export function useNamedSource(props, options = {}) {
 	const objectsProvided = !!(props.objects && props.objects.length > 0)
-	const ownTabs = withPersonalLenses(props.quickFilters, props.personalLenses)
-	const hasTabSources = Array.isArray(ownTabs) && ownTabs.some(tabHasSource)
+	const declaredTabs = withPersonalLenses(props.quickFilters, props.personalLenses)
+	const hasTabSources = Array.isArray(declaredTabs) && declaredTabs.some(tabHasSource)
+	// A copy on a page whose tabs read their own sources: it is refreshed in
+	// place when `quickFilters` change (below), and a prop is never mutated.
+	const ownTabs = hasTabSources ? [...declaredTabs] : declaredTabs
 	const isNamedSource = (!!props.entitySource || hasTabSources) && !objectsProvided
+	// A MIXED page names its own register and schema and no page source: its
+	// plain tabs keep listing the register's objects, and only a tab that names
+	// an `entitySource` reads that source.
+	const mixed = hasTabSources && !props.entitySource && !!(props.register && props.schema)
 
 	if (!isNamedSource) {
 		return {
@@ -247,11 +254,13 @@ export function useNamedSource(props, options = {}) {
 	const pageSource = props.entitySource ? resolveIndexSource(props.entitySource, props.sourceConfig, { translate }) : null
 	// A tab that names its own `entitySource` reads its own source, resolved
 	// once; the others read the page's.
-	const tabSourceList = hasTabSources
-		? ownTabs.map((tab) => (tabHasSource(tab) ? resolveIndexSource(tab.entitySource, tab.sourceConfig || {}, { translate }) : null))
-		: []
+	const resolveTabSources = (list) => list.map((tab) => (tabHasSource(tab) ? resolveIndexSource(tab.entitySource, tab.sourceConfig || {}, { translate }) : null))
+	const tabSourceList = hasTabSources ? resolveTabSources(ownTabs) : []
 	const activeIndexRef = options.activeQuickFilterIndex || null
 	const activeTabIndex = () => (activeIndexRef && activeIndexRef.value !== null && activeIndexRef.value !== undefined ? activeIndexRef.value : -1)
+	// On a mixed page the source answers only while a tab that names one is active.
+	const activeTabReads = () => tabHasSource((withPersonalLenses(props.quickFilters, props.personalLenses) || [])[activeTabIndex()])
+	const namedActive = mixed ? computed(activeTabReads) : true
 	const source = hasTabSources
 		? tabSwitchingSource(ownTabs, tabSourceList, pageSource, activeTabIndex)
 		: pageSource
@@ -260,7 +269,7 @@ export function useNamedSource(props, options = {}) {
 	// The page then behaves as an empty index rather than throwing.
 	if (!source) {
 		return {
-			isNamedSource: true,
+			isNamedSource: namedActive,
 			namedSource: null,
 			namedRows: computed(() => []),
 			namedLoading: computed(() => false),
@@ -282,13 +291,20 @@ export function useNamedSource(props, options = {}) {
 	const tabs = manifestTabs || sourceTabs
 	const activeIndex = options.activeQuickFilterIndex || null
 	const activeFilters = options.activeFilters || null
-	const searchTerm = (typeof source.searchParam === 'string' && source.searchParam !== '') ? (options.searchTerm || null) : null
+	// On a page whose tabs read their own sources, `source` switches with the
+	// tab, so these options are wired when ANY of its sources has them and are
+	// read off the active source on every load.
+	const allSources = hasTabSources ? [pageSource, ...tabSourceList].filter(Boolean) : [source]
+	const searches = (s) => typeof s.searchParam === 'string' && s.searchParam !== ''
+	const pages = (s) => s.pages === true
+	const sorts = (s) => typeof s.sortParam === 'function'
+	const searchTerm = allSources.some(searches) ? (options.searchTerm || null) : null
 	// A source that pages (`pages: true`) gets the page as `limit` and
 	// `offset`, from the pager the page draws for it.
-	const paging = source.pages === true ? (options.paging || null) : null
+	const paging = allSources.some(pages) ? (options.paging || null) : null
 	// A source that sorts on the server (`sortParam`) gets the header's order
 	// as request parameters.
-	const sort = typeof source.sortParam === 'function' ? (options.sort || null) : null
+	const sort = allSources.some(sorts) ? (options.sort || null) : null
 	// The route, when the host has a router: its query is read on every load
 	// and a new query reloads. Without one, `window.location.search` is read.
 	const vm = getCurrentInstance()?.proxy
@@ -301,6 +317,17 @@ export function useNamedSource(props, options = {}) {
 	if (tabs && activeIndex && activeIndex.value === null) {
 		const di = tabs.findIndex((tab) => tab && tab.default === true)
 		activeIndex.value = di >= 0 ? di : 0
+	}
+
+	// A tab that reads its own source pages at its own `sourceConfig.limit`;
+	// seeded before the paging watcher registers, so the mount load uses it.
+	const tabPageSize = () => {
+		const tab = ownTabs[activeTabIndex()]
+		const limit = Number(tabHasSource(tab) ? tab.sourceConfig && tab.sourceConfig.limit : props.sourceConfig && props.sourceConfig.limit)
+		return limit > 0 ? limit : 20
+	}
+	if (paging && hasTabSources && paging.value.limit !== tabPageSize()) {
+		paging.value = { ...paging.value, limit: tabPageSize() }
 	}
 
 	// The same three bags `useSelfFetchList` injects, so a token means the
@@ -337,6 +364,10 @@ export function useNamedSource(props, options = {}) {
 	 * @return {Promise<void>} Resolves when the load settles.
 	 */
 	const loadActive = async () => {
+		// A plain tab of a mixed page lists the register's objects: no source read.
+		if (mixed && !activeTabReads()) {
+			return
+		}
 		const idx = activeIndex ? activeIndex.value : null
 		const tab = (tabs && idx !== null && idx !== undefined) ? tabs[idx] : null
 		// 🔑 THE FIELD NARROWS WITHIN THE LENS, SO IT IS MERGED LAST. A lens
@@ -374,9 +405,9 @@ export function useNamedSource(props, options = {}) {
 				...sourceConfig,
 				...lens,
 				...fields,
-				...(searchTerm && searchTerm.value ? { [source.searchParam]: searchTerm.value } : {}),
-				...(paging ? { limit: paging.value.limit, offset: (paging.value.page - 1) * paging.value.limit } : {}),
-				...((sort && sort.value && sort.value.key) ? (source.sortParam(sort.value.key, sort.value.order) || {}) : {}),
+				...(searchTerm && searchTerm.value && searches(source) ? { [source.searchParam]: searchTerm.value } : {}),
+				...(paging && pages(source) ? { limit: paging.value.limit, offset: (paging.value.page - 1) * paging.value.limit } : {}),
+				...((sort && sort.value && sort.value.key && sorts(source)) ? (source.sortParam(sort.value.key, sort.value.order) || {}) : {}),
 				// A link's narrowing holds while it is in the address: merged
 				// last, over the tab, so `?scope=all&flow=` is not undone by
 				// the default "Assigned to me" tab.
@@ -417,7 +448,7 @@ export function useNamedSource(props, options = {}) {
 	 * @return {void}
 	 */
 	function reloadFromFirstPage() {
-		if (paging && paging.value.page !== 1) {
+		if (paging && pages(source) && paging.value.page !== 1) {
 			paging.value = { ...paging.value, page: 1 }
 			return
 		}
@@ -425,7 +456,26 @@ export function useNamedSource(props, options = {}) {
 	}
 
 	if (tabs && activeIndex) {
-		watch(activeIndex, reloadFromFirstPage)
+		watch(activeIndex, () => {
+			// A paging tab starts on page 1 at its own page size; the paging
+			// watcher then reloads.
+			if (paging && hasTabSources && pages(source) && (paging.value.page !== 1 || paging.value.limit !== tabPageSize())) {
+				paging.value = { ...paging.value, page: 1, limit: tabPageSize() }
+				return
+			}
+			reloadFromFirstPage()
+		})
+	}
+
+	// Tabs that change after mount: each tab's source is resolved again, in
+	// the same arrays the tab-switching source reads, and the active tab reloads.
+	if (hasTabSources) {
+		watch(() => withPersonalLenses(props.quickFilters, props.personalLenses), (next) => {
+			const list = Array.isArray(next) ? next : []
+			ownTabs.splice(0, ownTabs.length, ...list)
+			tabSourceList.splice(0, tabSourceList.length, ...resolveTabSources(list))
+			reloadFromFirstPage()
+		})
 	}
 
 	// A sidebar choice is a new QUERY, not a new view of the page already
@@ -442,7 +492,7 @@ export function useNamedSource(props, options = {}) {
 	}
 
 	if (searchTerm) {
-		watch(searchTerm, reloadFromFirstPage)
+		watch(searchTerm, () => (searches(source) ? reloadFromFirstPage() : undefined))
 	}
 
 	// A new address query on the same page (a second report link) is a new query.
@@ -455,13 +505,13 @@ export function useNamedSource(props, options = {}) {
 
 	// A new order is a new query: back to page 1.
 	if (sort) {
-		watch(sort, reloadFromFirstPage, { deep: true })
+		watch(sort, () => (sorts(source) ? reloadFromFirstPage() : undefined), { deep: true })
 	}
 
 	// A new page, or a new page size, is a new request. A new tab or filter
 	// first returns to page 1, which reloads through here.
 	if (paging) {
-		watch(paging, loadActive, { deep: true })
+		watch(paging, () => (pages(source) ? loadActive() : undefined), { deep: true })
 	}
 
 	// No manual invalidation tick here on purpose. The adapters read from a
@@ -470,7 +520,8 @@ export function useNamedSource(props, options = {}) {
 	// to it, and would then miss every update that did not go through load() —
 	// a flow renamed in the editor, for instance.
 	return {
-		isNamedSource: true,
+		// A ref on a mixed page, true while a tab that names a source is active.
+		isNamedSource: namedActive,
 		namedSource: source,
 		namedRows: computed(() => source.rows() || []),
 		namedLoading: computed(() => source.loading()),
