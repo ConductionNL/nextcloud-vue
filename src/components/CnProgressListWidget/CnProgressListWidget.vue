@@ -49,18 +49,31 @@ export default {
 		},
 	},
 
+	/**
+	 * Reads the endpoint through the shared request cache.
+	 *
+	 * @param {object} props The component props.
+	 * @return {object} The endpoint data, loading and error state.
+	 * @spec openspec/changes/progress-list-widget/specs/progress-list-widget/spec.md#requirement-a-progress-list-widget-draws-one-progress-bar-per-endpoint-row
+	 */
 	setup(props) {
 		const { data, loading, error } = useEndpointSource(() => props.content?.endpointSource || null)
 		return { epData: data, loading, error }
 	},
 
 	computed: {
-		/** @return {string} The text while loading. */
+		/**
+		 * @return {string} The text while loading.
+		 * @spec openspec/changes/progress-list-widget/specs/progress-list-widget/spec.md#requirement-a-progress-list-widget-draws-one-progress-bar-per-endpoint-row
+		 */
 		loadingText() {
 			return t('nextcloud-vue', 'Loading…')
 		},
 
-		/** @return {string} The text for an empty answer. */
+		/**
+		 * @return {string} The text for an empty answer.
+		 * @spec openspec/changes/progress-list-widget/specs/progress-list-widget/spec.md#requirement-a-progress-list-widget-draws-one-progress-bar-per-endpoint-row
+		 */
 		emptyText() {
 			return this.content?.emptyText || t('nextcloud-vue', 'Nothing to show yet.')
 		},
@@ -69,6 +82,7 @@ export default {
 		 * One progress bar item per row of the answer.
 		 *
 		 * @return {Array<{key: string, label: string, count: number, total?: number}>}
+		 * @spec openspec/changes/progress-list-widget/specs/progress-list-widget/spec.md#requirement-a-progress-list-widget-draws-one-progress-bar-per-endpoint-row
 		 */
 		items() {
 			const rows = Array.isArray(this.epData) ? this.epData : []
@@ -94,6 +108,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {string} The label.
+		 * @spec openspec/changes/progress-list-widget/specs/progress-list-widget/spec.md#requirement-a-progress-list-widget-draws-one-progress-bar-per-endpoint-row
 		 */
 		labelOf(row) {
 			const template = this.content?.label
