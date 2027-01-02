@@ -562,7 +562,7 @@ import {
 import { groupDisplayName, loadGroupDisplayName, searchNextcloudGroups } from '../../utils/groupAutocomplete.js'
 import { humaniseKey } from '../../utils/humaniseKey.js'
 import { lazyComponent } from '../../utils/lazyComponent.js'
-import { isOptionsFrom, loadOptionsFrom } from '../../utils/optionsFrom.js'
+import { isOptionsFrom, loadOptionsFrom, resolveFormTokens } from '../../utils/optionsFrom.js'
 import { PANEL_ACTION_SINK } from '../../utils/panelActions.js'
 import { previousRecordOf, trendQueryParams } from '../../utils/previousRecordTrend.js'
 import { readPath } from '../../utils/readPath.js'
@@ -878,7 +878,9 @@ export default {
 		 *   that opens the tags editor; both only while the field is editable
 		 * - `optionsFrom` (object) — Read the picker's options, in their order, and the value's
 		 *   label from a source (`{ url, responsePath?, valueField?, labelField? }` or
-		 *   `{ register, schema }`, as on a form field); the schema's enum is the fallback
+		 *   `{ register, schema }`, as on a form field); the schema's enum is the fallback.
+		 *   A `filter`, `params` or `where` value `@answer.<field>` follows that field of the
+		 *   object, so the list offers only rows matching it (the options reload when it changes)
 		 * - `widget` (string) — Override the widget type for editing
 		 * - `trend` (object) — `{ groupBy, orderBy }`: a numeric value shows an up, down or equal
 		 *   arrow after it, against the previous record of the same `groupBy` value by `orderBy`
@@ -1093,6 +1095,8 @@ export default {
 			relatedLabels: {},
 			/** Options an `optionsFrom` field read from its source, by field key ({ id, label }[]), in the source's order. */
 			sourcedOptions: {},
+			/** The source each `optionsFrom` field was last read with, as JSON, by field key. */
+			sourcedRead: {},
 			/** Name-labeled picker options per relation field key ({ id, label }[]). */
 			relationOptions: {},
 			/** Whether relation picker options are being fetched. */
@@ -1297,13 +1301,17 @@ export default {
 		},
 
 		/**
-		 * The keys of the fields whose options come from a source (`optionsFrom`).
+		 * The fields whose options come from a source (`optionsFrom`), each with its
+		 * source as resolved against the current values.
 		 *
-		 * @return {string} The keys, joined, so the watcher fires only when the set changes.
+		 * @return {string} Key and source per field, joined, so the watcher fires only when one changes.
 		 * @spec openspec/specs/form-dialog/spec.md#requirement-the-data-widgets-inline-picker-reads-an-optionsfrom-source
 		 */
 		sourcedFieldKeys() {
-			return this.resolvedFields.filter((field) => isOptionsFrom(field.optionsFrom)).map((field) => field.key).join('|')
+			return this.resolvedFields
+				.filter((field) => isOptionsFrom(field.optionsFrom))
+				.map((field) => field.key + ':' + JSON.stringify(this.resolvedOptionsFrom(field)))
+				.join('|')
 		},
 
 		/**
@@ -2945,18 +2953,50 @@ export default {
 		 * @spec openspec/specs/form-dialog/spec.md#requirement-the-data-widgets-inline-picker-reads-an-optionsfrom-source
 		 */
 		async loadSourcedOptions() {
-			const fields = this.resolvedFields.filter((field) => isOptionsFrom(field.optionsFrom) && !(field.key in this.sourcedOptions))
+			const fields = this.resolvedFields.filter((field) => isOptionsFrom(field.optionsFrom)
+				&& this.sourcedRead[field.key] !== JSON.stringify(this.resolvedOptionsFrom(field)))
 			await Promise.all(fields.map(async (field) => {
+				const from = this.resolvedOptionsFrom(field)
 				// Claimed before the read, so a second change of the field set reads it once.
+				this.sourcedRead = { ...this.sourcedRead, [field.key]: JSON.stringify(from) }
 				this.sourcedOptions = { ...this.sourcedOptions, [field.key]: [] }
 				let options
 				try {
-					options = await loadOptionsFrom(field.optionsFrom, {})
+					options = await loadOptionsFrom(from, {})
 				} catch {
 					options = []
 				}
-				this.sourcedOptions = { ...this.sourcedOptions, [field.key]: options }
+				// A later change of the fields it follows made this answer stale.
+				if (this.sourcedRead[field.key] === JSON.stringify(from)) {
+					this.sourcedOptions = { ...this.sourcedOptions, [field.key]: options }
+				}
 			}))
+		},
+
+		/**
+		 * A field's `optionsFrom` with each `@answer.<key>` token read from the
+		 * current value of that field (an unsaved change first), so a picker can
+		 * follow another field. A filter or param whose token has no value yet is
+		 * left out: the list then offers every row.
+		 *
+		 * @param {object} field The resolved field.
+		 * @return {object} The source to read.
+		 * @spec openspec/specs/detail-record-picker/spec.md#scenario-filtered-by-another-field
+		 */
+		resolvedOptionsFrom(field) {
+			const from = field.optionsFrom
+			const values = { ...this.fieldValues, ...this.dirtyFields }
+			if (this.editingField && this.editingField in this.editData) {
+				values[this.editingField] = this.editData[this.editingField]
+			}
+			const resolved = resolveFormTokens(from, values)
+			for (const block of ['filter', 'params']) {
+				if (!resolved[block] || typeof resolved[block] !== 'object') {
+					continue
+				}
+				resolved[block] = Object.fromEntries(Object.entries(resolved[block]).filter(([key, value]) => !(from[block] && from[block][key] !== value && value === '')))
+			}
+			return resolved
 		},
 
 		/**

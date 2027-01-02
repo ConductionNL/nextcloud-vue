@@ -119,6 +119,18 @@ The `overrides` prop accepts per-property configuration:
 
 `trend` is `{ groupBy, orderBy }`. The widget reads the records that share the current record's `groupBy` value, takes the one right before it by `orderBy`, and shows an up, down or equal arrow after a numeric value, with a label naming the previous value. With no previous record, or a value that is not a number, no arrow shows. It needs the `objectType` and a store that can read a collection.
 
+## A picker that follows another field
+
+A field drawn as a picker over records of another schema takes `optionsFrom: { register, schema, filter }`. A `filter`, `params` or `where` value written `@answer.<field>` reads that field of the object, an unsaved change first, so the list offers only the rows that match it:
+
+```js
+overrides: {
+  account: { optionsFrom: { register: 'finance', schema: 'account', filter: { administration: '@answer.administration' } } },
+}
+```
+
+The options are read again when that field changes. While it has no value the filter is left out and the list offers every row.
+
 ## Supported widget types
 
 The widget auto-detects the editor based on the JSON Schema property type:

@@ -98,3 +98,49 @@ describe('CnObjectDataWidget — optionsFrom on a field', () => {
 		expect(loadOptionsFrom).not.toHaveBeenCalled()
 	})
 })
+
+describe('CnObjectDataWidget — a picker that follows another field', () => {
+	const mappingSchema = {
+		title: 'Mapping',
+		properties: {
+			administration: { type: 'string', title: 'Administration' },
+			account: { type: 'string', title: 'Account' },
+		},
+	}
+	const accountSource = { register: 'finance', schema: 'account', filter: { administration: '@answer.administration' } }
+
+	beforeEach(() => {
+		loadOptionsFrom.mockReset()
+		loadOptionsFrom.mockResolvedValue([{ id: 'a1', label: 'Bank' }])
+	})
+
+	const mountMapping = (objectData) => mount(CnObjectDataWidget, {
+		propsData: { schema: mappingSchema, objectData, overrides: { account: { optionsFrom: accountSource } } },
+		stubs,
+	})
+
+	it('offers only the rows of the administration the object holds', async () => {
+		mountMapping({ administration: 'adm-1', account: 'a1' })
+		await flush()
+
+		expect(loadOptionsFrom).toHaveBeenCalledTimes(1)
+		expect(loadOptionsFrom.mock.calls[0][0].filter).toEqual({ administration: 'adm-1' })
+	})
+
+	it('reads the list again when the administration changes', async () => {
+		const w = mountMapping({ administration: 'adm-1', account: 'a1' })
+		await flush()
+		w.vm.dirtyFields = { administration: 'adm-2' }
+		await flush()
+
+		expect(loadOptionsFrom).toHaveBeenCalledTimes(2)
+		expect(loadOptionsFrom.mock.calls[1][0].filter).toEqual({ administration: 'adm-2' })
+	})
+
+	it('leaves the filter out while the administration has no value', async () => {
+		mountMapping({ account: 'a1' })
+		await flush()
+
+		expect(loadOptionsFrom.mock.calls[0][0].filter).toEqual({})
+	})
+})
