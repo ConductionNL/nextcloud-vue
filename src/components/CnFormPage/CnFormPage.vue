@@ -497,10 +497,11 @@ import { cnSelectAria } from '../../directives/cnSelectAria.js'
 import { loadCurrentUserProfile } from '../../utils/currentUserProfile.js'
 import { conditionHolds } from '../../utils/fieldCondition.js'
 import { computeAssignments, resolveFieldDefaults } from '../../utils/formAssign.js'
-import { isLinesField, validateLineRows, withLinesRows } from '../../utils/formLines.js'
+import { isLinesField, minRowsOf, validateLineRows, withLinesRows } from '../../utils/formLines.js'
 import { validateFieldValue } from '../../utils/formValidation.js'
 import { isOutOfPayload, isWidgetField, resolveWidgetComponent } from '../../utils/formWidgetField.js'
 import { formTokenKeys, isOptionsFrom, loadOptionsFrom, resolveFormTokens } from '../../utils/optionsFrom.js'
+import { isRowsFrom, loadRowsFrom, mergeRowsFrom, withoutRowSource } from '../../utils/rowsFrom.js'
 import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
 import { evaluateVisibleWhen, evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
 import { CnPageHeader } from '../CnPageHeader/index.js'
@@ -995,6 +996,8 @@ export default {
 			lastError: null,
 			/** The server's message for a 409 the user may override; null when there is none. */
 			conflictMessage: null,
+			/** The latest `rowsFrom` read per `lines` field key, so an older answer is dropped. */
+			rowsRequest: {},
 			/** Options read through a field's `optionsFrom`, by field key, as `{ label, value }`. */
 			sourcedOptions: {},
 			/** Whether the next dispatch carries the conflict override flag. */
@@ -1041,6 +1044,17 @@ export default {
 			for (const f of this.fields) {
 				if (f && isOptionsFrom(f.optionsFrom)) {
 					formTokenKeys(f.optionsFrom).forEach((k) => keys.add(k))
+				}
+			}
+			return JSON.stringify([...keys].map((k) => this.formData[k]))
+		},
+
+		/** The answers the `lines` fields' `rowsFrom` sources read, as one string that changes with them. */
+		sourcedRowsToken() {
+			const keys = new Set()
+			for (const f of this.fields) {
+				if (f && isLinesField(f) && isRowsFrom(f.rowsFrom)) {
+					formTokenKeys(f.rowsFrom).forEach((k) => keys.add(k))
 				}
 			}
 			return JSON.stringify([...keys].map((k) => this.formData[k]))
@@ -1278,6 +1292,8 @@ export default {
 			this.fields.forEach((field) => {
 				if (field && typeof field.key === 'string' && (!this.isFieldVisible(field.key) || isOutOfPayload(field))) {
 					delete payload[field.key]
+				} else if (field && isLinesField(field) && isRowsFrom(field.rowsFrom) && Array.isArray(payload[field.key])) {
+					payload[field.key] = payload[field.key].map(withoutRowSource)
 				}
 			})
 			return payload
@@ -1321,6 +1337,11 @@ export default {
 	watch: {
 		dependentValuesToken() {
 			this.clearDisallowedDependentValues()
+		},
+
+		// A `lines` field's `rowsFrom` is read again when an answer it names changes.
+		sourcedRowsToken() {
+			this.loadSourcedRows()
 		},
 
 		// A source that names `@answer.<key>` is read again when that answer changes.
@@ -1383,6 +1404,7 @@ export default {
 		this.loadProfileDefaults()
 		this.loadEndpointDefaults()
 		this.loadSourcedOptions()
+		this.loadSourcedRows()
 		if (this.offlineForm) {
 			this.deviceOffline = typeof navigator !== 'undefined' && navigator.onLine === false
 			window.addEventListener('online', this.onConnectionChange)
@@ -2344,6 +2366,27 @@ export default {
 				if (options.length > 0) {
 					this.sourcedOptions = { ...this.sourcedOptions, [field.key]: options.map((o) => ({ label: o.label, value: o.id })) }
 				}
+			}))
+		},
+
+		/**
+		 * Fill the rows of every `lines` field that declares `rowsFrom` from its
+		 * source. Edited rows of records still loaded keep their values; a source
+		 * that fails or answers nothing leaves the user's own rows.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadSourcedRows() {
+			const sourced = this.fields.filter((f) => f && typeof f.key === 'string' && isLinesField(f) && isRowsFrom(f.rowsFrom))
+			await Promise.all(sourced.map(async (field) => {
+				const token = (this.rowsRequest[field.key] || 0) + 1
+				this.rowsRequest[field.key] = token
+				const loaded = await loadRowsFrom(field.rowsFrom, this.formData)
+				// A later change of the answers started a newer read; this one is stale.
+				if (this.rowsRequest[field.key] !== token) {
+					return
+				}
+				this.formData[field.key] = mergeRowsFrom(this.formData[field.key], loaded, minRowsOf(field))
 			}))
 		},
 
