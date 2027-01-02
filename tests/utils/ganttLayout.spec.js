@@ -155,5 +155,8 @@ describe('a moved date is stored in the shape it was read in', () => {
 		expect(storedDateOf('2026-01-05T00:00', at('2026-01-06'))).toBe('2026-01-06T00:00')
 		expect(storedDateOf('2026-01-05T09:30:15', Date.parse('2026-01-06T09:30:15Z'))).toBe('2026-01-06T09:30:15')
 		expect(storedDateOf('2026-01-05 09:30', Date.parse('2026-01-06T09:30:00Z'))).toBe('2026-01-06 09:30')
+		expect(storedDateOf('2026-01-05T09:30:15.250', Date.parse('2026-01-06T09:30:15.250Z'))).toBe('2026-01-06T09:30:15.250')
+		expect(storedDateOf('2026-01-05T09:30:15.5', Date.parse('2026-01-06T09:30:15.500Z'))).toBe('2026-01-06T09:30:15.5')
+		expect(storedDateOf('2026-01-05T09:30:15.250123', Date.parse('2026-01-06T09:30:15.250Z'))).toBe('2026-01-06T09:30:15.250123')
 	})
 })

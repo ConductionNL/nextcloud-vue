@@ -1,0 +1,10 @@
+{
+  "change": "form-lines-rows-from",
+  "tracking_issue": 4014,
+  "feature_branch": "feature/4014/form-lines-rows-from",
+  "tasks": [
+    {"id": 1, "title": "rowsFrom on the lines field, reusing the optionsFrom reader"},
+    {"id": 2, "title": "Row identity by source id so edits survive a change of the driving answer"},
+    {"id": 3, "title": "Schema, validator, types, docs and tests"}
+  ]
+}

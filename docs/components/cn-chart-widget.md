@@ -283,6 +283,12 @@ An endpoint that answers an object of label: value pairs (pipelinq's `/api/rappo
 "endpointSource": { "url": "/apps/pipelinq/api/rapportage/channels", "responsePath": "distribution", "entries": true, "entriesName": "Contacts", "entryLabels": { "telefoon": "Phone", "email": "Email" } }
 ```
 
+When the series themselves are data (one per workflow column, per team), `seriesFrom` names the array of `{ name, data }` in the answer: the chart draws as many series as the answer holds, against the categories at `labelsPath`. It excludes `series[]`; a manifest that sets both is refused.
+
+```json
+"endpointSource": { "url": "/apps/stackiq/api/flow", "labelsPath": "weeks", "seriesFrom": "columns" }
+```
+
 For an array answer, `sort: "asc"` or `"desc"` orders the items by the first series' value (default: the answer's order), and `labels` (`{ "<answered label>": "<shown label>" }`) shows a shorter word for a label through the host's translate; a label it does not name stays as answered:
 
 ```json

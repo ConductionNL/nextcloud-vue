@@ -288,8 +288,9 @@ export function nextUnit(instant, zoom) {
 
 /**
  * A moved date written back in the shape it was read in: a bare date stays a
- * bare date (`2026-03-04`), a datetime without an offset keeps its precision
- * and gets none (`2026-03-04T09:00`), anything else becomes an ISO timestamp.
+ * bare date (`2026-03-04`), a datetime without an offset keeps its precision,
+ * fractional seconds included, and gets none (`2026-03-04T09:00`), anything
+ * else becomes an ISO timestamp.
  *
  * @param {*} original The stored value before the move.
  * @param {number} instant The new instant.
@@ -304,7 +305,8 @@ export function storedDateOf(original, instant) {
 	if (wall) {
 		const seconds = wall[2].length === 5 ? 16 : 19
 		const separator = original.trim().charAt(10)
-		return iso.slice(0, 10) + separator + iso.slice(11, seconds)
+		const fraction = /\.(\d+)$/.exec(wall[2])
+		return iso.slice(0, 10) + separator + iso.slice(11, seconds) + (fraction ? '.' + (iso.slice(20, 23) + fraction[1].slice(3)).slice(0, fraction[1].length) : '')
 	}
 	return iso
 }

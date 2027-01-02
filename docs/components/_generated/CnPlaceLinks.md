@@ -8,12 +8,14 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 
 ### Props
 
-| Name                | Type                                                    | Required | Default | Description                                          |
-| ------------------- | ------------------------------------------------------- | -------- | ------- | ---------------------------------------------------- |
-| `modelValue`        | `Array<{label: string, path: string, newTab: boolean}>` |          | `[]`    | The links, each `{ label, path, newTab }`.           |
-| `editable`          | `boolean`                                               |          | `false` | Whether the viewer may add, change and remove links. |
-| `max`               | `number`                                                |          | `20`    | The most links the list holds.                       |
-| `resolveReferences` | `boolean`                                               |          | `true`  | Whether a link is resolved to a reference preview.   |
+| Name                | Type                                                    | Required | Default | Description                                                                                                                                                                            |
+| ------------------- | ------------------------------------------------------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `modelValue`        | `Array<{label: string, path: string, newTab: boolean}>` |          | `[]`    | The links, each `{ label, path, newTab }`.                                                                                                                                             |
+| `editable`          | `boolean`                                               |          | `false` | Whether the viewer may add, change and remove links.                                                                                                                                   |
+| `max`               | `number`                                                |          | `20`    | The most links the list holds.                                                                                                                                                         |
+| `resolveReferences` | `boolean`                                               |          | `true`  | Whether a link is resolved to a reference preview.                                                                                                                                     |
+| `previews`          | `boolean`                                               |          | `true`  | Whether a resolved link is shown as its provider's preview. Without previews a resolved link is a plain link with its title, still marked "No access" when the viewer may not open it. |
+| `references`        | `union`                                                 |          | `null`  | References already resolved by the page, by stored path, as `resolvePlaceReferences()` answers them. When given, the list resolves nothing itself.                                     |
 
 ### Events
 
