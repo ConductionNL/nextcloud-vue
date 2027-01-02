@@ -161,13 +161,13 @@ describe('per-tab source options', () => {
 	it('pages and searches each tab as its own sourceConfig says', async () => {
 		answer()
 		const tabs = [
-			{ ...TABS[0], sourceConfig: { ...TABS[0].sourceConfig, pages: true } },
+			{ ...TABS[0], sourceConfig: { ...TABS[0].sourceConfig, pages: true, limit: 5 } },
 			{ ...TABS[1], sourceConfig: { ...TABS[1].sourceConfig, searchParam: 'q' } },
 		]
 		const wrapper = mountPage({ quickFilters: tabs })
 		await flushPromises()
 		expect(mockGet.mock.calls.at(-1)[0]).toBe(EVENTS)
-		expect(mockGet.mock.calls.at(-1)[1].params).toMatchObject({ limit: 20, offset: 0 })
+		expect(mockGet.mock.calls.at(-1)[1].params).toMatchObject({ limit: 5, offset: 0 })
 		expect(mockGet.mock.calls.at(-1)[1].params).not.toHaveProperty('q')
 
 		wrapper.vm.activeQuickFilterIndex = 1

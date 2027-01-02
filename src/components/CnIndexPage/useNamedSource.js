@@ -310,6 +310,17 @@ export function useNamedSource(props, options = {}) {
 		activeIndex.value = di >= 0 ? di : 0
 	}
 
+	// A tab that reads its own source pages at its own `sourceConfig.limit`;
+	// seeded before the paging watcher registers, so the mount load uses it.
+	const tabPageSize = () => {
+		const tab = ownTabs[activeTabIndex()]
+		const limit = Number(tabHasSource(tab) ? tab.sourceConfig && tab.sourceConfig.limit : props.sourceConfig && props.sourceConfig.limit)
+		return limit > 0 ? limit : 20
+	}
+	if (paging && hasTabSources && paging.value.limit !== tabPageSize()) {
+		paging.value = { ...paging.value, limit: tabPageSize() }
+	}
+
 	// The same three bags `useSelfFetchList` injects, so a token means the
 	// same thing on both kinds of page. They default to null/absent, so a
 	// host that provides none is unaffected and `@today` still works: that
@@ -432,7 +443,15 @@ export function useNamedSource(props, options = {}) {
 	}
 
 	if (tabs && activeIndex) {
-		watch(activeIndex, reloadFromFirstPage)
+		watch(activeIndex, () => {
+			// A paging tab starts on page 1 at its own page size; the paging
+			// watcher then reloads.
+			if (paging && hasTabSources && pages(source) && (paging.value.page !== 1 || paging.value.limit !== tabPageSize())) {
+				paging.value = { ...paging.value, page: 1, limit: tabPageSize() }
+				return
+			}
+			reloadFromFirstPage()
+		})
 	}
 
 	// A sidebar choice is a new QUERY, not a new view of the page already
