@@ -10,7 +10,23 @@
 			data-testid="cn-compare-error">
 			{{ error }}
 		</p>
-		<table v-else class="cn-compare-widget__table">
+		<div v-if="flowSource" class="cn-compare-widget__flow">
+			<label>
+				{{ t('nextcloud-vue', 'Flow') }}
+				<select class="cn-compare-widget__pick"
+					data-testid="cn-compare-flow-pick"
+					:value="flow"
+					@change="chooseFlow($event.target.value)">
+					<option value="">
+						{{ t('nextcloud-vue', 'Choose a flow') }}
+					</option>
+					<option v-for="option in flows" :key="option.id" :value="option.id">
+						{{ option.label }}
+					</option>
+				</select>
+			</label>
+		</div>
+		<table v-if="!error" class="cn-compare-widget__table">
 			<thead>
 				<tr>
 					<th scope="col">
@@ -71,7 +87,10 @@ import { resolveFilterValue } from '../../utils/resolveFilterTokens.js'
  * carry `{name}` placeholders filled from the route's params, then its query
  * (`/apps/x/api/runs/{left}`, `?left=` on the page address). Lists and objects are compared per item.
  * With `pick: true` each side offers `options` (`[{ id, label }]`) to load another
- * record; that side reloads.
+ * record; that side reloads. `optionsSource` (an app path) reads those choices from
+ * an endpoint instead; `{flow}` in it is filled with the flow chosen in the picker
+ * that `flowSource` (an app path listing flows) adds. Both answer a list or
+ * `{ results }` of `{ id, label | name | title }`.
  *
  * ```json
  * { "type": "compare", "content": { "fields": ["status", "total"], "pick": true,
@@ -103,6 +122,9 @@ export default {
 			ids: { left: '', right: '' },
 			records: { left: null, right: null },
 			error: '',
+			flows: [],
+			flow: '',
+			loadedOptions: [],
 		}
 	},
 
@@ -121,7 +143,18 @@ export default {
 			return this.content.pick === true
 		},
 
+		flowSource() {
+			return typeof this.content.flowSource === 'string' ? this.content.flowSource : ''
+		},
+
+		optionsSource() {
+			return typeof this.content.optionsSource === 'string' ? this.content.optionsSource : ''
+		},
+
 		options() {
+			if (this.optionsSource) {
+				return this.loadedOptions
+			}
 			return Array.isArray(this.content.options) ? this.content.options : []
 		},
 
@@ -157,10 +190,14 @@ export default {
 		content: { handler: 'loadBoth', deep: true },
 		// The record loads after the page does: read the sides again once it is there.
 		sideIds: 'loadBoth',
+		flowSource: 'loadFlows',
+		optionsSource: 'loadOptions',
 	},
 
 	created() {
 		this.loadBoth()
+		this.loadFlows()
+		this.loadOptions()
 	},
 
 	methods: {
@@ -277,6 +314,56 @@ export default {
 			}
 		},
 
+		/**
+		 * The `{ id, label }` choices an endpoint answers, as a list or `{ results }`.
+		 *
+		 * @param {string} url The app path to read.
+		 * @return {Promise<Array<{id: string, label: string}>>} The choices.
+		 */
+		async readChoices(url) {
+			const data = await cnFetchJson(url)
+			const list = Array.isArray(data) ? data : ((data && data.results) || [])
+			return list
+				.filter((item) => item && item.id !== undefined && item.id !== null)
+				.map((item) => ({ id: String(item.id), label: String(item.label || item.name || item.title || item.id) }))
+		},
+
+		async loadFlows() {
+			this.flows = []
+			if (!this.flowSource) {
+				return
+			}
+			try {
+				this.flows = await this.readChoices(this.flowSource)
+			} catch {
+				this.error = t('nextcloud-vue', 'Could not load the choices.')
+			}
+		},
+
+		/** Reads the records offered as choices, with `{flow}` filled in; none until a flow is chosen when `flowSource` is set. */
+		async loadOptions() {
+			this.loadedOptions = []
+			if (!this.optionsSource) {
+				return
+			}
+			if (this.optionsSource.includes('{flow}') && !this.flow) {
+				return
+			}
+			try {
+				this.loadedOptions = await this.readChoices(this.optionsSource.replace('{flow}', encodeURIComponent(this.flow)))
+			} catch {
+				this.error = t('nextcloud-vue', 'Could not load the choices.')
+			}
+		},
+
+		async chooseFlow(flow) {
+			this.error = ''
+			this.flow = flow
+			this.ids = { left: '', right: '' }
+			this.records = { left: null, right: null }
+			await this.loadOptions()
+		},
+
 		async loadBoth() {
 			this.error = ''
 			this.ids = { left: this.idFor('left'), right: this.idFor('right') }
@@ -313,6 +400,10 @@ export default {
 .cn-compare-widget__child th {
 	padding-inline-start: 24px;
 	font-weight: normal;
+}
+
+.cn-compare-widget__flow {
+	margin-block-end: 8px;
 }
 
 .cn-compare-widget__error {

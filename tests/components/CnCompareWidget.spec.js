@@ -114,4 +114,58 @@ describe('CnCompareWidget', () => {
 		expect(cnFetchJson).not.toHaveBeenCalled()
 		expect(wrapper.find('[data-testid="cn-compare-row-status"]').attributes('data-differs')).toBe('true')
 	})
+
+	describe('choices read from endpoints', () => {
+		const content = {
+			fields: ['status'],
+			pick: true,
+			flowSource: '/apps/x/api/flows',
+			optionsSource: '/apps/x/api/flows/{flow}/runs',
+			left: { register: 'r', schema: 's', idParam: 'left' },
+			right: { register: 'r', schema: 's', idParam: 'right' },
+		}
+
+		it('offers the flows, then the records of the chosen flow on each side', async () => {
+			cnFetchJson.mockImplementation(async (url) => {
+				if (url === '/apps/x/api/flows') {
+					return [{ id: 'f1', name: 'Flow one' }]
+				}
+				if (url === '/apps/x/api/flows/f1/runs') {
+					return { results: [{ id: 'r1', label: 'Run 1' }, { id: 'r2', title: 'Run 2' }] }
+				}
+				return { status: 'ok' }
+			})
+			const wrapper = mount(CnCompareWidget, { propsData: { content } })
+			await flush()
+			const flowPick = wrapper.find('[data-testid="cn-compare-flow-pick"]')
+			expect(flowPick.findAll('option').map((o) => o.text())).toEqual(['Choose a flow', 'Flow one'])
+			expect(wrapper.find('[data-testid="cn-compare-pick-left"]').findAll('option').length).toBe(0)
+
+			flowPick.element.value = 'f1'
+			await flowPick.trigger('change')
+			await flush()
+			expect(cnFetchJson).toHaveBeenCalledWith('/apps/x/api/flows/f1/runs')
+			for (const side of ['left', 'right']) {
+				const options = wrapper.find('[data-testid="cn-compare-pick-' + side + '"]').findAll('option')
+				expect(options.map((o) => o.text())).toEqual(['Run 1', 'Run 2'])
+			}
+		})
+
+		it('keeps a static options array working as before', async () => {
+			const wrapper = mount(CnCompareWidget, {
+				propsData: { content: { fields: ['status'], pick: true, options: [{ id: 'a', label: 'A' }], left: { record: {} }, right: { record: {} } } },
+			})
+			await flush()
+			expect(wrapper.find('[data-testid="cn-compare-flow-pick"]').exists()).toBe(false)
+			expect(wrapper.find('[data-testid="cn-compare-pick-left"]').findAll('option').length).toBe(1)
+		})
+
+		it('shows the error and keeps the sides empty when the list endpoint fails', async () => {
+			cnFetchJson.mockRejectedValue(new Error('boom'))
+			const wrapper = mount(CnCompareWidget, { propsData: { content } })
+			await flush()
+			expect(wrapper.find('[data-testid="cn-compare-error"]').exists()).toBe(true)
+			expect(wrapper.find('table').exists()).toBe(false)
+		})
+	})
 })
