@@ -371,7 +371,7 @@ export async function fetchSharedResponse(request, opts) {
  *
  * @param {{url: string, method?: string, params?: object, responsePath?: string}} config The endpointSource block.
  * @param {{objectId?: (string|number), object?: object, workspace?: object, config?: object, range?: object}} [ctx] The token context.
- * @param {{force?: boolean}} [opts] `force: true` bypasses the shared cache.
+ * @param {{force?: boolean, onBody?: (body: unknown) => void}} [opts] `force: true` bypasses the shared cache; `onBody` receives the whole response body before `responsePath` is plucked (a `stopWhen` reads it).
  * @return {Promise<unknown>} The plucked payload (or null).
  */
 export async function fetchEndpointSource(config, ctx, opts) {
@@ -383,6 +383,9 @@ export async function fetchEndpointSource(config, ctx, opts) {
 		return null
 	}
 	const body = await fetchSharedResponse(request, opts)
+	if (opts && typeof opts.onBody === 'function') {
+		opts.onBody(body)
+	}
 	const payload = getByPath(body, request.responsePath)
 	return payload === undefined ? null : payload
 }
@@ -440,6 +443,25 @@ export function isTruncatedBody(body) {
  */
 function read(v) {
 	return typeof v === 'function' ? v() : unref(v)
+}
+
+/**
+ * Whether a `refreshInterval` poll of a resolved request must read past the
+ * shared cache. One widget per source and round reads fresh and records the
+ * moment; the others that poll less than half an interval later take its answer.
+ *
+ * @param {{url: string, method: string, params: object}} request The resolved request.
+ * @param {number} seconds The poll interval in seconds.
+ * @return {boolean} True when this caller should force a fresh read.
+ */
+export function claimPollRound(request, seconds) {
+	const key = endpointCacheKey(request)
+	const last = pollReads.get(key)
+	const shared = last !== undefined && Date.now() - last < (seconds * 1000) / 2
+	if (!shared) {
+		pollReads.set(key, Date.now())
+	}
+	return !shared
 }
 
 /**
