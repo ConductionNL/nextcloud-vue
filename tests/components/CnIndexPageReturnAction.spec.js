@@ -7,6 +7,7 @@
  * @spec openspec/changes/index-connect-action/specs/manifest-actions/spec.md
  */
 import { finishReturn, returnApiCall } from '../../src/components/CnIndexPage/returnAction.js'
+import { validateManifestV2 } from '../../src/utils/validateManifest.js'
 
 jest.mock('@nextcloud/dialogs', () => ({ __esModule: true, showSuccess: jest.fn(), showError: jest.fn() }))
 
@@ -57,5 +58,20 @@ describe('returnApiCall', () => {
 		expect(returnApiCall({ url: '/apps/x/api', method: 'PUT', successMessage: 'Linked' })).toMatchObject({ method: 'PUT', successMessage: 'Linked' })
 		expect(returnApiCall({ method: 'PUT' })).toBeNull()
 		expect(returnApiCall('')).toBeNull()
+	})
+})
+
+describe('the manifest schema', () => {
+	const manifest = (returnAction) => ({
+		$schema: 'https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json',
+		version: '1.0.0',
+		menu: [],
+		pages: [{ id: 'Accounts', route: '/social-accounts/:id?', type: 'index', title: 'Accounts', config: { register: 'r', schema: 's', returnAction } }],
+	})
+
+	it('accepts a returnAction URL or object on an index page, and refuses one without a url', () => {
+		expect(validateManifestV2(manifest('/apps/x/api/@objectId/attach')).valid).toBe(true)
+		expect(validateManifestV2(manifest({ url: '/apps/x/api/@objectId/attach', method: 'PUT' })).valid).toBe(true)
+		expect(validateManifestV2(manifest({ method: 'PUT' })).valid).toBe(false)
 	})
 })

@@ -7161,6 +7161,13 @@
 												},
 							"description": "type='index': selects before the search field, after the segment switch, `[{ field, label?, allLabel?, options?, source? }]`. Each reads '<label>: All'; a choice sets the page filter on its field, All takes it off. Options: the declared ones, else the field's enum, else the records the field references (`source` or the property's $ref) by `labelField` (default title). Absent draws nothing (index-page-filter-selects). An entry `{ kind: 'quickFilters', label? }` picks the quick filter instead, `{ kind: 'sort', label?, options: [{ value, label, order? }] }` the order; neither offers All (filter-select-quick-filters-and-sort)."
 						},
+						"returnAction": {
+							"oneOf": [
+								{ "type": "string", "minLength": 1 },
+								{ "type": "object", "required": ["url"], "properties": { "url": { "type": "string", "minLength": 1 }, "method": { "type": "string", "enum": ["POST", "PUT", "PATCH", "post", "put", "patch"], "default": "POST" }, "successMessage": { "type": "string" }, "errorMessage": { "type": "string" } } }
+							],
+							"description": "Finishes a hosted sign-in a `connect` row action started (nextcloud-vue#4005): when the page opens with `connected=ok` in its query, this endpoint is called once with the route's `:id` as `@objectId` and the list reloads; any other `connected` value shows an error note and calls nothing. Maps to CnIndexPage `returnAction`. Example: `/apps/pipelinq/api/social-accounts/@objectId/attach` on a page routed `/social-accounts/:id?`."
+						},
 						"actionToggles": {
 							"type": "object",
 							"description": "Built-in action toggles for type='index' pages. Each key is sugar for the matching CnIndexPage prop — manifest authors can hide built-in mass actions / row actions / the Add button without writing a wrapper. Mirrors the CnIndexPage prop names. Explicit config.<key> wins over config.actionToggles.<key> (matches the readOnly precedence rule). Distinct from config.actions[] which is the typed row-actions array.",
