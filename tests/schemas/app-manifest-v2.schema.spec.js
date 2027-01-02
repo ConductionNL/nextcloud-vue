@@ -1603,7 +1603,14 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.289.0: a board view's `onDrop` api-call and the @column / @columnKey tokens (board-drop-actions).
 		// 2.290.0: a form page field may be `type: "lines"` with its own `fields` (form-page-lines-field).
 		// 2.291.0: a form page field may be `type: "widget"` naming a registered `component` (form-widget-field).
-		expect(schema.version).toBe('2.291.0')
+		// 2.293.0: an index page's actionToggles take `addVisibleWhen` (index-conditional-notice).
+		expect(schema.version).toBe('2.293.0')
+	})
+
+	it('accepts addVisibleWhen in actionToggles and refuses a non-object (2.293.0)', () => {
+		const index = (actionToggles) => ({ ...MINIMAL_V2, pages: [{ id: 'catalogs', route: '/catalogs', type: 'index', title: 'Catalogs', config: { register: 'r', schema: 's', actionToggles } }] })
+		expect(validateManifestV2(index({ addVisibleWhen: { readerGroups: ['admin'] } })).errors).toEqual([])
+		expect(validateManifestV2(index({ addVisibleWhen: 'admin' })).valid).toBe(false)
 	})
 
 	it('accepts a form page widget field with a component and refuses one without it (2.291.0)', () => {
