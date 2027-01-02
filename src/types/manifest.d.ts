@@ -505,6 +505,12 @@ export interface TManifest {
 	observability?: TManifestObservability
 	/** ADR-040 deep links. */
 	deepLinks?: TManifestDeepLink[]
+	/** OpenRegister reference cards and the app's own Smart Picker entry (openregister app-route-references). */
+	references?: {
+		picker?: boolean | { schemas?: string[] }
+		pages?: boolean
+		excludePages?: string[]
+	}
 	/**
 	 * Connector adapters this app ships (ADR-024), one entry per adapter.
 	 * Read by the app's own backend, never by the Vue renderer. See the
