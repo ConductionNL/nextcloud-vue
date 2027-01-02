@@ -282,13 +282,20 @@ export function useNamedSource(props, options = {}) {
 	const tabs = manifestTabs || sourceTabs
 	const activeIndex = options.activeQuickFilterIndex || null
 	const activeFilters = options.activeFilters || null
-	const searchTerm = (typeof source.searchParam === 'string' && source.searchParam !== '') ? (options.searchTerm || null) : null
+	// On a page whose tabs read their own sources, `source` switches with the
+	// tab, so these options are wired when ANY of its sources has them and are
+	// read off the active source on every load.
+	const allSources = hasTabSources ? [pageSource, ...tabSourceList].filter(Boolean) : [source]
+	const searches = (s) => typeof s.searchParam === 'string' && s.searchParam !== ''
+	const pages = (s) => s.pages === true
+	const sorts = (s) => typeof s.sortParam === 'function'
+	const searchTerm = allSources.some(searches) ? (options.searchTerm || null) : null
 	// A source that pages (`pages: true`) gets the page as `limit` and
 	// `offset`, from the pager the page draws for it.
-	const paging = source.pages === true ? (options.paging || null) : null
+	const paging = allSources.some(pages) ? (options.paging || null) : null
 	// A source that sorts on the server (`sortParam`) gets the header's order
 	// as request parameters.
-	const sort = typeof source.sortParam === 'function' ? (options.sort || null) : null
+	const sort = allSources.some(sorts) ? (options.sort || null) : null
 	// The route, when the host has a router: its query is read on every load
 	// and a new query reloads. Without one, `window.location.search` is read.
 	const vm = getCurrentInstance()?.proxy
@@ -374,9 +381,9 @@ export function useNamedSource(props, options = {}) {
 				...sourceConfig,
 				...lens,
 				...fields,
-				...(searchTerm && searchTerm.value ? { [source.searchParam]: searchTerm.value } : {}),
-				...(paging ? { limit: paging.value.limit, offset: (paging.value.page - 1) * paging.value.limit } : {}),
-				...((sort && sort.value && sort.value.key) ? (source.sortParam(sort.value.key, sort.value.order) || {}) : {}),
+				...(searchTerm && searchTerm.value && searches(source) ? { [source.searchParam]: searchTerm.value } : {}),
+				...(paging && pages(source) ? { limit: paging.value.limit, offset: (paging.value.page - 1) * paging.value.limit } : {}),
+				...((sort && sort.value && sort.value.key && sorts(source)) ? (source.sortParam(sort.value.key, sort.value.order) || {}) : {}),
 				// A link's narrowing holds while it is in the address: merged
 				// last, over the tab, so `?scope=all&flow=` is not undone by
 				// the default "Assigned to me" tab.
@@ -417,7 +424,7 @@ export function useNamedSource(props, options = {}) {
 	 * @return {void}
 	 */
 	function reloadFromFirstPage() {
-		if (paging && paging.value.page !== 1) {
+		if (paging && pages(source) && paging.value.page !== 1) {
 			paging.value = { ...paging.value, page: 1 }
 			return
 		}
@@ -442,7 +449,7 @@ export function useNamedSource(props, options = {}) {
 	}
 
 	if (searchTerm) {
-		watch(searchTerm, reloadFromFirstPage)
+		watch(searchTerm, () => (searches(source) ? reloadFromFirstPage() : undefined))
 	}
 
 	// A new address query on the same page (a second report link) is a new query.
@@ -455,13 +462,13 @@ export function useNamedSource(props, options = {}) {
 
 	// A new order is a new query: back to page 1.
 	if (sort) {
-		watch(sort, reloadFromFirstPage, { deep: true })
+		watch(sort, () => (sorts(source) ? reloadFromFirstPage() : undefined), { deep: true })
 	}
 
 	// A new page, or a new page size, is a new request. A new tab or filter
 	// first returns to page 1, which reloads through here.
 	if (paging) {
-		watch(paging, loadActive, { deep: true })
+		watch(paging, () => (pages(source) ? loadActive() : undefined), { deep: true })
 	}
 
 	// No manual invalidation tick here on purpose. The adapters read from a
