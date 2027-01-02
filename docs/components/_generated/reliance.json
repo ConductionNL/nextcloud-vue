@@ -1833,6 +1833,13 @@
 			"via": [],
 			"page": "cn-dialog-header"
 		},
+		"CnDirectoryPicker": {
+			"direct": 0,
+			"transitive": 0,
+			"tier": "none",
+			"via": [],
+			"page": null
+		},
 		"CnDisplayScreen": {
 			"direct": 0,
 			"transitive": 8,

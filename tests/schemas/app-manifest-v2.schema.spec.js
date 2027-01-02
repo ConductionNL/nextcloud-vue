@@ -1608,7 +1608,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.294.0: a links section's `cardsFrom` may read an app endpoint (`url`, `params`, `responsePath`), a section takes `emptyText`, a links page takes `notice` (link-cards-endpoint-source).
 		// 2.295.0: an index tab may read its own app endpoint (`entitySource`, `sourceConfig`, `columns` on a quickFilters entry).
 		// 2.296.0: an index page's actionToggles take `addVisibleWhen` (index-conditional-notice).
-		expect(schema.version).toBe('2.296.0')
+		// 2.297.0: a form page in action mode declares its `result` panel, and user and group pickers.
+		expect(schema.version).toBe('2.297.0')
 	})
 
 	it('accepts a chart seriesFrom and refuses it beside series[] (2.292.0)', () => {

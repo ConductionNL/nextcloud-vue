@@ -49,7 +49,8 @@ Use `type: "form"` when the entire route is "render this list of fields, send th
 | `schema` | String | `''` | Schema slug the form writes to (manifest `config.schema`). See `register`. |
 | `offline` | Boolean | `false` | An offline form (listed in the manifest's `offline.forms`; `CnPageRenderer` sets it). Without a connection, or when the send gets no answer at all, the visible-field payload is queued on the device, "Saved on this device. It will be sent when you are back online." is shown and `queued` is emitted with the queue id; file fields are disabled with "Files cannot be sent offline.". `CnAppRoot` sends the queue when the connection returns. See [Offline manifest](../integrations/offline-manifest.md). |
 | `submitMethod` | String | `'POST'` | HTTP method for endpoint mode. Must be `POST | PUT | PATCH` |
-| `mode` | String | `'public'` | `edit | create | public`. `public` shows the success banner and hides the form on submit |
+| `mode` | String | `'public'` | `edit | create | public | action`. `public` shows the success banner and hides the form on submit. `action` posts to `submitEndpoint`, never writes a record, keeps the form open and shows the answer in the `result` panel |
+| `result` | Object | `null` | Action mode only: how the endpoint's answer is shown, `{ type: 'fields'\|'table'\|'download', title?, path?, fields?, columns?, urlKey?, label? }`. See "Manifest example, action mode" |
 | `submitLabel` | String | `'Submit'` | Submit button label (i18n key) |
 | `smartPaste` | Object | `null` | Fill the form from pasted text: `{ enabled, fields, hint?, handler }`. See [Paste to fill](#paste-to-fill). |
 | `successMessage` | String | `'Thank you!'` | Success banner copy (i18n key) |
@@ -130,6 +131,42 @@ The handler receives `$route` + `$router` so it can read URL params and route aw
 ```
 
 The page calls `axios.post('/api/contact', formData)` on submit. Use the `:param` substitution when the URL depends on the route — `submitEndpoint: '/api/customer/:id/feedback'` resolves `:id` from `$route.params.id` automatically.
+
+## Manifest example, action mode
+
+An action form calls an endpoint and shows what it answers. It writes no record and does not fall back to the object API: without `submitEndpoint` it throws.
+
+```json
+{
+  "id": "ImportCheck",
+  "route": "/import-check",
+  "type": "form",
+  "title": "Check an import file",
+  "config": {
+    "mode": "action",
+    "fields": [
+      { "key": "source", "label": "Source", "type": "string" }
+    ],
+    "submitEndpoint": "/api/imports/check",
+    "result": {
+      "type": "table",
+      "title": "Findings",
+      "path": "findings",
+      "columns": ["row", { "key": "message", "label": "Problem" }]
+    }
+  }
+}
+```
+
+`result.type` is one of:
+
+- `fields`: a list of `fields` (keys or `{ key, label }`) read from the answer.
+- `table`: the array at `path` as rows, with `columns` (keys or `{ key, label }`).
+- `download`: a link to the address at `urlKey` (default `url`), labelled with `label`. Only an `http(s)://` or same-site `/` address becomes a link; anything else draws none.
+
+`path` is a dot-path into the answer; without it the whole answer is used. A form with a `file` field that holds a picked file posts as multipart (the file as a file part, every other value as a text part); without one it posts JSON. A `400` or `422` answer with `findings[]` marks each finding on its field, as in the other modes. The form stays open after a result, so the user can change a value and run the action again.
+
+When the endpoint answers `202`, the page reads the job's address from `jobUrl`, `job.url`, `url` or the `Location` header and draws its progress (`state`, `processed`, `total`) with `CnBulkJobProgress`, reading it again every two seconds. When the job's state is `completed`, `failed` or `cancelled`, the progress gives way to the result panel, which shows the job's `result` (or the whole job when it carries none). If a read of the job fails, the page stops reading and shows the error.
 
 ## Slots
 
@@ -362,6 +399,7 @@ Four field types ask the device for something, and only when the person acts:
 | `signature` | `CnSignatureCapture`; `allowDrawn` (default true) and `allowTyped` (default false) | a drawn signature as a PNG `data:` URL (or the typed name), for a `file` property |
 | `audio` | [`CnAudioCapture`](./cn-audio-capture.md); `maxSeconds` (default 60) | the clip as a `data:` URL, for a `file` property |
 | `scan` | [`CnScanField`](./cn-scan-field.md); `formats` (`qr`, `code128`, `ean13`) | the code, typed or scanned |
+| `user`, `group` | a searchable picker of Nextcloud users or groups (searches as you type); `multiple: true` picks more than one | the picked id, or a list of ids with `multiple` |
 | `location` | `CnGeoCaptureField`; `latField`, `lngField`, optional `accuracyField`, `auto` | the latitude and longitude written into `latField` and `lngField` (and the accuracy into `accuracyField`); without them the place `{ lat, lng, accuracy, at }` under the field's own key |
 
 ```json

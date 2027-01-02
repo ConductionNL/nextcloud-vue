@@ -145,3 +145,17 @@ describe('validateFieldValue — translate argument defaults to identity', () =>
 		expect(validateFieldValue(field, '')).toBe('i18n.kvk-required')
 	})
 })
+
+describe('validateFieldValue — required user and group pickers', () => {
+	it('refuses a required multiple group field with nothing picked', () => {
+		const field = { key: 'groups', type: 'group', multiple: true, validation: { required: true } }
+		expect(validateFieldValue(field, [])).toEqual(expect.stringContaining('required'))
+		expect(validateFieldValue(field, ['admin'])).toBeNull()
+	})
+
+	it('refuses a required user field with no id and accepts a picked id', () => {
+		const field = { key: 'owner', type: 'user', validation: { required: true } }
+		expect(validateFieldValue(field, '')).toEqual(expect.stringContaining('required'))
+		expect(validateFieldValue(field, 'alice')).toBeNull()
+	})
+})

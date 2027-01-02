@@ -92,7 +92,7 @@
 
 		<!-- Success banner -->
 		<div
-			v-if="submitted"
+			v-if="submitted && mode !== 'action'"
 			ref="successBanner"
 			class="cn-form-page__success"
 			role="status"
@@ -100,6 +100,60 @@
 			:data-testid="queuedId ? 'cn-form-page-queued' : null">
 			{{ queuedId ? t('nextcloud-vue', 'Saved on this device. It will be sent when you are back online.') : resolveLabel(successMessage) }}
 		</div>
+
+		<!-- Action mode: the job an endpoint answered 202 for, until it finishes. -->
+		<section
+			v-if="mode === 'action' && actionJob !== null && actionResult === null"
+			class="cn-form-page__job"
+			role="status"
+			data-testid="cn-form-page-job">
+			<CnBulkJobProgress :job="actionJob" source="local" :outcomes="[]" />
+		</section>
+
+		<!-- Action mode: what the endpoint answered, shaped by `result`. -->
+		<section
+			v-if="mode === 'action' && actionResult !== null"
+			ref="resultPanel"
+			class="cn-form-page__result"
+			role="status"
+			tabindex="-1"
+			data-testid="cn-form-page-result">
+			<h3 v-if="result && result.title" class="cn-form-page__result-title">
+				{{ resolveLabel(result.title) }}
+			</h3>
+			<dl v-if="resultType === 'fields'" class="cn-form-page__result-fields">
+				<template v-for="entry in resultFields" :key="entry.key">
+					<dt>{{ resolveLabel(entry.label) || entry.key }}</dt>
+					<dd :data-testid="'cn-form-page-result-' + entry.key">
+						{{ formatResultValue(readResultPath(resultData, entry.key)) }}
+					</dd>
+				</template>
+			</dl>
+			<table v-else-if="resultType === 'table'" class="cn-form-page__result-table" data-testid="cn-form-page-result-table">
+				<thead>
+					<tr>
+						<th v-for="column in resultColumns" :key="column.key" scope="col">
+							{{ resolveLabel(column.label) || column.key }}
+						</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr v-for="(row, index) in resultRows" :key="index">
+						<td v-for="column in resultColumns" :key="column.key">
+							{{ formatResultValue(readResultPath(row, column.key)) }}
+						</td>
+					</tr>
+				</tbody>
+			</table>
+			<a
+				v-else-if="resultType === 'download' && resultDownloadUrl"
+				class="cn-form-page__result-download"
+				:href="resultDownloadUrl"
+				download
+				data-testid="cn-form-page-result-download">
+				{{ result && result.label ? resolveLabel(result.label) : t('nextcloud-vue', 'Download the result') }}
+			</a>
+		</section>
 
 		<!-- A draft this form was left in: offered, never applied. -->
 		<NcNoteCard
@@ -486,6 +540,7 @@ import ChevronLeft from 'vue-material-design-icons/ChevronLeft.vue'
 import ChevronRight from 'vue-material-design-icons/ChevronRight.vue'
 import Send from 'vue-material-design-icons/Send.vue'
 import CnSmartPasteDialog from '../../dialogs/CnSmartPasteDialog.vue'
+import CnBulkJobProgress from '../CnBulkJobProgress/CnBulkJobProgress.vue'
 import CnFormErrorSummary from '../CnFormErrorSummary/CnFormErrorSummary.vue'
 import CnFormField from '../CnFormField/CnFormField.vue'
 import CnStepper from '../CnStepper/CnStepper.vue'
@@ -494,12 +549,14 @@ import { cnRenderFormField, locationWrites } from '../../composables/cnFormField
 import { clearAnonymousDrafts, draftIndicatorText, draftKey, formDraftMixin, readDraft, resolveDraftUserId } from '../../composables/useFormDraft.js'
 import { normalizeLook } from '../../composables/useLook.js'
 import { cnSelectAria } from '../../directives/cnSelectAria.js'
+import { isBulkJobFinished } from '../../utils/bulkJobApi.js'
 import { loadCurrentUserProfile } from '../../utils/currentUserProfile.js'
 import { conditionHolds } from '../../utils/fieldCondition.js'
 import { computeAssignments, resolveFieldDefaults } from '../../utils/formAssign.js'
 import { isLinesField, minRowsOf, validateLineRows, withLinesRows } from '../../utils/formLines.js'
 import { validateFieldValue } from '../../utils/formValidation.js'
 import { isOutOfPayload, isWidgetField, resolveWidgetComponent } from '../../utils/formWidgetField.js'
+import { buildMultipartPayload } from '../../utils/multipartPayload.js'
 import { formTokenKeys, isOptionsFrom, loadOptionsFrom, resolveFormTokens } from '../../utils/optionsFrom.js'
 import { isRowsFrom, loadRowsFrom, mergeRowsFrom, withoutRowSource } from '../../utils/rowsFrom.js'
 import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
@@ -526,6 +583,36 @@ function resolveParams(url, params) {
 		const value = params[name]
 		return value === undefined || value === null ? match : encodeURIComponent(String(value))
 	})
+}
+
+/**
+ * Read a dotted path (`a.b.c`) of a value.
+ *
+ * @param {*} value The value.
+ * @param {string} path The path.
+ * @return {*} The value at the path, or undefined.
+ */
+function readPath(value, path) {
+	if (!path) {
+		return value
+	}
+	return String(path).split('.').reduce((acc, part) => (acc !== null && acc !== undefined && typeof acc === 'object' ? acc[part] : undefined), value)
+}
+
+/**
+ * Turn a column or field declaration into `{ key, label }`.
+ *
+ * @param {string|object} entry A key, or `{ key, label }`.
+ * @return {{key: string, label: string}|null} The column, or null.
+ */
+function normalizeColumn(entry) {
+	if (typeof entry === 'string') {
+		return { key: entry, label: '' }
+	}
+	if (entry && typeof entry.key === 'string') {
+		return { key: entry.key, label: entry.label || '' }
+	}
+	return null
 }
 
 /**
@@ -584,6 +671,7 @@ export default {
 	directives: { cnSelectAria },
 
 	components: {
+		CnBulkJobProgress,
 		CnFormErrorSummary,
 		CnFormField,
 		ChevronLeft,
@@ -871,7 +959,21 @@ export default {
 		mode: {
 			type: String,
 			default: 'public',
-			validator: (v) => ['edit', 'create', 'public'].includes(v),
+			validator: (v) => ['edit', 'create', 'public', 'action'].includes(v),
+		},
+
+		/**
+		 * How an `action`-mode form shows the endpoint's answer:
+		 * `{ type: 'fields'|'table'|'download', title?, path?, fields?, columns?, urlKey?, label? }`.
+		 * `path` picks a dotted part of the answer; `fields` and `columns` are
+		 * keys or `{ key, label }`; `urlKey` (default `url`) names the download
+		 * link. Without it the answer's own keys are shown as fields.
+		 *
+		 * @type {{type?: string, title?: string, path?: string, fields?: Array<string|object>, columns?: Array<string|object>, urlKey?: string, label?: string}|null}
+		 */
+		result: {
+			type: Object,
+			default: null,
 		},
 
 		/**
@@ -993,6 +1095,14 @@ export default {
 			suggestions: {},
 			submitting: false,
 			submitted: false,
+			/** What the endpoint answered to an `action`-mode submit, or null. */
+			actionResult: null,
+			/** The job an action-mode endpoint answered 202 for, as last read, or null. */
+			actionJob: null,
+			/** Timer of the next read of that job. */
+			actionJobTimer: null,
+			// Raised on every submit and on unmount, so a job read still in flight stops polling.
+			actionJobRun: 0,
 			lastError: null,
 			/** The server's message for a 409 the user may override; null when there is none. */
 			conflictMessage: null,
@@ -1038,6 +1148,76 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * @return {string} The result panel's shape: fields, table or download.
+		 *
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-the-result-panel-is-declared-in-the-manifest
+		 */
+		resultType() {
+			const type = this.result && this.result.type
+			return ['fields', 'table', 'download'].includes(type) ? type : 'fields'
+		},
+
+		/**
+		 * @return {*} The part of the answer the result panel shows.
+		 *
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-the-result-panel-is-declared-in-the-manifest
+		 */
+		resultData() {
+			const path = this.result && this.result.path
+			return path ? readPath(this.actionResult, path) : this.actionResult
+		},
+
+		/**
+		 * @return {Array<{key: string, label: string}>} The fields the result panel lists.
+		 *
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-the-result-panel-is-declared-in-the-manifest
+		 */
+		resultFields() {
+			const declared = this.result && Array.isArray(this.result.fields) ? this.result.fields : null
+			if (declared) {
+				return declared.map(normalizeColumn).filter(Boolean)
+			}
+			const data = this.resultData
+			return data && typeof data === 'object' && !Array.isArray(data)
+				? Object.keys(data).map(normalizeColumn)
+				: []
+		},
+
+		/**
+		 * @return {Array<object>} The rows of a table result.
+		 *
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-the-result-panel-is-declared-in-the-manifest
+		 */
+		resultRows() {
+			return Array.isArray(this.resultData) ? this.resultData : []
+		},
+
+		/**
+		 * @return {Array<{key: string, label: string}>} The columns of a table result.
+		 *
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-the-result-panel-is-declared-in-the-manifest
+		 */
+		resultColumns() {
+			const declared = this.result && Array.isArray(this.result.columns) ? this.result.columns : null
+			if (declared) {
+				return declared.map(normalizeColumn).filter(Boolean)
+			}
+			const first = this.resultRows[0]
+			return first && typeof first === 'object' ? Object.keys(first).map(normalizeColumn) : []
+		},
+
+		/**
+		 * @return {string} The link of a download result: an http(s) or same-site address, else ''.
+		 *
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-the-result-panel-is-declared-in-the-manifest
+		 */
+		resultDownloadUrl() {
+			const url = readPath(this.actionResult, (this.result && this.result.urlKey) || 'url')
+			// Only web addresses become a link, so an answer cannot plant a `javascript:` href.
+			return typeof url === 'string' && /^(https?:\/\/|\/(?!\/))/i.test(url.trim()) ? url.trim() : ''
+		},
+
 		/** The answers the fields' `optionsFrom` sources read, as one string that changes with them. */
 		sourcedOptionsToken() {
 			const keys = new Set()
@@ -1412,8 +1592,15 @@ export default {
 		}
 	},
 
+	/**
+	 * Clear the pending timers, including an action form's job poll.
+	 *
+	 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-an-action-form-shows-the-endpoints-answer
+	 */
 	beforeUnmount() {
 		Object.values(this.calcTimers).forEach((timer) => clearTimeout(timer))
+		clearTimeout(this.actionJobTimer)
+		this.actionJobRun += 1
 		window.removeEventListener('online', this.onConnectionChange)
 		window.removeEventListener('offline', this.onConnectionChange)
 	},
@@ -2471,6 +2658,7 @@ export default {
 		 * than no-op silently.
 		 *
 		 * @return {Promise<void>}
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-an-action-form-shows-the-endpoints-answer
 		 */
 		async submit() {
 			if (this.hasSteps && !this.isLastStep) {
@@ -2497,6 +2685,10 @@ export default {
 			}
 
 			this.lastError = null
+			clearTimeout(this.actionJobTimer)
+			this.actionJobRun += 1
+			this.actionJob = null
+			this.actionResult = null
 			this.conflictMessage = null
 			if (this.honeypot && this.honeypotValue !== '') {
 				// A bot filled the field no person sees: send nothing, look done.
@@ -2620,6 +2812,9 @@ export default {
 					await this.submitViaEndpoint()
 				} else if (this.submitHandler) {
 					await this.submitViaHandler()
+				} else if (this.mode === 'action') {
+					// An action form only calls its endpoint; it never writes a record itself.
+					throw new Error('CnFormPage: an action form needs submitEndpoint')
 				} else if (this.register !== '' && this.schema !== '') {
 					await this.submitToObjectApi()
 				} else {
@@ -2856,13 +3051,127 @@ export default {
 			}
 		},
 
+		/**
+		 * Send the form to `submitEndpoint`; an action form shows the answer in its result panel.
+		 *
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-an-action-form-shows-the-endpoints-answer
+		 * @return {Promise<void>}
+		 */
 		async submitViaEndpoint() {
 			const method = (this.submitMethod || 'POST').toLowerCase()
 			const url = resolveParams(this.submitEndpoint, this.$route?.params || {})
 			if (typeof axios[method] !== 'function') {
 				throw new Error(`CnFormPage: unsupported HTTP method "${this.submitMethod}"`)
 			}
-			await axios[method](url, this.outgoingPayload())
+			// An action form with a picked file uploads it as multipart; every other form sends JSON.
+			const upload = this.mode === 'action' ? buildMultipartPayload(this.outgoingPayload(), this.fields) : null
+			const response = await axios[method](url, upload ?? this.outgoingPayload())
+			if (this.mode === 'action') {
+				const jobUrl = response && response.status === 202 ? this.jobUrlOf(response) : ''
+				if (jobUrl) {
+					this.followJob(jobUrl, response.data)
+					return
+				}
+				this.showActionResult(response && response.data !== undefined ? response.data : {})
+			}
+		},
+
+		/**
+		 * Show what an action endpoint answered in the result panel.
+		 *
+		 * @param {*} data The answer.
+		 * @return {void}
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-an-action-form-shows-the-endpoints-answer
+		 */
+		showActionResult(data) {
+			this.actionResult = data
+			this.$nextTick(() => this.$refs.resultPanel?.focus?.())
+		},
+
+		/**
+		 * The url of the job a 202 answer names: `jobUrl`, `job.url`, `url` or the Location header.
+		 * Only a url on this Nextcloud's own origin is followed: the job is read with
+		 * `@nextcloud/axios`, which sends the user's request token, so a url on another
+		 * host is never read.
+		 *
+		 * @param {object} response The axios response.
+		 * @return {string} The url, or '' when the answer names none or names another origin.
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-an-action-form-shows-the-endpoints-answer
+		 */
+		jobUrlOf(response) {
+			const data = (response && response.data) || {}
+			const headers = (response && response.headers) || {}
+			const url = String(data.jobUrl || (data.job && data.job.url) || data.url || headers.location || '')
+			if (url === '') {
+				return ''
+			}
+			try {
+				return new URL(url, window.location.href).origin === window.location.origin ? url : ''
+			} catch {
+				return ''
+			}
+		},
+
+		/**
+		 * Read a job until it ends, drawing its progress, then show it as the result.
+		 *
+		 * @param {string} url The job's url.
+		 * @param {object} first The 202 answer's body, drawn until the first read returns.
+		 * @return {void}
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-an-action-form-shows-the-endpoints-answer
+		 */
+		followJob(url, first) {
+			this.actionJob = { id: String((first && first.id) || url), state: 'running', processed: 0, total: 0, counts: {} }
+			const run = this.actionJobRun
+			const read = async () => {
+				this.actionJobTimer = null
+				try {
+					const { data } = await axios.get(url)
+					if (run !== this.actionJobRun) {
+						return
+					}
+					const job = data && data.job ? data.job : (data || {})
+					this.actionJob = { ...this.actionJob, ...job, id: String(job.id || this.actionJob.id) }
+					if (isBulkJobFinished(this.actionJob)) {
+						this.showActionResult(data && data.result !== undefined ? data.result : data)
+						return
+					}
+					this.actionJobTimer = setTimeout(read, 2000)
+				} catch (error) {
+					if (run !== this.actionJobRun) {
+						return
+					}
+					this.actionJob = { ...this.actionJob, state: 'failed' }
+					this.lastError = serverErrorMessage(error)
+				}
+			}
+			this.actionJobTimer = setTimeout(read, 0)
+		},
+
+		/**
+		 * Read a dotted path of a result value.
+		 *
+		 * @param {*} value The value.
+		 * @param {string} path The dotted path.
+		 * @return {*} The value at the path, or undefined.
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-the-result-panel-is-declared-in-the-manifest
+		 */
+		readResultPath(value, path) {
+			return readPath(value, path)
+		},
+
+		/**
+		 * Show a result value as text.
+		 *
+		 * @param {*} value The value.
+		 * @return {string} The text.
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-the-result-panel-is-declared-in-the-manifest
+		 */
+		formatResultValue(value) {
+			if (value === undefined || value === null) {
+				return ''
+			}
+			return typeof value === 'object' ? JSON.stringify(value) : String(value)
 		},
 
 		async submitViaHandler() {
@@ -2982,6 +3291,35 @@ export default {
 	background: var(--color-error-hover, transparent);
 	padding: 0.5rem 0.75rem;
 	border-radius: var(--border-radius);
+}
+
+.cn-form-page__result {
+	padding: 1rem;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius);
+	margin-bottom: 1rem;
+}
+
+.cn-form-page__result-fields {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 0.25rem 1rem;
+}
+
+.cn-form-page__result-fields dt {
+	font-weight: bold;
+}
+
+.cn-form-page__result-table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.cn-form-page__result-table th,
+.cn-form-page__result-table td {
+	text-align: start;
+	padding: 0.25rem 0.5rem;
+	border-bottom: 1px solid var(--color-border);
 }
 
 .cn-form-page__success {

@@ -59,7 +59,11 @@ function passesRequired(type, value) {
 	if (type === 'array') {
 		return Array.isArray(value) && value.length > 0
 	}
-	// Unknown type — fall back to a generic non-empty check.
+	// Unknown type (user, group, ...): a generic non-empty check, where an
+	// empty list (a `multiple` picker with nothing picked) is empty too.
+	if (Array.isArray(value)) {
+		return value.length > 0
+	}
 	return value !== null && value !== undefined && value !== ''
 }
 

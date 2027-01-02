@@ -1476,7 +1476,7 @@ function isPlainObject(value) {
 const FORM_FIELD_TYPES = ['boolean', 'number', 'string', 'enum', 'password', 'json']
 /** Field types a settings section that declares an `endpoint` may use besides the plain ones. */
 const SETTINGS_ENDPOINT_FIELD_TYPES = [...FORM_FIELD_TYPES, 'text', 'textarea', 'select', 'switch', 'secret', 'action', 'status', 'note', 'heading']
-const FORM_PAGE_FIELD_TYPES = [...FORM_FIELD_TYPES, 'file', 'scan', ...DEVICE_FIELD_TYPES]
+const FORM_PAGE_FIELD_TYPES = [...FORM_FIELD_TYPES, 'file', 'scan', 'user', 'group', ...DEVICE_FIELD_TYPES]
 
 /**
  * Validate a page's `config` object against per-type rules for the
@@ -2182,7 +2182,7 @@ function validateColumnsArray(cfg, pathSlash, pathBracket, errors) {
  *
  * @type {string[]}
  */
-const ALLOWED_CONFIG_MODES = ['edit', 'create', 'public']
+const ALLOWED_CONFIG_MODES = ['edit', 'create', 'public', 'action']
 
 /**
  * Validate `config.mode` against the closed enum
