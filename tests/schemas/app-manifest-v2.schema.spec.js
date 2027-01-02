@@ -1603,7 +1603,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.289.0: a board view's `onDrop` api-call and the @column / @columnKey tokens (board-drop-actions).
 		// 2.290.0: a form page field may be `type: "lines"` with its own `fields` (form-page-lines-field).
 		// 2.291.0: a form page field may be `type: "widget"` naming a registered `component` (form-widget-field).
-		expect(schema.version).toBe('2.291.0')
+		// 2.292.0: a links section's `cardsFrom` may read an app endpoint (`url`, `params`, `responsePath`), a section takes `emptyText`, a links page takes `notice` (link-cards-endpoint-source).
+		expect(schema.version).toBe('2.292.0')
 	})
 
 	it('accepts a form page widget field with a component and refuses one without it (2.291.0)', () => {
