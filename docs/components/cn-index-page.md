@@ -1499,6 +1499,38 @@ A `headerActions[]` entry that only goes somewhere carries `href` instead of `ha
 
 The same key works on detail, dashboard and reports pages.
 
+## Connecting an account: a `connect` row action and `returnAction`
+
+Some rows are connected to an outside network through a hosted sign-in. The app says what to connect. The browser posts that to the connect endpoint with the reader's session. The network's consent screen then sends the browser back to the page. The authorization code never passes through the app.
+
+A row action of type `connect` runs the first half. It calls `prepare`, posts that answer to `start`, and sends the browser to the consent URL at `followField` in the start answer (default `url`). Only an http(s) URL or a server-relative path is followed. A failed call shows its message, and the row stays as it was. `prepare` and `start` are each a URL or `{ url, method }` (default POST), with the action tokens resolved.
+
+The page's `returnAction` runs the second half. When the page opens with `connected=ok` in its query, it calls the endpoint once with the route's `:id` as `@objectId`, reloads the list and shows a success note. Any other `connected` value shows an error note and calls nothing. Either way, `connected` is dropped from the address, so a reload does not repeat the call.
+
+```json
+{
+  "id": "SocialAccounts",
+  "route": "/social-accounts/:id?",
+  "type": "index",
+  "config": {
+    "register": "pipelinq",
+    "schema": "socialAccount",
+    "returnAction": "/apps/pipelinq/api/social-accounts/@objectId/attach",
+    "actions": [
+      {
+        "id": "connect",
+        "label": "Connect",
+        "type": "connect",
+        "prepare": "/apps/pipelinq/api/social-accounts/@objectId/connect",
+        "start": "/apps/openregister/api/connections/start",
+        "followField": "consent.url",
+        "visibleWhen": { "field": "status", "op": "eq", "value": "disconnected" }
+      }
+    ]
+  }
+}
+```
+
 ## Bespoke card-grid via `cardComponent`
 
 The default card-grid view renders `CnObjectCard` for each row using
