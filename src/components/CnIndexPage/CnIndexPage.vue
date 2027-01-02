@@ -1941,7 +1941,7 @@ import { resolveSegmentIndex, SEGMENT_QUERY_KEY, segmentEntriesOf } from './segm
 import { createSelfModeActions, resolveRowTarget, rowPairUnknown } from './selfModeActions.js'
 import { parseDispositionFilename, triggerBlobDownload } from './selfModeIO.js'
 import { applyRowPatches, normalisePaneWidth, rowIdOf, splitLayoutFor } from './splitView.js'
-import { declaredSearchFields, useNamedSource } from './useNamedSource.js'
+import { declaredSearchFields, tabHasSource, useNamedSource } from './useNamedSource.js'
 import { BOARD_PAGE_SIZE, mapPlotAllLimitOf, resolveInitialQuickFilterIndex, useSelfFetchList } from './useSelfFetchList.js'
 import { tabSources, useUnionSources } from './useUnionSources.js'
 
@@ -6831,6 +6831,11 @@ export default {
 		 * @return {string}
 		 * @spec openspec/changes/archive/2026-12-05-index-endpoint-source-states/specs/index-page/spec.md
 		 */
+		/** @return {boolean} True when a tab of this page reads its own source (`entitySource` on a quick-filter entry). */
+		hasTabSources() {
+			return Array.isArray(this.quickFilters) && this.quickFilters.some(tabHasSource)
+		},
+
 		sourceRefusal() {
 			return this.isNamedSource && this.namedSource && typeof this.namedSource.refusal === 'function' ? (this.namedSource.refusal() || '') : ''
 		},
@@ -8823,7 +8828,9 @@ export default {
 		},
 
 		tabStripEntries() {
-			if (this.sourceRefusal) {
+			// A refused page hides its tabs; a tab that reads its own source
+			// keeps them, so the other tabs stay reachable.
+			if (this.sourceRefusal && !this.hasTabSources) {
 				return []
 			}
 			if (this.lensTabs.length > 0) {
@@ -10350,6 +10357,11 @@ export default {
 			// at all, which looks like an empty list rather than a missing
 			// config. A manifest that DOES set columns still wins, which is
 			// what makes the source a default rather than a constraint.
+			// A tab that reads its own source shows its own `columns`.
+			const tabColumns = this.isNamedSource && this.namedSource ? this.namedSource.tabColumns : null
+			if (Array.isArray(tabColumns) && tabColumns.length > 0) {
+				return tabColumns
+			}
 			return (this.columns && this.columns.length > 0)
 				? this.columns
 				: ((this.isNamedSource && this.namedSource && this.namedSource.columns) || [])
