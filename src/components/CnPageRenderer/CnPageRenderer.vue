@@ -343,6 +343,7 @@ import { preloadWidgetRenderers } from '../../utils/preloadWidgetRenderers.js'
 import { applyQueryPreset, matchQueryPreset } from '../../utils/queryPresets.js'
 import { recordBrowserError } from '../../utils/recentErrors.js'
 import { resolveRouteSentinels } from '../../utils/resolveRouteSentinels.js'
+import { hasRouteUrlTokens, resolveRouteUrlTokens } from '../../utils/resolveRouteUrlTokens.js'
 import { parseSortKeys } from '../../utils/routeFilters.js'
 import { buildRouteParams, routePathFor } from '../../utils/routeParams.js'
 import { isNewTabHandled } from '../../utils/rowAuxClick.js'
@@ -1337,7 +1338,9 @@ export default {
 			const params = this.$route?.params ?? {}
 			const register = resolveRouteSentinels(cfg.register, params, page.id) || ''
 			const schema = resolveRouteSentinels(cfg.schema, params, page.id) || ''
-			return [page.id, register, schema].join(':') + preset
+			// A `collectionUrl` with route tokens remounts the page when the address names another list, which starts again at page 1.
+			const collection = typeof cfg.collectionUrl === 'string' && hasRouteUrlTokens(cfg.collectionUrl) ? `:${resolveRouteUrlTokens(cfg.collectionUrl, params) ?? 'none'}` : ''
+			return [page.id, register, schema].join(':') + collection + preset
 		},
 
 		/**
@@ -1549,6 +1552,16 @@ export default {
 			// console.warn per pageId+sentinel).
 			const pageId = page?.id ?? '<unknown>'
 			let config = resolveRouteSentinels(rawConfig, params, pageId)
+			// An index page's `collectionUrl` follows the address (`:name`, `{name}`,
+			// `@route.name`). A route without the parameter reads nothing: the page
+			// gets an empty list and shows its empty state, never a request to a URL
+			// with the placeholder left in.
+			if (page?.type === 'index' && typeof config.collectionUrl === 'string' && hasRouteUrlTokens(config.collectionUrl)) {
+				const filled = resolveRouteUrlTokens(config.collectionUrl, params)
+				config = filled === null
+					? { ...config, collectionUrl: '', objects: [] }
+					: { ...config, collectionUrl: filled }
+			}
 			// Schema v2 lifts a uniform set of page-level fields out of
 			// `config` so every page type can declare them without
 			// per-type schema branches. Forward those to the dispatched

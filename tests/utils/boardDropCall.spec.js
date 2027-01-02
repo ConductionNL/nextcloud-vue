@@ -54,6 +54,13 @@ describe('resolveBoardDropCall', () => {
 		expect(resolveBoardDropCall({ type: 'api-call', url: '/x/@row.missing' }, { card, toKey: 'won' })).toBeNull()
 	})
 
+	it('builds no request when a payload token resolves to nothing', () => {
+		const withToken = { type: 'api-call', url: '/apps/x/api/move', payload: { owner: '@row.owner', nested: { note: 'for @row.missing' } } }
+
+		expect(resolveBoardDropCall(withToken, { card, toKey: 'won' })).toBeNull()
+		expect(resolveBoardDropCall(withToken, { card: { ...card, owner: 'ann', missing: 'x' }, toKey: 'won' })).not.toBeNull()
+	})
+
 	it('keeps the declared verb for PUT and PATCH, and posts otherwise', () => {
 		expect(resolveBoardDropCall({ ...onDrop, method: 'patch' }, { card, toKey: 'won' }).method).toBe('PATCH')
 		expect(resolveBoardDropCall({ ...onDrop, method: 'DELETE' }, { card, toKey: 'won' }).method).toBe('POST')

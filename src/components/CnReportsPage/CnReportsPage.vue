@@ -412,7 +412,8 @@ export default {
 
 		/**
 		 * Where the cards are read from when they are objects, not a static
-		 * list: `{ url, responsePath?, fields?, route, params?, countLabel? }`.
+		 * list: `{ url, responsePath?, fields?, route?, params?, countLabel? }`.
+		 * Without `route` the cards open nothing and carry `cardActions`.
 		 * A `fields.meta` that reads a list (such as `widgets`) counts its
 		 * length, and `countLabel` (such as `Widgets: {count}`) words it.
 		 *
@@ -856,7 +857,7 @@ export default {
 			]
 
 			return declared
-				.filter((card) => card && (card.route || card.href) && card.label)
+				.filter((card) => card && (card.route || card.href || card.targetless) && card.label)
 				.map((card) => ({
 					...card,
 					label: this.tr(card.label),
@@ -1197,7 +1198,8 @@ export default {
 		 */
 		async loadSourceCards() {
 			const source = this.config.cardSource
-			if (!source || typeof source.url !== 'string' || source.url === '' || !source.route) {
+			const hasActions = Array.isArray(this.config.cardActions) && this.config.cardActions.length > 0
+			if (!source || typeof source.url !== 'string' || source.url === '' || (!source.route && !hasActions)) {
 				return
 			}
 			try {
@@ -1225,6 +1227,7 @@ export default {
 						meta: read(row, 'meta'),
 						pill: read(row, 'pill'),
 						route: source.route,
+						targetless: !source.route,
 						params: Object.fromEntries(Object.entries(paramMap).map(([name, field]) => {
 							const value = readPath(row, field)
 							return [name, value === null || value === undefined ? field : value]
@@ -1281,6 +1284,9 @@ export default {
 		hrefFor(card) {
 			if (card.href) {
 				return card.href
+			}
+			if (card.targetless) {
+				return undefined
 			}
 			if (!this.$router) {
 				return '#'
@@ -1349,7 +1355,7 @@ export default {
 		 * @spec openspec/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
 		 */
 		open(card, event) {
-			if (!card.href) {
+			if (!card.href && !card.targetless) {
 				followLinkClick(event, this.locationOf(card), this.$router)
 			}
 		},
