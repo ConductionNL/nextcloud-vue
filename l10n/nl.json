@@ -4423,7 +4423,9 @@
     "Open in a new tab": "Openen in een nieuw tabblad",
     "No links": "Geen links",
     "This setting could not be changed.": "Deze instelling kon niet worden gewijzigd.",
-    "Blocked by: {names}": "Tegengehouden door: {names}"
+    "Blocked by: {names}": "Tegengehouden door: {names}",
+    "Download as CSV": "Downloaden als CSV",
+    "Not every item is shown: the list was cut short.": "Niet alle items worden getoond: de lijst is ingekort."
   },
   "plurals": {
     "{count} page found": [
