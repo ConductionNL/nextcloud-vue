@@ -118,6 +118,13 @@ emitted (`@payload.id` falls back to `uuid`); other values are used as
 written. When a param cannot be read the modal closes and the reader stays on
 the page. An entry without `navigateOn` behaves as before.
 
+An entry can also name the event that means the modal saved, with
+`refreshOn: 'saved'`. When the modal emits it, the modal host fires
+`cn:page:refresh`, so the index page behind it (a self-fetched list or a named
+source such as an endpoint) reads its rows again, and closes the modal. Named
+together with `navigateOn` on the same event, both happen. An entry without
+`refreshOn` behaves as before.
+
 ### `open-page` / `navigate`
 
 Both push to `context.router`. `navigate` is the literal `router.push`;

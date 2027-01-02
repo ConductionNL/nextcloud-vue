@@ -675,6 +675,9 @@
     "No conditions yet. Add at least one condition": "No conditions yet. Add at least one condition",
     "No data available": "No data available",
     "No details available": "No details available",
+    "Up from {previous}": "Up from {previous}",
+    "Down from {previous}": "Down from {previous}",
+    "Same as before": "Same as before",
     "The file could not be added. Try again.": "The file could not be added. Try again.",
     "Add file": "Add file",
     "No files attached": "No files attached",
@@ -3467,7 +3470,9 @@
     "Open in a new tab": "Open in a new tab",
     "Remove link": "Remove link",
     "No links": "No links",
-    "Add pasted link": "Add pasted link"
+    "Add pasted link": "Add pasted link",
+    "This setting could not be changed.": "This setting could not be changed.",
+    "Blocked by: {names}": "Blocked by: {names}"
   },
   "plurals": {
     "{count} page found": [

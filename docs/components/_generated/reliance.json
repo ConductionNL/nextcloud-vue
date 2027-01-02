@@ -822,9 +822,14 @@
 		},
 		"CnChecklistWidget": {
 			"direct": 0,
-			"transitive": 0,
-			"tier": "none",
-			"via": [],
+			"transitive": 16,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": "cn-checklist-widget"
 		},
 		"CnChildRecordsField": {
@@ -982,7 +987,7 @@
 		},
 		"CnCompareWidget": {
 			"direct": 1,
-			"transitive": 3,
+			"transitive": 4,
 			"tier": "medium",
 			"via": [],
 			"page": "cn-compare-widget"
@@ -1372,7 +1377,7 @@
 			"page": "cn-data-matrix-widget"
 		},
 		"CnDataTable": {
-			"direct": 4,
+			"direct": 6,
 			"transitive": 25,
 			"tier": "heavy",
 			"via": [
@@ -5051,7 +5056,7 @@
 		},
 		"CnRecordListWidget": {
 			"direct": 4,
-			"transitive": 127,
+			"transitive": 143,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5064,11 +5069,13 @@
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
 				"CnChartWidget",
+				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
 				"CnContactPicker",
 				"CnCospendCreate",
 				"CnCospendPicker",
+				"CnDataTable",
 				"CnDeckCardCreate",
 				"CnDeckCardPicker",
 				"CnEmailPicker",
@@ -5076,6 +5083,7 @@
 				"CnFilesCard",
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
+				"CnFormDialog",
 				"CnIndexPage",
 				"CnIntegrationCard",
 				"CnIntegrationTab",
@@ -5085,9 +5093,11 @@
 				"CnObjectSidebar",
 				"CnOpenProjectCreate",
 				"CnOpenProjectPicker",
+				"CnPartyPicker",
 				"CnPhotoAlbumPicker",
 				"CnPollPicker",
 				"CnReferencePreview",
+				"CnResourceSelect",
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",

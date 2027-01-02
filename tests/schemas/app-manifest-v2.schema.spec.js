@@ -1602,8 +1602,27 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.288.0: a page may declare `redirectByState` (page-redirect-by-state).
 		// 2.289.0: a board view's `onDrop` api-call and the @column / @columnKey tokens (board-drop-actions).
 		// 2.290.0: a form page field may be `type: "lines"` with its own `fields` (form-page-lines-field).
-		// 2.291.0: a form page in action mode declares its `result` panel.
-		expect(schema.version).toBe('2.291.0')
+		// 2.291.0: a form page field may be `type: "widget"` naming a registered `component` (form-widget-field).
+		// 2.292.0: a chart's `endpointSource.seriesFrom` takes its series from the answer (chart-series-from-endpoint).
+		// 2.293.0: a form page in action mode declares its `result` panel, and user and group pickers.
+		expect(schema.version).toBe('2.293.0')
+	})
+
+	it('accepts a chart seriesFrom and refuses it beside series[] (2.292.0)', () => {
+		const chart = (endpointSource) => ({ ...MINIMAL_V2, pages: [{ id: 'flow', route: '/flow', type: 'dashboard', title: 'Flow', widgets: [{ id: 'c', widgetKey: 'chart', slot: 'body', gridX: 0, gridY: 0, gridWidth: 6, gridHeight: 3, props: { type: 'bar', endpointSource } }] }] })
+		const base = { url: '/apps/x/api/flow', labelsPath: 'weeks' }
+		expect(validateManifestV2(chart({ ...base, seriesFrom: 'columns' })).valid).toBe(true)
+		expect(validateManifestV2(chart({ ...base, seriesFrom: 'columns', series: [{ path: 'a' }] })).valid).toBe(false)
+		expect(validateManifestV2(chart({ ...base, series: [{ path: 'a' }] })).valid).toBe(true)
+	})
+
+	it('accepts a form page widget field with a component and refuses one without it (2.291.0)', () => {
+		const form = (field) => ({ ...MINIMAL_V2, pages: [{ id: 'sign', route: '/sign', type: 'form', title: 'Sign', config: { submitEndpoint: '/api/sign', fields: [field] } }] })
+		expect(validateManifestV2(form({ key: 'placements', type: 'widget', component: 'FieldPlacementField' })).valid).toBe(true)
+		expect(validateManifestV2(form({ key: 'bulk', type: 'widget', component: 'BulkSendButton', payload: false })).valid).toBe(true)
+		expect(validateManifestV2(form({ key: 'placements', type: 'widget' })).valid).toBe(false)
+		expect(validateManifestV2(form({ key: 'placements', type: 'widget', component: '' })).valid).toBe(false)
+		expect(validateManifestV2(form({ key: 'bulk', type: 'widget', component: 'BulkSendButton', payload: 'no' })).valid).toBe(false)
 	})
 
 	it('accepts a form page lines field with sub-fields and refuses one without them (2.290.0)', () => {

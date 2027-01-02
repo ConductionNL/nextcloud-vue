@@ -28,13 +28,15 @@
 			:rows="matrixRows"
 			:columns="shownColumns"
 			:readOnly="readOnly"
+			rowReadOnlyKey="__readOnly"
 			:emptyLabel="emptyLabel"
 			@cellEdit="onCellEdit">
 			<template v-if="rowActions.length > 0" #row-actions="{ row }">
-				<NcActions :aria-label="actionsLabel(row.label)"
+				<NcActions v-if="actionsFor(row.id).length > 0"
+					:aria-label="actionsLabel(row.label)"
 					class="cn-data-matrix-widget__actions"
 					:data-testid="`cn-data-matrix-widget-row-actions-${row.id}`">
-					<NcActionButton v-for="item in rowActions"
+					<NcActionButton v-for="item in actionsFor(row.id)"
 						:key="item.id"
 						:data-testid="`cn-data-matrix-widget-row-action-${item.id}`"
 						@click="run(item, { row })">
@@ -69,6 +71,7 @@ import { dispatchAction } from '../../utils/actionsDispatcher.js'
 import { prefixUrl } from '../../utils/headers.js'
 import { objectUrlOf, patchObject, writeFields } from '../../utils/objectWrite.js'
 import { readPath } from '../../utils/readPath.js'
+import { ruleHolds } from '../../utils/rowClassRules.js'
 import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
 
 /**
@@ -90,11 +93,14 @@ function cellKey(rowId, colKey) {
  * - `rows` — static rows `[{ id, label }]`, or `rowSource` `{ register, schema, filter?, idField?, labelField? }`.
  * - `columns` — static columns `[{ key, label, type? }]`, or `columnSource` `{ register, schema, filter?, keyField?, labelField? }`; every column takes `cellType` (`number`, `string` or `tristate`) unless it names its own.
  * - `cells` — `{ register, schema, filter?, rowField, columnField, valueField }`: one record per cell.
+ *   Or `{ embedded: { field, columnField, valueField } }` with a `rowSource`: each row record holds its cells as an array under `field`.
  *
  * - `source` — `{ url, params? }`: the app's own endpoint, read once, that returns
  *   `{ rows: [{ id, label, group? }], columns: [{ key, label }], cells: { <rowId>: { <columnKey>: value } } }`.
  *   A row with a `group` shows under that heading. The params take the same
- *   `@objectId` and `@object.<path>` tokens as a filter. With `readOnly` nothing is written.
+ *   `@objectId`, `@object.<path>` and `@workspace.<key>` tokens as a filter; a page picker
+ *   (`CnWorkspaceFilterWidget`) that changes a `@workspace` value reads the source again, and a
+ *   picker without a choice leaves its parameter out. With `readOnly` nothing is written.
  *
  * Editing a cell saves at once: the cell's record is PATCHed, a missing one is
  * created, or with `save` (`{ url, method?, payload? }`, tokens `{value}`,
@@ -106,6 +112,12 @@ function cellKey(rowId, colKey) {
  * `rowActions` and `columnActions` (`[{ id, label, action }]`) open a menu
  * beside each row or column label; the action is dispatched through the
  * page's dispatcher, else the shared one, with the row or column in context.
+ * A row action takes `when` (a condition or list of conditions on the row
+ * record, `{ field, op?, value }`) and is offered only on rows where it holds.
+ *
+ * `rowColumns` (`[{ field, label }]`) add read-only columns after the cell
+ * columns that show a plain field of the row record, and `readOnlyWhen` (a
+ * condition or list of conditions on the row record) makes a row's cells read only.
  *
  * Filters take `@objectId` and `@object.<path>` tokens from the page record.
  *
@@ -120,13 +132,15 @@ export default {
 		cnTranslate: { default: () => (key) => key },
 		/** The page's action dispatcher (CnPageRenderer), so `open-form` and `open-modal` open their dialogs. */
 		cnDispatchAction: { default: null },
+		/** The page's workspace values (pickers and filter rows), for `@workspace.<key>` tokens. */
+		cnWorkspaceContext: { default: null },
 	},
 
 	props: {
 		/**
 		 * The widget configuration: `rows` / `rowSource`, `columns` / `columnSource`,
 		 * `cellType`, `cells`, `save`, `columnsPicker`, `title`, `rowHeader`,
-		 * `readOnly`, `emptyText`, `source` (`{ url, params? }`, an endpoint
+		 * `readOnly`, `readOnlyWhen`, `rowColumns`, `emptyText`, `source` (`{ url, params? }`, an endpoint
 		 * returning rows with an optional `group`, columns and cells), `rowActions` and `columnActions`
 		 * (`[{ id, label, action }]`, dispatched with the row or column).
 		 *
@@ -160,6 +174,8 @@ export default {
 			endpointCells: {},
 			/** The cell records by cell key. */
 			cellRecords: {},
+			/** The row records of `rowSource`, by row id, for `cells.embedded`. */
+			rowRecords: {},
 			/** Values written but not yet confirmed, by cell key. */
 			pending: {},
 			/** The picked columns when there is no router. */
@@ -169,6 +185,17 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The page's workspace values, whether injected as a ref or a plain object.
+		 *
+		 * @return {object}
+		 */
+		workspaceValues() {
+			const raw = this.cnWorkspaceContext
+			const value = raw && typeof raw === 'object' && 'value' in raw ? raw.value : raw
+			return value && typeof value === 'object' ? value : {}
+		},
+
 		readOnly() {
 			return this.content.readOnly === true
 		},
@@ -201,6 +228,12 @@ export default {
 			return this.content.cells && typeof this.content.cells === 'object' ? this.content.cells : null
 		},
 
+		/** The `cells.embedded` config (`{ field, columnField, valueField }`), or null. */
+		embedded() {
+			const embedded = this.cells && this.cells.embedded
+			return embedded && typeof embedded === 'object' && embedded.field && embedded.columnField && embedded.valueField ? embedded : null
+		},
+
 		rows() {
 			const configured = (Array.isArray(this.content.rows) ? this.content.rows : [])
 				.filter((row) => row && row.id !== undefined)
@@ -228,15 +261,26 @@ export default {
 			return this.localPick
 		},
 
+		/** The read-only columns that show a field of the row record, after the cell columns. */
+		rowColumnList() {
+			return (Array.isArray(this.content.rowColumns) ? this.content.rowColumns : [])
+				.filter((col) => col && typeof col.field === 'string' && col.field !== '')
+				.map((col) => ({ key: `__row:${col.field}`, field: col.field, label: this.tr(col.label || col.field), type: 'string', readOnly: true, aggregate: 'none' }))
+		},
+
 		shownColumns() {
-			return this.picked === null ? this.allColumns : this.allColumns.filter((col) => this.picked.includes(col.key))
+			const cellColumns = this.picked === null ? this.allColumns : this.allColumns.filter((col) => this.picked.includes(col.key))
+			return [...cellColumns, ...this.rowColumnList]
 		},
 
 		matrixRows() {
 			return this.rows.map((row) => {
-				const out = { id: row.id, label: row.label, group: row.group }
+				const out = { id: row.id, label: row.label, group: row.group, __readOnly: this.rowIsReadOnly(row.id) }
 				for (const col of this.allColumns) {
 					out[col.key] = this.valueOf(row.id, col.key)
+				}
+				for (const col of this.rowColumnList) {
+					out[col.key] = readPath(this.recordOf(row.id), col.field)
 				}
 				return out
 			})
@@ -246,6 +290,15 @@ export default {
 	watch: {
 		objectData() {
 			this.load()
+		},
+
+		workspaceValues: {
+			deep: true,
+			handler(next, previous) {
+				if (JSON.stringify(next) !== JSON.stringify(previous)) {
+					this.load()
+				}
+			},
 		},
 	},
 
@@ -276,6 +329,13 @@ export default {
 					value = this.objectId || object.id
 				} else if (typeof raw === 'string' && raw.startsWith('@object.')) {
 					value = readPath(object, raw.slice('@object.'.length))
+				} else if (typeof raw === 'string' && raw.startsWith('@workspace.')) {
+					// A picker with no choice narrows nothing: leave the parameter out.
+					const chosen = readPath(this.workspaceValues, raw.slice('@workspace.'.length))
+					if (chosen === undefined || chosen === null || chosen === '') {
+						continue
+					}
+					value = Array.isArray(chosen) ? chosen.join(',') : chosen
 				}
 				if (value === undefined || value === null || value === '') {
 					return null
@@ -322,10 +382,26 @@ export default {
 					this.list(this.cells),
 				])
 				if (rowSource) {
+					const byRow = {}
+					for (const record of rows) {
+						byRow[String(readPath(record, rowSource.idField || 'id'))] = record
+					}
+					this.rowRecords = byRow
 					this.sourcedRows = rows.map((record) => ({
 						id: String(readPath(record, rowSource.idField || 'id')),
 						label: String(readPath(record, rowSource.labelField || 'name') ?? readPath(record, rowSource.idField || 'id')),
 					}))
+				}
+				if (this.embedded && !columnSource && !(Array.isArray(this.content.columns) && this.content.columns.length > 0)) {
+					const seen = new Set()
+					for (const record of rows) {
+						for (const entry of Array.isArray(record[this.embedded.field]) ? record[this.embedded.field] : []) {
+							if (entry && entry[this.embedded.columnField] !== undefined && entry[this.embedded.columnField] !== null) {
+								seen.add(String(entry[this.embedded.columnField]))
+							}
+						}
+					}
+					this.sourcedColumns = [...seen].map((key) => ({ key, label: key }))
 				}
 				if (columnSource) {
 					this.sourcedColumns = columns.map((record) => ({
@@ -389,12 +465,105 @@ export default {
 			if (Object.hasOwn(this.pending, key)) {
 				return this.pending[key]
 			}
+			if (this.embedded) {
+				const entry = this.embeddedEntry(rowId, colKey)
+				return entry ? entry[this.embedded.valueField] : '\u2013'
+			}
 			const record = this.cellRecords[key]
 			if (record && this.cells) {
 				return readPath(record, this.cells.valueField)
 			}
 			const row = this.endpointCells[rowId]
 			return row && typeof row === 'object' ? row[colKey] : undefined
+		},
+
+		/**
+		 * The entry of a row record's embedded array that belongs to a column.
+		 *
+		 * @param {string} rowId The row id.
+		 * @param {string} colKey The column key.
+		 * @return {object|undefined}
+		 */
+		embeddedEntry(rowId, colKey) {
+			const record = this.rowRecords[rowId]
+			const list = record && Array.isArray(record[this.embedded.field]) ? record[this.embedded.field] : []
+			return list.find((entry) => entry && String(entry[this.embedded.columnField]) === String(colKey))
+		},
+
+		/**
+		 * Save one field of an embedded cell: the row record is PATCHed with its
+		 * array, the edited entry changed (or added) and the others kept. A
+		 * refused save puts the entry back and shows the server's words.
+		 *
+		 * @param {string} rowId The row id.
+		 * @param {string} colKey The column key.
+		 * @param {string} field The entry field to write (the value field or another, such as a comment).
+		 * @param {unknown} value The new value.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/data-matrix-embedded-cells/specs/data-matrix-embedded-cells/spec.md#requirement-a-matrix-cell-can-live-inside-its-row-record
+		 */
+		async saveEmbeddedField(rowId, colKey, field, value) {
+			const embedded = this.embedded
+			const rowSource = this.content.rowSource
+			const record = this.rowRecords[String(rowId)]
+			if (this.readOnly || this.rowIsReadOnly(rowId) || !embedded || !rowSource || !record || record.id === undefined) {
+				return
+			}
+			const key = cellKey(String(rowId), String(colKey))
+			const list = Array.isArray(record[embedded.field]) ? record[embedded.field] : []
+			const index = list.findIndex((entry) => entry && String(entry[embedded.columnField]) === String(colKey))
+			const next = index >= 0
+				? list.map((entry, at) => (at === index ? { ...entry, [field]: value } : entry))
+				: [...list, { [embedded.columnField]: String(colKey), [field]: value }]
+			this.notice = ''
+			if (field === embedded.valueField) {
+				this.pending = { ...this.pending, [key]: value }
+			}
+			try {
+				await patchObject(objectUrlOf(rowSource.register, rowSource.schema, record.id), { [embedded.field]: next })
+				this.rowRecords = { ...this.rowRecords, [String(rowId)]: { ...record, [embedded.field]: next } }
+				this.$emit('saved', { rowId: String(rowId), colKey: String(colKey), value })
+			} catch (e) {
+				this.notice = serverErrorMessage(e)
+			} finally {
+				const rest = { ...this.pending }
+				delete rest[key]
+				this.pending = rest
+			}
+		},
+
+		/**
+		 * The record a row's conditions and row columns read: its source record, else an empty one.
+		 *
+		 * @param {string} rowId The row id.
+		 * @return {object}
+		 */
+		recordOf(rowId) {
+			return this.rowRecords[String(rowId)] || {}
+		},
+
+		/**
+		 * Whether `readOnlyWhen` holds on a row, so its cells cannot be edited.
+		 *
+		 * @param {string} rowId The row id.
+		 * @return {boolean}
+		 * @spec openspec/changes/data-matrix-row-columns/specs/data-matrix-row-columns/spec.md#requirement-a-matrix-row-can-be-read-only
+		 */
+		rowIsReadOnly(rowId) {
+			const when = this.content.readOnlyWhen
+			return Boolean(when) && ruleHolds(when, this.recordOf(rowId))
+		},
+
+		/**
+		 * The row actions whose `when` condition holds on a row.
+		 *
+		 * @param {string} rowId The row id.
+		 * @return {Array<object>}
+		 * @spec openspec/changes/data-matrix-row-columns/specs/data-matrix-row-columns/spec.md#requirement-a-matrix-row-action-is-offered-by-a-condition
+		 */
+		actionsFor(rowId) {
+			const record = this.recordOf(rowId)
+			return this.rowActions.filter((item) => !item.when || ruleHolds(item.when, record))
 		},
 
 		/**
@@ -464,7 +633,10 @@ export default {
 		 */
 		async onCellEdit({ rowId, colKey, value }) {
 			const cells = this.cells
-			if (this.readOnly || !cells || !cells.valueField) {
+			if (this.embedded) {
+				return this.saveEmbeddedField(rowId, colKey, this.embedded.valueField, value)
+			}
+			if (this.readOnly || this.rowIsReadOnly(rowId) || !cells || !cells.valueField) {
 				return
 			}
 			const key = cellKey(String(rowId), String(colKey))

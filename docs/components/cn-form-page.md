@@ -306,6 +306,7 @@ The renderer delegates to `cnRenderFormField` from `@conduction/nextcloud-vue/co
 | `json` | `CnJsonViewer` | Read-only display in this revision |
 | `file` | `CnFileField` | The value is the picked file as a `data:` URL. Form pages only. See "File fields" |
 | `lines` | `CnFormLinesField` | Rows of the field's own `fields`; the value is an array of objects. Form pages only. See "Line items" |
+| `widget` | the registered `component` | A component the app registered, fed the live answers. Form pages only. See "Registered widgets" |
 
 Unknown `field.type` values fall back to `NcTextField` and emit a one-shot `console.warn` so the manifest typo surfaces during development.
 
@@ -434,7 +435,42 @@ A field of `type: "lines"` repeats its own sub-fields as rows, edited in place o
 - Each row's sub-fields are validated like top-level fields. A failing cell blocks Next and submit, shows its error on that row, and the field names the first failing row ("Row 2: Name is required.").
 - An initial value or a loaded record that holds the array fills one row per entry.
 
+### Rows from a source (`rowsFrom`)
 
+A `lines` field can fill its rows from an endpoint or an OpenRegister schema when another answer changes, such as the lines of the purchase orders the user picked:
+
+```json
+{ "key": "poIds", "label": "Purchase orders", "type": "array", "optionsFrom": { "register": "procurement", "schema": "purchaseOrder" } },
+{ "key": "lines", "label": "Received", "type": "lines",
+  "rowsFrom": { "register": "procurement", "schema": "purchaseOrderLine", "filter": { "poId": "@answer.poIds" },
+                "map": { "item": "description", "ordered": "quantity" } },
+  "fields": [
+    { "key": "item", "label": "Item", "type": "string" },
+    { "key": "ordered", "label": "Ordered", "type": "number" },
+    { "key": "received", "label": "Received", "type": "number", "validation": { "required": true } }
+  ] }
+```
+
+- One row per source record. `map` names the sub-fields to fill and the dot-path of the record each comes from; the other sub-fields stay empty for the user.
+- A source names `@answer.<key>` in its `params` or `filter`, and is read again when that answer changes. A list-valued answer (a multiple select) reads the source once per value and joins the rows.
+- A row the user edited keeps its values while its record is still loaded. Rows of records no longer loaded go, rows of new records are added, and rows the user added by hand stay. Rows are recognised by the record's `id`, which is not sent on submit.
+- A source that fails or answers nothing leaves the user's own rows (or the `minItems` empty rows) and the form usable.
+
+
+
+## Registered widgets
+
+A field of `type: "widget"` mounts a component the app registered in its custom-components registry, named by `component`. Use it for the one app-specific control a form needs, such as a field placement editor on the chosen document, so the page itself stays `type: "form"`.
+
+```json
+{ "key": "placements", "label": "Fields on the document", "type": "widget", "component": "FieldPlacementField" },
+{ "key": "bulk", "type": "widget", "component": "BulkSendButton", "payload": false }
+```
+
+- The component receives `value` (also as `modelValue`), `answers` (the form's live answers), `field` and `disabled` (true while the form submits). Emitting `update:modelValue` or `input` sets the field's value.
+- The value is sent under the field's key, and `visibleWhen` and `validation.required` apply to it like to any field. `payload: false` leaves the key out of what submit sends, for a widget that only acts on the answers (a button that opens a dialog with them).
+- A registry entry may be the component itself or an object carrying it under `component`. An unknown name renders nothing and warns once in the console; the rest of the form works.
+- The schema refuses a widget field without `component`.
 
 ## Editing a record kept behind an app endpoint
 
