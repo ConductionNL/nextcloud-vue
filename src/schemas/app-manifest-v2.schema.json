@@ -5001,6 +5001,7 @@
 											"key": { "type": "string", "minLength": 1 },
 											"format": { "enum": ["text", "mono", "badge", "user", "date", "strong", "pill", "steps"] },
 											"labelField": { "type": "string" },
+											"labelTemplate": { "type": "string", "description": "A `$ref` value shows this template filled from the referenced object (`{firstName} {lastName}`) when it gives text, else `labelField`." },
 											"colorField": { "type": "string" },
 											"warnWhenPast": { "type": "boolean" },
 											"widgetProps": { "type": "object", "description": "`format: steps` only: the step progress configuration, as the `steps` cell's widgetProps ({ stepsSource, currentField, missedWhenSkipped, label, text, dots }); `text` is a template with {current}, {total} and {name} that replaces the visible label (\"stap {current} van {total}\")." },
@@ -6109,7 +6110,7 @@
 														"label": { "type": "string" },
 														"allLabel": { "type": "string" },
 														"options": { "type": "array", "items": { "type": "object", "required": ["value"], "properties": { "value": { "type": ["string", "number", "boolean"] }, "label": { "type": "string" }, "order": { "type": ["string", "object", "array"] } } } },
-														"source": { "type": "object", "properties": { "register": { "type": "string" }, "schema": { "type": "string" }, "labelField": { "type": "string" }, "filter": { "type": "object" } } }
+														"source": { "type": "object", "properties": { "register": { "type": "string" }, "schema": { "type": "string" }, "labelField": { "type": "string" }, "labelTemplate": { "type": "string", "description": "A label built from several fields of the referenced record (`{firstName} {lastName}`); used when it gives text, else `labelField`." }, "filter": { "type": "object" } } }
 													}
 												},
 												"description": "Same as config.filterSelects (index-page-filter-selects)."
@@ -7156,7 +7157,7 @@
 									"label": { "type": "string" },
 									"allLabel": { "type": "string" },
 									"options": { "type": "array", "items": { "type": "object", "required": ["value"], "properties": { "value": { "type": ["string", "number", "boolean"] }, "label": { "type": "string" }, "order": { "type": ["string", "object", "array"] } } } },
-									"source": { "type": "object", "properties": { "register": { "type": "string" }, "schema": { "type": "string" }, "labelField": { "type": "string" }, "filter": { "type": "object" } } }
+									"source": { "type": "object", "properties": { "register": { "type": "string" }, "schema": { "type": "string" }, "labelField": { "type": "string" }, "labelTemplate": { "type": "string", "description": "A label built from several fields of the referenced record (`{firstName} {lastName}`); used when it gives text, else `labelField`." }, "filter": { "type": "object" } } }
 								}
 												},
 							"description": "type='index': selects before the search field, after the segment switch, `[{ field, label?, allLabel?, options?, source? }]`. Each reads '<label>: All'; a choice sets the page filter on its field, All takes it off. Options: the declared ones, else the field's enum, else the records the field references (`source` or the property's $ref) by `labelField` (default title). Absent draws nothing (index-page-filter-selects). An entry `{ kind: 'quickFilters', label? }` picks the quick filter instead, `{ kind: 'sort', label?, options: [{ value, label, order? }] }` the order; neither offers All (filter-select-quick-filters-and-sort)."
