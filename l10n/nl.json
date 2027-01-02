@@ -4425,7 +4425,9 @@
     "This setting could not be changed.": "Deze instelling kon niet worden gewijzigd.",
     "Blocked by: {names}": "Tegengehouden door: {names}",
     "Choose a flow": "Kies een flow",
-    "Could not load the choices.": "De keuzes konden niet worden geladen."
+    "Could not load the choices.": "De keuzes konden niet worden geladen.",
+    "Download as CSV": "Downloaden als CSV",
+    "Not every item is shown: the list was cut short.": "Niet alle items worden getoond: de lijst is ingekort."
   },
   "plurals": {
     "{count} page found": [
