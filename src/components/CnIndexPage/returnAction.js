@@ -61,14 +61,22 @@ export async function finishReturn({ returnAction, route, router, notifyError, d
 	if (router && typeof router.replace === 'function') {
 		const rest = { ...query }
 		delete rest[CONNECTED_QUERY_KEY]
-		router.replace({ path: route.path, params: route.params, query: rest })
+		Promise.resolve(router.replace({ path: route.path, query: rest })).catch(() => {})
 	}
 	if (query[CONNECTED_QUERY_KEY] !== 'ok') {
 		const show = notifyError || (await import('@nextcloud/dialogs')).showError
 		show(t('nextcloud-vue', 'The account could not be connected.'))
 		return 'refused'
 	}
-	const objectId = route.params && route.params.id
-	await dispatch(call, { tokenCtx: objectId ? { objectId: String(objectId) } : {} })
+	const id = route.params && route.params.id
+	const objectId = typeof id === 'string' || typeof id === 'number' ? String(id) : ''
+	// The id comes decoded from the address; an id that could step to another
+	// path (`/`, a backslash, `?`, `#`, `..`) or no id at all calls nothing.
+	if (call.url.includes('@objectId') && (objectId === '' || /[/\\?#]|\.\./.test(objectId))) {
+		const show = notifyError || (await import('@nextcloud/dialogs')).showError
+		show(t('nextcloud-vue', 'The account could not be connected.'))
+		return 'refused'
+	}
+	await dispatch(call, { tokenCtx: objectId ? { objectId: encodeURIComponent(objectId) } : {} })
 	return 'called'
 }

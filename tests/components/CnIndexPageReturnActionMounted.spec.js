@@ -110,3 +110,38 @@ describe('a connect row action with visibleWhen', () => {
 		expect(wrapper.vm.primaryRowActionFor({ id: 'b', status: 'connected' })).toBeNull()
 	})
 })
+
+describe('a connect row action pressed on the page', () => {
+	it('runs prepare and start through the page dispatcher and answers the consent URL', async () => {
+		axios.post.mockReset()
+		axios.post
+			.mockResolvedValueOnce({ data: { provider: 'linkedin' } })
+			.mockResolvedValueOnce({ data: { url: '/index.php/apps/openregister/consent/1' } })
+		const router = { push: jest.fn(() => Promise.resolve()), replace: jest.fn(), resolve: (to) => ({ href: `/x/${to.name}` }) }
+		const connect = { id: 'connect', label: 'Connect', type: 'connect', prepare: '/apps/pipelinq/api/social-accounts/@objectId/connect', start: '/apps/openregister/api/connect' }
+		const wrapper = mount(CnIndexPage, {
+			props: {
+				title: 'Social accounts',
+				schema: { title: 'Account', properties: { status: { title: 'Status' } } },
+				objects: [{ id: 'a', status: 'disconnected' }],
+				pagination: { page: 1, pages: 1, total: 1, limit: 20 },
+				actions: [connect],
+			},
+			global: {
+				provide: { cnTranslate: (key) => key },
+				mocks: { $router: router, $route: { query: {}, params: {}, name: 'SocialAccounts', path: '/social-accounts' } },
+				stubs: { CnActionsBar: true, CnSavedViewsControl: true, CnBuildiqEditButton: true, CnDataTable: true, CnCardGrid: true, CnPagination: true, CnContextMenu: true, CnRowActions: true, CnIndexSidebar: true, CnIcon: true },
+			},
+		})
+
+		const action = wrapper.vm.mergedActions.find((a) => a.id === 'connect')
+		expect(typeof action.handler).toBe('function')
+		// jsdom cannot follow an address; the dispatcher spec proves the navigation.
+		const result = await action.handler({ id: 'a', status: 'disconnected' })
+		await flushPromises()
+
+		expect(axios.post.mock.calls[0][0]).toBe('/nc/apps/pipelinq/api/social-accounts/a/connect')
+		expect(axios.post.mock.calls[1]).toEqual(['/nc/apps/openregister/api/connect', { provider: 'linkedin' }])
+		expect(result).toMatchObject({ ok: true, url: '/index.php/apps/openregister/consent/1' })
+	})
+})

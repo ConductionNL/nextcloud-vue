@@ -752,7 +752,9 @@ export function resolveOpenResponse(openResponse, data) {
 		return null
 	}
 	const url = value.trim()
-	const safe = /^https?:\/\//i.test(url) || (url.startsWith('/') && !url.startsWith('//'))
+	// A backslash or a control character can turn `/\\host` into another origin.
+	const unsafeChar = [...url].some((char) => char === '\\' || char.charCodeAt(0) < 32)
+	const safe = !unsafeChar && (/^https?:\/\//i.test(url) || (url.startsWith('/') && !url.startsWith('//')))
 	return safe ? { url, newTab: spec.newTab === true } : null
 }
 

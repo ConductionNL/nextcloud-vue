@@ -31,8 +31,23 @@ describe('finishReturn', () => {
 		expect(dispatch).toHaveBeenCalledTimes(1)
 		expect(dispatch.mock.calls[0][0]).toMatchObject({ type: 'api-call', url: returnAction, method: 'POST', refresh: true })
 		expect(dispatch.mock.calls[0][1]).toEqual({ tokenCtx: { objectId: 'acc-1' } })
-		expect(router.replace).toHaveBeenCalledWith({ path: '/social-accounts/acc-1', params: { id: 'acc-1' }, query: { tab: 'x' } })
+		expect(router.replace).toHaveBeenCalledWith({ path: '/social-accounts/acc-1', query: { tab: 'x' } })
 		expect(notifyError).not.toHaveBeenCalled()
+	})
+
+	it('encodes the route id it puts in the URL', async () => {
+		await finishReturn({ returnAction, route: { ...route({ connected: 'ok' }), params: { id: 'acc 1' } }, router, notifyError, dispatch })
+
+		expect(dispatch.mock.calls[0][1]).toEqual({ tokenCtx: { objectId: 'acc%201' } })
+	})
+
+	it('calls nothing for an id that could step to another path, or for no id', async () => {
+		for (const id of ['../../settings', 'a/b', 'a\\b', 'a?x=1', 'a#b', undefined]) {
+			const result = await finishReturn({ returnAction, route: { ...route({ connected: 'ok' }), params: id === undefined ? {} : { id } }, router, notifyError, dispatch })
+			expect(result).toBe('refused')
+		}
+		expect(dispatch).not.toHaveBeenCalled()
+		expect(notifyError).toHaveBeenCalledTimes(6)
 	})
 
 	it('shows an error and calls nothing for any other connected value', async () => {

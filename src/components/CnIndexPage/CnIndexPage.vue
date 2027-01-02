@@ -13131,11 +13131,6 @@ export default {
 		},
 
 		/**
-		 * Read the current page of rows again when a dialog or widget fires
-		 * `cn:page:refresh`, keeping filters, sort, search and page. A named
-		 * source reloads itself on this channel, so it is left alone here.
-		 */
-		/**
 		 * Finish a hosted sign-in the page returned to (`returnAction`).
 		 *
 		 * @return {Promise<string>} `called`, `refused` or `none`.
@@ -13147,6 +13142,11 @@ export default {
 			return finishReturn({ returnAction: this.returnAction, route: this.$route, router: this.$router })
 		},
 
+		/**
+		 * Read the current page of rows again when a dialog or widget fires
+		 * `cn:page:refresh`, keeping filters, sort, search and page. A named
+		 * source reloads itself on this channel, so it is left alone here.
+		 */
 		onPageRefreshChannel() {
 			if (this.isNamedSource || !this.isSelfFetchMode || typeof this.list.refresh !== 'function') {
 				return
