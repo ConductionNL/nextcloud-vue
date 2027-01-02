@@ -7407,6 +7407,16 @@
 								"properties": {
 									"description": { "type": "string" },
 									"emptyLabel": { "type": "string" },
+									"notice": {
+										"type": "object",
+										"required": ["fromQuery", "text"],
+										"additionalProperties": false,
+										"description": "A line above the sections while the page address carries the query parameter named fromQuery. {value} in text is filled with it.",
+										"properties": {
+											"fromQuery": { "type": "string", "minLength": 1 },
+											"text": { "type": "string", "minLength": 1 }
+										}
+									},
 									"sections": {
 										"type": "array",
 										"minItems": 1,
@@ -7419,14 +7429,19 @@
 												"id": { "type": "string", "minLength": 1 },
 												"title": { "type": "string", "minLength": 1, "description": "i18n key / the section heading." },
 												"cards": { "type": "array", "items": { "$ref": "#/$defs/linkCard" } },
+												"emptyText": { "type": "string", "minLength": 1, "description": "i18n key / the line shown when cardsFrom gives no cards." },
 												"cardsFrom": {
 													"type": "object",
-													"required": ["register", "schema", "route"],
+													"required": ["route"],
+													"anyOf": [{ "required": ["register", "schema"] }, { "required": ["url"] }],
 													"additionalProperties": false,
 													"properties": {
 														"register": { "type": "string", "minLength": 1 },
 														"schema": { "type": "string", "minLength": 1 },
 														"filter": { "type": "object" },
+														"url": { "type": "string", "minLength": 1, "description": "An app endpoint to read the records from instead of a register and schema. It answers a list, or an object whose responsePath names the list." },
+														"params": { "type": "object", "description": "Query parameters sent to url." },
+														"responsePath": { "type": "string", "minLength": 1, "description": "Dotted path to the list in the answer of url. Default: the answer itself, or its results." },
 														"route": { "type": "string", "minLength": 1, "description": "Route name, or a path when it starts with /." },
 														"param": { "type": "string", "minLength": 1, "description": "Route param that takes the record id. Default id." },
 														"idField": { "type": "string", "minLength": 1 },

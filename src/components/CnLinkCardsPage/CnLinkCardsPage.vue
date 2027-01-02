@@ -26,6 +26,14 @@
 			</p>
 		</div>
 
+		<p
+			v-if="noticeText"
+			class="cn-link-cards-page__notice"
+			role="status"
+			data-testid="cn-link-cards-notice">
+			{{ noticeText }}
+		</p>
+
 		<section
 			v-if="visibleModules.length > 0"
 			class="cn-link-cards-page__modules"
@@ -53,7 +61,7 @@
 		</section>
 
 		<p
-			v-if="groups.length === 0 && visibleModules.length === 0"
+			v-if="!groups.some((group) => group.cards.length > 0 || group.stats.length > 0) && visibleModules.length === 0"
 			class="cn-link-cards-page__empty"
 			data-testid="cn-link-cards-empty">
 			{{ resolvedEmptyLabel }}
@@ -88,6 +96,11 @@
 					</dd>
 				</div>
 			</dl>
+			<p v-if="group.emptyText"
+				class="cn-link-cards-page__section-empty"
+				data-testid="cn-link-cards-section-empty">
+				{{ group.emptyText }}
+			</p>
 			<!-- groupStyle "list": the group is one card of rows, each an icon
 			     chip, the label over its description, and a trailing chevron
 			     (an external-link icon for a URL). -->
@@ -392,15 +405,28 @@ export default {
 		},
 
 		/**
-		 * Titled sections of cards: `{ id?, title, cards?, cardsFrom?, stats? }`.
+		 * Titled sections of cards: `{ id?, title, cards?, cardsFrom?, emptyText?, stats? }`.
 		 * `cardsFrom` `{ register, schema, filter?, route, param?, idField?, labelField?, descriptionField?, icon? }`
 		 * draws one card per record, linked to `route` with the record id as `param`;
+		 * `{ url, params?, responsePath?, route, ... }` reads the records from an app endpoint instead;
+		 * `emptyText` shows when that read gives no cards;
 		 * `stats` `[{ label, value }]` sit above the section's cards.
 		 *
 		 * @type {Array<object>|null}
 		 */
 		sections: {
 			type: Array,
+			default: null,
+		},
+
+		/**
+		 * A line shown above the sections while the page address carries a query
+		 * parameter: `{ fromQuery, text }`, with `{value}` in `text` filled from it.
+		 *
+		 * @type {object|null}
+		 */
+		notice: {
+			type: Object,
 			default: null,
 		},
 
@@ -528,7 +554,7 @@ export default {
 		config() {
 			const fromPage = (this.page && this.page.config) || {}
 			const fromProps = {}
-			for (const key of ['cards', 'categories', 'sections', 'description', 'title', 'emptyLabel', 'modules', 'modulesTitle', 'footnote', 'groupStyle', 'panel']) {
+			for (const key of ['cards', 'categories', 'sections', 'description', 'title', 'emptyLabel', 'modules', 'modulesTitle', 'footnote', 'groupStyle', 'panel', 'notice']) {
 				if (this[key] !== null && this[key] !== undefined) {
 					fromProps[key] = this[key]
 				}
@@ -584,11 +610,30 @@ export default {
 						title: this.tr(section.title || ''),
 						cards: Array.isArray(section.cards) ? section.cards : [],
 						cardsFrom: section.cardsFrom && typeof section.cardsFrom === 'object' ? section.cardsFrom : null,
+						emptyText: section.emptyText ? this.tr(section.emptyText) : '',
 						stats: (Array.isArray(section.stats) ? section.stats : [])
 							.filter((stat) => stat && stat.label)
 							.map((stat, statIndex) => ({ id: String(stat.id || statIndex), label: this.tr(stat.label), value: stat.value ?? '' })),
 					}
 				})
+		},
+
+		/**
+		 * The notice line with `{value}` filled from its query parameter, or '' without that parameter.
+		 *
+		 * @return {string} The notice.
+		 */
+		noticeText() {
+			const notice = this.config.notice
+			if (!notice || !notice.fromQuery || !notice.text) {
+				return ''
+			}
+			const raw = ((this.$route && this.$route.query) || {})[notice.fromQuery]
+			const value = Array.isArray(raw) ? raw[0] : raw
+			if (value === undefined || value === null || value === '') {
+				return ''
+			}
+			return this.tr(notice.text).replace(/\{value\}/g, String(value))
 		},
 
 		/** Every declared card: the flat `cards`, then each section's own and sourced cards. */
@@ -775,13 +820,16 @@ export default {
 			const groups = loose.length > 0 ? [{ key: '', label: '', headingId: '', cards: loose, stats: [] }] : []
 			keys.forEach((key, index) => {
 				const cards = this.visibleCards.filter((card) => card.category === key)
-				if (cards.length > 0 || (stats[key] || []).length > 0) {
+				const section = this.resolvedSections.find((candidate) => candidate.key === key)
+				const emptyText = cards.length === 0 && section && section.emptyText && this.sourcedSectionCards[section.id] ? section.emptyText : ''
+				if (cards.length > 0 || (stats[key] || []).length > 0 || emptyText) {
 					groups.push({
 						key,
 						label: this.tr(declared[key]),
 						headingId: `cn-link-cards-group-${this.uid}-${index}`,
 						cards,
 						stats: stats[key] || [],
+						emptyText,
 					})
 				}
 			})
@@ -818,14 +866,26 @@ export default {
 		async loadSectionCards() {
 			for (const section of this.resolvedSections) {
 				const from = section.cardsFrom
-				if (!from || !from.register || !from.schema || !from.route) {
+				const fromSchema = from && from.register && from.schema
+				if (!from || !from.route || !(fromSchema || from.url)) {
 					continue
 				}
 				try {
 					const { default: axios } = await import('@nextcloud/axios')
-					const url = `/apps/openregister/api/objects/${encodeURIComponent(from.register)}/${encodeURIComponent(from.schema)}`
-					const { data } = await axios.get(prefixUrl(url), { params: { _limit: 100, ...(from.filter || {}) } })
-					const records = Array.isArray(data && data.results) ? data.results : []
+					let url
+					let params
+					if (fromSchema) {
+						url = `/apps/openregister/api/objects/${encodeURIComponent(from.register)}/${encodeURIComponent(from.schema)}`
+						params = { _limit: 100, ...(from.filter || {}) }
+					} else {
+						url = from.url
+						params = from.params || {}
+					}
+					const { data } = await axios.get(prefixUrl(url), { params })
+					const rows = from.responsePath
+						? String(from.responsePath).split('.').reduce((value, part) => (value ? value[part] : undefined), data)
+						: (Array.isArray(data) ? data : (data && data.results))
+					const records = Array.isArray(rows) ? rows : []
 					const labelField = from.labelField || 'title'
 					const idField = from.idField || 'id'
 					this.sourcedSectionCards = {
@@ -1145,6 +1205,12 @@ export default {
 }
 
 .cn-link-cards-page__description,
+.cn-link-cards-page__notice,
+.cn-link-cards-page__section-empty {
+	color: var(--color-text-maxcontrast);
+	margin: 0 0 12px;
+}
+
 .cn-link-cards-page__empty {
 	color: var(--color-text-maxcontrast);
 	margin: 0;
