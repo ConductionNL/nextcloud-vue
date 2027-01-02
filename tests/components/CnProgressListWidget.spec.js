@@ -55,6 +55,17 @@ describe('CnProgressListWidget', () => {
 		expect(mockGet).toHaveBeenCalledTimes(1)
 	})
 
+	it('shares one request between sibling widgets of the same endpoint', async () => {
+		mockGet.mockResolvedValue({ data: [{ label: 'A', count: 1 }] })
+		const content = { endpointSource: SOURCE, labelField: 'label', countField: 'count' }
+		const first = mount(CnProgressListWidget, { props: { content }, global: { stubs: { CnProgressBar } } })
+		const second = mount(CnProgressListWidget, { props: { content: { ...content } }, global: { stubs: { CnProgressBar } } })
+		await flushPromises()
+		expect(mockGet).toHaveBeenCalledTimes(1)
+		expect(first.findComponent({ name: 'CnProgressBar' }).props('items')).toHaveLength(1)
+		expect(second.findComponent({ name: 'CnProgressBar' }).props('items')).toHaveLength(1)
+	})
+
 	it('shows the empty text for an empty answer and no bars', async () => {
 		mockGet.mockResolvedValue({ data: [] })
 		const wrapper = await mountList({ endpointSource: SOURCE, labelField: 'label', countField: 'count', emptyText: 'No data yet.' })
