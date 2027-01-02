@@ -82,3 +82,31 @@ describe('CnIndexPage returnAction', () => {
 		expect(router.replace).not.toHaveBeenCalled()
 	})
 })
+
+describe('a connect row action with visibleWhen', () => {
+	it('is offered only on rows that meet it', () => {
+		const router = { push: jest.fn(() => Promise.resolve()), replace: jest.fn(), resolve: (to) => ({ href: `/x/${to.name}` }) }
+		const connect = { id: 'connect', label: 'Connect', type: 'connect', prepare: '/apps/pipelinq/api/social-accounts/@objectId/connect', start: '/apps/openregister/api/connect', visibleWhen: { field: 'status', op: 'eq', value: 'disconnected' } }
+		const wrapper = mount(CnIndexPage, {
+			props: {
+				title: 'Social accounts',
+				schema: { title: 'Account', properties: { status: { title: 'Status' } } },
+				objects: [{ id: 'a', status: 'disconnected' }, { id: 'b', status: 'connected' }],
+				pagination: { page: 1, pages: 1, total: 2, limit: 20 },
+				showViewAction: false,
+				showEditAction: false,
+				showCopyAction: false,
+				showDeleteAction: false,
+				actions: [connect],
+			},
+			global: {
+				provide: { cnTranslate: (key) => key },
+				mocks: { $router: router, $route: { query: {}, params: {}, name: 'SocialAccounts', path: '/social-accounts' } },
+				stubs: { CnActionsBar: true, CnSavedViewsControl: true, CnBuildiqEditButton: true, CnDataTable: true, CnCardGrid: true, CnPagination: true, CnContextMenu: true, CnRowActions: true, CnIndexSidebar: true, CnIcon: true },
+			},
+		})
+
+		expect(wrapper.vm.primaryRowActionFor({ id: 'a', status: 'disconnected' })?.id).toBe('connect')
+		expect(wrapper.vm.primaryRowActionFor({ id: 'b', status: 'connected' })).toBeNull()
+	})
+})
