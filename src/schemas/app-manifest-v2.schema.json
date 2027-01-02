@@ -606,6 +606,7 @@
 				"_note": { "type": "string", "description": "Free-text rationale, ignored at runtime." }
 			}
 		},
+		"references": { "type": "object", "additionalProperties": false, "description": "OpenRegister reference cards and Smart Picker (openregister app-route-references). Optional: picker asks for the app's own Smart Picker entry (true for every deep-linked schema, or { schemas } to narrow it); pages and excludePages steer page cards.", "properties": { "picker": { "oneOf": [ { "type": "boolean" }, { "type": "object", "additionalProperties": false, "properties": { "schemas": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } } } } ] }, "pages": { "type": "boolean" }, "excludePages": { "type": "array", "items": { "type": "string", "minLength": 1 } } } },
 		"deepLinks": {
 			"type": "array",
 			"items": { "$ref": "#/$defs/deepLink" },
