@@ -1125,6 +1125,8 @@ When the `objects` prop **is** supplied (every current consumer), nothing change
 
 Set `collectionUrl` to list from an endpoint that searches several register/schema pairs at once, such as an app's catalog API. The endpoint takes `_page`, `_limit`, `_search` and `_order[key]=dir`, and answers `{ results, total, page, pages }`.
 
+In a manifest the URL can take values from the route: `:name`, `{name}` or `@route.name` name a route parameter, so `"collectionUrl": "/apps/opencatalogi/api/:catalogSlug"` on `/publications/zuiddrecht` reads `/apps/opencatalogi/api/zuiddrecht`. A change of the parameter remounts the page and the list starts at page 1; a route without the parameter reads nothing and the page shows its empty state.
+
 ```vue
 <CnIndexPage
   title="Publications"

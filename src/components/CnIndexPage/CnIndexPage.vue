@@ -7878,7 +7878,7 @@ export default {
 		 * order without one.
 		 *
 		 * @return {Array<object>} The rows.
-		 * @spec openspec/changes/board-drop-actions/specs/board-view/spec.md#requirement-swimlanes-follow-a-declared-sort
+		 * @spec openspec/specs/board-view/spec.md#requirement-swimlanes-follow-a-declared-sort
 		 */
 		boardRows() {
 			const declared = this.board?.sort
@@ -7937,7 +7937,7 @@ export default {
 		 *
 		 * @return {((move: {card: object, toKey: string}) => Promise<object>)|null} The move, or null for a read-only board.
 		 * @spec openspec/specs/board-view/spec.md#requirement-a-drop-writes-the-reference
-		 * @spec openspec/changes/board-drop-actions/specs/board-view/spec.md#requirement-a-drop-can-call-an-endpoint
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-drop-can-call-an-endpoint
 		 */
 		boardRunTransition() {
 			const active = this.boardActiveColumnField
@@ -16361,10 +16361,12 @@ export default {
 		 *
 		 * @param {object} dialog The drop's `dialog` (`schema`, `title?`, `confirmLabel?`).
 		 * @return {Promise<object>} The answers; rejects when the form is closed without them.
-		 * @spec openspec/changes/board-drop-actions/specs/board-view/spec.md#requirement-a-drop-can-ask-a-form-first
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-drop-can-ask-a-form-first
 		 */
 		askBoardDropForm(dialog) {
 			return new Promise((resolve, reject) => {
+				// A second drop cancels the open form so its card goes back.
+				this.boardDropForm?.reject(new Error(t('nextcloud-vue', 'The move was cancelled.')))
 				this.boardDropForm = { dialog, resolve, reject }
 			})
 		},
