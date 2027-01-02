@@ -417,14 +417,14 @@ A board whose reference columns declare `narrowBy` (`{ field: "_parent", rowFiel
 - **WHEN** the user picks another pipeline
 - **THEN** the columns SHALL be that pipeline's stages
 
-### Requirement: A board can draw swimlanes
+### Requirement: Swimlanes follow a declared sort
 
-A board with `swimlaneField` SHALL draw its cards in lanes by that field, with cards that have no value for it in one named lane, last.
+A board with `swimlaneField` SHALL draw its cards in lanes by that field, with cards that have no value for it in one named lane, last. Within every column and lane the cards SHALL follow the board's declared `sort` (a `{ field, order }` key or a list of them), and the list's own order without one.
 
 #### Scenario: cards in lanes
-- **GIVEN** a board with `swimlaneField` owner
+- **GIVEN** a board with `swimlaneField` owner and a `sort` by due date
 - **WHEN** it renders
-- **THEN** every card SHALL sit in its owner's lane
+- **THEN** every card SHALL sit in its owner's lane, earliest due date first
 
 ### Requirement: A card can move without dragging
 
