@@ -1138,7 +1138,7 @@ const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'se
  * @spec openspec/changes/archive/2026-12-05-index-endpoint-source/specs/index-page/spec.md#requirement-an-index-page-can-list-rows-from-an-app-endpoint
  */
 function endpointSource(declared = {}, context = {}) {
-	const state = reactive({ rows: [], tree: [], total: 0, loading: false, refusal: '', failed: false, note: '', facets: {}, records: {}, recordErrors: {}, summary: [], flag: null, flagRefusal: '', flagSaving: false })
+	const state = reactive({ rows: [], tree: [], total: 0, loading: false, refusal: '', failed: false, note: '', facets: {}, records: {}, recordErrors: {}, recordErrorBodies: {}, summary: [], flag: null, flagRefusal: '', flagSaving: false })
 	const translate = typeof context.translate === 'function' ? context.translate : (text) => text
 	const searchParam = typeof declared.searchParam === 'string' && declared.searchParam !== '' ? declared.searchParam : null
 	const searchFields = declared.searchFields && typeof declared.searchFields === 'object' && !Array.isArray(declared.searchFields) ? declared.searchFields : null
@@ -1674,9 +1674,12 @@ function endpointSource(declared = {}, context = {}) {
 				state.records = { ...state.records, [key]: record }
 				const { [key]: dropped, ...rest } = state.recordErrors
 				state.recordErrors = rest
+				const { [key]: droppedBody, ...restBodies } = state.recordErrorBodies
+				state.recordErrorBodies = restBodies
 				return record
 			} catch (error) {
 				state.recordErrors = { ...state.recordErrors, [key]: error?.response?.status ?? 500 }
+				state.recordErrorBodies = { ...state.recordErrorBodies, [key]: error?.response?.data ?? null }
 				return null
 			} finally {
 				state.loading = false
@@ -1694,6 +1697,13 @@ function endpointSource(declared = {}, context = {}) {
 		 * @return {number|null} The HTTP status of a failed read of this id, or null.
 		 */
 		recordError: (id) => state.recordErrors[String(id)] ?? null,
+
+		/**
+		 * @param {string} id The record id.
+		 * @return {object|string|null} The answer body of a failed read of this id (a 404's `{ reason }`), or null.
+		 * @spec openspec/changes/detail-not-found-reasons/specs/detail-page/spec.md#requirement-a-detail-page-not-found-state-shows-the-reason-the-endpoint-answered
+		 */
+		recordErrorBody: (id) => state.recordErrorBodies[String(id)] ?? null,
 
 		...endpointDelete(declared.deleteEndpoint),
 	}

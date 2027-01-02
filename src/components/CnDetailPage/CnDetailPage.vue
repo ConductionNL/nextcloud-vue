@@ -2638,6 +2638,23 @@ export default {
 		},
 
 		/**
+		 * What the not-found state says, by the reason an `entitySource:
+		 * "endpoint"` answered its 404 with (manifest `config.notFoundReasons`):
+		 * `{ reasonPath, messages, default }`. `reasonPath` is where the reason
+		 * sits in the answer (`reason` by default), `messages` maps a reason to
+		 * its text, `default` is said for any other reason or an answer with
+		 * none. The texts go through the app's translate. Without it the
+		 * library's own not-found text shows.
+		 *
+		 * @type {{reasonPath?: string, messages?: Record<string, string>, default?: string}|null}
+		 * @spec openspec/changes/detail-not-found-reasons/specs/detail-page/spec.md#requirement-a-detail-page-not-found-state-shows-the-reason-the-endpoint-answered
+		 */
+		notFoundReasons: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * App routes that replace a record source's own route for a verb, by
 		 * verb id (manifest `config.verbEndpoints`), such as
 		 * `{ "complete": "/apps/dossiq/api/case-tasks/{id}/complete" }` for an
@@ -4367,6 +4384,8 @@ export default {
 			objectFetchPending: Boolean(this.register && this.schema && this.objectId && String(this.objectId) !== 'new'),
 			/** Whether the schema-driven fetch answered 404 for `objectId`. */
 			objectNotFound: false,
+			/** The answer body of the endpoint's failed read, for the not-found message (`notFoundReasons`). */
+			notFoundBody: null,
 		}
 	},
 
@@ -5920,10 +5939,35 @@ export default {
 
 		/** Heading and description of the not-found state. */
 		notFoundLabels() {
+			const reasoned = this.notFoundReasonText
 			return {
 				name: t('nextcloud-vue', 'Not found'),
-				description: t('nextcloud-vue', 'This item does not exist or has been deleted.'),
+				description: reasoned || t('nextcloud-vue', 'This item does not exist or has been deleted.'),
 			}
+		},
+
+		/**
+		 * The app's text for the reason the endpoint answered its 404 with
+		 * (`notFoundReasons`), or '' to keep the library's own text.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/detail-not-found-reasons/specs/detail-page/spec.md#requirement-a-detail-page-not-found-state-shows-the-reason-the-endpoint-answered
+		 */
+		notFoundReasonText() {
+			const declared = this.notFoundReasons
+			if (!declared || typeof declared !== 'object') {
+				return ''
+			}
+			const path = typeof declared.reasonPath === 'string' && declared.reasonPath !== '' ? declared.reasonPath : 'reason'
+			let reason = this.notFoundBody
+			for (const key of path.split('.')) {
+				reason = reason && typeof reason === 'object' ? reason[key] : undefined
+			}
+			const messages = declared.messages && typeof declared.messages === 'object' ? declared.messages : {}
+			const text = typeof reason === 'string' && Object.hasOwn(messages, reason)
+				? messages[reason]
+				: declared.default
+			return typeof text === 'string' && text !== '' ? this.cnTranslate(text) : ''
 		},
 
 		/** Label of the not-found state's button, unescaped because `{{ }}` escapes. */
@@ -9202,6 +9246,9 @@ export default {
 					const status = typeof source.recordError === 'function' ? source.recordError(String(objectId)) : null
 					// 401: a public page's token is wrong or expired.
 					this.objectNotFound = !this.currentObject && (status === 401 || status === 403 || status === 404)
+					this.notFoundBody = this.objectNotFound && typeof source.recordErrorBody === 'function'
+						? source.recordErrorBody(String(objectId))
+						: null
 					this.objectFetchPending = false
 				}
 			}

@@ -639,7 +639,7 @@ export default {
 		 * counted between LOCAL CALENDAR DAYS, not as elapsed milliseconds, so
 		 * the time of day on a deadline never moves the answer.
 		 *
-		 * @type {{label?: string, labelFrom?: string, icon?: string, iconPlacement?: ('start'|'top'|'end'), staticValue?: (number|string), iconColor?: string, valueColor?: string, caption?: string, route?: (object|string), clickRoute?: (object|string), link?: string, format?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, source?: {kind?: string, register?: string, schema?: string, metric?: string, field?: string, filter?: object, url?: string, path?: string, params?: object}, endpointSource?: {url: string, method?: string, params?: object, responsePath?: string}, valueField?: string, limitField?: string, limit?: number, dateRange?: {presets?: Array<{id: string, label?: string, from?: string, to?: string}>, default?: string}, previousField?: string, deltaField?: string, comparePrevious?: {field: string, unit: ('day'|'week'|'month'|'quarter'|'year')}, goodDirection?: ('up'|'down'), noPreviousText?: string, variant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), variantWhen?: Array<{op: string, value: unknown, variant: string, icon?: string}>, variantField?: string, variantMap?: {[key: string]: string}, objectField?: (string|{field: string, resolve?: {register: string, schema: string, labelField?: string, variantField?: string, variantMap?: {[key: string]: string}}}), display?: ('text'|'badge'|'countdown'), countdown?: {unit?: 'days', warnAt?: number, dangerAt?: number, futureLabel?: string, todayLabel?: string, pastLabel?: string, emptyText?: string}, emptyText?: string, captionVariant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), captionEmptyText?: string, captionVariantWhen?: Array<{op: string, value: unknown, variant: string}>, captionFigure?: boolean, captionFormat?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, captionSource?: {kind?: 'ratio', register?: string, schema?: string, metric?: string, field?: string, filter?: object, via?: string, zeroText?: string, numerator?: {metric?: string, field?: string, filter?: object, via?: string}, denominator?: {metric?: string, field?: string, filter?: object, via?: string}, decimals?: number}, overrides?: Array<{when: {field: string, op?: string, value?: unknown}, label?: string, variant?: string, icon?: string, caption?: string, captionVariant?: string}>}}
+		 * @type {{label?: string, labelFrom?: string, icon?: string, iconPlacement?: ('start'|'top'|'end'), staticValue?: (number|string), iconColor?: string, valueColor?: string, caption?: string, route?: (object|string), clickRoute?: (object|string), link?: string, format?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, source?: {kind?: string, register?: string, schema?: string, metric?: string, field?: string, filter?: object, url?: string, path?: string, params?: object}, endpointSource?: {url: string, method?: string, params?: object, responsePath?: string}, valueField?: string, limitField?: string, limit?: number, dateRange?: {presets?: Array<{id: string, label?: string, from?: string, to?: string}>, default?: string}, previousField?: string, deltaField?: string, comparePrevious?: {field: string, unit: ('day'|'week'|'month'|'quarter'|'year')}, goodDirection?: ('up'|'down'), noPreviousText?: string, variant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), variantWhen?: Array<{op: string, value: unknown, variant: string, icon?: string}>, variantField?: string, variantMap?: {[key: string]: string}, objectField?: (string|{field: string, resolve?: {register: string, schema: string, labelField?: string, variantField?: string, variantMap?: {[key: string]: string}}}), display?: ('text'|'badge'|'countdown'), countdown?: {unit?: 'days', warnAt?: number, dangerAt?: number, futureLabel?: string, todayLabel?: string, pastLabel?: string, emptyText?: string}, emptyText?: string, captionVariant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), captionEmptyText?: string, captionVariantWhen?: Array<{op: string, value: unknown, variant: string}>, captionVariantField?: string, captionVariantMap?: {[key: string]: string}, captionFigure?: boolean, captionFormat?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, captionSource?: {kind?: 'ratio', register?: string, schema?: string, metric?: string, field?: string, filter?: object, via?: string, zeroText?: string, numerator?: {metric?: string, field?: string, filter?: object, via?: string}, denominator?: {metric?: string, field?: string, filter?: object, via?: string}, decimals?: number}, overrides?: Array<{when: {field: string, op?: string, value?: unknown}, label?: string, variant?: string, icon?: string, caption?: string, captionVariant?: string}>}}
 		 */
 		content: {
 			type: Object,
@@ -1120,6 +1120,28 @@ export default {
 		},
 
 		/**
+		 * The caption variant the data names through `content.captionVariantField`
+		 * (dot-path into the endpoint payload) and the optional
+		 * `content.captionVariantMap`, or ''. Without a map the value is used as
+		 * is; a value with no entry leaves the caption uncoloured.
+		 *
+		 * @return {string} The variant name, or ''.
+		 */
+		captionDataVariant() {
+			const path = this.content.captionVariantField
+			if (typeof path !== 'string' || path === '' || !this.endpointMode || !this.epData) {
+				return ''
+			}
+			const raw = getByPath(this.epData, path)
+			if (raw === undefined || raw === null) {
+				return ''
+			}
+			const map = this.content.captionVariantMap
+			const named = (map && typeof map === 'object') ? map[String(raw)] : raw
+			return (typeof named === 'string' && Object.hasOwn(VARIANT_COLORS, named)) ? named : ''
+		},
+
+		/**
 		 * The caption's colour class: the matching override's
 		 * `captionVariant`, else `content.captionVariant`, as
 		 * `cn-kpi-card__label--<variant>`. '' for `default` or an unknown
@@ -1131,6 +1153,7 @@ export default {
 		captionVariantClass() {
 			const override = this.activeOverride
 			const variant = (override && override.captionVariant)
+				|| this.captionDataVariant
 				|| (this.activeCaptionRule && this.activeCaptionRule.variant)
 				|| this.content.captionVariant
 			if (!variant || variant === 'default' || !Object.hasOwn(VARIANT_COLORS, variant)) {
