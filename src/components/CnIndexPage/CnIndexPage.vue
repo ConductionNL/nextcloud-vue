@@ -1927,7 +1927,7 @@ import { CnScanField } from '../CnScanField/index.js'
 import { applyAiContext } from './aiContext.js'
 import { batchActionOf, runBulkApiCall } from './bulkApiCall.js'
 import { buildDefaultActions } from './defaultActions.js'
-import { chosenFilterSelectValue, chosenSortSelectValue, declaredFilterSelectOptions, filterSelectControlEntriesOf, filterSelectEntriesOf } from './filterSelects.js'
+import { chosenFilterSelectValue, chosenSortSelectValue, declaredFilterSelectOptions, filterSelectControlEntriesOf, filterSelectEntriesOf, filterSelectRowLabel } from './filterSelects.js'
 import { cardSize, galleryCardFields, galleryCards, gallerySchema, recordOfCard } from './galleryCards.js'
 import { hierarchyParentField } from './indexTree.js'
 import { arrivedByHistoryStep, recallListScroll, rememberListScroll, restoreListScroll, scrollerOf } from './listScrollMemory.js'
@@ -3323,11 +3323,12 @@ export default {
 		 * Filter selects before the search field (manifest
 		 * `config.filterSelects`), after the segment switch: `[{ field, label?,
 		 * allLabel?, options?: [{ value, label }], source?: { register?, schema,
-		 * labelField?, filter? } }]`. Each draws "<label>: <All>" as a select;
+		 * labelField?, labelTemplate?, filter? } }]`. Each draws "<label>: <All>" as a select;
 		 * a choice sets the page filter on its field (it shows among the active
 		 * filters and clears with them), All takes it off. The options are the
 		 * declared ones, else the field's schema enum, else the records the field
-		 * references (`source`, else the property's `$ref`) by `labelField`
+		 * references (`source`, else the property's `$ref`) by `labelTemplate`
+		 * (`{firstName} {lastName}`) when it gives text, else `labelField`
 		 * (default `title`). Absent (the default) draws nothing (board
 		 * frankendesk/DqCases: "Zaaktype: Alle").
 		 *
@@ -15471,9 +15472,8 @@ export default {
 				} catch {
 					rows = []
 				}
-				const labelField = entry.source?.labelField || 'title'
 				const options = rows
-					.map((row) => ({ value: refIdOf(row), label: String(row?.[labelField] ?? row?.name ?? row?.title ?? refIdOf(row)) }))
+					.map((row) => ({ value: refIdOf(row), label: filterSelectRowLabel(row, entry.source, refIdOf(row)) }))
 					.filter((option) => option.value !== '')
 					.sort((a, b) => a.label.localeCompare(b.label))
 				this.filterSelectRefOptions = { ...this.filterSelectRefOptions, [entry.field]: options }
