@@ -61,4 +61,11 @@ describe('CnProgressListWidget', () => {
 		expect(wrapper.findComponent({ name: 'CnProgressBar' }).exists()).toBe(false)
 		expect(wrapper.text()).toContain('No data yet.')
 	})
+
+	it('shows the error and no bars when the request fails', async () => {
+		mockGet.mockRejectedValue(new Error('down'))
+		const wrapper = await mountList({ endpointSource: SOURCE, labelField: 'label', countField: 'count' })
+		expect(wrapper.findComponent({ name: 'CnProgressBar' }).exists()).toBe(false)
+		expect(wrapper.find('.cn-progress-list-widget__state--error').exists()).toBe(true)
+	})
 })
