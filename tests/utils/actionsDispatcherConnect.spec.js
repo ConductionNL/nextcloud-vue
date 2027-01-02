@@ -11,6 +11,7 @@
 import axios from '@nextcloud/axios'
 import { showError } from '@nextcloud/dialogs'
 import { dispatchAction } from '../../src/utils/actionsDispatcher.js'
+import { validateManifestV2 } from '../../src/utils/validateManifest.js'
 
 jest.mock('@nextcloud/event-bus', () => ({ emit: jest.fn(), subscribe: jest.fn(), unsubscribe: jest.fn() }))
 jest.mock('@nextcloud/dialogs', () => ({ __esModule: true, showSuccess: jest.fn(), showError: jest.fn() }))
@@ -99,5 +100,17 @@ describe('a connect action', () => {
 		expect(result.ok).toBe(false)
 		expect(axios.post).not.toHaveBeenCalled()
 		expect(assign).not.toHaveBeenCalled()
+	})
+
+	it('is accepted by the manifest schema with prepare and start, and refused without start', () => {
+		const manifest = (extra) => ({
+			$schema: 'https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json',
+			version: '1.0.0',
+			menu: [],
+			pages: [{ id: 'Accounts', route: '/social-accounts', type: 'index', title: 'Accounts', config: { register: 'r', schema: 's' }, actions: [{ id: 'connect', label: 'Connect', type: 'connect', ...extra }] }],
+		})
+		expect(validateManifestV2(manifest({ prepare: '/apps/x/api/@objectId/connect', start: { url: '/apps/openregister/api/connect', method: 'POST' }, followField: 'consent.url' })).valid).toBe(true)
+		expect(validateManifestV2(manifest({ prepare: '/apps/x/api/connect' })).valid).toBe(false)
+		expect(validateManifestV2(manifest({ prepare: '/apps/x/api/connect', start: { method: 'POST' } })).valid).toBe(false)
 	})
 })

@@ -1605,7 +1605,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.291.0: a form page field may be `type: "widget"` naming a registered `component` (form-widget-field).
 		// 2.292.0: a chart's `endpointSource.seriesFrom` takes its series from the answer (chart-series-from-endpoint).
 		// 2.293.0: an object-table widget's `rowRouteParam` names the route param a row's id fills.
-		expect(schema.version).toBe('2.293.0')
+		// 2.294.0: a `connect` action starts a hosted sign-in (`prepare`, `start`, `followField`).
+		expect(schema.version).toBe('2.294.0')
 	})
 
 	it('accepts a chart seriesFrom and refuses it beside series[] (2.292.0)', () => {
