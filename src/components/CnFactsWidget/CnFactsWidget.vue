@@ -299,7 +299,7 @@ import CnActionButtons from '../CnActionButtons/CnActionButtons.vue'
 import CnIcon from '../CnIcon/CnIcon.vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
-import { fetchEndpointSource, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
+import { claimPollRound, endpointStopWhenHolds, fetchEndpointSource, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
 import { useRefLabels } from '../../composables/useRefLabels.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { dispatchAction } from '../../utils/actionsDispatcher.js'
@@ -543,7 +543,7 @@ export default {
 		 *   `format` is `text` (default), `today-time` (a moment today as "10:24", another day as its board date), `date` (board short date), `date-long` (always with the year), `longdate` (the month written out, the year only outside this year: "3 oktober"), `duration` (an ISO period in words, "4 weken"; `extendBy` names the extension period on the record: "4 weken, te verdagen met 2"), `year` ("2026"), `postcode` (a Dutch postcode with its space, "2999 AA"), `list` (an array joined by ", ", each item read at `itemPath` and written in `itemFormat`), `group` (a Nextcloud group by its display name), `bytes` (a size, "1.5 MB"), `number` (in the reader's language, `decimals` fraction digits when set), `months` (a number of months in words, whole years as years: 240 is "20 jaar") or `currency` (a money amount in the reader's language, "€ 1.234,50": the code in `currency`, else the record's `currencyField`, else the app's reporting currency, else EUR; `decimals` defaults to 2).
 		 *   `map` turns a raw value into a label (translated). `parts` (on a `line`) lists paths, or `{ path, label?, format? }`, joined by `separator` (default " · "); empty parts are dropped.
 		 * - `source` — `{ register, schema, id }` or `{ url }`; omitted = the current object. `{ register, schema, filter, sort? }` without `id` reads the first object that matches `filter` in `sort` order (`{ field, dir }`): the latest count of a shift. An entry with `from: "object"` reads the current object even then (a client card that also shows the ticket's channel).
-		 * - `endpointSource` — `{ url, method?, params?, responsePath? }`, the block a stat or chart takes: the facts read an app endpoint, shared and cached like those.
+		 * - `endpointSource` — `{ url, method?, params?, responsePath?, refreshInterval?, stopWhen? }`, the block a stat or chart takes: the facts read an app endpoint, shared and cached like those. `refreshInterval` (seconds) reads it again on a timer, and `stopWhen` (`{ path, op?, value? }`, read against the whole answer) ends that for good; widgets that poll the same endpoint share one read per round.
 		 * - `emptyWhen` — a path; when the record's value there is truthy the card shows `emptyText` (an endpoint that answers `empty: true`).
 		 * - `link` — `{ label, route? | href? }` at the foot. `{ label, icon?, sidebarTab }` instead opens the page's object sidebar on that tab (no link without a sidebar). With `countFrom` (`{ register, schema, filter? }`) the label's `{count}` is that list's total, and `fallbackLabel` shows while it is not known.
 		 * - `hideEmpty` — drop an entry whose value is empty (default true).
@@ -606,6 +606,8 @@ export default {
 			mayUpdate: null,
 			/** Sequence of the source reads, so an older answer never replaces a newer one. */
 			loadSeq: 0,
+			pollTimer: null,
+			pollStopped: false,
 		}
 	},
 
@@ -1186,7 +1188,9 @@ export default {
 		sourceKey: {
 			immediate: true,
 			handler() {
+				this.pollStopped = false
 				this.load()
+				this.startPolling()
 			},
 		},
 
@@ -1224,6 +1228,7 @@ export default {
 	},
 
 	beforeUnmount() {
+		this.stopPolling()
 		unsubscribe(PAGE_REFRESH_CHANNEL, this.onPageRefresh)
 	},
 
@@ -2139,7 +2144,7 @@ export default {
 			this.loading = true
 			try {
 				const data = endpoint
-					? await fetchEndpointSource(this.content.endpointSource, this.tokenCtx, { force })
+					? await fetchEndpointSource(this.content.endpointSource, this.tokenCtx, { force, onBody: (body) => this.checkStopWhen(body) })
 					: await this.readSource(source, url, force)
 				if (seq === this.loadSeq) {
 					this.fetched = data && typeof data === 'object' && !Array.isArray(data) ? data : null
@@ -2155,6 +2160,60 @@ export default {
 				if (seq === this.loadSeq) {
 					this.loading = false
 				}
+			}
+		},
+
+		/**
+		 * Read the `endpointSource` again every `refreshInterval` seconds, until its
+		 * `stopWhen` holds. A source another widget on the page polls in the same
+		 * round is read once.
+		 *
+		 * @return {void}
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-endpoint-source-polls-while-a-job-runs
+		 */
+		startPolling() {
+			this.stopPolling()
+			const seconds = Number(this.content?.endpointSource?.refreshInterval)
+			const request = this.endpointRequest
+			if (this.pollStopped || !request || request.blocked || !(seconds > 0)) {
+				return
+			}
+			this.pollTimer = setInterval(() => {
+				if (this.loading || this.pollStopped) {
+					return
+				}
+				const current = this.endpointRequest
+				if (!current || current.blocked) {
+					return
+				}
+				this.load(claimPollRound(current, seconds))
+			}, seconds * 1000)
+		},
+
+		/**
+		 * End the poll timer.
+		 *
+		 * @return {void}
+		 */
+		stopPolling() {
+			if (this.pollTimer !== null) {
+				clearInterval(this.pollTimer)
+				this.pollTimer = null
+			}
+		},
+
+		/**
+		 * Stop polling for good once the source's `stopWhen` holds for an answer.
+		 *
+		 * @param {unknown} body The whole response body.
+		 * @return {void}
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-endpoint-source-polls-while-a-job-runs
+		 */
+		checkStopWhen(body) {
+			const cond = this.content?.endpointSource?.stopWhen
+			if (cond && body !== null && body !== undefined && endpointStopWhenHolds(cond, body)) {
+				this.pollStopped = true
+				this.stopPolling()
 			}
 		},
 
