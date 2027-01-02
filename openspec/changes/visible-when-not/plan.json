@@ -1,0 +1,9 @@
+{
+	"change": "visible-when-not",
+	"tracking_issue": 4043,
+	"feature_branch": "feature/4043/visible-when-not",
+	"tasks": [
+		{ "id": 1, "title": "A visibleWhen condition takes not, composing with all and any", "status": "done" },
+		{ "id": 2, "title": "Schema, validator, docs and tests", "status": "done" }
+	]
+}

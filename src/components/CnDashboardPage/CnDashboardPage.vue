@@ -1390,7 +1390,7 @@ import { HEADING_LEVEL } from '../../utils/headingLevel.js'
 import { generatedPageFilterOptions, periodText, rangePeriodText } from '../../utils/periodOptions.js'
 import { resolveWidgetPlaceholder } from '../../utils/resolveWidgetPlaceholder.js'
 import { userLocale } from '../../utils/userLocale.js'
-import { compareVisibleWhen, evaluateVisibleWhen, evaluateWorkspaceCondition, isComposition, isWorkspaceCondition, namesConditionSubject, readVisibleWhenValue } from '../../utils/visibleWhen.js'
+import { compareVisibleWhen, evaluateVisibleWhen, evaluateWorkspaceCondition, isComposition, isNegation, isWorkspaceCondition, namesConditionSubject, readVisibleWhenValue } from '../../utils/visibleWhen.js'
 import { resolveWidgetHeaderActions } from '../../utils/widgetHeaderActions.js'
 import { getTranslatableContentPaths, readWidgetReaderLanguage, resolveWidgetContent, resolveWidgetText, WIDGET_READER_LANGUAGE } from '../../utils/widgetText.js'
 import { canonicalWidgetType } from '../../utils/widgetTypeAliases.js'
@@ -5983,7 +5983,7 @@ export default {
 					// endpoint, source or field), so it goes to evaluateVisibleWhen()
 					// like a composition; next to a query it gates that query.
 					const needsApp = typeof cond.appInstalled === 'string' && cond.appInstalled !== ''
-					if (isComposition(cond) || (needsApp && !cond.endpoint && !cond.source && !cond.field)) {
+					if (isComposition(cond) || isNegation(cond) || (needsApp && !cond.endpoint && !cond.source && !cond.field)) {
 						outcome = { met: await evaluateVisibleWhen(cond, ctx), value: null }
 					} else if (needsApp && !isAppInstalled(cond.appInstalled)) {
 						outcome = { met: false, value: null }

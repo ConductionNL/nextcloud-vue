@@ -16,6 +16,7 @@ const _cache = {
 	userId: null,
 	groups: null,
 	promise: null,
+	failed: false,
 }
 
 /**
@@ -65,12 +66,25 @@ async function _fetchGroups(userId) {
 		const url = generateOcsUrl('/cloud/users/{userId}/groups', { userId })
 		const response = await axios.get(url)
 		const groups = response.data?.ocs?.data?.groups || []
+		_cache.failed = false
 		return groups
 	} catch (error) {
+		_cache.failed = true
 		// eslint-disable-next-line no-console -- diagnostic for a failure this code already degrades from
 		console.error('[widgetVisibility] Failed to fetch user groups:', error)
 		return []
 	}
+}
+
+/**
+ * Whether the last group lookup for this user failed (it then answered `[]`).
+ *
+ * @param {string} userId The user id.
+ * @return {boolean} True when the lookup for this user failed.
+ * @spec openspec/changes/visible-when-not/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-be-negated
+ */
+export function groupsLookupFailed(userId) {
+	return _cache.userId === userId && _cache.failed === true
 }
 
 /**
@@ -156,5 +170,6 @@ export function resetVisibilityCache() {
 	_cache.userId = null
 	_cache.groups = null
 	_cache.promise = null
+	_cache.failed = false
 	resetGroupsPeek()
 }

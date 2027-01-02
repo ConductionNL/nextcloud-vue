@@ -1609,7 +1609,17 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.295.0: an index tab may read its own app endpoint (`entitySource`, `sourceConfig`, `columns` on a quickFilters entry).
 		// 2.296.0: an index page's actionToggles take `addVisibleWhen` (index-conditional-notice).
 		// 2.297.0: a `connect` action starts a hosted sign-in (`prepare`, `start`, `followField`), and an index page takes `returnAction`.
-		expect(schema.version).toBe('2.297.0')
+		// 2.298.0: a visibleWhen condition may be negated with `not` (visible-when-not).
+		expect(schema.version).toBe('2.298.0')
+	})
+
+	it('accepts a negated visibleWhen and refuses a non-object inside not (2.298.0)', () => {
+		const index = (visibleWhen) => ({ ...MINIMAL_V2, pages: [{ id: 'catalogs', route: '/catalogs', type: 'index', title: 'Catalogs', config: { register: 'r', schema: 's', actionToggles: { addVisibleWhen: visibleWhen } } }] })
+		expect(validateManifestV2(index({ not: { readerGroups: ['admin'] } })).errors).toEqual([])
+		expect(validateManifestV2(index({ all: [{ not: { readerGroups: ['admin'] } }, { appInstalled: 'openregister' }] })).errors).toEqual([])
+		expect(validateManifestV2(index({ not: { not: { readerGroups: ['admin'] } } })).errors).toEqual([])
+		expect(validateManifestV2(index({ not: 'admin' })).valid).toBe(false)
+		expect(validateManifestV2(index({ not: { readerGroups: 'admin' } })).valid).toBe(false)
 	})
 
 	it('accepts a chart seriesFrom and refuses it beside series[] (2.292.0)', () => {
