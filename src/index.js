@@ -316,6 +316,7 @@ export {
 	CnPresenceAvatars,
 	CnProcessSteps,
 	CnProgressBar,
+	CnProgressListWidget,
 	CnPropertiesTab,
 	CnPropertyAccessEditor,
 	CnPropertySourceField,
