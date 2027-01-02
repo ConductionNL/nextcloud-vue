@@ -8,6 +8,8 @@
  * @spec openspec/specs/detail-page-header/spec.md
  */
 
+import { fillTemplate } from './fillTemplate.js'
+
 /** The renderers a header chip can use. */
 export const HEADER_CHIP_FORMATS = Object.freeze(['text', 'mono', 'badge', 'user', 'date', 'strong', 'pill', 'steps'])
 
@@ -46,7 +48,7 @@ const COLOR_VARIANTS = Object.freeze({
  * dropped. A repeated key keeps its first entry.
  *
  * @param {Array<string|object>|null|undefined} fields The declared entries.
- * @return {Array<{key: string, format: string, labelField: string, colorField: string, warnWhenPast: boolean}>} The usable entries, in order.
+ * @return {Array<{key: string, format: string, labelField: string, labelTemplate?: string, colorField: string, warnWhenPast: boolean}>} The usable entries, in order.
  */
 export function normalizeHeaderFields(fields) {
 	if (!Array.isArray(fields)) {
@@ -68,6 +70,7 @@ export function normalizeHeaderFields(fields) {
 			key: raw.key,
 			format,
 			labelField: typeof raw.labelField === 'string' ? raw.labelField : '',
+			...(typeof raw.labelTemplate === 'string' && raw.labelTemplate !== '' ? { labelTemplate: raw.labelTemplate } : {}),
 			colorField: typeof raw.colorField === 'string' ? raw.colorField : '',
 			warnWhenPast: raw.warnWhenPast === true,
 			widgetProps: raw.widgetProps && typeof raw.widgetProps === 'object' ? raw.widgetProps : {},
@@ -100,16 +103,22 @@ export function variantForColor(name) {
 }
 
 /**
- * The display label of a referenced object: `labelField`, then `title`, then
- * `name`, then `@self.name`. A per-language map collapses to its first value.
+ * The display label of a referenced object: the `labelTemplate` when it
+ * gives text (`{firstName} {lastName}`), else `labelField`, then `title`,
+ * then `name`, then `@self.name`. A per-language map collapses to its first value.
  *
  * @param {object|null} obj The referenced object.
  * @param {string} [labelField] The preferred property.
+ * @param {string} [labelTemplate] A template over the object, tried first.
  * @return {string} The label, or '' when none is usable.
  */
-export function pickRefLabel(obj, labelField = '') {
+export function pickRefLabel(obj, labelField = '', labelTemplate = '') {
 	if (!obj || typeof obj !== 'object') {
 		return ''
+	}
+	const templated = labelTemplate ? fillTemplate(labelTemplate, obj).trim() : ''
+	if (templated !== '') {
+		return templated
 	}
 	const candidates = [labelField ? obj[labelField] : undefined, obj.title, obj.name, obj['@self'] && obj['@self'].name]
 	for (const raw of candidates) {
