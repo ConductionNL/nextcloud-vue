@@ -110,6 +110,14 @@ A `route` is resolved through the router, so the link is right with and without 
 
 `cardsFrom` takes `register`, `schema` and `route` (required), and `filter`, `param` (default `id`), `idField` (default `id`), `labelField` (default `title`), `descriptionField` and `icon`. A record without an id or label is skipped; a failed read leaves the section with its own cards.
 
+Instead of `register` and `schema`, `cardsFrom` can take `url`, an app endpoint that lists the records (for configuration that is not a register schema), with `params` (query parameters) and `responsePath` (a dotted path to the list in the answer; by default the answer itself, or its `results`). The other keys work the same.
+
+A section's `emptyText` is shown under its caption when `cardsFrom` gives no cards. When no section has a card, the page shows its `emptyLabel` as well.
+
+### Notice from the address
+
+`config.notice` is `{ "fromQuery": "unavailable", "text": "The type {value} is not available." }`. While the page address carries `?unavailable=<slug>`, the line shows above the sections with `{value}` filled in; without the parameter nothing shows. Use it when a route guard sends the reader here for something that is not available.
+
 ## Groups as list cards
 
 `config.groupStyle: "list"` draws each group as one card with the caption as its title and a row per link: an icon chip, the label over its description, and a chevron (an external-link icon for an `href`). The PqModules board draws "Ook in Pipelinq" and "Meer" this way under the modules. The default, `cards`, is the grid above. Schema 2.108.0.

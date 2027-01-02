@@ -1,0 +1,3 @@
+- [x] Let `cardsFrom` take `url` (+ `params`, `responsePath`) instead of `register`/`schema`.
+- [x] Section `emptyText`, and a page notice filled from a query parameter.
+- [x] Schema, validator, docs and tests.
