@@ -273,13 +273,22 @@ The day count is taken when the tile renders. A tile left open across midnight k
   "captionSource": { "filter": { "deadline": { "gte": "@today", "lt": "@today+1d" } }, "zeroText": "nothing ends today" } }
 ```
 
-## Colouring the caption (`captionVariant`, `captionVariantWhen`, overrides)
+## Colouring the caption (`captionVariant`, `captionVariantWhen`, `captionVariantField`, overrides)
 
 The caption can be coloured without recolouring the tile: `captionVariant` sets it outright (`primary | success | warning | error`), `captionVariantWhen` is a list of `{ op, value, variant }` rules on the value (the `variantWhen` shape, first match wins), and a record override can carry `caption` and `captionVariant` to replace and colour it. `{value}` in a caption is the tile's own number, so a register-counted tile can read "1 due today".
 
 ```json
 { "label": "Deadline within 5 days", "caption": "{value} due today",
   "captionVariantWhen": [{ "op": "gte", "value": 1, "variant": "error" }] }
+```
+
+A tile with an `endpointSource` can colour the caption from a field of the answer instead: `captionVariantField` is a dot-path into the payload and `captionVariantMap` maps its value to a variant (`{ "action_required": "error" }`). Without a map the field's value is used as the variant name; a value with no entry leaves the caption uncoloured. It wins over `captionVariantWhen` and `captionVariant`, and a record override still wins over it. The tile's own number keeps its colour.
+
+```json
+{ "endpointSource": { "url": "/apps/keepiq/api/dashboard/summary" },
+  "caption": "{ca_health.statusLabel}",
+  "captionVariantField": "ca_health.status",
+  "captionVariantMap": { "action_required": "error", "expiring_soon": "warning" } }
 ```
 
 The caption then carries `cn-kpi-card__label--<variant>`; the colours come from the status text tokens.
