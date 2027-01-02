@@ -81,7 +81,7 @@
 				<ul class="cn-notes-tab__thread-list" :aria-label="threadLabel(thread.note)">
 					<NcListItem
 						v-for="row in threadRows(thread)"
-						:key="row.note.id"
+						:key="rowKey(row.note)"
 						:class="{ 'cn-notes-tab__reply': row.isReply, 'cn-notes-tab__row--authored': authoredRows }"
 						:name="row.note.actorDisplayName || row.note.author || 'Unknown'"
 						:bold="false"
@@ -632,6 +632,18 @@ export default {
 
 		cancelReply() {
 			this.replyTo = null
+		},
+
+		/**
+		 * The key of a note's row. It changes when the note is locked or edited,
+		 * because NcListItem does not re-render its slots when only the note inside
+		 * them changes: the row kept its old lock line and open menu until a reload.
+		 *
+		 * @param {object} note The note of the row.
+		 * @return {string} The row key.
+		 */
+		rowKey(note) {
+			return `${note.id}-${note.locked === true ? 'locked' : 'open'}-${Number(note.versionCount || 0)}`
 		},
 
 		/**

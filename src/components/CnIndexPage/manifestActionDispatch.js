@@ -295,6 +295,20 @@ export function resolveActionHandler(action, ctx) {
 		return call
 	}
 
+	// A hosted sign-in (nextcloud-vue#4005): prepare, start, follow the
+	// consent URL. The browser leaves the page, so nothing refreshes here.
+	if (type === 'connect') {
+		const call = (row) => dispatchSharedAction(action, {
+			translate: ctx.translate,
+			tokenCtx: { objectId: row && ctx.rowKey ? readPath(row, ctx.rowKey) : undefined, object: row },
+			showNotice: ctx.showNotice,
+		})
+		if (asksBeforeRunning(action) && typeof ctx.confirm === 'function') {
+			return (row) => ctx.confirm(action, row, () => call(row))
+		}
+		return call
+	}
+
 	const name = action.handler
 	if (typeof name !== 'string' || name.length === 0) {
 		return null

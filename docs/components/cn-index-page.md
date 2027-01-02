@@ -87,6 +87,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `includeColumns` | Array | `null` | Schema columns to show (whitelist) |
 | `columnOverrides` | Object | `\{\}` | Per-column overrides, keyed by column key. Also applied to a schema column the person turns on in the sidebar's Columns tab, and to its label in both column pickers |
 | `actions` | Array | `[]` | Custom row action definitions. Each entry accepts the runtime `{label, icon, handler, …}` shape (function-typed `handler` fires directly) AND the manifest shape with a string `handler` resolved through the v2 `registry` first, then `customComponents` — see "Action handlers" below. An entry may also be a `"builtin:view"` / `"builtin:edit"` / `"builtin:copy"` / `"builtin:delete"` placeholder that puts that built-in at its position — see [Placing built-in row actions](#placing-built-in-row-actions). |
+| `returnAction` | String \| Object | `null` | Finishes a hosted sign-in started by a `connect` row action: a URL, or `{ url, method?, successMessage?, errorMessage? }`. When the page opens with `connected=ok` in its query it is called once with the route's `:id` as `@objectId` and the list reloads; any other `connected` value shows an error note and calls nothing. Example: `"returnAction": "/apps/pipelinq/api/social-accounts/@objectId/attach"` on a page with route `/social-accounts/:id?`. |
 | `customComponents` | Object | `null` | Custom-component / handler registry. When set takes precedence over the injected `cnCustomComponents` from a CnAppRoot ancestor. Used to resolve `actions[].handler` registry names (manifest-actions-dispatch). Named handlers resolve out of the v2 `registry` (a `kind: "handler"` entry) FIRST and fall back to this map. |
 | `emptyText` | String | `'No items found'` | Empty state message |
 | `lenses` | Object \| null | `null` | Personal-lens report (`@self.lenses`) of the list on screen, for a host that fetches itself; self-fetch mode reads it from the store. A lens with `available: false` makes the empty state say why ("This server does not keep track of what you open.", "Log in to see what you opened recently.", "Your recent items are not available right now."). Needs openregister#4514. |
@@ -1498,6 +1499,38 @@ A `headerActions[]` entry that only goes somewhere carries `href` instead of `ha
 ```
 
 The same key works on detail, dashboard and reports pages.
+
+## Connecting an account: a `connect` row action and `returnAction`
+
+Some rows are connected to an outside network through a hosted sign-in. The app says what to connect. The browser posts that to the connect endpoint with the reader's session. The network's consent screen then sends the browser back to the page. The authorization code never passes through the app.
+
+A row action of type `connect` runs the first half. It calls `prepare`, posts that answer to `start`, and sends the browser to the consent URL at `followField` in the start answer (default `url`). Only an http(s) URL or a server-relative path is followed. A failed call shows its message, and the row stays as it was. `prepare` and `start` are each a URL or `{ url, method }` (default POST), with the action tokens resolved.
+
+The page's `returnAction` runs the second half. When the page opens with `connected=ok` in its query, it calls the endpoint once with the route's `:id` as `@objectId`, reloads the list and shows a success note. Any other `connected` value shows an error note and calls nothing. Either way, `connected` is dropped from the address, so a reload does not repeat the call.
+
+```json
+{
+  "id": "SocialAccounts",
+  "route": "/social-accounts/:id?",
+  "type": "index",
+  "config": {
+    "register": "pipelinq",
+    "schema": "socialAccount",
+    "returnAction": "/apps/pipelinq/api/social-accounts/@objectId/attach",
+    "actions": [
+      {
+        "id": "connect",
+        "label": "Connect",
+        "type": "connect",
+        "prepare": "/apps/pipelinq/api/social-accounts/@objectId/connect",
+        "start": "/apps/openregister/api/connections/start",
+        "followField": "consent.url",
+        "visibleWhen": { "field": "status", "op": "eq", "value": "disconnected" }
+      }
+    ]
+  }
+}
+```
 
 ## Bespoke card-grid via `cardComponent`
 
