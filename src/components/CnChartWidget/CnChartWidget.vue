@@ -1307,7 +1307,11 @@ export default {
 		 * (`{ raw: shown }`) shows a shorter or other word for a label, run
 		 * through the host's translate; a label it does not name stays.
 		 *
-		 * @type {{url: string, method?: string, params?: object, responsePath?: string, labelsPath?: string, sort?: 'asc'|'desc', labels?: object, series?: Array<{name?: string, namePath?: string, path: string, scale?: number}>}|null}
+		 * `seriesFrom` is the path of an array of `{ name, data }` in the answer:
+		 * the endpoint decides how many series there are and what they are
+		 * called (one per workflow column, per team); it excludes `series[]`.
+		 *
+		 * @type {{url: string, method?: string, params?: object, responsePath?: string, labelsPath?: string, seriesFrom?: string, sort?: 'asc'|'desc', labels?: object, series?: Array<{name?: string, namePath?: string, path: string, scale?: number}>}|null}
 		 */
 		endpointSource: {
 			type: Object,
@@ -1568,6 +1572,9 @@ export default {
 			}
 			if (es.entries === true) {
 				return this.endpointEntries(payload, es)
+			}
+			if (es.seriesFrom) {
+				return this.endpointSeriesFrom(payload, es)
 			}
 			if (Array.isArray(payload)) {
 				const items = this.sortedEndpointItems(payload, es, seriesDefs[0])
@@ -4038,6 +4045,32 @@ export default {
 				return { series: data, categories: labels, labels }
 			}
 			return { series: [{ name, data }], categories: labels, labels }
+		},
+
+		/**
+		 * Map an endpoint payload whose `seriesFrom` names an array of
+		 * `{ name, data }`: the answer decides how many series there are and what
+		 * they are called, the categories are at `labelsPath`.
+		 *
+		 * @param {unknown} payload The plucked payload.
+		 * @param {object} es The `endpointSource` block.
+		 * @return {{series: Array, categories: Array<string>, labels: Array<string>}} The chart data.
+		 * @spec openspec/changes/chart-series-from-endpoint/specs/chart-widget/spec.md#requirement-a-chart-takes-its-series-from-the-endpoint-answer
+		 */
+		endpointSeriesFrom(payload, es) {
+			const list = getByPath(payload, es.seriesFrom)
+			const rawLabels = es.labelsPath ? getByPath(payload, es.labelsPath) : undefined
+			const labels = Array.isArray(rawLabels) ? rawLabels.map((v) => ((v === null || v === undefined) ? '' : String(v))) : []
+			const mapped = (Array.isArray(list) ? list : [])
+				.filter((entry) => entry && typeof entry === 'object')
+				.map((entry) => ({
+					name: entry.name === null || entry.name === undefined ? '' : String(entry.name),
+					data: Array.isArray(entry.data) ? entry.data.map((v) => this.scaledSeriesValue({}, v)) : [],
+				}))
+			if (['pie', 'donut', 'radialBar'].includes(this.type)) {
+				return { series: (mapped[0] && mapped[0].data) || [], categories: labels, labels }
+			}
+			return { series: mapped, categories: labels, labels }
 		},
 
 		/**
