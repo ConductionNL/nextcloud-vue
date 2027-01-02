@@ -75,3 +75,35 @@ describe('CnStatWidget — caption rule', () => {
 		expect(w.find(CAPTION).classes()).toContain('cn-kpi-card__label--warning')
 	})
 })
+
+describe('CnStatWidget — caption colour from a field of the answer', () => {
+	beforeEach(() => jest.clearAllMocks())
+
+	const content = {
+		endpointSource: { url: '/apps/keepiq/api/summary-a' },
+		valueField: 'days',
+		caption: '{ca.label}',
+		captionVariantField: 'ca.status',
+		captionVariantMap: { action_required: 'error', expiring_soon: 'warning' },
+	}
+
+	it('colours the caption by the mapped status and leaves the number alone', async () => {
+		const w = await mountEndpoint(content, { days: 80, ca: { status: 'action_required', label: 'Action required' } })
+		expect(w.find(CAPTION).text()).toBe('Action required')
+		expect(w.find(CAPTION).classes()).toContain('cn-kpi-card__label--error')
+	})
+
+	it('leaves the caption neutral for a status with no entry', async () => {
+		const w = await mountEndpoint({ ...content, endpointSource: { url: '/apps/keepiq/api/summary-b' } }, { days: 80, ca: { status: 'healthy', label: 'Healthy' } })
+		expect(w.find(CAPTION).text()).toBe('Healthy')
+		expect(w.find(CAPTION).classes().some((c) => c.startsWith('cn-kpi-card__label--'))).toBe(false)
+	})
+
+	it('wins over a value rule, and a static variant still applies without the field', async () => {
+		const both = { ...content, endpointSource: { url: '/apps/keepiq/api/summary-c' }, captionVariantWhen: [{ op: 'gte', value: 1, variant: 'success' }] }
+		const w = await mountEndpoint(both, { days: 80, ca: { status: 'expiring_soon', label: 'Expiring soon' } })
+		expect(w.find(CAPTION).classes()).toContain('cn-kpi-card__label--warning')
+		const plain = await mountEndpoint({ endpointSource: { url: '/apps/keepiq/api/summary-d' }, valueField: 'days', caption: 'x', captionVariant: 'warning' }, { days: 3 })
+		expect(plain.find(CAPTION).classes()).toContain('cn-kpi-card__label--warning')
+	})
+})
