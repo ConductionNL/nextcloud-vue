@@ -959,6 +959,39 @@
 					{{ sourceNote }}
 				</p>
 
+				<!-- The summary the endpoint source read off the same answer as its rows
+				     (sourceConfig.summary: a verdict, counts, a flag). -->
+				<dl v-if="sourceSummary.length > 0 && !sourceRefusal"
+					class="cn-index-page__source-summary"
+					data-testid="cn-index-page-source-summary">
+					<div v-for="entry in sourceSummary"
+						:key="entry.label"
+						class="cn-index-page__source-summary-entry">
+						<dt>{{ entry.label }}</dt>
+						<dd>{{ entry.value }}</dd>
+					</div>
+				</dl>
+
+				<!-- The switch bound to a flag of the endpoint's answer
+				     (sourceConfig.flagSwitch); a refused change keeps the old
+				     value and says what blocks it. -->
+				<div v-if="sourceFlagSwitch && !sourceRefusal"
+					class="cn-index-page__source-flag">
+					<NcCheckboxRadioSwitch
+						:modelValue="sourceFlag === true"
+						:disabled="sourceFlagSaving"
+						type="switch"
+						data-testid="cn-index-page-source-flag"
+						@update:modelValue="onSourceFlagToggle">
+						{{ sourceFlagSwitch.label ? cnTranslate(sourceFlagSwitch.label) : sourceFlagSwitch.path }}
+					</NcCheckboxRadioSwitch>
+					<NcNoteCard v-if="sourceFlagRefusal"
+						type="error"
+						data-testid="cn-index-page-source-flag-refusal">
+						{{ sourceFlagRefusal }}
+					</NcNoteCard>
+				</div>
+
 				<!-- Offline: the rows downloaded to this device, and when (manifest offline.takeAlong). -->
 				<p v-if="takeAlongActive"
 					class="cn-index-page__offline-status"
@@ -1806,6 +1839,7 @@ import {
 	refIdOf,
 	resolveDropValue,
 } from '../../utils/boardReferenceColumns.js'
+import { settableSchemaFields } from '../../utils/bulkEditFields.js'
 import { fetchBulkJob, isBulkJobFinished } from '../../utils/bulkJobApi.js'
 import { normalizeNotice, PAGE_NOTICE_CHANNEL } from '../../utils/cardNotices.js'
 import { cnFetchJson } from '../../utils/cnFetch.js'
@@ -5735,7 +5769,11 @@ export default {
 		 * OpenRegister bulk job (`CnBulkEditDialog`). Not offered when absent, when `fields` is
 		 * empty, or when the instance's `/api/bulk-actions` lacks `openregister:set-properties`.
 		 *
-		 * @type {{fields: Array<string>}|null}
+		 * `fields: 'schema'` offers the listed schema's settable properties instead (single plain
+		 * values that are not read-only, hidden, immutable, a relation or a per-row format), for a
+		 * page whose schema the reader picks.
+		 *
+		 * @type {{fields: Array<string>|'schema'}|null}
 		 */
 		bulkEdit: {
 			type: Object,
@@ -5750,6 +5788,18 @@ export default {
 		bulkTransitions: {
 			type: Boolean,
 			default: false,
+		},
+
+		/**
+		 * Props every declared bulk dialog (`bulkActions[]` with a `target`) receives, merged
+		 * under the entry's own props and over `selectedIds` and `count`. CnIndexSourcePage
+		 * sets it to the reader's `{ register, schema }` pick, so a dialog knows what it acts on.
+		 *
+		 * @type {object|null}
+		 */
+		bulkModalProps: {
+			type: Object,
+			default: null,
 		},
 
 		/**
@@ -6842,6 +6892,46 @@ export default {
 			return this.isNamedSource && this.namedSource && typeof this.namedSource.note === 'function' ? (this.namedSource.note() || '') : ''
 		},
 
+		/**
+		 * The declared flag switch of an endpoint source, once its answer holds the flag.
+		 *
+		 * @return {object|null} `sourceConfig.flagSwitch`, or null.
+		 * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
+		 */
+		sourceFlagSwitch() {
+			const declared = this.sourceConfig && this.sourceConfig.flagSwitch
+			if (!this.isNamedSource || !this.namedSource || typeof this.namedSource.flag !== 'function' || !declared || typeof declared !== 'object') {
+				return null
+			}
+			return this.namedSource.flag() === null ? null : declared
+		},
+
+		/** @return {boolean|null} The flag's value in the last answer. */
+		sourceFlag() {
+			return this.sourceFlagSwitch ? this.namedSource.flag() : null
+		},
+
+		/** @return {boolean} Whether a flag change is on its way. */
+		sourceFlagSaving() {
+			return this.sourceFlagSwitch ? this.namedSource.flagSaving() === true : false
+		},
+
+		/** @return {string} Why the last flag change was refused, or ''. */
+		sourceFlagRefusal() {
+			return this.sourceFlagSwitch ? (this.namedSource.flagRefusal() || '') : ''
+		},
+
+		/**
+		 * The summary entries the named source read off its last answer.
+		 *
+		 * @return {Array<{label: string, value: string}>}
+		 * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-shows-a-summary-of-its-answer
+		 */
+		sourceSummary() {
+			const summary = this.isNamedSource && this.namedSource && typeof this.namedSource.summary === 'function' ? this.namedSource.summary() : []
+			return Array.isArray(summary) ? summary : []
+		},
+
 		/** @return {string} What to do after a refused search. */
 		searchRefusalHintText() {
 			if (this.searchRefusalHint) {
@@ -7767,7 +7857,7 @@ export default {
 		 * order without one.
 		 *
 		 * @return {Array<object>} The rows.
-		 * @spec openspec/changes/board-drop-actions/specs/board-view/spec.md#requirement-swimlanes-follow-a-declared-sort
+		 * @spec openspec/specs/board-view/spec.md#requirement-swimlanes-follow-a-declared-sort
 		 */
 		boardRows() {
 			const declared = this.board?.sort
@@ -7826,7 +7916,7 @@ export default {
 		 *
 		 * @return {((move: {card: object, toKey: string}) => Promise<object>)|null} The move, or null for a read-only board.
 		 * @spec openspec/specs/board-view/spec.md#requirement-a-drop-writes-the-reference
-		 * @spec openspec/changes/board-drop-actions/specs/board-view/spec.md#requirement-a-drop-can-call-an-endpoint
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-drop-can-call-an-endpoint
 		 */
 		boardRunTransition() {
 			const active = this.boardActiveColumnField
@@ -11180,11 +11270,16 @@ export default {
 		},
 
 		/**
-		 * The `bulkEdit.fields` the page declared.
+		 * The `bulkEdit.fields` the page declared, or with `fields: 'schema'` the
+		 * listed schema's settable properties.
 		 *
 		 * @return {Array<string>}
 		 */
 		bulkEditFields() {
+			if (this.bulkEdit && this.bulkEdit.fields === 'schema') {
+				const schema = this.effectiveSchema
+				return schema && typeof schema === 'object' ? settableSchemaFields(schema) : []
+			}
 			const fields = this.bulkEdit && Array.isArray(this.bulkEdit.fields) ? this.bulkEdit.fields : []
 			return fields.filter((key) => typeof key === 'string' && key !== '')
 		},
@@ -14255,7 +14350,8 @@ export default {
 				// eslint-disable-next-line no-console
 				console.warn(`CnIndexPage: bulkActions[].id "${entry.id}" declares its own "selectedIds" prop, which shadows the live selection; the modal will not see what the user selected.`)
 			}
-			const props = { selectedIds, count, ...own }
+			const shared = (this.bulkModalProps && typeof this.bulkModalProps === 'object') ? this.bulkModalProps : {}
+			const props = { selectedIds, count, ...shared, ...own }
 			// The app root opens the modal, as a row action's open-modal does;
 			// without one the host gets the event and opens it itself.
 			if (typeof this.cnOpenModal === 'function') {
@@ -15081,6 +15177,22 @@ export default {
 			}
 			const ctx = typeof this.selfFetchTokenCtx === 'function' ? this.selfFetchTokenCtx() : {}
 			return String(resolveFilterValue(raw, ctx)) === String(value) ? raw : value
+		},
+
+		/**
+		 * Save the flag switch's new value through the endpoint source; a refusal stays on the page.
+		 *
+		 * @param {boolean} value The value asked for.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
+		 */
+		async onSourceFlagToggle(value) {
+			try {
+				await this.namedSource.setFlag(this.sourceConfig, value === true)
+			} catch (error) {
+				// eslint-disable-next-line no-console
+				console.error('[CnIndexPage] the flag switch could not be saved', error)
+			}
 		},
 
 		/**
@@ -16163,10 +16275,12 @@ export default {
 		 *
 		 * @param {object} dialog The drop's `dialog` (`schema`, `title?`, `confirmLabel?`).
 		 * @return {Promise<object>} The answers; rejects when the form is closed without them.
-		 * @spec openspec/changes/board-drop-actions/specs/board-view/spec.md#requirement-a-drop-can-ask-a-form-first
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-drop-can-ask-a-form-first
 		 */
 		askBoardDropForm(dialog) {
 			return new Promise((resolve, reject) => {
+				// A second drop cancels the open form so its card goes back.
+				this.boardDropForm?.reject(new Error(t('nextcloud-vue', 'The move was cancelled.')))
 				this.boardDropForm = { dialog, resolve, reject }
 			})
 		},

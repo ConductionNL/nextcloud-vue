@@ -298,6 +298,28 @@ describe('CnAppRoot registry validation', () => {
 			expect(router.currentRoute.value.fullPath).toBe('/items/a-9')
 		})
 
+		it('refreshes the page and closes the modal on its refreshOn event', async () => {
+			const bus = require('@nextcloud/event-bus')
+			const spy = jest.spyOn(bus, 'emit')
+			const { wrapper } = await openModalWith({ refreshOn: 'saved' })
+			wrapper.findComponent({ name: 'MockModal' }).vm.$emit('saved', { id: 'a-2' })
+			await flushPromises()
+			expect(spy).toHaveBeenCalledWith('cn:page:refresh', { reason: 'modal-saved', modal: 'myModal' })
+			expect(wrapper.vm.activeModalKey).toBeNull()
+			spy.mockRestore()
+		})
+
+		it('refreshes and still navigates when refreshOn and navigateOn name the same event', async () => {
+			const bus = require('@nextcloud/event-bus')
+			const spy = jest.spyOn(bus, 'emit')
+			const { wrapper, router } = await openModalWith({ navigateOn, refreshOn: 'saved' })
+			wrapper.vm.activeModalListeners.saved({ id: 'a-3' })
+			await flushPromises()
+			expect(spy).toHaveBeenCalledWith('cn:page:refresh', expect.objectContaining({ reason: 'modal-saved' }))
+			expect(router.currentRoute.value.fullPath).toBe('/items/a-3')
+			spy.mockRestore()
+		})
+
 		it('listens only to close and update:open without navigateOn', async () => {
 			const { wrapper } = await openModalWith({})
 			expect(Object.keys(wrapper.vm.activeModalListeners).sort()).toEqual(['close', 'update:open'])

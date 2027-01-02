@@ -17,7 +17,7 @@
  *
  * A token that is the whole string keeps its type; a token inside a longer
  * string is written as text, URL-encoded in the `url`. A call whose `url`
- * names a token that resolves to nothing is not sent.
+ * or `payload` names a token that resolves to nothing is not sent.
  *
  * @module utils/boardDropCall
  */
@@ -88,17 +88,20 @@ function resolveString(text, move, encode) {
  *
  * @param {unknown} payload The declared payload.
  * @param {object} move The drop (see tokenValue).
+ * @param {{missing: boolean}} [state] Set to missing when a token resolves to nothing.
  * @return {unknown} A resolved copy.
  */
-function resolvePayload(payload, move) {
+function resolvePayload(payload, move, state = { missing: false }) {
 	if (typeof payload === 'string') {
-		return resolveString(payload, move, false).value
+		const resolved = resolveString(payload, move, false)
+		state.missing = state.missing || resolved.missing
+		return resolved.value
 	}
 	if (Array.isArray(payload)) {
-		return payload.map((item) => resolvePayload(item, move))
+		return payload.map((item) => resolvePayload(item, move, state))
 	}
 	if (payload && typeof payload === 'object') {
-		return Object.fromEntries(Object.entries(payload).map(([key, item]) => [key, resolvePayload(item, move)]))
+		return Object.fromEntries(Object.entries(payload).map(([key, item]) => [key, resolvePayload(item, move, state)]))
 	}
 	return payload
 }
@@ -109,7 +112,7 @@ function resolvePayload(payload, move) {
  * @param {object} onDrop The view's `onDrop` (`url`, `method?`, `payload?`).
  * @param {{card: object, toKey: string, value?: unknown, values?: object}} move The drop; `values` are a drop form's answers, added to the body.
  * @return {{method: string, url: string, body: object}|null} The request.
- * @spec openspec/changes/board-drop-actions/specs/board-view/spec.md#requirement-a-drop-can-call-an-endpoint
+ * @spec openspec/specs/board-view/spec.md#requirement-a-drop-can-call-an-endpoint
  */
 export function resolveBoardDropCall(onDrop, move) {
 	if (!isBoardDropCall(onDrop)) {
@@ -119,9 +122,13 @@ export function resolveBoardDropCall(onDrop, move) {
 	if (url.missing || url.value === '') {
 		return null
 	}
+	const state = { missing: false }
 	const declared = onDrop.payload && typeof onDrop.payload === 'object' && !Array.isArray(onDrop.payload)
-		? resolvePayload(onDrop.payload, move)
+		? resolvePayload(onDrop.payload, move, state)
 		: {}
+	if (state.missing) {
+		return null
+	}
 	const values = move.values && typeof move.values === 'object' ? move.values : {}
 	const verb = String(onDrop.method || 'POST').toUpperCase()
 	const method = ['POST', 'PUT', 'PATCH'].includes(verb) ? verb : 'POST'
@@ -136,7 +143,7 @@ export function resolveBoardDropCall(onDrop, move) {
  * @param {object} move The drop (see resolveBoardDropCall).
  * @param {object} [http] The HTTP client, `@nextcloud/axios` by default.
  * @return {Promise<object>} What the server answered.
- * @spec openspec/changes/board-drop-actions/specs/board-view/spec.md#requirement-a-drop-can-call-an-endpoint
+ * @spec openspec/specs/board-view/spec.md#requirement-a-drop-can-call-an-endpoint
  */
 export async function runBoardDropCall(onDrop, move, http = null) {
 	const request = resolveBoardDropCall(onDrop, move)

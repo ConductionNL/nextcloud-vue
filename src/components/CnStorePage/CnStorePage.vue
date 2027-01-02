@@ -178,6 +178,7 @@
 				@update:modelValue="onSearchInput" />
 
 			<div
+				v-if="showsMainSearch"
 				class="cn-store-page__kinds"
 				role="group"
 				:aria-label="t('nextcloud-vue', 'Filter by kind')">
@@ -256,7 +257,7 @@
 				</NcNoteCard>
 
 				<NcEmptyContent
-					v-else-if="visibleCards.length === 0 && !offline"
+					v-else-if="showsMainSearch && visibleCards.length === 0 && !offline"
 					:name="t('nextcloud-vue', 'Nothing matches that search')"
 					:description="
 						t('nextcloud-vue', 'Try a different term, or clear the kind filter.')
@@ -840,6 +841,20 @@ export default {
 			type: Array,
 			default: () => [],
 		},
+
+		/**
+		 * Whether the page runs its own catalogue search against
+		 * `/apps/<app>/api/store/items`. Set false on a page that only draws
+		 * `sections`: no request is made, and the kind chips and the empty
+		 * state of the catalogue are left out. Also read from
+		 * `page.config.mainSearch`.
+		 *
+		 * @type {boolean}
+		 */
+		mainSearch: {
+			type: Boolean,
+			default: true,
+		},
 	},
 
 	emits: ['section-select'],
@@ -1080,6 +1095,16 @@ export default {
 		/** @return {string} The picker's label. */
 		resolvedTargetLabel() {
 			return this.targetLabel ? this.shown(this.targetLabel) : t('nextcloud-vue', 'Install into')
+		},
+
+		/**
+		 * Whether the page runs its own catalogue search: the prop, unless
+		 * the page's config turns it off.
+		 *
+		 * @return {boolean} False for a page that only draws sections.
+		 */
+		showsMainSearch() {
+			return this.mainSearch !== false && this.page?.config?.mainSearch !== false
 		},
 
 		/**
@@ -1835,6 +1860,13 @@ export default {
 		 * @spec openspec/specs/store-page/spec.md#requirement-a-card-says-where-its-item-is-installed
 		 */
 		async search() {
+			// A sections-only page has no catalogue to ask: nothing to fetch.
+			if (!this.showsMainSearch) {
+				this.cards = []
+				this.loading = false
+				return
+			}
+
 			// An unconfigured `app` cannot address any endpoint. Reporting
 			// not_configured is the honest outcome and costs no request; the
 			// alternative is a fetch to /apps//api/... which 404s and reads to

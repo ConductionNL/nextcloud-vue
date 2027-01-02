@@ -325,7 +325,6 @@ import ShapeOutline from 'vue-material-design-icons/ShapeOutline.vue'
 import CnActionButtons from '../CnActionButtons/CnActionButtons.vue'
 import CnCodeFrameWidget from '../CnCodeFrameWidget/CnCodeFrameWidget.vue'
 import CnDependencyMissing from '../CnDependencyMissing/CnDependencyMissing.vue'
-import CnIndexSourcePage from '../CnIndexSourcePage/CnIndexSourcePage.vue'
 import CnRegisterSchemaSelect from '../CnRegisterSchemaSelect/CnRegisterSchemaSelect.vue'
 import { useListNavigation } from '../../composables/useListNavigation.js'
 import { useObjectSubscription } from '../../composables/useObjectSubscription.js'
@@ -344,6 +343,7 @@ import { preloadWidgetRenderers } from '../../utils/preloadWidgetRenderers.js'
 import { applyQueryPreset, matchQueryPreset } from '../../utils/queryPresets.js'
 import { recordBrowserError } from '../../utils/recentErrors.js'
 import { resolveRouteSentinels } from '../../utils/resolveRouteSentinels.js'
+import { hasRouteUrlTokens, resolveRouteUrlTokens } from '../../utils/resolveRouteUrlTokens.js'
 import { parseSortKeys } from '../../utils/routeFilters.js'
 import { buildRouteParams, routePathFor } from '../../utils/routeParams.js'
 import { isNewTabHandled } from '../../utils/rowAuxClick.js'
@@ -407,6 +407,7 @@ const CnWidgetGrid = defineAsyncComponent(() => import('../CnWidgetGrid/CnWidget
 const CnMassExportDialog = defineAsyncComponent(() => import('../CnMassExportDialog/CnMassExportDialog.vue').then((m) => m.default))
 const CnPageConfigModal = defineAsyncComponent(() => import('../../dialogs/CnPageConfigModal.vue').then((m) => m.default))
 const CnBuildiqEditButton = defineAsyncComponent(() => import('../CnBuildiqEditButton/CnBuildiqEditButton.vue').then((m) => m.default))
+const CnIndexSourcePage = defineAsyncComponent(() => import('../CnIndexSourcePage/CnIndexSourcePage.vue').then((m) => m.default))
 
 /** Recognised fixed slot names for v2 manifests. */
 const KNOWN_SLOTS = new Set(['body', 'sidebar', 'header-actions', 'footer', 'modal'])
@@ -1337,7 +1338,9 @@ export default {
 			const params = this.$route?.params ?? {}
 			const register = resolveRouteSentinels(cfg.register, params, page.id) || ''
 			const schema = resolveRouteSentinels(cfg.schema, params, page.id) || ''
-			return [page.id, register, schema].join(':') + preset
+			// A `collectionUrl` with route tokens remounts the page when the address names another list, which starts again at page 1.
+			const collection = typeof cfg.collectionUrl === 'string' && hasRouteUrlTokens(cfg.collectionUrl) ? `:${resolveRouteUrlTokens(cfg.collectionUrl, params) ?? 'none'}` : ''
+			return [page.id, register, schema].join(':') + collection + preset
 		},
 
 		/**
@@ -1552,6 +1555,16 @@ export default {
 			// console.warn per pageId+sentinel).
 			const pageId = page?.id ?? '<unknown>'
 			let config = resolveRouteSentinels(rawConfig, params, pageId)
+			// An index page's `collectionUrl` follows the address (`:name`, `{name}`,
+			// `@route.name`). A route without the parameter reads nothing: the page
+			// gets an empty list and shows its empty state, never a request to a URL
+			// with the placeholder left in.
+			if (page?.type === 'index' && typeof config.collectionUrl === 'string' && hasRouteUrlTokens(config.collectionUrl)) {
+				const filled = resolveRouteUrlTokens(config.collectionUrl, params)
+				config = filled === null
+					? { ...config, collectionUrl: '', objects: [] }
+					: { ...config, collectionUrl: filled }
+			}
 			// Schema v2 lifts a uniform set of page-level fields out of
 			// `config` so every page type can declare them without
 			// per-type schema branches. Forward those to the dispatched

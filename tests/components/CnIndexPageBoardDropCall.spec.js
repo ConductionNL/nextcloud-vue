@@ -5,7 +5,7 @@
  * board-drop-actions: a board view's `onDrop` api-call is what a drop runs on
  * an index page, in place of the PATCH; a named moveHandler still wins.
  *
- * @spec openspec/changes/board-drop-actions/specs/board-view/spec.md#requirement-a-drop-can-call-an-endpoint
+ * @spec openspec/specs/board-view/spec.md#requirement-a-drop-can-call-an-endpoint
  */
 var mockRefs = jest.fn()
 var mockPatch = jest.fn()

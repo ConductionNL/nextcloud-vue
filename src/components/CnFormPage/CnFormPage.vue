@@ -253,9 +253,33 @@
 						data-testid="cn-form-page-device-label">
 						{{ resolveFieldRender(field).labelText }}
 					</span>
+					<!-- A `widget` field: a component the app registered, fed the live answers. -->
+					<component
+						:is="widgetComponentFor(field)"
+						v-if="isWidgetField(field) && widgetComponentFor(field)"
+						:value="formData[field.key]"
+						:modelValue="formData[field.key]"
+						:answers="formData"
+						:field="field"
+						:disabled="submitting"
+						data-testid="cn-form-page-widget-field"
+						@update:modelValue="(v) => updateField(field.key, v)"
+						@input="(v) => updateField(field.key, v)" />
+					<!-- A `lines` field: rows of its own sub-fields. -->
+					<CnFormLinesField
+						v-else-if="isLinesField(field)"
+						:modelValue="formData[field.key]"
+						:fields="field.fields || []"
+						:label="resolveLabel(field.label) || field.key"
+						:minItems="Number(field.minItems) || 1"
+						:maxItems="Number(field.maxItems) || 0"
+						:addLabel="field.addLabel ? resolveLabel(field.addLabel) : ''"
+						:rowErrors="lineErrors[field.key] || []"
+						:translate="labelTranslator"
+						@update:modelValue="(v) => updateField(field.key, v)" />
 					<component
 						:is="resolveFieldRender(field).tag"
-						v-if="resolveFieldRender(field)"
+						v-else-if="resolveFieldRender(field)"
 						v-cn-select-aria="selectAria(field)"
 						v-bind="fieldProps(field)"
 						v-on="resolveFieldRender(field).listeners">
@@ -465,6 +489,7 @@ import CnSmartPasteDialog from '../../dialogs/CnSmartPasteDialog.vue'
 import CnFormErrorSummary from '../CnFormErrorSummary/CnFormErrorSummary.vue'
 import CnFormField from '../CnFormField/CnFormField.vue'
 import CnStepper from '../CnStepper/CnStepper.vue'
+import CnFormLinesField from './CnFormLinesField.vue'
 import { cnRenderFormField, locationWrites } from '../../composables/cnFormFieldRenderer.js'
 import { clearAnonymousDrafts, draftIndicatorText, draftKey, formDraftMixin, readDraft, resolveDraftUserId } from '../../composables/useFormDraft.js'
 import { normalizeLook } from '../../composables/useLook.js'
@@ -472,8 +497,11 @@ import { cnSelectAria } from '../../directives/cnSelectAria.js'
 import { loadCurrentUserProfile } from '../../utils/currentUserProfile.js'
 import { conditionHolds } from '../../utils/fieldCondition.js'
 import { computeAssignments, resolveFieldDefaults } from '../../utils/formAssign.js'
+import { isLinesField, minRowsOf, validateLineRows, withLinesRows } from '../../utils/formLines.js'
 import { validateFieldValue } from '../../utils/formValidation.js'
+import { isOutOfPayload, isWidgetField, resolveWidgetComponent } from '../../utils/formWidgetField.js'
 import { formTokenKeys, isOptionsFrom, loadOptionsFrom, resolveFormTokens } from '../../utils/optionsFrom.js'
+import { isRowsFrom, loadRowsFrom, mergeRowsFrom, withoutRowSource } from '../../utils/rowsFrom.js'
 import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
 import { evaluateVisibleWhen, evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
 import { CnPageHeader } from '../CnPageHeader/index.js'
@@ -562,6 +590,7 @@ export default {
 		ChevronRight,
 		CnPageHeader,
 		CnSmartPasteDialog,
+		CnFormLinesField,
 		CnStepper,
 		NcButton,
 		NcLoadingIcon,
@@ -967,6 +996,8 @@ export default {
 			lastError: null,
 			/** The server's message for a 409 the user may override; null when there is none. */
 			conflictMessage: null,
+			/** The latest `rowsFrom` read per `lines` field key, so an older answer is dropped. */
+			rowsRequest: {},
 			/** Options read through a field's `optionsFrom`, by field key, as `{ label, value }`. */
 			sourcedOptions: {},
 			/** Whether the next dispatch carries the conflict override flag. */
@@ -981,6 +1012,8 @@ export default {
 			summaryKeys: [],
 			/** Per-field validation error messages, keyed by field.key. */
 			fieldErrors: {},
+			/** Per-row cell errors of `lines` fields: `lineErrors[key][index][subKey]`. */
+			lineErrors: {},
 			/** What a bot typed into the honeypot field; stays empty for a person. */
 			honeypotValue: '',
 			/**
@@ -1011,6 +1044,17 @@ export default {
 			for (const f of this.fields) {
 				if (f && isOptionsFrom(f.optionsFrom)) {
 					formTokenKeys(f.optionsFrom).forEach((k) => keys.add(k))
+				}
+			}
+			return JSON.stringify([...keys].map((k) => this.formData[k]))
+		},
+
+		/** The answers the `lines` fields' `rowsFrom` sources read, as one string that changes with them. */
+		sourcedRowsToken() {
+			const keys = new Set()
+			for (const f of this.fields) {
+				if (f && isLinesField(f) && isRowsFrom(f.rowsFrom)) {
+					formTokenKeys(f.rowsFrom).forEach((k) => keys.add(k))
 				}
 			}
 			return JSON.stringify([...keys].map((k) => this.formData[k]))
@@ -1246,8 +1290,10 @@ export default {
 		effectivePayload() {
 			const payload = { ...this.formData }
 			this.fields.forEach((field) => {
-				if (field && typeof field.key === 'string' && !this.isFieldVisible(field.key)) {
+				if (field && typeof field.key === 'string' && (!this.isFieldVisible(field.key) || isOutOfPayload(field))) {
 					delete payload[field.key]
+				} else if (field && isLinesField(field) && isRowsFrom(field.rowsFrom) && Array.isArray(payload[field.key])) {
+					payload[field.key] = payload[field.key].map(withoutRowSource)
 				}
 			})
 			return payload
@@ -1291,6 +1337,11 @@ export default {
 	watch: {
 		dependentValuesToken() {
 			this.clearDisallowedDependentValues()
+		},
+
+		// A `lines` field's `rowsFrom` is read again when an answer it names changes.
+		sourcedRowsToken() {
+			this.loadSourcedRows()
 		},
 
 		// A source that names `@answer.<key>` is read again when that answer changes.
@@ -1353,6 +1404,7 @@ export default {
 		this.loadProfileDefaults()
 		this.loadEndpointDefaults()
 		this.loadSourcedOptions()
+		this.loadSourcedRows()
 		if (this.offlineForm) {
 			this.deviceOffline = typeof navigator !== 'undefined' && navigator.onLine === false
 			window.addEventListener('online', this.onConnectionChange)
@@ -1368,6 +1420,17 @@ export default {
 
 	methods: {
 		t,
+		isLinesField,
+		isWidgetField,
+		/**
+		 * The registered component a `widget` field mounts, or null.
+		 *
+		 * @param {object} field The widget field.
+		 * @return {object|null} The component.
+		 */
+		widgetComponentFor(field) {
+			return resolveWidgetComponent(field, this.effectiveCustomComponents)
+		},
 
 		/**
 		 * The registered smart-paste handler as `{ fill, available }`, or null.
@@ -1854,6 +1917,10 @@ export default {
 		 * @return {object|null}
 		 */
 		resolveFieldRender(field) {
+			// A `lines` or `widget` field renders through its own component, not the shared renderer.
+			if (isLinesField(field) || isWidgetField(field)) {
+				return null
+			}
 			const rendered = cnRenderFormField({
 				field: this.withDependentValues(this.withEndpointOptions(this.withSourcedOptions(field))),
 				value: this.formData[field.key],
@@ -1995,13 +2062,21 @@ export default {
 				}
 				if (!this.isFieldVisible(field.key)) {
 					delete this.fieldErrors[field.key]
+					delete this.lineErrors[field.key]
 					return
 				}
 				// A position with latField/lngField is held in those fields, not under its own key.
 				const value = field.type === 'location' && field.latField && field.lngField
 					? (typeof this.formData[field.latField] === 'number' && typeof this.formData[field.lngField] === 'number' ? { lat: this.formData[field.latField], lng: this.formData[field.lngField] } : null)
 					: this.formData[field.key]
-				const message = validateFieldValue(this.withConditionalRequired(field), value, this.resolveLabel)
+				let message
+				if (isLinesField(field)) {
+					const result = validateLineRows(this.withConditionalRequired(field), value, this.resolveLabel)
+					this.lineErrors[field.key] = result.rows
+					message = result.message
+				} else {
+					message = validateFieldValue(this.withConditionalRequired(field), value, this.resolveLabel)
+				}
 				if (message) {
 					this.fieldErrors[field.key] = message
 					invalidKeys.push(field.key)
@@ -2178,6 +2253,7 @@ export default {
 			this.handEdited[key] = true
 			delete this.assignedFrom[key]
 			delete this.fieldErrors[key]
+			delete this.lineErrors[key]
 			// Editing a suggested field accepts it.
 			if (this.suggestions[key]) {
 				this.suggestions = Object.fromEntries(Object.entries(this.suggestions).filter(([k]) => k !== key))
@@ -2200,7 +2276,7 @@ export default {
 		 */
 		initialWithDefaults() {
 			const initial = this.cloneInitial()
-			return { ...resolveFieldDefaults(this.fields, initial, { me: this.meProfile || {} }), ...initial }
+			return withLinesRows(this.fields, { ...resolveFieldDefaults(this.fields, initial, { me: this.meProfile || {} }), ...initial })
 		},
 
 		/**
@@ -2290,6 +2366,27 @@ export default {
 				if (options.length > 0) {
 					this.sourcedOptions = { ...this.sourcedOptions, [field.key]: options.map((o) => ({ label: o.label, value: o.id })) }
 				}
+			}))
+		},
+
+		/**
+		 * Fill the rows of every `lines` field that declares `rowsFrom` from its
+		 * source. Edited rows of records still loaded keep their values; a source
+		 * that fails or answers nothing leaves the user's own rows.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadSourcedRows() {
+			const sourced = this.fields.filter((f) => f && typeof f.key === 'string' && isLinesField(f) && isRowsFrom(f.rowsFrom))
+			await Promise.all(sourced.map(async (field) => {
+				const token = (this.rowsRequest[field.key] || 0) + 1
+				this.rowsRequest[field.key] = token
+				const loaded = await loadRowsFrom(field.rowsFrom, this.formData)
+				// A later change of the answers started a newer read; this one is stale.
+				if (this.rowsRequest[field.key] !== token) {
+					return
+				}
+				this.formData[field.key] = mergeRowsFrom(this.formData[field.key], loaded, minRowsOf(field))
 			}))
 		},
 

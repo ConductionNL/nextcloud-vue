@@ -11,7 +11,8 @@
  */
 
 var mockGet = jest.fn()
-jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a) } }))
+var mockPut = jest.fn()
+jest.mock('@nextcloud/axios', () => ({ __esModule: true, default: { get: (...a) => mockGet(...a), put: (...a) => mockPut(...a) } }))
 jest.mock('@nextcloud/router', () => ({ generateUrl: (url) => `/index.php${url}`, generateOcsUrl: (url) => url }))
 
 import { flushPromises, mount } from '@vue/test-utils'
@@ -137,6 +138,46 @@ describe('an endpoint index page', () => {
 		await flushPromises()
 		expect(wrapper.vm.effectiveSearchValue).toBe('a@b.nl')
 		expect(mockGet.mock.calls.at(-1)[1].params).toEqual({ sender: 'a@b.nl' })
+	})
+
+	it('shows the declared summary of the same answer above the rows', async () => {
+		mockGet.mockResolvedValue({ data: { results: [{ id: '1' }], verdict: 'All destinations are in the EU', counts: { eu: 3 }, euOnly: true } })
+		const wrapper = mountPage({
+			url: '/apps/x/api/destinations',
+			summary: [{ label: 'Verdict', path: 'verdict' }, { label: 'In the EU', path: 'counts.eu' }, { label: 'EU only', path: 'euOnly' }],
+		})
+		await flushPromises()
+		expect(mockGet).toHaveBeenCalledTimes(1)
+		const entries = wrapper.findAll('[data-testid="cn-index-page-source-summary"] .cn-index-page__source-summary-entry')
+		expect(entries.map((entry) => [entry.find('dt').text(), entry.find('dd').text()])).toEqual([
+			['Verdict', 'All destinations are in the EU'],
+			['In the EU', '3'],
+			['EU only', 'Yes'],
+		])
+	})
+
+	it('keeps the flag switch in its old state on a 409 and names what blocks it', async () => {
+		mockGet.mockResolvedValue({ data: { results: [{ id: '1' }], euOnly: false } })
+		mockPut.mockRejectedValue({ response: { status: 409, data: { message: 'Not every destination is in the EU.', blocking: [{ name: 'Mailgun' }] } } })
+		const wrapper = mountPage({ url: '/apps/x/api/destinations', flagSwitch: { label: 'EU only', path: 'euOnly', url: '/apps/x/api/eu-only' } })
+		await flushPromises()
+		expect(wrapper.find('[data-testid="cn-index-page-source-flag"]').exists()).toBe(true)
+		expect(wrapper.vm.sourceFlag).toBe(false)
+
+		await wrapper.vm.onSourceFlagToggle(true)
+		await flushPromises()
+
+		expect(mockPut).toHaveBeenCalledWith('/index.php/apps/x/api/eu-only', { enabled: true })
+		expect(wrapper.vm.sourceFlag).toBe(false)
+		expect(wrapper.vm.sourceFlagSaving).toBe(false)
+		expect(wrapper.find('[data-testid="cn-index-page-source-flag-refusal"]').text()).toBe('Not every destination is in the EU. Blocked by: Mailgun')
+	})
+
+	it('shows no summary block when the page declares none', async () => {
+		mockGet.mockResolvedValue({ data: { results: [{ id: '1' }], verdict: 'x' } })
+		const wrapper = mountPage({ url: '/apps/x/api/destinations' })
+		await flushPromises()
+		expect(wrapper.find('[data-testid="cn-index-page-source-summary"]').exists()).toBe(false)
 	})
 
 	it('shows the error state, not an empty list, when a load failed', async () => {

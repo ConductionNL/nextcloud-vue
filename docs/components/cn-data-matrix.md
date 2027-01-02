@@ -57,6 +57,7 @@ function onCellEdit({ rowId, colKey, value }) {
 | `columns` | `Array<ColumnDef>` | `[]` | Column declarations (see above). |
 | `rowIdKey` | String | `'id'` | Row record's id field. |
 | `rowLabelKey` | String | `'label'` | Row record's label field. |
+| `groupKey` | String | `''` | Field on each row naming its group. A heading row shows before the first row of each group; empty shows none. |
 | `rowHeader` | String | `''` | Header for the row-label column. Empty hides it. |
 | `title` / `description` | String | `''` | Optional header. |
 | `emptyLabel` | String | `'No data.'` | Empty-state text. |
@@ -70,6 +71,7 @@ function onCellEdit({ rowId, colKey, value }) {
 | `rankLabel` | String | `''` | Header of the rank column; the library default is "Rank". |
 | `highlightTopRank` | Boolean | `false` | Tints the row ranked first. |
 | `rowSublabelKey` | String | `''` | Field drawn as a second line under each row label. |
+| `rowReadOnlyKey` | String | `''` | Field on each row that, when truthy, makes every cell of that row read only. |
 
 ## Computed columns
 
