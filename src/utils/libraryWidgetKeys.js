@@ -179,6 +179,7 @@ export const DASHBOARD_CATALOG_WIDGET_KEYS = Object.freeze([
 	'shared-with-me',
 	'task-form',
 	'spend-analytics',
+	'progress-list',
 	'stacked-bar',
 	'stages',
 	'stat',

@@ -386,6 +386,7 @@ export {
 	CnStagesWidget,
 	CnStagesWidgetForm,
 	CnStateMachineEditor,
+	CnProgressListWidget,
 	CnStatGridWidget,
 	CnStatsBlock,
 	CnStatsBlockWidget,
