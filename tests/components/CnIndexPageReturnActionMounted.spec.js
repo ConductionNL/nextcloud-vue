@@ -1,4 +1,3 @@
-import { flushPromises, mount } from '@vue/test-utils'
 /**
  * SPDX-FileCopyrightText: 2027 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
@@ -10,6 +9,7 @@ import { flushPromises, mount } from '@vue/test-utils'
  */
 import axios from '@nextcloud/axios'
 import { showError } from '@nextcloud/dialogs'
+import { flushPromises, mount } from '@vue/test-utils'
 import CnIndexPage from '../../src/components/CnIndexPage/CnIndexPage.vue'
 
 jest.mock('@nextcloud/dialogs', () => ({ __esModule: true, showSuccess: jest.fn(), showError: jest.fn(), showInfo: jest.fn(), showWarning: jest.fn() }))
