@@ -5,3 +5,4 @@
 - [x] 1.3 Multi-schema timeline with load more.
 - [x] 1.4 Manifest schema, validator, types, unit tests and docs.
 - [x] 1.5 Spec delta in `openspec/changes/multi-source-index-timeline/`.
+- [x] 1.6 An index tab reads its own app endpoint (`entitySource`, `sourceConfig`, `columns` on a quick-filter entry), with its refusal text (nextcloud-vue#4000).

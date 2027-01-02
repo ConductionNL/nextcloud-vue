@@ -12,3 +12,11 @@ updates:
         - "*"
       exclude:
         - "@conduction/*"
+    # These majors cannot install until their peers allow them: @babel/preset-env 7
+    # accepts only @babel/core 7, and @nextcloud/stylelint-config 3.2 only stylelint 17.
+    # Remove an entry when its upgrade lands (#4022).
+    ignore:
+      - dependency-name: "@babel/core"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "stylelint"
+        update-types: ["version-update:semver-major"]

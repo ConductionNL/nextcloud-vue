@@ -156,6 +156,54 @@ export function workspacePathValues(props, ctx) {
 }
 
 /**
+ * Whether a tab (a quick-filter entry) names a source of its own.
+ *
+ * @param {object|null|undefined} tab The tab.
+ * @return {boolean} True when the tab carries a non-empty `entitySource`.
+ * @spec openspec/changes/multi-source-index-timeline/specs/index-sources/spec.md#requirement-an-index-tab-can-read-its-own-app-endpoint
+ */
+export function tabHasSource(tab) {
+	return !!tab && typeof tab === 'object' && typeof tab.entitySource === 'string' && tab.entitySource !== ''
+}
+
+/**
+ * A source that answers as the active tab's: every read goes to the source of
+ * the tab that is active now when it names one, else to the page's. Reading
+ * the active index inside each access keeps computed values that call it
+ * reactive to a tab switch. `tabColumns` answers the active tab's own
+ * `columns`, so those win over the page's.
+ *
+ * @param {Array<object>} tabs The tabs.
+ * @param {Array<object|null>} tabSourceList The source of each tab, null for a tab without one.
+ * @param {object|null} pageSource The page's own source, or null.
+ * @param {() => number} activeTabIndex The active tab's index, -1 for none.
+ * @return {object} The switching source.
+ * @spec openspec/changes/multi-source-index-timeline/specs/index-sources/spec.md#requirement-an-index-tab-can-read-its-own-app-endpoint
+ */
+export function tabSwitchingSource(tabs, tabSourceList, pageSource, activeTabIndex) {
+	const current = () => {
+		const index = activeTabIndex()
+		return (index >= 0 && tabSourceList[index]) || pageSource || tabSourceList.find(Boolean) || {}
+	}
+	const tabColumns = () => {
+		const tab = tabs[activeTabIndex()]
+		return tabHasSource(tab) && Array.isArray(tab.columns) && tab.columns.length > 0 ? tab.columns : null
+	}
+	return new Proxy({}, {
+		get(target, key) {
+			if (key === 'tabColumns') {
+				return tabColumns()
+			}
+			const found = current()[key]
+			return typeof found === 'function' ? found.bind(current()) : found
+		},
+		has(target, key) {
+			return key === 'tabColumns' || key in current()
+		},
+	})
+}
+
+/**
  * Third data mode for CnIndexPage: a NAMED source.
  *
  * The page already knew two ways to get rows — fetch OpenRegister objects from
@@ -212,7 +260,9 @@ export function workspacePathValues(props, ctx) {
  */
 export function useNamedSource(props, options = {}) {
 	const objectsProvided = !!(props.objects && props.objects.length > 0)
-	const isNamedSource = !!props.entitySource && !objectsProvided
+	const ownTabs = withPersonalLenses(props.quickFilters, props.personalLenses)
+	const hasTabSources = Array.isArray(ownTabs) && ownTabs.some(tabHasSource)
+	const isNamedSource = (!!props.entitySource || hasTabSources) && !objectsProvided
 
 	if (!isNamedSource) {
 		return {
@@ -227,9 +277,18 @@ export function useNamedSource(props, options = {}) {
 	}
 
 	const cnTranslate = inject('cnTranslate', null)
-	const source = resolveIndexSource(props.entitySource, props.sourceConfig, {
-		translate: (text) => (typeof cnTranslate === 'function' ? cnTranslate(text) : text),
-	})
+	const translate = (text) => (typeof cnTranslate === 'function' ? cnTranslate(text) : text)
+	const pageSource = props.entitySource ? resolveIndexSource(props.entitySource, props.sourceConfig, { translate }) : null
+	// A tab that names its own `entitySource` reads its own source, resolved
+	// once; the others read the page's.
+	const tabSourceList = hasTabSources
+		? ownTabs.map((tab) => (tabHasSource(tab) ? resolveIndexSource(tab.entitySource, tab.sourceConfig || {}, { translate }) : null))
+		: []
+	const activeIndexRef = options.activeQuickFilterIndex || null
+	const activeTabIndex = () => (activeIndexRef && activeIndexRef.value !== null && activeIndexRef.value !== undefined ? activeIndexRef.value : -1)
+	const source = hasTabSources
+		? tabSwitchingSource(ownTabs, tabSourceList, pageSource, activeTabIndex)
+		: pageSource
 
 	// An unknown source name resolves to null and was already warned about.
 	// The page then behaves as an empty index rather than throwing.
@@ -248,7 +307,6 @@ export function useNamedSource(props, options = {}) {
 	// Effective tabs: the manifest's own strip wins, the source's is the
 	// default. Both flow into the SAME load-merge below, so a manifest tab
 	// can steer a source loader too.
-	const ownTabs = withPersonalLenses(props.quickFilters, props.personalLenses)
 	const manifestTabs = (Array.isArray(ownTabs) && ownTabs.length > 0)
 		? ownTabs
 		: null
@@ -324,8 +382,9 @@ export function useNamedSource(props, options = {}) {
 		// A declared range is the exception: where the lens and the field
 		// both set a bound, the field narrows WITHIN the lens's window, so a
 		// default "Due by" month cannot widen "Due this week" (dossiq#5393).
+		const tabConfig = tabHasSource(tab) ? (tab.sourceConfig || {}) : null
 		const ctx = tokenCtx()
-		const { searchFields: configSearchFields, ...sourceConfig } = { ...workspacePathValues(props, ctx), ...pagePathValues(props), ...(props.sourceConfig || {}) }
+		const { searchFields: configSearchFields, ...sourceConfig } = tabConfig || { ...workspacePathValues(props, ctx), ...pagePathValues(props), ...(props.sourceConfig || {}) }
 		const declared = declaredSearchFields(source, configSearchFields)
 		const lensFilter = (tab && tab.filter) || {}
 		const lens = resolveFilterTokens({ ...lensFilter }, ctx)
@@ -365,7 +424,7 @@ export function useNamedSource(props, options = {}) {
 			// Surfaced, not swallowed: a failed load and an empty source look
 			// identical in the table, and only one of them is a problem.
 			// eslint-disable-next-line no-console
-			console.error(`[CnIndexPage] entitySource "${props.entitySource}" failed to load`, error)
+			console.error(`[CnIndexPage] entitySource "${(tabHasSource(tab) && tab.entitySource) || props.entitySource}" failed to load`, error)
 		}
 	}
 

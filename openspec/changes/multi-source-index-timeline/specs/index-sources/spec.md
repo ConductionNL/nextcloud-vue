@@ -35,3 +35,28 @@ changes.
 - **GIVEN** an index over the schemas a route param resolves (catalog to schema list)
 - **WHEN** the route changes
 - **THEN** the list follows
+
+### Requirement: An index tab can read its own app endpoint
+
+A `quickFilters` tab that carries `entitySource: "endpoint"`, its own `sourceConfig` (`url`, `rowsPath`, `refusedText`)
+and its own `columns` SHALL, while it is active, be listed from that endpoint in those columns. A row action of type
+`api-call` SHALL call its endpoint with the acted-on row and then read the active tab again. A tab whose endpoint answers
+403 SHALL show its `refusedText` in place of the rows, and the other tabs SHALL stay reachable.
+
+#### Scenario: Switching between two endpoint tabs
+
+- **GIVEN** an index page whose `quickFilters` tabs each carry `entitySource: "endpoint"`, their own `sourceConfig` and `columns`
+- **WHEN** the user switches tabs
+- **THEN** the list reads that tab's endpoint and shows that tab's columns
+
+#### Scenario: A row action refreshes the active tab
+
+- **GIVEN** such a page with row `actions` of type `api-call`
+- **WHEN** a row of either tab is acted on
+- **THEN** the action calls the endpoint with that row and the list of the active tab refreshes
+
+#### Scenario: A refused tab
+
+- **GIVEN** an endpoint that answers 403
+- **WHEN** its tab is active
+- **THEN** the tab shows its `refusedText` in place of the rows
