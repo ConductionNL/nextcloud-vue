@@ -1,4 +1,4 @@
-# Computed fields, group-by buckets, row reorder and inline create
+# Computed fields, group-by buckets and inline create
 
 ## Why
 
@@ -9,7 +9,7 @@ Twelve custom pages in pipelinq, planninq, stackiq, shillinq and hermiq compute 
 - A detail-card field or index column can declare `compute`: a duration between two dates, a sum or count over a related list, a label map, a formula over named fields, or a severity band. The value is shown with the field's formatter.
 - Quick filters can narrow on a computed column.
 - An index can group rows into `groupBy` buckets (for example Overdue, This week, Later on a date field), with `inlineEdit` fields changeable in the row.
-- An index with `reorder: { field }` lets the user move a row up or down and saves the order.
+- A shared row order saved on the records is not added here: `rankField` (change `index-rank-field`) already does it, so the pages that reorder rows by hand use that.
 - The related-records widget accepts `inlineCreate`, which creates a record linked to the page record without leaving the page.
 
 ## Impact

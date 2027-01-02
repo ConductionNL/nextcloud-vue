@@ -32,6 +32,13 @@
 			{{ tr(section.description) }}
 		</p>
 
+		<NcNoteCard v-for="note in shownNotes"
+			:key="note.key"
+			:type="note.type"
+			:data-testid="`store-section-${section.id}-note`">
+			{{ note.text }}
+		</NcNoteCard>
+
 		<NcLoadingIcon v-if="loading" :size="32" />
 		<NcNoteCard v-else-if="failed"
 			type="warning"
@@ -52,6 +59,10 @@
 					{{ item.title }}
 				</h3>
 				<span v-if="item.category" class="cn-store-section__pill">{{ item.category }}</span>
+				<span v-for="badge in item.badges"
+					:key="badge"
+					class="cn-store-section__pill"
+					data-testid="store-section-badge">{{ tr(badge) }}</span>
 				<span v-if="!item.available"
 					class="cn-store-section__pill cn-store-section__pill--unavailable"
 					data-testid="store-section-unavailable">{{ unavailableText }}</span>
@@ -79,7 +90,7 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { generateUrl } from '@nextcloud/router'
+import { generateUrl, getRootUrl } from '@nextcloud/router'
 import { NcButton, NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 
 const DEFAULT_FIELDS = {
@@ -104,6 +115,8 @@ function readPath(source, path) {
 	return path.split('.').reduce((value, part) => (value === null || value === undefined ? undefined : value[part]), source)
 }
 
+const NOTE_TYPES = ['info', 'warning', 'error', 'success']
+
 export default {
 	name: 'CnStoreSection',
 
@@ -125,7 +138,13 @@ export default {
 		 * the action and shows `unavailableLabel`. `setupNote`
 		 * (`{ text, linkLabel?, linkRoute? }`) is drawn in place of a section
 		 * that `hideWhenEmpty` leaves out, with a button to `linkRoute`; the app
-		 * sets it only for a reader who may do that setup.
+		 * sets it only for a reader who may do that setup. `notes`
+		 * (`[{ when, equals?, unless?, text, type? }]`) are drawn above the cards
+		 * after a read: each shows when the response's `when` path is truthy (or
+		 * equals `equals`) and its `unless` path is not, for example a rate-limit
+		 * hint on `rateLimited`; a section showing a note is not left out by
+		 * `hideWhenEmpty`. `badges` (`[{ when, equals?, unless?, label }]`) add a
+		 * pill to each card whose item meets the same kind of condition.
 		 */
 		section: { type: Object, required: true },
 		/** Whether this reader sees the card action. The app's route still decides. */
@@ -141,7 +160,7 @@ export default {
 	emits: ['select', 'loaded'],
 
 	data() {
-		return { items: [], loading: true, failed: false, queryTimer: null, requestSeq: 0 }
+		return { items: [], answer: null, loading: true, failed: false, queryTimer: null, requestSeq: 0 }
 	},
 
 	computed: {
@@ -171,7 +190,7 @@ export default {
 
 		/** A section with `hideWhenEmpty` and nothing to show (or a failed read) is left out. */
 		hidden() {
-			return this.section.hideWhenEmpty === true && this.loading === false && (this.failed || this.items.length === 0)
+			return this.section.hideWhenEmpty === true && this.loading === false && this.shownNotes.length === 0 && (this.failed || this.items.length === 0)
 		},
 
 		/** The note drawn in place of a left-out section, or null. */
@@ -188,6 +207,23 @@ export default {
 		/** The badge of a card whose item is not available. */
 		unavailableText() {
 			return this.section.unavailableLabel ? this.tr(this.section.unavailableLabel) : t('nextcloud-vue', 'Not available')
+		},
+
+		/** The section's notes whose condition the last answer meets. */
+		shownNotes() {
+			const notes = Array.isArray(this.section.notes) ? this.section.notes : []
+			if (this.loading || this.answer === null) {
+				return []
+			}
+			return notes
+				.map((note, index) => ({ note, index }))
+				.filter(({ note }) => note && typeof note.text === 'string' && note.text !== ''
+					&& this.noteMet(note))
+				.map(({ note, index }) => ({
+					key: `note-${index}`,
+					text: this.tr(note.text),
+					type: NOTE_TYPES.includes(note.type) ? note.type : 'info',
+				}))
 		},
 
 		/** Whether a card offers its action. */
@@ -263,7 +299,9 @@ export default {
 			if (!this.isLocalPath(url)) {
 				return ''
 			}
-			const base = url.startsWith('/apps/') ? generateUrl(url) : url
+			// Every path gets the webroot: an app route through generateUrl, any
+			// other path (an OCS route, say) by its root prefix.
+			const base = url.startsWith('/apps/') ? generateUrl(url) : getRootUrl() + url
 			const query = this.query.trim()
 			const params = new URLSearchParams({
 				...(this.section.params || {}),
@@ -291,6 +329,10 @@ export default {
 				category: String(readPath(raw, this.fields.category) ?? ''),
 				version: String(readPath(raw, this.fields.version) ?? ''),
 				meta: this.metaOf(raw),
+				badges: (Array.isArray(this.section.badges) ? this.section.badges : [])
+					.filter((badge) => typeof badge?.label === 'string' && this.ruleMet(raw, badge))
+					.map((badge) => badge.label),
+
 				available: typeof this.fields.available !== 'string' || readPath(raw, this.fields.available) !== false,
 				raw,
 			}
@@ -325,6 +367,7 @@ export default {
 			this.failed = false
 			let items = []
 			let failed = false
+			let answer = null
 			try {
 				const url = this.requestUrl()
 				if (url === '') {
@@ -340,6 +383,7 @@ export default {
 					throw new Error(String(response.status))
 				}
 				const body = await response.json()
+				answer = body !== null && typeof body === 'object' && !Array.isArray(body) ? body : null
 				const list = Array.isArray(body) ? body : readPath(body, this.section.itemsPath || 'results')
 				items = Array.isArray(list) ? list.map((raw, index) => this.toCard(raw, index)) : []
 			} catch {
@@ -349,6 +393,7 @@ export default {
 				return
 			}
 			this.items = items
+			this.answer = answer
 			this.failed = failed
 			this.loading = false
 			/**
@@ -360,6 +405,32 @@ export default {
 				categories: [...new Set(this.items.map((item) => item.category).filter((value) => value !== ''))],
 				failed: this.failed,
 			})
+		},
+
+		/**
+		 * Whether the last answer meets a note's condition: its `when` path is
+		 * truthy, or equals `equals` when the note gives one, and its `unless`
+		 * path is not truthy.
+		 *
+		 * @param {object} note The note.
+		 * @return {boolean} Whether the note shows.
+		 */
+		noteMet(note) {
+			return this.ruleMet(this.answer, note)
+		},
+
+		/**
+		 * Whether a rule `{ when, equals?, unless? }` holds for an object (an
+		 * answer for a note, an item for a badge).
+		 *
+		 * @param {object} source The object.
+		 * @param {object} rule The rule.
+		 * @return {boolean} Whether it holds.
+		 */
+		ruleMet(source, rule) {
+			const value = readPath(source, rule.when)
+			const met = Object.hasOwn(rule, 'equals') ? value === rule.equals : Boolean(value)
+			return met && !(typeof rule.unless === 'string' && Boolean(readPath(source, rule.unless)))
 		},
 
 		/**
@@ -495,6 +566,7 @@ export default {
 
 .cn-store-section__card-foot {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 	gap: calc(var(--default-grid-baseline) * 2);

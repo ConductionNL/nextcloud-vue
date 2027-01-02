@@ -23,15 +23,6 @@ An index MAY declare `dateBuckets` with buckets over a date field. Rows MUST sit
 - **WHEN** it renders
 - **THEN** rows sit under their bucket headings, and a field marked `inlineEdit` can be changed in the row
 
-### Requirement: An index can reorder rows
-
-An index MAY declare `reorder: { field }`. Moving a row up or down MUST save the new order in that field.
-
-#### Scenario: The order is saved
-- **GIVEN** an index with `reorder: { field: "position" }`
-- **WHEN** the user moves a row up or down
-- **THEN** the order is saved
-
 ### Requirement: The related-records widget can create inline
 
 The related-records widget MAY declare `inlineCreate`. Adding a row MUST create a record linked to the page record without leaving the page.

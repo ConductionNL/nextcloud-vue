@@ -191,6 +191,9 @@ export function validateManifestV2(manifest, options = {}) {
 					seenIds.add(page.id)
 				}
 			}
+			if (page) {
+				validatePageRedirectByState(page, index, clone.pages, errors)
+			}
 		})
 	}
 
@@ -751,6 +754,7 @@ export function validateManifestV2(manifest, options = {}) {
 
 			validateSmartPaste(config, pathBase, errors)
 			validateFormRecordEndpoint(config, pathBase, errors)
+			validateFormOptionsEndpoint(config, pathBase, errors)
 
 			const fieldList = Array.isArray(config.fields) ? config.fields : []
 			const declaredKeys = new Set(fieldList
@@ -833,6 +837,11 @@ export function validateManifestV2(manifest, options = {}) {
 							errors.push(`${fieldPath}/validation/max: max only applies to string/password/number fields, not "${fieldType}"`)
 						}
 					}
+				}
+
+				// form-page-field-logic: a consent gate is a tick box; a gate on any other type could never be satisfied.
+				if (field.gate === true && fieldType !== 'boolean') {
+					errors.push(`${fieldPath}/gate: a consent gate must be a boolean field, not "${fieldType}"`)
 				}
 
 				const visibleWhen = isPlainObject(field.visibleWhen) ? field.visibleWhen : null
@@ -1292,6 +1301,19 @@ export function validateManifest(manifest, options = {}) {
 				}
 			}
 
+			// `public`, `chrome` and `guard`: a page an anonymous visitor
+			// opens, a page that owns the whole window, and a page that may
+			// hold router navigation (public-and-chromeless-pages).
+			if (page.public !== undefined && typeof page.public !== 'boolean') {
+				errors.push(`/pages/${index}/public must be a boolean`)
+			}
+			if (page.chrome !== undefined && page.chrome !== 'app' && page.chrome !== 'none') {
+				errors.push(`/pages/${index}/chrome must be "app" or "none"`)
+			}
+			if (page.guard !== undefined && typeof page.guard !== 'boolean') {
+				errors.push(`/pages/${index}/guard must be a boolean`)
+			}
+
 			// `sidebarComponent` (per-page named-view sidebar swap) MUST
 			// be a non-empty string when set. Free-form otherwise — the
 			// registry-membership check is a runtime concern handled by
@@ -1322,6 +1344,10 @@ export function validateManifest(manifest, options = {}) {
 			// not read, the gate never fires, and the page renders an empty
 			// list that looks like "no data" instead of "install the app".
 			validatePageRequiresApp(page, index, errors)
+
+			// A redirect by initial-state value names pages of this manifest; a
+			// misspelt id would send the reader to no page at all.
+			validatePageRedirectByState(page, index, manifest.pages, errors)
 		})
 	}
 
@@ -1650,8 +1676,26 @@ function validateTypeConfig(page, index, errors) {
 		case 'chat': {
 			const hasConversationSource = cfg && typeof cfg.conversationSource === 'string'
 			const hasPostUrl = cfg && typeof cfg.postUrl === 'string'
-			if (!hasConversationSource && !hasPostUrl) {
-				errors.push(`${pathSlash}: ${pathBracket}: must declare conversationSource or postUrl`)
+			const hasMessagesEndpoint = cfg && typeof cfg.messagesEndpoint === 'string' && cfg.messagesEndpoint !== ''
+			if (!hasConversationSource && !hasPostUrl && !hasMessagesEndpoint) {
+				errors.push(`${pathSlash}: ${pathBracket}: must declare conversationSource, postUrl or messagesEndpoint`)
+			}
+			for (const key of ['threadsEndpoint', 'messagesEndpoint', 'feedbackEndpoint', 'recordsEndpoint', 'agentsEndpoint', 'markAllReadEndpoint']) {
+				if (cfg && cfg[key] !== undefined && typeof cfg[key] !== 'string') {
+					errors.push(`${pathSlash}/${key}: ${pathBracket}.${key}: must be a string`)
+				}
+			}
+			for (const key of ['readOnly', 'stream', 'threadSearch']) {
+				if (cfg && cfg[key] !== undefined && typeof cfg[key] !== 'boolean') {
+					errors.push(`${pathSlash}/${key}: ${pathBracket}.${key}: must be a boolean`)
+				}
+			}
+			if (cfg && cfg.threadFilters !== undefined) {
+				const filters = cfg.threadFilters
+				const valid = Array.isArray(filters) && filters.every((f) => f && typeof f.id === 'string' && f.id !== '' && typeof f.label === 'string')
+				if (!valid) {
+					errors.push(`${pathSlash}/threadFilters: ${pathBracket}.threadFilters: must be an array of { id, label } strings`)
+				}
 			}
 			break
 		}
@@ -1690,6 +1734,7 @@ function validateTypeConfig(page, index, errors) {
 			}
 
 			validateFormRecordEndpoint(cfg, pathSlash, errors)
+			validateFormOptionsEndpoint(cfg, pathSlash, errors)
 			validateConfigMode(cfg, pathSlash, pathBracket, errors)
 			validateSmartPaste(cfg, pathSlash, errors)
 			break
@@ -1802,6 +1847,13 @@ function validateWikiConfigFields(cfg, pathSlash, errors) {
 		'idParam',
 		'treeField',
 		'sidebarTitleField',
+		'parentField',
+		'mode',
+		'category',
+		'categoryField',
+		'scopeField',
+		'orderField',
+		'tocLabel',
 		'sidebarRegister',
 		'sidebarSchema',
 		'emptyText',
@@ -2001,6 +2053,56 @@ function validateDetailTabsArray(tabs, tabsPath, errors) {
  * @param {string[]} errors Accumulator
  */
 /**
+ * Validate a page's `redirectByState`: the state key is named, the mapping is
+ * an object of page ids, and every page id it names exists in the manifest.
+ *
+ * @param {object} page      The page definition.
+ * @param {number} pageIndex Index of the page, for the error path.
+ * @param {Array<object>} pages All pages of the manifest.
+ * @param {Array<string>} errors Collected error messages, appended in place.
+ *
+ * @return {void}
+ *
+ * @spec openspec/changes/page-redirect-by-state/specs/page-redirect-by-state/spec.md
+ */
+function validatePageRedirectByState(page, pageIndex, pages, errors) {
+	if (page.redirectByState === undefined) {
+		return
+	}
+
+	const path = `/pages/${pageIndex}/redirectByState`
+	const redirect = page.redirectByState
+	if (!isPlainObject(redirect)) {
+		errors.push(`${path} must be an object`)
+		return
+	}
+
+	const state = redirect.state
+	if (!isPlainObject(state) || typeof state.app !== 'string' || state.app === '' || typeof state.key !== 'string' || state.key === '') {
+		errors.push(`${path}/state must be an { app, key } object of non-empty strings`)
+	}
+
+	if (!isPlainObject(redirect.routes)) {
+		errors.push(`${path}/routes must be an object mapping a value to a page id`)
+	}
+
+	const ids = new Set((Array.isArray(pages) ? pages : []).map((entry) => entry && entry.id))
+	const named = [
+		...(isPlainObject(redirect.routes) ? Object.entries(redirect.routes).map(([value, id]) => [`${path}/routes/${value}`, id]) : []),
+		...(redirect.default !== undefined ? [[`${path}/default`, redirect.default]] : []),
+	]
+	for (const [where, id] of named) {
+		if (typeof id !== 'string' || id === '') {
+			errors.push(`${where} must be a page id`)
+		} else if (!ids.has(id)) {
+			errors.push(`${where} names page "${id}", which does not exist`)
+		} else if (id === page.id) {
+			errors.push(`${where} names the page itself`)
+		}
+	}
+}
+
+/**
  * Validate a page's `requiresApp` soft-dependency gate.
  *
  * Accepts a non-empty app id, or `{ id, name? }` when the page wants a
@@ -2165,6 +2267,37 @@ function validateFormRecordEndpoint(cfg, pathSlash, errors) {
 	if (typeof cfg.loadEndpoint === 'string' && cfg.loadEndpoint !== '' && !hasEndpoint) {
 		errors.push(`${pathSlash}/loadEndpoint: a form that loads its record needs a submitEndpoint to save it to`)
 	}
+}
+
+/**
+ * A form field that reads its choices from an app endpoint
+ * (form-field-options-from-endpoint): `optionsEndpoint`, `optionsPath`,
+ * `optionValue` and `optionLabel` are strings, and `optionsEndpoint` is an
+ * `/apps/` path, so the page reads only from an app of this Nextcloud.
+ *
+ * @param {object|null} cfg The form page config.
+ * @param {string} pathSlash The config's path, for the messages.
+ * @param {Array<string>} errors The error list to add to.
+ * @return {void}
+ */
+function validateFormOptionsEndpoint(cfg, pathSlash, errors) {
+	if (!cfg || !Array.isArray(cfg.fields)) {
+		return
+	}
+	cfg.fields.forEach((field, index) => {
+		if (!isPlainObject(field)) {
+			return
+		}
+		const fieldPath = `${pathSlash}/fields/${index}`
+		for (const key of ['optionsEndpoint', 'optionsPath', 'optionValue', 'optionLabel']) {
+			if (field[key] !== undefined && typeof field[key] !== 'string') {
+				errors.push(`${fieldPath}/${key}: must be a string`)
+			}
+		}
+		if (typeof field.optionsEndpoint === 'string' && !field.optionsEndpoint.startsWith('/apps/')) {
+			errors.push(`${fieldPath}/optionsEndpoint: must be an /apps/ path`)
+		}
+	})
 }
 
 /**

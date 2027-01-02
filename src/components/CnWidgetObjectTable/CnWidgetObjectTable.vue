@@ -449,6 +449,18 @@ export default {
 		},
 
 		/**
+		 * The name of the route param the row's id fills when `rowRoute` opens,
+		 * for a detail route whose param is not called `id` (`rowRouteParam:
+		 * "objectId"`). Empty (the default) fills `id`.
+		 *
+		 * @spec openspec/specs/object-table/spec.md#requirement-a-row-can-fill-a-named-route-param
+		 */
+		rowRouteParam: {
+			type: String,
+			default: '',
+		},
+
+		/**
 		 * Client-side row cap, forwarded to CnDataTable (`0` = all rows).
 		 * This is what makes `viewAllRoute` reachable for `endpointSource`
 		 * tables: the endpoint's full payload stays the `totalRowCount`
@@ -882,7 +894,7 @@ export default {
 		 * @return {object}
 		 */
 		innerProps() {
-			const { title, documentationUrl, widgetId, hideWrapper, source, endpointSource, actions, rowRoute, rowIdField, rowClass, schema, exportCsv, exportFileName, exportId, sortable, filterable, footnote, ...rest } = this.$props
+			const { title, documentationUrl, widgetId, hideWrapper, source, endpointSource, actions, rowRoute, rowIdField, rowRouteParam, rowClass, schema, exportCsv, exportFileName, exportId, sortable, filterable, footnote, ...rest } = this.$props
 			const inner = {}
 			for (const [k, v] of Object.entries(rest)) {
 				if (v !== undefined) {
@@ -966,7 +978,7 @@ export default {
 				const id = this.rowIdField
 					? readPath(row, this.rowIdField)
 					: row && (row.id || (row['@self'] && row['@self'].id))
-				return id !== null && id !== undefined && id !== '' && typeof id !== 'object' ? { name: this.rowRoute, params: { id: String(id) } } : null
+				return id !== null && id !== undefined && id !== '' && typeof id !== 'object' ? { name: this.rowRoute, params: { [this.rowRouteParam || 'id']: String(id) } } : null
 			}
 		},
 

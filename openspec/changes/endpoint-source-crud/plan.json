@@ -1,0 +1,6 @@
+{
+  "change": "endpoint-source-crud",
+  "tracking_issue": 3765,
+  "feature_branch": "feature/3765/endpoint-source-crud",
+  "base_branch": "development"
+}

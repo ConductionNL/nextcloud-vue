@@ -26,7 +26,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `title` | String | *(required)* | Page title |
 | `description` | String | `''` | Optional subtitle |
 | `pageTabs` | Array | `null` | Tabs to sibling pages above the toolbar (manifest `config.pageTabs`), each `{ id?, label, route?, params?, query?, href?, countFrom?, adminOnly?, permission? }`; `countFrom: { register, schema, filter? }` adds that list's count. `adminOnly: true` draws the tab for an instance admin only, and `permission` for a user who holds that permission (with no permissions known, the tab shows, as a menu entry does). **This only hides the tab. It is not access control:** the page the tab points to must still refuse a user who may not see it, on the server, because anyone can type its address. The current route's tab is marked, and a click follows the tab on the app's router. Wins over a named source's page tabs (DqPrivacy, DqContracten). |
-| `notice` | Object | `null` | A note card under the list (manifest `config.notice`): `{ text, variant?, placement? }` with variant `info` (default), `success` or `warning`; the text goes through the host translate. `placement: 'page'` draws it under the list card, on the page ground (DqContracten). |
+| `notice` | Object | `null` | A note card under the list (manifest `config.notice`): `{ text, variant?, placement? }` with variant `info` (default), `success` or `warning`; the text goes through the host translate. `placement: 'page'` draws it under the list card, on the page ground (DqContracten). `visibleWhen` (reader groups, an endpoint, an installed app) shows the note only for readers it holds for, for example a read-only hint for non-administrators; it stays hidden until the answer is in and when the request fails. |
 | `defaultFilters` | Object | `null` | Filters the list opens with (manifest `config.defaultFilters`), `{ field: value \| [values] }`: applied when the address names no filter and no saved view, shown on the Active line and removed with their chip or Clear all like any other filter. An address that names a filter wins (DqContracten). |
 | `heldDefaultFilters` | Array | `null` | The `defaultFilters` keys that stay while the address names filters of its own (manifest `config.heldDefaultFilters`). A link to one case type keeps `isFinalStatus: false`; a link that names the key itself, or a saved view, decides on its own (DqWerkbord). |
 | `breadcrumb` | Object \| Array | `null` | A breadcrumb under the title (manifest `config.breadcrumb`): one crumb `{ label, route?, params?, href?, icon?, separator? }` or a list; the title follows as the current crumb. Drawn as the detail header's breadcrumb row. |
@@ -38,9 +38,12 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `cardAccent` | Function | `null` | `(object) => { variant, icon?, label? } \| null`: a status accent per card in the card view, a colored start border and icon (see CnObjectCard `accent`). |
 | `schema` | Object \| String | `null` | OpenRegister schema for auto-generating columns, filters, and form fields. In [self-fetch mode](#self-fetch-mode) a String is the schema **slug** — the resolved schema object then drives column generation. |
 | `objects` | Array | `[]` | Row data. **Omitting this prop** while `register` + `schema` are set switches the page into [self-fetch mode](#self-fetch-mode) — it drives the list off the object store itself. |
-| `entitySource` | String | `''` | Name a registered NON-OBJECT collection to list (e.g. `flows`), instead of `register` + `schema`. The third data mode: a flow definition is deliberately not an OpenRegister object, so an index had nothing to bind to and such lists became bespoke `type: "custom"` pages. Takes precedence over `register`/`schema` and suppresses self-fetch; non-empty `objects` still wins over both. Sources are registered in `indexSources.js`; `tasks` lists the viewer's task inbox from OpenRegister's flow-tasks read, with its own columns, scope tabs, deep-link rows, no Add button and a pager: 20 rows a page (`sourceConfig.limit` sets another), fetched with `limit` and `offset`, and a new tab, filter or page size returns to page 1. A registered source pages the same way when it sets `pages: true` and supplies `total()`. A registered source that declares `queryParams` (a list of keys) is narrowed by those keys of the page's address, merged over the active tab on every load, and a new address query reloads: the task inbox reads `scope`, `flow`, `node`, `overdue`, `isTerminal`, `state`, `priority`, `kind` and `objectUuid`, so a link such as OpenRegister's flow progress report (`/flow-tasks?scope=all&flow=…&node=…&overdue=true`) opens on exactly those tasks. `flows` lists the app's flows with each flow's last run and its runs this week (one `GET /api/flow-runs/summary` request), a status switch that pauses or starts a flow in place, the quick filters All, Active, Paused and With errors (`sourceConfig.state`, counted from the loaded list) and a footer note. The health dot stands before the name and the owner before the status (board OrFlows); `sourceConfig.extraColumns` narrows those two, `[]` leaving both out. `flowRuns` lists this week's runs of the app's flows; a row opens the run on its flow's canvas (`/flows/:flowId?run=:uuid`). Each row shows the flow, status, started, duration, how the run started (on a schedule, run by hand, webhook, sub-flow or object event) and the user it ran as; a failed or stopped run shows its error under the flow name. The quick filters All and Failed (failed, dead-letter and stopped runs) narrow the list, with counts, and `sourceConfig.state: 'failed'` opens it on Failed. `sourceConfig.counters: true` draws the run counters above the list (runs, finished, failed, waiting, subjects with their roles; board OrFlowRuns) and adds a Subject column, and `sourceConfig.flowId` narrows the list to one flow (board OrFlowOverzicht). Any source can supply `counters()`, returning `{ id, label, count, note, variant }` tiles. Both draw the page tabs Flows and Runs this week, leading to `/flows` and `/flow-runs` (override with `sourceConfig.flowsRoute` / `sourceConfig.runsRoute`). A source can supply `pageTabs()`, `tabCounts()` and `footerNote`; a manifest `quickFilters` or `footerNote` still wins. `endpoint` lists rows from an app's own endpoint: set `sourceConfig` explicitly to `{ url: '/apps/<app>/api/<path>', rowsPath?: 'results', ...params }`; the url is resolved with `generateUrl` and fetched with the reader's session (the endpoint authorizes), the rows are read at `rowsPath` (or the body when it is an array), and the other keys plus the active quick filter's filter go along as query parameters. Declare the `columns` in the manifest. A quick filter with `showCount` is counted by the same request with that tab's filter: its total at `sourceConfig.totalPath` (`total` by default), else the rows in the answer. Without an explicit `sourceConfig.url` (including CnPageRenderer's fallback that hands over the page config) nothing is requested, the list stays empty and one console error names the page: page-config keys never become query parameters. Three more keys: `searchParam` sends the page's search term to the endpoint as that parameter (`sender`), a new term reloading from page 1; `notePath` with `noteText` reads a value off the answer and shows it above the rows in that sentence, its one placeholder taking the value (`{ notePath: 'filterOrder', noteText: 'Filters run in this order: {order}' }`, a list joined by commas); and a load the endpoint refuses with 403 shows the endpoint's `message`, else `refusedText`, else "You may not read this list.", in place of the rows, the search and the tabs. Any other failed load shows the error state rather than an empty list. `searchFields` declares the filters the endpoint takes, as a registered source does (`{ messageKind: { param: 'messageKind', single: true } }`), so a `filterStrip` or sidebar field narrows the endpoint's query. `facets` offers values the endpoint counts in its answer as a picker after the search (`[{ field, path, label?, allLabel?, labels? }]`, the answer holding `[{ value, count }]` at `path`, such as dossiq's postvak `channels`): each value with its count, `labels` naming a value through the app's translate, and the All choice (`allLabel`) taking the filter off. A choice is a page filter on `field`, so `searchFields` declares it, and a chosen value the narrowed answer no longer counts stays in the picker. `search` searches one term over several kinds (DqZoekresultaten): `sourceConfig: { term?, termQuery?: 'q', kinds: [...] }`, each kind `{ id, label, register, schema, titleField?, subtitleField?, statusField?, statusResolve?, linkedField?, linkedTemplate?, href?, limit? }` or `{ id, label, files: true }`; objects are searched with OpenRegister's `_search`, files with Nextcloud's unified search, the term defaults to the address's `?q=`, and the source draws All plus one quick filter per kind with its count. A kind's `label` goes through the app's translate. `statusResolve: { register?, schema, labelField? }` shows a referenced status by its label; the status column is a pill coloured by `sourceConfig.statusColorMap`. `linkedField` or `linkedTemplate` fills a "Linked" column (named by `sourceConfig.linkedLabel`). The page title and `countText` take `{term}`, the count line counts the active kind, and Kind and Linked are header filters (with `filterMenu`, the board's Filter button). Every column header sorts and carries a filter button (the source asks for header filters with `headerFilters` and for the page to order its rows with `sortsRows`); a header sort orders the rows already fetched. With `sourceConfig.kindAsText: true` the Kind column is plain text naming what one row is: each kind's `rowLabel` (translated; a template on the found object such as `"{objectType}"`), else the kind's label. Its header filter narrows on that text. An object kind with `contentSearch: true` also searches the text of the files attached to its records (OpenRegister's unified search provider, file arm, narrowed to the kind's register and schema, as the reader): a record found only in a file's text joins the results (one the reader may not read stays out), the Result cell draws the file's passage under the title with the term marked, and the kind's `contentNote` (translated, "hit in the content") stands under its Kind. A failing file arm leaves the field search standing. When a kind's files sit in another record's folder (a case document's file in its case's folder), `contentOwner: { schema, register?, fileField }` asks the file arm for that owner's schema instead and finds the kind's record by the hit's file id in `fileField` (`{ schema: 'case', fileField: 'fileId' }`), as the reader. `users` lists the members of a Nextcloud group (DqAfdelingen) with function (profile `headline`), roles (profile `role`), e-mail and today (an out-of-office period that runs now, `Absent until <date>`, else the user status message, present or away); pair it with `folderSidebar: { source: 'groups', filterField: 'group', groups?: [{ id, parent? }] }`, which lists the groups with their member counts. On All, before a group is picked and without `sourceConfig.group`, it lists every user the reader may list (all users for an admin, the users of their groups for a sub-admin). Listing a group needs an admin or its sub-admin. `organisations` lists the OpenRegister organisations the viewer belongs to (name, status, type, created; rows keyed on the uuid, so pair it with `rowRoute`; each row's `isActive` says whether it is the viewer's active organisation, for a row action's `visibleWhen`), and the same name on a CnDetailPage shows one organisation. |
+| `entitySource` | String | `''` | Name a registered NON-OBJECT collection to list (e.g. `flows`), instead of `register` + `schema`. The third data mode: a flow definition is deliberately not an OpenRegister object, so an index had nothing to bind to and such lists became bespoke `type: "custom"` pages. Takes precedence over `register`/`schema` and suppresses self-fetch; non-empty `objects` still wins over both. Sources are registered in `indexSources.js`; `tasks` lists the viewer's task inbox from OpenRegister's flow-tasks read, with its own columns, scope tabs, deep-link rows, no Add button and a pager: 20 rows a page (`sourceConfig.limit` sets another), fetched with `limit` and `offset`, and a new tab, filter or page size returns to page 1. A registered source pages the same way when it sets `pages: true` and supplies `total()`. A registered source that declares `queryParams` (a list of keys) is narrowed by those keys of the page's address, merged over the active tab on every load, and a new address query reloads: the task inbox reads `scope`, `flow`, `node`, `overdue`, `isTerminal`, `state`, `priority`, `kind` and `objectUuid`, so a link such as OpenRegister's flow progress report (`/flow-tasks?scope=all&flow=…&node=…&overdue=true`) opens on exactly those tasks. `flows` lists the app's flows with each flow's last run and its runs this week (one `GET /api/flow-runs/summary` request), a status switch that pauses or starts a flow in place, the quick filters All, Active, Paused and With errors (`sourceConfig.state`, counted from the loaded list) and a footer note. The health dot stands before the name and the owner before the status (board OrFlows); `sourceConfig.extraColumns` narrows those two, `[]` leaving both out. `flowRuns` lists this week's runs of the app's flows; a row opens the run on its flow's canvas (`/flows/:flowId?run=:uuid`). Each row shows the flow, status, started, duration, how the run started (on a schedule, run by hand, webhook, sub-flow or object event) and the user it ran as; a failed or stopped run shows its error under the flow name. The quick filters All and Failed (failed, dead-letter and stopped runs) narrow the list, with counts, and `sourceConfig.state: 'failed'` opens it on Failed. `sourceConfig.counters: true` draws the run counters above the list (runs, finished, failed, waiting, subjects with their roles; board OrFlowRuns) and adds a Subject column, and `sourceConfig.flowId` narrows the list to one flow (board OrFlowOverzicht). Any source can supply `counters()`, returning `{ id, label, count, note, variant }` tiles. Both draw the page tabs Flows and Runs this week, leading to `/flows` and `/flow-runs` (override with `sourceConfig.flowsRoute` / `sourceConfig.runsRoute`). A source can supply `pageTabs()`, `tabCounts()` and `footerNote`; a manifest `quickFilters` or `footerNote` still wins. `endpoint` lists rows from an app's own endpoint: set `sourceConfig` explicitly to `{ url: '/apps/<app>/api/<path>', rowsPath?: 'results', ...params }`; the url is resolved with `generateUrl` and fetched with the reader's session (the endpoint authorizes), the rows are read at `rowsPath` (or the body when it is an array), and the other keys plus the active quick filter's filter go along as query parameters. Declare the `columns` in the manifest. With `sourceConfig.pages: true` the endpoint pages: the page draws its pager and sends `limit` and `offset` (20 a page, `sourceConfig.limit` sets another), reading the total at `totalPath`; `pages` itself is never sent. A quick filter with `showCount` is counted by the same request with that tab's filter: its total at `sourceConfig.totalPath` (`total` by default), else the rows in the answer. Without an explicit `sourceConfig.url` (including CnPageRenderer's fallback that hands over the page config) nothing is requested, the list stays empty and one console error names the page: page-config keys never become query parameters. Three more keys: `searchParam` sends the page's search term to the endpoint as that parameter (`sender`), a new term reloading from page 1; `notePath` with `noteText` reads a value off the answer and shows it above the rows in that sentence, its one placeholder taking the value (`{ notePath: 'filterOrder', noteText: 'Filters run in this order: {order}' }`, a list joined by commas); and a load the endpoint refuses with 403 shows the endpoint's `message`, else `refusedText`, else "You may not read this list.", in place of the rows, the search and the tabs. Any other failed load shows the error state rather than an empty list. `summary` shows other parts of the same answer above the rows, in declared order: a list of `{ label, path }` (`[{ label: 'Verdict', path: 'verdict' }, { label: 'In the EU', path: 'counts.eu' }]`), each label through the app's translate and each value read at its dot-path; a boolean reads Yes or No, and an entry whose path holds nothing, an object or a list is left out. It is read off the answer the rows came from, so it costs no second request, and it is not shown when the load was refused. `flagSwitch` (`{ label, path, url, refusedText? }`) draws a switch above the rows bound to the boolean at `path` in the same answer; flipping it sends `PUT url` with `{ enabled }`. When the endpoint refuses with 409 the switch keeps its old value and the page shows the endpoint's `message` (else `refusedText`, else "This setting could not be changed."), followed by the entries of the answer's `blocking` list by `name`, `label`, `title` or `id`. The switch shows only once the answer holds a boolean at `path`. `queryParams` names keys of the page's address the endpoint reads (`['fileId']`): each one goes along as a query parameter, or fills a `{key}` path token of the url and is then left out of the query (`/apps/filinq/api/documents/{fileId}/versions` opened as `?fileId=42` reads `.../documents/42/versions`). The source's own keys (`url`, the paths, the texts) are never read from the address, even when `queryParams` names them. With `requiresInput: true` nothing is requested until the search box or one of the `searchFields` holds a value: the list stays empty and its count unknown, for an endpoint that refuses an empty search. `searchFields` declares the filters the endpoint takes, as a registered source does (`{ messageKind: { param: 'messageKind', single: true } }`), so a `filterStrip` or sidebar field narrows the endpoint's query. `facets` offers values the endpoint counts in its answer as a picker after the search (`[{ field, path, label?, allLabel?, labels? }]`, the answer holding `[{ value, count }]` at `path`, such as dossiq's postvak `channels`): each value with its count, `labels` naming a value through the app's translate, and the All choice (`allLabel`) taking the filter off. A choice is a page filter on `field`, so `searchFields` declares it, and a chosen value the narrowed answer no longer counts stays in the picker. `search` searches one term over several kinds (DqZoekresultaten): `sourceConfig: { term?, termQuery?: 'q', kinds: [...] }`, each kind `{ id, label, register, schema, titleField?, subtitleField?, statusField?, statusResolve?, linkedField?, linkedTemplate?, href?, limit? }` or `{ id, label, files: true }`; objects are searched with OpenRegister's `_search`, files with Nextcloud's unified search, the term defaults to the address's `?q=`, and the source draws All plus one quick filter per kind with its count. A kind's `label` goes through the app's translate. `statusResolve: { register?, schema, labelField? }` shows a referenced status by its label; the status column is a pill coloured by `sourceConfig.statusColorMap`. `linkedField` or `linkedTemplate` fills a "Linked" column (named by `sourceConfig.linkedLabel`). The page title and `countText` take `{term}`, the count line counts the active kind, and Kind and Linked are header filters (with `filterMenu`, the board's Filter button). Every column header sorts and carries a filter button (the source asks for header filters with `headerFilters` and for the page to order its rows with `sortsRows`); a header sort orders the rows already fetched. With `sourceConfig.kindAsText: true` the Kind column is plain text naming what one row is: each kind's `rowLabel` (translated; a template on the found object such as `"{objectType}"`), else the kind's label. Its header filter narrows on that text. An object kind with `contentSearch: true` also searches the text of the files attached to its records (OpenRegister's unified search provider, file arm, narrowed to the kind's register and schema, as the reader): a record found only in a file's text joins the results (one the reader may not read stays out), the Result cell draws the file's passage under the title with the term marked, and the kind's `contentNote` (translated, "hit in the content") stands under its Kind. A failing file arm leaves the field search standing. When a kind's files sit in another record's folder (a case document's file in its case's folder), `contentOwner: { schema, register?, fileField }` asks the file arm for that owner's schema instead and finds the kind's record by the hit's file id in `fileField` (`{ schema: 'case', fileField: 'fileId' }`), as the reader. `users` lists the members of a Nextcloud group (DqAfdelingen) with function (profile `headline`), roles (profile `role`), e-mail and today (an out-of-office period that runs now, `Absent until <date>`, else the user status message, present or away); pair it with `folderSidebar: { source: 'groups', filterField: 'group', groups?: [{ id, parent? }] }`, which lists the groups with their member counts. On All, before a group is picked and without `sourceConfig.group`, it lists every user the reader may list (all users for an admin, the users of their groups for a sub-admin). Listing a group needs an admin or its sub-admin. `organisations` lists the OpenRegister organisations the viewer belongs to (name, status, type, created; rows keyed on the uuid, so pair it with `rowRoute`; each row's `isActive` says whether it is the viewer's active organisation, for a row action's `visibleWhen`), and the same name on a CnDetailPage shows one organisation. |
+| `sources` | Array | `[]` | Several schemas listed as one index: `[{ register?, schema, label?, limit? }]`. Every source is read at once and the rows show as one list, sorted together on `sortKey` / `sortOrder`, each carrying its type (the source's `label`, else its schema) under `_sourceType`. A source without `register` uses the page's `register`; a source that fails to load shows no rows while the others stay. Non-empty `objects` still wins. A `quickFilters` tab can carry its own source instead: `{ id, label, schema, register?, typeLabel?, limit? }` or `{ id, label, sources: [...] }`; while that tab is active the page lists its source(s) in the tab's own `columns` when it declares them, and switching tabs reads the new one. A tab can also read its own app endpoint: `{ id, label, entitySource: "endpoint", sourceConfig: { url, rowsPath, refusedText }, columns }`. While it is active the page reads that endpoint and shows the tab's `columns`; a row action of type `api-call` reads the active tab again afterwards, and a 403 shows the tab's `refusedText` in place of the rows while the other tabs stay reachable. A source's `register` or `schema` may be a route placeholder, `:<param>`: it takes that route parameter, a comma-separated value makes one source per entry, and a new value reads the sources again. Example: `{ "type": "index", "config": { "register": "mail", "sources": [{ "schema": "email", "label": "E-mail" }, { "schema": "letter", "label": "Letter" }], "sortKey": "received", "sortOrder": "desc" } }`. |
 | `rowRoute` | String | `''` | Route name a clicked row opens on THIS app's router, overriding a named `entitySource`'s own navigation. A source knows where its rows live and navigates itself, which is right when the detail page belongs to another app: `tasks` sends a click to OpenRegister's task page. It is wrong for an app that ships its own page for those rows, and the `@row-click` event cannot recover it, because `openRow` calls `window.location.assign()` and the host's push never lands. Set it and the row pushes `{ name: rowRoute, params: { id } }` instead. Ignored when `entitySource` is not set. |
 | `sourceConfig` | Object | `null` | Config handed to the named `entitySource`'s loader — e.g. `{ app: 'dossiq' }` scopes the `flows` source to one app's flows; `{ scope: 'pooled' }` scopes the `tasks` source. On a manifest page `CnPageRenderer` fills it with the resolved page config when none is set explicitly. Ignored when `entitySource` is not set. |
+| `facetSource` | Object | `null` | Facets from their own endpoint: `{ url, params? }`. The endpoint answers with `{ dimensions: [{ key, label?, values: [{ value, label?, count, ids }] }] }` (or `{ facets: { key: { values } } }`). The sidebar shows the dimensions with counts, and ticked values (the page's active filters) narrow the rows to the ids they match, ticks of one dimension widening and different dimensions narrowing, with the counts recalculated for the visible rows. The ticked values narrow the rows the page has loaded and are not sent to the server, so with server paging a ticked value hides rows of the current page only; use it for lists that load whole. The endpoint is read again when `facetSource` changes. An unreadable answer leaves the sidebar empty and every row showing. Manifest example: `"config": { "register": "catalogue", "schema": "item", "facetSource": { "url": "/apps/myapp/api/facets", "params": { "register": "catalogue" } } }`. |
+| `declaredFilters` | Array | `null` | Declared filters: `[{ field, type, label? }]`, `type` one of `search`, `year`, `number-range` and `date-range`. Each becomes a filter field of the side panel (the page's `sidebar.fields` still wins for the same field), which narrows the list and stays in the address like any other filter; a number range or date range takes a from and a to. A page with `filters` shows the side panel unless `sidebar.enabled` is `false`. Manifest example: `"config": { "register": "catalogue", "schema": "item", "declaredFilters": [{ "field": "year", "type": "year", "label": "Year" }, { "field": "amount", "type": "number-range" }] }`. |
 | `filter` | Object | `null` | [Self-fetch mode](#self-fetch-mode) only — a base filter map applied to every fetch as a *fixed* filter (the user's facet filters can't override it). String values of the form `"@route.<name>"` or `":<name>"` resolve to `$route.params[<name>]`; other values pass through. Re-resolves when `$route.params` change. Fed from `pages[].config.filter` in the manifest path. No effect in consumer-managed mode. |
 | `quickFilters` | Array | `null` | [Self-fetch mode](#self-fetch-mode) only — array of `\{ label, filter, default?, icon? \}` rendered as a tab strip above the table (see [CnQuickFilterBar](./cn-quick-filter-bar.md)). The active tab's `filter` is merged into every fetch *after* `filter` (the tab wins on a colliding key) and *before* the user's `activeFilters` (which still narrow within the active tab). String values follow the same `"@route.<name>"` resolution as `filter`. First entry with `default:true` (else index 0) is active on mount; switching tabs re-fetches at page 1 and emits `@quick-filter-change`. Under the board look an entry with `activeLabel` ("Pipeline: Sales") puts a removable chip with that text on the Active line and counts on the Filter badge while selected; removing it returns to the default tab. An entry with `visibleWhen` (the condition shape header actions take: reader groups, an endpoint, an installed app) shows that chip only once the condition holds for the reader; the filter still applies. Fed from `pages[].config.quickFilters`. |
 | `quickFiltersFrom` | Object | `null` | Quick filters made from the values a field holds: `{ field, register?, schema?, labelField?, allLabel? }`. One grouped request reads the distinct values of `field` with their counts (within `filter`); the page draws "All" (or `allLabel`) plus one tab per value, the most frequent first, each with its count. With `register` and `schema` the values are record ids and each tab shows the record's `labelField` (else title or name), as for a case type per install (DqTeamwachtrij). Ignored when `quickFilters` is set. Fed from `pages[].config.quickFiltersFrom`. |
@@ -68,8 +71,9 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `mapConfig` | Object | `\{\}` | Marker geometry mapping for the opt-in [map view mode](#map-view-mode), mirroring manifest `config.map` 1:1: `\{ latField, lngField, geoField?, popupField?, center? \}`. When non-empty (and not excluded by `viewModes`), a third "Map" toggle segment appears. `latField`/`lngField` are object (or `@self`) property paths (dotted paths supported); `geoField` is an alternative GeoJSON Point property that wins over lat/lng; `center` is a `[lat, lng]` fallback for an empty set. `zoom` is the map's initial zoom. `list: \{ title, sub?, pills?, due? \}` draws a numbered list beside the map, both in one framed card (DqZakenKaart): `title`, `sub` and `due` are field templates per row, a pill is `\{ path?, text?, map?, colorMap? \}`. The pins carry the list's numbers, the row under the pointer is marked on both, the rows without a place are counted under the list with a link to the table, and the count line adds "· N with an address on the map". `plotAll`, `markerColor` and `count` are in [Map view mode](#map-view-mode). |
 | `mapLabel` | String | `''` | Label for the map view-toggle segment (defaults to "Map"). Fed from `pages[].config.mapLabel`. |
 | `mapIcon` | String | `''` | MDI icon name for the map view-toggle segment (defaults to the built-in map-marker icon). |
-| `calendar` | Object | `\{\}` | The opt-in [calendar view mode](#calendar-view-mode), mirroring manifest `config.calendar`: `\{ dateField, endDateField?, titleField? \}`. The segment appears only when `viewModes` lists `calendar` and `dateField` is named. |
-| `viewModes` | Array | `null` | Explicit whitelist of toggle segments to offer, e.g. `['table', 'cards', 'map', 'calendar', 'tree']` ([tree](#tree-view-mode) needs a schema with a hierarchy). Fed from `pages[].config.viewModes`. When set it takes precedence over inferred availability (map otherwise appears iff `mapConfig` is non-empty). |
+| `calendar` | Object | `\{\}` | The opt-in [calendar view mode](#calendar-view-mode), mirroring manifest `config.calendar`: `\{ dateField, endDateField?, titleField?, groupBy?, view?, days?, dayStart?, dayEnd?, availabilityField? \}`. The segment appears only when `viewModes` lists `calendar` and `dateField` is named. |
+| `viewModes` | Array | `null` | Explicit whitelist of toggle segments to offer, e.g. `['table', 'cards', 'map', 'calendar', 'tree']` ([tree](#tree-view-mode) needs a schema with a hierarchy, or an endpoint source with `sourceConfig.childrenPath`). Fed from `pages[].config.viewModes`. When set it takes precedence over inferred availability (map otherwise appears iff `mapConfig` is non-empty). |
+| `gallery` | Object | `null` | The opt-in [gallery view mode](#gallery-view-mode), mirroring manifest `config.gallery`: `\{ coverField?, titleField?, cardFields?, cardSize? \}`. The segment appears only when `viewModes` lists `gallery` and this block is set. |
 | `sortKey` | String | `null` | Current sort column key. `null` means no column is actively sorted. |
 | `sortOrder` | String | `'asc'` | `'asc'`, `'desc'`, or `null` (no sort) |
 | `sortKeys` | Array | `[]` | External/host-controlled multi-column sort key list, `[{ key, order }, …]`; mirrors `sortKey`/`sortOrder` for shift+click multi-sort. In self-fetch mode the active multi-sort is instead persisted to and restored from `$route.query._order`. |
@@ -83,6 +87,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `includeColumns` | Array | `null` | Schema columns to show (whitelist) |
 | `columnOverrides` | Object | `\{\}` | Per-column overrides, keyed by column key. Also applied to a schema column the person turns on in the sidebar's Columns tab, and to its label in both column pickers |
 | `actions` | Array | `[]` | Custom row action definitions. Each entry accepts the runtime `{label, icon, handler, …}` shape (function-typed `handler` fires directly) AND the manifest shape with a string `handler` resolved through the v2 `registry` first, then `customComponents` — see "Action handlers" below. An entry may also be a `"builtin:view"` / `"builtin:edit"` / `"builtin:copy"` / `"builtin:delete"` placeholder that puts that built-in at its position — see [Placing built-in row actions](#placing-built-in-row-actions). |
+| `returnAction` | String \| Object | `null` | Finishes a hosted sign-in started by a `connect` row action: a URL, or `{ url, method?, successMessage?, errorMessage? }`. When the page opens with `connected=ok` in its query it is called once with the route's `:id` as `@objectId` and the list reloads; any other `connected` value shows an error note and calls nothing. Example: `"returnAction": "/apps/pipelinq/api/social-accounts/@objectId/attach"` on a page with route `/social-accounts/:id?`. |
 | `customComponents` | Object | `null` | Custom-component / handler registry. When set takes precedence over the injected `cnCustomComponents` from a CnAppRoot ancestor. Used to resolve `actions[].handler` registry names (manifest-actions-dispatch). Named handlers resolve out of the v2 `registry` (a `kind: "handler"` entry) FIRST and fall back to this map. |
 | `emptyText` | String | `'No items found'` | Empty state message |
 | `lenses` | Object \| null | `null` | Personal-lens report (`@self.lenses`) of the list on screen, for a host that fetches itself; self-fetch mode reads it from the store. A lens with `available: false` makes the empty state say why ("This server does not keep track of what you open.", "Log in to see what you opened recently.", "Your recent items are not available right now."). Needs openregister#4514. |
@@ -91,6 +96,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `rowClass` | Function \| Array | `null` | CSS class(es) for a row: a function `(row) => string`, or (manifest `config.rowClass`) rules `[{ when: { field, op?, value }, class }]`, each adding its class to a row whose field compares to the value with the `visibleWhen` operators; two dates compare as moments, so `{ when: { field: "dueAt", op: "lt", value: "@today" }, class: "cn-row--overdue" }` marks an overdue task (DqTaken). A `when` list holds when every condition holds: `[{ field: "expectedCloseDate", op: "lt", value: "@today" }, { field: "status", value: "open" }]` marks an open lead past its date and not a won one. The class is the app's to style. |
 | `rowGroups` | Object | `null` | The table's rows in sections by one field, each opened by a head that names the group (manifest `config.rowGroups`). Forwarded to CnDataTable `rowGroups`; see [Rows in sections](#rows-in-sections-by-a-field). |
 | `dateBuckets` | Object | `null` | The table's rows under date bucket headings (manifest `config.dateBuckets`): `{ field, buckets: [{ key, label, before? }], noDateLabel? }`. A bucket ends `before` days after the start of today (`0`: before today, `7`: before the same day next week); one without `before` takes the rest. Forwarded to CnDataTable `dateBuckets`. Example: `{ "field": "dueDate", "buckets": [{ "key": "overdue", "label": "Overdue", "before": 0 }, { "key": "week", "label": "This week", "before": 7 }, { "key": "later", "label": "Later" }] }`. |
+| `parentField` | String | `''` | The row field that names a row's parent row (manifest `config.parentField`). A child row is shown under its parent, indented, and a parent has a toggle that folds its children. Forwarded to CnDataTable `parentField`; see [Child rows under their parent](#child-rows-under-their-parent). |
 | `addLabel` | String | `''` | Add button label |
 | `inlineActionCount` | Number | `2` | Number of inline action buttons before overflow menu |
 | `showMassImport` | Boolean | `true` | Show mass import action |
@@ -103,7 +109,8 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `savedViewsScope` | String | `''` | Which pages share this page's saved views. By default a view is shared by every page over the same `register` and `schema` and shown on no other page, since a view is filters over one schema's fields. Set a name to share views across pages over different sources, or to keep two pages over one source apart. Written into the saved view's `query.scope` on save; views saved before scoping existed carry no scope and stay visible everywhere. |
 | `actionsFrom` | String | `''` | `openregister` adds to the selection strip every action OpenRegister offers on the bulk surface of this schema (`GET /api/object-actions/{register}/{schema}`, actions whose `surfaces` include `bulk`). Choosing one posts `{ ids, inputs }` to `/api/object-actions/{register}/{schema}/{action}` in one request; a `202` reads as queued. A manifest `bulkActions` entry with `type: "object-action"` and `action: "<key>"` runs the same way. |
 | `actionsInclude` | Array | `[]` | The action keys `actionsFrom` offers, in this order. Empty offers them all. |
-| `bulkEdit` | Object | `null` | `{ fields: ['status', 'theme'] }` adds **Change a field** to the selection strip: the user picks one of these properties, sets one value (or clears it) and applies it to every selected row as one previewed OpenRegister bulk job ([CnBulkEditDialog](./cn-bulk-edit-dialog.md)). Hidden when the instance's `/api/bulk-actions` lacks `openregister:set-properties` |
+| `bulkEdit` | Object | `null` | `{ fields: ['status', 'theme'] }` adds **Change a field** to the selection strip: the user picks one of these properties, sets one value (or clears it) and applies it to every selected row as one previewed OpenRegister bulk job ([CnBulkEditDialog](./cn-bulk-edit-dialog.md)). With `{ fields: 'schema' }` it offers the listed schema's settable properties instead (single plain values that are not read-only, hidden, immutable, a relation or a per-row format), for a page whose schema the reader picks. Hidden when the instance's `/api/bulk-actions` lacks `openregister:set-properties` |
+| `bulkModalProps` | Object | `null` | Props every declared bulk dialog (`bulkActions[]` with a `target`) receives, merged under the entry's own props and over `selectedIds` and `count`. [CnIndexSourcePage](./cn-index-source-page.md) sets it to the reader's `{ register, schema }` pick |
 | `bulkTransitions` | Boolean | `false` | Adds **Run a step** to the selection strip: the lifecycle actions the selected rows allow, each with how many rows allow it, run as one previewed bulk job. Hidden when the instance lacks `openregister:transition` |
 | `jobsHref` | String | `''` | Where the running bulk jobs are listed (OpenRegister: its Operations page). When a Change a field or Run a step dialog closes over a job that is still writing, the page shows "1 job running" above the list as a link here (plain text without it) until the job stops, then re-reads the list and emits `bulk-edit-done` |
 | `listQuery` | Object | `null` | A host-managed list's own request (filters, search, sort; paging is dropped). With a bulk edit on, it lets the page offer **Select all N matching**, and the job selects by this query. A self-fetched list ignores it |
@@ -121,6 +128,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `useAdvancedFormDialog` | Boolean | `false` | Use [CnAdvancedFormDialog](./cn-advanced-form-dialog.md) for create/edit (properties table, JSON tab, optional metadata) instead of CnFormDialog |
 | `createOverride` | Function | `null` | Opt-in async create hook. When set, a **create** confirmed from the built-in form dialog calls `await createOverride(formData, ctx)` instead of the store / self-store `saveObject`. The override owns persistence (e.g. an app posting through a contact-aware endpoint that fills a required FK before saving to OpenRegister) and must return the created object on success (falsy = failure; throwing surfaces the error in the dialog). `ctx` is `{ register, schema, objectType, effectiveSchema }`. Edits are never routed here; when absent, create behaviour is unchanged. See [Per-schema create-override hook](#per-schema-create-override-hook). |
 | `saveEndpoint` | Object | `null` | Save the built-in form through the app's own endpoint instead of the object store (manifest `config.saveEndpoint`): `{ create?, update?, updateMethod?, fields?, errorField? }`. `create` is POSTed; `update` (with `{id}` or `:id` for the edited object's id) is sent with `updateMethod` (default `PATCH`). `fields` limits the body to those keys. A 400/422 keeps the form open: an `{errors: {field: msg}}` body marks those fields, an `{error}` body lands on `errorField` when set; any other refusal fails the save with the body's `error`. A `createOverride` still wins for a create. See [Saving through the app's endpoint](#saving-through-the-apps-endpoint-saveendpoint). |
+| `form` | Object | `null` | The built-in form's fields for a page without an OpenRegister schema, such as a list over the app's own endpoint (manifest `config.form`): `{ fields: [{ key, label?, type?, required?, description?, enum?, format?, widget?, default? }] }`. The form shows the fields in this order; `type` defaults to `string`. A page schema, when there is one, still wins. Pair it with `saveEndpoint` so the form saves to the app's endpoint. |
 | `formTitle` | String \| Object | `''` | The built-in Add/Edit form's title instead of "Create \{schema\}" / "Edit \{schema\}" ("New segment"). A string for both, or `{ create, edit }` per mode; through the host `cnTranslate`. |
 | `formConfirmLabel` | String \| Object | `''` | The built-in form's confirm button instead of "Create" / "Save" ("Create segment"). Same shape as `formTitle`. |
 | `showViewAction` | Boolean | `true` | Show the built-in View row action. It is left out of a row's menu whenever a click on that row already opens its detail page (the menu offers Edit instead); a row with no detail page keeps it. Emits a dedicated `@view` event — independent of `@row-click`. Set to `false` when the row has no separate "open detail" target. On a named `entitySource` page the effective default is `false` — the source's own open action navigates to the detail page, which is the view; an explicit prop still wins. |
@@ -136,9 +144,11 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `formSize` | String | `'normal'` | NcDialog size for the built-in Add/Edit form dialog (`'small'`/`'normal'`/`'large'`) |
 | `formColumns` | Number | `1` | How many columns the built-in Add/Edit form flows its fields into (`1` or `2`) |
 | `createDefaults` | Object | `null` | Seed values for the built-in create dialog only (never edit). Resolves `@me`/`@now`/`@today` at any depth; `@object.*`/`@workspace.*`/`@config.*` are not resolved here and pass through unchanged. |
+| `createQueryFields` | Array | `[]` | Field names the address may seed into the create dialog: `?action=create&<field>=<value>` opens it with that field set and removes the key from the address. A value the field's `enum` does not list is ignored. |
 | `createSuccessRoute` | String \| Object | `null` | Route opened after a successful create from the built-in Add dialog; the created object's id is merged into the params. |
 | `createSuccessMessage` | String | `''` | Toast shown after a successful create from the built-in Add dialog. |
 | `showAdd` | Boolean | `true` | Show the Add button in the actions bar |
+| `addVisibleWhen` | Object | `null` | Show the Add button only for readers this condition holds for (reader groups, an endpoint such as `/api/me`, an installed app). The button stays hidden until the answer is in, and when the request fails. In a manifest it sits in `config.actionToggles`. |
 | `addDisabled` | Boolean | `false` | Disable the Add button (e.g. when required selections are missing) |
 | `refreshDisabled` | Boolean | `false` | Disable the refresh button (e.g. when required selections are missing) |
 | `subscribe` | Boolean | `true` | [Self-fetch mode](#self-fetch-mode) only — auto-subscribe to live collection updates for the page's register/schema scope and refetch (coalesced) on remote changes. Set `false` (manifest: `config.subscribe: false`) for static views. See [Live updates](#live-updates--collection-subscription). |
@@ -187,6 +197,30 @@ The Export menu (`allowExport`) and the mass-action Export export the rows the l
 
 With `endDateField` an entry spans every day from the start to the end. In calendar mode the page adds the visible month to the list query (`dateField[gte]` and `[lte]`, or with an end field the overlap `dateField[lte]` and `endDateField[gte]`), asks again when the month changes, and fetches one page sized to the month; leaving calendar mode removes the range and restores the page size, so the table is never narrowed. A click on an entry opens the record as a row click does. A busy day's "+N" button switches to the table filtered to that day. Nothing here reschedules a record: dragging an entry to another day is not offered. Applying a saved view only changes the list filters, so the same month query is used; the `/api/views/{id}/calendar` endpoint is not called.
 
+### Week view
+
+With `"view": "week"` the calendar is a time grid of one week ([`CnWeekGrid`](./cn-week-grid.md)): the days as columns (Monday to Friday, or all seven with `"days": 7`) and one row per hour from `dayStart` (default 8) up to `dayEnd` (default 18). A row lands on the day and hour of its `dateField`; a row that only has a day, or an hour outside the grid, is not drawn. A row whose `availabilityField` is truthy gets an "Available" pill, so open slots read differently from booked ones. The page asks its source for the visible week as `start` and `end` (an endpoint source) or as the date-field window (an object source), starting with this week and again when the user moves to the previous or next week. A click on an entry opens the record as a row click does.
+
+```json
+{
+  "viewModes": ["table", "calendar"],
+  "calendar": { "dateField": "start", "titleField": "name", "view": "week", "dayStart": 8, "dayEnd": 17, "availabilityField": "free" }
+}
+```
+
+## Gallery view mode
+
+`viewMode` also accepts `gallery`: the current filtered rows as cards with a cover image. Opt in through `config.viewModes` and declare the gallery:
+
+```json
+"config": {
+  "viewModes": ["table", "gallery"],
+  "gallery": { "coverField": "photo", "titleField": "name", "cardFields": ["place", "year"], "cardSize": "large" }
+}
+```
+
+The cover field holds a file, a list of files (the first one is used) or an image URL. A file is shown as a preview thumbnail of the card size, served through the record's own file route, so the reader's access to the record is checked. Without `coverField` the schema's own image field is used. A card lists at most four `cardFields`. `cardSize` is `small`, `medium` (the default) or `large`. A click opens the record, without the cover the card was given.
+
 ## Tree view mode
 
 `viewMode` also accepts `tree`, for a schema that declares a hierarchy in its configuration (`x-openregister-hierarchy: { parent: "<property>" }`). The segment appears only when `viewModes` (or `availableViewModes`) lists `tree`, the schema declares the hierarchy and the page has a `register`:
@@ -198,6 +232,24 @@ With `endDateField` an entry spans every day from the start to the end. In calen
 ```
 
 The tree reads OpenRegister one level at a time: the roots (`_roots=true`, with readable records whose parent the reader cannot see shown at the top and marked), and a branch, by the parent property, the first time it is opened. Every request asks for `@self.childCount`, so a branch can be opened without loading it first. The node label is the schema's `objectNameField`, else the record's name. Choosing a record opens it as a row click (`row-click`), never as a selection. Arrow keys open and close branches. The open branches are kept while the page stays loaded, so going back from a record shows the tree as it was.
+
+### A tree from an endpoint that nests its rows
+
+An index over an app endpoint (`entitySource: "endpoint"`) can draw a tree too, when the endpoint answers the whole tree in one request with each row's children nested in it. Name that field as `sourceConfig.childrenPath`:
+
+```json
+{
+  "entitySource": "endpoint",
+  "sourceConfig": {
+    "url": "/apps/shillinq/api/v1/accounts/hierarchy",
+    "childrenPath": "children",
+    "labelField": "name"
+  },
+  "viewModes": ["table", "tree"]
+}
+```
+
+Nothing more is fetched when a branch opens: every branch is in the answer. The table lists the same rows flat, each parent before its children, and the count line counts them all. `labelField` names the row field a node shows (the row's `name` or `title` by default). Choosing a row is a row click, as in the table, the arrow keys open and close branches, and the open branches stay open while the page stays loaded.
 
 ## Board and date axis: two more ways to look at the same list
 
@@ -395,6 +447,31 @@ transition. Without a handler the field is written with a PATCH. `readOnly: true
 gives no move at all. A board without `columnFields` keeps reading the schema
 and the `runTransition` prop, as before.
 
+**`onDrop`** sends an endpoint call instead of the PATCH, on the board (for
+`statusField`) or on one column field. The card moves only when the server
+agrees; a refused call puts it back and shows the server's message. `@row.<field>`
+is a field of the card, `@column` the value the target column stands for (the
+referenced id on a reference column) and `@columnKey` the column's key; they
+resolve in `url` and anywhere in `payload`. A `moveHandler` still wins.
+With `dialog: { title, confirmLabel, schema }` the drop opens that form
+first and sends its answers along in the body; closing the form puts the card
+back without a call.
+
+```json
+"board": {
+  "statusField": "stage",
+  "onDrop": {
+    "type": "api-call",
+    "url": "/apps/pipelinq/api/leads/@row.id/move",
+    "payload": { "to": "@column" }
+  }
+}
+```
+
+**`sort`** orders the cards inside every column and swimlane: one
+`{ "field": "due", "order": "asc" }` key, or a list of them (`levels` ranks a
+field such as a priority). Without it the cards keep the list's order.
+
 **`moveTargetsHandler`** answers where one card may go: it gets
 `{ card, field }` and returns the referenced ids the card can reach. The board
 fades the other columns during a drag, marks them "not allowed" in the card
@@ -440,14 +517,40 @@ Sections follow the order of the records, then groups no record describes
 values. The table stays one `<tbody>`, so columns line up across sections.
 Grouping is off while `reorderable` is on.
 
+In the card view `rowGroups` draws one grid of cards per section under a heading
+with the group's title and its row count, and the rows without a value last under
+`ungroupedTitle` (default "No group"). The card view reads the group records from
+`groups` only; `source.url` is read by the table.
+
+## Child rows under their parent
+
+`config.parentField` names the row field that holds a row's parent (a dot-path;
+a resolved reference is read at its `id`). The table then shows each child
+directly under its parent, indented by its depth, and a parent has a toggle
+that folds its children away and back.
+
+```json
+{
+  "parentField": "parent",
+  "rowGroups": { "field": "portfolio", "ungroupedTitle": "No portfolio" }
+}
+```
+
+A child appears once. A parent that is not among the rows (filtered out by a
+quick filter or the search) leaves its children as top rows, so filtering never
+hides a match. With `rowGroups` the nesting stays inside each section, and a
+section's count still counts every row of the section, folded or not. Nesting
+is off while `reorderable` is on. The toggle carries `aria-expanded` and a
+label, and a click on it neither selects nor opens the row.
+
 ## Work queues: computed columns, date buckets and a shared order
 
 A work queue is manifest config. A column with `compute` shows a value derived
 from the row (here the days since a task was opened), `dateBuckets` puts the
 rows under Overdue, This week and Later by their due date. On a list without
-buckets, `"reorder": { "field": "position" }` saves a row moved up or down on
-the records themselves, so everyone sees the same order. On the detail page, a related widget with `inlineCreate` adds a task
-linked to the project without leaving the page.
+buckets, `rankField` saves a row moved up or down on the records themselves, so
+everyone sees the same order. On the detail page, a related widget with
+`inlineCreate` adds a task linked to the project without leaving the page.
 
 ```json
 {
@@ -498,10 +601,9 @@ derives: `{ "label": "Open long", "computed": { "column": "age", "value": ["7", 
 or one value as a string. A band column (`"kind": "band"`) makes the clearest
 chips, such as High, Medium and Low.
 
-The buckets stand down while the rows can be dragged (`reorder` or
+The buckets stand down while the rows can be dragged (`rankField` or
 `manualOrder`) or use `rowGroups`, and a drag order stands down while a sort is
-active. `manualOrder` is the
-per-person alternative: it keeps an order of the person's own and never writes
+active. `manualOrder` is the per-person alternative: it keeps an order of the person's own and never writes
 it onto the records.
 
 ## A saved view opens in the view mode it was saved with
@@ -516,10 +618,12 @@ modes afterwards; that choice lasts for the visit and does not change the view.
 
 The view's own settings come before the page's while it is applied: a calendar
 view's `dateField` and `endDateField` over `config.calendar`, and a kanban
-view's `groupByField` (as `statusField`) and `cardFields` over `config.board`.
-A saved calendar or kanban view so opens even on a page without that config
-block. Applying a view without a presentation, or clearing the view, brings the
-page's own settings back.
+view's `groupByField` (as `statusField`) and `cardFields` over `config.board`,
+and a gallery view's `coverField`, `titleField`, `cardFields` and `cardSize`
+over `config.gallery`. A saved calendar, kanban or gallery view so opens even on
+a page without that config block. Applying a view without a presentation, or clearing the view, brings the
+page's own settings back. When that leaves the page on a board, calendar or gallery it does not offer on its
+own, the page goes back to its own view mode (`viewMode`), or to the first mode it offers.
 
 ## Saved views: the tree, the labels and what a view is called
 
@@ -592,8 +696,8 @@ A page declaring `splitView` opens a row beside the list rather than instead of 
 | `splitCloseButton` | Boolean | `true` | Whether the pane draws its own close button, at the top of the pane on the inline end. Set false only when the `#split-pane` slot draws one from the slot's `close`. |
 | `splitCloseLabel` | String | `''` | Accessible name and tooltip for that button. Defaults to `Close`. |
 | `manualOrder` | Boolean | `false` | Lets this person drag the rows into an order of their own, held per user and per list. |
+| `rankField` | String | `''` | Field on each record that holds its rank. The rows are ordered by it (ascending) while no sort is chosen, no filter or search hides rows and the whole list fits on one page (a longer list shows the hint, because a rank cannot be placed between rows that are not loaded). A person drags a row to a new place; the moved record's rank is written so it sorts between its new neighbours and only records whose rank changed are saved. A long ranked list is ordered by the server: the self-fetch asks OpenRegister to order by the rank field (ascending) while no sort is chosen, so the rows follow the rank across pages, and a chosen sort is sent instead. A refused save puts the rows back and shows the error. When a sort or filter is active a hint says to sort by rank to reorder. Emits `rank-change` with `{ id, ranks }` after a saved move. Needs `store` and `objectType`. |
 | `manualOrderId` | String | `''` | Stable id the order is held under. Defaults to the object type or the schema. |
-| `reorder` | Object | `null` | Row reorder saved on the records (manifest `config.reorder`): `{ field }` names the position field. Moving a row up or down, by drag or keyboard, writes the new position of every row that changed place and reloads the list, so everyone sees the same order (`record-order-change` carries the new id order). Stands down while a sort is active. Example: `{ "reorder": { "field": "position" } }`. |
 | `personalColumns` | Boolean | `true` | Lets this person order and pin the table columns from the sidebar's Columns tab, and keeps the visible columns, their order and the pinned count per user and per list in their Nextcloud preferences (`columns.<list id>`; the list id is `manualOrderId`, else the page id). `false` keeps show and hide only, stored nowhere. |
 | `copy` | Object | `null` | Copy settings from `config.copy`. `include` lists the link kinds a copy may take along (`relationRows`, `incoming`, `files`); the copy dialogs then list them, ticked, and the copy is one request to OpenRegister's copy endpoint. Without it a copy carries the fields only. `overrides` gives every copy field values over the source's, such as `{ "publicationDate": null }` so a copy is not published with its source; the new name still wins on the name field. |
 
@@ -630,7 +734,6 @@ Below `breakpoint` the same address renders the record on its own, so a link sen
 | `split-close` | | The pane was closed. |
 | `split-saved` | `object` | A record saved in the pane was written onto its row. |
 | `manual-order-change` | `Array<string>` | This person reordered the list. Payload is the row ids in their order. |
-| `record-order-change` | `Array<string>` | A row move was saved on the records (`reorder`). Payload is the row ids in their new order. |
 | `cell-edit` | `{ id, key, value }` | An `inlineEdit` cell was saved on its record. The list reloads after it. |
 
 A manual order is stored against the person and the list, never onto the records, so two people ordering one shared list do not fight and an export carries no ordering field. The order stands down while a sort is active, because a sort the person just chose is them asking for a different order.
@@ -828,6 +931,43 @@ refreshes. A `400` or `422` keeps the dialog open: `{ "errors": { "name": "…" 
 marks those fields, a bare `{ "error": "…" }` shows on `errorField` (or above
 the form without it). Other refusals (403, 500) end the save with the body's
 `error`.
+
+A list over the app's own endpoint has no OpenRegister schema to draw the form
+from. Declare the fields in `form.fields` and the same form shows them:
+
+```json
+"config": {
+  "entitySource": "endpoint",
+  "sourceConfig": {
+    "url": "/apps/filinq/api/dictionary",
+    "deleteEndpoint": "/apps/filinq/api/dictionary/{id}"
+  },
+  "form": {
+    "fields": [
+      { "key": "term", "label": "Term", "required": true },
+      { "key": "replacement", "label": "Replacement" }
+    ]
+  },
+  "saveEndpoint": {
+    "create": "/apps/filinq/api/dictionary",
+    "update": "/apps/filinq/api/dictionary/{id}"
+  }
+}
+```
+
+A `form.fields` entry can read its choices from a source with `optionsFrom`
+(`{ register, schema, valueField?, labelField? }` or `{ url, responsePath? }`,
+as in [CnFormDialog](./cn-form-dialog.md#options-from-a-source-optionsfrom)): it
+draws a select over them, and a multiselect when the field has `"type": "array"`:
+
+```json
+{ "key": "bases", "label": "Legal bases", "type": "array",
+  "optionsFrom": { "register": "filinq", "schema": "base", "valueField": "@self.slug", "labelField": "name" } }
+```
+
+`sourceConfig.deleteEndpoint` adds the row Delete action: after the shared
+confirm dialog the row is DELETEd at that url, with `{id}` for the row's `id`
+(or `uuid`). Without it an endpoint list draws no Delete action.
 
 ## Per-schema create-override hook
 
@@ -1051,6 +1191,8 @@ When the `objects` prop **is** supplied (every current consumer), nothing change
 
 Set `collectionUrl` to list from an endpoint that searches several register/schema pairs at once, such as an app's catalog API. The endpoint takes `_page`, `_limit`, `_search` and `_order[key]=dir`, and answers `{ results, total, page, pages }`.
 
+In a manifest the URL can take values from the route: `:name`, `{name}` or `@route.name` name a route parameter, so `"collectionUrl": "/apps/opencatalogi/api/:catalogSlug"` on `/publications/zuiddrecht` reads `/apps/opencatalogi/api/zuiddrecht`. A change of the parameter remounts the page and the list starts at page 1; a route without the parameter reads nothing and the page shows its empty state.
+
 ```vue
 <CnIndexPage
   title="Publications"
@@ -1071,6 +1213,10 @@ A row whose `@self.register` / `@self.schema` names another pair behaves as a ro
 `register` may be a slug. The page then loads the register once to match it against the rows' `@self.register` ids; passing ids skips that request.
 
 Keep the columns to ones every pair has, such as `@self.name`, `@self.updated` and shared properties. Live updates follow the page's own pair only. Quick-filter and saved-view chips show no count in this mode: the counts can ask one pair's list endpoint, which would not match a list of several pairs. In this mode, any `dispatchObjectsChanged` signal refreshes the list.
+
+## Reloading after a dialog acts on the rows
+
+A dialog that posts its own request (an import, a bulk change) tells the page by firing `cn:page:refresh` on the event bus (`emit('cn:page:refresh')` from `@nextcloud/event-bus`). A page over `register` and `schema` then reads its current page of rows again, keeping its filters, sort, search and page, and stops listening when it is unmounted. A page over an `entitySource` reloads on the same channel through its source, once.
 
 ## A view of the page's own
 
@@ -1281,6 +1427,8 @@ A row action of `type: "open-modal"` opens its `target` (a registry modal, or a 
 
 ### A row action that calls an endpoint
 
+A row action's `visibleWhen` may also ask an endpoint or a source, alone or inside `all` next to conditions on the row: `{ "all": [{ "endpoint": "/apps/filinq/api/extraction/fields/status", "field": "available", "op": "eq", "value": true }, { "field": "file", "op": "notEmpty" }] }`. The page asks that part once, on load and after a refresh, not once per row; the row part is still decided per row. Until the answer is in, and when the request fails, the action is hidden on every row.
+
 A row action of `type: "api-call"` posts (or `method: "PUT"`) to its `url` for the row it was picked on: `{objectId}` is the row's key and `{field}` any row field. It toasts `successMessage` or `errorMessage` (the server's sentence when none is set) and reads the list again after a success, unless `refresh: false`. Nothing is sent while the menu is drawn. With `visibleWhen` an Enable and a Disable action can share one row:
 
 ```jsonc
@@ -1289,6 +1437,24 @@ A row action of `type: "api-call"` posts (or `method: "PUT"`) to its `url` for t
     "visibleWhen": { "field": "enabled", "value": false }, "successMessage": "Job enabled" },
   { "id": "disable", "label": "Disable", "type": "api-call", "url": "/apps/pipelinq/api/export/jobs/{objectId}/disable",
     "visibleWhen": { "field": "enabled", "value": true }, "successMessage": "Job disabled" }
+]
+```
+
+#### Confirm, reason, preview and bulk on an `api-call`
+
+The same options work on a row action, a header action and a bulk action:
+
+- `confirm: true` opens the shared confirm dialog first; the call is sent only after Confirm.
+- `reason: { "label": "Reason", "required": true, "field": "comment" }` adds a reason field to that dialog and sends the text in the body under `field` (default `reason`). When it is required, Confirm stays disabled while it is empty.
+- `preview: { "url": "/apps/x/api/items/{objectId}/approve?dryRun=1" }` reads what the call would do (a GET with the action's body as its query string) and shows the answer in the dialog. The confirm button then says Commit (or `preview.commitLabel`), and only Commit sends the real call.
+- As a bulk action, the call runs once per selected row with that row's tokens, or once with every id under `ids` when `bulk: "batch"`. One toast reports how many calls succeeded and how many failed, and the list is read again.
+
+```jsonc
+"bulkActions": [
+  { "id": "reject", "label": "Reject", "type": "api-call", "url": "/apps/x/api/items/{id}/reject",
+    "confirm": true, "reason": { "label": "Reason", "required": true, "field": "comment" } },
+  { "id": "approve", "label": "Approve all", "type": "api-call", "url": "/apps/x/api/items/approve",
+    "bulk": "batch", "confirm": true, "preview": { "url": "/apps/x/api/items/approve?dryRun=1" } }
 ]
 ```
 
@@ -1398,6 +1564,38 @@ A `headerActions[]` entry that only goes somewhere carries `href` instead of `ha
 ```
 
 The same key works on detail, dashboard and reports pages.
+
+## Connecting an account: a `connect` row action and `returnAction`
+
+Some rows are connected to an outside network through a hosted sign-in. The app says what to connect. The browser posts that to the connect endpoint with the reader's session. The network's consent screen then sends the browser back to the page. The authorization code never passes through the app.
+
+A row action of type `connect` runs the first half. It calls `prepare`, posts that answer to `start`, and sends the browser to the consent URL at `followField` in the start answer (default `url`). Only an http(s) URL or a server-relative path is followed. A failed call shows its message, and the row stays as it was. `prepare` and `start` are each a URL or `{ url, method }` (default POST), with the action tokens resolved.
+
+The page's `returnAction` runs the second half. When the page opens with `connected=ok` in its query, it calls the endpoint once with the route's `:id` as `@objectId`, reloads the list and shows a success note. Any other `connected` value shows an error note and calls nothing. Either way, `connected` is dropped from the address, so a reload does not repeat the call.
+
+```json
+{
+  "id": "SocialAccounts",
+  "route": "/social-accounts/:id?",
+  "type": "index",
+  "config": {
+    "register": "pipelinq",
+    "schema": "socialAccount",
+    "returnAction": "/apps/pipelinq/api/social-accounts/@objectId/attach",
+    "actions": [
+      {
+        "id": "connect",
+        "label": "Connect",
+        "type": "connect",
+        "prepare": "/apps/pipelinq/api/social-accounts/@objectId/connect",
+        "start": "/apps/openregister/api/connections/start",
+        "followField": "consent.url",
+        "visibleWhen": { "field": "status", "op": "eq", "value": "disconnected" }
+      }
+    ]
+  }
+}
+```
 
 ## Bespoke card-grid via `cardComponent`
 
@@ -1782,6 +1980,8 @@ The side panel (inline or hoisted to CnAppRoot) is titled with the page title as
 ```
 
 `bulkEdit.fields` names the properties a user may change on many rows at once. The list is the page's to give: a field that is safe to set per row (an identifier, a date of birth) is rarely safe to set on forty. **Change a field** offers only these, with the same control the edit form uses for each.
+
+A page whose register and schema the reader picks (`config.sourcePicker: true`) cannot list fields ahead of time. `"bulkEdit": { "fields": "schema" }` offers the picked schema's settable properties: those holding one plain value (string, number, integer, boolean or an enum of those) that are not read-only, hidden from the form, immutable, a relation or a per-row format such as a uuid, e-mail or file.
 
 `bulkTransitions: true` offers **Run a step**. The steps are never declared on the page: they come from the selected rows (`available-actions`), each with how many rows allow it.
 

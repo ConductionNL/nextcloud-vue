@@ -516,6 +516,16 @@
 			@entries="dialogHeaderRuns = $event"
 			@created="onHeaderActionCreated" />
 
+		<!-- A board drop's form (onDrop.dialog): its answers go along with the call. -->
+		<CnFormDialog
+			v-if="boardDropForm !== null"
+			:schema="boardDropForm.dialog.schema"
+			:dialogTitle="boardDropForm.dialog.title || undefined"
+			:confirmLabel="boardDropForm.dialog.confirmLabel || undefined"
+			data-testid="cn-board-drop-form"
+			@confirm="onBoardDropFormConfirm"
+			@close="onBoardDropFormClose" />
+
 		<!-- Quick edit: a few fields of one row, over the list, with the list
 		     keeping its place. -->
 		<CnQuickEditDialog
@@ -655,10 +665,44 @@
 			ref="headerApiCallConfirmDialog"
 			:dialogTitle="cnTranslate(headerApiCallPending.confirmTitle || headerApiCallPending.label || '')"
 			:message="headerApiCallPending.confirmMessage ? cnTranslate(headerApiCallPending.confirmMessage) : t('nextcloud-vue', 'Are you sure you want to continue?')"
-			:confirmLabel="cnTranslate(headerApiCallPending.label || '')"
+			:confirmLabel="apiCallConfirmLabel(headerApiCallPending)"
+			:reasonLabel="apiCallReasonLabel(headerApiCallPending)"
+			:reasonRequired="apiCallReasonRequired(headerApiCallPending)"
 			data-testid="cn-index-header-api-call-confirm"
 			@confirm="onHeaderApiCallConfirm"
-			@close="headerApiCallPending = null" />
+			@close="headerApiCallPending = null">
+			<pre v-if="apiCallPreview" class="cn-index-page__api-call-preview" data-testid="cn-index-api-call-preview">{{ apiCallPreview.text }}</pre>
+		</CnConfirmDialog>
+
+		<!-- Confirmation of an api-call row action that asks for one. -->
+		<CnConfirmDialog
+			v-if="rowApiCallPending"
+			ref="rowApiCallConfirmDialog"
+			:dialogTitle="cnTranslate(rowApiCallPending.action.confirmTitle || rowApiCallPending.action.label || '')"
+			:message="rowApiCallPending.action.confirmMessage ? cnTranslate(rowApiCallPending.action.confirmMessage) : t('nextcloud-vue', 'Are you sure you want to continue?')"
+			:confirmLabel="apiCallConfirmLabel(rowApiCallPending.action)"
+			:reasonLabel="apiCallReasonLabel(rowApiCallPending.action)"
+			:reasonRequired="apiCallReasonRequired(rowApiCallPending.action)"
+			data-testid="cn-index-row-api-call-confirm"
+			@confirm="onRowApiCallConfirm"
+			@close="rowApiCallPending = null">
+			<pre v-if="apiCallPreview" class="cn-index-page__api-call-preview" data-testid="cn-index-api-call-preview">{{ apiCallPreview.text }}</pre>
+		</CnConfirmDialog>
+
+		<!-- Confirmation of an api-call bulk action that asks for one. -->
+		<CnConfirmDialog
+			v-if="bulkApiCallPending"
+			ref="bulkApiCallConfirmDialog"
+			:dialogTitle="cnTranslate(bulkApiCallPending.entry.confirmTitle || bulkApiCallPending.entry.label || '')"
+			:message="bulkApiCallPending.entry.confirmMessage ? cnTranslate(bulkApiCallPending.entry.confirmMessage) : t('nextcloud-vue', 'Are you sure you want to continue?')"
+			:confirmLabel="apiCallConfirmLabel(bulkApiCallPending.entry)"
+			:reasonLabel="apiCallReasonLabel(bulkApiCallPending.entry)"
+			:reasonRequired="apiCallReasonRequired(bulkApiCallPending.entry)"
+			data-testid="cn-index-bulk-api-call-confirm"
+			@confirm="onBulkApiCallConfirm"
+			@close="bulkApiCallPending = null">
+			<pre v-if="apiCallPreview" class="cn-index-page__api-call-preview" data-testid="cn-index-api-call-preview">{{ apiCallPreview.text }}</pre>
+		</CnConfirmDialog>
 
 		<!-- Delete-saved-view confirm (saved-views-ui) -->
 		<CnConfirmDialog
@@ -915,12 +959,74 @@
 					{{ sourceNote }}
 				</p>
 
+				<!-- The summary the endpoint source read off the same answer as its rows
+				     (sourceConfig.summary: a verdict, counts, a flag). -->
+				<dl v-if="sourceSummary.length > 0 && !sourceRefusal"
+					class="cn-index-page__source-summary"
+					data-testid="cn-index-page-source-summary">
+					<div v-for="entry in sourceSummary"
+						:key="entry.label"
+						class="cn-index-page__source-summary-entry">
+						<dt>{{ entry.label }}</dt>
+						<dd>{{ entry.value }}</dd>
+					</div>
+				</dl>
+
+				<!-- The switch bound to a flag of the endpoint's answer
+				     (sourceConfig.flagSwitch); a refused change keeps the old
+				     value and says what blocks it. -->
+				<div v-if="sourceFlagSwitch && !sourceRefusal"
+					class="cn-index-page__source-flag">
+					<NcCheckboxRadioSwitch
+						:modelValue="sourceFlag === true"
+						:disabled="sourceFlagSaving"
+						type="switch"
+						data-testid="cn-index-page-source-flag"
+						@update:modelValue="onSourceFlagToggle">
+						{{ sourceFlagSwitch.label ? cnTranslate(sourceFlagSwitch.label) : sourceFlagSwitch.path }}
+					</NcCheckboxRadioSwitch>
+					<NcNoteCard v-if="sourceFlagRefusal"
+						type="error"
+						data-testid="cn-index-page-source-flag-refusal">
+						{{ sourceFlagRefusal }}
+					</NcNoteCard>
+				</div>
+
 				<!-- Offline: the rows downloaded to this device, and when (manifest offline.takeAlong). -->
 				<p v-if="takeAlongActive"
 					class="cn-index-page__offline-status"
 					role="status"
 					data-testid="cn-index-page-offline">
 					{{ takeAlongText }}
+				</p>
+
+				<!-- The type filter of an index over several schemas (`sources`). -->
+				<div v-if="unionActive && unionTypes.length > 1"
+					class="cn-index-page__union-types"
+					role="group"
+					:aria-label="t('nextcloud-vue', 'Type')"
+					data-testid="cn-index-page-union-types">
+					<NcButton :variant="unionType === '' ? 'primary' : 'secondary'"
+						:aria-pressed="unionType === '' ? 'true' : 'false'"
+						@click="unionType = ''">
+						{{ t('nextcloud-vue', 'All') }}
+					</NcButton>
+					<NcButton v-for="option in unionTypes"
+						:key="option.value"
+						:variant="unionType === option.value ? 'primary' : 'secondary'"
+						:aria-pressed="unionType === option.value ? 'true' : 'false'"
+						:data-testid="'cn-index-page-union-type-' + option.value"
+						@click="unionType = option.value">
+						{{ option.label }}
+					</NcButton>
+				</div>
+
+				<!-- A rank field is set but a sort or a filter hides the order: say how to reorder. -->
+				<p v-if="rankHintVisible"
+					class="cn-index-page__rank-hint"
+					role="status"
+					data-testid="cn-index-page-rank-hint">
+					{{ t('nextcloud-vue', 'Sort by rank, clear the filters and show the whole list on one page to reorder rows.') }}
 				</p>
 
 				<!-- Loading state — initial fetch only; a background refresh keeps the table visible -->
@@ -994,9 +1100,12 @@
 				<!-- Tree view: a schema with a hierarchy, one level at a time -->
 				<CnIndexTree
 					v-else-if="currentViewMode === 'tree' && treeAvailable"
-					:register="register"
+					:register="register || ''"
 					:schema="effectiveSchema"
 					:labelField="treeLabelField"
+					:rows="endpointTreePath ? endpointTreeRows : null"
+					:childrenPath="endpointTreePath || 'children'"
+					:treeKey="endpointTreePath ? String(sourceConfig.url || '') : ''"
 					@open="onTreeOpen" />
 
 				<!-- Table view -->
@@ -1013,6 +1122,7 @@
 					:rows="displayObjects"
 					:rowGroups="rowGroups"
 					:dateBuckets="dateBuckets"
+					:parentField="parentField"
 					:sortKey="effectiveSortKey"
 					:sortOrder="effectiveSortOrder"
 					:sortKeys="effectiveSortKeys"
@@ -1218,7 +1328,7 @@
 				-->
 				<CnBoardView
 					v-else-if="currentViewMode === 'board'"
-					:rows="displayObjects"
+					:rows="boardRows"
 					:statusFieldSchema="boardFieldSchema"
 					:statusField="boardColumnField"
 					:columnKeyOf="boardColumnKeyOf"
@@ -1281,17 +1391,60 @@
 					@rowAuxClick="onRowAuxClick" />
 
 				<!--
+					Gantt. The rows as bars with their dependencies. Unlike the
+					date axis it may reschedule, but only with gantt.editable:
+					a move PATCHes both dates on the row, or goes to the app's
+					moveHandler, and a refused save puts the bar back.
+				-->
+				<CnGanttView
+					v-else-if="currentViewMode === 'gantt'"
+					:rows="displayObjects"
+					:startField="gantt.startField || ''"
+					:endField="gantt.endField || ''"
+					:dependsOnField="gantt.dependsOnField || ''"
+					:groupField="gantt.groupField || ''"
+					:labelField="gantt.labelField || ''"
+					:zoom="gantt.zoom || 'week'"
+					:editable="ganttSave !== null"
+					:save="ganttSave"
+					:rowKey="rowKey"
+					@rowClick="onRowClick"
+					@moved="onGanttMoved" />
+
+				<!--
 					Calendar. The current filtered rows on a month by their date
 					field. The month is added to the list query (see
 					calendarRangeFilter), so only that month is fetched. Reads
 					only: nothing here reschedules a record.
 				-->
+				<CnWeekGrid
+					v-else-if="currentViewMode === 'calendar' && viewCalendar.view === 'week'"
+					:week="calendarWeek"
+					:days="viewCalendar.days === 7 ? 7 : 5"
+					:rows="calendarWeekRows"
+					:items="calendarWeekItems"
+					:loading="effectiveLoading"
+					@weekChange="onCalendarWeek"
+					@itemClick="onCalendarWeekItemClick" />
+				<!-- Gallery view (index-page-gallery-view): the rows as cards with their cover image. -->
+				<CnCardGrid
+					v-else-if="currentViewMode === 'gallery' && viewGallery"
+					class="cn-index-page__gallery"
+					:class="[`cn-index-page__gallery--${galleryCardSize}`]"
+					:objects="galleryObjects"
+					:schema="galleryCardSchema"
+					:cardFields="galleryFields"
+					:imageFallbackIcon="resolvedIcon || 'ImageOutline'"
+					:clickToView="rowClickOpens"
+					:rowKey="rowKey"
+					@click="onRowClick(recordOfCard($event))" />
 				<CnObjectCalendar
 					v-else-if="currentViewMode === 'calendar'"
 					:objects="displayObjects"
 					:dateField="viewCalendar.dateField || ''"
 					:endDateField="viewCalendar.endDateField || null"
 					:titleField="viewCalendar.titleField || null"
+					:groupBy="viewCalendar.groupBy || ''"
 					:rowKey="rowKey"
 					:loading="effectiveLoading"
 					@rangeChange="onCalendarRange"
@@ -1373,59 +1526,76 @@
 					</template>
 				</CnObjectList>
 
-				<!-- Card view -->
-				<CnCardGrid
+				<!-- Card view: one grid, or one grid under a heading per `rowGroups` section -->
+				<div
 					v-else
-					:objects="displayObjects"
-					:schema="effectiveSchema"
-					:selectable="selectable && !takeAlongActive"
-					:clickToView="rowClickOpens"
-					:cardFields="resolvedCardFields"
-					:cardLayout="cardLayout"
-					:pillLooks="refLooks"
-					:cardFieldColumns="cardFieldColumns"
-					:accentOf="cardAccent"
-					:selectedIds="internalSelectedIds"
-					:rowKey="rowKey"
-					:emptyText="emptyText"
-					@click="onRowClick"
-					@auxClick="onRowAuxClick"
-					@select="onSelect">
-					<!--
+					class="cn-index-card-sections"
+					data-testid="cn-index-card-sections">
+					<section
+						v-for="section in cardSections"
+						:key="section.key"
+						class="cn-index-card-section"
+						:class="{ 'cn-index-card-section--headed': section.head }">
+						<h3
+							v-if="section.head"
+							class="cn-index-card-section__title"
+							data-testid="cn-card-group">
+							{{ section.head.title }}
+							<span class="cn-index-card-section__count" data-testid="cn-card-group-count">{{ section.head.count }}</span>
+						</h3>
+						<CnCardGrid
+							:objects="section.rows"
+							:schema="effectiveSchema"
+							:selectable="selectable && !takeAlongActive"
+							:clickToView="rowClickOpens"
+							:cardFields="resolvedCardFields"
+							:cardLayout="cardLayout"
+							:pillLooks="refLooks"
+							:cardFieldColumns="cardFieldColumns"
+							:accentOf="cardAccent"
+							:selectedIds="internalSelectedIds"
+							:rowKey="rowKey"
+							:emptyText="emptyText"
+							@click="onRowClick"
+							@auxClick="onRowAuxClick"
+							@select="onSelect">
+							<!--
 						Card slot resolution priority (highest first):
 						1. Parent-provided `#card` scoped slot — App.vue overrides win.
 						2. `cardComponent` prop (or manifest `pages[].config.cardComponent`)
 						   resolved against the customComponents registry.
 						3. CnCardGrid's default CnObjectCard.
 					-->
-					<template v-if="$slots.card" #card="{ object, selected }">
-						<slot name="card" :object="object" :selected="selected" />
-					</template>
-					<template v-else-if="resolvedCardComponent" #card="{ object, selected }">
-						<component
-							:is="resolvedCardComponent"
-							:item="object"
-							:object="object"
-							:schema="effectiveSchema"
-							:register="register"
-							:selected="selected"
-							@click="(...args) => onRowClick(object, args.find(isDomEvent))"
-							@mousedown="onCustomItemMouseDown"
-							@auxclick="onCustomItemAuxClick(object, $event)"
-							@select="onSelect(toggleIdInArray(internalSelectedIds, object[rowKey]))" />
-					</template>
-					<template v-if="hasRowActions" #card-actions="{ object }">
-						<slot name="row-actions" :row="object">
-							<CnRowActions
-								:actions="rowMenuActionsFor(object)"
-								:row="object"
-								:rowLabel="rowTitleFor(object)"
-								:triggerLabel="isBoardLook ? t('nextcloud-vue', 'More actions for {name}', { name: rowTitleFor(object) }) : ''"
-								:inline="rowInlineActions"
-								@action="onRowAction" />
-						</slot>
-					</template>
-				</CnCardGrid>
+							<template v-if="$slots.card" #card="{ object, selected }">
+								<slot name="card" :object="object" :selected="selected" />
+							</template>
+							<template v-else-if="resolvedCardComponent" #card="{ object, selected }">
+								<component
+									:is="resolvedCardComponent"
+									:item="object"
+									:object="object"
+									:schema="effectiveSchema"
+									:register="register"
+									:selected="selected"
+									@click="(...args) => onRowClick(object, args.find(isDomEvent))"
+									@mousedown="onCustomItemMouseDown"
+									@auxclick="onCustomItemAuxClick(object, $event)"
+									@select="onSelect(toggleIdInArray(internalSelectedIds, object[rowKey]))" />
+							</template>
+							<template v-if="hasRowActions" #card-actions="{ object }">
+								<slot name="row-actions" :row="object">
+									<CnRowActions
+										:actions="rowMenuActionsFor(object)"
+										:row="object"
+										:rowLabel="rowTitleFor(object)"
+										:triggerLabel="isBoardLook ? t('nextcloud-vue', 'More actions for {name}', { name: rowTitleFor(object) }) : ''"
+										:inline="rowInlineActions"
+										@action="onRowAction" />
+								</slot>
+							</template>
+						</CnCardGrid>
+					</section>
+				</div>
 
 				<!-- Right-click context menu (positioned at cursor via CSS). Same per-row list as the row actions menu, so the two never drift. -->
 				<CnContextMenu
@@ -1497,7 +1667,7 @@
 				<!-- A notice under the list (`notice`): DqPrivacy's "Een
 				     AVG-verzoek is een zaak met ..." band. -->
 				<NcNoteCard
-					v-if="notice && notice.text && !noticeOnPage"
+					v-if="noticeShown && !noticeOnPage"
 					class="cn-index-page__notice"
 					:type="noticeType"
 					data-testid="cn-index-page-notice">
@@ -1554,7 +1724,7 @@
 		<!-- The notice under the list card, on the page ground
 		     (`notice.placement: 'page'`, DqContracten). -->
 		<NcNoteCard
-			v-if="notice && notice.text && noticeOnPage"
+			v-if="noticeShown && noticeOnPage"
 			class="cn-index-page__notice cn-index-page__notice--page"
 			:type="noticeType"
 			data-testid="cn-index-page-notice">
@@ -1655,7 +1825,9 @@ import { useSavedViewsApi } from '../../composables/useSavedViewsApi.js'
 import { METADATA_COLUMNS } from '../../constants/metadata.js'
 import { useObjectStore } from '../../store/useObjectStore.js'
 import { followItemActionLink, headerActionAsLink, resolveItemActionLink, routeHref } from '../../utils/actionLink.js'
-import { buildOnSuccessRoute, dispatchAction as dispatchSharedAction, isExternalActionTarget, resolveRegisteredHandler } from '../../utils/actionsDispatcher.js'
+import { buildOnSuccessRoute, dispatchAction as dispatchSharedAction, fetchApiCallPreview, isExternalActionTarget, resolveRegisteredHandler } from '../../utils/actionsDispatcher.js'
+import { asksBeforeRunning } from '../../utils/asksBeforeRunning.js'
+import { isBoardDropCall, runBoardDropCall } from '../../utils/boardDropCall.js'
 import {
 	buildReferenceStages,
 	buildValueStages,
@@ -1669,6 +1841,7 @@ import {
 	refIdOf,
 	resolveDropValue,
 } from '../../utils/boardReferenceColumns.js'
+import { settableSchemaFields } from '../../utils/bulkEditFields.js'
 import { fetchBulkJob, isBulkJobFinished } from '../../utils/bulkJobApi.js'
 import { normalizeNotice, PAGE_NOTICE_CHANNEL } from '../../utils/cardNotices.js'
 import { cnFetchJson } from '../../utils/cnFetch.js'
@@ -1676,10 +1849,12 @@ import { isColumnSortable } from '../../utils/columnFilters.js'
 import { filterRowsByComputed } from '../../utils/computedFilter.js'
 import { carryCountMemo, countAskingOnlyNew } from '../../utils/countAskingOnlyNew.js'
 import { countLine, footerNoteForView } from '../../utils/countLine.js'
+import { filtersToFields } from '../../utils/declaredFilters.js'
 import { reportBindingProblems } from '../../utils/diagnostics.js'
 import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { endpointSaveErrors, endpointSaveRequest } from '../../utils/endpointSave.js'
 import { MERGED_SEPARATOR } from '../../utils/facets.js'
+import { facetsFromSource, matchedIds, narrowRows, recountFacets } from '../../utils/facetSource.js'
 import { fetchAggregateValue, fetchGroupedCounts } from '../../utils/fetchAggregate.js'
 import { fetchFilterCounts, fetchListTotals } from '../../utils/fetchFilterCounts.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
@@ -1687,9 +1862,9 @@ import { listText, rangeChipText, rangeEnds, relativeRangeText } from '../../uti
 import { filterTokenWords, isFilterToken } from '../../utils/filterTokenWords.js'
 import { folderRowsInFlight, shareFolderRows } from '../../utils/folderRowsInFlight.js'
 import { unwrapAppConfig } from '../../utils/formatMetric.js'
+import { schemaFromFormFields } from '../../utils/formFieldsSchema.js'
 import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
-import { prefixUrl } from '../../utils/headers.js'
-import { buildHeaders } from '../../utils/headers.js'
+import { buildHeaders, buildQueryString, prefixUrl } from '../../utils/headers.js'
 import { HEADING_LEVEL } from '../../utils/headingLevel.js'
 import { buildExportUrl } from '../../utils/indexExportHelpers.js'
 import { labelsByField } from '../../utils/labelsByField.js'
@@ -1709,7 +1884,6 @@ import { withPersonalLenses } from '../../utils/personalLenses.js'
 import { primeCellNameLookups } from '../../utils/primeCellNames.js'
 import { getDotted } from '../../utils/propertySourceFill.js'
 import { propertyTitle } from '../../utils/propertyTitle.js'
-import { positionChanges } from '../../utils/reorderPositions.js'
 import { dropOptionalUnresolved, MY_TEAM_TOKEN, resolveDeepTokens, resolveFilterTokens, resolveFilterValue } from '../../utils/resolveFilterTokens.js'
 import { resolveRowActions } from '../../utils/resolveRowActions.js'
 import { heldDefaultFilters, resolveFilterMap, resolveQueryFilters } from '../../utils/routeFilters.js'
@@ -1719,6 +1893,7 @@ import { prefetchRowCounts } from '../../utils/rowAggregate.js'
 import { isNewTabClick, isNewTabHandled, isRowMiddleClick, markNewTabHandled, preventMiddleClickAutoscroll } from '../../utils/rowAuxClick.js'
 import { compileRowClass } from '../../utils/rowClassRules.js'
 import { countColumnsOf, fillRowTokens } from '../../utils/rowCountColumns.js'
+import { rowGroupSections } from '../../utils/rowGroupSections.js'
 import { DEFAULT_ROW_INDICATOR_CAP } from '../../utils/rowIndicators.js'
 import { buildRouteQueryFromViewState, buildViewCreatePayload, defaultFilterViews, extractViewState, extractViewStateFromRouteQuery, normalizeSharedWith, pageOffersSavedViews, savedViewScope, schemaSlug, viewAccess, viewMatchesScope } from '../../utils/savedViewHelpers.js'
 import { savedViewIcon } from '../../utils/savedViewMenu.js'
@@ -1731,9 +1906,11 @@ import { readSearchRefusal, searchRefusalNotice } from '../../utils/searchRefusa
 import { orderToSortKeys } from '../../utils/sortOrder.js'
 import { annotateRows, filterSourceRows, pageSourceRows, rowsFromSourceBody } from '../../utils/sortSourceRows.js'
 import { stripTrailingSlashes } from '../../utils/trailingSlashes.js'
+import { UNION_TYPE_KEY } from '../../utils/unionSources.js'
 import { userDisplayName } from '../../utils/userDisplayName.js'
-import { evaluateVisibleWhen } from '../../utils/visibleWhen.js'
+import { evaluateVisibleWhen, splitRowVisibleWhen } from '../../utils/visibleWhen.js'
 import { dispatchObjectCreated } from '../../utils/walkthroughSignals.js'
+import { mondayOf, weekHourRows, weekItems, weekRange } from '../../utils/weekCalendar.js'
 import { CnActionButtons } from '../CnActionButtons/index.js'
 import { CnActionsBar } from '../CnActionsBar/index.js'
 import { CnCardGrid } from '../CnCardGrid/index.js'
@@ -1751,21 +1928,26 @@ import { CnRowActions } from '../CnRowActions/index.js'
 import { CnSavedViewsControl } from '../CnSavedViewsControl/index.js'
 import { CnScanField } from '../CnScanField/index.js'
 import { applyAiContext } from './aiContext.js'
+import { batchActionOf, runBulkApiCall } from './bulkApiCall.js'
 import { buildDefaultActions } from './defaultActions.js'
-import { chosenFilterSelectValue, chosenSortSelectValue, declaredFilterSelectOptions, filterSelectControlEntriesOf, filterSelectEntriesOf } from './filterSelects.js'
+import { chosenFilterSelectValue, chosenSortSelectValue, declaredFilterSelectOptions, filterSelectControlEntriesOf, filterSelectEntriesOf, filterSelectRowLabel } from './filterSelects.js'
+import { cardSize, galleryCardFields, galleryCards, gallerySchema, recordOfCard } from './galleryCards.js'
 import { hierarchyParentField } from './indexTree.js'
 import { arrivedByHistoryStep, recallListScroll, rememberListScroll, restoreListScroll, scrollerOf } from './listScrollMemory.js'
 import { dispatchAction } from './manifestActionDispatch.js'
 import { applyManualOrder, dropInOrder, manualOrderKey, moveInOrder, visibleIdsOf } from './manualOrder.js'
 import { orderColumns, personalColumnsKey, reconcilePersonalColumns } from './personalColumns.js'
+import { ranksAfterMove, sortByRank } from './rankOrder.js'
+import { finishReturn } from './returnAction.js'
 import { rowsToCsv } from './rowsToCsv.js'
 import { boardOfPresentation, settingsOfPresentation, viewModeOfPresentation } from './savedViewPresentation.js'
 import { resolveSegmentIndex, SEGMENT_QUERY_KEY, segmentEntriesOf } from './segmentFilters.js'
 import { createSelfModeActions, resolveRowTarget, rowPairUnknown } from './selfModeActions.js'
 import { parseDispositionFilename, triggerBlobDownload } from './selfModeIO.js'
 import { applyRowPatches, normalisePaneWidth, rowIdOf, splitLayoutFor } from './splitView.js'
-import { declaredSearchFields, useNamedSource } from './useNamedSource.js'
+import { declaredSearchFields, tabHasSource, useNamedSource } from './useNamedSource.js'
 import { BOARD_PAGE_SIZE, mapPlotAllLimitOf, resolveInitialQuickFilterIndex, useSelfFetchList } from './useSelfFetchList.js'
+import { tabSources, useUnionSources } from './useUnionSources.js'
 
 // Dialogs and the alternate list views render only once opened or chosen, so
 // they load on first render instead of riding in the index page's chunk.
@@ -1773,6 +1955,7 @@ const CnAdvancedFormDialog = lazyComponent(() => import('../CnAdvancedFormDialog
 const CnBoardView = lazyComponent(() => import('../CnBoardView/CnBoardView.vue'), 'CnBoardView')
 const CnCopyDialog = lazyComponent(() => import('../CnCopyDialog/CnCopyDialog.vue'), 'CnCopyDialog')
 const CnDateAxisView = lazyComponent(() => import('../CnDateAxisView/CnDateAxisView.vue'), 'CnDateAxisView')
+const CnGanttView = lazyComponent(() => import('../CnGanttView/CnGanttView.vue'), 'CnGanttView')
 const CnDeleteDialog = lazyComponent(() => import('../CnDeleteDialog/CnDeleteDialog.vue'), 'CnDeleteDialog')
 const CnFormDialog = lazyComponent(() => import('../CnFormDialog/CnFormDialog.vue'), 'CnFormDialog')
 const CnMapWidget = lazyComponent(() => import('../CnMapWidget/CnMapWidget.vue'), 'CnMapWidget')
@@ -1782,6 +1965,7 @@ const CnMassDeleteDialog = lazyComponent(() => import('../CnMassDeleteDialog/CnM
 const CnMassExportDialog = lazyComponent(() => import('../CnMassExportDialog/CnMassExportDialog.vue'), 'CnMassExportDialog')
 const CnMassImportDialog = lazyComponent(() => import('../CnMassImportDialog/CnMassImportDialog.vue'), 'CnMassImportDialog')
 const CnObjectCalendar = lazyComponent(() => import('../CnObjectCalendar/CnObjectCalendar.vue'), 'CnObjectCalendar')
+const CnWeekGrid = lazyComponent(() => import('../CnWeekGrid/CnWeekGrid.vue'), 'CnWeekGrid')
 const CnQuickEditDialog = lazyComponent(() => import('../../dialogs/CnQuickEditDialog.vue'), 'CnQuickEditDialog')
 const CnSaveViewDialog = lazyComponent(() => import('../CnSaveViewDialog/CnSaveViewDialog.vue'), 'CnSaveViewDialog')
 const CnSavedViewEditDialog = lazyComponent(() => import('../CnSavedViewEditDialog/CnSavedViewEditDialog.vue'), 'CnSavedViewEditDialog')
@@ -1895,7 +2079,7 @@ function isRangeControl(prop) {
  */
 function declaredFilterFields(props) {
 	const fields = props.sidebar && props.sidebar.fields
-	const declared = (fields && typeof fields === 'object') ? { ...fields } : {}
+	const declared = { ...filtersToFields(props.declaredFilters), ...((fields && typeof fields === 'object') ? fields : {}) }
 	// An endpoint source's facet pickers are filters the address carries too.
 	const facets = props.sourceConfig && Array.isArray(props.sourceConfig.facets) ? props.sourceConfig.facets : []
 	for (const facet of facets) {
@@ -2245,6 +2429,35 @@ function quickFilterSignature(tab) {
 	return JSON.stringify([tab.label || '', tab.activeLabel || '', tab.visibleWhen || null])
 }
 
+/** The event-bus channel a dialog fires after it acted on the page's rows. */
+const PAGE_REFRESH_CHANNEL = 'cn:page:refresh'
+
+/**
+ * A row action with the page's verdict on its `visibleWhen` applied: the
+ * page part (an endpoint, a source) is replaced by that verdict, and the row
+ * part stays for each row to decide. Until the verdict is in, it is false.
+ *
+ * @param {object} action The resolved row action.
+ * @param {object} verdicts The page's verdicts, by action id or label.
+ * @return {object} The action to draw.
+ * @spec openspec/changes/row-action-endpoint-visibility/specs/index-page/spec.md#requirement-a-row-action-can-be-hidden-on-an-endpoints-answer
+ */
+function applyRowActionPageVerdict(action, verdicts) {
+	if (!action || action.builtin === true || !action.visibleWhen) {
+		return action
+	}
+	const { local, page } = splitRowVisibleWhen(action.visibleWhen)
+	if (!page) {
+		return action
+	}
+	const allowed = verdicts[String(action.id ?? action.label)] === true
+	const own = action.visible
+	const visible = typeof own === 'function'
+		? (row) => allowed && !!own(row)
+		: allowed && (own === undefined || !!own)
+	return { ...action, visibleWhen: local || undefined, visible }
+}
+
 export default {
 	name: 'CnIndexPage',
 
@@ -2290,7 +2503,9 @@ export default {
 		CnExpandableRow,
 		CnBoardView,
 		CnDateAxisView,
+		CnGanttView,
 		CnObjectCalendar,
+		CnWeekGrid,
 		CnMapWidget,
 		CnObjectList,
 		CnFolderSidebar,
@@ -2541,7 +2756,11 @@ export default {
 		 * `placement: 'page'` draws it under the list card, on the page
 		 * ground, instead of inside the list under its rows.
 		 *
-		 * @type {{text: string, variant?: string, placement?: string}|null}
+		 * `visibleWhen` shows it only for readers it holds for (reader groups,
+		 * an endpoint such as `/api/me`, an installed app); until the answer is
+		 * in, or when it fails, the notice stays hidden.
+		 *
+		 * @type {{text: string, variant?: string, placement?: string, visibleWhen?: object}|null}
 		 * @spec openspec/changes/archive/2026-12-05-index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-show-a-notice-under-its-list
 		 * @spec openspec/changes/archive/2026-12-05-index-notice-below-card/specs/index-page/spec.md#requirement-an-index-page-notice-can-sit-under-the-list-card
 		 */
@@ -3114,11 +3333,12 @@ export default {
 		 * Filter selects before the search field (manifest
 		 * `config.filterSelects`), after the segment switch: `[{ field, label?,
 		 * allLabel?, options?: [{ value, label }], source?: { register?, schema,
-		 * labelField?, filter? } }]`. Each draws "<label>: <All>" as a select;
+		 * labelField?, labelTemplate?, filter? } }]`. Each draws "<label>: <All>" as a select;
 		 * a choice sets the page filter on its field (it shows among the active
 		 * filters and clears with them), All takes it off. The options are the
 		 * declared ones, else the field's schema enum, else the records the field
-		 * references (`source`, else the property's `$ref`) by `labelField`
+		 * references (`source`, else the property's `$ref`) by `labelTemplate`
+		 * (`{firstName} {lastName}`) when it gives text, else `labelField`
 		 * (default `title`). Absent (the default) draws nothing (board
 		 * frankendesk/DqCases: "Zaaktype: Alle").
 		 *
@@ -3486,6 +3706,19 @@ export default {
 		},
 
 		/**
+		 * The row field that names a row's parent row (CnDataTable `parentField`):
+		 * a child row is shown under its parent and a parent folds its children.
+		 * Manifest: `config.parentField`.
+		 *
+		 * @spec openspec/changes/index-grouping/specs/index-page/spec.md#requirement-an-index-page-folds-child-rows-under-their-parent
+		 * @type {string}
+		 */
+		parentField: {
+			type: String,
+			default: '',
+		},
+
+		/**
 		 * Filters over a type's own declared fields, beside the search
 		 * (CnRelatedFieldFilters): `{ definitions: { register, schema, filter },
 		 * related: { schema, backref, definitionKey?, valueKey? } }`.
@@ -3517,6 +3750,17 @@ export default {
 		entitySource: { type: String, default: '' },
 
 		/**
+		 * Several schemas listed as one index: their rows sorted together,
+		 * each with its type (the source's `label`, else its schema) under
+		 * `_sourceType`, which a column can show and the type filter narrows.
+		 * A source without `register` uses the page's `register`. Non-empty
+		 * `:objects` still wins.
+		 *
+		 * @type {Array<{register?: string, schema: string, label?: string, limit?: number}>}
+		 */
+		sources: { type: Array, default: () => [] },
+
+		/**
 		 * Route name a clicked row opens, overriding a named source's own
 		 * navigation.
 		 *
@@ -3542,6 +3786,22 @@ export default {
 		 * Config handed to the named source's loader (e.g. `{ app: 'dossiq' }`).
 		 */
 		sourceConfig: { type: Object, default: null },
+
+		/**
+		 * Facets from their own endpoint: `{ url, params? }`. The endpoint answers with dimensions, each value
+		 * with a count and the ids it matches; the sidebar shows them and ticked values narrow the rows.
+		 *
+		 * @type {{ url: string, params?: object }|null}
+		 */
+		facetSource: { type: Object, default: null },
+
+		/**
+		 * Declared filters, `[{ field, type, label? }]` with `type` one of `search`, `year`, `number-range` and `date-range`.
+		 * They become the sidebar's filter fields, narrow the list and stay in the address (manifest: `config.declaredFilters`).
+		 *
+		 * @type {Array<{field: string, type: string, label?: string}>|null}
+		 */
+		declaredFilters: { type: Array, default: null },
 
 		/** Pagination state: { page, pages, total, limit } */
 		pagination: {
@@ -3694,6 +3954,22 @@ export default {
 		},
 
 		/**
+		 * Field on each record that holds its rank. With it the rows are ordered
+		 * by that field (ascending) while no sort is chosen and no filter or
+		 * search hides rows, and a person can drag a row, or press Move up or
+		 * Move down, to a new place: the moved record's rank is written so it
+		 * sorts between its new neighbours, and a refused save puts the rows
+		 * back. Unlike `manualOrder`, the order belongs to the records and is
+		 * the same for everyone.
+		 *
+		 * @type {string}
+		 */
+		rankField: {
+			type: String,
+			default: '',
+		},
+
+		/**
 		 * Stable id this list's manual order is held under. Defaults to the
 		 * object type or the schema, so two lists of one schema on different
 		 * pages share an order only when the host says they should.
@@ -3705,20 +3981,6 @@ export default {
 			default: '',
 		},
 
-		/**
-		 * Row reorder saved on the records (`config.reorder`): `{ field }`
-		 * names the position field. Moving a row writes the new positions of
-		 * the rows that changed place and reloads the list, so the order is
-		 * the same for everyone. Stands down while a sort is active.
-		 *
-		 * @type {{field: string}|null}
-		 * @spec openspec/changes/computed-fields-and-buckets/specs/computed-fields/spec.md
-		 */
-		reorder: {
-			type: Object,
-			default: null,
-		},
-
 		/** Currently selected IDs */
 		selectedIds: {
 			type: Array,
@@ -3726,7 +3988,7 @@ export default {
 		},
 
 		/**
-		 * View mode: 'table', 'cards', 'list', 'map', 'board', 'dateAxis', 'calendar' or 'tree'.
+		 * View mode: 'table', 'cards', 'list', 'map', 'board', 'dateAxis', 'gantt', 'calendar' or 'tree'.
 		 * Default 'table'. List is opted in via `availableViewModes`; map via
 		 * `mapConfig` / `config.viewModes`; board and dateAxis via
 		 * `config.viewModes` and their own config blocks.
@@ -3788,12 +4050,29 @@ export default {
 		 * `pages[].config.viewModes`. When set it takes precedence over the
 		 * inferred availability (map otherwise appears iff `mapConfig` is
 		 * non-empty). Cards/table always render regardless of this list.
-		 * `'tree'` needs a schema with a hierarchy and a `register`.
+		 * `'tree'` needs a schema with a hierarchy and a `register`, or an
+		 * endpoint source with `sourceConfig.childrenPath`.
 		 *
-		 * @type {Array<'table' | 'cards' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar' | 'tree'>}
+		 * @type {Array<'table' | 'cards' | 'list' | 'map' | 'board' | 'dateAxis' | 'gantt' | 'calendar' | 'tree' | 'gallery'>}
 		 */
 		viewModes: {
 			type: Array,
+			default: null,
+		},
+
+		/**
+		 * The gallery view (index-page-gallery-view), offered when `viewModes`
+		 * lists `gallery`: `{ coverField, titleField, cardFields, cardSize }`.
+		 * Each row is a card with the cover field's image (a file, a list of
+		 * files or an image URL; the schema's own image when `coverField` is
+		 * unset), the title field as its title and at most four card fields.
+		 * `cardSize` is `small`, `medium` (default) or `large`. Fed from the
+		 * manifest as `pages[].config.gallery`.
+		 *
+		 * @type {{coverField?: string, titleField?: string, cardFields?: Array<string>, cardSize?: ('small'|'medium'|'large')}|null}
+		 */
+		gallery: {
+			type: Object,
 			default: null,
 		},
 
@@ -3875,12 +4154,27 @@ export default {
 		},
 
 		/**
+		 * The Gantt chart's configuration, mirroring the manifest
+		 * `config.gantt` block: `{ startField, endField, dependsOnField?,
+		 * groupField?, labelField?, zoom?, editable?, moveHandler? }`.
+		 * Offered only when both date fields are named and `viewModes` lists
+		 * `gantt`. With `editable`, a moved bar PATCHes both dates on the row,
+		 * or goes to the registered `moveHandler`.
+		 *
+		 * @type {object}
+		 */
+		gantt: {
+			type: Object,
+			default: () => ({}),
+		},
+
+		/**
 		 * The calendar's configuration, mirroring the manifest
-		 * `config.calendar` block: `{ dateField, endDateField?, titleField? }`.
+		 * `config.calendar` block: `{ dateField, endDateField?, titleField?, groupBy? }`.
 		 * Offered only when `dateField` is named and `viewModes` lists
 		 * `calendar`. Only the visible month is fetched.
 		 *
-		 * @type {{dateField?: string, endDateField?: string, titleField?: string}}
+		 * @type {{dateField?: string, endDateField?: string, titleField?: string, groupBy?: string}}
 		 */
 		calendar: {
 			type: Object,
@@ -3906,14 +4200,15 @@ export default {
 		 * Map is added separately via `mapConfig` / `viewModes`.
 		 *
 		 * `'tree'` is offered only when the schema declares a hierarchy
-		 * (`configuration['x-openregister-hierarchy'].parent`) and `register` is set.
+		 * (`configuration['x-openregister-hierarchy'].parent`) and `register` is set,
+		 * or on an endpoint source with `sourceConfig.childrenPath`.
 		 *
-		 * @type {Array<'cards' | 'table' | 'list' | 'map' | 'board' | 'dateAxis' | 'calendar' | 'tree'>}
+		 * @type {Array<'cards' | 'table' | 'list' | 'map' | 'board' | 'dateAxis' | 'gantt' | 'calendar' | 'tree' | 'gallery'>}
 		 */
 		availableViewModes: {
 			type: Array,
 			default: () => ['cards', 'table'],
-			validator: (modes) => modes.every((m) => ['cards', 'table', 'list', 'map', 'board', 'dateAxis', 'calendar', 'tree'].includes(m)),
+			validator: (modes) => modes.every((m) => ['cards', 'table', 'list', 'map', 'board', 'dateAxis', 'gantt', 'calendar', 'tree', 'gallery'].includes(m)),
 		},
 
 		/** Current sort key */
@@ -4021,6 +4316,16 @@ export default {
 		actions: {
 			type: Array,
 			default: () => [],
+		},
+
+		/**
+		 * The endpoint that finishes a hosted sign-in started by a `connect` row action (nextcloud-vue#4005): a URL, or `{ url, method?, successMessage?, errorMessage? }`.
+		 * When the page opens with `connected=ok` in its query it is called once with the route's `:id` as `@objectId`, then the list reloads; any other `connected` value shows an error note and calls nothing.
+		 * @type {string|{url: string, method?: string, successMessage?: string, errorMessage?: string}|null}
+		 */
+		returnAction: {
+			type: [String, Object],
+			default: null,
 		},
 
 		/**
@@ -4485,6 +4790,19 @@ export default {
 		},
 
 		/**
+		 * Field names the address may seed into the create dialog: with
+		 * `?action=create&<field>=<value>` the dialog opens with that field
+		 * set, and the key leaves the address. A value the field's `enum`
+		 * does not list is ignored, so the field stays empty.
+		 *
+		 * @type {string[]}
+		 */
+		createQueryFields: {
+			type: Array,
+			default: () => [],
+		},
+
+		/**
 		 * Where to go after a successful create from the built-in Add dialog.
 		 * A route name, or `{ name, paramField?, objectParam? }`; the created
 		 * object's id is merged into the params. Empty stays on the list.
@@ -4547,6 +4865,20 @@ export default {
 		 * @type {{create?: string, update?: string, updateMethod?: ('PATCH'|'PUT'|'POST'), fields?: Array<string>, errorField?: string}|null}
 		 */
 		saveEndpoint: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * The built-in form's fields for a page without an OpenRegister schema,
+		 * such as a list over the app's own endpoint (manifest `config.form`).
+		 * Each of `fields` is `{key, label?, type?, required?, description?,
+		 * enum?, format?, widget?, default?}`; the form shows them in this
+		 * order. A schema, when the page has one, still wins. Absent: unchanged.
+		 *
+		 * @type {{fields: Array<{key: string, label?: string, type?: string, required?: boolean, description?: string, enum?: Array, format?: string, widget?: string, default?: (string|number|boolean|Array|object|null)}>}|null}
+		 */
+		form: {
 			type: Object,
 			default: null,
 		},
@@ -5268,6 +5600,19 @@ export default {
 		},
 
 		/**
+		 * Show the Add button only for readers this condition holds for (reader
+		 * groups, an endpoint such as `/api/me`, an installed app). The button
+		 * stays hidden until the answer is in, and when the request fails.
+		 *
+		 * @type {object|null}
+		 * @spec openspec/changes/index-conditional-notice/specs/index-page/spec.md#requirement-an-index-page-add-button-can-show-only-for-some-readers
+		 */
+		addVisibleWhen: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * Store instance for automatic save integration. When provided alongside
 		 * objectType, the form dialog saves directly to the store instead of
 		 * emitting create/edit events. The object type must already be registered
@@ -5472,7 +5817,11 @@ export default {
 		 * OpenRegister bulk job (`CnBulkEditDialog`). Not offered when absent, when `fields` is
 		 * empty, or when the instance's `/api/bulk-actions` lacks `openregister:set-properties`.
 		 *
-		 * @type {{fields: Array<string>}|null}
+		 * `fields: 'schema'` offers the listed schema's settable properties instead (single plain
+		 * values that are not read-only, hidden, immutable, a relation or a per-row format), for a
+		 * page whose schema the reader picks.
+		 *
+		 * @type {{fields: Array<string>|'schema'}|null}
 		 */
 		bulkEdit: {
 			type: Object,
@@ -5487,6 +5836,18 @@ export default {
 		bulkTransitions: {
 			type: Boolean,
 			default: false,
+		},
+
+		/**
+		 * Props every declared bulk dialog (`bulkActions[]` with a `target`) receives, merged
+		 * under the entry's own props and over `selectedIds` and `count`. CnIndexSourcePage
+		 * sets it to the reader's `{ register, schema }` pick, so a dialog knows what it acts on.
+		 *
+		 * @type {object|null}
+		 */
+		bulkModalProps: {
+			type: Object,
+			default: null,
 		},
 
 		/**
@@ -5548,6 +5909,7 @@ export default {
 		'add',
 		'apply-view',
 		'board-move',
+		'gantt-move',
 		'board-column-field-change',
 		'bulk-action',
 		'bulk-edit-done',
@@ -5587,7 +5949,6 @@ export default {
 		'split-close',
 		'split-saved',
 		'manual-order-change',
-		'record-order-change',
 		'cell-edit',
 	],
 
@@ -5613,6 +5974,8 @@ export default {
 		// The selected folder's own `{ schema, register? }`, or null. Written by
 		// onFolderSelect(); useSelfFetchList turns it into the loaded object type.
 		const activeFolderSchema = ref(null)
+		// The dimension keys `facetSource` answered with; they narrow the loaded rows and stay out of the server query.
+		const facetSourceKeys = ref([])
 
 		const {
 			isSelfFetch,
@@ -5624,7 +5987,7 @@ export default {
 			contentSearch,
 			selfFetchTokenCtx,
 			initialQueryFilterKeys,
-		} = useSelfFetchList(props, getCurrentInstance(), inject, { activeFolderSchema })
+		} = useSelfFetchList(props, getCurrentInstance(), inject, { activeFolderSchema, facetSourceKeys })
 
 		// The sidebar's chosen values on a NAMED-SOURCE page. Self-fetch keeps
 		// its own in `useSelfFetchList`; a named source had nowhere to put
@@ -5655,7 +6018,30 @@ export default {
 			namedFirstLoad,
 		} = useNamedSource(props, { activeQuickFilterIndex, activeFilters: namedActiveFilters, paging: namedPaging, searchTerm: namedSearchTerm, sort: namedSort })
 
+		const unionTranslate = inject('cnTranslate', null)
+		const unionVm = getCurrentInstance()
+		const {
+			isUnionSource,
+			unionActive,
+			unionRowsShown,
+			unionLoading,
+			unionTypes,
+			unionType,
+			unionReload,
+		} = useUnionSources(props, {
+			translate: (text) => (typeof unionTranslate === 'function' ? unionTranslate(text) : text),
+			activeTab: () => (withPersonalLenses(props.quickFilters, props.personalLenses) || [])[activeQuickFilterIndex.value] || null,
+			routeParams: () => (unionVm && unionVm.proxy && unionVm.proxy.$route ? unionVm.proxy.$route.params : null),
+		})
+
 		return {
+			isUnionSource,
+			unionActive,
+			unionRowsShown,
+			unionLoading,
+			unionTypes,
+			unionType,
+			unionReload,
 			isBoard: isBoardLook,
 			isBoardLook,
 			lookClass,
@@ -5685,6 +6071,7 @@ export default {
 			selectedQuickFilterIndices,
 			contentSearch,
 			activeFolderSchema,
+			facetSourceKeys,
 			selfFetchTokenCtx,
 			initialQueryFilterKeys,
 		}
@@ -5692,6 +6079,10 @@ export default {
 
 	data() {
 		return {
+			/** The facets `facetSource` answered with, in the sidebar's shape. */
+			facetSourceFacets: {},
+			/** Create-dialog seed read from the address (`createQueryFields`), by field name. */
+			querySeed: {},
 			/** Per-row counts of the `countFrom` columns, by column key and row key (null: unreadable). */
 			rowCounts: {},
 			/** Bulk jobs still writing after their dialog closed. */
@@ -5706,10 +6097,16 @@ export default {
 			objectBulkActions: [],
 			/** The verdict of each header action's `visibleWhen`, by id; an action waits hidden until it is in. */
 			headerActionVisibility: {},
+			/** The verdict of the page part (an endpoint, a source) of each row action's `visibleWhen`, by id or label; the action waits hidden until it is in. */
+			rowActionPageVisibility: {},
 			/** Whether each header action's `disabledWhen` holds, by id. */
 			headerActionDisabled: {},
 			/** The verdict of each quick filter's `visibleWhen`, by its signature; its Active chip waits hidden until it is in. */
 			quickFilterVisibility: {},
+			/** The verdict of `notice.visibleWhen`; the notice waits hidden until it holds. */
+			noticeVisible: false,
+			/** The verdict of `addVisibleWhen`; the Add button waits hidden until it holds. */
+			addVisible: false,
 			/** The code in the scan field, the code waiting to open its record, and whether the last scan found nothing. */
 			scanCode: null,
 			pendingScanOpen: null,
@@ -5744,6 +6141,8 @@ export default {
 			dialogHeaderRuns: [],
 			/** The visible calendar window `{ rangeStart, rangeEnd }` (ISO dates), or null outside calendar mode. */
 			calendarRange: null,
+			/** The Monday of the week the week view shows, or null for this week. */
+			calendarWeek: null,
 			/** The page size to restore when leaving calendar mode. */
 			calendarPrevPageSize: null,
 			// The table's page size while the board view holds the list at
@@ -5827,6 +6226,8 @@ export default {
 			focusedRowIndex: -1,
 			// The row the context menu shows: set on open, never cleared on close, so a closing menu keeps its entries and a late close cannot null a reopened one.
 			contextMenuShownRow: null,
+			/** The open board drop form: `{ dialog, resolve, reject }`, or null. */
+			boardDropForm: null,
 			/** The row a quick edit is open on, or null. */
 			quickEditRow: null,
 			/** The row as the server holds it, after a stale save. */
@@ -5870,6 +6271,12 @@ export default {
 			viewPendingDelete: null,
 			/** An `api-call` header action waiting on its confirmation, or null. */
 			headerApiCallPending: null,
+			/** An `api-call` row action waiting on its confirmation (`{ action, row, run }`), or null. */
+			rowApiCallPending: null,
+			/** An `api-call` bulk action waiting on its confirmation (`{ entry, selectedIds }`), or null. */
+			bulkApiCallPending: null,
+			/** What the open api-call confirm's preview answered (`{ text }`), or null. */
+			apiCallPreview: null,
 			/** The own view whose audience is being changed (CnSavedViewShareDialog), or null. */
 			viewPendingShare: null,
 			/** The own view being renamed or re-filtered (CnSavedViewEditDialog), or null. */
@@ -5891,6 +6298,8 @@ export default {
 			// Manual order: the row ids this person dragged into an order, read
 			// from and written to their own preferences. Never on the records.
 			manualOrderIds: [],
+			// Ranks written by a move and not yet in the loaded rows: id to rank.
+			rankPatches: {},
 			// Personal column layout: `{ columns, pinned }` read from preferences
 			// or set by the sidebar, and the columns of an applied saved view.
 			personalLayout: null,
@@ -6475,6 +6884,11 @@ export default {
 		 * @return {string}
 		 * @spec openspec/changes/archive/2026-12-05-index-endpoint-source-states/specs/index-page/spec.md
 		 */
+		/** @return {boolean} True when a tab of this page reads its own source (`entitySource` on a quick-filter entry). */
+		hasTabSources() {
+			return Array.isArray(this.quickFilters) && this.quickFilters.some(tabHasSource)
+		},
+
 		sourceRefusal() {
 			return this.isNamedSource && this.namedSource && typeof this.namedSource.refusal === 'function' ? (this.namedSource.refusal() || '') : ''
 		},
@@ -6536,6 +6950,46 @@ export default {
 			return this.isNamedSource && this.namedSource && typeof this.namedSource.note === 'function' ? (this.namedSource.note() || '') : ''
 		},
 
+		/**
+		 * The declared flag switch of an endpoint source, once its answer holds the flag.
+		 *
+		 * @return {object|null} `sourceConfig.flagSwitch`, or null.
+		 * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
+		 */
+		sourceFlagSwitch() {
+			const declared = this.sourceConfig && this.sourceConfig.flagSwitch
+			if (!this.isNamedSource || !this.namedSource || typeof this.namedSource.flag !== 'function' || !declared || typeof declared !== 'object') {
+				return null
+			}
+			return this.namedSource.flag() === null ? null : declared
+		},
+
+		/** @return {boolean|null} The flag's value in the last answer. */
+		sourceFlag() {
+			return this.sourceFlagSwitch ? this.namedSource.flag() : null
+		},
+
+		/** @return {boolean} Whether a flag change is on its way. */
+		sourceFlagSaving() {
+			return this.sourceFlagSwitch ? this.namedSource.flagSaving() === true : false
+		},
+
+		/** @return {string} Why the last flag change was refused, or ''. */
+		sourceFlagRefusal() {
+			return this.sourceFlagSwitch ? (this.namedSource.flagRefusal() || '') : ''
+		},
+
+		/**
+		 * The summary entries the named source read off its last answer.
+		 *
+		 * @return {Array<{label: string, value: string}>}
+		 * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-shows-a-summary-of-its-answer
+		 */
+		sourceSummary() {
+			const summary = this.isNamedSource && this.namedSource && typeof this.namedSource.summary === 'function' ? this.namedSource.summary() : []
+			return Array.isArray(summary) ? summary : []
+		},
+
 		/** @return {string} What to do after a refused search. */
 		searchRefusalHintText() {
 			if (this.searchRefusalHint) {
@@ -6552,6 +7006,9 @@ export default {
 		effectiveObjects() {
 			if (this.takeAlongActive) {
 				return searchAndSortLocally(this.takeAlongSet.rows, { search: this.effectiveSearchValue, sortKey: this.effectiveSortKey, sortOrder: this.effectiveSortOrder })
+			}
+			if (this.unionActive) {
+				return this.unionRowsShown
 			}
 			if (this.isNamedSource) {
 				const sortsRows = !!(this.namedSource && this.namedSource.sortsRows === true)
@@ -6745,8 +7202,26 @@ export default {
 		},
 
 		/**
+		 * The hour rows of the week view.
+		 *
+		 * @return {Array<object>} Rows for `CnWeekGrid`.
+		 */
+		calendarWeekRows() {
+			return weekHourRows(this.viewCalendar.dayStart, this.viewCalendar.dayEnd)
+		},
+
+		/**
+		 * The loaded rows as week-grid entries, availability blocks included.
+		 *
+		 * @return {Array<object>} Entries for `CnWeekGrid`.
+		 */
+		calendarWeekItems() {
+			return weekItems(this.displayObjects, this.viewCalendar, this.rowKey, t('nextcloud-vue', 'Available'))
+		},
+
+		/**
 		 * The month window as list-query conditions, only in calendar mode.
-		 * With an end field an entry counts when it overlaps the window;
+		 * An endpoint source (`collectionUrl`) gets `start` and `end`. With an end field an entry counts when it overlaps the window;
 		 * without one, when its date falls inside it. Read by
 		 * `useSelfFetchList`'s fixed-filter getter, and empty outside calendar
 		 * mode so the table is never narrowed after leaving.
@@ -6755,14 +7230,57 @@ export default {
 		 */
 		calendarRangeFilter() {
 			const cal = this.viewCalendar
-			if (this.currentViewMode !== 'calendar' || !cal.dateField || !this.calendarRange) {
+			// The week view has its window from the first render, before the grid
+			// is moved, so it starts on this week.
+			const range = this.calendarRange
+				|| (cal.view === 'week' ? weekRange(this.calendarWeek || mondayOf(new Date()), cal.days === 7 ? 7 : 5) : null)
+			if (this.currentViewMode !== 'calendar' || !cal.dateField || !range) {
 				return {}
 			}
-			const { rangeStart, rangeEnd } = this.calendarRange
-			if (cal.endDateField) {
-				return { [`${cal.dateField}[lte]`]: rangeEnd, [`${cal.endDateField}[gte]`]: rangeStart }
+			const { rangeStart, rangeEnd } = range
+			// An app endpoint is asked for the visible range as `start` and
+			// `end`; it decides itself which of its rows fall inside.
+			if (this.collectionUrl) {
+				return { start: rangeStart, end: rangeEnd }
 			}
-			return { [`${cal.dateField}[gte]`]: rangeStart, [`${cal.dateField}[lte]`]: rangeEnd }
+			// A week's rows carry a time, so its last day runs to the end of that day.
+			const endBound = cal.view === 'week' ? `${rangeEnd}T23:59:59` : rangeEnd
+			if (cal.endDateField) {
+				return { [`${cal.dateField}[lte]`]: endBound, [`${cal.endDateField}[gte]`]: rangeStart }
+			}
+			return { [`${cal.dateField}[gte]`]: rangeStart, [`${cal.dateField}[lte]`]: endBound }
+		},
+
+		/**
+		 * The card view's grids: one, or one per `rowGroups` section with the head
+		 * that names it. A group's title comes from an inline `groups` record, else
+		 * the raw value; rows without a value come last under `ungroupedTitle`.
+		 *
+		 * @spec openspec/changes/index-grouping/specs/index-page/spec.md#requirement-an-index-page-shows-its-cards-under-headings-by-a-field
+		 * @return {Array<{key: string, head: object|null, rows: Array<object>}>}
+		 */
+		cardSections() {
+			const rows = this.displayObjects
+			const config = this.rowGroups
+			if (!config || !config.field || !Array.isArray(rows) || rows.length === 0) {
+				return [{ key: '__all__', head: null, rows }]
+			}
+			const grouped = rowGroupSections({
+				rows,
+				rowKey: this.rowKey,
+				config: { ...config, ungroupedTitle: config.ungroupedTitle ? this.cnTranslate(config.ungroupedTitle) : t('nextcloud-vue', 'No group') },
+				records: Array.isArray(config.groups) ? config.groups : [],
+				fill: (template, record) => fillTemplate(this.cnTranslate(template), record),
+			})
+			const sections = []
+			for (const row of grouped.rows) {
+				const head = grouped.heads[String(row[this.rowKey])]
+				if (head || sections.length === 0) {
+					sections.push({ key: head ? head.key : '__all__', head: head || null, rows: [] })
+				}
+				sections[sections.length - 1].rows.push(row)
+			}
+			return sections
 		},
 
 		/**
@@ -6781,9 +7299,22 @@ export default {
 			// neither writes anything onto the records.
 			const narrowed = this.activeComputedQuickFilters.reduce((rows, chosen) => filterRowsByComputed(rows, chosen.column, chosen.value), this.sortedObjects)
 			const patched = applyRowPatches(narrowed, this.splitRowPatches, this.rowKey)
-			return this.manualOrderActive
+			if (this.rankOrderActive) {
+				return narrowRows(sortByRank(this.withRankPatches(patched), this.rankField), this.facetSourceIds)
+			}
+			const ordered = this.manualOrderActive
 				? applyManualOrder(patched, this.manualOrderIds, this.rowKey)
 				: patched
+			return narrowRows(ordered, this.facetSourceIds)
+		},
+
+		/**
+		 * The ids the ticked `facetSource` values match, or null when the page has no facet source or nothing is ticked.
+		 *
+		 * @return {Set<string>|null}
+		 */
+		facetSourceIds() {
+			return this.facetSource ? matchedIds(this.facetSourceFacets, this.effectiveActiveFilters) : null
 		},
 
 		/**
@@ -6920,17 +7451,62 @@ export default {
 		 * @spec openspec/specs/index-page/spec.md#requirement-a-person-orders-their-own-lists-and-their-own-navigation
 		 */
 		rowsDraggable() {
-			return (this.manualOrder === true || this.recordReorderField !== '') && !this.effectiveSortKey
+			return (this.manualOrder === true || this.rankOrderReady) && !this.effectiveSortKey
 		},
 
 		/**
-		 * The position field a row move writes to (`reorder.field`), '' when
-		 * the order is not saved on the records.
+		 * Whether rows are ordered by `rankField`: set, and no sort chosen.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/index-rank-field/specs/index-page/spec.md
+		 */
+		rankOrderActive() {
+			return Boolean(this.rankField) && !this.effectiveSortKey
+		},
+
+		/**
+		 * Whether the rank can be changed now: ordered by rank and nothing hides rows.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/index-rank-field/specs/index-page/spec.md
+		 */
+		rankOrderReady() {
+			return this.rankOrderActive
+				&& Object.keys(this.effectiveActiveFilters || {}).length === 0
+				&& !this.searchTermForRank
+				&& this.rankListFitsOnePage
+		},
+
+		/**
+		 * Whether the whole list is loaded: a rank is only computed from rows
+		 * that include both neighbours, so a list over several pages is not reorderable.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/index-rank-field/specs/index-page/spec.md
+		 */
+		rankListFitsOnePage() {
+			const pg = this.effectivePagination
+			return !pg || !(Number(pg.pages) > 1)
+		},
+
+		/**
+		 * Whether a hint says to sort by rank before reordering: a rank field is
+		 * set but a sort or a filter stands in the way.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/index-rank-field/specs/index-page/spec.md
+		 */
+		rankHintVisible() {
+			return Boolean(this.rankField) && !this.rankOrderReady
+		},
+
+		/**
+		 * The search text in use, '' when none.
 		 *
 		 * @return {string}
 		 */
-		recordReorderField() {
-			return this.reorder && typeof this.reorder.field === 'string' ? this.reorder.field : ''
+		searchTermForRank() {
+			return this.isSelfFetchMode ? (this.list.searchTerm.value || '') : (this.searchValue || '')
 		},
 
 		/**
@@ -7033,14 +7609,56 @@ export default {
 				if (mode === 'dateAxis') {
 					return Boolean(this.dateAxis?.startField) && Boolean(this.dateAxis?.endField)
 				}
+				if (mode === 'gantt') {
+					return Boolean(this.gantt?.startField) && Boolean(this.gantt?.endField)
+				}
 				if (mode === 'calendar') {
 					return Boolean(this.viewCalendar.dateField)
 				}
 				if (mode === 'tree') {
 					return this.treeAvailable
 				}
+				if (mode === 'gallery') {
+					return Boolean(this.viewGallery)
+				}
 				return true
 			})
+		},
+
+		/**
+		 * The rows as gallery cards, each with its cover under the card image key.
+		 *
+		 * @return {Array<object>}
+		 */
+		galleryObjects() {
+			return galleryCards(this.displayObjects, { gallery: this.viewGallery || {}, schema: this.effectiveSchema })
+		},
+
+		/**
+		 * The schema the gallery cards are drawn with: the title field as title, the cover as image.
+		 *
+		 * @return {object}
+		 */
+		galleryCardSchema() {
+			return gallerySchema(this.effectiveSchema, this.viewGallery || {})
+		},
+
+		/**
+		 * The fields each gallery card lists, at most four.
+		 *
+		 * @return {Array<string>}
+		 */
+		galleryFields() {
+			return galleryCardFields(this.viewGallery || {})
+		},
+
+		/**
+		 * The gallery's card size: small, medium or large.
+		 *
+		 * @return {string}
+		 */
+		galleryCardSize() {
+			return cardSize(this.viewGallery || {})
 		},
 
 		/**
@@ -7051,15 +7669,44 @@ export default {
 		 * @spec openspec/changes/records-tree-view/specs/saved-search-views/spec.md#requirement-a-saved-view-can-present-hierarchical-records-as-a-tree
 		 */
 		treeAvailable() {
+			if (this.endpointTreePath !== '') {
+				return true
+			}
 			return Boolean(hierarchyParentField(this.effectiveSchema)) && Boolean(this.register)
 		},
 
 		/**
-		 * The tree's node label: the schema's `objectNameField`, else the record's name.
+		 * The field an endpoint source's answer nests its rows in
+		 * (`sourceConfig.childrenPath`), so the tree view draws that answer;
+		 * '' for any other page.
+		 *
+		 * @return {string}
+		 */
+		endpointTreePath() {
+			const path = this.entitySource === 'endpoint' ? this.sourceConfig?.childrenPath : ''
+			return typeof path === 'string' ? path.trim() : ''
+		},
+
+		/**
+		 * The root rows of the endpoint's last answer, each holding its children.
+		 *
+		 * @return {Array<object>}
+		 */
+		endpointTreeRows() {
+			return typeof this.namedSource?.tree === 'function' ? (this.namedSource.tree() || []) : []
+		},
+
+		/**
+		 * The tree's node label: an endpoint tree's `sourceConfig.labelField`,
+		 * else the schema's `objectNameField`, else the record's name.
 		 *
 		 * @return {string}
 		 */
 		treeLabelField() {
+			const endpointField = this.endpointTreePath !== '' ? this.sourceConfig?.labelField : undefined
+			if (typeof endpointField === 'string' && endpointField !== '') {
+				return endpointField
+			}
 			const field = this.effectiveSchema?.configuration?.objectNameField
 			return typeof field === 'string' ? field : ''
 		},
@@ -7072,7 +7719,7 @@ export default {
 		 * @spec openspec/specs/index-page-custom-views/spec.md#requirement-a-page-can-add-its-own-view-of-the-whole-filtered-list
 		 */
 		customViewEntries() {
-			const builtIn = ['table', 'cards', 'list', 'map', 'board', 'dateAxis', 'calendar', 'tree']
+			const builtIn = ['table', 'cards', 'list', 'map', 'board', 'dateAxis', 'gantt', 'calendar', 'tree', 'gallery']
 			const views = Array.isArray(this.customViews) ? this.customViews : []
 			return views.flatMap((view) => {
 				const id = typeof view?.id === 'string' ? view.id : ''
@@ -7124,6 +7771,22 @@ export default {
 		 */
 		viewCalendar() {
 			return { ...(this.calendar || {}), ...settingsOfPresentation(this.appliedPresentation, 'calendar') }
+		},
+
+		/**
+		 * The gallery settings: the applied saved view's own `presentation.gallery`
+		 * over the page's `gallery` config. Null when neither declares a gallery,
+		 * so the Gallery mode is only offered where one is set.
+		 *
+		 * @return {{coverField?: string, titleField?: string, cardFields?: Array<string>, cardSize?: string}|null}
+		 * @spec openspec/changes/index-page-saved-view-presentation/specs/index-page/spec.md
+		 */
+		viewGallery() {
+			const own = settingsOfPresentation(this.appliedPresentation, 'gallery')
+			if (!this.gallery && Object.keys(own).length === 0) {
+				return null
+			}
+			return { ...(this.gallery || {}), ...own }
 		},
 
 		/**
@@ -7275,14 +7938,63 @@ export default {
 		},
 
 		/**
+		 * The rows the board draws, in its declared `sort` (a `{ field, order }`
+		 * key or a list of them) within every column and lane; the list's own
+		 * order without one.
+		 *
+		 * @return {Array<object>} The rows.
+		 * @spec openspec/specs/board-view/spec.md#requirement-swimlanes-follow-a-declared-sort
+		 */
+		boardRows() {
+			const declared = this.board?.sort
+			const spec = Array.isArray(declared) ? declared : (declared && typeof declared === 'object' ? [declared] : [])
+			return spec.length > 0 ? multiKeySort(this.displayObjects, spec) : this.displayObjects
+		},
+
+		/**
+		 * The save a Gantt move runs, or null for a chart that does not move.
+		 *
+		 * A named `moveHandler` (from the app's registry) gets `{ row,
+		 * startField, endField, startValue, endValue, start, end }` and owns
+		 * the write. Without one, both dates are PATCHed on the row. A
+		 * rejection puts the bar back.
+		 *
+		 * @return {((move: object) => Promise<object>)|null} The save.
+		 */
+		ganttSave() {
+			if (this.gantt?.editable !== true || !this.gantt?.startField || !this.gantt?.endField) {
+				return null
+			}
+			const { startField, endField } = this.gantt
+			const name = typeof this.gantt.moveHandler === 'string' ? this.gantt.moveHandler : ''
+			const handler = name ? resolveRegisteredHandler(name, this.effectiveRegistry, this.resolvedCustomComponents) : null
+			if (name && typeof handler !== 'function') {
+				return null
+			}
+			return async (move) => {
+				if (handler) {
+					return handler({ ...move, startField, endField })
+				}
+				const id = move.row?.id ?? move.row?.['@self']?.id ?? move.row?.[this.rowKey]
+				const url = objectUrlOf(this.register, this.exportSchemaSlug, id)
+				if (url === '') {
+					throw new Error(t('nextcloud-vue', 'This record cannot be moved.'))
+				}
+				return patchObject(url, { [startField]: move.startValue, [endField]: move.endValue })
+			}
+		},
+
+		/**
 		 * The move the board runs on a drop or a menu pick.
 		 *
 		 * A named handler (`moveHandler`, from the app's registry) gets
 		 * `{ card, toKey, field, value, target }` and owns the write; the
 		 * status of a case goes through the app's transition this way. A
 		 * reference or values field without one has its value written on the
-		 * row (PATCH). `readOnly` gives no move. A board on `statusField` with
-		 * neither keeps the `runTransition` prop.
+		 * row (PATCH). A view's `onDrop: { type: 'api-call', url, payload }`
+		 * sends that call in place of the PATCH, and a refused call returns the
+		 * card with the server's words. `readOnly` gives no move. A board on
+		 * `statusField` with none of these keeps the `runTransition` prop.
 		 *
 		 * With `source.capacityField`, a drop that would fill the referenced
 		 * row past its limit is refused before the handler or the PATCH runs.
@@ -7290,6 +8002,7 @@ export default {
 		 *
 		 * @return {((move: {card: object, toKey: string}) => Promise<object>)|null} The move, or null for a read-only board.
 		 * @spec openspec/specs/board-view/spec.md#requirement-a-drop-writes-the-reference
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-drop-can-call-an-endpoint
 		 */
 		boardRunTransition() {
 			const active = this.boardActiveColumnField
@@ -7303,7 +8016,10 @@ export default {
 				return null
 			}
 			const stages = this.boardStages
-			if (!handler && !stages) {
+			// A declared `onDrop` api-call replaces the PATCH; a named handler still wins.
+			const onDrop = active?.onDrop || (onStatusField ? this.board?.onDrop : null) || null
+			const dropCall = !handler && isBoardDropCall(onDrop) ? onDrop : null
+			if (!handler && !stages && !dropCall) {
 				return this.runTransition
 			}
 			const field = this.boardColumnField
@@ -7326,6 +8042,10 @@ export default {
 				}
 				if (handler) {
 					return handler({ card, toKey, field, value: drop.value, target: drop.target })
+				}
+				if (dropCall) {
+					const values = dropCall.dialog?.schema ? await this.askBoardDropForm(dropCall.dialog) : null
+					return runBoardDropCall(dropCall, { card, toKey, value: drop.value, values })
 				}
 				const id = card?.id ?? card?.['@self']?.id ?? card?.[this.rowKey]
 				const url = objectUrlOf(this.register, this.exportSchemaSlug, id)
@@ -8189,7 +8909,9 @@ export default {
 		},
 
 		tabStripEntries() {
-			if (this.sourceRefusal) {
+			// A refused page hides its tabs; a tab that reads its own source
+			// keeps them, so the other tabs stay reachable.
+			if (this.sourceRefusal && !this.hasTabSources) {
 				return []
 			}
 			if (this.lensTabs.length > 0) {
@@ -8458,6 +9180,24 @@ export default {
 		},
 
 		/**
+		 * The columns the active tab declares for its own source (`columns` on
+		 * a tab that carries a `schema` or `sources`), as `{ key, label }`; null otherwise.
+		 *
+		 * @return {Array<object>|null}
+		 * @spec openspec/changes/multi-source-index-timeline/specs/index-sources/spec.md
+		 */
+		activeTabColumns() {
+			if (!this.unionActive) {
+				return null
+			}
+			const tab = (this.tabStripEntries || [])[this.activeQuickFilterIndex]
+			if (!tab || !Array.isArray(tab.columns) || tab.columns.length === 0 || tabSources(tab).length === 0) {
+				return null
+			}
+			return tab.columns.map((col) => (typeof col === 'string' ? { key: col, label: col } : col)).filter((col) => col && col.key)
+		},
+
+		/**
 		 * Columns handed to CnDataTable: `tableColumns`, with each reference
 		 * column that has a `labelField` rendered through the `refLabel` cell
 		 * widget. Such a column is sortable only with `sortByLabel: true`
@@ -8467,7 +9207,7 @@ export default {
 		 * @spec openspec/changes/archive/2026-12-05-index-ref-column-labels/tasks.md#task-2
 		 */
 		renderedColumns() {
-			let cols = this.tableColumns
+			let cols = this.activeTabColumns || this.tableColumns
 			if (this.refLookSpecs.length > 0) {
 				const lookKeys = new Set(this.refLookSpecs.map((spec) => spec.key))
 				cols = cols.map((col) => (col && typeof col === 'object' && lookKeys.has(col.key)
@@ -8496,6 +9236,10 @@ export default {
 			// The Recent lens owns the order: no column sorts while it is on.
 			if (this.recentLensActive) {
 				cols = cols.map((col) => (col && typeof col === 'object' ? { ...col, sortable: false } : col))
+			}
+			// An index over several schemas names each row's type, unless a column already does.
+			if (this.unionActive && !cols.some((col) => col && typeof col === 'object' && col.key === UNION_TYPE_KEY)) {
+				cols = [{ key: UNION_TYPE_KEY, label: t('nextcloud-vue', 'Type'), sortable: false }, ...cols]
 			}
 			if (this.followColumnOn && this.favouriteSchemaSlug !== '') {
 				cols = [{ key: FOLLOW_COLUMN_KEY, label: '', sortable: false, width: '48px' }, ...cols]
@@ -8737,6 +9481,9 @@ export default {
 		 * @return {object} `{ fieldName: { values: [...] } }`, possibly empty.
 		 */
 		effectiveFacetData() {
+			if (this.facetSource) {
+				return recountFacets(this.facetSourceFacets, this.facetSourceIds)
+			}
 			const data = this.groupFacetsByName(this.storeFacets || this.resolvedSidebar.facets || {})
 			if (this.refLabelSpecs.length === 0) {
 				return data
@@ -9074,6 +9821,9 @@ export default {
 
 		/** Loading flag: store loading in self-fetch mode, else the `loading` prop. */
 		effectiveLoading() {
+			if (this.unionActive) {
+				return this.unionLoading
+			}
 			if (this.isNamedSource) {
 				return this.namedLoading
 			}
@@ -9297,7 +10047,15 @@ export default {
 
 		/** The form dialog's schema: the edited row's own when it is of another pair. */
 		formSchema() {
-			return this.rowFormTarget ? this.rowFormSchema : this.effectiveSchema
+			if (this.rowFormTarget) {
+				return this.rowFormSchema
+			}
+			return this.effectiveSchema || this.manifestFormSchema
+		},
+
+		/** The form schema built from the manifest `form.fields`, or null. */
+		manifestFormSchema() {
+			return schemaFromFormFields(this.form?.fields)
 		},
 
 		/** The form dialog's register, following `formSchema`. */
@@ -9680,6 +10438,11 @@ export default {
 			// at all, which looks like an empty list rather than a missing
 			// config. A manifest that DOES set columns still wins, which is
 			// what makes the source a default rather than a constraint.
+			// A tab that reads its own source shows its own `columns`.
+			const tabColumns = this.isNamedSource && this.namedSource ? this.namedSource.tabColumns : null
+			if (Array.isArray(tabColumns) && tabColumns.length > 0) {
+				return tabColumns
+			}
 			return (this.columns && this.columns.length > 0)
 				? this.columns
 				: ((this.isNamedSource && this.namedSource && this.namedSource.columns) || [])
@@ -9875,6 +10638,12 @@ export default {
 				openModal: typeof this.cnOpenModal === 'function' ? this.cnOpenModal : null,
 				// A row action of `type: "api-call"` reads the list again after it.
 				refresh: () => this.onRefreshEvent(),
+				// ...and one with `confirm: true` waits for the confirm dialog.
+				confirm: (action, row, run) => {
+					this.rowApiCallPending = { action, row, run }
+					this.loadApiCallPreview(action, { objectId: row && row[this.rowKey || 'id'], object: row })
+				},
+
 				// ...and an answer that asks for a notice shows above the list.
 				showNotice: (notice) => this.addPageNotice(notice),
 				// A row action of `type: "object-action"` runs on this schema.
@@ -9936,7 +10705,7 @@ export default {
 					console.warn(`[CnIndexPage] "${this.title}": ${warning.message}`)
 				}
 			}
-			return actions
+			return actions.map((action) => applyRowActionPageVerdict(action, this.rowActionPageVisibility || {}))
 		},
 
 		hasRowActions() {
@@ -10001,6 +10770,20 @@ export default {
 		 */
 		noticeOnPage() {
 			return Boolean(this.notice && this.notice.placement === 'page')
+		},
+
+		/**
+		 * Whether the notice shows: it has text and, when it carries a
+		 * `visibleWhen`, that condition has held for this reader.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/index-conditional-notice/specs/index-page/spec.md#requirement-an-index-page-notice-can-show-only-for-some-readers
+		 */
+		noticeShown() {
+			if (!this.notice || !this.notice.text) {
+				return false
+			}
+			return !this.notice.visibleWhen || this.noticeVisible === true
 		},
 
 		/**
@@ -10145,6 +10928,9 @@ export default {
 			if (this.isNamedSource && this.namedSource && this.namedSource.showAdd === false) {
 				return false
 			}
+			if (this.addVisibleWhen && this.addVisible !== true) {
+				return false
+			}
 			return this.showAdd
 		},
 
@@ -10177,10 +10963,13 @@ export default {
 		 */
 		resolvedCreateDefaults() {
 			const seed = this.createDefaults
-			if (!seed || typeof seed !== 'object' || Array.isArray(seed)) {
-				return null
+			const base = (seed && typeof seed === 'object' && !Array.isArray(seed))
+				? resolveDeepTokens(seed, {})
+				: null
+			if (Object.keys(this.querySeed).length === 0) {
+				return base
 			}
-			return resolveDeepTokens(seed, {})
+			return { ...(base || {}), ...this.querySeed }
 		},
 
 		/**
@@ -10591,11 +11380,16 @@ export default {
 		},
 
 		/**
-		 * The `bulkEdit.fields` the page declared.
+		 * The `bulkEdit.fields` the page declared, or with `fields: 'schema'` the
+		 * listed schema's settable properties.
 		 *
 		 * @return {Array<string>}
 		 */
 		bulkEditFields() {
+			if (this.bulkEdit && this.bulkEdit.fields === 'schema') {
+				const schema = this.effectiveSchema
+				return schema && typeof schema === 'object' ? settableSchemaFields(schema) : []
+			}
 			const fields = this.bulkEdit && Array.isArray(this.bulkEdit.fields) ? this.bulkEdit.fields : []
 			return fields.filter((key) => typeof key === 'string' && key !== '')
 		},
@@ -11197,6 +11991,10 @@ export default {
 		 * with `enabled: false`: the saved views live in its Search tab.
 		 */
 		resolvedSidebar() {
+			const declared = filtersToFields(this.declaredFilters)
+			if ((Object.keys(declared).length > 0 || this.facetSource) && !(this.sidebar && this.sidebar.enabled === false)) {
+				return { ...(this.sidebar || {}), enabled: true, fields: { ...declared, ...((this.sidebar && this.sidebar.fields) || {}) } }
+			}
 			if (this.sidebar && this.sidebar.enabled !== false && (this.sidebar.enabled || !this.allowSavedViews)) {
 				return this.sidebar
 			}
@@ -11370,6 +12168,14 @@ export default {
 	},
 
 	watch: {
+		/** The facet endpoint or its params changed (a reused page): read the dimensions again. */
+		facetSource: {
+			deep: true,
+			handler() {
+				this.loadFacetSource()
+			},
+		},
+
 		/** The visible page or the counting columns changed: count the rows again. */
 		rowCountRequest: {
 			handler() {
@@ -11448,10 +12254,31 @@ export default {
 			},
 		},
 
+		actions: {
+			immediate: true,
+			handler() {
+				this.evaluateRowActionPageVisibility()
+			},
+		},
+
 		tabStripEntries: {
 			immediate: true,
 			handler() {
 				this.evaluateQuickFilterVisibility()
+			},
+		},
+
+		addVisibleWhen: {
+			immediate: true,
+			handler() {
+				this.evaluateAddVisibility()
+			},
+		},
+
+		'notice.visibleWhen': {
+			immediate: true,
+			handler() {
+				this.evaluateNoticeVisibility()
 			},
 		},
 
@@ -11756,6 +12583,7 @@ export default {
 			let listSize = this.list.pageSize.value
 			if (previous === 'calendar') {
 				this.calendarRange = null
+				this.calendarWeek = null
 				listSize = this.calendarPrevPageSize || 20
 				this.calendarPrevPageSize = null
 			} else if (previous === 'board') {
@@ -11942,6 +12770,15 @@ export default {
 			},
 		},
 
+		// A network's consent screen returns with `?connected=…`.
+		'$route.query.connected': {
+			handler(val) {
+				if (val !== undefined) {
+					this.finishHostedSignIn()
+				}
+			},
+		},
+
 		// A link such as `/tickets?new=1` opens the same dialog.
 		'$route.query.new': {
 			handler(val) {
@@ -11960,6 +12797,7 @@ export default {
 	 */
 	mounted() {
 		subscribe(PAGE_NOTICE_CHANNEL, this.onPageNoticeEvent)
+		subscribe(PAGE_REFRESH_CHANNEL, this.onPageRefreshChannel)
 		this.openSortSource()
 		this.measureSplitViewport()
 		if (this.splitViewEnabled && typeof window !== 'undefined') {
@@ -11976,6 +12814,7 @@ export default {
 		this.publishHoistedSidebar()
 		this.pushAiContext()
 		this.maybeOpenCreateFromQuery()
+		this.finishHostedSignIn()
 		if (this.folderSidebar) {
 			this.loadFolderRegister()
 			this.loadFolderGroups()
@@ -11989,6 +12828,7 @@ export default {
 	},
 
 	created() {
+		this.loadFacetSource()
 		this.applyViewModeFromRoute()
 		this.prefetchRowCounts()
 		this.pushAiContext()
@@ -12033,6 +12873,7 @@ export default {
 	 */
 	beforeUnmount() {
 		unsubscribe(PAGE_NOTICE_CHANNEL, this.onPageNoticeEvent)
+		unsubscribe(PAGE_REFRESH_CHANNEL, this.onPageRefreshChannel)
 		this.stopLive()
 		this.stopRunningBulkJobs()
 		this.keepScrollForBack()
@@ -12049,6 +12890,8 @@ export default {
 	},
 
 	methods: {
+		recordOfCard,
+
 		/**
 		 * The status property with its column names in the reader's language:
 		 * `enumLabels` / `x-enum-labels` and lifecycle `states` labels come
@@ -12240,6 +13083,40 @@ export default {
 		 * @spec openspec/specs/index-header-action-visible-when/spec.md#requirement-an-index-header-action-can-show-only-for-some-readers
 		 */
 		/**
+		 * Ask the Add button's `addVisibleWhen` once; a failed request hides it.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/index-conditional-notice/specs/index-page/spec.md#requirement-an-index-page-add-button-can-show-only-for-some-readers
+		 */
+		async evaluateAddVisibility() {
+			if (!this.addVisibleWhen) {
+				this.addVisible = false
+				return
+			}
+			const verdict = await evaluateVisibleWhen(this.addVisibleWhen, { config: this.effectiveAppConfig }).catch(() => false)
+			this.addVisible = verdict === true
+		},
+
+		/**
+		 * Ask the notice's `visibleWhen` once (the conditions a header action
+		 * takes: reader groups, an endpoint, an installed app). The notice
+		 * stays hidden until the answer holds; a condition the page cannot
+		 * decide, or a failed request, hides it.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/index-conditional-notice/specs/index-page/spec.md#requirement-an-index-page-notice-can-show-only-for-some-readers
+		 */
+		async evaluateNoticeVisibility() {
+			const cond = this.notice && this.notice.visibleWhen
+			if (!cond) {
+				this.noticeVisible = false
+				return
+			}
+			const verdict = await evaluateVisibleWhen(cond, { config: this.effectiveAppConfig }).catch(() => false)
+			this.noticeVisible = verdict === true
+		},
+
+		/**
 		 * Ask each quick filter's `visibleWhen` (the same conditions a header
 		 * action takes: reader groups, an endpoint, an installed app). Its
 		 * Active-line chip stays hidden until the answer holds; a failed
@@ -12262,6 +13139,47 @@ export default {
 				next[quickFilterSignature(tab)] = verdicts[index] === true
 			})
 			this.quickFilterVisibility = next
+		},
+
+		/**
+		 * A row action with the page's verdict on its `visibleWhen` applied:
+		 * the page part is replaced by that verdict, and the row part stays
+		 * for each row to decide.
+		 *
+		 * @param {object} action The resolved row action.
+		 * @return {object} The action to draw.
+		 * @spec openspec/changes/row-action-endpoint-visibility/specs/index-page/spec.md#requirement-a-row-action-can-be-hidden-on-an-endpoints-answer
+		 */
+		withRowActionPageVerdict(action) {
+			return applyRowActionPageVerdict(action, this.rowActionPageVisibility || {})
+		},
+
+		/**
+		 * Ask the page part of each row action's `visibleWhen` once (an
+		 * endpoint such as `{ endpoint: "/apps/x/api/fields/status", field:
+		 * "available", op: "eq", value: true }`, a source, reader groups),
+		 * instead of once per row. The action stays hidden on every row until
+		 * the answer holds; a failed request hides it. Asked again when the
+		 * page refreshes.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/row-action-endpoint-visibility/specs/index-page/spec.md#requirement-a-row-action-can-be-hidden-on-an-endpoints-answer
+		 */
+		async evaluateRowActionPageVisibility() {
+			const entries = (this.actions || [])
+				.filter((entry) => entry && typeof entry === 'object' && entry.visibleWhen)
+				.map((entry) => ({ key: String(entry.id ?? entry.label), page: splitRowVisibleWhen(entry.visibleWhen).page }))
+				.filter((entry) => entry.page)
+			if (entries.length === 0) {
+				return
+			}
+			const ctx = { config: this.effectiveAppConfig }
+			const verdicts = await Promise.all(entries.map((entry) => evaluateVisibleWhen(entry.page, ctx).catch(() => false)))
+			const next = {}
+			entries.forEach((entry, index) => {
+				next[entry.key] = verdicts[index] === true
+			})
+			this.rowActionPageVisibility = next
 		},
 
 		async evaluateHeaderActionVisibility() {
@@ -12357,6 +13275,30 @@ export default {
 			if (notice && typeof notice === 'object') {
 				this.runtimeNotices = [notice]
 			}
+		},
+
+		/**
+		 * Finish a hosted sign-in the page returned to (`returnAction`).
+		 *
+		 * @return {Promise<string>} `called`, `refused` or `none`.
+		 */
+		finishHostedSignIn() {
+			if (!this.returnAction || !this.$route) {
+				return Promise.resolve('none')
+			}
+			return finishReturn({ returnAction: this.returnAction, route: this.$route, router: this.$router })
+		},
+
+		/**
+		 * Read the current page of rows again when a dialog or widget fires
+		 * `cn:page:refresh`, keeping filters, sort, search and page. A named
+		 * source reloads itself on this channel, so it is left alone here.
+		 */
+		onPageRefreshChannel() {
+			if (this.isNamedSource || !this.isSelfFetchMode || typeof this.list.refresh !== 'function') {
+				return
+			}
+			this.list.refresh(this.list.currentPage || 1)
 		},
 
 		/**
@@ -13278,8 +14220,7 @@ export default {
 		 * @spec openspec/specs/index-page/spec.md
 		 */
 		moveRowByHand(id, delta) {
-			const ids = moveInOrder(visibleIdsOf(this.displayObjects, this.rowKey), id, delta)
-			return this.recordReorderField ? this.persistRecordOrder(ids) : this.persistManualOrder(ids)
+			return this.persistManualOrder(moveInOrder(visibleIdsOf(this.displayObjects, this.rowKey), id, delta))
 		},
 
 		/**
@@ -13291,42 +14232,69 @@ export default {
 		 * @spec openspec/specs/index-page/spec.md
 		 */
 		dropRowByHand(id, toIndex) {
-			const ids = dropInOrder(visibleIdsOf(this.displayObjects, this.rowKey), id, toIndex)
-			return this.recordReorderField ? this.persistRecordOrder(ids) : this.persistManualOrder(ids)
+			return this.persistManualOrder(dropInOrder(visibleIdsOf(this.displayObjects, this.rowKey), id, toIndex))
 		},
 
 		/**
-		 * Write the new order onto the records (`reorder.field`): each row
-		 * that changed place gets its new position, then the list reloads.
+		 * The rows with the ranks of moves not yet in the loaded data laid over them.
 		 *
-		 * @param {Array<string>} ids The row ids in their new order.
-		 * @return {Promise<void>}
-		 * @spec openspec/changes/computed-fields-and-buckets/specs/computed-fields/spec.md
+		 * @param {object[]} rows The rows.
+		 * @return {object[]} The rows, patched.
 		 */
-		async persistRecordOrder(ids) {
-			const field = this.recordReorderField
-			const changes = positionChanges(this.displayObjects, ids, field, this.rowKey)
-			if (changes.length === 0) {
+		withRankPatches(rows) {
+			const patches = this.rankPatches
+			if (Object.keys(patches).length === 0) {
+				return rows
+			}
+			return rows.map((row) => {
+				const id = row ? String(row[this.rowKey] ?? row.id) : ''
+				return Object.hasOwn(patches, id) ? { ...row, [this.rankField]: patches[id] } : row
+			})
+		},
+
+		/**
+		 * Move a row to an index and write the ranks that change. A refused
+		 * save puts the rows back and shows the shared error message.
+		 *
+		 * @param {string} id The row moved.
+		 * @param {number} to The index it ends at.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/index-rank-field/specs/index-page/spec.md
+		 */
+		async moveRowByRank(id, to) {
+			if (!this.rankOrderReady || !this.store || !this.objectType) {
 				return
 			}
+			const rows = this.displayObjects
+			const changes = ranksAfterMove(rows, id, to, this.rankField, this.rowKey)
+			const ids = Object.keys(changes)
+			if (ids.length === 0) {
+				return
+			}
+			const earlier = this.rankPatches
+			this.rankPatches = { ...earlier, ...changes }
+			const stored = {}
 			try {
-				for (const change of changes) {
-					const url = objectUrlOf(this.register, this.exportSchemaSlug, change.id)
-					if (url === '') {
-						throw new Error('no object url')
+				for (const changedId of ids) {
+					const row = rows.find((r) => String(r[this.rowKey] ?? r.id) === changedId)
+					const saved = await this.store.saveObject(this.objectType, { ...row, [this.rankField]: changes[changedId] })
+					if (!saved) {
+						throw new Error('refused')
 					}
-					await patchObject(url, { [field]: change.value })
+					stored[changedId] = changes[changedId]
 				}
 				/**
-				 * @event record-order-change Emitted when a row move was saved on the records (`reorder`). Payload is the row ids in their new order.
-				 * @type {Array<string>}
+				 * @event rank-change Emitted when a move was saved. Payload is `{ id, ranks }`.
+				 * @type {{id: string, ranks: Object<string, number>}}
 				 */
-				this.$emit('record-order-change', ids)
-			} catch {
+				this.$emit('rank-change', { id, ranks: changes })
+			} catch (err) {
+				// Ranks already stored stay on screen, so the list matches what a reload shows.
+				this.rankPatches = { ...earlier, ...stored }
+				const message = this.store.getError?.(this.objectType)?.message || (err && err.message !== 'refused' && err.message) || t('nextcloud-vue', 'Save failed')
 				const { showError } = await import('@nextcloud/dialogs')
-				showError(t('nextcloud-vue', 'The new order could not be saved.'))
+				showError(message)
 			}
-			this.onRefreshEvent()
 		},
 
 		/**
@@ -13370,6 +14338,9 @@ export default {
 		onTableRowMove({ row, to } = {}) {
 			if (!this.rowsDraggable || !row) {
 				return undefined
+			}
+			if (this.rankField) {
+				return this.moveRowByRank(String(row[this.rowKey]), to)
 			}
 			return this.dropRowByHand(String(row[this.rowKey]), to)
 		},
@@ -13534,6 +14505,8 @@ export default {
 
 			if (entry && entry.type === 'object-action') {
 				this.runBulkObjectAction(entry, selectedIds)
+			} else if (entry && entry.type === 'api-call') {
+				this.startBulkApiCall(entry, selectedIds)
 			} else if (entry) {
 				const handler = entry.handler
 				const scope = { actionId: id, selectedIds, count }
@@ -13588,7 +14561,8 @@ export default {
 				// eslint-disable-next-line no-console
 				console.warn(`CnIndexPage: bulkActions[].id "${entry.id}" declares its own "selectedIds" prop, which shadows the live selection; the modal will not see what the user selected.`)
 			}
-			const props = { selectedIds, count, ...own }
+			const shared = (this.bulkModalProps && typeof this.bulkModalProps === 'object') ? this.bulkModalProps : {}
+			const props = { selectedIds, count, ...shared, ...own }
 			// The app root opens the modal, as a row action's open-modal does;
 			// without one the host gets the event and opens it itself.
 			if (typeof this.cnOpenModal === 'function') {
@@ -13921,8 +14895,9 @@ export default {
 			const id = payload && (payload.id ?? payload.action)
 			const entry = this.mergedHeaderActions.find((e) => e.id === id)
 			if (entry && entry.type === 'api-call') {
-				if (entry.confirm === true) {
+				if (asksBeforeRunning(entry)) {
 					this.headerApiCallPending = entry
+					this.loadApiCallPreview(entry, {})
 					return undefined
 				}
 				return this.runHeaderApiCall(entry)
@@ -13950,13 +14925,15 @@ export default {
 		 *
 		 * @spec openspec/specs/index-header/spec.md#requirement-an-index-page-runs-an-api-call-header-action
 		 * @param {object} entry The header action.
+		 * @param {{ reason?: string }} [confirmed] What the confirm dialog collected (a reason).
 		 * @return {Promise<{ok: boolean}>} The dispatcher's outcome.
 		 */
-		async runHeaderApiCall(entry) {
+		async runHeaderApiCall(entry, confirmed) {
 			const outcome = (await dispatchSharedAction(entry, {
 				router: this.$router || null,
 				translate: (text) => this.cnTranslate(text),
 				tokenCtx: {},
+				reason: confirmed && typeof confirmed.reason === 'string' ? confirmed.reason : undefined,
 			})) || { ok: false }
 			if (outcome.ok === true && entry.refresh !== false) {
 				this.onRefreshEvent()
@@ -13969,15 +14946,175 @@ export default {
 		 * report the outcome to the dialog.
 		 *
 		 * @spec openspec/specs/index-header/spec.md#requirement-an-index-page-runs-an-api-call-header-action
+		 * @param {{ reason?: string }} [confirmed] What the confirm dialog collected (a reason).
 		 * @return {Promise<void>}
 		 */
-		async onHeaderApiCallConfirm() {
+		async onHeaderApiCallConfirm(confirmed) {
 			const entry = this.headerApiCallPending
 			if (!entry) {
 				return
 			}
-			const outcome = await this.runHeaderApiCall(entry)
+			const outcome = await this.runHeaderApiCall(entry, confirmed)
 			const dialog = this.$refs.headerApiCallConfirmDialog
+			if (dialog && typeof dialog.setResult === 'function') {
+				dialog.setResult(outcome.ok === true
+					? { success: true }
+					: { error: (outcome.error && outcome.error.message) || t('nextcloud-vue', 'Action failed.') })
+			}
+		},
+
+		/**
+		 * The confirm button's label: the action's label, or `Commit` when the
+		 * dialog shows a preview first.
+		 *
+		 * @param {object|null} action The api-call action.
+		 * @return {string}
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-action-can-show-a-preview-before-it-commits
+		 */
+		apiCallConfirmLabel(action) {
+			if (action && action.preview && typeof action.preview === 'object' && action.preview.url) {
+				return action.preview.commitLabel ? this.cnTranslate(action.preview.commitLabel) : t('nextcloud-vue', 'Commit')
+			}
+			return this.cnTranslate((action && action.label) || '')
+		},
+
+		/**
+		 * Read an api-call's preview into the open confirm dialog. Does nothing
+		 * for an action without `preview.url`.
+		 *
+		 * @param {object} action The api-call action.
+		 * @param {object} tokenCtx The token context of the row it runs on.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-action-can-show-a-preview-before-it-commits
+		 */
+		async loadApiCallPreview(action, tokenCtx) {
+			this.apiCallPreview = null
+			if (!action || !action.preview || typeof action.preview !== 'object' || !action.preview.url) {
+				return
+			}
+			this.apiCallPreview = { text: t('nextcloud-vue', 'Loading preview …') }
+			const outcome = await fetchApiCallPreview(action, { tokenCtx })
+			const data = outcome.data
+			this.apiCallPreview = {
+				text: !outcome.ok
+					? t('nextcloud-vue', 'The preview could not be loaded.')
+					: (typeof data === 'string' ? data : JSON.stringify(data, null, 2)),
+			}
+		},
+
+		/**
+		 * The translated label of an `api-call` action's reason field, or ''
+		 * when the action asks for no reason.
+		 *
+		 * @param {object|null} action The api-call action.
+		 * @return {string}
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-action-can-ask-for-a-reason
+		 */
+		apiCallReasonLabel(action) {
+			const reason = action && action.reason
+			if (reason !== true && (!reason || typeof reason !== 'object')) {
+				return ''
+			}
+			return reason.label ? this.cnTranslate(reason.label) : t('nextcloud-vue', 'Reason')
+		},
+
+		/**
+		 * Whether an `api-call` action's reason must be filled in.
+		 *
+		 * @param {object|null} action The api-call action.
+		 * @return {boolean}
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-action-can-ask-for-a-reason
+		 */
+		apiCallReasonRequired(action) {
+			return this.apiCallReasonLabel(action) !== '' && action.reason !== true && action.reason.required === true
+		},
+
+		/**
+		 * Start an `api-call` bulk action: ask first when it says `confirm` or
+		 * asks for a reason, otherwise run it on the selection at once.
+		 *
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-bulk-action-runs-over-the-selected-rows
+		 * @param {object} entry The bulk entry (`type: "api-call"`).
+		 * @param {Array} selectedIds The selected ids.
+		 * @return {Promise<void>}
+		 */
+		async startBulkApiCall(entry, selectedIds) {
+			if (selectedIds.length === 0) {
+				return
+			}
+			if (asksBeforeRunning(entry)) {
+				this.bulkApiCallPending = { entry, selectedIds }
+				// A batch call's preview gets the same `ids` the call will send.
+				this.loadApiCallPreview(entry.bulk === 'batch' ? batchActionOf(entry, selectedIds) : entry, { objectId: selectedIds[0] })
+				return
+			}
+			await this.runBulkApiCallNow(entry, selectedIds, undefined)
+		},
+
+		/**
+		 * Run the bulk `api-call` over the selected rows, report how many calls
+		 * succeeded and failed in one toast, and read the list again.
+		 *
+		 * @param {object} entry The bulk entry.
+		 * @param {Array} selectedIds The selected ids.
+		 * @param {string|undefined} reason The reason the confirm collected.
+		 * @return {Promise<{ ok: boolean, error?: Error }>}
+		 */
+		async runBulkApiCallNow(entry, selectedIds, reason) {
+			const rowKey = this.rowKey || 'id'
+			const byId = new Map((this.displayObjects || []).map((row) => [String(row[rowKey]), row]))
+			const rows = selectedIds.map((id) => byId.get(String(id)) || { [rowKey]: id })
+			const { succeeded, failed } = await runBulkApiCall(entry, rows, { rowKey, translate: this.cnTranslate, reason })
+			const { showError, showSuccess } = await import('@nextcloud/dialogs')
+			if (failed === 0) {
+				showSuccess(n('nextcloud-vue', '%n action completed.', '%n actions completed.', succeeded))
+			} else {
+				showError(t('nextcloud-vue', '{succeeded} succeeded, {failed} failed.', { succeeded, failed }))
+			}
+			// Read the list again as a row api-call does: a self-fetched list, an
+			// endpoint source, and a host that feeds the rows through `refresh`.
+			if (entry.refresh !== false) {
+				await this.onRefreshEvent()
+			}
+			return failed === 0 ? { ok: true } : { ok: false, error: new Error(t('nextcloud-vue', '{succeeded} succeeded, {failed} failed.', { succeeded, failed })) }
+		},
+
+		/**
+		 * The confirmation of an `api-call` bulk action was given.
+		 *
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-bulk-action-runs-over-the-selected-rows
+		 * @param {{ reason?: string }} [confirmed] What the confirm dialog collected (a reason).
+		 * @return {Promise<void>}
+		 */
+		async onBulkApiCallConfirm(confirmed) {
+			const pending = this.bulkApiCallPending
+			if (!pending) {
+				return
+			}
+			const outcome = await this.runBulkApiCallNow(pending.entry, pending.selectedIds, confirmed && confirmed.reason)
+			const dialog = this.$refs.bulkApiCallConfirmDialog
+			if (dialog && typeof dialog.setResult === 'function') {
+				dialog.setResult(outcome.ok === true
+					? { success: true }
+					: { error: (outcome.error && outcome.error.message) || t('nextcloud-vue', 'Action failed.') })
+			}
+		},
+
+		/**
+		 * The confirmation of an `api-call` row action was given: run it and
+		 * report the outcome to the dialog.
+		 *
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-an-api-call-row-action-confirms-before-it-calls
+		 * @param {{ reason?: string }} [confirmed] What the confirm dialog collected (a reason).
+		 * @return {Promise<void>}
+		 */
+		async onRowApiCallConfirm(confirmed) {
+			const pending = this.rowApiCallPending
+			if (!pending) {
+				return
+			}
+			const outcome = (await pending.run(confirmed)) || { ok: false }
+			const dialog = this.$refs.rowApiCallConfirmDialog
 			if (dialog && typeof dialog.setResult === 'function') {
 				dialog.setResult(outcome.ok === true
 					? { success: true }
@@ -14254,6 +15391,22 @@ export default {
 		},
 
 		/**
+		 * Save the flag switch's new value through the endpoint source; a refusal stays on the page.
+		 *
+		 * @param {boolean} value The value asked for.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
+		 */
+		async onSourceFlagToggle(value) {
+			try {
+				await this.namedSource.setFlag(this.sourceConfig, value === true)
+			} catch (error) {
+				// eslint-disable-next-line no-console
+				console.error('[CnIndexPage] the flag switch could not be saved', error)
+			}
+		},
+
+		/**
 		 * The "Also search inside files" switch was toggled: refetch (via the
 		 * watcher in self-fetch mode), keep the state in the route, and tell a
 		 * consumer-managed host.
@@ -14384,6 +15537,7 @@ export default {
 			this.appliedViewColumns = null
 			this.appliedSavedViewId = ''
 			this.appliedPresentation = null
+			this.keepAnOfferedViewMode()
 			this.applyViewSortOption(null)
 			if (this.isNamedSource && Object.keys(this.namedActiveFilters || {}).length > 0) {
 				this.namedActiveFilters = {}
@@ -14528,9 +15682,8 @@ export default {
 				} catch {
 					rows = []
 				}
-				const labelField = entry.source?.labelField || 'title'
 				const options = rows
-					.map((row) => ({ value: refIdOf(row), label: String(row?.[labelField] ?? row?.name ?? row?.title ?? refIdOf(row)) }))
+					.map((row) => ({ value: refIdOf(row), label: filterSelectRowLabel(row, entry.source, refIdOf(row)) }))
 					.filter((option) => option.value !== '')
 					.sort((a, b) => a.label.localeCompare(b.label))
 				this.filterSelectRefOptions = { ...this.filterSelectRefOptions, [entry.field]: options }
@@ -14755,7 +15908,7 @@ export default {
 			if (prop && typeof prop.title === 'string' && prop.title !== '') {
 				return this.cnTranslate(prop.title)
 			}
-			const declared = declaredFilterFields({ sidebar: this.sidebar, sourceConfig: this.sourceConfig })[field]
+			const declared = declaredFilterFields({ sidebar: this.sidebar, sourceConfig: this.sourceConfig, declaredFilters: this.declaredFilters })[field]
 			if (declared && typeof declared.title === 'string' && declared.title !== '') {
 				return this.cnTranslate(declared.title)
 			}
@@ -14967,6 +16120,21 @@ export default {
 			return isGroupProp(this.effectiveSchema?.properties?.[key])
 		},
 
+		/** Read the dimensions of `facetSource` once; an unreadable answer leaves the sidebar empty. */
+		async loadFacetSource() {
+			if (!this.facetSource || typeof this.facetSource.url !== 'string' || this.facetSource.url === '') {
+				return
+			}
+			try {
+				const query = buildQueryString(this.facetSource.params || {})
+				const url = query === '' ? this.facetSource.url : this.facetSource.url + (this.facetSource.url.includes('?') ? '&' : '?') + query.replace(/^\?/, '')
+				this.facetSourceFacets = facetsFromSource(await cnFetchJson(url))
+			} catch {
+				this.facetSourceFacets = {}
+			}
+			this.facetSourceKeys = Object.keys(this.facetSourceFacets)
+		},
+
 		/**
 		 * Facets with the buckets of a group field labelled by the group's
 		 * display name ("Woo en informatie", not "zuiddrecht-woo-en-informatie").
@@ -15064,7 +16232,7 @@ export default {
 					return name
 				}
 			}
-			const field = declaredFilterFields({ sidebar: this.sidebar, sourceConfig: this.sourceConfig })[key]
+			const field = declaredFilterFields({ sidebar: this.sidebar, sourceConfig: this.sourceConfig, declaredFilters: this.declaredFilters })[key]
 			const enumLabel = field && field.enumLabels && field.enumLabels[id]
 			if (typeof enumLabel === 'string' && enumLabel !== '') {
 				return this.cnTranslate(enumLabel)
@@ -15313,6 +16481,44 @@ export default {
 		},
 
 		/**
+		 * Open a board drop's form and wait for its answers.
+		 *
+		 * @param {object} dialog The drop's `dialog` (`schema`, `title?`, `confirmLabel?`).
+		 * @return {Promise<object>} The answers; rejects when the form is closed without them.
+		 * @spec openspec/specs/board-view/spec.md#requirement-a-drop-can-ask-a-form-first
+		 */
+		askBoardDropForm(dialog) {
+			return new Promise((resolve, reject) => {
+				// A second drop cancels the open form so its card goes back.
+				this.boardDropForm?.reject(new Error(t('nextcloud-vue', 'The move was cancelled.')))
+				this.boardDropForm = { dialog, resolve, reject }
+			})
+		},
+
+		/**
+		 * The drop form was confirmed: the move goes on with its answers.
+		 *
+		 * @param {object} values The form's answers.
+		 * @return {void}
+		 */
+		onBoardDropFormConfirm(values) {
+			const form = this.boardDropForm
+			this.boardDropForm = null
+			form?.resolve(values && typeof values === 'object' ? values : {})
+		},
+
+		/**
+		 * The drop form closed without answers: the card goes back, no call is sent.
+		 *
+		 * @return {void}
+		 */
+		onBoardDropFormClose() {
+			const form = this.boardDropForm
+			this.boardDropForm = null
+			form?.reject(new Error(t('nextcloud-vue', 'The move was cancelled.')))
+		},
+
+		/**
 		 * Write a quick edit's patch onto its row in the list.
 		 *
 		 * The patch goes through the same row-patch map a record saved in the
@@ -15405,10 +16611,40 @@ export default {
 		},
 
 		rowActionsFor(row) {
-			return withoutViewWhenRowOpensDetail(
-				availableRowActions(this.mergedActions, row, this.rowActionField),
-				this.rowOpensDetailFor(row),
-			)
+			return [
+				...withoutViewWhenRowOpensDetail(
+					availableRowActions(this.mergedActions, row, this.rowActionField),
+					this.rowOpensDetailFor(row),
+				),
+				...this.rankMoveActionsFor(row),
+			]
+		},
+
+		/**
+		 * Move up and Move down for a row, while `rankField` orders the rows and nothing hides them.
+		 *
+		 * @param {object} row The row.
+		 * @return {Array<object>} The two actions, or the one that can move, or none.
+		 * @spec openspec/changes/index-rank-field/specs/index-page/spec.md
+		 */
+		rankMoveActionsFor(row) {
+			if (!this.rankOrderReady || !row) {
+				return []
+			}
+			const rows = this.displayObjects
+			const id = String(row[this.rowKey] ?? row.id)
+			const at = rows.findIndex((r) => String(r[this.rowKey] ?? r.id) === id)
+			if (at === -1) {
+				return []
+			}
+			const actions = []
+			if (at > 0) {
+				actions.push({ id: 'rank-move-up', label: t('nextcloud-vue', 'Move up'), handler: () => this.moveRowByRank(id, at - 1) })
+			}
+			if (at < rows.length - 1) {
+				actions.push({ id: 'rank-move-down', label: t('nextcloud-vue', 'Move down'), handler: () => this.moveRowByRank(id, at + 1) })
+			}
+			return actions
 		},
 
 		/**
@@ -16021,6 +17257,15 @@ export default {
 		/** @return {Promise<void>} */
 		async onRefreshEvent() {
 			this.$emit('refresh')
+			this.evaluateRowActionPageVisibility()
+			if (this.unionActive) {
+				this.internalRefreshing = true
+				try {
+					await this.unionReload()
+				} finally {
+					this.internalRefreshing = false
+				}
+			}
 			if (this.isNamedSource) {
 				this.internalRefreshing = true
 				try {
@@ -16146,6 +17391,22 @@ export default {
 			 * @type {{ action: string, row: object, id?: string, builtin?: boolean }}
 			 */
 			this.$emit('action', payload)
+		},
+
+		/**
+		 * A bar moved on the Gantt chart and was saved: the list is refreshed,
+		 * for the same reason as a board move.
+		 *
+		 * @param {object} move The `{ row, start, end, startValue, endValue }` the chart emitted.
+		 * @return {Promise<void>} Nothing.
+		 */
+		async onGanttMoved(move) {
+			/**
+			 * @event gantt-move A bar was moved on the Gantt chart and saved.
+			 * @type {object}
+			 */
+			this.$emit('gantt-move', move)
+			await this.onRefreshEvent()
 		},
 
 		/**
@@ -16618,6 +17879,31 @@ export default {
 		},
 
 		/**
+		 * The create-dialog seed the address carries: each declared
+		 * `createQueryFields` key with a single non-empty value, skipping a
+		 * value the field's `enum` does not list.
+		 *
+		 * @param {object} query The route query.
+		 * @return {object} Field name to value.
+		 */
+		seedFromQuery(query) {
+			const seed = {}
+			const properties = (this.schema && this.schema.properties) || {}
+			for (const field of this.createQueryFields) {
+				const value = query[field]
+				if (typeof value !== 'string' || value === '') {
+					continue
+				}
+				const allowed = properties[field] && properties[field].enum
+				if (Array.isArray(allowed) && !allowed.includes(value)) {
+					continue
+				}
+				seed[field] = value
+			}
+			return seed
+		},
+
+		/**
 		 * Open the built-in create dialog when the route carries `?action=create`
 		 * or `?new=1` (the latter only when the user may add).
 		 * Called on `mounted()` and whenever `$route.query.action` changes, so it
@@ -16637,6 +17923,7 @@ export default {
 			if (!fromAction && !fromNewLink) {
 				return
 			}
+			this.querySeed = this.seedFromQuery(query)
 			// `?new=1` only opens the dialog for a user who may add; the
 			// parameter is dropped either way so a reload shows the plain list.
 			const mayOpen = fromAction || this.effectiveShowAdd !== false
@@ -16656,6 +17943,9 @@ export default {
 				const next = { ...this.$route.query }
 				delete next.action
 				delete next.new
+				for (const field of this.createQueryFields) {
+					delete next[field]
+				}
 				const nav = this.$router.replace({ query: next })
 				// $router.replace returns a Promise in Vue Router 3 but may
 				// return undefined in mocked / legacy environments — guard.
@@ -16675,6 +17965,27 @@ export default {
 			if (this.isSelfFetchMode && typeof this.list.refresh === 'function') {
 				this.list.refresh(1)
 			}
+		},
+
+		/**
+		 * The week view moved to another week: ask for that window.
+		 *
+		 * @param {Date} monday The Monday of the asked week.
+		 */
+		onCalendarWeek(monday) {
+			this.calendarWeek = monday
+			this.onCalendarRange(weekRange(monday, this.viewCalendar.days === 7 ? 7 : 5))
+		},
+
+		/**
+		 * A week-grid entry was clicked: open its record, as a row click does.
+		 * The grid hands back the entry it was given, so the record is its `source`.
+		 *
+		 * @param {object} entry The week-grid entry.
+		 * @param {MouseEvent} event The click.
+		 */
+		onCalendarWeekItemClick(entry, event) {
+			this.onRowClick(entry?.source ?? entry, event)
 		},
 
 		/**
@@ -16972,6 +18283,8 @@ export default {
 			const savedMode = viewModeOfPresentation(this.appliedPresentation, this.routeViewModes)
 			if (savedMode !== null) {
 				this.currentViewMode = savedMode
+			} else {
+				this.keepAnOfferedViewMode()
 			}
 			if (this.isSelfFetchMode) {
 				// Set state directly (not via onFilterEvent/onSearchEvent per key)
@@ -17250,6 +18563,26 @@ export default {
 			this.appliedPresentation = null
 			this.appliedViewColumns = null
 			this.applyViewSortOption(null)
+			this.keepAnOfferedViewMode()
+		},
+
+		/**
+		 * A board, calendar or gallery opened only through a view's own settings
+		 * is no longer offered once that view is gone: fall back to the page's
+		 * own mode when it is offered, else to the first offered one.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/index-page-saved-view-presentation/specs/index-page/spec.md
+		 */
+		keepAnOfferedViewMode() {
+			if (!['board', 'calendar', 'gallery'].includes(this.currentViewMode)) {
+				return
+			}
+			const offered = this.routeViewModes
+			if (offered.length === 0 || offered.includes(this.currentViewMode)) {
+				return
+			}
+			this.currentViewMode = offered.includes(this.viewMode) ? this.viewMode : offered[0]
 		},
 
 		/**
@@ -17774,6 +19107,7 @@ export default {
 
 		closeFormDialog() {
 			this.showFormDialogVisible = false
+			this.querySeed = {}
 			this.editItem = null
 			this.rowFormTarget = null
 			this.rowFormSchema = null

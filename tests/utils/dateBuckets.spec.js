@@ -31,6 +31,19 @@ describe('bucketKeyOf', () => {
 		expect(bucketKeyOf(new Date(2027, 5, 1).getTime(), BUCKETS, NOW)).toBe('later')
 	})
 
+	it('reads a plain date as local midnight, also west of UTC', () => {
+		const saved = process.env.TZ
+		process.env.TZ = 'America/New_York'
+		try {
+			const now = new Date(2026, 11, 30, 15, 30)
+			expect(bucketKeyOf('2026-12-30', BUCKETS, now)).toBe('week')
+			expect(bucketKeyOf('2026-12-29', BUCKETS, now)).toBe('overdue')
+			expect(bucketKeyOf('2027-01-06', BUCKETS, now)).toBe('later')
+		} finally {
+			process.env.TZ = saved
+		}
+	})
+
 	it('says none for an empty or invalid date', () => {
 		expect(bucketKeyOf('', BUCKETS, NOW)).toBe(NO_DATE_KEY)
 		expect(bucketKeyOf(null, BUCKETS, NOW)).toBe(NO_DATE_KEY)

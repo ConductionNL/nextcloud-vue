@@ -416,6 +416,15 @@
 			<span :title="rawTitle">{{ formattedValue }}</span>
 		</template>
 
+		<!-- `format: { style: 'pill', values }`: the value as a coloured pill with the mapped
+		     label and variant; an unmapped value is a neutral pill, an empty one an empty cell. -->
+		<template v-else-if="isPillFormat">
+			<CnStatusBadge v-if="pillEntry"
+				:label="pillEntry.label"
+				:variant="pillEntry.variant"
+				data-testid="cn-cell-renderer-pill" />
+		</template>
+
 		<!-- Declarative swatch — a colour dot (from a sibling row field) + text -->
 		<template v-else-if="isSwatch">
 			<span class="cn-cell-renderer__swatch-wrap">
@@ -725,13 +734,20 @@ export default {
 		 *   `245ms` rather than rounding down to `0s`.
 		 * - `'swatch'` → a colour dot read from a sibling row field named by
 		 *   `colorField` (the value renders as the cell text beside it).
+		 * - `'basisPoints'` → a value in basis points as a localized percent
+		 *   (`1250` → `12,5%` in Dutch), up to two fraction digits unless
+		 *   `decimals` fixes them.
+		 * - `'pill'` → the value as a coloured pill. `values` maps a stored
+		 *   value to `{ label, variant }` (or just a variant string); the label
+		 *   is translated, and an unmapped value shows as a neutral pill with
+		 *   the value itself.
 		 *
 		 * `prefix` / `suffix` are prepended/appended to the numeric styles.
 		 * Resolved AFTER `formatter` / `widget` (those win), but BEFORE the
 		 * type-aware rendering, so a manifest column can opt into currency or a
 		 * colour swatch without registering a function.
 		 *
-		 * @type {{style?: 'currency'|'number'|'decimal'|'percent'|'duration'|'swatch', currency?: string, decimals?: number, unit?: 'milliseconds'|'seconds'|'minutes'|'hours', prefix?: string, suffix?: string, colorField?: string}}
+		 * @type {{style?: 'currency'|'number'|'decimal'|'percent'|'basisPoints'|'duration'|'swatch'|'pill', currency?: string, decimals?: number, unit?: 'milliseconds'|'seconds'|'minutes'|'hours', prefix?: string, suffix?: string, colorField?: string, values?: {[key: string]: (string|{label?: string, variant?: string})}}}
 		 */
 		format: {
 			type: Object,
@@ -2051,9 +2067,38 @@ export default {
 			return this.row[field] === (this.format.doneValue ?? 'completed')
 		},
 
-		/** True when a built-in NUMERIC format (currency/number/decimal/percent/duration) applies. */
+		/** True when a built-in NUMERIC format (currency/number/decimal/percent/basisPoints/duration) applies. */
 		hasBuiltinFormat() {
-			return ['currency', 'number', 'decimal', 'percent', 'duration'].includes(this.formatStyle)
+			return ['currency', 'number', 'decimal', 'percent', 'basisPoints', 'duration'].includes(this.formatStyle)
+		},
+
+		/** True when this cell renders as a pill (`format.style:"pill"`). */
+		isPillFormat() {
+			return this.formatStyle === 'pill'
+		},
+
+		/**
+		 * The pill of a `format: { style: 'pill', values }` cell: the mapped label
+		 * (translated) and variant, or the value itself as a neutral pill when the
+		 * map has no entry for it. Null for an empty value.
+		 *
+		 * @spec openspec/changes/pill-and-basis-point-formatters/specs/cell-pill-and-basis-point-formats/spec.md#requirement-a-column-or-field-can-show-a-pill-or-a-basis-point-percentage
+		 * @return {{label: string, variant: string}|null}
+		 */
+		pillEntry() {
+			if (!this.hasValue || typeof this.value === 'object') {
+				return null
+			}
+			const values = (this.format && this.format.values) || {}
+			const entry = Object.hasOwn(values, String(this.value)) ? values[String(this.value)] : null
+			if (typeof entry === 'string') {
+				return { label: this.labelledValue, variant: entry }
+			}
+			if (entry && typeof entry === 'object') {
+				const label = typeof entry.label === 'string' && entry.label !== '' ? this.cnTranslate(entry.label) : this.labelledValue
+				return { label, variant: entry.variant || 'default' }
+			}
+			return { label: this.labelledValue, variant: 'default' }
 		},
 
 		/** True when this cell renders as a colour swatch (`format.style:"swatch"`). */
@@ -2279,6 +2324,12 @@ export default {
 			if (fmt.style === 'currency') {
 				// `format.currencyField` reads the code from the row's own field.
 				body = formatMoney(num, { currency: fmt.currency, currencyField: fmt.currencyField, decimals }, this.row)
+			} else if (fmt.style === 'basisPoints') {
+				// 1250 basis points is 12.5%: up to two fraction digits unless `decimals` fixes them.
+				body = new Intl.NumberFormat(userLocale(), {
+					minimumFractionDigits: Number.isFinite(fmt.decimals) ? fmt.decimals : 0,
+					maximumFractionDigits: Number.isFinite(fmt.decimals) ? fmt.decimals : 2,
+				}).format(num / 100) + '%'
 			} else if (fmt.style === 'percent') {
 				// Values are stored as the literal percent (83.3), not a 0–1 ratio.
 				body = new Intl.NumberFormat(userLocale(), {

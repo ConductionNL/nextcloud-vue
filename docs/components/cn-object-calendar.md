@@ -26,6 +26,15 @@ picks the object property shown as an event's label (falls back to
 object's identity (defaults to `id`); `maxEventsPerDay` caps how many events a
 day cell shows before a "+N" overflow.
 
+`groupBy` names a field whose value folds a day's events into one chip with
+their count when two or more of them share it; an event whose value no other
+event of that day shares stays a plain event. Clicking a chip emits
+`day-select` for that day, as "+N" does.
+
+```vue
+<CnObjectCalendar :objects="sessions" date-field="startDate" group-by="room" />
+```
+
 ## Fetching pattern
 
 `objects` is expected to already be scoped to the visible range — typically

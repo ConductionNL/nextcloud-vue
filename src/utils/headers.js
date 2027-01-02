@@ -1,5 +1,5 @@
 import { generateUrl } from '@nextcloud/router'
-import { cnTransport, currentCredential, isPublicTransport } from './cnTransport.js'
+import { cnTransport, currentCredential, currentPageCredential, isPublicTransport } from './cnTransport.js'
 import { openRegisterApiPath } from './openRegisterApiPath.js'
 import { userLanguageTag } from './userLanguage.js'
 
@@ -136,6 +136,12 @@ export function buildHeaders(opts = 'application/json') {
 				requesttoken: typeof OC !== 'undefined' ? OC.requestToken : '',
 				'OCS-APIREQUEST': 'true',
 			}
+	// A public page inside a Nextcloud app (`public: true`) sends its route
+	// token as the bearer credential to its `#[PublicPage]` endpoints.
+	const pageCredential = isPublicTransport() ? '' : currentPageCredential()
+	if (pageCredential) {
+		headers.Authorization = `Bearer ${pageCredential}`
+	}
 	if (contentType) {
 		headers['Content-Type'] = contentType
 	}

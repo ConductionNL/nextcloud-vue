@@ -26,6 +26,7 @@ import { flowRunDurationMs, formatFlowDuration } from '../utils/flowRunLog.js'
 import { FLOW_RUN_ERROR_STATUSES, flowRunCounters, flowRunOutcome, flowRunStatuses, flowRunSubjects } from '../utils/flowRunStatus.js'
 import { fetchGroupMembers, fetchPresence, fetchStatuses, fetchStatusesOf, fetchUsers } from '../utils/nextcloudDirectory.js'
 import { readPath } from '../utils/readPath.js'
+import { rangeBounds } from '../utils/searchFieldParams.js'
 import { resolveNextcloudUser } from '../utils/userAutocomplete.js'
 import { useFlowStore } from './useFlowStore.js'
 import { organisationRecord, useOrganisationStore } from './useOrganisationStore.js'
@@ -955,6 +956,51 @@ function readRowsPath(body, path) {
 }
 
 /**
+ * A nested answer as one flat list, parents before their children, for an
+ * endpoint source with `sourceConfig.childrenPath`: the table lists every row
+ * and the tree view draws the nesting from the same answer.
+ *
+ * @param {Array<object>} rows The root rows, each holding its children at `key`.
+ * @param {string} key The field that holds a row's children.
+ * @return {Array<object>} Every row, depth-first.
+ */
+function flattenTree(rows, key) {
+	if (!key || !Array.isArray(rows)) {
+		return rows
+	}
+	const out = []
+	const walk = (list) => {
+		for (const row of list) {
+			if (!row || typeof row !== 'object') {
+				continue
+			}
+			out.push(row)
+			if (Array.isArray(row[key])) {
+				walk(row[key])
+			}
+		}
+	}
+	walk(rows)
+	return out
+}
+
+/**
+ * The rows of an answer: a `childrenPath` tree flattened depth-first, else
+ * the rows with `rowsFlatten` applied.
+ *
+ * @param {Array<object>} rows The rows the answer holds at `rowsPath`.
+ * @param {object} config The source config, for `childrenPath` and `rowsFlatten`.
+ * @return {Array<object>} The rows the page lists.
+ */
+function answerRows(rows, config) {
+	const { childrenPath, rowsFlatten } = config || {}
+	if (typeof childrenPath === 'string' && childrenPath !== '') {
+		return flattenTree(rows, childrenPath)
+	}
+	return flattenRows(rows, rowsFlatten)
+}
+
+/**
  * Rows of a grouped answer, one row per child: `rowsFlatten` names the list on
  * each group (`members` of `{ role, members: [...] }`), and a child row keeps
  * the group's own plain fields (`role`) unless it carries a field of that name.
@@ -1007,6 +1053,14 @@ function attachedParts(body, attach) {
 }
 
 /**
+ * The record key a detail page reads for a `sourceConfig.singleton` endpoint,
+ * whose url names the one record without an id.
+ *
+ * @type {string}
+ */
+export const SINGLETON_RECORD = '@singleton'
+
+/**
  * A path token in an endpoint source's url: `{register}` takes the config's
  * `register`.
  *
@@ -1020,7 +1074,7 @@ const PATH_TOKEN = /\{(\w+)\}/g
  *
  * @type {Array<string>}
  */
-const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets', 'rowsFlatten']
+const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'searchFields', 'notePath', 'noteText', 'refusedText', 'facets', 'rowsFlatten', 'childrenPath', 'labelField', 'pages', 'queryParams', 'deleteEndpoint', 'singleton', 'requiresInput', 'summary', 'flagSwitch']
 
 /**
  * The endpoint source: rows from an app's own endpoint
@@ -1054,6 +1108,15 @@ const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'se
  *   the sentence it is said in ("Filters run in this order: {order}", its one
  *   placeholder taking the value); a list
  *   is joined with commas. Shown above the rows.
+ * - `summary`: other parts of the same answer shown above the rows, as a
+ *   list of `{ label, path }` (`[{ label: 'Verdict', path: 'verdict' },
+ *   { label: 'In the EU', path: 'counts.eu' }]`). A label goes through the
+ *   app's translate, a boolean reads Yes or No, and an entry whose path holds
+ *   nothing, or an object or list, is left out. No second request is made.
+ * - `flagSwitch`: `{ label, path, url, refusedText? }`, a switch bound to the
+ *   boolean at `path` in the answer, saved with `PUT url` and `{ enabled }`
+ *   (`setFlag`). A 409 keeps the old value and keeps the refusal
+ *   (`flagRefusal()`), naming the answer's `blocking` entries.
  * - `refusedText`: what a refused load (403) says when the endpoint gave no
  *   `message` of its own. A refusal is not an empty list, so the page shows it
  *   instead of the rows, and a failed load is not one either.
@@ -1061,6 +1124,9 @@ const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'se
  *   registered source declares them (`{ status: { param: 'status', single:
  *   true } }`), so a filter strip or sidebar on the page narrows the
  *   endpoint's query.
+ * - `requiresInput`: with `true`, nothing is requested until the search box or
+ *   one of the `searchFields` holds a value; the list stays empty and its
+ *   count unknown meanwhile.
  * - `facets`: the values the endpoint counts in its answer, offered as a
  *   picker after the search (`[{ field, path, label?, allLabel?, labels? }]`,
  *   the answer holding `[{ value, count }]` at `path`). A choice is a page
@@ -1072,10 +1138,28 @@ const ENDPOINT_SOURCE_KEYS = ['url', 'rowsPath', 'totalPath', 'searchParam', 'se
  * @spec openspec/changes/archive/2026-12-05-index-endpoint-source/specs/index-page/spec.md#requirement-an-index-page-can-list-rows-from-an-app-endpoint
  */
 function endpointSource(declared = {}, context = {}) {
-	const state = reactive({ rows: [], total: 0, loading: false, refusal: '', failed: false, note: '', facets: {}, records: {}, recordErrors: {} })
+	const state = reactive({ rows: [], tree: [], total: 0, loading: false, refusal: '', failed: false, note: '', facets: {}, records: {}, recordErrors: {}, recordErrorBodies: {}, summary: [], flag: null, flagRefusal: '', flagSaving: false })
 	const translate = typeof context.translate === 'function' ? context.translate : (text) => text
 	const searchParam = typeof declared.searchParam === 'string' && declared.searchParam !== '' ? declared.searchParam : null
 	const searchFields = declared.searchFields && typeof declared.searchFields === 'object' && !Array.isArray(declared.searchFields) ? declared.searchFields : null
+	const queryParams = Array.isArray(declared.queryParams)
+		// The source's own keys (`url`, the paths, the texts) are never read
+		// from the address: `?url=` would otherwise replace the source's url.
+		? declared.queryParams.filter((key) => typeof key === 'string' && key !== '' && !ENDPOINT_SOURCE_KEYS.includes(key))
+		: []
+	// `requiresInput: true`: nothing is requested until the search box or one
+	// of the `searchFields` holds a value, for an endpoint that refuses an
+	// empty search (filinq's entity search logs every search it runs).
+	const requiresInput = declared.requiresInput === true
+	const inputKeys = [searchParam, ...Object.values(searchFields || {}).flatMap((field) => (rangeBounds(field) || [field && field.param]))]
+		.filter((key) => typeof key === 'string' && key !== '')
+	const hasInput = (config) => inputKeys.some((key) => {
+		const value = config[key]
+		if (Array.isArray(value)) {
+			return value.length > 0
+		}
+		return value !== undefined && value !== null && String(value).trim() !== ''
+	})
 	const facetDeclarations = Array.isArray(declared.facets)
 		? declared.facets.filter((facet) => facet && typeof facet.field === 'string' && facet.field !== '' && typeof facet.path === 'string' && facet.path !== '')
 		: []
@@ -1104,6 +1188,76 @@ function endpointSource(declared = {}, context = {}) {
 				: []
 		}
 		return facets
+	}
+
+	/**
+	 * The declared summary read off an answer: each `{ label, path }` entry of
+	 * `sourceConfig.summary` with the value at its path, in declared order. An
+	 * entry whose path the answer does not hold is left out, so the block never
+	 * shows a label without a value.
+	 *
+	 * @param {object|Array|null} body The response body.
+	 * @param {Array|undefined} declaredSummary The declared entries.
+	 * @return {Array<{label: string, value: string}>} The entries found.
+	 * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-shows-a-summary-of-its-answer
+	 */
+	const summaryOf = (body, declaredSummary) => {
+		if (!Array.isArray(declaredSummary) || !body || typeof body !== 'object' || Array.isArray(body)) {
+			return []
+		}
+		const entries = []
+		for (const entry of declaredSummary) {
+			if (!entry || typeof entry.path !== 'string' || entry.path === '') {
+				continue
+			}
+			const raw = readRowsPath(body, entry.path)
+			if (raw === undefined || raw === null || typeof raw === 'object') {
+				continue
+			}
+			const label = typeof entry.label === 'string' && entry.label !== '' ? translate(entry.label) : entry.path
+			const value = typeof raw === 'boolean' ? (raw ? t('nextcloud-vue', 'Yes') : t('nextcloud-vue', 'No')) : String(raw)
+			entries.push({ label, value })
+		}
+		return entries
+	}
+
+	/**
+	 * The flag a declared switch is bound to, read off an answer: true or false,
+	 * or null when the page declares no switch or the answer holds no boolean there.
+	 *
+	 * @param {object|Array|null} body The response body.
+	 * @param {object|undefined} flagSwitch The declared switch, `{ path, url, label?, refusedText? }`.
+	 * @return {boolean|null} The flag.
+	 * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
+	 */
+	const flagOf = (body, flagSwitch) => {
+		if (!flagSwitch || typeof flagSwitch.path !== 'string' || flagSwitch.path === '' || !body || typeof body !== 'object' || Array.isArray(body)) {
+			return null
+		}
+		const raw = readRowsPath(body, flagSwitch.path)
+		return typeof raw === 'boolean' ? raw : null
+	}
+
+	/**
+	 * The sentence a refused flag change is shown with: the endpoint's own
+	 * message, else the declared `refusedText`, else a default, followed by
+	 * the entries the answer's `blocking` list names.
+	 *
+	 * @param {object} body The 409 answer.
+	 * @param {string} [refusedText] The declared sentence.
+	 * @return {string} The refusal.
+	 * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
+	 */
+	const flagRefusalOf = (body, refusedText) => {
+		const data = body && typeof body === 'object' ? body : {}
+		const own = typeof data.message === 'string' && data.message !== '' ? data.message : (typeof data.error === 'string' ? data.error : '')
+		const sentence = own || (typeof refusedText === 'string' && refusedText !== '' ? translate(refusedText) : t('nextcloud-vue', 'This setting could not be changed.'))
+		const blocking = Array.isArray(data.blocking)
+			? data.blocking.map((entry) => (entry && typeof entry === 'object' ? (entry.name ?? entry.label ?? entry.title ?? entry.id) : entry))
+					.filter((name) => name !== undefined && name !== null && name !== '')
+					.map(String)
+			: []
+		return blocking.length > 0 ? `${sentence} ${t('nextcloud-vue', 'Blocked by: {names}', { names: blocking.join(', ') })}` : sentence
 	}
 
 	/**
@@ -1197,7 +1351,7 @@ function endpointSource(declared = {}, context = {}) {
 	 * @param {object} config The config.
 	 * @return {boolean}
 	 */
-	const waiting = (config) => pathOf(config) === null
+	const waiting = (config) => pathOf(config) === null || (requiresInput && !hasInput(config))
 
 	/**
 	 * The note read off an answer, in the page's sentence.
@@ -1235,6 +1389,18 @@ function endpointSource(declared = {}, context = {}) {
 	}
 
 	return {
+		// The page address keys the endpoint reads: a `{key}` in its url, or a query parameter.
+		queryParams,
+		/**
+		 * Whether the page pages this endpoint (`sourceConfig.pages: true`):
+		 * it then draws its pager and sends the page as `limit` and `offset`,
+		 * 20 rows a page unless `sourceConfig.limit` sets another, and reads
+		 * the total at `totalPath`.
+		 *
+		 * @spec openspec/changes/index-endpoint-source-pages/specs/index-page/spec.md#requirement-an-endpoint-index-can-page
+		 */
+		pages: declared.pages === true,
+
 		/**
 		 * The parameter the page's search term is sent as, or null when this
 		 * endpoint takes no search.
@@ -1258,11 +1424,14 @@ function endpointSource(declared = {}, context = {}) {
 		 * @return {Promise<void>} Resolves when loaded or refused; a failed request leaves no rows and rethrows.
 		 */
 		load: async (config) => {
-			const { rowsPath, rowsFlatten, totalPath, notePath, noteText, refusedText } = config || {}
+			const { rowsPath, totalPath, notePath, noteText, refusedText, summary } = config || {}
 			const mine = ++seq
 			if (!requestable(config)) {
 				state.rows = []
+				state.tree = []
 				state.total = 0
+				state.summary = []
+				state.flag = null
 				if (!warned) {
 					warned = true
 					const page = (config && (config.title || config.id)) || 'an index page'
@@ -1273,10 +1442,13 @@ function endpointSource(declared = {}, context = {}) {
 			}
 			if (waiting(config)) {
 				state.rows = []
+				state.tree = []
 				state.total = 0
 				state.refusal = ''
 				state.failed = false
 				state.note = ''
+				state.summary = []
+				state.flag = null
 				answered = null
 				return
 			}
@@ -1287,9 +1459,11 @@ function endpointSource(declared = {}, context = {}) {
 				const { default: axios } = await import('@nextcloud/axios')
 				const res = await axios.get(generateUrl(path), { params })
 				const body = res ? res.data : null
-				const rows = flattenRows(Array.isArray(body) ? body : readRowsPath(body, rowsPath || 'results'), rowsFlatten)
+				const rawRows = Array.isArray(body) ? body : readRowsPath(body, rowsPath || 'results')
+				const rows = answerRows(rawRows, config)
 				if (mine === seq) {
 					state.rows = Array.isArray(rows) ? rows : []
+					state.tree = config.childrenPath && Array.isArray(rawRows) ? rawRows : []
 					const total = totalOf(body, state.rows, totalPath)
 					state.total = Number.isFinite(total) ? total : state.rows.length
 					answered = { key: requestKeyOf(path, params), total: state.total }
@@ -1297,6 +1471,8 @@ function endpointSource(declared = {}, context = {}) {
 					state.failed = false
 					state.note = noteOf(body, notePath, noteText)
 					state.facets = facetsOf(body)
+					state.summary = summaryOf(body, summary)
+					state.flag = flagOf(body, config.flagSwitch)
 				}
 			} catch (error) {
 				if (mine !== seq) {
@@ -1304,8 +1480,11 @@ function endpointSource(declared = {}, context = {}) {
 				}
 				answered = null
 				state.rows = []
+				state.tree = []
 				state.total = 0
 				state.note = ''
+				state.summary = []
+				state.flag = null
 				const refused = error && error.response && error.response.status === 403
 				state.refusal = refused ? refusalOf(error.response.data, refusedText) : ''
 				state.failed = !refused
@@ -1333,7 +1512,7 @@ function endpointSource(declared = {}, context = {}) {
 			if (!requestable(config) || waiting(config)) {
 				return Number.NaN
 			}
-			const { rowsPath, rowsFlatten, totalPath } = config
+			const { rowsPath, totalPath } = config
 			const params = paramsOf(config)
 			const path = pathOf(config).url
 			if (answered !== null && answered.key === requestKeyOf(path, params)) {
@@ -1342,7 +1521,7 @@ function endpointSource(declared = {}, context = {}) {
 			const { default: axios } = await import('@nextcloud/axios')
 			const res = await axios.get(generateUrl(path), { params })
 			const body = res ? res.data : null
-			const rows = flattenRows(Array.isArray(body) ? body : readRowsPath(body, rowsPath || 'results'), rowsFlatten)
+			const rows = answerRows(Array.isArray(body) ? body : readRowsPath(body, rowsPath || 'results'), config)
 			return totalOf(body, rows, totalPath)
 		},
 
@@ -1350,6 +1529,14 @@ function endpointSource(declared = {}, context = {}) {
 		 * @return {Array<object>} The rows the endpoint returned.
 		 */
 		rows: () => state.rows,
+
+		/**
+		 * The root rows of the last answer, each holding its children at
+		 * `sourceConfig.childrenPath`, for the tree view; empty without one.
+		 *
+		 * @return {Array<object>} The root rows.
+		 */
+		tree: () => state.tree,
 
 		/**
 		 * The total the last answer reported at `totalPath` (`total` by
@@ -1382,6 +1569,62 @@ function endpointSource(declared = {}, context = {}) {
 		note: () => state.note,
 
 		/**
+		 * @return {Array<{label: string, value: string}>} The declared summary of the last answer, `sourceConfig.summary`.
+		 * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-shows-a-summary-of-its-answer
+		 */
+		summary: () => state.summary,
+
+		/**
+		 * @return {boolean|null} The value of the declared switch's flag in the last answer, or null.
+		 * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
+		 */
+		flag: () => state.flag,
+
+		/**
+		 * @return {string} Why the last flag change was refused, with the blocking entries named, or ''.
+		 * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
+		 */
+		flagRefusal: () => state.flagRefusal,
+
+		/**
+		 * @return {boolean} Whether a flag change is on its way.
+		 */
+		flagSaving: () => state.flagSaving,
+
+		/**
+		 * Save the declared switch's flag: a PUT of `{ enabled }` to its url. A
+		 * 409 keeps the old value and keeps the refusal, the `blocking` entries
+		 * named; any other failure keeps the old value and rethrows.
+		 *
+		 * @param {object} config The page's source config, holding `flagSwitch`.
+		 * @param {boolean} enabled The value asked for.
+		 * @return {Promise<boolean>} Whether the change was saved.
+		 * @spec openspec/changes/archive/2027-01-01-endpoint-index-summary-and-switch/specs/index-page/spec.md#requirement-an-endpoint-index-saves-a-flag-with-a-switch
+		 */
+		setFlag: async (config, enabled) => {
+			const flagSwitch = config && config.flagSwitch
+			if (!flagSwitch || typeof flagSwitch.url !== 'string' || flagSwitch.url === '') {
+				return false
+			}
+			state.flagSaving = true
+			state.flagRefusal = ''
+			try {
+				const { default: axios } = await import('@nextcloud/axios')
+				await axios.put(generateUrl(flagSwitch.url), { enabled: enabled === true })
+				state.flag = enabled === true
+				return true
+			} catch (error) {
+				if (error && error.response && error.response.status === 409) {
+					state.flagRefusal = flagRefusalOf(error.response.data, flagSwitch.refusedText)
+					return false
+				}
+				throw error
+			} finally {
+				state.flagSaving = false
+			}
+		},
+
+		/**
 		 * @return {object} The declared facets of the last answer, `{ <field>: [{ value, count }] }`.
 		 */
 		facets: () => state.facets,
@@ -1410,7 +1653,8 @@ function endpointSource(declared = {}, context = {}) {
 		loadRecord: async (id) => {
 			const key = String(id)
 			const template = recordConfig && typeof recordConfig.url === 'string' ? recordConfig.url : ''
-			if (template === '' || !template.includes('{id}')) {
+			const singleton = recordConfig?.singleton === true && key === SINGLETON_RECORD
+			if (template === '' || (!singleton && !template.includes('{id}'))) {
 				// eslint-disable-next-line no-console
 				console.error('[CnDetailPage] entitySource "endpoint" needs a sourceConfig url with {id}; no record is read.')
 				state.recordErrors = { ...state.recordErrors, [key]: 404 }
@@ -1419,7 +1663,7 @@ function endpointSource(declared = {}, context = {}) {
 			state.loading = true
 			try {
 				const { default: axios } = await import('@nextcloud/axios')
-				const res = await axios.get(generateUrl(template.replace(/\{id\}/g, encodeURIComponent(key))))
+				const res = await axios.get(generateUrl(singleton ? template : template.replace(/\{id\}/g, encodeURIComponent(key))))
 				const body = res ? res.data : null
 				const found = recordConfig.recordPath ? readRowsPath(body, recordConfig.recordPath) : body
 				if (!found || typeof found !== 'object' || Array.isArray(found)) {
@@ -1430,9 +1674,12 @@ function endpointSource(declared = {}, context = {}) {
 				state.records = { ...state.records, [key]: record }
 				const { [key]: dropped, ...rest } = state.recordErrors
 				state.recordErrors = rest
+				const { [key]: droppedBody, ...restBodies } = state.recordErrorBodies
+				state.recordErrorBodies = restBodies
 				return record
 			} catch (error) {
 				state.recordErrors = { ...state.recordErrors, [key]: error?.response?.status ?? 500 }
+				state.recordErrorBodies = { ...state.recordErrorBodies, [key]: error?.response?.data ?? null }
 				return null
 			} finally {
 				state.loading = false
@@ -1450,6 +1697,40 @@ function endpointSource(declared = {}, context = {}) {
 		 * @return {number|null} The HTTP status of a failed read of this id, or null.
 		 */
 		recordError: (id) => state.recordErrors[String(id)] ?? null,
+
+		/**
+		 * @param {string} id The record id.
+		 * @return {object|string|null} The answer body of a failed read of this id (a 404's `{ reason }`), or null.
+		 * @spec openspec/changes/detail-not-found-reasons/specs/detail-page/spec.md#requirement-a-detail-page-not-found-state-shows-the-reason-the-endpoint-answered
+		 */
+		recordErrorBody: (id) => state.recordErrorBodies[String(id)] ?? null,
+
+		...endpointDelete(declared.deleteEndpoint),
+	}
+}
+
+/**
+ * The `deleteRow` hook of an endpoint source, when `sourceConfig.deleteEndpoint`
+ * names a url with `{id}` (`/apps/filinq/api/dictionary/{id}`): the row is
+ * DELETEd there, and the server decides. Without it the source has no
+ * `deleteRow`, so the page draws no Delete action.
+ *
+ * @param {string|undefined} template The declared delete url.
+ * @return {{deleteRow?: Function}} The hook, or nothing.
+ */
+export function endpointDelete(template) {
+	if (typeof template !== 'string' || !template.includes('{id}')) {
+		return {}
+	}
+	return {
+		deleteRow: async (row) => {
+			const id = row?.id ?? row?.uuid
+			if (id === undefined || id === null || id === '') {
+				throw new Error('The row has no id to delete')
+			}
+			const { default: axios } = await import('@nextcloud/axios')
+			await axios.delete(generateUrl(template.replace(/\{id\}/g, encodeURIComponent(String(id)))))
+		},
 	}
 }
 

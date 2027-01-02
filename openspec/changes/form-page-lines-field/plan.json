@@ -1,0 +1,11 @@
+{
+  "change": "form-page-lines-field",
+  "tracking_issue": 3951,
+  "feature_branch": "feature/3951/form-page-lines-field",
+  "tasks": [
+    { "id": 1, "title": "Schema: the lines field type with fields, minItems, maxItems, addLabel" },
+    { "id": 2, "title": "CnFormPage: render the rows, add and remove, send the array, prefill from the record" },
+    { "id": 3, "title": "Validation of sub-fields per row" },
+    { "id": 4, "title": "Tests and docs" }
+  ]
+}

@@ -159,6 +159,34 @@ describe('CnPhotoExifPanel', () => {
 		wrapper.unmount()
 	})
 
+	it('tries again on the next open after a failed read', async () => {
+		const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+		global.fetch = jest.fn()
+			.mockRejectedValueOnce(new Error('offline'))
+			.mockResolvedValueOnce(answer({ fileId: 345, exif: EXIF, gpsStripped: false }))
+
+		const first = mount(CnPhotoExifPanel, { props: { ...PROPS } })
+		await flushPromises()
+		expect(first.text()).toContain('No camera details')
+		first.unmount()
+
+		const again = mount(CnPhotoExifPanel, { props: { ...PROPS } })
+		await flushPromises()
+		expect(global.fetch).toHaveBeenCalledTimes(2)
+		expect(again.text()).toContain('Canon EOS R6')
+		again.unmount()
+		errorSpy.mockRestore()
+	})
+
+	it('encodes each segment of the endpoint path', async () => {
+		global.fetch = jest.fn().mockResolvedValue(answer({ fileId: 345, exif: {}, gpsStripped: false }))
+		const wrapper = mount(CnPhotoExifPanel, { props: { ...PROPS, objectId: 'a/b?c' } })
+		await flushPromises()
+
+		expect(global.fetch.mock.calls[0][0]).toContain('/objects/reg/case/a%2Fb%3Fc/photos/12/files/345/exif')
+		wrapper.unmount()
+	})
+
 	it('reads EXIF rationals and GPS references', () => {
 		expect(rational('28/10')).toBeCloseTo(2.8)
 		expect(rational('50')).toBe(50)

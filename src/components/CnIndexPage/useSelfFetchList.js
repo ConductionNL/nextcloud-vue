@@ -318,9 +318,12 @@ export function useSelfFetchList(props, instance, inject, extras = {}) {
 	let listHandle = null
 	const list = useListView(() => objectType.value, {
 		objectStore,
+		localFilterKeys: () => (extras.facetSourceKeys ? extras.facetSourceKeys.value : []),
 		sidebarState,
 		defaultSort: props.sortKey ? { key: props.sortKey, order: props.sortOrder || 'asc' } : undefined,
 		defaultSortKeys: initialSortKeys,
+		// A ranked list is ordered by the server while no sort is chosen, so page 2 continues where page 1 stops.
+		fallbackOrder: () => (props.rankField ? { key: props.rankField, order: 'asc' } : null),
 		defaultActiveFilters: initialActiveFilters,
 		defaultSearchTerm: initialSearchTerm,
 		defaultPageSize: props.viewMode === 'board'

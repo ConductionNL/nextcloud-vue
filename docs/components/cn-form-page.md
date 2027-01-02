@@ -57,6 +57,8 @@ Use `type: "form"` when the entire route is "render this list of fields, send th
 | `calculate` | Function | `null` | Host function `(fieldKey, answers) => Promise<value>` for fields declaring `calculate.inputs`. See [Live values](#live-values). |
 | `unmetConditions` | Array | `[]` | Conditions the host reports as unmet, `[{ message }]`, shown above the submit button. |
 | `blockSubmit` | Boolean | `false` | Disable submit while `unmetConditions` is not empty; the first message is the reason. |
+| `onConflict` | String | `''` | `'confirm-override'`: a 409 answer shows the server's message with a "Send anyway" button that resends with the override flag. Empty: a 409 is an ordinary error. |
+| `conflictOverrideKey` | String | `'override'` | The payload key set to `true` when the user resends after a conflict. |
 | `title` | String | `''` | Page title forwarded to `CnPageHeader` |
 | `description` | String | `''` | Page description forwarded to `CnPageHeader` |
 | `translate` | Function | `null` | Optional translator applied to field labels and i18n keys |
@@ -146,6 +148,7 @@ The page calls `axios.post('/api/contact', formData)` on submit. Use the `:param
 | `@step` | `{ from, to }` | Wizard step navigation (Next/Back) — manifest-form-logic |
 | `@submit` | the effective payload | Submit succeeded. Hidden-by-condition field keys are removed (see "Conditional fields") |
 | `@error` | `error` | Submit failed (the component already displays the error message in the form's error block) |
+| `@conflict` | `error` | The submit answered 409 and `onConflict: "confirm-override"` offers to resend |
 | `@queued` | the queue operation id | An offline form saved its submission on the device instead of sending it (see `offline`) |
 
 ## Multi-step wizards
@@ -187,6 +190,38 @@ A field that carries `requiredWhen` (as `fieldsFromSchema` gives it from a prope
 Rendering: an accessible step indicator (`<nav aria-label="Form steps">` wrapping an `<ol>`, the current step's `<li>` carrying `aria-current="step"`), only the current step's fields, and a Back / Next / Submit footer. Back never validates; Next validates the current step's *visible* fields and blocks on failure; Submit (last step) validates every visible field across every step and, on failure, jumps to the earliest invalid step. A step whose fields are **all** hidden by `visibleWhen` conditions is skipped by Next/Back in both directions. The step indicator draws such a step muted, without the completed check, with a hidden "Skipped" for screen readers.
 
 Absent `steps`, `CnFormPage` renders exactly as it did before this capability existed — one field column, one submit button.
+
+## Consent, computed defaults and conflicts
+
+Three field and page options cover forms that used to be hand-built.
+
+- **Consent gate.** A boolean field with `gate: true` holds the submit while it is visible and not ticked. The held button's title is the field's `gateMessage`, else its label. A gate hidden by its `visibleWhen` holds nothing.
+- **Computed default.** A field with `defaultFrom` (an endpoint; `:param` segments come from the route) starts with the value that endpoint returns: the body's `value` key when it has one, else the whole body. A field that already has a value is left alone, and a failed request leaves it empty.
+- **Conflict override.** With `onConflict: "confirm-override"`, a 409 answer shows the server's message and a "Send anyway" button. It resends the same payload with `override: true` (rename the key with `conflictOverrideKey`).
+
+```json
+{
+  "id": "export-destination-new",
+  "type": "form",
+  "config": {
+    "submitEndpoint": "/apps/pipelinq/api/export-destinations",
+    "onConflict": "confirm-override",
+    "fields": [
+      { "key": "name", "type": "string", "label": "Name" },
+      { "key": "number", "type": "string", "label": "Number", "defaultFrom": "/apps/pipelinq/api/export-destinations/next-number" },
+      { "key": "consent", "type": "boolean", "label": "I may send these records to this destination", "gate": true }
+    ]
+  }
+}
+```
+
+## Options from another collection
+
+A field with `optionsFrom` is drawn as a select over the records of another schema (`{ "register": "crm", "schema": "client" }`) or an endpoint (`{ "url": "/apps/myapp/api/clients" }`). The select filters as the user types, over up to 500 records. A field of `type: "array"` becomes a multiple select. A source that names `@answer.<key>` in its `params` or `filter` is read again when that answer changes. A source that fails or gives nothing leaves the field as declared.
+
+```json
+{ "key": "contact", "type": "string", "label": "Contact", "optionsFrom": { "url": "/apps/myapp/api/contacts", "params": { "client": "@answer.client" } } }
+```
 
 ## Conditional fields
 
@@ -233,6 +268,8 @@ The renderer delegates to `cnRenderFormField` from `@conduction/nextcloud-vue/co
 | `enum` | `NcSelect` | Options from `field.enum` (preferred) or `field.options` |
 | `json` | `CnJsonViewer` | Read-only display in this revision |
 | `file` | `CnFileField` | The value is the picked file as a `data:` URL. Form pages only. See "File fields" |
+| `lines` | `CnFormLinesField` | Rows of the field's own `fields`; the value is an array of objects. Form pages only. See "Line items" |
+| `widget` | the registered `component` | A component the app registered, fed the live answers. Form pages only. See "Registered widgets" |
 
 Unknown `field.type` values fall back to `NcTextField` and emit a one-shot `console.warn` so the manifest typo surfaces during development.
 
@@ -342,7 +379,60 @@ A field of `type: "array"` whose `items` is an object schema, or any field with 
   "items": { "type": "object", "properties": { "product": { "type": "string", "title": "Product", "enum": ["parking", "waste"] }, "count": { "type": "integer", "title": "Count" } } } }
 ```
 
+## Line items
 
+A field of `type: "lines"` repeats its own sub-fields as rows, edited in place on the form: a signer chain, the lines of an order. Use it when every row is short enough to fill in on one line; use a list of objects (above) when a row needs a dialog of its own.
+
+```json
+{ "key": "signers", "label": "Signers", "type": "lines", "minItems": 1, "maxItems": 5, "addLabel": "Add signer",
+  "fields": [
+    { "key": "name", "label": "Name", "type": "string", "validation": { "required": true } },
+    { "key": "email", "label": "Email", "type": "string" }
+  ] }
+```
+
+- `fields` are the sub-fields of one row, in the same shape as a form field (`key`, `label`, `type`, `validation`). The schema refuses a `lines` field without them.
+- The form opens with `minItems` empty rows (default 1). Each row has a Remove button, disabled while `minItems` rows are left. Add sits below the rows and is disabled once `maxItems` rows are shown. `addLabel` names it (default "Add row"). Keep `minItems` at or below `maxItems`: nothing checks it, and a form that opens with more rows than `maxItems` cannot add any.
+- The value is an array of objects, one per row, keyed by sub-field key, in the order shown. That array is what submit sends.
+- Each row's sub-fields are validated like top-level fields. A failing cell blocks Next and submit, shows its error on that row, and the field names the first failing row ("Row 2: Name is required.").
+- An initial value or a loaded record that holds the array fills one row per entry.
+
+### Rows from a source (`rowsFrom`)
+
+A `lines` field can fill its rows from an endpoint or an OpenRegister schema when another answer changes, such as the lines of the purchase orders the user picked:
+
+```json
+{ "key": "poIds", "label": "Purchase orders", "type": "array", "optionsFrom": { "register": "procurement", "schema": "purchaseOrder" } },
+{ "key": "lines", "label": "Received", "type": "lines",
+  "rowsFrom": { "register": "procurement", "schema": "purchaseOrderLine", "filter": { "poId": "@answer.poIds" },
+                "map": { "item": "description", "ordered": "quantity" } },
+  "fields": [
+    { "key": "item", "label": "Item", "type": "string" },
+    { "key": "ordered", "label": "Ordered", "type": "number" },
+    { "key": "received", "label": "Received", "type": "number", "validation": { "required": true } }
+  ] }
+```
+
+- One row per source record. `map` names the sub-fields to fill and the dot-path of the record each comes from; the other sub-fields stay empty for the user.
+- A source names `@answer.<key>` in its `params` or `filter`, and is read again when that answer changes. A list-valued answer (a multiple select) reads the source once per value and joins the rows.
+- A row the user edited keeps its values while its record is still loaded. Rows of records no longer loaded go, rows of new records are added, and rows the user added by hand stay. Rows are recognised by the record's `id`, which is not sent on submit.
+- A source that fails or answers nothing leaves the user's own rows (or the `minItems` empty rows) and the form usable.
+
+
+
+## Registered widgets
+
+A field of `type: "widget"` mounts a component the app registered in its custom-components registry, named by `component`. Use it for the one app-specific control a form needs, such as a field placement editor on the chosen document, so the page itself stays `type: "form"`.
+
+```json
+{ "key": "placements", "label": "Fields on the document", "type": "widget", "component": "FieldPlacementField" },
+{ "key": "bulk", "type": "widget", "component": "BulkSendButton", "payload": false }
+```
+
+- The component receives `value` (also as `modelValue`), `answers` (the form's live answers), `field` and `disabled` (true while the form submits). Emitting `update:modelValue` or `input` sets the field's value.
+- The value is sent under the field's key, and `visibleWhen` and `validation.required` apply to it like to any field. `payload: false` leaves the key out of what submit sends, for a widget that only acts on the answers (a button that opens a dialog with them).
+- A registry entry may be the component itself or an object carrying it under `component`. An unknown name renders nothing and warns once in the console; the rest of the form works.
+- The schema refuses a widget field without `component`.
 
 ## Editing a record kept behind an app endpoint
 
@@ -363,3 +453,25 @@ A settings record that an app keeps behind its own controller (one per organisat
 ```
 
 The validator refuses a `loadEndpoint` without a `submitEndpoint`.
+
+## Choices read from an app endpoint
+
+An `enum` field can read its options from an app endpoint instead of a fixed `enum` list, for choices that depend on the signed-in user:
+
+```json
+{
+  "key": "organisation",
+  "label": "Organisation",
+  "type": "enum",
+  "optionsEndpoint": "/apps/hermiq/api/guardrail-policies/organisations",
+  "optionsPath": "organisations",
+  "optionValue": "id",
+  "optionLabel": "label"
+}
+```
+
+The page reads each `optionsEndpoint` once when it opens. Every entry of the list at `optionsPath` (the whole answer when it is empty) becomes one option: it shows the entry's `optionLabel` key (default `label`, else the value) and submits its `optionValue` key (default `value`). Entries without a value are left out.
+
+When the endpoint fails or answers an empty list, the field has no options and says "There is nothing to choose from." under it. The rest of the form still renders.
+
+The validator requires `optionsEndpoint` to be an `/apps/` path and the four keys to be strings.

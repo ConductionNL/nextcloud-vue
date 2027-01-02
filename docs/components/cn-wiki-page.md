@@ -25,6 +25,13 @@ Mounted automatically by `CnPageRenderer` when a manifest page declares `type: "
 | `sidebarRegister` | String | `''` | Register slug for the sidebar tree (defaults to `register`). |
 | `treeField` | String | `'children'` | Property on each sidebar node holding its child array. |
 | `sidebarTitleField` | String | `''` | Property on each sidebar node holding its label (defaults to `titleField`). |
+| `parentField` | String | `''` | Property on each article holding its parent's id. With it (or `mode: 'book'`), `register` and `schema` set and no `article` passed, the page reads the tree and the article from OpenRegister itself. |
+| `mode` | String | `'article'` | `'article'` shows one article; `'book'` shows every article of `category` in order as one document with a table of contents. |
+| `scopeField` | String | `''` | Property on each article that scopes the sidebar tree: only rows sharing this value with the open article are listed (for example one world). |
+| `category` | String | `''` | Book mode: the category whose articles make up the book. |
+| `categoryField` | String | `'category'` | Book mode: property on each article holding its category. |
+| `orderField` | String | `'order'` | Book mode: property that orders the sections. |
+| `tocLabel` | String | `'Contents'` | Book mode: heading of the table of contents. |
 | `emptyText` | String | `'Article not found'` | Empty-state heading when `article` is null. |
 | `emptyDescription` | String | `'The requested article could not be found.'` | Empty-state description. |
 | `emptyBodyText` | String | `'No content'` | Empty-body heading when the article has no `contentField`. |
@@ -105,6 +112,13 @@ pass for forward-compatibility.
 | `sidebarTitleField` | `sidebarTitleField` | String | no | `titleField` |
 | `sidebarRegister` | `sidebarRegister` | String | no | `register` |
 | `sidebarSchema` | `sidebarSchema` | String | no | `''` (no sidebar) |
+| `parentField` | `parentField` | String | no | `''` |
+| `mode` | `mode` | String | no | `'article'` |
+| `scopeField` | `scopeField` | String | no | `''` |
+| `category` | `category` | String | no | `''` |
+| `categoryField` | `categoryField` | String | no | `'category'` |
+| `orderField` | `orderField` | String | no | `'order'` |
+| `tocLabel` | `tocLabel` | String | no | `'Contents'` |
 | `emptyText` | `emptyText` | String | no | `'Article not found'` |
 | `emptyDescription` | `emptyDescription` | String | no | (translated) |
 | `emptyBodyText` | `emptyBodyText` | String | no | `'No content'` |
@@ -150,3 +164,23 @@ export default {
 - **Markdown extensions** beyond GFM (footnotes, mermaid, math) are out of scope for v1. Use the `#body` slot to call your own renderer if needed.
 - **No live updates.** Re-fetching when an upstream change arrives is the consumer's job. Once the `add-live-updates-plugin` change lands the integration becomes one line.
 - **Sidebar tree is in-page, not in CnAppRoot's `#sidebar` slot.** Wiki pages render their own contextual content tree alongside the article body; the app shell's primary sidebar stays untouched.
+
+## Reading from a register and showing a book
+
+With `parentField` set, the page reads its tree and article from the register itself. With `mode: "book"` it shows a whole category as one document, with a table of contents; printing drops the app chrome and starts each article on its own page.
+
+```json
+{
+  "id": "rulebook",
+  "route": "/rulebook",
+  "type": "wiki",
+  "config": {
+    "register": "larpinq",
+    "schema": "article",
+    "parentField": "parent",
+    "mode": "book",
+    "category": "rules",
+    "orderField": "order"
+  }
+}
+```

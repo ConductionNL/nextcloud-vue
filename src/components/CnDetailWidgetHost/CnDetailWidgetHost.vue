@@ -106,6 +106,7 @@
 			:collapsedFields="content.collapsedFields ?? null"
 			:footnote="content.footnote || ''"
 			:fieldLook="content.fieldLook || ''"
+			:showExtendsFormFields="content.showExtendsFormFields === true"
 			:editable="content.editable !== false && !(cnRecordEdit && cnRecordEdit.denied)" />
 
 		<!-- `type: 'related'` — resolves this object's relations and links into

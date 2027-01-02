@@ -30,7 +30,8 @@ function startOfDay(date) {
 }
 
 /**
- * A value as a Date, or null when it is empty or not a date.
+ * A value as a Date, or null when it is empty or not a date. A plain
+ * `YYYY-MM-DD` date is local midnight, like the bucket limits, not UTC.
  *
  * @param {Date|string|number|null|undefined} value A Date, an ISO string or a timestamp in ms.
  * @return {Date|null} The date.
@@ -38,6 +39,10 @@ function startOfDay(date) {
 function toDate(value) {
 	if (value === null || value === undefined || value === '') {
 		return null
+	}
+	const plain = typeof value === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(value) : null
+	if (plain) {
+		return new Date(Number(plain[1]), Number(plain[2]) - 1, Number(plain[3]))
 	}
 	const date = value instanceof Date ? value : new Date(value)
 	return Number.isNaN(date.getTime()) ? null : date

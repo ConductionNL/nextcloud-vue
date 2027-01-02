@@ -8,6 +8,7 @@
 import { mount } from '@vue/test-utils'
 import CnIndexSourcePage from '../../src/components/CnIndexSourcePage/CnIndexSourcePage.vue'
 import CnPageRenderer from '../../src/components/CnPageRenderer/CnPageRenderer.vue'
+import { readSessionSourcePick, writeSessionSourcePick } from '../../src/composables/useSessionSourcePick.js'
 
 const IndexPageStub = {
 	name: 'CnIndexPage',
@@ -43,6 +44,10 @@ function mountAt(query, options = {}) {
 }
 
 describe('CnIndexSourcePage', () => {
+	beforeEach(() => {
+		window.sessionStorage.clear()
+	})
+
 	it('shows the pickers and a hint, not the list, until both are picked', () => {
 		const { wrapper } = mountAt({ register: 'catalogue' })
 		expect(wrapper.findComponent(PickerStub).props()).toEqual({ register: 'catalogue', schema: '' })
@@ -88,13 +93,64 @@ describe('CnIndexSourcePage', () => {
 describe('CnPageRenderer and the source picker', () => {
 	const ctx = (page) => ({ currentPage: page, effectivePageTypes: { index: 'CnIndexPageComponent' }, tr: (k) => k, $route: { params: {} } })
 
-	it('mounts CnIndexSourcePage for an index page with config.sourcePicker', () => {
+	it('mounts CnIndexSourcePage for an index page with config.sourcePicker', async () => {
 		const page = { id: 'tables', type: 'index', config: { sourcePicker: true } }
-		expect(CnPageRenderer.computed.resolvedComponent.call(ctx(page))).toBe(CnIndexSourcePage)
+		const resolved = CnPageRenderer.computed.resolvedComponent.call(ctx(page))
+		// Loaded on demand, so CnIndexPage stays out of the main chunk of apps that never use the picker.
+		expect(typeof resolved.__asyncLoader).toBe('function')
+		expect(await resolved.__asyncLoader()).toBe(CnIndexSourcePage)
 	})
 
 	it('leaves an index page without the flag on its own page type', () => {
 		const page = { id: 'tables', type: 'index', config: { register: 'r', schema: 's' } }
 		expect(CnPageRenderer.computed.resolvedComponent.call(ctx(page))).toBe('CnIndexPageComponent')
+	})
+	describe('the pick made earlier in the session', () => {
+		it('starts from the session pick when the address names none, and writes it into the address', () => {
+			writeSessionSourcePick({ register: 'r1', schema: 's1' })
+			const { wrapper, replace } = mountAt({})
+			expect(wrapper.findComponent(PickerStub).props()).toEqual({ register: 'r1', schema: 's1' })
+			expect(replace).toHaveBeenCalledWith({ query: { register: 'r1', schema: 's1' } })
+		})
+
+		it('lets the address win over the session pick, and remembers the address', () => {
+			writeSessionSourcePick({ register: 'r1', schema: 's1' })
+			const { wrapper } = mountAt({ register: 'r2', schema: 's2' })
+			expect(wrapper.findComponent(PickerStub).props()).toEqual({ register: 'r2', schema: 's2' })
+			expect(readSessionSourcePick()).toEqual({ register: 'r2', schema: 's2' })
+		})
+
+		it('does not lend the remembered schema to another register named by the address', () => {
+			writeSessionSourcePick({ register: 'r1', schema: 's1' })
+			const { wrapper } = mountAt({ register: 'r2' })
+			expect(wrapper.findComponent(PickerStub).props()).toEqual({ register: 'r2', schema: '' })
+		})
+
+		it('remembers a new pick, and a pick made by an app page is the next start', () => {
+			const { wrapper } = mountAt({})
+			wrapper.findComponent(PickerStub).vm.$emit('update:register', 'r3')
+			expect(readSessionSourcePick()).toEqual({ register: 'r3', schema: '' })
+			wrapper.findComponent(PickerStub).vm.$emit('update:schema', 's3')
+			expect(readSessionSourcePick()).toEqual({ register: 'r3', schema: 's3' })
+
+			writeSessionSourcePick({ register: 'r4', schema: 's4' })
+			const next = mountAt({})
+			expect(next.wrapper.findComponent(PickerStub).props()).toEqual({ register: 'r4', schema: 's4' })
+		})
+
+		it('behaves as before when session storage throws', () => {
+			const get = jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+				throw new Error('denied')
+			})
+			const set = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+				throw new Error('denied')
+			})
+			const { wrapper, replace } = mountAt({})
+			expect(wrapper.findComponent(PickerStub).props()).toEqual({ register: '', schema: '' })
+			expect(wrapper.find('.empty-stub').exists()).toBe(true)
+			expect(replace).not.toHaveBeenCalled()
+			get.mockRestore()
+			set.mockRestore()
+		})
 	})
 })

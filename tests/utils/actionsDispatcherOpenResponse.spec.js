@@ -26,6 +26,8 @@ describe('resolveOpenResponse', () => {
 	it('opens nothing for an unsafe address, a missing value or no openResponse', () => {
 		expect(resolveOpenResponse(true, { url: 'javascript:alert(1)' })).toBeNull()
 		expect(resolveOpenResponse(true, { url: '//evil.example/x' })).toBeNull()
+		expect(resolveOpenResponse(true, { url: '/\\evil.example/x' })).toBeNull()
+		expect(resolveOpenResponse(true, { url: '/\tevil' })).toBeNull()
 		expect(resolveOpenResponse(true, { other: 'x' })).toBeNull()
 		expect(resolveOpenResponse(true, null)).toBeNull()
 		expect(resolveOpenResponse(false, { url: '/x' })).toBeNull()

@@ -55,7 +55,9 @@
 import { translate as t } from '@nextcloud/l10n'
 import { cnFetchJson } from '../../utils/cnFetch.js'
 import { compareValues } from '../../utils/compareValues.js'
+import { resolveObjectTokenContext } from '../../utils/detailObjectContext.js'
 import { readPath } from '../../utils/readPath.js'
+import { resolveFilterValue } from '../../utils/resolveFilterTokens.js'
 
 /**
  * CnCompareWidget — two records or two endpoint answers side by side, with what
@@ -64,7 +66,10 @@ import { readPath } from '../../utils/readPath.js'
  * `content`: `{ fields: Array<string | { key, label }>, left, right, pick?, options? }`.
  * A side is `{ record }` (an object already in hand), `{ endpoint }` (an app path
  * whose JSON answer is compared) or `{ register, schema, id | idParam }`, where
- * `idParam` names a route parameter. Lists and objects are compared per item.
+ * `idParam` names a route parameter and `id` may be `@objectId` or `@object.<field>`
+ * off the detail page's record (a list field gives its first entry). An `endpoint` may
+ * carry `{name}` placeholders filled from the route's params, then its query
+ * (`/apps/x/api/runs/{left}`, `?left=` on the page address). Lists and objects are compared per item.
  * With `pick: true` each side offers `options` (`[{ id, label }]`) to load another
  * record; that side reloads.
  *
@@ -76,6 +81,13 @@ import { readPath } from '../../utils/readPath.js'
  */
 export default {
 	name: 'CnCompareWidget',
+
+	inject: {
+		// The detail page's object, so a side's `id` can say `@object.<field>`.
+		cnObjectContext: { default: null },
+		// The holder a widget-grid detail page provides instead.
+		cnDetailObjectContext: { default: null },
+	},
 
 	props: {
 		/** The widget content (see above). */
@@ -95,6 +107,16 @@ export default {
 	},
 
 	computed: {
+		/** The detail page's `{ objectId, object }`, unwrapped, or null off a detail page. */
+		objectCtx() {
+			return resolveObjectTokenContext(this.cnObjectContext, this.cnDetailObjectContext)
+		},
+
+		/** The two ids the sides read now, so a change to another field of the record reloads nothing. */
+		sideIds() {
+			return this.idFor('left') + '|' + this.idFor('right') + '|' + this.endpointFor('left') + '|' + this.endpointFor('right')
+		},
+
 		pick() {
 			return this.content.pick === true
 		},
@@ -133,6 +155,8 @@ export default {
 
 	watch: {
 		content: { handler: 'loadBoth', deep: true },
+		// The record loads after the page does: read the sides again once it is there.
+		sideIds: 'loadBoth',
 	},
 
 	created() {
@@ -166,7 +190,7 @@ export default {
 		urlFor(side) {
 			const source = this.content[side] || {}
 			if (source.endpoint) {
-				return source.endpoint
+				return this.fillEndpoint(source.endpoint)
 			}
 			const id = this.ids[side]
 			if (source.register && source.schema && id) {
@@ -175,13 +199,63 @@ export default {
 			return null
 		},
 
+		/**
+		 * An endpoint with its `{name}` placeholders filled from the route's params,
+		 * then its query, and URL-encoded. A placeholder with no value gives no
+		 * address, so the side stays empty instead of calling a half-built path.
+		 *
+		 * @param {string} endpoint The declared app path.
+		 * @return {string|null} The path, or null when a placeholder has no value.
+		 */
+		fillEndpoint(endpoint) {
+			const params = (this.$route && this.$route.params) || {}
+			const query = (this.$route && this.$route.query) || {}
+			let missing = false
+			const filled = String(endpoint).replace(/\{([A-Za-z0-9_-]+)\}/g, (match, name) => {
+				const raw = params[name] !== undefined && params[name] !== '' ? params[name] : query[name]
+				const value = Array.isArray(raw) ? raw[0] : raw
+				if (value === undefined || value === null || value === '') {
+					missing = true
+					return ''
+				}
+				return encodeURIComponent(String(value))
+			})
+			return missing ? null : filled
+		},
+
+		/**
+		 * @param {string} side `left` or `right`.
+		 * @return {string|null} The side's filled endpoint, or null when it has none.
+		 */
+		endpointFor(side) {
+			const source = this.content[side] || {}
+			return source.endpoint ? this.fillEndpoint(source.endpoint) : null
+		},
+
 		idFor(side) {
 			const source = this.content[side] || {}
 			if (source.id) {
-				return String(source.id)
+				return this.resolveId(source.id)
 			}
 			const params = (this.$route && this.$route.params) || {}
 			return source.idParam && params[source.idParam] ? String(params[source.idParam]) : ''
+		},
+
+		/**
+		 * A side's `id` as text: a `@objectId` / `@object.<field>` token reads the
+		 * detail page's object, a list takes its first entry, and a token that does
+		 * not resolve gives no id (the side stays empty).
+		 *
+		 * @param {unknown} raw The declared id.
+		 * @return {string} The id, or ''.
+		 */
+		resolveId(raw) {
+			const value = resolveFilterValue(raw, this.objectCtx || undefined)
+			const first = Array.isArray(value) ? value[0] : value
+			if (first === undefined || first === null || first === '' || (typeof first === 'string' && first.charAt(0) === '@')) {
+				return ''
+			}
+			return String(first)
 		},
 
 		async loadSide(side) {
@@ -242,6 +316,6 @@ export default {
 }
 
 .cn-compare-widget__error {
-	color: var(--color-error);
+	color: var(--color-error-text, var(--color-error));
 }
 </style>

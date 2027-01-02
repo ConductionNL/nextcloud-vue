@@ -139,7 +139,7 @@ describe('validateManifest — extended page types (manifest-page-type-extension
 
 	it('rejects a chat page missing both URL fields', () => {
 		const result = validateManifest(invalidTypeConfig)
-		expect(result.errors.some((e) => e.includes('pages[2].config') && e.includes('conversationSource or postUrl'))).toBe(true)
+		expect(result.errors.some((e) => e.includes('pages[2].config') && e.includes('conversationSource, postUrl or messagesEndpoint'))).toBe(true)
 	})
 
 	it('rejects a files page missing folder', () => {
@@ -1723,5 +1723,41 @@ describe('index page dateBuckets (computed-fields-and-buckets)', () => {
 		expect(withBuckets({ field: 'due', buckets: [] }).valid).toBe(false)
 		expect(withBuckets({ field: 'due', buckets: [{ key: 'later' }] }).valid).toBe(false)
 		expect(withBuckets({ field: 'due', buckets: [{ key: 'week', label: 'This week', before: 'soon' }] }).valid).toBe(false)
+	})
+})
+
+describe('chat page over app endpoints (chat-page-endpoint)', () => {
+	const chatManifest = (config) => ({
+		version: '1.0.0',
+		menu: [],
+		pages: [{ id: 'chat', route: '/chat', type: 'chat', title: 'Chat', config }],
+	})
+
+	it('accepts a chat page that declares only a messages endpoint', () => {
+		const result = validateManifest(chatManifest({ threadsEndpoint: '/apps/hermiq/api/threads', messagesEndpoint: '/apps/hermiq/api/threads/{thread}/messages', readOnly: false }))
+		expect(result.errors.filter((e) => e.includes('pages[0]'))).toEqual([])
+	})
+
+	it('refuses endpoint keys of the wrong type', () => {
+		const result = validateManifest(chatManifest({ messagesEndpoint: 5, readOnly: 'yes' }))
+		expect(result.errors.some((e) => e.includes('messagesEndpoint: must be a string'))).toBe(true)
+		expect(result.errors.some((e) => e.includes('readOnly: must be a boolean'))).toBe(true)
+	})
+
+	it('checks the stream, feedback, search and record chooser keys', () => {
+		const valid = validateManifest(chatManifest({
+			messagesEndpoint: '/m/{thread}',
+			threadsEndpoint: '/t',
+			stream: true,
+			threadSearch: true,
+			feedbackEndpoint: '/f/{thread}',
+			recordsEndpoint: '/r',
+		}))
+		expect(valid.errors.filter((e) => e.includes('pages[0]'))).toEqual([])
+
+		const invalid = validateManifest(chatManifest({ messagesEndpoint: '/m', stream: 'yes', threadSearch: 1, feedbackEndpoint: true, recordsEndpoint: [] }))
+		for (const message of ['stream: must be a boolean', 'threadSearch: must be a boolean', 'feedbackEndpoint: must be a string', 'recordsEndpoint: must be a string']) {
+			expect(invalid.errors.some((e) => e.includes(message))).toBe(true)
+		}
 	})
 })

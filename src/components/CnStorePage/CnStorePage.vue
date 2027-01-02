@@ -178,6 +178,7 @@
 				@update:modelValue="onSearchInput" />
 
 			<div
+				v-if="showsMainSearch"
 				class="cn-store-page__kinds"
 				role="group"
 				:aria-label="t('nextcloud-vue', 'Filter by kind')">
@@ -191,6 +192,18 @@
 					{{ option.label }}
 				</NcButton>
 			</div>
+
+			<!-- `sectionCategoryOptions`: one category filter for every section,
+			     shown once a section's items carry a category. -->
+			<NcSelect
+				v-if="sectionCategoryOptions.length > 0"
+				class="cn-store-page__category"
+				:inputLabel="t('nextcloud-vue', 'Filter by category')"
+				:placeholder="t('nextcloud-vue', 'All categories')"
+				:options="sectionCategoryOptions"
+				:modelValue="sectionCategory || null"
+				data-testid="store-section-category"
+				@update:modelValue="(option) => sectionCategory = option || ''" />
 		</div>
 
 		<!-- `activeTarget`: the list narrows to the items that fit the active
@@ -244,7 +257,7 @@
 				</NcNoteCard>
 
 				<NcEmptyContent
-					v-else-if="visibleCards.length === 0 && !offline"
+					v-else-if="showsMainSearch && visibleCards.length === 0 && !offline"
 					:name="t('nextcloud-vue', 'Nothing matches that search')"
 					:description="
 						t('nextcloud-vue', 'Try a different term, or clear the kind filter.')
@@ -412,7 +425,9 @@
 					:section="section"
 					:canAct="showInstall"
 					:query="query"
+					:category="sectionCategory"
 					:tr="shown"
+					@loaded="onSectionLoaded"
 					@select="onSectionSelect" />
 			</div>
 			<!-- Board look: what is installed, the update check, what ships with the app. -->
@@ -816,7 +831,7 @@ export default {
 		/**
 		 * More sources of the page, each drawn as its own section under the
 		 * registry results: `[{ id, title, description?, url, params?,
-		 * itemsPath?, fields?, emptyLabel?, hideWhenEmpty?, actionLabel? }]`.
+		 * itemsPath?, fields?, emptyLabel?, hideWhenEmpty?, actionLabel?, notes? }]`.
 		 * A card's action emits `section-select`; the app performs it
 		 * (install is not generalised, ADR-080 Decision 3).
 		 *
@@ -825,6 +840,20 @@ export default {
 		sections: {
 			type: Array,
 			default: () => [],
+		},
+
+		/**
+		 * Whether the page runs its own catalogue search against
+		 * `/apps/<app>/api/store/items`. Set false on a page that only draws
+		 * `sections`: no request is made, and the kind chips and the empty
+		 * state of the catalogue are left out. Also read from
+		 * `page.config.mainSearch`.
+		 *
+		 * @type {boolean}
+		 */
+		mainSearch: {
+			type: Boolean,
+			default: true,
 		},
 	},
 
@@ -837,6 +866,10 @@ export default {
 			cards: [],
 			query: '',
 			kind: '',
+			// The categories each section's items carry (section id to list),
+			// and the one chosen in the category filter ('' for all).
+			sectionCategories: {},
+			sectionCategory: '',
 			installing: null,
 			report: null,
 			searchTimer: null,
@@ -950,6 +983,21 @@ export default {
 		},
 
 		/**
+		 * The categories the sections' items carry, each once, sorted. A chosen
+		 * category stays in the list while a search leaves it without items.
+		 *
+		 * @return {string[]}
+		 * @spec openspec/specs/store-page/spec.md#requirement-a-store-page-draws-its-other-sources-as-sections
+		 */
+		sectionCategoryOptions() {
+			const all = new Set(Object.values(this.sectionCategories).flat())
+			if (this.sectionCategory !== '') {
+				all.add(this.sectionCategory)
+			}
+			return [...all].sort((a, b) => a.localeCompare(b))
+		},
+
+		/**
 		 * The page's other sources with an id and a URL; the flattened prop wins
 		 * over `page.config.sections`.
 		 *
@@ -1047,6 +1095,16 @@ export default {
 		/** @return {string} The picker's label. */
 		resolvedTargetLabel() {
 			return this.targetLabel ? this.shown(this.targetLabel) : t('nextcloud-vue', 'Install into')
+		},
+
+		/**
+		 * Whether the page runs its own catalogue search: the prop, unless
+		 * the page's config turns it off.
+		 *
+		 * @return {boolean} False for a page that only draws sections.
+		 */
+		showsMainSearch() {
+			return this.mainSearch !== false && this.page?.config?.mainSearch !== false
 		},
 
 		/**
@@ -1510,6 +1568,19 @@ export default {
 
 	methods: {
 		/**
+		 * Keep the categories a section's last read carried, for the filter.
+		 *
+		 * @param {{id: string, categories: string[]}} payload The section id and its categories.
+		 * @spec openspec/specs/store-page/spec.md#requirement-a-store-page-draws-its-other-sources-as-sections
+		 */
+		onSectionLoaded(payload) {
+			this.sectionCategories = {
+				...this.sectionCategories,
+				[payload.id]: Array.isArray(payload.categories) ? payload.categories : [],
+			}
+		},
+
+		/**
 		 * Hand a section card's action to the app.
 		 *
 		 * @param {{section: string, item: object}} payload The section id and the item.
@@ -1789,6 +1860,13 @@ export default {
 		 * @spec openspec/specs/store-page/spec.md#requirement-a-card-says-where-its-item-is-installed
 		 */
 		async search() {
+			// A sections-only page has no catalogue to ask: nothing to fetch.
+			if (!this.showsMainSearch) {
+				this.cards = []
+				this.loading = false
+				return
+			}
+
 			// An unconfigured `app` cannot address any endpoint. Reporting
 			// not_configured is the honest outcome and costs no request; the
 			// alternative is a fetch to /apps//api/... which 404s and reads to
@@ -2054,6 +2132,10 @@ export default {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
+}
+
+.cn-store-page__category {
+	min-width: 220px;
 }
 
 .cn-store-page__loading {

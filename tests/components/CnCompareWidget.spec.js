@@ -52,6 +52,27 @@ describe('CnCompareWidget', () => {
 		expect(cnFetchJson).toHaveBeenCalledWith('/apps/openregister/api/objects/r/s/y2')
 	})
 
+	it('reads a side id off the detail page record, taking the first of a list', async () => {
+		cnFetchJson.mockResolvedValue({ status: 'ok' })
+		mount(CnCompareWidget, {
+			propsData: { content: { fields: ['status'], left: { register: 'r', schema: 's', id: '@object.poIds' }, right: { register: 'r', schema: 's', id: '@objectId' } } },
+			provide: { cnObjectContext: { objectId: 'm9', object: { poIds: ['po1', 'po2'] } } },
+		})
+		await flush()
+		expect(cnFetchJson).toHaveBeenCalledWith('/apps/openregister/api/objects/r/s/po1')
+		expect(cnFetchJson).toHaveBeenCalledWith('/apps/openregister/api/objects/r/s/m9')
+	})
+
+	it('leaves a side empty while its token does not resolve', async () => {
+		cnFetchJson.mockResolvedValue({ status: 'ok' })
+		mount(CnCompareWidget, {
+			propsData: { content: { fields: ['status'], left: { register: 'r', schema: 's', id: '@object.poIds' } } },
+			provide: { cnObjectContext: { objectId: 'm9', object: {} } },
+		})
+		await flush()
+		expect(cnFetchJson).not.toHaveBeenCalled()
+	})
+
 	it('reloads a side when another record is picked', async () => {
 		cnFetchJson.mockResolvedValue({ status: 'ok' })
 		const wrapper = mount(CnCompareWidget, {
@@ -72,5 +93,25 @@ describe('CnCompareWidget', () => {
 		await flush()
 		expect(wrapper.find('[data-testid="cn-compare-row-tags.0"]').attributes('data-differs')).toBe('false')
 		expect(wrapper.find('[data-testid="cn-compare-row-tags.1"]').attributes('data-differs')).toBe('true')
+	})
+	it('fills an endpoint placeholder from the route params, then the query', async () => {
+		cnFetchJson.mockResolvedValue({ status: 'ok' })
+		mount(CnCompareWidget, {
+			propsData: { content: { fields: ['status'], left: { endpoint: '/apps/x/api/runs/{left}' }, right: { endpoint: '/apps/x/api/runs/{right}?k={left}' } } },
+			mocks: { $route: { params: { right: 'r 2' }, query: { left: 'a/1' } } },
+		})
+		await flush()
+		expect(cnFetchJson).toHaveBeenCalledWith('/apps/x/api/runs/a%2F1')
+		expect(cnFetchJson).toHaveBeenCalledWith('/apps/x/api/runs/r%202?k=a%2F1')
+	})
+
+	it('leaves a side empty when an endpoint placeholder has no value', async () => {
+		const wrapper = mount(CnCompareWidget, {
+			propsData: { content: { fields: ['status'], left: { endpoint: '/apps/x/api/runs/{left}' }, right: { record: { status: 'ok' } } } },
+			mocks: { $route: { params: {}, query: {} } },
+		})
+		await flush()
+		expect(cnFetchJson).not.toHaveBeenCalled()
+		expect(wrapper.find('[data-testid="cn-compare-row-status"]').attributes('data-differs')).toBe('true')
 	})
 })

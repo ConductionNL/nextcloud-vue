@@ -1577,11 +1577,119 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.259.0: a detail page may name its record by `config.lookupField`.
 		// 2.260.0: an endpoint source's `sourceConfig.rowsFlatten` lists one row per child (endpoint-rows-flatten).
 		// 2.261.0: a decision-list widget may set `dateParam`, `dateLabel` and `total`.
-		// 2.267.0: an index page's `dateBuckets` shows its rows under date bucket headings; a related
-		// widget's `content.inlineCreate` adds a linked record from a row under it; an index page's
-		// `reorder.field` saves a row move on the records.
-		// 2.268.0: 2.267.0 and 2.261.0 together, after development was merged in.
-		expect(schema.version).toBe('2.268.0')
+		// 2.262.0: a widget entry may name the tabs widget that hosts it (`hostedBy`).
+		// 2.263.0: a links page may group its cards in `sections` (links-page-sections).
+		// 2.264.0: an index page's `config.gallery` is typed by galleryView (index-page-gallery-view).
+		// 2.265.0: an api-call's `onSuccessRoute` takes `idField`, the answer field that is the route id.
+		// 2.266.0: index pages take `rankField`, an order written onto the records.
+		// 2.267.0: an index page may type `config.gantt` (ganttView).
+		// 2.268.0: an api-call may be a batch bulk action (bulk), show a preview before it commits (preview; endpoint-verb-actions) and, as a header action, be drawn as a ribbon button beside the status pill (ribbon).
+		// 2.269.0: an index calendar may be a week grid (`view`, `days`, `dayStart`, `dayEnd`, `availabilityField`).
+		// 2.271.0: an index page may name a `parentField`, so child rows fold under their parent (index-grouping).
+		// 2.273.0: the endpoint `sourceConfig` names `deleteEndpoint` and `singleton`.
+		// 2.274.0: an index page may list several schemas as one list (`sources`).
+		// 2.275.0: an example-sets step may set `runAction`, the action that reports a queued run.
+		// 2.276.0: a page view may carry `visibleIf`, decided against the manifest runtime without a request.
+		// 2.277.0: an endpoint source may set `childrenPath` and `labelField`, a nested answer drawn as a tree.
+		// 2.278.0: a wiki page's `mode` ('article' or 'book') is accepted; its `parentField` and `mode` are no longer declared twice.
+		// 2.279.0: a page may be `public`, `chrome: "none"` and declare a `guard` (public-and-chromeless-pages).
+		// 2.281.0: a form-page field may be a consent `gate` and may read its default from `defaultFrom`.
+		// 2.282.0: an `endpointSource` can poll with `refreshInterval` and end it with `stopWhen`.
+		// 2.284.0: an object index takes `facetSource` and `declaredFilters` (index-facet-source).
+		// 2.285.0: a header link `href` may start with a record token.
+		// 2.286.0: a search page's `sources` take CnSearchPage's own shape (#3955).
+		// 2.287.0: a search page's `sources` also take an app endpoint (`url`), a route object and the result fields.
+		// 2.288.0: a page may declare `redirectByState` (page-redirect-by-state).
+		// 2.289.0: a board view's `onDrop` api-call and the @column / @columnKey tokens (board-drop-actions).
+		// 2.290.0: a form page field may be `type: "lines"` with its own `fields` (form-page-lines-field).
+		// 2.291.0: a form page field may be `type: "widget"` naming a registered `component` (form-widget-field).
+		// 2.292.0: a chart's `endpointSource.seriesFrom` takes its series from the answer (chart-series-from-endpoint).
+		// 2.293.0: an object-table widget's `rowRouteParam` names the route param a row's id fills.
+		// 2.294.0: a links section's `cardsFrom` may read an app endpoint (`url`, `params`, `responsePath`), a section takes `emptyText`, a links page takes `notice` (link-cards-endpoint-source).
+		// 2.295.0: an index tab may read its own app endpoint (`entitySource`, `sourceConfig`, `columns` on a quickFilters entry).
+		// 2.296.0: an index page's actionToggles take `addVisibleWhen` (index-conditional-notice).
+		// 2.297.0: a `connect` action starts a hosted sign-in (`prepare`, `start`, `followField`), and an index page takes `returnAction`.
+		// 2.298.0: an index page's `dateBuckets` shows its rows under date bucket headings, and a related
+		// widget's `content.inlineCreate` adds a linked record from a row under it (computed-fields-and-buckets).
+		expect(schema.version).toBe('2.298.0')
+	})
+
+	it('accepts a chart seriesFrom and refuses it beside series[] (2.292.0)', () => {
+		const chart = (endpointSource) => ({ ...MINIMAL_V2, pages: [{ id: 'flow', route: '/flow', type: 'dashboard', title: 'Flow', widgets: [{ id: 'c', widgetKey: 'chart', slot: 'body', gridX: 0, gridY: 0, gridWidth: 6, gridHeight: 3, props: { type: 'bar', endpointSource } }] }] })
+		const base = { url: '/apps/x/api/flow', labelsPath: 'weeks' }
+		expect(validateManifestV2(chart({ ...base, seriesFrom: 'columns' })).valid).toBe(true)
+		expect(validateManifestV2(chart({ ...base, seriesFrom: 'columns', series: [{ path: 'a' }] })).valid).toBe(false)
+		expect(validateManifestV2(chart({ ...base, series: [{ path: 'a' }] })).valid).toBe(true)
+	})
+
+	it('accepts addVisibleWhen in actionToggles and refuses a non-object (2.296.0)', () => {
+		const index = (actionToggles) => ({ ...MINIMAL_V2, pages: [{ id: 'catalogs', route: '/catalogs', type: 'index', title: 'Catalogs', config: { register: 'r', schema: 's', actionToggles } }] })
+		expect(validateManifestV2(index({ addVisibleWhen: { readerGroups: ['admin'] } })).errors).toEqual([])
+		expect(validateManifestV2(index({ addVisibleWhen: 'admin' })).valid).toBe(false)
+	})
+
+	it('accepts a form page widget field with a component and refuses one without it (2.291.0)', () => {
+		const form = (field) => ({ ...MINIMAL_V2, pages: [{ id: 'sign', route: '/sign', type: 'form', title: 'Sign', config: { submitEndpoint: '/api/sign', fields: [field] } }] })
+		expect(validateManifestV2(form({ key: 'placements', type: 'widget', component: 'FieldPlacementField' })).valid).toBe(true)
+		expect(validateManifestV2(form({ key: 'bulk', type: 'widget', component: 'BulkSendButton', payload: false })).valid).toBe(true)
+		expect(validateManifestV2(form({ key: 'placements', type: 'widget' })).valid).toBe(false)
+		expect(validateManifestV2(form({ key: 'placements', type: 'widget', component: '' })).valid).toBe(false)
+		expect(validateManifestV2(form({ key: 'bulk', type: 'widget', component: 'BulkSendButton', payload: 'no' })).valid).toBe(false)
+	})
+
+	it('accepts a form page lines field with sub-fields and refuses one without them (2.290.0)', () => {
+		const form = (field) => ({ ...MINIMAL_V2, pages: [{ id: 'sign', route: '/sign', type: 'form', title: 'Sign', config: { submitEndpoint: '/api/sign', fields: [field] } }] })
+		const signers = { key: 'signers', type: 'lines', minItems: 1, maxItems: 5, addLabel: 'Add signer', fields: [{ key: 'name', type: 'string', validation: { required: true } }, { key: 'email', type: 'string' }] }
+		expect(validateManifestV2(form(signers)).valid).toBe(true)
+		expect(validateManifestV2(form({ key: 'signers', type: 'lines' })).valid).toBe(false)
+		expect(validateManifestV2(form({ ...signers, fields: [{ type: 'string' }] })).valid).toBe(false)
+		expect(validateManifestV2(form({ ...signers, minItems: 0 })).valid).toBe(false)
+	})
+
+	it('accepts a wiki page in article or book mode and refuses an unknown mode (2.278.0)', () => {
+		const wiki = (mode) => ({ ...MINIMAL_V2, pages: [{ id: 'handbook', route: '/handbook', type: 'wiki', title: 'Handbook', config: { register: 'r', schema: 's', parentField: 'parent', mode } }] })
+		expect(validateManifestV2(wiki('book')).valid).toBe(true)
+		expect(validateManifestV2(wiki('article')).valid).toBe(true)
+		expect(validateManifestV2(wiki('chapter')).valid).toBe(false)
+		// 2.279.0: a header link `href` may start with a record token.
+	})
+
+	it('accepts runAction on an example-sets step as a non-empty string (2.275.0)', () => {
+		const withStep = (runAction) => ({
+			...MINIMAL_V2,
+			setup: { steps: [{ id: 'examples', type: 'example-sets', loadAction: 'load-example-set', runAction }] },
+		})
+		expect(validateManifestV2(withStep('example-set-run')).valid).toBe(true)
+		expect(validateManifestV2(withStep('')).valid).toBe(false)
+	})
+
+	it('accepts childrenPath and labelField on an endpoint source and refuses an empty one (2.276.0)', () => {
+		const withSource = (extra) => ({
+			...MINIMAL_V2,
+			pages: [{ id: 'accounts', route: '/accounts', type: 'index', title: 'Accounts', config: { entitySource: 'endpoint', viewModes: ['table', 'tree'], sourceConfig: { url: '/apps/x/api/accounts/hierarchy', ...extra } } }],
+		})
+		expect(validateManifestV2(withSource({ childrenPath: 'children', labelField: 'name' })).valid).toBe(true)
+		expect(validateManifestV2(withSource({ childrenPath: '' })).valid).toBe(false)
+		expect(validateManifestV2(withSource({ labelField: 3 })).valid).toBe(false)
+	})
+
+	it('accepts bulk and preview on an api-call action and refuses an unknown bulk mode (2.268.0)', () => {
+		const withAction = (extra) => ({
+			...MINIMAL_V2,
+			pages: [{ id: 'items', route: '/items', type: 'index', title: 'Items', config: { register: 'r', schema: 's', bulkActions: [{ id: 'approve', label: 'Approve', type: 'api-call', url: '/apps/x/api/items/approve', confirm: true, ...extra }] } }],
+		})
+		expect(validateManifestV2(withAction({ bulk: 'batch', preview: { url: '/apps/x/api/items/approve?dryRun=1', commitLabel: 'Approve all' } })).valid).toBe(true)
+		expect(validateManifestV2(withAction({ bulk: 'sometimes' })).valid).toBe(false)
+		expect(validateManifestV2(withAction({ preview: {} })).valid).toBe(false)
+		expect(validateManifestV2(withAction({ ribbon: true })).valid).toBe(true)
+		expect(validateManifestV2(withAction({ ribbon: 'yes' })).valid).toBe(false)
+	})
+
+	it('accepts parentField on an index page as a string (2.271.0)', () => {
+		const index = (parentField) => ({ ...MINIMAL_V2, pages: [{ id: 'projects', route: '/projects', type: 'index', title: 'Projects', config: { register: 'r', schema: 's', parentField } }] })
+		expect(validateManifestV2(index('parent')).valid).toBe(true)
+		expect(validateManifestV2(index('links.up')).valid).toBe(true)
+		expect(validateManifestV2(index(3)).valid).toBe(false)
 	})
 
 	it('accepts draftFrom on an open-form action as { key, handler } only (2.228.0)', () => {
@@ -1848,15 +1956,12 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		expect(validateManifestV2(index({ folderSidebar: { scopeViews: [] } })).valid).toBe(false)
 	})
 
-	it('accepts an index page dateBuckets and a related widget inlineCreate, and refuses malformed ones (2.267.0)', () => {
+	it('accepts an index page dateBuckets and a related widget inlineCreate, and refuses malformed ones (2.298.0)', () => {
 		const withPage = (page) => ({ ...MINIMAL_V2, pages: [page] })
 		const index = (config) => withPage({ id: 'work', route: '/work', type: 'index', title: 'Work', config: { register: 'r', schema: 's', ...config } })
 		const buckets = [{ key: 'overdue', label: 'Overdue', before: 0 }, { key: 'week', label: 'This week', before: 7 }, { key: 'later', label: 'Later' }]
 		expect(validateManifestV2(index({ dateBuckets: { field: 'due', buckets, noDateLabel: 'No date' } })).valid).toBe(true)
 		expect(validateManifestV2(index({ dateBuckets: { field: 'due', buckets: [] } })).valid).toBe(false)
-		expect(validateManifestV2(index({ reorder: { field: 'position' } })).valid).toBe(true)
-		expect(validateManifestV2(index({ reorder: { field: '' } })).valid).toBe(false)
-		expect(validateManifestV2(index({ reorder: 'position' })).valid).toBe(false)
 		expect(validateManifestV2(index({ columns: [{ key: 'severity', label: 'Severity', compute: { kind: 'band', field: 'score', bands: [{ min: 8, label: 'High' }, { label: 'Low' }] } }], quickFilters: [{ label: 'High', computed: { column: 'severity', value: 'High' } }] })).valid).toBe(true)
 		expect(validateManifestV2(index({ dateBuckets: { buckets } })).valid).toBe(false)
 		expect(validateManifestV2(index({ dateBuckets: { field: 'due', buckets: [{ key: 'x', label: 'X', before: 'soon' }] } })).valid).toBe(false)
@@ -2794,6 +2899,33 @@ describe('app-manifest-v2: board columns from a referenced field (screens-board-
 		expect(validateManifestV2(index({ statusField: 'status', columnFields: [{ field: 'a', colour: 'red' }] })).valid).toBe(false)
 		expect(validateManifestV2(index({ statusField: 'status', narrow: { label: 'x' } })).valid).toBe(false)
 		expect(validateManifestV2(index({ statusField: 'status', card: { formatters: { caseType: 7 } } })).valid).toBe(false)
+	})
+})
+
+describe('app-manifest-v2: a board drop can call an endpoint (board-drop-actions)', () => {
+	const index = (board) => ({
+		...MINIMAL_V2,
+		pages: [{ id: 'Leads', route: '/leads', type: 'index', title: 'Leads', config: { register: 'r', schema: 'lead', viewModes: ['table', 'board'], board } }],
+	})
+	const onDrop = { type: 'api-call', url: '/apps/pipelinq/api/leads/@row.id/move', method: 'POST', payload: { to: '@column' } }
+
+	it('accepts onDrop on the board and on a column field', () => {
+		expect(validateManifestV2(index({ statusField: 'stage', onDrop })).valid).toBe(true)
+		expect(validateManifestV2(index({ statusField: 'stage', columnFields: [{ field: 'owner', kind: 'values', onDrop }] })).valid).toBe(true)
+		expect(validateManifestV2(index({ statusField: 'stage', onDrop: { ...onDrop, dialog: { title: 'Why?', schema: { type: 'object', properties: { reason: { type: 'string' } } } } } })).valid).toBe(true)
+	})
+
+	it('accepts a card sort as one key or a list, and refuses one without a field', () => {
+		expect(validateManifestV2(index({ statusField: 'stage', sort: { field: 'due', order: 'asc' } })).valid).toBe(true)
+		expect(validateManifestV2(index({ statusField: 'stage', sort: [{ field: 'priority', levels: ['high', 'low'] }, { field: 'due' }] })).valid).toBe(true)
+		expect(validateManifestV2(index({ statusField: 'stage', sort: { order: 'asc' } })).valid).toBe(false)
+	})
+
+	it('refuses an onDrop without a url, of another type, or with an unknown key', () => {
+		expect(validateManifestV2(index({ statusField: 'stage', onDrop: { type: 'api-call' } })).valid).toBe(false)
+		expect(validateManifestV2(index({ statusField: 'stage', onDrop: { type: 'patch', url: '/x' } })).valid).toBe(false)
+		expect(validateManifestV2(index({ statusField: 'stage', onDrop: { ...onDrop, target: '_blank' } })).valid).toBe(false)
+		expect(validateManifestV2(index({ statusField: 'stage', onDrop: { ...onDrop, dialog: { title: 'Why?' } } })).valid).toBe(false)
 	})
 })
 

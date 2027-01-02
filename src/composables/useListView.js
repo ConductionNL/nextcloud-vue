@@ -22,10 +22,12 @@ import { MY_TEAM_TOKEN } from '../utils/resolveFilterTokens.js'
  * @param {number} [options.defaultPageSize] Default `_limit` sent to the API
  * @param {number} [options.debounceMs] Search debounce in milliseconds
  * @param {object} [options.defaultSort] Default sort applied on mount e.g. `{ key: 'createdAt', order: 'desc' }`
+ * @param {() => ({key: string, order?: string}|null)} [options.fallbackOrder] Getter returning `{ key, order }` (or null). Sent as `_order` while no sort is chosen, so a ranked list is ordered by the server across pages.
  * @param {Array<{key: string, order: 'asc'|'desc'}>} [options.defaultSortKeys] Default MULTI-column sort applied on mount (ordered priority list). Takes precedence over `defaultSort` when both are given; used e.g. to restore a sort persisted in the route query.
  * @param {Array<string>|null} [options.defaultVisibleColumns] Initial visible-column key set. Seeds the sidebar's Columns tab with the curated default (e.g. a manifest `columns` list) so toggles add/remove from it. Omit (or `null`) for schema-driven tables where every column starts visible.
  * @param {object} [options.defaultActiveFilters] Initial facet-filter map, e.g. to restore filters persisted in the route query on mount.
  * @param {string} [options.defaultSearchTerm] Initial search term, e.g. to restore `_search` from the route query on mount.
+ * @param {() => string[]} [options.localFilterKeys] Filter keys the page narrows by itself; they stay out of the fetch query. Default none.
  * @param {object|(() => object)} [options.fixedFilters] A filter map (or getter returning one) merged into every fetch AFTER the user's facet filters, so the fixed entries always win. Used e.g. by `CnIndexPage` to apply a route-param-scoped `pages[].config.filter`. Default `{}` — omitting it is behaviourally identical to before.
  * @param {Array<string>|(() => Array<string>)} [options.extend] OpenRegister `_extend[]` values (or a getter returning them) forwarded on every fetch, e.g. `['calculations']` so a schema's `materialise: false` calculations are evaluated and can be shown as columns. Default `[]` — omitting it sends no `_extend` at all, exactly as before.
  * @param {(term: string) => (SearchReading|null|Promise<SearchReading|null>)} [options.searchInterpreter] Reads a typed search before it is sent, e.g. a phone number becomes a filter on a normalised field. Its answer `{ search?, filters?, note? }` replaces `_search` with `search` (none when empty), adds `filters` and gives the page `searchNote`; `null` (or a throw) sends the term as typed.
@@ -203,9 +205,19 @@ export function useListView(objectTypeOrOptions, options) {
 			// normalizeOrderParameter` / `MagicMapper`'s ordering loop). A
 			// single active key produces byte-identical output to before.
 			params._order = Object.fromEntries(sortKeys.value.map((k) => [k.key, k.order]))
+		} else {
+			const fallback = typeof opts.fallbackOrder === 'function' ? opts.fallbackOrder() : null
+			if (fallback && fallback.key) {
+				params._order = { [fallback.key]: fallback.order || 'asc' }
+			}
 		}
 
+		const localOnly = typeof opts.localFilterKeys === 'function' ? opts.localFilterKeys() : []
 		for (const [key, values] of Object.entries(activeFilters.value)) {
+			// A key the page narrows by itself (facets from their own endpoint) never goes to the server.
+			if (Array.isArray(localOnly) && localOnly.includes(key)) {
+				continue
+			}
 			// Single-value arrays are unwrapped to scalar params; the
 			// missing-value option becomes `<key>_isnull=true`.
 			Object.assign(params, facetFilterParams(key, values))

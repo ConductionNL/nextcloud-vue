@@ -253,9 +253,33 @@
 						data-testid="cn-form-page-device-label">
 						{{ resolveFieldRender(field).labelText }}
 					</span>
+					<!-- A `widget` field: a component the app registered, fed the live answers. -->
+					<component
+						:is="widgetComponentFor(field)"
+						v-if="isWidgetField(field) && widgetComponentFor(field)"
+						:value="formData[field.key]"
+						:modelValue="formData[field.key]"
+						:answers="formData"
+						:field="field"
+						:disabled="submitting"
+						data-testid="cn-form-page-widget-field"
+						@update:modelValue="(v) => updateField(field.key, v)"
+						@input="(v) => updateField(field.key, v)" />
+					<!-- A `lines` field: rows of its own sub-fields. -->
+					<CnFormLinesField
+						v-else-if="isLinesField(field)"
+						:modelValue="formData[field.key]"
+						:fields="field.fields || []"
+						:label="resolveLabel(field.label) || field.key"
+						:minItems="Number(field.minItems) || 1"
+						:maxItems="Number(field.maxItems) || 0"
+						:addLabel="field.addLabel ? resolveLabel(field.addLabel) : ''"
+						:rowErrors="lineErrors[field.key] || []"
+						:translate="labelTranslator"
+						@update:modelValue="(v) => updateField(field.key, v)" />
 					<component
 						:is="resolveFieldRender(field).tag"
-						v-if="resolveFieldRender(field)"
+						v-else-if="resolveFieldRender(field)"
 						v-cn-select-aria="selectAria(field)"
 						v-bind="fieldProps(field)"
 						v-on="resolveFieldRender(field).listeners">
@@ -316,12 +340,34 @@
 					data-testid="cn-form-page-calc-error">
 					{{ calcErrors[field.key] }}
 				</small>
+				<small
+					v-if="endpointOptionsEmpty(field)"
+					class="cn-form-page__field-help"
+					data-testid="cn-form-page-no-options">
+					{{ t('nextcloud-vue', 'There is nothing to choose from.') }}
+				</small>
 			</div>
 
 			<!-- Error -->
 			<p v-if="lastError" class="cn-form-page__error">
 				{{ lastError }}
 			</p>
+
+			<!-- A 409 the user may override (onConflict: confirm-override). -->
+			<NcNoteCard
+				v-if="conflictMessage"
+				type="warning"
+				class="cn-form-page__conflict"
+				data-testid="cn-form-page-conflict">
+				<p>{{ conflictMessage }}</p>
+				<NcButton
+					type="button"
+					data-testid="cn-form-page-conflict-resend"
+					:disabled="submitting"
+					@click="resendWithOverride">
+					{{ t('nextcloud-vue', 'Send anyway') }}
+				</NcButton>
+			</NcNoteCard>
 
 			<!-- Conditions the host reports as unmet; with blockSubmit they hold the submit. -->
 			<NcNoteCard
@@ -402,7 +448,7 @@
 						type="submit"
 						:disabled="submitting || submitBlocked"
 						:title="blockedReason || null"
-						:aria-describedby="submitBlocked ? 'cn-form-page-unmet-list' : null">
+						:aria-describedby="unmetBlocked ? 'cn-form-page-unmet-list' : null">
 						<template #icon>
 							<NcLoadingIcon v-if="submitting" :size="20" />
 							<Send v-else :size="20" />
@@ -443,6 +489,7 @@ import CnSmartPasteDialog from '../../dialogs/CnSmartPasteDialog.vue'
 import CnFormErrorSummary from '../CnFormErrorSummary/CnFormErrorSummary.vue'
 import CnFormField from '../CnFormField/CnFormField.vue'
 import CnStepper from '../CnStepper/CnStepper.vue'
+import CnFormLinesField from './CnFormLinesField.vue'
 import { cnRenderFormField, locationWrites } from '../../composables/cnFormFieldRenderer.js'
 import { clearAnonymousDrafts, draftIndicatorText, draftKey, formDraftMixin, readDraft, resolveDraftUserId } from '../../composables/useFormDraft.js'
 import { normalizeLook } from '../../composables/useLook.js'
@@ -450,7 +497,11 @@ import { cnSelectAria } from '../../directives/cnSelectAria.js'
 import { loadCurrentUserProfile } from '../../utils/currentUserProfile.js'
 import { conditionHolds } from '../../utils/fieldCondition.js'
 import { computeAssignments, resolveFieldDefaults } from '../../utils/formAssign.js'
+import { isLinesField, minRowsOf, validateLineRows, withLinesRows } from '../../utils/formLines.js'
 import { validateFieldValue } from '../../utils/formValidation.js'
+import { isOutOfPayload, isWidgetField, resolveWidgetComponent } from '../../utils/formWidgetField.js'
+import { formTokenKeys, isOptionsFrom, loadOptionsFrom, resolveFormTokens } from '../../utils/optionsFrom.js'
+import { isRowsFrom, loadRowsFrom, mergeRowsFrom, withoutRowSource } from '../../utils/rowsFrom.js'
 import { serverErrorMessage } from '../../utils/serverErrorMessage.js'
 import { evaluateVisibleWhen, evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
 import { CnPageHeader } from '../CnPageHeader/index.js'
@@ -478,6 +529,45 @@ function resolveParams(url, params) {
 }
 
 /**
+ * The `{ label, value }` options of an endpoint answer: the list at the
+ * field's `optionsPath` (the answer itself when empty), each entry's
+ * `optionValue` and `optionLabel` keys (`value` and `label` by default).
+ * Entries without a value are dropped; bare strings and numbers are their
+ * own label.
+ *
+ * @param {unknown} body The endpoint's answer.
+ * @param {object} field The formField shape.
+ * @return {Array<{label: string, value: unknown}>} The options.
+ */
+function endpointOptionList(body, field) {
+	const path = typeof field.optionsPath === 'string' ? field.optionsPath : ''
+	const list = path === ''
+		? body
+		: path.split('.').reduce((value, key) => (value === null || value === undefined ? undefined : value[key]), body)
+	if (!Array.isArray(list)) {
+		return []
+	}
+	const valueKey = typeof field.optionValue === 'string' && field.optionValue !== '' ? field.optionValue : 'value'
+	const labelKey = typeof field.optionLabel === 'string' && field.optionLabel !== '' ? field.optionLabel : 'label'
+	return list
+		.map((entry) => {
+			if (typeof entry === 'string' || typeof entry === 'number') {
+				return { label: String(entry), value: entry }
+			}
+			if (!entry || typeof entry !== 'object') {
+				return null
+			}
+			const value = entry[valueKey]
+			if (value === undefined || value === null || value === '') {
+				return null
+			}
+			const label = entry[labelKey]
+			return { label: label === undefined || label === null || label === '' ? String(value) : String(label), value }
+		})
+		.filter((option) => option !== null)
+}
+
+/**
  * @event submit Fired after a successful submit. Payload: the effective payload (visible fields only; hidden-by-condition field keys excluded).
  * @event error Fired when submit fails. Payload: the thrown error / rejected reason.
  * @event input Fired on every field-level update; payload is `{ key, value }`.
@@ -500,6 +590,7 @@ export default {
 		ChevronRight,
 		CnPageHeader,
 		CnSmartPasteDialog,
+		CnFormLinesField,
 		CnStepper,
 		NcButton,
 		NcLoadingIcon,
@@ -614,6 +705,23 @@ export default {
 		unmetConditions: {
 			type: Array,
 			default: () => [],
+		},
+
+		/**
+		 * What a 409 answer to the submit does. `'confirm-override'` shows the
+		 * server's conflict message with a "Send anyway" button that resends
+		 * the payload with `conflictOverrideKey: true`. Empty (default): a 409
+		 * is an error like any other.
+		 */
+		onConflict: {
+			type: String,
+			default: '',
+		},
+
+		/** The payload key set to `true` when the user resends after a conflict. */
+		conflictOverrideKey: {
+			type: String,
+			default: 'override',
 		},
 
 		/** Disable submit while `unmetConditions` is not empty; the first message is the reason. */
@@ -852,7 +960,7 @@ export default {
 	 * @event step
 	 * @description Fired on Next/Back step navigation; payload is `{ from, to }` (step indices).
 	 */
-	emits: ['submit', 'error', 'input', 'step', 'cancel', 'queued'],
+	emits: ['submit', 'error', 'input', 'step', 'cancel', 'queued', 'conflict'],
 
 	data() {
 		return {
@@ -886,6 +994,14 @@ export default {
 			submitting: false,
 			submitted: false,
 			lastError: null,
+			/** The server's message for a 409 the user may override; null when there is none. */
+			conflictMessage: null,
+			/** The latest `rowsFrom` read per `lines` field key, so an older answer is dropped. */
+			rowsRequest: {},
+			/** Options read through a field's `optionsFrom`, by field key, as `{ label, value }`. */
+			sourcedOptions: {},
+			/** Whether the next dispatch carries the conflict override flag. */
+			sendOverride: false,
 			/** Whether the device has no connection (tracked for an offline form only). */
 			deviceOffline: false,
 			/** Queue id of the submission this offline form saved on the device, or null. */
@@ -896,6 +1012,8 @@ export default {
 			summaryKeys: [],
 			/** Per-field validation error messages, keyed by field.key. */
 			fieldErrors: {},
+			/** Per-row cell errors of `lines` fields: `lineErrors[key][index][subKey]`. */
+			lineErrors: {},
 			/** What a bot typed into the honeypot field; stays empty for a person. */
 			honeypotValue: '',
 			/**
@@ -906,6 +1024,12 @@ export default {
 			 */
 			remoteVisibility: {},
 			/**
+			 * Options an `enum` field with `optionsEndpoint` read from its
+			 * endpoint, keyed by field.key, as `{ label, value }`. Absent
+			 * while the endpoint has not answered; empty when it failed.
+			 */
+			endpointOptions: {},
+			/**
 			 * Answers of `visibleWhen.expression` from the page's evaluator, by
 			 * field key. Not yet answered or failed reads as hidden.
 			 */
@@ -914,6 +1038,28 @@ export default {
 	},
 
 	computed: {
+		/** The answers the fields' `optionsFrom` sources read, as one string that changes with them. */
+		sourcedOptionsToken() {
+			const keys = new Set()
+			for (const f of this.fields) {
+				if (f && isOptionsFrom(f.optionsFrom)) {
+					formTokenKeys(f.optionsFrom).forEach((k) => keys.add(k))
+				}
+			}
+			return JSON.stringify([...keys].map((k) => this.formData[k]))
+		},
+
+		/** The answers the `lines` fields' `rowsFrom` sources read, as one string that changes with them. */
+		sourcedRowsToken() {
+			const keys = new Set()
+			for (const f of this.fields) {
+				if (f && isLinesField(f) && isRowsFrom(f.rowsFrom)) {
+					formTokenKeys(f.rowsFrom).forEach((k) => keys.add(k))
+				}
+			}
+			return JSON.stringify([...keys].map((k) => this.formData[k]))
+		},
+
 		/**
 		 * A signature of the controlling values every dependent-values table
 		 * reads; a change clears values the new row does not allow.
@@ -966,12 +1112,36 @@ export default {
 
 		/** Whether the host's unmet conditions hold the submit. */
 		submitBlocked() {
+			return this.unmetBlocked || this.openGates.length > 0
+		},
+
+		/** Whether the host's unmet conditions hold the submit (`blockSubmit`). */
+		unmetBlocked() {
 			return this.blockSubmit === true && this.unmetConditions.length > 0
 		},
 
-		/** The reason shown for a held submit: the first unmet message. */
+		/**
+		 * Visible consent fields (`gate: true`) that are not ticked yet. Each
+		 * one holds the submit until the user ticks it; a gate hidden by its
+		 * `visibleWhen` holds nothing.
+		 *
+		 * @return {Array<object>}
+		 */
+		openGates() {
+			return this.fields.filter((f) => f && f.gate === true && typeof f.key === 'string'
+				&& this.isFieldVisible(f.key) && this.formData[f.key] !== true)
+		},
+
+		/** The reason shown for a held submit: the first unmet message, else the first open gate's label. */
 		blockedReason() {
-			return this.submitBlocked ? String(this.unmetConditions[0].message || '') : ''
+			if (this.unmetBlocked) {
+				return String(this.unmetConditions[0].message || '')
+			}
+			if (this.openGates.length > 0) {
+				const gate = this.openGates[0]
+				return String(this.resolveLabel(gate.gateMessage || gate.label || gate.key) || '')
+			}
+			return ''
 		},
 
 		/** Whether any field has changed since mount. */
@@ -1120,8 +1290,10 @@ export default {
 		effectivePayload() {
 			const payload = { ...this.formData }
 			this.fields.forEach((field) => {
-				if (field && typeof field.key === 'string' && !this.isFieldVisible(field.key)) {
+				if (field && typeof field.key === 'string' && (!this.isFieldVisible(field.key) || isOutOfPayload(field))) {
 					delete payload[field.key]
+				} else if (field && isLinesField(field) && isRowsFrom(field.rowsFrom) && Array.isArray(payload[field.key])) {
+					payload[field.key] = payload[field.key].map(withoutRowSource)
 				}
 			})
 			return payload
@@ -1167,6 +1339,17 @@ export default {
 			this.clearDisallowedDependentValues()
 		},
 
+		// A `lines` field's `rowsFrom` is read again when an answer it names changes.
+		sourcedRowsToken() {
+			this.loadSourcedRows()
+		},
+
+		// A source that names `@answer.<key>` is read again when that answer changes.
+		sourcedOptionsToken() {
+			this.sourcedOptions = {}
+			this.loadSourcedOptions()
+		},
+
 		// Keep the local draft in step with what is typed. Only a form that differs
 		// from its initial values counts as typed-in, and nothing is written while
 		// an earlier draft is being offered (the user has not chosen yet).
@@ -1210,6 +1393,7 @@ export default {
 		if (this.loadEndpoint !== '') {
 			this.loadRecord()
 		}
+		this.loadEndpointOptions()
 	},
 
 	mounted() {
@@ -1218,6 +1402,9 @@ export default {
 		this.resolveSmartPaste()
 		this.runAssignments(null)
 		this.loadProfileDefaults()
+		this.loadEndpointDefaults()
+		this.loadSourcedOptions()
+		this.loadSourcedRows()
 		if (this.offlineForm) {
 			this.deviceOffline = typeof navigator !== 'undefined' && navigator.onLine === false
 			window.addEventListener('online', this.onConnectionChange)
@@ -1233,6 +1420,17 @@ export default {
 
 	methods: {
 		t,
+		isLinesField,
+		isWidgetField,
+		/**
+		 * The registered component a `widget` field mounts, or null.
+		 *
+		 * @param {object} field The widget field.
+		 * @return {object|null} The component.
+		 */
+		widgetComponentFor(field) {
+			return resolveWidgetComponent(field, this.effectiveCustomComponents)
+		},
 
 		/**
 		 * The registered smart-paste handler as `{ fill, available }`, or null.
@@ -1304,6 +1502,7 @@ export default {
 		 * @return {string[]} The values.
 		 */
 		enumValues(field) {
+			field = this.withEndpointOptions(field)
 			const raw = Array.isArray(field.enum) ? field.enum : (Array.isArray(field.options) ? field.options : [])
 			return raw.map((o) => (o && typeof o === 'object' ? o.value : o)).filter((v) => v !== undefined && v !== null).map(String)
 		},
@@ -1718,8 +1917,12 @@ export default {
 		 * @return {object|null}
 		 */
 		resolveFieldRender(field) {
+			// A `lines` or `widget` field renders through its own component, not the shared renderer.
+			if (isLinesField(field) || isWidgetField(field)) {
+				return null
+			}
 			const rendered = cnRenderFormField({
-				field: this.withDependentValues(field),
+				field: this.withDependentValues(this.withEndpointOptions(this.withSourcedOptions(field))),
 				value: this.formData[field.key],
 				values: this.formData,
 				onInput: field.type === 'location'
@@ -1859,13 +2062,21 @@ export default {
 				}
 				if (!this.isFieldVisible(field.key)) {
 					delete this.fieldErrors[field.key]
+					delete this.lineErrors[field.key]
 					return
 				}
 				// A position with latField/lngField is held in those fields, not under its own key.
 				const value = field.type === 'location' && field.latField && field.lngField
 					? (typeof this.formData[field.latField] === 'number' && typeof this.formData[field.lngField] === 'number' ? { lat: this.formData[field.latField], lng: this.formData[field.lngField] } : null)
 					: this.formData[field.key]
-				const message = validateFieldValue(this.withConditionalRequired(field), value, this.resolveLabel)
+				let message
+				if (isLinesField(field)) {
+					const result = validateLineRows(this.withConditionalRequired(field), value, this.resolveLabel)
+					this.lineErrors[field.key] = result.rows
+					message = result.message
+				} else {
+					message = validateFieldValue(this.withConditionalRequired(field), value, this.resolveLabel)
+				}
 				if (message) {
 					this.fieldErrors[field.key] = message
 					invalidKeys.push(field.key)
@@ -2042,6 +2253,7 @@ export default {
 			this.handEdited[key] = true
 			delete this.assignedFrom[key]
 			delete this.fieldErrors[key]
+			delete this.lineErrors[key]
 			// Editing a suggested field accepts it.
 			if (this.suggestions[key]) {
 				this.suggestions = Object.fromEntries(Object.entries(this.suggestions).filter(([k]) => k !== key))
@@ -2064,7 +2276,7 @@ export default {
 		 */
 		initialWithDefaults() {
 			const initial = this.cloneInitial()
-			return { ...resolveFieldDefaults(this.fields, initial, { me: this.meProfile || {} }), ...initial }
+			return withLinesRows(this.fields, { ...resolveFieldDefaults(this.fields, initial, { me: this.meProfile || {} }), ...initial })
 		},
 
 		/**
@@ -2137,6 +2349,92 @@ export default {
 		},
 
 		/**
+		 * Read the options of every field with an `optionsFrom` source once,
+		 * at mount. A failed or empty read leaves the field as declared.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadSourcedOptions() {
+			const sourced = this.fields.filter((f) => f && typeof f.key === 'string' && isOptionsFrom(f.optionsFrom))
+			await Promise.all(sourced.map(async (field) => {
+				let options
+				try {
+					options = await loadOptionsFrom(resolveFormTokens(field.optionsFrom, this.formData))
+				} catch {
+					options = []
+				}
+				if (options.length > 0) {
+					this.sourcedOptions = { ...this.sourcedOptions, [field.key]: options.map((o) => ({ label: o.label, value: o.id })) }
+				}
+			}))
+		},
+
+		/**
+		 * Fill the rows of every `lines` field that declares `rowsFrom` from its
+		 * source. Edited rows of records still loaded keep their values; a source
+		 * that fails or answers nothing leaves the user's own rows.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadSourcedRows() {
+			const sourced = this.fields.filter((f) => f && typeof f.key === 'string' && isLinesField(f) && isRowsFrom(f.rowsFrom))
+			await Promise.all(sourced.map(async (field) => {
+				const token = (this.rowsRequest[field.key] || 0) + 1
+				this.rowsRequest[field.key] = token
+				const loaded = await loadRowsFrom(field.rowsFrom, this.formData)
+				// A later change of the answers started a newer read; this one is stale.
+				if (this.rowsRequest[field.key] !== token) {
+					return
+				}
+				this.formData[field.key] = mergeRowsFrom(this.formData[field.key], loaded, minRowsOf(field))
+			}))
+		},
+
+		/**
+		 * A field whose `optionsFrom` gave options, drawn as a select over them.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {object} The field, as a select when its source gave options.
+		 */
+		withSourcedOptions(field) {
+			const options = field && this.sourcedOptions[field.key]
+			if (!Array.isArray(options)) {
+				return field
+			}
+			return { ...field, type: 'enum', enum: undefined, options, ...(field.type === 'array' ? { multiple: true } : {}) }
+		},
+
+		/**
+		 * Fill fields that declare `defaultFrom` (an endpoint, `:param`
+		 * segments from the route) with the value it returns: the response's
+		 * `value` key when it has one, else the whole body. A field that
+		 * already holds a value, or that the user edited meanwhile, is left
+		 * alone; a failed request leaves the field empty.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadEndpointDefaults() {
+			const blank = (v) => v === undefined || v === null || v === ''
+			const needs = this.fields.filter((f) => f && typeof f.key === 'string' && typeof f.defaultFrom === 'string' && f.defaultFrom !== '' && blank(this.formData[f.key]))
+			if (needs.length === 0) {
+				return
+			}
+			const params = this.$route?.params || {}
+			await Promise.all(needs.map(async (field) => {
+				try {
+					const { data } = await axios.get(resolveParams(field.defaultFrom, params))
+					const value = data !== null && typeof data === 'object' && !Array.isArray(data) && 'value' in data ? data.value : data
+					if (!this.handEdited[field.key] && blank(this.formData[field.key]) && !blank(value)) {
+						this.formData[field.key] = value
+					}
+				} catch {
+					// A default only helps; without it the field starts empty.
+				}
+			}))
+			this.baseline = JSON.stringify(this.formData)
+		},
+
+		/**
 		 * Fill in `@me.*` defaults the sync resolver could not: the e-mail comes
 		 * from the user's profile, asked for once and only when a default needs it.
 		 *
@@ -2199,6 +2497,7 @@ export default {
 			}
 
 			this.lastError = null
+			this.conflictMessage = null
 			if (this.honeypot && this.honeypotValue !== '') {
 				// A bot filled the field no person sees: send nothing, look done.
 				this.submitted = true
@@ -2233,6 +2532,18 @@ export default {
 				// The server's own sentence, when it sent one. An axios message
 				// describes the transport ("Request failed with status code 400")
 				// and leaves the user to guess which field it meant.
+				if (this.onConflict === 'confirm-override' && err?.response?.status === 409) {
+					// The user decides: the conflict is shown with a resend button, not as an error.
+					this.conflictMessage = serverErrorMessage(err)
+					/**
+					 * The submit answered 409 and the form offers to override it.
+					 *
+					 * @event conflict
+					 * @type {Error}
+					 */
+					this.$emit('conflict', err)
+					return
+				}
 				this.lastError = serverErrorMessage(err)
 				// A refusal that names its fields (`findings[]`, as OpenRegister's
 				// form destination check answers 422) is marked on each field.
@@ -2359,6 +2670,30 @@ export default {
 		},
 
 		/**
+		 * The payload a dispatch sends: the effective payload, plus the
+		 * override flag when the user resends after a conflict.
+		 *
+		 * @return {object}
+		 */
+		outgoingPayload() {
+			return this.sendOverride ? { ...this.effectivePayload, [this.conflictOverrideKey]: true } : this.effectivePayload
+		},
+
+		/**
+		 * Resend the form after a 409, with the override flag set.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async resendWithOverride() {
+			this.sendOverride = true
+			try {
+				await this.submit()
+			} finally {
+				this.sendOverride = false
+			}
+		},
+
+		/**
 		 * Online submit of a form that names only its register and schema:
 		 * create through the object API, or update the route's record in edit mode.
 		 *
@@ -2368,10 +2703,10 @@ export default {
 			const base = generateUrl(`/apps/openregister/api/objects/${this.register}/${this.schema}`)
 			const targetId = this.editTargetId()
 			if (targetId !== '') {
-				await axios.put(`${base}/${targetId}`, this.effectivePayload)
+				await axios.put(`${base}/${targetId}`, this.outgoingPayload())
 				return
 			}
-			await axios.post(base, this.effectivePayload)
+			await axios.post(base, this.outgoingPayload())
 		},
 
 		/**
@@ -2395,6 +2730,61 @@ export default {
 			let url = resolveParams(path, this.$route?.params || {})
 			url = url.replace(/\{id\}/g, encodeURIComponent(String(id)))
 			return url.startsWith('/apps/') ? generateUrl(url) : url
+		},
+
+		/**
+		 * Read the options of every `enum` field that has an
+		 * `optionsEndpoint`, once, when the page opens. Each entry of the
+		 * list at `optionsPath` becomes `{ label: entry[optionLabel],
+		 * value: entry[optionValue] }`; a failed or unusable answer leaves
+		 * the field with no options.
+		 *
+		 * @spec openspec/changes/form-field-options-from-endpoint/specs/manifest-form-page-type/spec.md
+		 * @return {Promise<void>}
+		 */
+		async loadEndpointOptions() {
+			const fields = (Array.isArray(this.fields) ? this.fields : [])
+				.filter((f) => f && f.type === 'enum' && typeof f.optionsEndpoint === 'string' && f.optionsEndpoint !== '')
+			await Promise.all(fields.map(async (field) => {
+				let options
+				try {
+					const response = await axios.get(this.recordUrl(field.optionsEndpoint))
+					options = endpointOptionList(response ? response.data : null, field)
+				} catch {
+					options = []
+				}
+				this.endpointOptions = { ...this.endpointOptions, [field.key]: options }
+			}))
+		},
+
+		/**
+		 * The field with the options its `optionsEndpoint` answered, in
+		 * place of any static `enum` / `options`. A field without an
+		 * endpoint is returned as it is.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {object} The field, or a copy carrying the loaded options.
+		 */
+		withEndpointOptions(field) {
+			if (!field || typeof field.optionsEndpoint !== 'string' || field.optionsEndpoint === '') {
+				return field
+			}
+			const { enum: _static, ...rest } = field
+			return { ...rest, options: this.endpointOptions[field.key] || [] }
+		},
+
+		/**
+		 * Whether an endpoint-fed field's endpoint answered and gave nothing to choose.
+		 *
+		 * @param {object} field The formField shape.
+		 * @return {boolean} True when the loaded list is empty.
+		 */
+		endpointOptionsEmpty(field) {
+			if (!field || typeof field.optionsEndpoint !== 'string' || field.optionsEndpoint === '') {
+				return false
+			}
+			const loaded = this.endpointOptions[field.key]
+			return Array.isArray(loaded) && loaded.length === 0
 		},
 
 		/**
@@ -2472,7 +2862,7 @@ export default {
 			if (typeof axios[method] !== 'function') {
 				throw new Error(`CnFormPage: unsupported HTTP method "${this.submitMethod}"`)
 			}
-			await axios[method](url, this.effectivePayload)
+			await axios[method](url, this.outgoingPayload())
 		},
 
 		async submitViaHandler() {
@@ -2482,7 +2872,7 @@ export default {
 				console.warn(`[CnFormPage] handler "${this.submitHandler}" not found in customComponents (or not a function). Did you register it?`)
 				throw new Error(`CnFormPage: handler "${this.submitHandler}" not registered`)
 			}
-			await handler(this.effectivePayload, this.$route, this.$router)
+			await handler(this.outgoingPayload(), this.$route, this.$router)
 		},
 	},
 }

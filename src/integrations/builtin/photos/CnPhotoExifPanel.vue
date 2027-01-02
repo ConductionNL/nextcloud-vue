@@ -41,6 +41,7 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcLoadingIcon } from '@nextcloud/vue'
+import { discardResponseBody } from '../../../utils/discardResponseBody.js'
 import { buildHeaders, prefixUrl } from '../../../utils/index.js'
 import { userLocale } from '../../../utils/userLocale.js'
 
@@ -143,7 +144,8 @@ export default {
 
 	computed: {
 		endpoint() {
-			return `${this.apiBase}/objects/${this.register}/${this.schema}/${this.objectId}/photos/${this.albumId}/files/${this.fileId}/exif`
+			const segment = (value) => encodeURIComponent(String(value))
+			return `${this.apiBase}/objects/${segment(this.register)}/${segment(this.schema)}/${segment(this.objectId)}/photos/${segment(this.albumId)}/files/${segment(this.fileId)}/exif`
 		},
 
 		cacheKey() {
@@ -204,6 +206,10 @@ export default {
 			}
 			this.loading = true
 			const answer = await exifCache.get(key)
+			if (answer.failed) {
+				// A failed read is not kept, so the next open of this photo tries again.
+				exifCache.delete(key)
+			}
 			if (key !== this.cacheKey) {
 				return
 			}
@@ -215,13 +221,14 @@ export default {
 		/**
 		 * The endpoint's answer; an empty one on an error, so the panel says there are no details.
 		 *
-		 * @return {Promise<{exif: object, gpsStripped: boolean}>}
+		 * @return {Promise<{exif: object, gpsStripped: boolean, failed?: boolean}>}
 		 */
 		async fetchExif() {
 			try {
 				const response = await fetch(prefixUrl(this.endpoint), { headers: buildHeaders() })
 				if (!response.ok) {
-					return { exif: {}, gpsStripped: false }
+					discardResponseBody(response)
+					return { exif: {}, gpsStripped: false, failed: true }
 				}
 				const data = await response.json()
 				const exif = data && typeof data.exif === 'object' && data.exif !== null && !Array.isArray(data.exif) ? data.exif : {}
@@ -229,7 +236,7 @@ export default {
 			} catch (err) {
 				// eslint-disable-next-line no-console
 				console.error('[CnPhotoExifPanel] EXIF could not be read', err)
-				return { exif: {}, gpsStripped: false }
+				return { exif: {}, gpsStripped: false, failed: true }
 			}
 		},
 

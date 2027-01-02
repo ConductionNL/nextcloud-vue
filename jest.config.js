@@ -141,6 +141,7 @@ module.exports = {
 		'^@nextcloud/vue$': '<rootDir>/tests/__mocks__/nextcloud-vue.js',
 		// Components loaded on demand by their own path.
 		'^@nextcloud/vue/components/NcDateTimePicker$': '<rootDir>/tests/__mocks__/nextcloud-vue-component.js',
+		'^@nextcloud/vue/components/NcRichText$': '<rootDir>/tests/__mocks__/nextcloud-vue-rich-text.js',
 		'^@nextcloud/vue/components/NcRichContenteditable$': '<rootDir>/tests/__mocks__/nextcloud-vue-rich-contenteditable.js',
 		'^@nextcloud/axios$': '<rootDir>/tests/__mocks__/nextcloud-axios.js',
 		// `@nextcloud/files` 4.x ships ESM only, with an `import` condition and

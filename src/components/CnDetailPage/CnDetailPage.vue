@@ -128,6 +128,13 @@
 								</template>
 							</CnStatusBadge>
 						</div>
+						<!-- Ribbon of `api-call` header actions that say `ribbon: true`,
+						     drawn beside the status pill instead of in the Actions menu. -->
+						<CnActionButtons
+							v-if="ribbonActionList.length > 0 && !isBoard"
+							class="cn-detail-page__ribbon"
+							:actions="ribbonActionList"
+							data-testid="cn-detail-page-ribbon" />
 						<!-- Type name as a small eyebrow above the record name, so
 						     the header reads "the record" not "the kind of record"
 						     (ADR-062). Only shown once the object resolves to a
@@ -379,8 +386,8 @@
 				     instance draws nothing itself; it owns the dialogs the
 				     actions open and feeds the menu through `entries`. -->
 				<CnActionButtons
-					v-if="effectiveHeaderActions.length > 0"
-					:actions="effectiveHeaderActions"
+					v-if="menuHeaderActionList.length > 0"
+					:actions="menuHeaderActionList"
 					display="menu"
 					data-testid="cn-detail-page-header-actions"
 					@entries="menuHeaderActions = $event"
@@ -592,6 +599,13 @@
 						</template>
 					</CnStatusBadge>
 				</div>
+				<!-- Ribbon of `api-call` header actions that say `ribbon: true`,
+					     drawn beside the status pill instead of in the Actions menu. -->
+				<CnActionButtons
+					v-if="ribbonActionList.length > 0 && isBoard"
+					class="cn-detail-page__ribbon"
+					:actions="ribbonActionList"
+					data-testid="cn-detail-page-ribbon" />
 				<CnBreadcrumbs
 					v-if="breadcrumbInRow2"
 					class="cn-detail-page__breadcrumbs cn-detail-page__breadcrumbs--row2"
@@ -1592,7 +1606,7 @@ import CnSummaryAggregates from '../CnSummaryAggregates/CnSummaryAggregates.vue'
 import CnTranslatedBadge from '../CnTranslatedBadge/CnTranslatedBadge.vue'
 import CnDetailGridCell from './CnDetailGridCell.vue'
 import CnDetailHeaderChips from './CnDetailHeaderChips.vue'
-import { resolveIndexSource, resolveRecordSource } from '../../composables/indexSources.js'
+import { resolveIndexSource, resolveRecordSource, SINGLETON_RECORD } from '../../composables/indexSources.js'
 import { fetchEndpointSource, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
 import { useIntegrationRegistry } from '../../composables/useIntegrationRegistry.js'
 import { normalizeLook } from '../../composables/useLook.js'
@@ -1636,7 +1650,7 @@ import { cnGridCellStyle, hasGridRow } from '../../utils/grid.js'
 import { isActivityWidget, resolveHeaderMeta } from '../../utils/headerMeta.js'
 import { buildHeaders, prefixUrl } from '../../utils/headers.js'
 import { HEADING_LEVEL } from '../../utils/headingLevel.js'
-import { interpolateUrlTokens } from '../../utils/interpolateUrlTokens.js'
+import { hasEmptyUrlToken, interpolateUrlTokens } from '../../utils/interpolateUrlTokens.js'
 import { languageMapText } from '../../utils/languageMapText.js'
 import { lazyComponent } from '../../utils/lazyComponent.js'
 import { followLinkClick } from '../../utils/linkNavigation.js'
@@ -2606,6 +2620,23 @@ export default {
 		 * @type {object|null}
 		 */
 		sourceConfig: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * What the not-found state says, by the reason an `entitySource:
+		 * "endpoint"` answered its 404 with (manifest `config.notFoundReasons`):
+		 * `{ reasonPath, messages, default }`. `reasonPath` is where the reason
+		 * sits in the answer (`reason` by default), `messages` maps a reason to
+		 * its text, `default` is said for any other reason or an answer with
+		 * none. The texts go through the app's translate. Without it the
+		 * library's own not-found text shows.
+		 *
+		 * @type {{reasonPath?: string, messages?: Record<string, string>, default?: string}|null}
+		 * @spec openspec/changes/detail-not-found-reasons/specs/detail-page/spec.md#requirement-a-detail-page-not-found-state-shows-the-reason-the-endpoint-answered
+		 */
+		notFoundReasons: {
 			type: Object,
 			default: null,
 		},
@@ -4324,9 +4355,11 @@ export default {
 			 * Whether the schema-driven object fetch is in flight. Starts true
 			 * so the immediate sidebar sync at creation already waits for it.
 			 */
-			objectFetchPending: Boolean(this.register && this.schema && this.objectId),
+			objectFetchPending: Boolean(this.register && this.schema && this.objectId && String(this.objectId) !== 'new'),
 			/** Whether the schema-driven fetch answered 404 for `objectId`. */
 			objectNotFound: false,
+			/** The answer body of the endpoint's failed read, for the not-found message (`notFoundReasons`). */
+			notFoundBody: null,
 		}
 	},
 
@@ -4676,7 +4709,28 @@ export default {
 		 * @spec openspec/specs/detail-page-board-look/spec.md#requirement-the-detail-header-is-two-rows-on-the-ground
 		 */
 		showsHeaderRow2() {
-			return this.headerPills.length > 0 || this.breadcrumbInRow2 || this.hasHeaderMeta
+			return this.headerPills.length > 0 || this.breadcrumbInRow2 || this.hasHeaderMeta || this.ribbonActionList.length > 0
+		},
+
+		/**
+		 * The `api-call` header actions that say `ribbon: true`: drawn as one
+		 * row of buttons beside the status pill, not listed in the Actions menu.
+		 *
+		 * @return {Array<object>} The ribbon actions.
+		 * @spec openspec/changes/endpoint-verb-actions/specs/manifest-actions/spec.md#requirement-a-detail-page-shows-its-lifecycle-api-call-actions-as-one-ribbon
+		 */
+		ribbonActionList() {
+			return this.effectiveHeaderActions.filter((action) => action && action.type === 'api-call' && action.ribbon === true)
+		},
+
+		/**
+		 * The header actions that go to the Actions menu: all but the ribbon's.
+		 *
+		 * @return {Array<object>} The menu actions.
+		 */
+		menuHeaderActionList() {
+			const ribbon = new Set(this.ribbonActionList)
+			return ribbon.size === 0 ? this.effectiveHeaderActions : this.effectiveHeaderActions.filter((action) => !ribbon.has(action))
 		},
 
 		/**
@@ -5095,6 +5149,9 @@ export default {
 				return null
 			}
 			if (typeof action.href === 'string' && action.href !== '') {
+				if (hasEmptyUrlToken(action.href, this.headerLinkTokenCtx)) {
+					return null
+				}
 				const href = resolveManifestHref(interpolateUrlTokens(action.href, this.headerLinkTokenCtx))
 				return href ? { href, to: null, target: '_blank' } : null
 			}
@@ -5856,10 +5913,35 @@ export default {
 
 		/** Heading and description of the not-found state. */
 		notFoundLabels() {
+			const reasoned = this.notFoundReasonText
 			return {
 				name: t('nextcloud-vue', 'Not found'),
-				description: t('nextcloud-vue', 'This item does not exist or has been deleted.'),
+				description: reasoned || t('nextcloud-vue', 'This item does not exist or has been deleted.'),
 			}
+		},
+
+		/**
+		 * The app's text for the reason the endpoint answered its 404 with
+		 * (`notFoundReasons`), or '' to keep the library's own text.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/detail-not-found-reasons/specs/detail-page/spec.md#requirement-a-detail-page-not-found-state-shows-the-reason-the-endpoint-answered
+		 */
+		notFoundReasonText() {
+			const declared = this.notFoundReasons
+			if (!declared || typeof declared !== 'object') {
+				return ''
+			}
+			const path = typeof declared.reasonPath === 'string' && declared.reasonPath !== '' ? declared.reasonPath : 'reason'
+			let reason = this.notFoundBody
+			for (const key of path.split('.')) {
+				reason = reason && typeof reason === 'object' ? reason[key] : undefined
+			}
+			const messages = declared.messages && typeof declared.messages === 'object' ? declared.messages : {}
+			const text = typeof reason === 'string' && Object.hasOwn(messages, reason)
+				? messages[reason]
+				: declared.default
+			return typeof text === 'string' && text !== '' ? this.cnTranslate(text) : ''
 		},
 
 		/** Label of the not-found state's button, unescaped because `{{ }}` escapes. */
@@ -5911,7 +5993,20 @@ export default {
 		 * the fetch path entirely.
 		 */
 		hasSchemaDrivenFetch() {
-			return !this.entitySource && Boolean(this.register && this.schema && this.objectId)
+			return !this.entitySource && Boolean(this.register && this.schema && this.objectId) && !this.idIsNew
+		},
+
+		/**
+		 * The key the record source reads: the route's id, or, on a route
+		 * without one, the one record of a `sourceConfig.singleton` endpoint.
+		 *
+		 * @return {string|null}
+		 */
+		sourceRecordKey() {
+			if (this.objectId) {
+				return String(this.objectId)
+			}
+			return this.sourceConfig?.singleton === true ? SINGLETON_RECORD : null
 		},
 
 		/**
@@ -5945,7 +6040,7 @@ export default {
 		 * @return {boolean}
 		 */
 		hasRecordSourceFetch() {
-			return Boolean(this.recordSource && this.objectId)
+			return Boolean(this.recordSource && this.sourceRecordKey)
 		},
 
 		/**
@@ -6095,8 +6190,8 @@ export default {
 				.map((pinned) => pinned.inline)
 			const combined = this.withLabelsFrom(inline.length > 0 ? [...authored, ...inline] : authored)
 			// An entry (or child) with `href` becomes a link CnActionButtons renders as an anchor.
-			const linked = combined.map((action) => headerActionAsLink(action, this.headerLinkTokenCtx))
-			const shown = linked.some((action, index) => action !== combined[index]) ? linked : combined
+			const linked = combined.map((action) => headerActionAsLink(action, this.headerLinkTokenCtx)).filter(Boolean)
+			const shown = linked.length !== combined.length || linked.some((action, index) => action !== combined[index]) ? linked : combined
 			const declared = this.recordUpdateDenied ? shown.filter((action) => !isEditRole(action)) : shown
 			if (!(this.foldsEditIntoActions && this.canEditRecord)) {
 				return declared
@@ -6188,6 +6283,16 @@ export default {
 		},
 
 		/**
+		 * Whether the route id is the literal `new`, which opens create mode
+		 * instead of fetching a record called `new`.
+		 *
+		 * @return {boolean}
+		 */
+		idIsNew() {
+			return String(this.objectId) === 'new'
+		},
+
+		/**
 		 * The create archetype: a schema-bound page (`register` + `schema`) whose
 		 * route carries NO object id, and which has no hand-authored body of its
 		 * own. Instead of rendering a blank page (procest `/tasks/new`), the page
@@ -6204,7 +6309,7 @@ export default {
 			if (this.createForm === 'never') {
 				return false
 			}
-			const schemaBound = Boolean(this.register && this.schema) && !this.objectId
+			const schemaBound = Boolean(this.register && this.schema) && (!this.objectId || this.idIsNew)
 			if (this.createForm === 'always') {
 				return schemaBound
 			}
@@ -6331,7 +6436,7 @@ export default {
 				return this.takeAlongRecord
 			}
 			if (this.recordSource) {
-				return this.objectId ? (this.recordSource.record(this.objectId) ?? null) : null
+				return this.sourceRecordKey ? (this.recordSource.record(this.sourceRecordKey) ?? null) : null
 			}
 			const store = this.effectiveObjectStore
 			if (!store) {
@@ -7341,6 +7446,14 @@ export default {
 
 	watch: {
 		/**
+		 * A second link to the same record names another section: follow it
+		 * without reloading the page.
+		 */
+		'$route.query.section': function() {
+			this.openOnRouteSection()
+		},
+
+		/**
 		 * Name the record in the tab title once it has loaded (WCAG 2.4.2).
 		 *
 		 * @spec openspec/specs/page-titles/spec.md#requirement-a-detail-page-names-its-record-req-pgt-002
@@ -7694,6 +7807,7 @@ export default {
 	},
 
 	beforeUnmount() {
+		this.cancelSectionLook()
 		// The record leaves the tab title with its page (REQ-PGT-002).
 		this.cnDocumentTitle?.setRecord?.('')
 		if (this._onPageRefresh) {
@@ -7733,7 +7847,22 @@ export default {
 			if (section === '') {
 				return undefined
 			}
-			return scrollToSection(() => sectionElement(this.$el, section, this.effectiveLayout), { tries: 40 })
+			this.cancelSectionLook()
+			const look = scrollToSection(() => sectionElement(this.$el, section, this.effectiveLayout), { tries: 40 })
+			this._sectionLook = look
+			return look
+		},
+
+		/**
+		 * Stop the look for a section widget, so no timer outlives it.
+		 *
+		 * @return {void}
+		 */
+		cancelSectionLook() {
+			if (this._sectionLook) {
+				this._sectionLook.cancel()
+				this._sectionLook = null
+			}
 		},
 
 		/**
@@ -7883,7 +8012,7 @@ export default {
 		 * @spec openspec/specs/object-actions/spec.md#requirement-a-page-offers-the-actions-openregister-lists-for-an-object
 		 */
 		async loadObjectActions() {
-			if (this.actionsFrom !== 'openregister' || !this.register || !this.schema || !this.objectId || this.isCreateMode) {
+			if (this.actionsFrom !== 'openregister' || !this.register || !this.schema || !this.objectId || this.idIsNew || this.isCreateMode) {
 				this.objectActions = []
 				return
 			}
@@ -8642,9 +8771,11 @@ export default {
 
 		/**
 		 * A `cn:page:refresh` reached the page — re-read the object so every
-		 * object-bound widget re-renders from what the backend now holds.
+		 * object-bound widget re-renders from what the backend now holds, and
+		 * read the "what now" stage's `source` again, which can change while the
+		 * record does not (a member's own answer in a written round).
 		 *
-		 * Deliberately a no-op while `internalRefreshing` is set. The header's
+		 * The record read is deliberately a no-op while `internalRefreshing` is set. The header's
 		 * own Refresh item emits `@refresh` FIRST and only then emits on this
 		 * channel (see CnActionsMenu.onRefreshClick), and `onHeaderRefresh`
 		 * sets the flag synchronously before awaiting its fetch — so without
@@ -8655,6 +8786,8 @@ export default {
 		 */
 		onPageRefreshBus(payload) {
 			this.refreshPillCounts()
+			const source = this.refreshNextStepSource()
+			payload?.waitUntil?.(source)
 			if (!this.selfFetchesRecord) {
 				return
 			}
@@ -9054,7 +9187,7 @@ export default {
 		 */
 		async fetchSourceRecord() {
 			const source = this.recordSource
-			const objectId = this.objectId
+			const objectId = this.sourceRecordKey
 			if (!objectId) {
 				this.objectFetchPending = false
 				return
@@ -9064,13 +9197,19 @@ export default {
 			try {
 				await source.loadRecord(String(objectId))
 			} catch (err) {
+				// Only the message: the error object carries the request config, whose
+				// Authorization header holds a public page's token (public-and-chromeless-pages).
 				// eslint-disable-next-line no-console -- the failure is already handled; the console is the only channel a host app can read the detail on
-				console.error('[CnDetailPage] record source fetch failed:', err)
+				console.error('[CnDetailPage] record source fetch failed:', err?.message ?? String(err))
 			} finally {
 				// A newer fetch for another id owns the flags now.
-				if (objectId === this.objectId) {
+				if (objectId === this.sourceRecordKey) {
 					const status = typeof source.recordError === 'function' ? source.recordError(String(objectId)) : null
-					this.objectNotFound = !this.currentObject && (status === 403 || status === 404)
+					// 401: a public page's token is wrong or expired.
+					this.objectNotFound = !this.currentObject && (status === 401 || status === 403 || status === 404)
+					this.notFoundBody = this.objectNotFound && typeof source.recordErrorBody === 'function'
+						? source.recordErrorBody(String(objectId))
+						: null
 					this.objectFetchPending = false
 				}
 			}
