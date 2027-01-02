@@ -1665,7 +1665,7 @@
 				<!-- A notice under the list (`notice`): DqPrivacy's "Een
 				     AVG-verzoek is een zaak met ..." band. -->
 				<NcNoteCard
-					v-if="notice && notice.text && !noticeOnPage"
+					v-if="noticeShown && !noticeOnPage"
 					class="cn-index-page__notice"
 					:type="noticeType"
 					data-testid="cn-index-page-notice">
@@ -1722,7 +1722,7 @@
 		<!-- The notice under the list card, on the page ground
 		     (`notice.placement: 'page'`, DqContracten). -->
 		<NcNoteCard
-			v-if="notice && notice.text && noticeOnPage"
+			v-if="noticeShown && noticeOnPage"
 			class="cn-index-page__notice cn-index-page__notice--page"
 			:type="noticeType"
 			data-testid="cn-index-page-notice">
@@ -2752,7 +2752,11 @@ export default {
 		 * `placement: 'page'` draws it under the list card, on the page
 		 * ground, instead of inside the list under its rows.
 		 *
-		 * @type {{text: string, variant?: string, placement?: string}|null}
+		 * `visibleWhen` shows it only for readers it holds for (reader groups,
+		 * an endpoint such as `/api/me`, an installed app); until the answer is
+		 * in, or when it fails, the notice stays hidden.
+		 *
+		 * @type {{text: string, variant?: string, placement?: string, visibleWhen?: object}|null}
 		 * @spec openspec/changes/archive/2026-12-05-index-page-tabs-notice/specs/index-page/spec.md#requirement-an-index-page-can-show-a-notice-under-its-list
 		 * @spec openspec/changes/archive/2026-12-05-index-notice-below-card/specs/index-page/spec.md#requirement-an-index-page-notice-can-sit-under-the-list-card
 		 */
@@ -5565,6 +5569,19 @@ export default {
 		},
 
 		/**
+		 * Show the Add button only for readers this condition holds for (reader
+		 * groups, an endpoint such as `/api/me`, an installed app). The button
+		 * stays hidden until the answer is in, and when the request fails.
+		 *
+		 * @type {object|null}
+		 * @spec openspec/changes/index-conditional-notice/specs/index-page/spec.md#requirement-an-index-page-add-button-can-show-only-for-some-readers
+		 */
+		addVisibleWhen: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * Store instance for automatic save integration. When provided alongside
 		 * objectType, the form dialog saves directly to the store instead of
 		 * emitting create/edit events. The object type must already be registered
@@ -6054,6 +6071,10 @@ export default {
 			headerActionDisabled: {},
 			/** The verdict of each quick filter's `visibleWhen`, by its signature; its Active chip waits hidden until it is in. */
 			quickFilterVisibility: {},
+			/** The verdict of `notice.visibleWhen`; the notice waits hidden until it holds. */
+			noticeVisible: false,
+			/** The verdict of `addVisibleWhen`; the Add button waits hidden until it holds. */
+			addVisible: false,
 			/** The code in the scan field, the code waiting to open its record, and whether the last scan found nothing. */
 			scanCode: null,
 			pendingScanOpen: null,
@@ -10692,6 +10713,20 @@ export default {
 		},
 
 		/**
+		 * Whether the notice shows: it has text and, when it carries a
+		 * `visibleWhen`, that condition has held for this reader.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/index-conditional-notice/specs/index-page/spec.md#requirement-an-index-page-notice-can-show-only-for-some-readers
+		 */
+		noticeShown() {
+			if (!this.notice || !this.notice.text) {
+				return false
+			}
+			return !this.notice.visibleWhen || this.noticeVisible === true
+		},
+
+		/**
 		 * The notice band's NcNoteCard type: its `variant`, else info.
 		 *
 		 * @return {string}
@@ -10831,6 +10866,9 @@ export default {
 		 */
 		effectiveShowAdd() {
 			if (this.isNamedSource && this.namedSource && this.namedSource.showAdd === false) {
+				return false
+			}
+			if (this.addVisibleWhen && this.addVisible !== true) {
 				return false
 			}
 			return this.showAdd
@@ -12170,6 +12208,20 @@ export default {
 			},
 		},
 
+		addVisibleWhen: {
+			immediate: true,
+			handler() {
+				this.evaluateAddVisibility()
+			},
+		},
+
+		'notice.visibleWhen': {
+			immediate: true,
+			handler() {
+				this.evaluateNoticeVisibility()
+			},
+		},
+
 		/**
 		 * A scan waiting to open its record: once the list has loaded, one
 		 * match opens it and none says so.
@@ -12960,6 +13012,40 @@ export default {
 		 * @return {Promise<void>}
 		 * @spec openspec/specs/index-header-action-visible-when/spec.md#requirement-an-index-header-action-can-show-only-for-some-readers
 		 */
+		/**
+		 * Ask the Add button's `addVisibleWhen` once; a failed request hides it.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/index-conditional-notice/specs/index-page/spec.md#requirement-an-index-page-add-button-can-show-only-for-some-readers
+		 */
+		async evaluateAddVisibility() {
+			if (!this.addVisibleWhen) {
+				this.addVisible = false
+				return
+			}
+			const verdict = await evaluateVisibleWhen(this.addVisibleWhen, { config: this.effectiveAppConfig }).catch(() => false)
+			this.addVisible = verdict === true
+		},
+
+		/**
+		 * Ask the notice's `visibleWhen` once (the conditions a header action
+		 * takes: reader groups, an endpoint, an installed app). The notice
+		 * stays hidden until the answer holds; a condition the page cannot
+		 * decide, or a failed request, hides it.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/index-conditional-notice/specs/index-page/spec.md#requirement-an-index-page-notice-can-show-only-for-some-readers
+		 */
+		async evaluateNoticeVisibility() {
+			const cond = this.notice && this.notice.visibleWhen
+			if (!cond) {
+				this.noticeVisible = false
+				return
+			}
+			const verdict = await evaluateVisibleWhen(cond, { config: this.effectiveAppConfig }).catch(() => false)
+			this.noticeVisible = verdict === true
+		},
+
 		/**
 		 * Ask each quick filter's `visibleWhen` (the same conditions a header
 		 * action takes: reader groups, an endpoint, an installed app). Its
