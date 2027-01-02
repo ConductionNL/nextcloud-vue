@@ -4,11 +4,11 @@
 -->
 <template>
 	<div class="cn-compare-widget" data-testid="cn-compare-widget">
-		<p v-if="error"
+		<p v-if="error || choicesError"
 			class="cn-compare-widget__error"
 			role="alert"
 			data-testid="cn-compare-error">
-			{{ error }}
+			{{ error || choicesError }}
 		</p>
 		<div v-if="flowSource" class="cn-compare-widget__flow">
 			<label>
@@ -26,7 +26,7 @@
 				</select>
 			</label>
 		</div>
-		<table v-if="!error" class="cn-compare-widget__table">
+		<table v-if="!error && !choicesError" class="cn-compare-widget__table">
 			<thead>
 				<tr>
 					<th scope="col">
@@ -122,6 +122,7 @@ export default {
 			ids: { left: '', right: '' },
 			records: { left: null, right: null },
 			error: '',
+			choicesError: '',
 			flows: [],
 			flow: '',
 			loadedOptions: [],
@@ -330,13 +331,14 @@ export default {
 
 		async loadFlows() {
 			this.flows = []
+			this.choicesError = ''
 			if (!this.flowSource) {
 				return
 			}
 			try {
 				this.flows = await this.readChoices(this.flowSource)
 			} catch {
-				this.error = t('nextcloud-vue', 'Could not load the choices.')
+				this.choicesError = t('nextcloud-vue', 'Could not load the choices.')
 			}
 		},
 
@@ -350,14 +352,14 @@ export default {
 				return
 			}
 			try {
-				this.loadedOptions = await this.readChoices(this.optionsSource.replace('{flow}', encodeURIComponent(this.flow)))
+				this.loadedOptions = await this.readChoices(this.optionsSource.replaceAll('{flow}', encodeURIComponent(this.flow)))
 			} catch {
-				this.error = t('nextcloud-vue', 'Could not load the choices.')
+				this.choicesError = t('nextcloud-vue', 'Could not load the choices.')
 			}
 		},
 
 		async chooseFlow(flow) {
-			this.error = ''
+			this.choicesError = ''
 			this.flow = flow
 			this.ids = { left: '', right: '' }
 			this.records = { left: null, right: null }

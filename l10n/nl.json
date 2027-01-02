@@ -4423,7 +4423,9 @@
     "Open in a new tab": "Openen in een nieuw tabblad",
     "No links": "Geen links",
     "This setting could not be changed.": "Deze instelling kon niet worden gewijzigd.",
-    "Blocked by: {names}": "Tegengehouden door: {names}"
+    "Blocked by: {names}": "Tegengehouden door: {names}",
+    "Choose a flow": "Kies een flow",
+    "Could not load the choices.": "De keuzes konden niet worden geladen."
   },
   "plurals": {
     "{count} page found": [

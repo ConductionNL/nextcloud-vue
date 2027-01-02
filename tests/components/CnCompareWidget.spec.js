@@ -160,6 +160,14 @@ describe('CnCompareWidget', () => {
 			expect(wrapper.find('[data-testid="cn-compare-pick-left"]').findAll('option').length).toBe(1)
 		})
 
+		it('keeps the choices error when a side loads again', async () => {
+			cnFetchJson.mockRejectedValue(new Error('boom'))
+			const wrapper = mount(CnCompareWidget, { propsData: { content } })
+			await flush()
+			await wrapper.vm.loadBoth()
+			expect(wrapper.find('[data-testid="cn-compare-error"]').exists()).toBe(true)
+		})
+
 		it('shows the error and keeps the sides empty when the list endpoint fails', async () => {
 			cnFetchJson.mockRejectedValue(new Error('boom'))
 			const wrapper = mount(CnCompareWidget, { propsData: { content } })
