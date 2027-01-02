@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.291.0",
+	"version": "2.292.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -4471,6 +4471,7 @@
 			"required": ["url"],
 			"additionalProperties": false,
 			"description": "The chart widget's endpoint binding: the $defs/endpointSource transport plus the labels/series response mapping. The mapping keys live INSIDE this block (not as sibling props) because the chart's flat `series` / `labels` props already carry the static data. When the plucked payload is an ARRAY of points (e.g. pipelinq /api/analytics/trends → responsePath 'series'), labelsPath / series[].path are PER-ITEM field paths (labelsPath 'date', series [{ name: 'Leads', path: 'value' }]); when it is an OBJECT they point at parallel arrays. Pie-family charts flatten the FIRST mapped series into the flat value array ApexCharts expects. Exactly ONE of dataSource | endpointSource per chart widget (post-schema check).",
+			"not": { "required": ["seriesFrom", "series"] },
 			"properties": {
 				"url": {
 					"type": "string",
@@ -4523,6 +4524,7 @@
 				"rowLabelPath": { "type": "string", "description": "Per-row path of the series name (default 'label')." },
 				"rowValuesPath": { "type": "string", "description": "Per-row path of the values array (default 'values')." },
 				"entries": { "type": "boolean", "description": "The payload (after responsePath) is an object of label: value pairs, such as { telefoon: 12, email: 4 }: one category per key, one series of the values." },
+				"seriesFrom": { "type": "string", "description": "Path, in the payload after responsePath, of an array of { name, data } the endpoint answers: the answer decides how many series there are and what they are called (one per workflow column, per team); the categories are at labelsPath. Exclusive with series[]." },
 				"entriesName": { "type": "string", "description": "With entries: the name of the one series (legend / tooltip)." },
 				"entryLabels": { "type": "object", "additionalProperties": { "type": "string" }, "description": "With entries: words per key, through the host translate ({ telefoon: 'Phone' }); a key without one shows as sent." },
 				"series": {
