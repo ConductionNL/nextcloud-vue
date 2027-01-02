@@ -1,5 +1,8 @@
 {
   "translations": {
+        "The change could not be saved.": "De wijziging kon niet worden opgeslagen.",
+        "Could not add record": "Kon het record niet toevoegen",
+        "Fill in the required fields": "Vul de verplichte velden in",
     "Contents": "Inhoudsopgave",
     "No longer kept": "Niet meer bewaard",
     "{value}, of which {count}": "{value}, waarvan {count}",

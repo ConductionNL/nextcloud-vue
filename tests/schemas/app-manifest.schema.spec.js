@@ -13,6 +13,7 @@
  */
 
 import schema from '../../src/schemas/app-manifest.schema.json'
+import { COMPUTE_KINDS } from '../../src/utils/computeField.js'
 import { validateManifest } from '../../src/utils/validateManifest.js'
 import allTypes from '../fixtures/manifest-all-types.json'
 import invalidTypeConfig from '../fixtures/manifest-invalid-type-config.json'
@@ -1671,6 +1672,57 @@ describe('validateManifest — role-aware demo fixture (visible-if-context)', ()
 	it('the runtime block carries the expected user fields', () => {
 		expect(roleAwareManifest.runtime.user.primaryRole).toBe('compliance-officer')
 		expect(roleAwareManifest.runtime.user.isOverdueOnMandatoryTraining).toBe(true)
+	})
+})
+
+describe('column compute declaration (computed-fields-and-buckets)', () => {
+	it('lists exactly the kinds utils/computeField.js can derive', () => {
+		const kinds = schema.$defs.column.properties.compute.properties.kind.enum
+		expect([...kinds].sort()).toEqual([...COMPUTE_KINDS].sort())
+	})
+
+	it('requires a kind on the declaration', () => {
+		expect(schema.$defs.column.properties.compute.required).toEqual(['kind'])
+	})
+
+	it('keeps the validator happy with a computed column on an index page', () => {
+		const result = validateManifest({
+			version: '1.0.0',
+			menu: [],
+			pages: [{
+				id: 'tickets',
+				route: '/tickets',
+				type: 'index',
+				title: 'Tickets',
+				config: {
+					register: 'r',
+					schema: 's',
+					columns: [{ key: 'age', label: 'Age', compute: { kind: 'duration', from: 'created', unit: 'days' } }],
+				},
+			}],
+		})
+		expect(result.valid).toBe(true)
+	})
+})
+
+describe('index page dateBuckets (computed-fields-and-buckets)', () => {
+	const withBuckets = (dateBuckets) => validateManifest({
+		version: '1.0.0',
+		menu: [],
+		pages: [{ id: 'work', route: '/work', type: 'index', title: 'Work', config: { register: 'r', schema: 's', dateBuckets } }],
+	})
+
+	it('accepts Overdue, This week and Later on a date field', () => {
+		const result = withBuckets({ field: 'due', buckets: [{ key: 'overdue', label: 'Overdue', before: 0 }, { key: 'week', label: 'This week', before: 7 }, { key: 'later', label: 'Later' }], noDateLabel: 'No date' })
+		expect(result.errors).toEqual([])
+		expect(result.valid).toBe(true)
+	})
+
+	it('refuses buckets without a field, an empty list or a bucket without a label', () => {
+		expect(withBuckets({ buckets: [{ key: 'later', label: 'Later' }] }).valid).toBe(false)
+		expect(withBuckets({ field: 'due', buckets: [] }).valid).toBe(false)
+		expect(withBuckets({ field: 'due', buckets: [{ key: 'later' }] }).valid).toBe(false)
+		expect(withBuckets({ field: 'due', buckets: [{ key: 'week', label: 'This week', before: 'soon' }] }).valid).toBe(false)
 	})
 })
 

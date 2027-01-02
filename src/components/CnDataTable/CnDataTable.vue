@@ -500,8 +500,20 @@
 								     falls back to formatValue(). Columns with `aggregate` get a
 								     count of related objects (see cellValue/loadAggregates). The
 								     #column-{key} slot still wins. -->
+									<!-- A column with `inlineEdit: true` is a text input in the row;
+									     a changed value is emitted as `cell-edit` for the host to save. -->
+									<input
+										v-if="col.inlineEdit === true"
+										class="cn-table-cell__inline-edit"
+										type="text"
+										:value="inlineEditValue(row, col)"
+										:aria-label="translateLabel(col.label || col.key)"
+										data-testid="cn-cell-inline-edit"
+										@click.stop
+										@keydown.enter.prevent="$event.target.blur()"
+										@change="onInlineEdit(row, col, $event.target.value)">
 									<span
-										v-if="isTextZero(row, col)"
+										v-else-if="isTextZero(row, col)"
 										class="cn-table-cell__zero"
 										data-testid="cn-cell-zero">{{ cellValue(row, col) }}</span>
 									<span
@@ -650,6 +662,8 @@ import innerHeading from '../../mixins/innerHeading.js'
 import { useObjectStore } from '../../store/useObjectStore.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { clearedColumnFilterParams, columnFilterDef, columnFilterParams, columnFilterState, isColumnFilterActive, isColumnSortable } from '../../utils/columnFilters.js'
+import { computeField } from '../../utils/computeField.js'
+import { bucketSectionsToTable, groupByDateBuckets } from '../../utils/dateBuckets.js'
 import { fillTemplate, firstFilled, joinTemplateParts } from '../../utils/fillTemplate.js'
 import { listText } from '../../utils/filterRangeLabel.js'
 import { lensUnavailableText, readLensReports } from '../../utils/lensAvailability.js'
@@ -1339,6 +1353,21 @@ export default {
 		},
 
 		/**
+		 * Show the rows in date buckets (`config.dateBuckets` on an index page):
+		 * `{ field, buckets: [{ key, label, before? }], noDateLabel? }`. A
+		 * bucket ends `before` days after the start of today (0: before today,
+		 * 7: before the same day next week); one without `before` takes the
+		 * rest. Ignored when `rowGroups` is set or the table is `reorderable`.
+		 *
+		 * @spec openspec/changes/computed-fields-and-buckets/specs/computed-fields/spec.md#requirement-an-index-can-group-rows-into-buckets
+		 * @type {{field: string, buckets: Array<{key: string, label: string, before: number}>, noDateLabel: string}|null}
+		 */
+		dateBuckets: {
+			type: Object,
+			default: null,
+		},
+
+		/**
 		 * The row field that names a row's parent row (`config.parentField` on an
 		 * index page). A child row is shown under its parent, indented, and a
 		 * parent has a toggle that folds its children. Within a `rowGroups`
@@ -1602,7 +1631,7 @@ export default {
 		},
 	},
 
-	emits: ['row-click', 'row-aux-click', 'row-context-menu', 'row-move', 'select', 'select-all', 'sort', 'view-all', 'column-filter', 'notice-action', 'notice-dismiss', 'row-check'],
+	emits: ['row-click', 'row-aux-click', 'row-context-menu', 'row-move', 'select', 'select-all', 'sort', 'view-all', 'column-filter', 'notice-action', 'notice-dismiss', 'row-check', 'cell-edit'],
 
 	setup() {
 		// Tell a deliberate row click apart from a text-selection drag.
@@ -1896,6 +1925,11 @@ export default {
 		 * @return {{rows: Array<object>, heads: object}}
 		 */
 		groupedRowSections() {
+			if (this.dateBuckets && this.dateBuckets.field && !this.reorderable && !(this.rowGroups && this.rowGroups.field)) {
+				const labelled = (this.dateBuckets.buckets || []).map((bucket) => ({ ...bucket, label: this.translateLabel(bucket.label || bucket.key) }))
+				const noDate = this.dateBuckets.noDateLabel ? this.translateLabel(this.dateBuckets.noDateLabel) : ''
+				return bucketSectionsToTable(groupByDateBuckets(this.effectiveRows, this.dateBuckets.field, labelled, new Date(), noDate), this.rowKey)
+			}
 			if (!this.rowGroups || !this.rowGroups.field || this.reorderable) {
 				return { rows: this.effectiveRows, heads: {} }
 			}
@@ -2276,6 +2310,37 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The stored value an `inlineEdit` cell starts from, '' when empty.
+		 *
+		 * @param {object} row The row.
+		 * @param {object} col The column.
+		 * @return {string} The value as text.
+		 */
+		inlineEditValue(row, col) {
+			const value = row ? row[col.key] : undefined
+			return value === null || value === undefined ? '' : String(value)
+		},
+
+		/**
+		 * An `inlineEdit` cell lost focus with a changed value.
+		 *
+		 * @param {object} row The row.
+		 * @param {object} col The column.
+		 * @param {string} value The typed value.
+		 * @return {void}
+		 */
+		onInlineEdit(row, col, value) {
+			if (value === this.inlineEditValue(row, col)) {
+				return
+			}
+			/**
+			 * @event cell-edit Emitted when an `inlineEdit` cell is changed. Payload is the row, the column key and the typed value.
+			 * @type {{row: object, key: string, value: string}}
+			 */
+			this.$emit('cell-edit', { row, key: col.key, value })
+		},
+
 		/**
 		 * Follow the empty-state link in the app's router; a modified click
 		 * or a plain URL is left to the browser.
@@ -3192,6 +3257,11 @@ export default {
 					return typeof this.cnTranslate === 'function' ? this.cnTranslate(zeroLabel) : zeroLabel
 				}
 				return v
+			}
+			// `col.compute`: a value derived from the row (a duration, a sum or
+			// count over a related list, a label map, a formula or a band).
+			if (col && col.compute && typeof col.compute === 'object') {
+				return computeField(row, col.compute) ?? ''
 			}
 			// `col.daysSince`: whole days from the row's date field to now (a lead's
 			// days open); '' when the field holds no date.

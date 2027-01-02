@@ -136,6 +136,7 @@
 			:sectionOrder="content.sectionOrder"
 			:footerActions="content.footerActions"
 			:showAddFooter="content.showAddFooter"
+			:inlineCreate="content.inlineCreate || null"
 			:emptyLabel="content.emptyLabel"
 			:hideSingleTabTitle="content.hideSingleTabTitle !== false"
 			:showTotalCount="content.showTotalCount !== false"

@@ -138,6 +138,7 @@ In the deprecated list mode, relation and file sections only render when the sto
 | `open-in-sidebar-label` | `String` | `'Open in sidebar'` | **Deprecated, no-op.** The per-tab open-in-sidebar affordance was removed in favour of deep-linking; kept for backward compatibility. No longer rendered in tabbed mode |
 | `empty-label` | `String` | `'Nothing related yet'` | Empty-state label. When left at its default a contextual label is derived instead: a widget scoped to a single group (`include-groups: ['files']`) shows "No files yet", an unscoped/multi-source one shows "No relations yet". The state renders as an `NcEmptyContent` with the group's icon (generic link icon when unscoped) |
 | `show-add-footer` | `Boolean` | `true` | Render the "Add" footer on the tabbed self-fetch path: upload file (built-in, posts to the object's `filesMultipart` endpoint), add note (built-in, posts to the object's `notes` endpoint), and one emit-`add` entry per other configured group. Disable for read-only hosts |
+| `inline-create` | `Object` | `null` | An inline row in the footer that creates a record linked to the page record: `{ register, schema, linkField, fields: [{ key, label, required }] }`. The typed values are posted to the register/schema collection with `linkField` set to the page record's id (always last, so a typed value cannot override it); required fields must be filled. Null hides the row |
 
 ## Events
 
@@ -151,6 +152,7 @@ In the deprecated list mode, relation and file sections only render when the sto
 | `@add` | group key (string) | An Add-footer entry without a built-in flow was activated (e.g. `objects`, `mails`); the host routes it (open a link-object dialog, compose a mail, …) |
 | `@file-uploaded` | `File[]` | Files were uploaded to the object via the Add footer's built-in upload flow |
 | `@note-added` | note message (string) | A note was created on the object via the Add footer's built-in note flow |
+| `@inline-created` | the posted body | A record was created from the `inline-create` row; the widget reloads its groups afterwards |
 | `@group-action` | `{ group, action }` | A group's heading action was pressed in the sections layout |
 
 ## Plain links (`layout: "links"`)

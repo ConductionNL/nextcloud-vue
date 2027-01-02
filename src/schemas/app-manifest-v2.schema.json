@@ -3,7 +3,7 @@
 	"$id": "https://raw.githubusercontent.com/ConductionNL/nextcloud-vue/main/src/schemas/app-manifest-v2.schema.json",
 	"title": "Conduction App Manifest v2",
 	"description": "v2 schema for the JSON-driven page and navigation manifest consumed by @conduction/nextcloud-vue. Introduces a uniform widgets[] array on every page type with a per-slot grid coordinate system, a typed actions[] discriminator, and the required $schema field for version detection. v1 manifests continue to validate against app-manifest.schema.json (unchanged).",
-	"version": "2.297.0",
+	"version": "2.298.0",
 	"type": "object",
 	"required": ["$schema", "version"],
 	"allOf": [
@@ -2881,7 +2881,32 @@
 											"groupByRelation": { "type": "boolean", "description": "Split the Objects group by the relation label OpenRegister answers per direction." },
 											"sectionOrder": { "type": "array", "items": { "type": "string" }, "description": "The order of extraSources and referenceSections by key." },
 											"layout": { "type": "string", "enum": ["tabs", "list", "sections", "links"], "description": "`sections` draws every group under its own heading in one list; `links` shows the host's sections as plain links with Show all." },
-											"groupActions": { "type": "object", "additionalProperties": { "type": "object" }, "description": "An action on a group's heading in `layout: \"sections\"`, keyed by the group's key (DqZaakGerelateerd \"Vervolg plannen\")." }
+											"groupActions": { "type": "object", "additionalProperties": { "type": "object" }, "description": "An action on a group's heading in `layout: \"sections\"`, keyed by the group's key (DqZaakGerelateerd \"Vervolg plannen\")." },
+											"inlineCreate": {
+												"type": "object",
+												"description": "A row under the widget that creates a related record linked to the page record, without leaving the page. The record is posted to `register` / `schema` with `linkField` set to the page record's id and the typed `fields`; a required field must be filled first.",
+												"required": ["register", "schema", "linkField", "fields"],
+												"additionalProperties": false,
+												"properties": {
+													"register": { "type": "string", "minLength": 1 },
+													"schema": { "type": "string", "minLength": 1 },
+													"linkField": { "type": "string", "minLength": 1 },
+													"fields": {
+														"type": "array",
+														"minItems": 1,
+														"items": {
+															"type": "object",
+															"required": ["key", "label"],
+															"additionalProperties": false,
+															"properties": {
+																"key": { "type": "string", "minLength": 1 },
+																"label": { "type": "string" },
+																"required": { "type": "boolean" }
+															}
+														}
+													}
+												}
+											}
 										}
 									}
 								}
@@ -5797,6 +5822,30 @@
 							"enum": [1, 2],
 							"default": 1,
 							"description": "How many columns the page's built-in Add/Edit form flows its fields into. Pair 2 with formSize 'large', or the two columns are merely two narrow ones. CnFormDialog collapses back to one column below 700px, and a textarea or JSON editor spans both columns regardless. Maps to CnIndexPage / CnDetailPage `formColumns`."
+						},
+						"dateBuckets": {
+							"type": "object",
+							"description": "Show the table rows under date bucket headings, such as Overdue, This week and Later. `field` is the date field of a row. A bucket ends `before` days after the start of today (0: before today, 7: before the same day next week); a bucket without `before` takes everything later. Rows without a usable date come last under `noDateLabel`. Maps to CnIndexPage / CnDataTable `dateBuckets`.",
+							"required": ["field", "buckets"],
+							"additionalProperties": false,
+							"properties": {
+								"field": { "type": "string" },
+								"buckets": {
+									"type": "array",
+									"minItems": 1,
+									"items": {
+										"type": "object",
+										"required": ["key", "label"],
+										"additionalProperties": false,
+										"properties": {
+											"key": { "type": "string" },
+											"label": { "type": "string" },
+											"before": { "type": "integer" }
+										}
+									}
+								},
+								"noDateLabel": { "type": "string" }
+							}
 						},
 						"parentField": {
 							"type": "string",

@@ -98,6 +98,7 @@ Sortable data table with row selection, loading states, and schema-driven column
 | `rowMark` | Function | `null` | `(row) => 'overdue'\|'soon'\|'ok'\|'muted'\|null`. A named row draws a 4px bar at the start of its first cell in that state's colour (`--cn-row-mark-overdue` error, `--cn-row-mark-soon` warning, `--cn-row-mark-ok` primary, `--cn-row-mark-muted` max-contrast text grey; `--cn-row-mark-width`, `--cn-row-mark-gap`, `--cn-row-mark-inset` size it). Decorative: write the state in the row's cells too. |
 | `reorderable` | Boolean | `false` | Lets the reader drag rows into another order. A drop emits `row-move`; the host stores the order. |
 | `rowGroups` | Object | `null` | Rows in sections by one field (manifest `config.rowGroups` on an index page): `{ field, source?: { url, path? }, groups?, keyField?, titleField?, descriptionField?, metaTemplate?, ungroupedTitle? }`. Each section opens with a head row that names the group from the record that describes it: from `groups`, or one GET of `source.url` (a Nextcloud path, read at `source.path`, default `results`), matched on `keyField` (default `id`). The head shows `titleField` (default `title`), `descriptionField` (default `description`) and a `metaTemplate` line filled from the record plus `{count}`, e.g. `"{count} zaaktypen · versie {version}"`. Sections follow the records' order, then groups no record describes (titled by their raw value), and rows without a value come last under `ungroupedTitle`. One `<tbody>`, so column widths stay aligned across sections. Off while `reorderable` is on. |
+| `dateBuckets` | Object | `null` | Rows under date bucket headings (`config.dateBuckets` on an index page): `{ field, buckets: [{ key, label, before? }], noDateLabel? }`. A bucket ends `before` days after the start of today (`0`: before today, `7`: before the same day next week); a bucket without `before` takes everything later. Buckets keep the order given, rows keep their order inside a bucket, empty buckets are not shown, and rows without a usable date come last under `noDateLabel`. Example: `{ "field": "dueDate", "buckets": [{ "key": "overdue", "label": "Overdue", "before": 0 }, { "key": "week", "label": "This week", "before": 7 }, { "key": "later", "label": "Later" }] }`. Ignored when `rowGroups` is set, and off while `reorderable` is on. |
 | `parentField` | String | `''` | The row field that names a row's parent row (manifest `config.parentField` on an index page). A child row is shown under its parent, indented by depth, and a parent has a toggle (`data-testid="cn-row-fold"`, `aria-expanded`) that folds its children. A child appears once; a parent that is not among the rows leaves its children as top rows. Inside `rowGroups` sections the nesting stays within each section. Off while `reorderable` is on. |
 | `hideHeader` | Boolean | `false` | Hide the column-header row (`<thead>`). Useful for compact dashboard list widgets that want a plain bordered-row list without column labels. |
 | `pinnedCount` | Number | `0` | How many data columns are pinned to the start of the table. They, and the selection and icon columns, stay in view when the table scrolls sideways. |
@@ -119,6 +120,7 @@ Sortable data table with row selection, loading states, and schema-driven column
 | `row-check` | `{ row, checked }` | Emitted when a row's `rowCheck` box is operated; `checked` is the state the user asks for. Never emits `row-click`. |
 | `select-all` | `isSelectAll` | Emitted when the select-all checkbox is toggled |
 | `row-move` | `({ row, from, to })` | Emitted when a row of a `reorderable` table is dropped on another place: the row and its old and new index. |
+| `cell-edit` | `({ row, key, value })` | Emitted when a column with `inlineEdit: true` shows a text input in the row and its value was changed. The host saves it. |
 | `row-aux-click` | `(row, event)` | Emitted on a row-body middle click (`auxclick`), under the same conditions as `row-click`, so a host can open the row in a new tab with [`openRowTarget`](../utilities/open-row-target.md). A middle click never reaches `row-click`, so a `row-click` listener that navigates keeps the current tab. |
 | `row-click` | `(row, event)` | Emitted when a data row is clicked (not the checkbox). The second argument is the native click event, so a host can open the row in a new tab on a ctrl/cmd/shift click with [`openRowTarget`](../utilities/open-row-target.md); listeners that take only the row keep working. A middle click emits `row-aux-click` instead. **Only fires when `selectable` is `false`** (or `rowClickToView` is set) — when `selectable` is `true`, a deliberate click anywhere on a row toggles its selection (emitting `select`) instead — a text-selection drag is not treated as a click. |
 | `row-context-menu` | `{ row, event }` | Emitted when a data row is right-clicked. The native `contextmenu` event is prevented, except on a row link (`rowClickRoute`) when nothing listens to this event, so the browser's link menu stays available. Used by CnIndexPage with the [`useContextMenu`](../utilities/composables/use-context-menu.md) composable to show a context menu at the cursor position. |
@@ -316,6 +318,14 @@ A column sorts and filters on its `key`. With `valueField` its cell shows anothe
 
 ```json
 { "emptyText": "No open leads", "emptyAction": { "label": "Add a lead", "route": { "name": "lead-new" } } }
+```
+
+## Computed columns (`columns[].compute`)
+
+A column with `compute` shows a value derived from the row, with the same kinds as a computed detail item (see `cn-detail-grid.md`): a duration, a sum or count over a related list, a label map, a formula or a severity band. A row whose inputs are missing shows an empty cell.
+
+```json
+{ "key": "severity", "label": "Severity", "compute": { "kind": "band", "field": "cvss", "bands": [{ "min": 9, "label": "Critical" }, { "min": 7, "label": "High" }, { "label": "Low" }] } }
 ```
 
 ## Days since a date (`columns[].daysSince`)

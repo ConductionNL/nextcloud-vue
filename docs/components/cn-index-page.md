@@ -95,6 +95,7 @@ The main list page component. Combines a data table (or card grid), filter bar, 
 | `searchRefusalHint` | String | `''` | Self-fetch only. What to do after a search the server refused for its grammar, through the app's translate; the default explains AND, OR, NOT and quotes. See [A refused search](#a-refused-search). |
 | `rowClass` | Function \| Array | `null` | CSS class(es) for a row: a function `(row) => string`, or (manifest `config.rowClass`) rules `[{ when: { field, op?, value }, class }]`, each adding its class to a row whose field compares to the value with the `visibleWhen` operators; two dates compare as moments, so `{ when: { field: "dueAt", op: "lt", value: "@today" }, class: "cn-row--overdue" }` marks an overdue task (DqTaken). A `when` list holds when every condition holds: `[{ field: "expectedCloseDate", op: "lt", value: "@today" }, { field: "status", value: "open" }]` marks an open lead past its date and not a won one. The class is the app's to style. |
 | `rowGroups` | Object | `null` | The table's rows in sections by one field, each opened by a head that names the group (manifest `config.rowGroups`). Forwarded to CnDataTable `rowGroups`; see [Rows in sections](#rows-in-sections-by-a-field). |
+| `dateBuckets` | Object | `null` | The table's rows under date bucket headings (manifest `config.dateBuckets`): `{ field, buckets: [{ key, label, before? }], noDateLabel? }`. A bucket ends `before` days after the start of today (`0`: before today, `7`: before the same day next week); one without `before` takes the rest. Forwarded to CnDataTable `dateBuckets`. Example: `{ "field": "dueDate", "buckets": [{ "key": "overdue", "label": "Overdue", "before": 0 }, { "key": "week", "label": "This week", "before": 7 }, { "key": "later", "label": "Later" }] }`. |
 | `parentField` | String | `''` | The row field that names a row's parent row (manifest `config.parentField`). A child row is shown under its parent, indented, and a parent has a toggle that folds its children. Forwarded to CnDataTable `parentField`; see [Child rows under their parent](#child-rows-under-their-parent). |
 | `addLabel` | String | `''` | Add button label |
 | `inlineActionCount` | Number | `2` | Number of inline action buttons before overflow menu |
@@ -542,6 +543,69 @@ section's count still counts every row of the section, folded or not. Nesting
 is off while `reorderable` is on. The toggle carries `aria-expanded` and a
 label, and a click on it neither selects nor opens the row.
 
+## Work queues: computed columns, date buckets and a shared order
+
+A work queue is manifest config. A column with `compute` shows a value derived
+from the row (here the days since a task was opened), `dateBuckets` puts the
+rows under Overdue, This week and Later by their due date. On a list without
+buckets, `rankField` saves a row moved up or down on the records themselves, so
+everyone sees the same order. On the detail page, a related widget with
+`inlineCreate` adds a task linked to the project without leaving the page.
+
+```json
+{
+  "id": "tasks",
+  "route": "/tasks",
+  "type": "index",
+  "title": "Tasks",
+  "config": {
+    "register": "planninq",
+    "schema": "task",
+    "columns": [
+      "title",
+      { "key": "age", "label": "Open for", "compute": { "kind": "duration", "from": "created", "unit": "days" } }
+    ],
+    "dateBuckets": {
+      "field": "dueDate",
+      "buckets": [
+        { "key": "overdue", "label": "Overdue", "before": 0 },
+        { "key": "week", "label": "This week", "before": 7 },
+        { "key": "later", "label": "Later" }
+      ],
+      "noDateLabel": "No due date"
+    }
+  }
+}
+```
+
+```json
+{
+  "id": "project-tasks",
+  "widgetKey": "related",
+  "props": {
+    "content": {
+      "inlineCreate": {
+        "register": "planninq",
+        "schema": "task",
+        "linkField": "project",
+        "fields": [{ "key": "title", "label": "Title", "required": true }]
+      }
+    }
+  }
+}
+```
+
+A quick filter can narrow on a computed column too. The stored data has no
+field for it, so the chip narrows the loaded rows by the value the column
+derives: `{ "label": "Open long", "computed": { "column": "age", "value": ["7", "8", "9"] } }`,
+or one value as a string. A band column (`"kind": "band"`) makes the clearest
+chips, such as High, Medium and Low.
+
+The buckets stand down while the rows can be dragged (`rankField` or
+`manualOrder`) or use `rowGroups`, and a drag order stands down while a sort is
+active. `manualOrder` is the per-person alternative: it keeps an order of the person's own and never writes
+it onto the records.
+
 ## A saved view opens in the view mode it was saved with
 
 A saved view that carries a `presentation` (OpenRegister's views API stores
@@ -670,6 +734,7 @@ Below `breakpoint` the same address renders the record on its own, so a link sen
 | `split-close` | | The pane was closed. |
 | `split-saved` | `object` | A record saved in the pane was written onto its row. |
 | `manual-order-change` | `Array<string>` | This person reordered the list. Payload is the row ids in their order. |
+| `cell-edit` | `{ id, key, value }` | An `inlineEdit` cell was saved on its record. The list reloads after it. |
 
 A manual order is stored against the person and the list, never onto the records, so two people ordering one shared list do not fight and an export carries no ordering field. The order stands down while a sort is active, because a sort the person just chose is them asking for a different order.
 

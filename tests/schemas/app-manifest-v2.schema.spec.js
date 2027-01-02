@@ -1609,7 +1609,9 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.295.0: an index tab may read its own app endpoint (`entitySource`, `sourceConfig`, `columns` on a quickFilters entry).
 		// 2.296.0: an index page's actionToggles take `addVisibleWhen` (index-conditional-notice).
 		// 2.297.0: a `connect` action starts a hosted sign-in (`prepare`, `start`, `followField`), and an index page takes `returnAction`.
-		expect(schema.version).toBe('2.297.0')
+		// 2.298.0: an index page's `dateBuckets` shows its rows under date bucket headings, and a related
+		// widget's `content.inlineCreate` adds a linked record from a row under it (computed-fields-and-buckets).
+		expect(schema.version).toBe('2.298.0')
 	})
 
 	it('accepts a chart seriesFrom and refuses it beside series[] (2.292.0)', () => {
@@ -1952,6 +1954,23 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		const index = (config) => withPage({ id: 'work', route: '/work', type: 'index', title: 'Work', config: { register: 'r', schema: 's', ...config } })
 		expect(validateManifestV2(index({ quickFilterPlacement: 'row', folderSidebar: { scopeViews: ['table', 'list'] } })).valid).toBe(true)
 		expect(validateManifestV2(index({ folderSidebar: { scopeViews: [] } })).valid).toBe(false)
+	})
+
+	it('accepts an index page dateBuckets and a related widget inlineCreate, and refuses malformed ones (2.298.0)', () => {
+		const withPage = (page) => ({ ...MINIMAL_V2, pages: [page] })
+		const index = (config) => withPage({ id: 'work', route: '/work', type: 'index', title: 'Work', config: { register: 'r', schema: 's', ...config } })
+		const buckets = [{ key: 'overdue', label: 'Overdue', before: 0 }, { key: 'week', label: 'This week', before: 7 }, { key: 'later', label: 'Later' }]
+		expect(validateManifestV2(index({ dateBuckets: { field: 'due', buckets, noDateLabel: 'No date' } })).valid).toBe(true)
+		expect(validateManifestV2(index({ dateBuckets: { field: 'due', buckets: [] } })).valid).toBe(false)
+		expect(validateManifestV2(index({ columns: [{ key: 'severity', label: 'Severity', compute: { kind: 'band', field: 'score', bands: [{ min: 8, label: 'High' }, { label: 'Low' }] } }], quickFilters: [{ label: 'High', computed: { column: 'severity', value: 'High' } }] })).valid).toBe(true)
+		expect(validateManifestV2(index({ dateBuckets: { buckets } })).valid).toBe(false)
+		expect(validateManifestV2(index({ dateBuckets: { field: 'due', buckets: [{ key: 'x', label: 'X', before: 'soon' }] } })).valid).toBe(false)
+		const related = (content) => withPage({ id: 'project', route: '/projects/:id', type: 'detail', title: 'Project', config: { register: 'r', schema: 's' }, widgets: [{ id: 'tasks', widgetKey: 'related', slot: 'body', gridX: 0, gridY: 0, gridWidth: 4, gridHeight: 2, props: { content } }] })
+		const inlineCreate = { register: 'planninq', schema: 'task', linkField: 'project', fields: [{ key: 'title', label: 'Title', required: true }] }
+		expect(validateManifestV2(related({ inlineCreate })).valid).toBe(true)
+		expect(validateManifestV2(related({ inlineCreate: { ...inlineCreate, linkField: undefined } })).valid).toBe(false)
+		expect(validateManifestV2(related({ inlineCreate: { ...inlineCreate, fields: [] } })).valid).toBe(false)
+		expect(validateManifestV2(related({ inlineCreate: { ...inlineCreate, fields: [{ label: 'Title' }] } })).valid).toBe(false)
 	})
 
 	it('accepts the 2.129.0 meta part with its own formatter and refuses one without a field', () => {

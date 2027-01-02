@@ -1121,6 +1121,7 @@
 					:rowIndicatorCap="rowIndicatorCap"
 					:rows="displayObjects"
 					:rowGroups="rowGroups"
+					:dateBuckets="dateBuckets"
 					:parentField="parentField"
 					:sortKey="effectiveSortKey"
 					:sortOrder="effectiveSortOrder"
@@ -1149,6 +1150,7 @@
 					@sort="onSortEvent"
 					@select="onSelect"
 					@rowMove="onTableRowMove"
+					@cellEdit="onTableCellEdit"
 					@rowClick="onRowClick"
 					@rowAuxClick="onRowAuxClick"
 					@rowContextMenu="onRowContextMenu">
@@ -1844,6 +1846,7 @@ import { fetchBulkJob, isBulkJobFinished } from '../../utils/bulkJobApi.js'
 import { normalizeNotice, PAGE_NOTICE_CHANNEL } from '../../utils/cardNotices.js'
 import { cnFetchJson } from '../../utils/cnFetch.js'
 import { isColumnSortable } from '../../utils/columnFilters.js'
+import { filterRowsByComputed } from '../../utils/computedFilter.js'
 import { carryCountMemo, countAskingOnlyNew } from '../../utils/countAskingOnlyNew.js'
 import { countLine, footerNoteForView } from '../../utils/countLine.js'
 import { filtersToFields } from '../../utils/declaredFilters.js'
@@ -3291,7 +3294,9 @@ export default {
 		 * `sort: { key, order }` (or a list of those): selecting it sorts the
 		 * list that way, and selecting a tab without `sort` goes back to the
 		 * page's `sortKey`/`sortOrder`. A column the person sorts by still wins
-		 * until the next tab switch.
+		 * until the next tab switch. A tab with `computed: { column, value }`
+		 * narrows the loaded rows to those whose computed column (`compute`)
+		 * shows that value, or one of a list of values.
 		 */
 		quickFilters: {
 			type: Array,
@@ -3682,6 +3687,20 @@ export default {
 		 * @spec openspec/changes/archive/2026-12-05-table-row-groups/specs/index-page/spec.md#requirement-a-table-can-show-its-rows-in-sections-by-a-field
 		 */
 		rowGroups: {
+			type: Object,
+			default: null,
+		},
+
+		/**
+		 * Show the table rows under date bucket headings (CnDataTable
+		 * `dateBuckets`): `{ field, buckets: [{ key, label, before? }],
+		 * noDateLabel? }`, e.g. Overdue, This week and Later. Manifest:
+		 * `config.dateBuckets`.
+		 *
+		 * @spec openspec/changes/computed-fields-and-buckets/specs/computed-fields/spec.md#requirement-an-index-can-group-rows-into-buckets
+		 * @type {{field: string, buckets: Array<{key: string, label: string, before: number}>, noDateLabel: string}|null}
+		 */
+		dateBuckets: {
 			type: Object,
 			default: null,
 		},
@@ -5930,6 +5949,7 @@ export default {
 		'split-close',
 		'split-saved',
 		'manual-order-change',
+		'cell-edit',
 	],
 
 	setup(props) {
@@ -7020,6 +7040,33 @@ export default {
 		},
 
 		/**
+		 * The selected quick-filter chips that narrow on a computed column
+		 * (`computed: { column, value }`): the stored data has no field to
+		 * filter on, so these narrow the loaded rows by the value the
+		 * column's `compute` derives.
+		 *
+		 * @return {Array<{column: object, value: string|Array<string>}>} The column and the chosen value per chip.
+		 * @spec openspec/changes/computed-fields-and-buckets/specs/computed-fields/spec.md
+		 */
+		activeComputedQuickFilters() {
+			const tabs = this.tabStripEntries || []
+			const indices = this.quickFilterMultiple
+				? (this.selectedQuickFilterIndices || [])
+				: [this.activeQuickFilterIndex]
+			const columns = Array.isArray(this.columns) ? this.columns : []
+			const chosen = []
+			for (const index of indices) {
+				const tab = typeof index === 'number' ? tabs[index] : null
+				const wanted = tab && tab.computed && typeof tab.computed.column === 'string' ? tab.computed : null
+				const column = wanted ? columns.find((col) => col && typeof col === 'object' && col.key === wanted.column && col.compute) : null
+				if (column) {
+					chosen.push({ column, value: wanted.value })
+				}
+			}
+			return chosen
+		},
+
+		/**
 		 * The filters of the selected quick-filter chips, merged and unresolved.
 		 *
 		 * @return {object} The filter map.
@@ -7250,7 +7297,8 @@ export default {
 			// The pane's saves and this person's own order are applied over
 			// the loaded rows, in that order, so neither needs a refetch and
 			// neither writes anything onto the records.
-			const patched = applyRowPatches(this.sortedObjects, this.splitRowPatches, this.rowKey)
+			const narrowed = this.activeComputedQuickFilters.reduce((rows, chosen) => filterRowsByComputed(rows, chosen.column, chosen.value), this.sortedObjects)
+			const patched = applyRowPatches(narrowed, this.splitRowPatches, this.rowKey)
 			if (this.rankOrderActive) {
 				return narrowRows(sortByRank(this.withRankPatches(patched), this.rankField), this.facetSourceIds)
 			}
@@ -14256,6 +14304,37 @@ export default {
 		 * @return {Promise<void>|undefined}
 		 * @spec openspec/specs/index-page/spec.md#requirement-a-person-orders-their-own-lists-and-their-own-navigation
 		 */
+		/**
+		 * An `inlineEdit` cell changed: write the value onto the record, tell
+		 * the host and reload the list; a failed write says so.
+		 *
+		 * @param {{row: object, key: string, value: string}} edit The table's `cell-edit` payload.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/computed-fields-and-buckets/specs/computed-fields/spec.md
+		 */
+		async onTableCellEdit({ row, key, value } = {}) {
+			if (!row || !key) {
+				return
+			}
+			const id = row[this.rowKey] ?? row.id ?? row['@self']?.id
+			const url = objectUrlOf(this.register, this.exportSchemaSlug, id)
+			try {
+				if (url === '') {
+					throw new Error('no object url')
+				}
+				await patchObject(url, { [key]: value })
+				/**
+				 * @event cell-edit Emitted when an `inlineEdit` cell was saved. Payload is the row id, the field and the value.
+				 * @type {{id: string, key: string, value: string}}
+				 */
+				this.$emit('cell-edit', { id: String(id), key, value })
+			} catch {
+				const { showError } = await import('@nextcloud/dialogs')
+				showError(t('nextcloud-vue', 'The change could not be saved.'))
+			}
+			this.onRefreshEvent()
+		},
+
 		onTableRowMove({ row, to } = {}) {
 			if (!this.rowsDraggable || !row) {
 				return undefined

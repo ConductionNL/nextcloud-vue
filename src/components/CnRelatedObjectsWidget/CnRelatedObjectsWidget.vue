@@ -364,8 +364,31 @@
 		<!-- Add footer — lets the user actually create related content
 		     (upload files, write notes) instead of only viewing it. Rendered
 		     only on the tabbed self-fetch path (uploads need register/schema/id). -->
-		<template v-if="addFooterVisible" #footer>
-			<div class="cn-related-objects-widget__footer">
+		<template v-if="addFooterVisible || inlineCreateVisible" #footer>
+			<form v-if="inlineCreateVisible"
+				class="cn-related-objects-widget__inline-create"
+				data-testid="cn-related-inline-create"
+				@submit.prevent="onInlineCreate">
+				<label v-for="field in inlineCreateFields"
+					:key="field.key"
+					class="cn-related-objects-widget__inline-field">
+					<span class="cn-related-objects-widget__inline-label">{{ field.label }}</span>
+					<input v-model="inlineDraft[field.key]"
+						type="text"
+						:required="field.required === true"
+						:disabled="inlineCreating">
+				</label>
+				<NcButton type="submit"
+					variant="secondary"
+					:disabled="inlineCreating">
+					<template #icon>
+						<Plus :size="20" />
+					</template>
+					{{ t('nextcloud-vue', 'Add') }}
+				</NcButton>
+				<span v-if="inlineError" class="cn-related-objects-widget__add-error">{{ inlineError }}</span>
+			</form>
+			<div v-if="addFooterVisible" class="cn-related-objects-widget__footer">
 				<NcButton v-if="soleAddable && soleAddable.key === 'files'"
 					variant="secondary"
 					:disabled="uploading"
@@ -454,6 +477,7 @@ import { dispatchAction } from '../../utils/actionsDispatcher.js'
 import { discardResponseBody } from '../../utils/discardResponseBody.js'
 import { fillTemplate, firstFilled } from '../../utils/fillTemplate.js'
 import { buildHeaders, prefixAppPath } from '../../utils/headers.js'
+import { buildInlineCreatePayload, inlineCreateUrl } from '../../utils/inlineCreate.js'
 import { readPath } from '../../utils/readPath.js'
 import { resolveDeepTokens } from '../../utils/resolveFilterTokens.js'
 import { evaluateVisibleWhenLocal } from '../../utils/visibleWhen.js'
@@ -997,12 +1021,25 @@ export default {
 			type: Boolean,
 			default: true,
 		},
+
+		/**
+		 * Inline row that creates a related record linked to the page record:
+		 * `{ register, schema, linkField, fields: [{ key, label, required }] }`.
+		 * Null hides the row.
+		 *
+		 * @type {{register: string, schema: string, linkField: string, fields: Array<{key: string, label: string, required: boolean}>}|null}
+		 */
+		inlineCreate: {
+			type: Object,
+			default: null,
+		},
 	},
 
 	emits: [
 		'add',
 		'group-action',
 		'file-uploaded',
+		'inline-created',
 		'note-added',
 		'open-integration',
 		'select-extra',
@@ -1066,6 +1103,12 @@ export default {
 			addError: '',
 			/** Bound text of the footer's "Add note" input. */
 			noteDraft: '',
+			/** Values typed in the inline-create row, by field key. */
+			inlineDraft: {},
+			/** Whether an inline create request is in flight. */
+			inlineCreating: false,
+			/** Last inline-create error message. */
+			inlineError: '',
 		}
 	},
 
@@ -1447,6 +1490,18 @@ export default {
 		},
 
 		/** Whether the Add footer renders (prop + tabbed path with a real object). */
+		inlineCreateFields() {
+			const fields = this.inlineCreate && Array.isArray(this.inlineCreate.fields) ? this.inlineCreate.fields : []
+			return fields.filter((field) => field && typeof field.key === 'string' && field.key !== '')
+				.map((field) => ({ ...field, label: field.label || field.key }))
+		},
+
+		inlineCreateVisible() {
+			const cfg = this.inlineCreate
+			return !!cfg && !!cfg.register && !!cfg.schema && !!cfg.linkField
+				&& this.inlineCreateFields.length > 0 && !!this.resolvedId
+		},
+
 		addFooterVisible() {
 			return this.showAddFooter && this.useTabs && !this.linksCompact && this.addableGroups.length > 0
 		},
@@ -1659,6 +1714,50 @@ export default {
 				await this.loadAll()
 			} catch {
 				this.addError = t('nextcloud-vue', 'Could not add note')
+			}
+		},
+
+		/**
+		 * Create the record typed in the inline row, linked to the page record.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async onInlineCreate() {
+			const cfg = this.inlineCreate
+			const { payload, missing } = buildInlineCreatePayload({
+				values: this.inlineDraft,
+				fields: this.inlineCreateFields.map((field) => field.key),
+				required: this.inlineCreateFields.filter((field) => field.required === true).map((field) => field.key),
+				linkField: cfg.linkField,
+				pageObjectId: String(this.resolvedId),
+			})
+			if (!payload) {
+				this.inlineError = missing.length > 0 ? t('nextcloud-vue', 'Fill in the required fields') : t('nextcloud-vue', 'Could not add record')
+				return
+			}
+			this.inlineError = ''
+			this.inlineCreating = true
+			try {
+				const response = await fetch(generateUrl(inlineCreateUrl(cfg.register, cfg.schema)), {
+					method: 'POST',
+					headers: buildHeaders(),
+					body: JSON.stringify(payload),
+				})
+				if (!response.ok) {
+					discardResponseBody(response)
+					throw new Error(`${response.status}`)
+				}
+				this.inlineDraft = {}
+				/**
+				 * @event inline-created A record was created from the inline row.
+				 * @type {object}
+				 */
+				this.$emit('inline-created', payload)
+				await this.loadAll()
+			} catch {
+				this.inlineError = t('nextcloud-vue', 'Could not add record')
+			} finally {
+				this.inlineCreating = false
 			}
 		},
 
@@ -3063,6 +3162,25 @@ export default {
 	align-items: center;
 	gap: calc(2 * var(--default-grid-baseline, 4px));
 	padding: calc(2 * var(--default-grid-baseline, 4px));
+}
+
+.cn-related-objects-widget__inline-create {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: var(--default-grid-baseline, 4px);
+	padding-block-end: var(--default-grid-baseline, 4px);
+}
+
+.cn-related-objects-widget__inline-field {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 8em;
+}
+
+.cn-related-objects-widget__inline-label {
+	color: var(--color-text-maxcontrast);
+	font-size: var(--font-size-small, 13px);
 }
 
 .cn-related-objects-widget__add-error {

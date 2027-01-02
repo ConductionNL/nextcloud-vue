@@ -6,6 +6,7 @@
 // names exist.
 import { BUILT_IN_FILE_COLUMNS } from '../components/CnFilesBrowser/filesBrowserColumns.js'
 import { LIBRARY_PAGE_TEMPLATES } from '../pageTemplates/index.js'
+import { COMPUTE_KINDS } from './computeField.js'
 import { LIBRARY_WIDGET_KEYS } from './libraryWidgetKeys.js'
 import { offlineFormProblem, registersBySchema } from './offlineManifest.js'
 // The same resolver CnIndexPage orders row actions with, so the placement warnings measure the order that actually renders.
@@ -299,6 +300,10 @@ export function validateManifestV2(manifest, options = {}) {
 				config.columns.forEach((column, cIndex) => {
 					if (isPlainObject(column) && column.expression !== undefined && (typeof column.expression !== 'string' || column.expression.trim() === '')) {
 						errors.push(`pages[${pIndex}]/config/columns[${cIndex}]/expression: column "${column.key || cIndex}" on page "${page.id}" needs its expression as non-empty text`)
+					}
+					// A computed column names one of the compute kinds.
+					if (isPlainObject(column) && column.compute !== undefined && (!isPlainObject(column.compute) || !COMPUTE_KINDS.includes(column.compute.kind))) {
+						errors.push(`pages[${pIndex}]/config/columns[${cIndex}]/compute: column "${column.key || cIndex}" on page "${page.id}" needs a compute with kind one of ${COMPUTE_KINDS.join(', ')}`)
 					}
 				})
 			}
@@ -1479,6 +1484,32 @@ const SETTINGS_ENDPOINT_FIELD_TYPES = [...FORM_FIELD_TYPES, 'text', 'textarea', 
 const FORM_PAGE_FIELD_TYPES = [...FORM_FIELD_TYPES, 'file', 'scan', ...DEVICE_FIELD_TYPES]
 
 /**
+ * Validate an index page's `config.dateBuckets`: the row's date field and at
+ * least one bucket with a key and a label, `before` a whole number of days.
+ *
+ * @param {object|null} cfg The page's config.
+ * @param {string} pathSlash JSON-path style prefix of the config.
+ * @param {string} pathBracket Bracket style prefix of the config.
+ * @param {string[]} errors The error array to push to (mutated).
+ */
+function validateDateBuckets(cfg, pathSlash, pathBracket, errors) {
+	if (!cfg || cfg.dateBuckets === undefined) {
+		return
+	}
+	const value = cfg.dateBuckets
+	const buckets = isPlainObject(value) ? value.buckets : null
+	const wellFormed = isPlainObject(value)
+		&& typeof value.field === 'string' && value.field !== ''
+		&& Array.isArray(buckets) && buckets.length > 0
+		&& buckets.every((bucket) => isPlainObject(bucket)
+			&& typeof bucket.key === 'string' && typeof bucket.label === 'string'
+			&& (bucket.before === undefined || Number.isInteger(bucket.before)))
+	if (!wellFormed) {
+		errors.push(`${pathSlash}/dateBuckets (${pathBracket}.dateBuckets) must be { field, buckets: [{ key, label, before? }] } with at least one bucket`)
+	}
+}
+
+/**
  * Validate a page's `config` object against per-type rules for the
  * built-in extended types: `logs`, `settings`, `chat`, `files`, `map`.
  *
@@ -1515,6 +1546,7 @@ function validateTypeConfig(page, index, errors) {
 			// error paths (consumer typo in actions.<key> surfaces with
 			// the path rather than a JSON Schema enum mismatch).
 			validateIndexActionToggles(cfg, pathSlash, pathBracket, errors)
+			validateDateBuckets(cfg, pathSlash, pathBracket, errors)
 			break
 		}
 		case 'detail': {
