@@ -182,6 +182,27 @@ describe('filterSelects', () => {
 		expect(wrapper.vm.filterSelectControls[0].options).toEqual([{ value: 's-1', label: 'Intake' }])
 	})
 
+	it('labels the choices from a label template over several fields, sorted by it', async () => {
+		mockFetchReferenceObjects.mockResolvedValue([
+			{ id: 'e-2', firstName: 'Wilco', lastName: 'Louwerse' },
+			{ id: 'e-1', firstName: 'Barry', lastName: 'Brands' },
+			{ id: 'e-3', title: 'Unnamed' },
+		])
+		const wrapper = mountPage({
+			title: 'Cases',
+			register: 'humaniq',
+			schema: 'changeRequest',
+			filterSelects: [{ field: 'employeeId', source: { schema: 'Employee', labelTemplate: '{firstName} {lastName}' } }],
+		})
+		await flush()
+		await flush()
+		expect(wrapper.vm.filterSelectControls[0].options).toEqual([
+			{ value: 'e-1', label: 'Barry Brands' },
+			{ value: 'e-3', label: 'Unnamed' },
+			{ value: 'e-2', label: 'Wilco Louwerse' },
+		])
+	})
+
 	it('a quickFilters entry shows the quick filter in force and picks one, without All', async () => {
 		const wrapper = mountPage({
 			title: 'Cases',

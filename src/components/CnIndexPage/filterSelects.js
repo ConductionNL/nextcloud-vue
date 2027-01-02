@@ -9,6 +9,8 @@
  * @spec openspec/changes/archive/2026-12-05-index-page-filter-selects/specs/index-page/spec.md#requirement-an-index-page-can-filter-on-a-field-with-a-select-before-the-search
  */
 
+import { fillTemplate } from '../../utils/fillTemplate.js'
+
 /**
  * The usable entries of `filterSelects`: objects naming a field.
  *
@@ -41,6 +43,26 @@ export function declaredFilterSelectOptions(entry, property) {
 		.map((option) => (option !== null && typeof option === 'object' ? option : { value: option }))
 		.filter((option) => option.value !== undefined && option.value !== null && option.value !== '')
 		.map((option) => ({ value: String(option.value), label: String(option.label ?? option.value) }))
+}
+
+/**
+ * The label of one referenced record in a select: the source's
+ * `labelTemplate` (`{firstName} {lastName}`) when it gives text, else its
+ * `labelField` (default `title`), then `name`, `title` and the id.
+ *
+ * @param {object} row The referenced record.
+ * @param {object|null} source The entry's `source`.
+ * @param {string} id The record's id, the last resort.
+ * @return {string} The label.
+ */
+export function filterSelectRowLabel(row, source, id) {
+	const template = typeof source?.labelTemplate === 'string' ? source.labelTemplate : ''
+	const templated = template !== '' ? fillTemplate(template, row || {}).trim() : ''
+	if (templated !== '') {
+		return templated
+	}
+	const labelField = source?.labelField || 'title'
+	return String(row?.[labelField] ?? row?.name ?? row?.title ?? id)
 }
 
 /**
