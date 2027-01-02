@@ -8,6 +8,8 @@ An index page whose register and schema the reader picks. CnPageRenderer mounts 
 
 It draws [CnRegisterSchemaSelect](./cn-register-schema-select.md) above a [CnIndexPage](./cn-index-page.md) of the picked register and schema. Until both are picked it shows a hint instead of the list. The pick is kept in the address as `?register=<slug>&schema=<slug>`, and picking another register drops the schema.
 
+The pick is also remembered for the browser session. When the address (and the `register` and `schema` props) name none, the page starts from the pick made earlier on any picker page and writes it into its address; an address that names a pick wins and becomes the remembered one. An app page that is not a `CnIndexSourcePage` shares the same pick through [`useSessionSourcePick`](../utilities/composables/use-session-source-pick.md). Without session storage the page behaves as before.
+
 ## Props
 
 | Prop | Type | Default | Description |
