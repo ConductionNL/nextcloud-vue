@@ -1,0 +1,6 @@
+{
+  "change": "index-connect-action",
+  "tracking_issue": 4005,
+  "feature_branch": "feature/4005/index-connect-action",
+  "base_branch": "development"
+}

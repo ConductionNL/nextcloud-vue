@@ -618,6 +618,84 @@ async function executeApiCall(action, context) {
 }
 
 /**
+ * One call of a `connect` action: `step` is an endpoint URL or
+ * `{ url, method? }`, its URL run through the action token grammar. The
+ * call posts `body` (the previous step's answer) unless the method is GET.
+ *
+ * @param {(string|{url: string, method?: string})} step The endpoint.
+ * @param {object|undefined} body The request body.
+ * @param {object} tokenCtx The token context the URL resolves against.
+ * @param {object} deps `{ axios, generateUrl }`.
+ * @return {Promise<unknown>} The answer's data. Throws on a failed call.
+ */
+async function connectStep(step, body, tokenCtx, deps) {
+	const spec = typeof step === 'string' ? { url: step } : (step && typeof step === 'object' ? step : {})
+	const raw = typeof spec.url === 'string' ? spec.url : ''
+	const tokens = raw.match(/@[A-Za-z][\w.]*|\{objectId\}/g) || []
+	const url = interpolateActionString(raw, tokenCtx)
+	if (!url || tokens.some((token) => interpolateActionString(token, tokenCtx) === '')) {
+		throw new Error(t('nextcloud-vue', 'This action is not configured completely.'))
+	}
+	const target = /^https?:\/\//i.test(url) ? url : deps.generateUrl(url)
+	const method = String(spec.method || 'POST').toLowerCase()
+	const res = method === 'get'
+		? await deps.axios.get(target)
+		: await deps.axios[['put', 'patch'].includes(method) ? method : 'post'](target, body === undefined ? {} : body)
+	return res && res.data
+}
+
+/**
+ * Execute a `connect` action, a hosted sign-in started from a row: ask
+ * `prepare` what to connect, post that answer to `start`, and send the
+ * browser to the consent URL in the `followField` of the start answer
+ * (default `url`; only an http(s) URL or a server-relative path is
+ * followed). The calls run in order with the reader's session, so a token
+ * exchanged by the network never passes through the app. A failure in any
+ * call shows its message and leaves the page as it was; the page finishes
+ * the sign-in on return through its `returnAction`.
+ *
+ * Never throws: a failed call resolves `{ ok: false, error }` after the
+ * error toast.
+ *
+ * @param {object} action The connect action (`prepare`, `start`,
+ *   `followField?`, `errorMessage?`).
+ * @param {object} context Runtime context; `context.tokenCtx` is the token
+ *   context the URLs resolve against, and `context.navigate(url)`, when
+ *   given, replaces `window.location.assign` for the consent URL.
+ * @return {Promise<{ok: boolean, data?: unknown, url?: string, error?: unknown}>} The outcome.
+ * @spec openspec/changes/index-connect-action/specs/manifest-actions/spec.md#requirement-a-row-action-starts-a-hosted-sign-in
+ */
+async function executeConnect(action, context) {
+	const tokenCtx = context.tokenCtx || {}
+	const [{ default: axios }, { generateUrl }, dialogs] = await Promise.all([
+		import('@nextcloud/axios'),
+		import('@nextcloud/router'),
+		import('@nextcloud/dialogs'),
+	])
+	const deps = { axios, generateUrl }
+	try {
+		const request = await connectStep(action.prepare, undefined, tokenCtx, deps)
+		const answer = await connectStep(action.start, request, tokenCtx, deps)
+		const follow = resolveOpenResponse({ field: action.followField || 'url' }, answer)
+		if (!follow) {
+			throw new Error(t('nextcloud-vue', 'The sign-in did not answer where to continue.'))
+		}
+		if (typeof context.navigate === 'function') {
+			context.navigate(follow.url)
+		} else if (typeof window !== 'undefined') {
+			window.location.assign(follow.url)
+		}
+		return { ok: true, data: answer, url: follow.url }
+	} catch (error) {
+		const serverMessage = error && error.response && error.response.data
+			&& (error.response.data.error || error.response.data.message)
+		const text = translateMessage(action.errorMessage, context) || serverMessage || (error && error.message) || t('nextcloud-vue', 'Action failed.')
+		reportOutcome(action, context, { ok: false, error, text }, dialogs)
+		return { ok: false, error }
+	}
+}
+
+/**
  * Ask an `api-call` action's preview endpoint what the call would do, without
  * doing it. The preview is a GET on `preview.url` with the action's resolved
  * body as the query string, so the endpoint can answer a dry run.
@@ -674,7 +752,9 @@ export function resolveOpenResponse(openResponse, data) {
 		return null
 	}
 	const url = value.trim()
-	const safe = /^https?:\/\//i.test(url) || (url.startsWith('/') && !url.startsWith('//'))
+	// A backslash or a control character can turn `/\\host` into another origin.
+	const unsafeChar = [...url].some((char) => char === '\\' || char.charCodeAt(0) < 32)
+	const safe = !unsafeChar && (/^https?:\/\//i.test(url) || (url.startsWith('/') && !url.startsWith('//')))
 	return safe ? { url, newTab: spec.newTab === true } : null
 }
 
@@ -1261,6 +1341,12 @@ export function dispatchAction(action, context = {}) {
 		// BEFORE calling the dispatcher (object-op precedent) — no gating
 		// happens here.
 			return executeApiCall(action, context)
+		}
+
+		case 'connect': {
+		// A hosted sign-in from a row: prepare, start, then follow the
+		// consent URL the start answer names (nextcloud-vue#4005).
+			return executeConnect(action, context)
 		}
 
 		case 'object-action': {

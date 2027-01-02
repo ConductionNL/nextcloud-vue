@@ -1935,6 +1935,7 @@ import { dispatchAction } from './manifestActionDispatch.js'
 import { applyManualOrder, dropInOrder, manualOrderKey, moveInOrder, visibleIdsOf } from './manualOrder.js'
 import { orderColumns, personalColumnsKey, reconcilePersonalColumns } from './personalColumns.js'
 import { ranksAfterMove, sortByRank } from './rankOrder.js'
+import { finishReturn } from './returnAction.js'
 import { rowsToCsv } from './rowsToCsv.js'
 import { boardOfPresentation, settingsOfPresentation, viewModeOfPresentation } from './savedViewPresentation.js'
 import { resolveSegmentIndex, SEGMENT_QUERY_KEY, segmentEntriesOf } from './segmentFilters.js'
@@ -4296,6 +4297,16 @@ export default {
 		actions: {
 			type: Array,
 			default: () => [],
+		},
+
+		/**
+		 * The endpoint that finishes a hosted sign-in started by a `connect` row action (nextcloud-vue#4005): a URL, or `{ url, method?, successMessage?, errorMessage? }`.
+		 * When the page opens with `connected=ok` in its query it is called once with the route's `:id` as `@objectId`, then the list reloads; any other `connected` value shows an error note and calls nothing.
+		 * @type {string|{url: string, method?: string, successMessage?: string, errorMessage?: string}|null}
+		 */
+		returnAction: {
+			type: [String, Object],
+			default: null,
 		},
 
 		/**
@@ -12711,6 +12722,15 @@ export default {
 			},
 		},
 
+		// A network's consent screen returns with `?connected=…`.
+		'$route.query.connected': {
+			handler(val) {
+				if (val !== undefined) {
+					this.finishHostedSignIn()
+				}
+			},
+		},
+
 		// A link such as `/tickets?new=1` opens the same dialog.
 		'$route.query.new': {
 			handler(val) {
@@ -12746,6 +12766,7 @@ export default {
 		this.publishHoistedSidebar()
 		this.pushAiContext()
 		this.maybeOpenCreateFromQuery()
+		this.finishHostedSignIn()
 		if (this.folderSidebar) {
 			this.loadFolderRegister()
 			this.loadFolderGroups()
@@ -13206,6 +13227,18 @@ export default {
 			if (notice && typeof notice === 'object') {
 				this.runtimeNotices = [notice]
 			}
+		},
+
+		/**
+		 * Finish a hosted sign-in the page returned to (`returnAction`).
+		 *
+		 * @return {Promise<string>} `called`, `refused` or `none`.
+		 */
+		finishHostedSignIn() {
+			if (!this.returnAction || !this.$route) {
+				return Promise.resolve('none')
+			}
+			return finishReturn({ returnAction: this.returnAction, route: this.$route, router: this.$router })
 		},
 
 		/**
