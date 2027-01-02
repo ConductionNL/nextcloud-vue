@@ -181,3 +181,20 @@ describe('per-tab source options', () => {
 		expect(mockGet.mock.calls.at(-1)[1].params).toMatchObject({ q: 'zgw' })
 	})
 })
+
+describe('tabs that change after mount', () => {
+	it('reads the endpoint a new tab names', async () => {
+		answer()
+		const wrapper = mountPage({ quickFilters: [TABS[0]] })
+		await flushPromises()
+		expect(mockGet.mock.calls.at(-1)[0]).toBe(EVENTS)
+
+		await wrapper.setProps({ quickFilters: TABS })
+		await flushPromises()
+		wrapper.vm.activeQuickFilterIndex = 1
+		await flushPromises()
+
+		expect(mockGet.mock.calls.at(-1)[0]).toBe(SYNC)
+		expect(wrapper.vm.namedRows).toEqual([{ id: 's1', source: 'zgw', attempts: 3 }])
+	})
+})

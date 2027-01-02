@@ -226,8 +226,11 @@ export function tabSwitchingSource(tabs, tabSourceList, pageSource, activeTabInd
  */
 export function useNamedSource(props, options = {}) {
 	const objectsProvided = !!(props.objects && props.objects.length > 0)
-	const ownTabs = withPersonalLenses(props.quickFilters, props.personalLenses)
-	const hasTabSources = Array.isArray(ownTabs) && ownTabs.some(tabHasSource)
+	const declaredTabs = withPersonalLenses(props.quickFilters, props.personalLenses)
+	const hasTabSources = Array.isArray(declaredTabs) && declaredTabs.some(tabHasSource)
+	// A copy on a page whose tabs read their own sources: it is refreshed in
+	// place when `quickFilters` change (below), and a prop is never mutated.
+	const ownTabs = hasTabSources ? [...declaredTabs] : declaredTabs
 	const isNamedSource = (!!props.entitySource || hasTabSources) && !objectsProvided
 
 	if (!isNamedSource) {
@@ -247,9 +250,8 @@ export function useNamedSource(props, options = {}) {
 	const pageSource = props.entitySource ? resolveIndexSource(props.entitySource, props.sourceConfig, { translate }) : null
 	// A tab that names its own `entitySource` reads its own source, resolved
 	// once; the others read the page's.
-	const tabSourceList = hasTabSources
-		? ownTabs.map((tab) => (tabHasSource(tab) ? resolveIndexSource(tab.entitySource, tab.sourceConfig || {}, { translate }) : null))
-		: []
+	const resolveTabSources = (list) => list.map((tab) => (tabHasSource(tab) ? resolveIndexSource(tab.entitySource, tab.sourceConfig || {}, { translate }) : null))
+	const tabSourceList = hasTabSources ? resolveTabSources(ownTabs) : []
 	const activeIndexRef = options.activeQuickFilterIndex || null
 	const activeTabIndex = () => (activeIndexRef && activeIndexRef.value !== null && activeIndexRef.value !== undefined ? activeIndexRef.value : -1)
 	const source = hasTabSources
@@ -450,6 +452,17 @@ export function useNamedSource(props, options = {}) {
 				paging.value = { ...paging.value, page: 1, limit: tabPageSize() }
 				return
 			}
+			reloadFromFirstPage()
+		})
+	}
+
+	// Tabs that change after mount: each tab's source is resolved again, in
+	// the same arrays the tab-switching source reads, and the active tab reloads.
+	if (hasTabSources) {
+		watch(() => withPersonalLenses(props.quickFilters, props.personalLenses), (next) => {
+			const list = Array.isArray(next) ? next : []
+			ownTabs.splice(0, ownTabs.length, ...list)
+			tabSourceList.splice(0, tabSourceList.length, ...resolveTabSources(list))
 			reloadFromFirstPage()
 		})
 	}
