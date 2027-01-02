@@ -122,6 +122,40 @@ export function pagePathValues(props) {
 }
 
 /**
+ * The path tokens of an endpoint url that the workspace or app config carry,
+ * such as `{administrationId}`, read from `workspace.<token>`, `config.<token>`
+ * or the switcher's `workspace.active<Token>`. Tokens the page or its
+ * `sourceConfig` already name are left alone.
+ *
+ * @param {object} props The page's props.
+ * @param {object} ctx The token context `{ workspace, config }`.
+ * @return {object} `{ token: value }` for the tokens found.
+ * @spec openspec/changes/endpoint-index-period-select/specs/index-page/spec.md#requirement-an-endpoint-path-reads-the-active-administration
+ */
+export function workspacePathValues(props, ctx) {
+	const url = props.entitySource === 'endpoint' && props.sourceConfig ? props.sourceConfig.url : null
+	if (typeof url !== 'string') {
+		return {}
+	}
+	const bags = [ctx && ctx.workspace, ctx && ctx.config]
+	const values = {}
+	for (const [, token] of url.matchAll(/\{(\w+)\}/g)) {
+		if (props.sourceConfig[token] !== undefined) {
+			continue
+		}
+		const active = 'active' + token.charAt(0).toUpperCase() + token.slice(1)
+		for (const bag of bags) {
+			const found = bag && (bag[token] ?? bag[active])
+			if (found !== undefined && found !== null && found !== '' && typeof found !== 'object') {
+				values[token] = found
+				break
+			}
+		}
+	}
+	return values
+}
+
+/**
  * Whether a tab (a quick-filter entry) names a source of its own.
  *
  * @param {object|null|undefined} tab The tab.
@@ -349,8 +383,8 @@ export function useNamedSource(props, options = {}) {
 		// both set a bound, the field narrows WITHIN the lens's window, so a
 		// default "Due by" month cannot widen "Due this week" (dossiq#5393).
 		const tabConfig = tabHasSource(tab) ? (tab.sourceConfig || {}) : null
-		const { searchFields: configSearchFields, ...sourceConfig } = tabConfig || { ...pagePathValues(props), ...(props.sourceConfig || {}) }
 		const ctx = tokenCtx()
+		const { searchFields: configSearchFields, ...sourceConfig } = tabConfig || { ...workspacePathValues(props, ctx), ...pagePathValues(props), ...(props.sourceConfig || {}) }
 		const declared = declaredSearchFields(source, configSearchFields)
 		const lensFilter = (tab && tab.filter) || {}
 		const lens = resolveFilterTokens({ ...lensFilter }, ctx)
@@ -452,6 +486,9 @@ export function useNamedSource(props, options = {}) {
 
 	// A new register or schema chosen for an endpoint whose url names them is a new query.
 	watch(() => JSON.stringify(pagePathValues(props)), reloadFromFirstPage)
+
+	// A new active administration (or another workspace value the url names) is a new query.
+	watch(() => JSON.stringify(workspacePathValues(props, tokenCtx())), reloadFromFirstPage)
 
 	// A new order is a new query: back to page 1.
 	if (sort) {
