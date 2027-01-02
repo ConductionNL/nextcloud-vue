@@ -1606,7 +1606,9 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.292.0: a chart's `endpointSource.seriesFrom` takes its series from the answer (chart-series-from-endpoint).
 		// 2.293.0: an object-table widget's `rowRouteParam` names the route param a row's id fills.
 		// 2.294.0: a links section's `cardsFrom` may read an app endpoint (`url`, `params`, `responsePath`), a section takes `emptyText`, a links page takes `notice` (link-cards-endpoint-source).
-		expect(schema.version).toBe('2.294.0')
+		// 2.295.0: an index tab may read its own app endpoint (`entitySource`, `sourceConfig`, `columns` on a quickFilters entry).
+		// 2.296.0: an index page's actionToggles take `addVisibleWhen` (index-conditional-notice).
+		expect(schema.version).toBe('2.296.0')
 	})
 
 	it('accepts a chart seriesFrom and refuses it beside series[] (2.292.0)', () => {
@@ -1615,6 +1617,12 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		expect(validateManifestV2(chart({ ...base, seriesFrom: 'columns' })).valid).toBe(true)
 		expect(validateManifestV2(chart({ ...base, seriesFrom: 'columns', series: [{ path: 'a' }] })).valid).toBe(false)
 		expect(validateManifestV2(chart({ ...base, series: [{ path: 'a' }] })).valid).toBe(true)
+	})
+
+	it('accepts addVisibleWhen in actionToggles and refuses a non-object (2.296.0)', () => {
+		const index = (actionToggles) => ({ ...MINIMAL_V2, pages: [{ id: 'catalogs', route: '/catalogs', type: 'index', title: 'Catalogs', config: { register: 'r', schema: 's', actionToggles } }] })
+		expect(validateManifestV2(index({ addVisibleWhen: { readerGroups: ['admin'] } })).errors).toEqual([])
+		expect(validateManifestV2(index({ addVisibleWhen: 'admin' })).valid).toBe(false)
 	})
 
 	it('accepts a form page widget field with a component and refuses one without it (2.291.0)', () => {
