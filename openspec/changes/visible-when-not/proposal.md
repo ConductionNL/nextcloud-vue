@@ -10,4 +10,4 @@ A condition now takes `{ not: <condition> }`. It shows the element when the inne
 decided false. It stays fail-safe: while the inner condition is pending, fails or cannot be decided,
 the element stays hidden, so negating a failed group lookup never shows it.
 
-Story: ConductionNL/nextcloud-vue#4043. Manifest schema 2.297.0 adds the `not` key.
+Story: ConductionNL/nextcloud-vue#4043. Manifest schema 2.298.0 adds the `not` key.
