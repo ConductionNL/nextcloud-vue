@@ -523,11 +523,18 @@ export function useListView(objectTypeOrOptions, options) {
 
 	onMounted(async () => {
 		try {
-			const hint = (objectStore.schemas && objectStore.schemas[getType()]) ? null : readFacetableHint()
+			// The first page goes out beside the schema request: with facets when
+			// the schema the store already holds, or the last visit, says the
+			// schema asks for them; else, when the register and schema are known,
+			// without. A guess the schema contradicts reads the page again, with
+			// facets. An unknown pair with nothing known about it waits for the schema.
+			const held = objectStore.schemas && objectStore.schemas[getType()]
+			const known = facetableHintKey() !== null
+			const hint = held
+				? Boolean(held.properties && Object.values(held.properties).some((property) => property && property.facetable))
+				: (readFacetableHint() ?? (known ? false : null))
 			schemaPending = true
 			schemaLoading = Promise.resolve(objectStore.fetchSchema(getType()))
-			// The first page goes out beside the schema when the last visit
-			// said whether it asks for facets; a wrong hint reads it again.
 			const early = hint === null ? null : runRefresh(1, hint).then(() => true, () => false)
 			try {
 				schema.value = await schemaLoading
