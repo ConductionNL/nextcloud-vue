@@ -621,6 +621,7 @@ export default {
 		/**
 		 * The notice line with `{value}` filled from its query parameter, or '' without that parameter.
 		 *
+		 * @spec openspec/specs/link-cards-page/spec.md#requirement-a-links-page-renders-grouped-link-cards
 		 * @return {string} The notice.
 		 */
 		noticeText() {
