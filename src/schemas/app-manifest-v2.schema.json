@@ -5258,6 +5258,21 @@
 									"minItems": { "type": "integer", "minimum": 1, "description": "type='lines': fewest rows (default 1). The form opens with this many empty rows, and Remove is disabled while this many are left." },
 									"maxItems": { "type": "integer", "minimum": 1, "description": "type='lines': most rows. Add is disabled once there are this many." },
 									"addLabel": { "type": "string", "minLength": 1, "description": "type='lines': i18n key of the Add button's text (default \"Add row\")." },
+									"rowsFrom": {
+										"type": "object",
+										"description": "type='lines': fill the rows from a source when an answer it names (`@answer.<key>`) changes. One row per source record, its sub-fields filled from `map` (sub-field key to a dot-path in the record); a list-valued answer reads the source once per value. Rows of records still loaded keep the user's edits, rows of records no longer loaded go, rows the user added stay. A source that fails or answers nothing leaves the user's own rows.",
+										"required": ["map"],
+										"additionalProperties": false,
+										"properties": {
+											"url": { "type": "string", "minLength": 1, "description": "An app path, resolved with generateUrl (as `optionsFrom.url`)." },
+											"params": { "type": "object", "description": "Query parameters sent with the request; a value may be `@answer.<key>`." },
+											"responsePath": { "type": "string", "minLength": 1, "description": "Where the rows sit in the answer." },
+											"register": { "type": "string", "minLength": 1, "description": "OpenRegister register of the records (with `schema`)." },
+											"schema": { "type": "string", "minLength": 1, "description": "OpenRegister schema of the records (with `register`)." },
+											"filter": { "type": "object", "description": "Filter on the records; a value may be `@answer.<key>`." },
+											"map": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "string", "minLength": 1 }, "description": "Sub-field key to the dot-path of the source record it is filled from." }
+										}
+									},
 									"component": { "type": "string", "minLength": 1, "description": "type='widget' (form-widget-field): the name of a component in the app's custom-components registry. CnFormPage mounts it in the field's place with the props `value`, `answers` (the live form answers), `field` and `disabled`; an `update:modelValue` or `input` event sets the field's value." },
 									"payload": { "type": "boolean", "description": "type='widget': false leaves the field's key out of what submit sends, for a widget that only acts on the answers (default true)." }
 								},

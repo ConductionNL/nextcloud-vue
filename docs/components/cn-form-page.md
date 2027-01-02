@@ -397,6 +397,27 @@ A field of `type: "lines"` repeats its own sub-fields as rows, edited in place o
 - Each row's sub-fields are validated like top-level fields. A failing cell blocks Next and submit, shows its error on that row, and the field names the first failing row ("Row 2: Name is required.").
 - An initial value or a loaded record that holds the array fills one row per entry.
 
+### Rows from a source (`rowsFrom`)
+
+A `lines` field can fill its rows from an endpoint or an OpenRegister schema when another answer changes, such as the lines of the purchase orders the user picked:
+
+```json
+{ "key": "poIds", "label": "Purchase orders", "type": "array", "optionsFrom": { "register": "procurement", "schema": "purchaseOrder" } },
+{ "key": "lines", "label": "Received", "type": "lines",
+  "rowsFrom": { "register": "procurement", "schema": "purchaseOrderLine", "filter": { "poId": "@answer.poIds" },
+                "map": { "item": "description", "ordered": "quantity" } },
+  "fields": [
+    { "key": "item", "label": "Item", "type": "string" },
+    { "key": "ordered", "label": "Ordered", "type": "number" },
+    { "key": "received", "label": "Received", "type": "number", "validation": { "required": true } }
+  ] }
+```
+
+- One row per source record. `map` names the sub-fields to fill and the dot-path of the record each comes from; the other sub-fields stay empty for the user.
+- A source names `@answer.<key>` in its `params` or `filter`, and is read again when that answer changes. A list-valued answer (a multiple select) reads the source once per value and joins the rows.
+- A row the user edited keeps its values while its record is still loaded. Rows of records no longer loaded go, rows of new records are added, and rows the user added by hand stay. Rows are recognised by the record's `id`, which is not sent on submit.
+- A source that fails or answers nothing leaves the user's own rows (or the `minItems` empty rows) and the form usable.
+
 
 
 ## Registered widgets
