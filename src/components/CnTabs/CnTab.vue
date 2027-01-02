@@ -120,6 +120,18 @@ export default defineComponent({
 			type: Boolean,
 			default: false,
 		},
+
+		/**
+		 * Asked before the strip opens this tab by a click or the keyboard:
+		 * return `false` (or a promise of `false`) and the strip stays on the
+		 * tab it is on. `null` (the default) never asks.
+		 *
+		 * @type {(() => boolean|Promise<boolean>)|null}
+		 */
+		beforeSelect: {
+			type: Function,
+			default: null,
+		},
 	},
 
 	emits: [
@@ -141,12 +153,18 @@ export default defineComponent({
 			// (or calling the slot) here is what keeps a computed title reactive
 			// in the nav strip.
 			titleRender: () => (slots.title ? slots.title() : props.title),
-			onActivate: () => {
+			onActivate: async () => {
 				if (props.disabled) {
 					return
 				}
-				tabsApi?.select(uid)
+				if (tabsApi && await tabsApi.select(uid) === false) {
+					return
+				}
 				emit('click')
+			},
+
+			get beforeSelect() {
+				return props.beforeSelect
 			},
 
 			get active() {
@@ -180,7 +198,7 @@ export default defineComponent({
 
 		watch(() => props.active, (isActive) => {
 			if (isActive && !props.disabled) {
-				tabsApi?.select(uid)
+				tabsApi?.select(uid, { force: true })
 			}
 		})
 

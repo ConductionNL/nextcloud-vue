@@ -39,3 +39,4 @@ See the [reliance overview](./index.md#openregister-reliance) for the filterable
 | `open-integration` | —       | Emitted when the related widget asks to open an integration.                                                                                            |
 | `select-object`    | —       | A related object was clicked in the related widget. Payload is the raw object; its `@self` names the register and schema.                               |
 | `panel-header`     | —       | What the widget reported for a title row it does not have in bare chrome (`{ subtitle, actions, ... }`), for the surface (a tab panel heading) to draw. |
+| `dirty`            | —       | A registered component reported whether it has unsaved changes.                                                                                         |

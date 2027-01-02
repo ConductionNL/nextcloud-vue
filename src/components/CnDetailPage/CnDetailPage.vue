@@ -1565,6 +1565,10 @@
 			:fkField="activeRelationLink.fkField"
 			@linked="onRelationLinked"
 			@close="activeRelationLink = null" />
+		<!-- The shared unsaved-changes question a dirty tab asks before it is left. -->
+		<CnLeaveConfirmDialog
+			v-if="leaveConfirmOpen"
+			@answer="answerLeave" />
 	</div>
 </template>
 
@@ -1596,6 +1600,7 @@ import CnDashboardGrid from '../CnDashboardGrid/CnDashboardGrid.vue'
 import CnDetailWidgetHost from '../CnDetailWidgetHost/CnDetailWidgetHost.vue'
 import CnFollowingWidgetHost from '../CnFollowingWidgetHost/CnFollowingWidgetHost.vue'
 import CnFollowToggle from '../CnFollowToggle/CnFollowToggle.vue'
+import CnLeaveConfirmDialog from '../CnLeaveConfirmDialog/CnLeaveConfirmDialog.vue'
 import CnLifecycleActions from '../CnLifecycleActions/CnLifecycleActions.vue'
 import CnLockedBanner from '../CnLockedBanner/CnLockedBanner.vue'
 import CnNextStepCard from '../CnNextStepCard/CnNextStepCard.vue'
@@ -1617,6 +1622,7 @@ import { useObjectSubscription } from '../../composables/useObjectSubscription.j
 import { takeAlongDetailText, useOfflineTakeAlong } from '../../composables/useOfflineTakeAlong.js'
 import { createRefLabelResolver } from '../../composables/useRefLabels.js'
 import { gridLayout } from '../../mixins/gridLayout.js'
+import { leaveGuardMixin } from '../../mixins/leaveGuard.js'
 import { pageFilters } from '../../mixins/pageFilters.js'
 import { pageViews } from '../../mixins/pageViews.js'
 import { useObjectStore } from '../../store/index.js'
@@ -1947,6 +1953,7 @@ export default {
 	name: 'CnDetailPage',
 
 	components: {
+		CnLeaveConfirmDialog,
 		ChevronLeft,
 		CnAccessPurposeDialog,
 		ChevronRight,
@@ -1998,7 +2005,7 @@ export default {
 		Restore,
 	},
 
-	mixins: [gridLayout, pageFilters, pageViews],
+	mixins: [gridLayout, leaveGuardMixin, pageFilters, pageViews],
 
 	inject: {
 		/**
@@ -2070,7 +2077,8 @@ export default {
 		const updateDenied = computed(() => this.recordUpdateDenied)
 		const recordCan = computed(() => this.recordCan)
 		const lastChange = computed(() => this.lastChange)
-		const tabInAddress = computed(() => this.tabInAddress === true)
+		const tabInAddress = computed(() => this.tabInAddress === true || this.tabRoutes === true)
+		const tabRoutes = computed(() => this.tabRoutes === true)
 		const tabsInHeaderOn = computed(() => this.tabsInHeader === true)
 		return {
 			// The page's own record edit form, for a widget header button whose
@@ -2160,6 +2168,11 @@ export default {
 			cnDetailTabAddress: {
 				get enabled() {
 					return tabInAddress.value
+				},
+
+				// `tabRoutes`: the tab is the route's `tab` param, named by the tab's `path`.
+				get byPath() {
+					return tabRoutes.value
 				},
 
 				requested: () => this.requestedTabFromAddress(),
@@ -3240,6 +3253,19 @@ export default {
 		primaryAction: {
 			type: Object,
 			default: null,
+		},
+
+		/**
+		 * Puts the active tab in the path: the route's `tab` param names the
+		 * tab by its `path` (`/projects/12/board`), switching tabs changes the
+		 * path and Back returns to the previous tab. A `?_tab=<id>` link still
+		 * opens its tab. The page's route must declare the `:tab?` param.
+		 *
+		 * @type {boolean}
+		 */
+		tabRoutes: {
+			type: Boolean,
+			default: false,
 		},
 
 		/**
@@ -8468,13 +8494,22 @@ export default {
 			 * @type {string}
 			 */
 			this.$emit('tab-change', tabId)
-			if (!this.tabInAddress || !this.$router || !this.$route) {
+			if (!(this.tabInAddress || this.tabRoutes) || !this.$router || !this.$route) {
 				return
 			}
-			if (this.$route.query?._tab === tabId) {
-				return
+			let to
+			if (this.tabRoutes) {
+				if (this.$route.params?.tab === tabId) {
+					return
+				}
+				const { _tab, ...query } = this.$route.query || {}
+				to = { name: this.$route.name, params: { ...this.$route.params, tab: tabId }, query }
+			} else {
+				if (this.$route.query?._tab === tabId) {
+					return
+				}
+				to = { name: this.$route.name, params: { ...this.$route.params }, query: { ...this.$route.query, _tab: tabId } }
 			}
-			const to = { name: this.$route.name, params: { ...this.$route.params }, query: { ...this.$route.query, _tab: tabId } }
 			const navigate = canonicalising ? this.$router.replace : this.$router.push
 			navigate.call(this.$router, to).catch(() => {})
 		},
@@ -8486,6 +8521,10 @@ export default {
 		 * @spec openspec/specs/index-page/spec.md
 		 */
 		requestedTabFromAddress() {
+			const segment = this.tabRoutes ? this.$route?.params?.tab : null
+			if (typeof segment === 'string' && segment !== '') {
+				return segment
+			}
 			const tab = this.$route?.query?._tab
 			return typeof tab === 'string' && tab !== '' ? tab : null
 		},

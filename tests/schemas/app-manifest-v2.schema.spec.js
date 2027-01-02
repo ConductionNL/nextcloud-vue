@@ -1608,7 +1608,8 @@ describe('app-manifest-v2 — navCardEntry + nav-card-grid widget (ADR-044 §4 c
 		// 2.294.0: a links section's `cardsFrom` may read an app endpoint (`url`, `params`, `responsePath`), a section takes `emptyText`, a links page takes `notice` (link-cards-endpoint-source).
 		// 2.295.0: an index tab may read its own app endpoint (`entitySource`, `sourceConfig`, `columns` on a quickFilters entry).
 		// 2.296.0: an index page's actionToggles take `addVisibleWhen` (index-conditional-notice).
-		expect(schema.version).toBe('2.296.0')
+		// 2.297.0: the page type enum names `tool` (CnToolPage), and a detail page may set `tabRoutes` (page-shell-custom-widget).
+		expect(schema.version).toBe('2.297.0')
 	})
 
 	it('accepts a chart seriesFrom and refuses it beside series[] (2.292.0)', () => {
@@ -2279,6 +2280,11 @@ describe('case-page-and-list-as-a-place — the keys are refused off their page 
 		const manifest = page({})
 		manifest.pages[0] = { id: 'd', route: '/d', type: 'dashboard', title: 'D', manualOrder: true }
 		expect(validateManifestV2(manifest).valid).toBe(false)
+	})
+
+	it('accepts tabRoutes on a detail page and refuses it on an index page', () => {
+		expect(validateManifestV2(detail({ tabRoutes: true })).valid).toBe(true)
+		expect(validateManifestV2(page({ tabRoutes: true })).valid).toBe(false)
 	})
 
 	it('accepts tabInAddress on a detail page and refuses it on an index page', () => {

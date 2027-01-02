@@ -4,7 +4,7 @@
 -->
 
 <template>
-	<div class="cn-tabs-widget" :class="{ 'cn-tabs-widget--strip-in-header': stripInHeader }">
+	<div class="cn-tabs-widget" :class="{ 'cn-tabs-widget--strip-in-header': stripInHeader, 'cn-tabs-widget--bleed': activeBleeds }">
 		<CnTabs
 			:aria-label="stripLabel"
 			:moreLabel="moreLabel"
@@ -124,6 +124,7 @@
 				:countLabel="entry.unreadLabel"
 				:overflow="entry.overflow"
 				:disabled="entry.pending"
+				:beforeSelect="() => mayLeaveActiveTab(index)"
 				lazy
 				@click="chooseTab(index)">
 				<template #title>
@@ -197,6 +198,32 @@
 							@openIntegration="onOpenIntegration"
 							@selectObject="onSelectObject" />
 					</div>
+				</div>
+				<!-- `fill: true`: the tab is one registered component that takes
+				     the panel's full width and height, with no heading above it. -->
+				<div
+					v-else-if="entry.widget && entry.fill"
+					class="cn-tabs-widget__fill"
+					:class="{ 'cn-tabs-widget__fill--bleed': entry.bleed }"
+					data-testid="cn-tabs-widget-fill">
+					<CnDetailWidgetHost
+						:widget="entry.widget"
+						chrome="bare"
+						:availableWidgets="availableWidgets"
+						:objectId="objectId"
+						:object="objectData"
+						:objectType="objectType"
+						:schemaObject="schemaObject"
+						:register="register"
+						:schema="schema"
+						:store="store"
+						:surface="surface"
+						:integrationContext="integrationContext"
+						:cnRegistry="cnRegistry"
+						@dirty="onTabDirty(entry.id, $event)"
+						@geoSaved="onGeoSaved"
+						@openIntegration="onOpenIntegration"
+						@selectObject="onSelectObject" />
 				</div>
 				<template v-else-if="entry.widget">
 					<!-- A single widget with a title of its own heads its panel
@@ -432,6 +459,12 @@ export default {
 	},
 
 	inject: {
+		/**
+		 * The page's unsaved-changes guard: `(context) => Promise<boolean>`,
+		 * asked before the reader leaves a tab whose component reported
+		 * `dirty`. Null when no page provides one: the tab then switches.
+		 */
+		cnLeaveGuard: { default: null },
 		/** The app's look, provided by CnAppRoot or CnPageRenderer (`nextcloud` or `board`). */
 		cnLook: { default: 'nextcloud' },
 		/** The tab list's name under the board look, provided by CnDetailPage (`config.tabsLabel`). */
@@ -669,6 +702,8 @@ export default {
 	data() {
 		return {
 			activeIndex: 0,
+			/** Ids of the tabs whose component reported unsaved changes (`dirty`). */
+			dirtyTabs: {},
 			/** Whether CnDetailPage draws this widget's strip in its header (`tabsInHeader`). */
 			stripInHeader: false,
 			// Key of the tab showing, so it stays the active one when a tab
@@ -845,7 +880,7 @@ export default {
 				const widgets = named.filter((w) => !this.hiddenByWorkspace(w) && !this.hiddenByRecord(w))
 				const widget = ids.length > 1
 					? (widgets[0] || null)
-					: (this.availableWidgets.find((w) => w && w.id === ids[0]) || null)
+					: (this.availableWidgets.find((w) => w && w.id === ids[0]) || this.tabOwnWidget(tab, index))
 				const widgetId = widget ? widget.id : ids[0]
 				const declared = resolveTabCount(typeof tab === 'object' ? tab : null, this.countObject)
 				const counted = this.widgetCounts[index]
@@ -889,6 +924,12 @@ export default {
 					pending: visibility === 'pending',
 					opensFirst: Boolean(tab && typeof tab === 'object' && tab.default === true),
 					showTitle: Boolean(tab && typeof tab === 'object' && tab.showTitle === true),
+					// `fill: true`: one component over the whole panel.
+					fill: Boolean(tab && typeof tab === 'object' && (tab.fill === true || tab.bleed === true)),
+					// `bleed: true`: a fill tab whose component may use the whole content area.
+					bleed: Boolean(tab && typeof tab === 'object' && tab.bleed === true),
+					// `path`: the segment that names this tab when the page puts its tabs in the path (`tabRoutes`).
+					path: tab && typeof tab === 'object' && typeof tab.path === 'string' ? tab.path : '',
 				})
 			})
 			return resolved
@@ -994,6 +1035,16 @@ export default {
 		},
 
 		/**
+		 * Whether the open tab bleeds: its component may use the whole content area.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/changes/page-shell-custom-widget/specs/page-shell/spec.md#requirement-a-tool-or-tab-can-bleed-to-the-full-content-area
+		 */
+		activeBleeds() {
+			return this.activeTab?.bleed === true
+		},
+
+		/**
 		 * Whether this strip keeps its open tab in the page address: it sits
 		 * on a detail page that declares `tabInAddress`.
 		 *
@@ -1011,7 +1062,13 @@ export default {
 		 * @spec openspec/specs/body-tabs-in-the-address/spec.md
 		 */
 		addressTab() {
-			return this.keepsTabInAddress ? this.cnDetailTabAddress.requested() : null
+			const raw = this.keepsTabInAddress ? this.cnDetailTabAddress.requested() : null
+			if (!raw) {
+				return raw
+			}
+			// `tabRoutes`: the address names a tab by its `path`.
+			const byPath = this.resolvedTabs.find((tab) => tab.path !== '' && tab.path === raw)
+			return byPath ? byPath.id : raw
 		},
 
 		/**
@@ -1517,6 +1574,54 @@ export default {
 		 * @return {string[]} The ids, at least one entry (possibly undefined).
 		 * @spec openspec/changes/screens-relation-pages/specs/relation-pages/spec.md#requirement-a-tab-can-hold-a-stack-of-widgets
 		 */
+		/**
+		 * What the address says for a tab: its `path` when the page puts its
+		 * tabs in the path (`tabRoutes`) and the tab has one, else its id.
+		 *
+		 * @param {string} id The tab's id.
+		 * @return {string} The value for the address.
+		 * @spec openspec/changes/page-shell-custom-widget/specs/page-shell/spec.md#requirement-tabs-can-be-addressed-by-path
+		 */
+		addressValueOf(id) {
+			if (!this.cnDetailTabAddress || this.cnDetailTabAddress.byPath !== true) {
+				return id
+			}
+			const tab = this.resolvedTabs.find((entry) => entry.id === id)
+			return tab && tab.path !== '' ? tab.path : id
+		},
+
+		/**
+		 * The widget a tab names itself (`{ widget: '<registered type>' }`),
+		 * for a tab that hosts one of the app's own components without a
+		 * matching entry in `widgets[]`. The component gets the record, its
+		 * id and the route params; the tab's `props` add to or override them.
+		 *
+		 * @param {object|string} tab The `content.tabs[]` entry.
+		 * @param {number} index The tab's place in `content.tabs`.
+		 * @return {object|null} A widget definition, or null.
+		 * @spec openspec/changes/page-shell-custom-widget/specs/page-shell/spec.md#requirement-a-tab-can-be-one-registered-component-over-the-whole-panel
+		 */
+		tabOwnWidget(tab, index) {
+			if (!tab || typeof tab !== 'object' || typeof tab.widget !== 'string' || tab.widget === '') {
+				return null
+			}
+			if (!this.cnRegistry || !this.cnRegistry[tab.widget]) {
+				return null
+			}
+			const own = tab.props && typeof tab.props === 'object' && !Array.isArray(tab.props) ? tab.props : {}
+			return {
+				id: typeof tab.id === 'string' && tab.id !== '' ? tab.id : `tab-${index}`,
+				type: tab.widget,
+				showTitle: false,
+				props: {
+					objectId: '@objectId',
+					object: this.objectData || null,
+					routeParams: { ...(this.$route?.params || {}) },
+					...own,
+				},
+			}
+		},
+
 		tabWidgetIds(tab) {
 			if (typeof tab === 'string') {
 				return [tab]
@@ -1952,7 +2057,7 @@ export default {
 			}
 			const id = this.activeTab?.id
 			if (this.keepsTabInAddress && id && this.addressTab) {
-				this.cnDetailTabAddress.report(id, true)
+				this.cnDetailTabAddress.report(this.addressValueOf(id), true)
 			}
 			const route = this.$route
 			if (!id || !route || !route.hash || !this.$router || typeof this.$router.replace !== 'function') {
@@ -2004,16 +2109,65 @@ export default {
 		},
 
 		/**
+		 * Ask the page's leave guard before the strip leaves a dirty tab.
+		 *
+		 * @param {number} index The tab the reader is opening.
+		 * @return {Promise<boolean>} False when the reader chose to stay.
+		 */
+		async mayLeaveActiveTab(index) {
+			const leaving = this.activeTab?.id
+			if (index === this.activeIndex || !leaving || this.dirtyTabs[leaving] !== true || typeof this.cnLeaveGuard !== 'function') {
+				return true
+			}
+			if (await this.cnLeaveGuard({ tabId: leaving }) !== true) {
+				return false
+			}
+			this.onTabDirty(leaving, false)
+			return true
+		},
+
+		/**
 		 * Follow the strip's own selection, so keyboard navigation moves the
-		 * hoisted Actions menu too.
+		 * hoisted Actions menu too. Leaving a tab whose component reported
+		 * `dirty` asks the page's leave guard first, when there is one.
 		 *
 		 * @param {number} index The newly selected tab index.
-		 * @return {void}
+		 * @return {Promise<void>}
 		 */
-		onTabChange(index) {
-			if (typeof index === 'number' && index >= 0) {
-				this.chooseTab(index)
+		async onTabChange(index) {
+			if (typeof index !== 'number' || index < 0) {
+				return
 			}
+			const leaving = this.activeTab?.id
+			if (index !== this.activeIndex && leaving && this.dirtyTabs[leaving] === true && typeof this.cnLeaveGuard === 'function') {
+				const mayLeave = await this.cnLeaveGuard({ tabId: leaving })
+				if (mayLeave !== true) {
+					return
+				}
+				this.onTabDirty(leaving, false)
+			}
+			this.chooseTab(index)
+		},
+
+		/**
+		 * Record whether a tab's component has unsaved changes, from its `dirty` event.
+		 *
+		 * @param {string} tabId The tab's id.
+		 * @param {boolean} dirty Whether it has unsaved changes.
+		 * @return {void}
+		 * @spec openspec/changes/page-shell-custom-widget/specs/page-shell/spec.md#requirement-a-dirty-component-is-guarded-on-leave
+		 */
+		onTabDirty(tabId, dirty) {
+			if (typeof tabId !== 'string' || tabId === '') {
+				return
+			}
+			const next = { ...this.dirtyTabs }
+			if (dirty === true) {
+				next[tabId] = true
+			} else {
+				delete next[tabId]
+			}
+			this.dirtyTabs = next
 		},
 
 		/**
@@ -2029,7 +2183,7 @@ export default {
 			const id = this.resolvedTabs[index]?.id
 			// The strip echoes a selection back through update:activeIndex.
 			if (this.keepsTabInAddress && id && id !== this.addressTab) {
-				this.cnDetailTabAddress.report(id, false)
+				this.cnDetailTabAddress.report(this.addressValueOf(id), false)
 			}
 		},
 
@@ -2080,6 +2234,30 @@ export default {
 </script>
 
 <style scoped>
+/* `bleed: true`: the strip gives up its own padding so the component may use the whole content area. */
+.cn-tabs-widget--bleed {
+	padding: 0;
+}
+
+.cn-tabs-widget__fill--bleed {
+	overflow: visible;
+}
+
+/* `fill: true`: one registered component over the panel's full size. */
+.cn-tabs-widget__fill {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	width: 100%;
+	min-height: 0;
+	height: 100%;
+}
+
+.cn-tabs-widget__fill > * {
+	flex: 1 1 auto;
+	min-height: 0;
+}
+
 /* A stack (`widgetIds`): the panel's widget, then cards 20px apart. */
 .cn-tabs-widget__panel-heading {
 	display: flex;

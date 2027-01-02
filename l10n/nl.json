@@ -1,5 +1,9 @@
 {
   "translations": {
+        "Stay": "Blijven",
+        "Leave": "Verlaten",
+        "This page has no component to show.": "Deze pagina heeft geen component om te tonen.",
+        "You have unsaved changes. Leave without saving them?": "Je hebt niet-opgeslagen wijzigingen. Verlaten zonder op te slaan?",
     "Contents": "Inhoudsopgave",
     "No longer kept": "Niet meer bewaard",
     "{value}, of which {count}": "{value}, waarvan {count}",

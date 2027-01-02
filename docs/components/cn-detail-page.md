@@ -309,6 +309,7 @@ These three are what make a record somewhere a handler stays, rather than somewh
 | `nextTo` | Object \| String | `null` | Router location of the next record, as `useListNavigation`'s `nextRoute`. Same behaviour as `previousTo`. |
 | `primaryAction` | Object | `null` | The page's primary action, as declared on its manifest page. Renders as the header's primary button and is where the skip link lands. Shape: `{ id?, label, icon?, route?, href? }`. |
 | `tabInAddress` | Boolean | `false` | Puts the active tab in the address as `?_tab=<id>`, so a link points at a tab of this record rather than at the record. |
+| `tabRoutes` | Boolean | `false` | Puts the active tab in the path: the route's `tab` param names the tab by its `path` (`/projects/12/board`), switching tabs changes the path and Back returns to the previous tab. `?_tab=<id>` links still open their tab. The route must declare `:tab?`. |
 
 Wire the navigation in the host, because the host owns the router:
 
