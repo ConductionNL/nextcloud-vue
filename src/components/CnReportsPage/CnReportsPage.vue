@@ -872,6 +872,23 @@ export default {
 		},
 
 		/**
+		 * The declared `config.categories`, plus each category only a sourced
+		 * card names, labelled with its own key, after the declared ones.
+		 *
+		 * @spec openspec/changes/reports-source-categories/specs/reports-source-categories/spec.md#requirement-a-category-only-sourced-cards-name-is-a-category-of-the-page
+		 * @return {object} Category key to label.
+		 */
+		knownCategories() {
+			const known = { ...(this.config.categories || {}) }
+			for (const card of this.sourceCards) {
+				if (card.category && !Object.hasOwn(known, card.category)) {
+					known[card.category] = card.category
+				}
+			}
+			return known
+		},
+
+		/**
 		 * Category value/label pairs, offered only for categories that hold a
 		 * card. A filter listing empty categories teaches the reader that the
 		 * app has reports it does not have.
@@ -879,7 +896,7 @@ export default {
 		 * @return {Array<object>} The options.
 		 */
 		categoryOptions() {
-			const declared = this.config.categories || {}
+			const declared = this.knownCategories
 			const used = new Set(this.resolvedCards.map((card) => card.category).filter(Boolean))
 			const options = [{ value: 'all', label: this.allLabel }]
 
@@ -892,14 +909,14 @@ export default {
 
 		/**
 		 * The board look's sections: the cards without a category first, under
-		 * no heading, then one section per declared category that holds a
+		 * no heading, then one section per known category that holds a
 		 * card, in the declared order, headed by its label.
 		 *
 		 * @spec openspec/specs/reports-page/spec.md#requirement-the-reports-page-takes-the-board-look
 		 * @return {Array<{key: string, label: string, cards: Array<object>}>} The sections.
 		 */
 		boardSections() {
-			const declared = this.config.categories || {}
+			const declared = this.knownCategories
 			const sections = []
 			const loose = this.resolvedCards.filter((card) => !card.category || !Object.hasOwn(declared, card.category))
 			if (loose.length > 0) {
@@ -1136,7 +1153,7 @@ export default {
 		 * @return {string} The label, or an empty string.
 		 */
 		categoryName(card) {
-			const declared = this.config.categories || {}
+			const declared = this.knownCategories
 
 			return this.tr((card.category && declared[card.category]) || '')
 		},
