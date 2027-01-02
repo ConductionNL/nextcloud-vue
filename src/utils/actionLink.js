@@ -16,7 +16,7 @@
  */
 
 import { generateUrl, getRootUrl } from '@nextcloud/router'
-import { interpolateUrlTokens } from './interpolateUrlTokens.js'
+import { hasEmptyUrlToken, interpolateUrlTokens } from './interpolateUrlTokens.js'
 import { followLinkClick } from './linkNavigation.js'
 
 /** An absolute URL a manifest link may name, matching the schema's lowercase pattern. */
@@ -83,11 +83,13 @@ export function resolveManifestHref(href) {
  * @spec openspec/specs/header-action-href/spec.md#requirement-a-header-action-with-href-is-a-link-that-runs-and-emits-nothing
  * With `tokenCtx` the `href` first resolves its `@object.<field>`,
  * `@objectId`, `@page.<key>` and `@config.<key>` tokens, so a detail page can
- * link to a URL built from its record (PtPortal "Website bekijken").
+ * link to a URL built from its record (PtPortal "Website bekijken"). A link
+ * whose token stays empty is not shown: the function returns null for it, and
+ * drops it from a parent's `children`.
  *
  * @param {object} entry The manifest header action.
  * @param {object|null} [tokenCtx] The token context (`{ objectId?, object?, workspace?, config? }`).
- * @return {object} The entry, or a copy in link form.
+ * @return {object|null} The entry, or a copy in link form; null for a link with an empty token.
  */
 export function headerActionAsLink(entry, tokenCtx = null) {
 	if (!entry || typeof entry !== 'object') {
@@ -95,13 +97,16 @@ export function headerActionAsLink(entry, tokenCtx = null) {
 	}
 	let resolved = entry
 	if (Array.isArray(entry.children)) {
-		const children = entry.children.map((child) => headerActionAsLink(child, tokenCtx))
-		if (children.some((child, index) => child !== entry.children[index])) {
+		const children = entry.children.map((child) => headerActionAsLink(child, tokenCtx)).filter(Boolean)
+		if (children.length !== entry.children.length || children.some((child, index) => child !== entry.children[index])) {
 			resolved = { ...entry, children }
 		}
 	}
 	if (typeof entry.href !== 'string' || entry.href === '') {
 		return resolved
+	}
+	if (tokenCtx && hasEmptyUrlToken(entry.href, tokenCtx)) {
+		return null
 	}
 	const { href: declared, ...withoutHref } = resolved
 	const { handler: _handler, ...rest } = withoutHref

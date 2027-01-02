@@ -17,6 +17,7 @@ jest.mock('@nextcloud/router', () => ({ generateUrl: (p) => p }))
 import { flushPromises, mount } from '@vue/test-utils'
 import CnTasksCard from '../../src/components/CnTasksCard/CnTasksCard.vue'
 import { tasksIntegration } from '../../src/integrations/builtin/tasks.js'
+import { loadLazyComponent } from '../../src/utils/lazyComponent.js'
 
 const past = '2020-01-01T00:00:00Z'
 const future = '2099-01-01T00:00:00Z'
@@ -107,9 +108,12 @@ describe('CnTasksCard on flow tasks', () => {
 })
 
 describe('the registry tasks integration', () => {
-	it('mounts the tab and the widget on the flow-tasks source', () => {
-		const tab = tasksIntegration.tab.render.call({ register: 'r', schema: 's', objectId: 'o', apiBase: '/a', $emit: jest.fn() })
-		const widget = tasksIntegration.widget.render.call({ register: 'r', schema: 's', objectId: 'o', apiBase: '/a' })
+	it('mounts the tab and the widget on the flow-tasks source', async () => {
+		// The registry holds lazy wrappers; the adapters are what they load.
+		const tabAdapter = await loadLazyComponent(tasksIntegration.tab)
+		const widgetAdapter = await loadLazyComponent(tasksIntegration.widget)
+		const tab = tabAdapter.render.call({ register: 'r', schema: 's', objectId: 'o', apiBase: '/a', $emit: jest.fn() })
+		const widget = widgetAdapter.render.call({ register: 'r', schema: 's', objectId: 'o', apiBase: '/a' })
 
 		expect(tab.props.source).toBe('flow-tasks')
 		expect(tab.props.objectId).toBe('o')

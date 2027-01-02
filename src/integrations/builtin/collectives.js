@@ -25,17 +25,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnCollectivesCard = lazyComponent(() => import('./collectives/CnCollectivesCard.vue'), 'CnCollectivesCard')
-const CnCollectivesTab = lazyComponent(() => import('./collectives/CnCollectivesTab.vue'), 'CnCollectivesTab')
+const CnCollectivesCard = lazyLoader(() => import('./collectives/CnCollectivesCard.vue'), 'CnCollectivesCard')
+const CnCollectivesTab = lazyLoader(() => import('./collectives/CnCollectivesTab.vue'), 'CnCollectivesTab')
 
 /**
  * `collectives` integration descriptor.
  *
  * @type {object}
  */
-export const collectivesIntegration = {
+export const collectivesIntegration = withLazyComponents({
 	id: 'collectives',
 	label: t('nextcloud-vue', 'Collectives'),
 	appName: t('nextcloud-vue', 'Collectives'),
@@ -47,6 +47,6 @@ export const collectivesIntegration = {
 	tab: CnCollectivesTab,
 	widget: CnCollectivesCard,
 	defaultSize: { w: 3, h: 3 },
-}
+})
 
 export default collectivesIntegration

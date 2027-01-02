@@ -4,6 +4,17 @@
 -->
 <template>
 	<div class="cn-decision-list" data-testid="cn-decision-list">
+		<div v-if="content.dateParam || totalConfig" class="cn-decision-list__head">
+			<NcDateTimePickerNative v-if="content.dateParam"
+				:modelValue="dayAsDate"
+				type="date"
+				:label="text(content.dateLabel) || t('nextcloud-vue', 'Day')"
+				data-testid="cn-decision-list-day"
+				@update:modelValue="changeDay" />
+			<p v-if="totalConfig && !loading && !error" class="cn-decision-list__total" data-testid="cn-decision-list-total">
+				{{ totalLine }}
+			</p>
+		</div>
 		<NcLoadingIcon v-if="loading" :size="24" />
 		<NcEmptyContent v-else-if="error"
 			:name="text(content.errorTitle) || t('nextcloud-vue', 'This list could not be read')"
@@ -24,11 +35,22 @@
 				class="cn-decision-list__row"
 				:data-testid="`cn-decision-list-row-${row.id}`">
 				<p class="cn-decision-list__title">
-					{{ row.title }}
+					<a v-if="row.link"
+						:href="row.link"
+						class="cn-decision-list__link"
+						:data-testid="`cn-decision-list-link-${row.id}`">{{ row.title }}</a>
+					<template v-else>
+						{{ row.title }}
+					</template>
 				</p>
 				<p v-if="row.meta" class="cn-decision-list__meta">
 					{{ row.meta }}
 				</p>
+				<ul v-if="row.parts.length > 0" class="cn-decision-list__parts" :data-testid="`cn-decision-list-parts-${row.id}`">
+					<li v-for="(part, index) in row.parts" :key="index">
+						{{ part }}
+					</li>
+				</ul>
 				<div class="cn-decision-list__fields">
 					<NcSelect :modelValue="answerOption(row.id)"
 						:options="answerOptions"
@@ -92,6 +114,23 @@ function dateValue(value) {
 }
 
 /**
+ * A filled link template as a safe href: a path on this server or an http(s)
+ * URL, else empty, so a row never links to a `javascript:` or `data:` URL,
+ * or to another host through `//host` or `/\host`.
+ *
+ * @param {string} url The filled template.
+ * @return {string}
+ */
+function safeHref(url) {
+	const value = String(url || '').trim()
+	// A browser reads a leading `/\` like `//`, so both point off-site.
+	if (value.startsWith('/') && !/^\/[/\\]/.test(value)) {
+		return value
+	}
+	return /^https?:\/\//i.test(value) ? value : ''
+}
+
+/**
  * CnDecisionListWidget — the `decision-list` widget: a worklist where each
  * row takes one answer from a closed set, a reason, and any fields that
  * answer needs, recorded per row (board DqMijnWerk "archival reviews": a
@@ -105,6 +144,11 @@ function dateValue(value) {
  * - `source`: an endpointSource for the rows (`responsePath`), or `itemsPath`
  *   to read them out of the response.
  * - `idField` (default `id`), `title` and `meta`: templates filled from a row.
+ * - `link`: a URL template filled from a row; the row's title links to it. A
+ *   template that fills to nothing, or to anything but a path on this server
+ *   or an http(s) URL, leaves a plain title.
+ * - `parts`: `{ path, template }`: the list at `path` in a row, one line per
+ *   item filled from `template`, shown under the meta line.
  * - `answers`: `[{ value, label, fields? }]`; `fields` are `[{ field, type?:
  *   "date"|"text", label?, required? }]` that answer asks for.
  * - `reason`: `{ label?, required?, field? }`, required by default and sent
@@ -112,6 +156,13 @@ function dateValue(value) {
  * - `submit`: `{ label?, request: { method?, url, body? } }`: `url` and `body`
  *   templates filled from the row; the answer goes as `answerField` (default
  *   `answer`), with the reason and the answer's fields.
+ * - `dateParam`: a request parameter for the day. A date picker above the
+ *   rows starts on the day in the route query under that name, else today,
+ *   sends it with the source request as `YYYY-MM-DD`, and keeps a picked day
+ *   in the route query so a reload shows the same day. `dateLabel` labels it.
+ * - `total`: `{ path, label? }`: the value at `path` in the whole response,
+ *   shown above the rows (use `itemsPath`, not `source.responsePath`, so the
+ *   rest of the response stays readable).
  * - `emptyText`, `errorTitle`, `answerLabel`: texts.
  *
  * Texts go through the host translate.
@@ -145,6 +196,8 @@ export default {
 			loading: true,
 			error: '',
 			items: [],
+			response: null,
+			day: '',
 			drafts: {},
 			refusals: {},
 			busy: {},
@@ -170,16 +223,49 @@ export default {
 			return this.content.reason && typeof this.content.reason === 'object' ? this.content.reason : {}
 		},
 
+		/** @return {{path: string, label?: string}|null} The total config, null without a path. */
+		totalConfig() {
+			const total = this.content.total
+			return total && typeof total === 'object' && typeof total.path === 'string' && total.path !== '' ? total : null
+		},
+
+		/** @return {string} The total read from the response, empty when absent. */
+		totalValue() {
+			const value = this.totalConfig ? readPath(this.response, this.totalConfig.path) : undefined
+			return value === null || value === undefined ? '' : String(value)
+		},
+
+		/** @return {string} The total with its label in front when it has one. */
+		totalLine() {
+			const label = this.text(this.totalConfig && this.totalConfig.label)
+			return label ? `${label}: ${this.totalValue}` : this.totalValue
+		},
+
+		/** @return {Date|null} The chosen day as a local date for the picker. */
+		dayAsDate() {
+			const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(this.day)
+			return parts ? new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])) : null
+		},
+
+		/** @return {object|undefined} The source, with the chosen day as a parameter when `dateParam` is set. */
+		requestSource() {
+			const source = this.content.source
+			if (!this.content.dateParam || !source || typeof source !== 'object') {
+				return source
+			}
+			return { ...source, params: { ...(source.params || {}), [this.content.dateParam]: this.day } }
+		},
+
 		/** @return {object} The submit config. */
 		submitConfig() {
 			return this.content.submit && typeof this.content.submit === 'object' ? this.content.submit : {}
 		},
 
 		/**
-		 * The rows: id, title and meta filled from each item.
+		 * The rows: id, title, meta, link and parts filled from each item.
 		 *
 		 * @spec openspec/specs/decision-list-widget/spec.md#requirement-a-worklist-of-per-row-decisions
-		 * @return {Array<{id: string, title: string, meta: string, item: object}>}
+		 * @return {Array<{id: string, title: string, meta: string, link: string, parts: string[], item: object}>}
 		 */
 		rows() {
 			const idField = this.content.idField || 'id'
@@ -189,6 +275,8 @@ export default {
 					id,
 					title: (this.content.title ? fillTemplate(this.cnTranslate(this.content.title), item).trim() : '') || String(item.title || id),
 					meta: this.content.meta ? fillTemplate(this.cnTranslate(this.content.meta), item).trim() : '',
+					link: typeof this.content.link === 'string' ? safeHref(fillTemplate(this.content.link, item)) : '',
+					parts: this.partsOf(item),
 					item,
 				}
 			}).filter((row) => row.id !== '')
@@ -196,10 +284,34 @@ export default {
 	},
 
 	mounted() {
+		if (this.content.dateParam) {
+			this.day = this.initialDay()
+		}
 		this.load()
 	},
 
 	methods: {
+		/**
+		 * The lines of a row's parts: each item at `parts.path`, filled from `parts.template`.
+		 *
+		 * @param {object} item The row's item.
+		 * @return {string[]}
+		 */
+		partsOf(item) {
+			const parts = this.content.parts
+			if (!parts || typeof parts !== 'object' || typeof parts.path !== 'string' || typeof parts.template !== 'string') {
+				return []
+			}
+			const list = readPath(item, parts.path)
+			if (!Array.isArray(list)) {
+				return []
+			}
+			const template = this.cnTranslate(parts.template)
+			return list
+				.map((part) => (part && typeof part === 'object' ? fillTemplate(template, part).trim() : String(part ?? '').trim()))
+				.filter((line) => line !== '')
+		},
+
 		t,
 
 		/**
@@ -213,6 +325,36 @@ export default {
 		},
 
 		/**
+		 * The day to start on: the route query's value under `dateParam` when it is a day, else today.
+		 *
+		 * @return {string} The day as `YYYY-MM-DD`.
+		 */
+		initialDay() {
+			const query = this.$route && this.$route.query ? this.$route.query[this.content.dateParam] : undefined
+			return typeof query === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(query) ? query : dateValue(new Date())
+		},
+
+		/**
+		 * Show another day: read its rows and keep it in the route query.
+		 *
+		 * @param {unknown} value The picker's value.
+		 */
+		changeDay(value) {
+			const day = dateValue(value)
+			if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day === this.day) {
+				return
+			}
+			this.day = day
+			if (this.$router && this.$route) {
+				const replaced = this.$router.replace({ query: { ...this.$route.query, [this.content.dateParam]: day } })
+				if (replaced && typeof replaced.catch === 'function') {
+					replaced.catch(() => {})
+				}
+			}
+			this.load()
+		},
+
+		/**
 		 * Read the rows; a failure is an error with a retry, never an empty list.
 		 *
 		 * @spec openspec/specs/decision-list-widget/spec.md#requirement-a-worklist-of-per-row-decisions
@@ -222,7 +364,8 @@ export default {
 			this.loading = true
 			this.error = ''
 			try {
-				const data = await fetchEndpointSource(this.content.source, {}, { force: true })
+				const data = await fetchEndpointSource(this.requestSource, {}, { force: true })
+				this.response = data
 				const list = this.content.itemsPath ? readPath(data, this.content.itemsPath) : data
 				this.items = Array.isArray(list) ? list.filter((item) => item && typeof item === 'object') : []
 			} catch (failure) {
@@ -350,6 +493,19 @@ export default {
 </script>
 
 <style scoped>
+.cn-decision-list__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 12px;
+	padding-block-end: 10px;
+}
+
+.cn-decision-list__total {
+	margin: 0;
+	font-weight: 600;
+}
+
 .cn-decision-list__empty,
 .cn-decision-list__meta {
 	margin: 0;
@@ -373,6 +529,12 @@ export default {
 .cn-decision-list__title {
 	margin: 0;
 	font-weight: 600;
+}
+
+.cn-decision-list__parts {
+	margin: 0;
+	padding-inline-start: 20px;
+	color: var(--color-text-maxcontrast);
 }
 
 .cn-decision-list__fields {

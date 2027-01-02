@@ -909,6 +909,12 @@
 									:error="helperError(field)" />
 							</template>
 							<small
+								v-if="field.readOnlyReason"
+								class="cn-form-dialog__readonly-hint"
+								data-testid="cn-form-dialog-readonly-hint">
+								{{ typeof cnTranslate === 'function' ? cnTranslate(field.readOnlyReason) : field.readOnlyReason }}
+							</small>
+							<small
 								v-if="assignedFrom[field.key]"
 								class="cn-form-dialog__assigned"
 								aria-live="polite"
@@ -1167,6 +1173,7 @@ import { objectIdOf } from '../../utils/saveEdited.js'
 import { fieldsFromSchema, isTenantProperty } from '../../utils/schema.js'
 import { resolveSemanticType } from '../../utils/semanticResolve.js'
 import { isTemplateDateToken, resolveTemplateDate } from '../../utils/templateDate.js'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 import { resolveNextcloudUser, searchNextcloudUsers } from '../../utils/userAutocomplete.js'
 import { asConditionGroup, conditionTreeTally } from '../CnConditionGroupEditor/conditionTree.js'
 
@@ -1703,6 +1710,7 @@ export default {
 		 * Extra required field keys from the host, merged with the schema's
 		 * `required` for marking and checking (an administration that requires
 		 * a cost centre on supplier invoices).
+		 *
 		 * @type {string[]}
 		 */
 		requiredFields: {
@@ -2224,7 +2232,7 @@ export default {
 				return ''
 			}
 			const fields = this.missingRequiredFields.map((f) => f.label || f.key).join(', ')
-			return t('nextcloud-vue', 'Fill in: {fields}', { fields }, undefined, { escape: false })
+			return translateUnescaped('nextcloud-vue', 'Fill in: {fields}', { fields })
 		},
 
 		/** Whether every `json` widget currently parses successfully */
@@ -2448,10 +2456,16 @@ export default {
 			const editable = this.isCreateMode
 				? base
 				: base.map((field) => (field.readOnlyOnEdit === true ? { ...field, readOnly: true } : field))
+			// `readOnlyWhen`: a condition on the form's own data locks the field.
+			const conditional = editable.map((field) => (
+				field.readOnlyWhen && conditionHolds(field.readOnlyWhen, this.formData, field.key)
+					? { ...field, readOnly: true, readOnlyReason: field.readOnlyHint || '' }
+					: field
+			))
 			// `requiredFields`: the host requires these too.
 			const marked = this.requiredFields.length
-				? editable.map((field) => (this.requiredFields.includes(field.key) ? { ...field, required: true } : field))
-				: editable
+				? conditional.map((field) => (this.requiredFields.includes(field.key) ? { ...field, required: true } : field))
+				: conditional
 			// Render locked fields (parent references seeded via initialData) as
 			// read-only so the disabled binding on every widget branch applies.
 			if (!this.lockedFields.length) {
@@ -4552,6 +4566,20 @@ export default {
 		},
 
 		/**
+		 * The id of a referenced object: its own `id`, else the one in `@self` (a schema
+		 * without an `id` property, such as a GEMMA element, only carries the latter).
+		 *
+		 * @param {object} obj The referenced object.
+		 * @return {string} The id, or an empty string.
+		 */
+		referenceObjectId(obj) {
+			if (!obj) {
+				return ''
+			}
+			return String(obj.id ?? obj['@self']?.id ?? '')
+		},
+
+		/**
 		 * Cache the label of an object just created inline via CnResourceSelect,
 		 * so any read-side that resolves the stored UUID shows its name. The
 		 * value itself is set by CnResourceSelect's `update:modelValue`.
@@ -4561,8 +4589,9 @@ export default {
 		 * @return {void}
 		 */
 		onReferenceCreated(field, obj) {
-			if (obj && obj.id) {
-				this.referenceLabels = { ...this.referenceLabels, [obj.id]: this.displayLabel(obj) }
+			const createdId = this.referenceObjectId(obj)
+			if (createdId) {
+				this.referenceLabels = { ...this.referenceLabels, [createdId]: this.displayLabel(obj) }
 			}
 			// A freshly-created template carries its own fields — fill from it directly.
 			this.applyTemplateFill(field, obj)
@@ -5655,11 +5684,12 @@ export default {
 				const list = Array.isArray(results) ? results : []
 				const labels = {}
 				const options = list
-					.filter((obj) => obj && obj.id)
+					.filter((obj) => this.referenceObjectId(obj))
 					.map((obj) => {
+						const id = this.referenceObjectId(obj)
 						const label = this.displayLabel(obj)
-						labels[obj.id] = label
-						return { id: obj.id, label }
+						labels[id] = label
+						return { id, label }
 					})
 				if (Object.keys(labels).length > 0) {
 					this.referenceLabels = { ...this.referenceLabels, ...labels }
@@ -5697,9 +5727,10 @@ export default {
 					store.registerObjectType(slug, field.reference.schema, register)
 				}
 				const cached = typeof store.getCachedObject === 'function' ? store.getCachedObject(slug, uuid) : null
-				const obj = cached && cached.id ? cached : await store.fetchObject(slug, uuid)
-				if (obj && obj.id) {
-					this.referenceLabels = { ...this.referenceLabels, [obj.id]: this.displayLabel(obj) }
+				const obj = cached && this.referenceObjectId(cached) ? cached : await store.fetchObject(slug, uuid)
+				const objId = this.referenceObjectId(obj)
+				if (objId) {
+					this.referenceLabels = { ...this.referenceLabels, [objId]: this.displayLabel(obj) }
 				}
 			} catch (err) {
 				// eslint-disable-next-line no-console

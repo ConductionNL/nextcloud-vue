@@ -146,6 +146,12 @@
 				@click="loadEndpoint(endpointPage + 1)">
 				{{ moreLabel }}
 			</NcButton>
+			<NcButton v-if="sourcesHaveMore && !loading"
+				variant="secondary"
+				data-testid="cn-timeline-widget-sources-more"
+				@click="loadSources(sourcesPage + 1)">
+				{{ moreLabel }}
+			</NcButton>
 		</template>
 	</section>
 </template>
@@ -184,9 +190,18 @@ let instanceCount = 0
  *   dotted path reaches metadata, such as `@self.created`.
  * - `related`: related objects, `[{ register?, schema, field, dateField?,
  *   label, titleField? }]`. Rows of `schema` whose `field` holds this object's
- *   id become events at their `dateField` (default `@self.created`).
+ *   id become events at their `dateField` (default `@self.created`). A
+ *   `hostField` matches the host record's own field instead of its id; a
+ *   `via: { schema, register?, field, hostField?, linkField? }` reaches the
+ *   rows through an intermediate schema: its rows that match the host are read
+ *   first, then the rows whose `field` holds one of their `linkField` values
+ *   (default `id`).
  * - `auditTrail: true`: the object's audit trail, one event per change.
  * - `timeline: true`: OpenRegister's timeline of notes, calls and messages.
+ * - `sources`: rows of several schemas that need no object, `[{ register?,
+ *   schema, dateField?, label, titleField?, limit? }]`. Each source reads a
+ *   page of its schema ordered by `dateField` (default `@self.created`); a
+ *   Load more button reads the next page of every source that filled its page.
  *
  * Oldest first by default (`order: 'desc'` flips it). `limit` keeps the
  * first that many events of that order. A moment after now is
@@ -301,6 +316,9 @@ export default {
 			endpointItems: [],
 			endpointPage: 0,
 			endpointPages: 0,
+			sourceRows: {},
+			sourcesPage: 0,
+			sourcesMore: {},
 			activeType: '',
 			noteText: '',
 			savingNote: false,
@@ -391,6 +409,21 @@ export default {
 			return Array.isArray(this.content.fields) ? this.content.fields : []
 		},
 
+		/**
+		 * The `sources` entries with a schema: rows of several schemas, not tied to the object.
+		 *
+		 * @return {Array<object>}
+		 * @spec openspec/changes/multi-source-index-timeline/specs/timeline-widget/spec.md#requirement-a-timeline-can-merge-several-schemas-and-load-more
+		 */
+		sourcesConfig() {
+			return Array.isArray(this.content.sources) ? this.content.sources.filter((r) => r && typeof r.schema === 'string' && r.schema !== '') : []
+		},
+
+		/** @return {boolean} Whether a source filled its last page, so there may be more. */
+		sourcesHaveMore() {
+			return Object.values(this.sourcesMore).some(Boolean)
+		},
+
 		relatedConfig() {
 			return Array.isArray(this.content.related) ? this.content.related.filter((r) => r && r.schema && r.field) : []
 		},
@@ -406,6 +439,7 @@ export default {
 				...fieldEvents(this.resolvedObject || {}, this.fieldsConfig, now),
 				...listEvents(this.resolvedObject || {}, this.content.lists, now),
 				...this.relatedConfig.flatMap((cfg, i) => relatedEvents(this.relatedRows[i] || [], cfg, now, (text) => this.translate(text))),
+				...this.sourcesConfig.flatMap((cfg, i) => relatedEvents(this.sourceRows[i] || [], cfg, now, (text) => this.translate(text))),
 				...auditEvents(this.shownAuditEntries, this.describeAudit, now),
 				...timelineEntryEvents(this.timelineEntries, t('nextcloud-vue', 'Note'), now),
 				...(this.endpointSource ? endpointEvents(this.endpointItems, this.endpointSource, (type) => this.typeLabel(type), t('nextcloud-vue', '(no title)'), now) : []),
@@ -486,6 +520,7 @@ export default {
 				register: this.resolvedRegister,
 				schema: this.resolvedSchema,
 				related: this.relatedConfig,
+				sources: this.sourcesConfig,
 				audit: this.content.auditTrail === true,
 				timeline: this.content.timeline === true,
 				endpoint: this.endpointSource,
@@ -755,6 +790,52 @@ export default {
 		},
 
 		/**
+		 * Read one page of every `sources` schema; page 1 replaces, a later page
+		 * appends and reads only the sources that filled their previous page.
+		 *
+		 * @spec openspec/changes/multi-source-index-timeline/specs/timeline-widget/spec.md#requirement-a-timeline-can-merge-several-schemas-and-load-more
+		 * @param {number} page The page.
+		 * @return {Promise<void>}
+		 */
+		async loadSources(page) {
+			const [{ default: axios }, { generateUrl }] = await Promise.all([
+				import('@nextcloud/axios'),
+				import('@nextcloud/router'),
+			])
+			const order = this.content.order === 'desc' ? 'desc' : 'asc'
+			const rows = page === 1 ? {} : { ...this.sourceRows }
+			const more = page === 1 ? {} : { ...this.sourcesMore }
+			let failed = false
+			this.loading = true
+			await Promise.all(this.sourcesConfig.map((cfg, i) => {
+				if (page > 1 && !more[i]) {
+					return null
+				}
+				const limit = Number(cfg.limit) > 0 ? Number(cfg.limit) : 20
+				const url = generateUrl(`${this.apiBase}/objects/${cfg.register || this.resolvedRegister}/${cfg.schema}`)
+				const params = { _limit: limit, _page: page, [`_order[${cfg.dateField || '@self.created'}]`]: order }
+				return axios.get(url, { params })
+					.then((r) => {
+						const data = r && r.data
+						const found = (data && (data.results || data)) || []
+						const list = Array.isArray(found) ? found : []
+						rows[i] = page === 1 ? list : [...(rows[i] || []), ...list]
+						more[i] = list.length >= limit
+					})
+					.catch(() => {
+						rows[i] = rows[i] || []
+						more[i] = false
+						failed = true
+					})
+			}))
+			this.sourceRows = rows
+			this.sourcesMore = more
+			this.sourcesPage = page
+			this.failedSources = [...this.failedSources.filter((part) => part !== 'sources'), ...(failed ? ['sources'] : [])]
+			this.loading = false
+		},
+
+		/**
 		 * Read one page of the endpoint; page 1 replaces, a later page appends.
 		 *
 		 * @spec openspec/specs/timeline-widget/spec.md#requirement-a-timeline-can-read-an-app-endpoint-with-type-chips
@@ -806,6 +887,9 @@ export default {
 			if (this.endpointSource && id && !this.manage) {
 				await this.loadEndpoint(1)
 			}
+			if (this.sourcesConfig.length > 0 && !this.manage) {
+				await this.loadSources(1)
+			}
 			if (!id || !register || !schema || this.manage) {
 				return
 			}
@@ -826,12 +910,47 @@ export default {
 			}
 
 			const rows = {}
+			let hostRead = null
+			const hostRecord = () => {
+				const known = this.object || this.ctx.object || this.ctx.objectData || this.fetchedObject
+				if (known) {
+					return Promise.resolve(known)
+				}
+				hostRead = hostRead || axios.get(generateUrl(base)).then((r) => (r && r.data) || null)
+				return hostRead
+			}
+			const matchValue = async (hostField) => (hostField ? readPath(await hostRecord(), hostField) : id)
+			const listRows = async (reg, sch, field, value, limit) => {
+				const r = await axios.get(generateUrl(`${this.apiBase}/objects/${reg}/${sch}`), { params: { [field]: value, _limit: limit || 50 } })
+				const data = r && r.data
+				return (data && (data.results || data)) || []
+			}
+			const emptyValue = (v) => v === undefined || v === null || v === ''
 			this.relatedConfig.forEach((cfg, i) => {
-				const url = generateUrl(`${this.apiBase}/objects/${cfg.register || register}/${cfg.schema}`)
-				jobs.push(axios.get(url, { params: { [cfg.field]: id, _limit: cfg.limit || 50 } })
-					.then((r) => {
-						const data = r && r.data
-						rows[i] = (data && (data.results || data)) || []
+				jobs.push((async () => {
+					if (cfg.via && cfg.via.schema && cfg.via.field) {
+						const hostValue = await matchValue(cfg.via.hostField)
+						if (emptyValue(hostValue)) {
+							return []
+						}
+						const linkField = cfg.via.linkField || 'id'
+						const viaRows = await listRows(cfg.via.register || cfg.register || register, cfg.via.schema, cfg.via.field, hostValue, cfg.via.limit)
+						const links = [...new Set(viaRows.map((row) => readPath(row, linkField)).filter((v) => !emptyValue(v)))].slice(0, 25)
+						const lists = await Promise.all(links.map((link) => listRows(cfg.register || register, cfg.schema, cfg.field, link, cfg.limit)))
+						const seen = new Set()
+						return lists.flat().filter((row) => {
+							const key = row && (row.id || (row['@self'] && row['@self'].id))
+							if (key === undefined || key === null) {
+								return true
+							}
+							return seen.has(key) ? false : (seen.add(key), true)
+						})
+					}
+					const value = await matchValue(cfg.hostField)
+					return emptyValue(value) ? [] : listRows(cfg.register || register, cfg.schema, cfg.field, value, cfg.limit)
+				})()
+					.then((found) => {
+						rows[i] = found
 					})
 					.catch(() => {
 						rows[i] = []
@@ -866,7 +985,7 @@ export default {
 			}
 
 			if (jobs.length === 0) {
-				this.failedSources = this.failedSources.filter((part) => part === 'endpoint')
+				this.failedSources = this.failedSources.filter((part) => part === 'endpoint' || part === 'sources')
 				return
 			}
 			this.loading = true
@@ -875,7 +994,7 @@ export default {
 				return
 			}
 			this.relatedRows = rows
-			this.failedSources = [...failed, ...this.failedSources.filter((part) => part === 'endpoint')]
+			this.failedSources = [...failed, ...this.failedSources.filter((part) => part === 'endpoint' || part === 'sources')]
 			this.loading = false
 		},
 	},

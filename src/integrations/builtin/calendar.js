@@ -22,17 +22,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnCalendarCard = lazyComponent(() => import('./calendar/CnCalendarCard.vue'), 'CnCalendarCard')
-const CnCalendarTab = lazyComponent(() => import('./calendar/CnCalendarTab.vue'), 'CnCalendarTab')
+const CnCalendarCard = lazyLoader(() => import('./calendar/CnCalendarCard.vue'), 'CnCalendarCard')
+const CnCalendarTab = lazyLoader(() => import('./calendar/CnCalendarTab.vue'), 'CnCalendarTab')
 
 /**
  * `calendar` integration descriptor.
  *
  * @type {object}
  */
-export const calendarIntegration = {
+export const calendarIntegration = withLazyComponents({
 	id: 'calendar',
 	label: t('nextcloud-vue', 'Meetings'),
 	icon: 'Calendar',
@@ -46,6 +46,6 @@ export const calendarIntegration = {
 	// CnIntegrationWidget contract — exemplar accent (NC Calendar brand red).
 	accentColor: '#b3367a',
 	appName: 'Calendar',
-}
+})
 
 export default calendarIntegration

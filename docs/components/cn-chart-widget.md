@@ -106,6 +106,15 @@ dataSource: {
 
 When mounted under a [`CnDashboardPage`](./cn-dashboard-page.md) with `dateRange.enabled`, the widget injects `cnDashboardDateRange` and uses the dashboard's currently-selected `{ from, to }` for the GraphQL variables — every chart on the page tracks the same range. If no dashboard range is available the widget falls back to `bucket.staticRange`; if neither is available no query is fired and the chart shows its fallback / unavailable state.
 
+#### A relative window, such as the next six months
+
+`bucket.relativeRange` fixes the window to calendar periods counted from today, whatever the date chip says: `{ unit, offset, count }` is `count` periods of `unit` (`day`, `week`, `month`, `quarter` or `year`, default `month`; weeks start on Monday), the first one `offset` periods after the current one (default `0`, negative looks back). The window runs from the start of the first period to the end of the last, in UTC, so it is the same on any day of the current period. It takes precedence over the dashboard range and `staticRange`.
+
+```js
+// The forecast for the current month and the five after it
+bucket: { field: 'closeDate', interval: 'month', metric: 'sum', metricField: 'amount', relativeRange: { unit: 'month', count: 6 } }
+```
+
 Non-count metrics are supported via `metric` (`'sum' | 'avg' | 'min' | 'max'`, case-insensitive) + a required `metricField`:
 
 ```js
@@ -118,9 +127,30 @@ bucket: {
 }
 ```
 
+#### Months from a field that holds an ISO week
+
+`bucket.fieldFormat: 'isoWeek'` (with `interval: 'month'`) reads a `bucket.field` that holds an ISO week such as `2026-W07`, not a date. The weeks are read grouped, each is placed in the month of its Thursday (the month ISO 8601 gives the week, so a week is in exactly one month), and the months inside the window are summed. Only `count` and `sum` can be summed over weeks, so any other `metric` reads as `count`. The same filter, window and `bucket.sources` rules apply.
+
+```js
+bucket: {
+  field: 'weekISO',
+  fieldFormat: 'isoWeek',
+  interval: 'month',
+  metric: 'sum',
+  metricField: 'hours',
+  staticRange: { from: '2026-01-01T00:00:00.000Z', to: '2026-12-31T23:59:59.999Z' },
+}
+```
+
+#### A value as a share of a target
+
+`bucket.fractionOf: { target: 40 }` shows every bucket's value as a share of the target, in percent rounded to one decimal (8 hours against a target of 40 reads 20). Pair it with `valueFormat: 'percent'` to append the `%`. A target of 0 or less, or none, leaves the values as they are. It applies to every series of the chart, the previous-year line included (a month without data stays a gap).
+
 #### More sources in one chart, and last year beside this year
 
 `bucket.sources` adds a series per further register query over the same interval and window. Each entry names its series and may set its own `register`, `schema`, `filter`, `field`, `metric` and `metricField`; what it leaves out comes from the first source. Its values are read on the first source's buckets (a bucket it lacks is 0), so with `options.chart.stacked` two registers stack in one chart. `bucket.name` names the first series (default: its metric field).
+
+`bucket.seriesFields: ['prsOpen', 'prsApproved']` draws one line per named metric field of the same schema on one shared axis (the first field is the bucket's own `metricField`). `bucket.seriesField: 'account'` draws one line per distinct value of that field, named after the value: the values come from `/grouped`, each is read with `filter[account]=<value>`, and the lines share the sorted union of the bucket keys. A value without a group in a bucket leaves a gap (null), not a zero. Without either option the chart draws the single series it always did.
 
 `bucket.compare: 'previous-year'` adds the same query a year earlier as a dashed line called "Previous year", read on this year's buckets (a month without data last year leaves a gap). When last year cannot be read the chart still shows this year.
 
@@ -253,6 +283,12 @@ An endpoint that answers an object of label: value pairs (pipelinq's `/api/rappo
 "endpointSource": { "url": "/apps/pipelinq/api/rapportage/channels", "responsePath": "distribution", "entries": true, "entriesName": "Contacts", "entryLabels": { "telefoon": "Phone", "email": "Email" } }
 ```
 
+When the series themselves are data (one per workflow column, per team), `seriesFrom` names the array of `{ name, data }` in the answer: the chart draws as many series as the answer holds, against the categories at `labelsPath`. It excludes `series[]`; a manifest that sets both is refused.
+
+```json
+"endpointSource": { "url": "/apps/stackiq/api/flow", "labelsPath": "weeks", "seriesFrom": "columns" }
+```
+
 For an array answer, `sort: "asc"` or `"desc"` orders the items by the first series' value (default: the answer's order), and `labels` (`{ "<answered label>": "<shown label>" }`) shows a shorter word for a label through the host's translate; a label it does not name stays as answered:
 
 ```json
@@ -310,7 +346,7 @@ Two chart kinds are drawn as plain rows instead of an ApexCharts canvas, as the 
 }
 ```
 
-`chartKind: "matrix"` draws one row per series and one column per category, each cell tinted in four steps by its share of the largest value (board DqProcesanalyse "Dagen per fase"). An endpoint with one row per series names them with `rowsPath`, `rowLabelPath` (default `label`) and `rowValuesPath` (default `values`); the columns come from `labelsPath`. `valueFormat: { "name": "number", "suffix": " d" }` reads "9 d". A text value in the rows (dossiq sends `"none"` for a phase a case type never passes) stays a text cell, through the host's translate, never "0 d"; a cell without a value shows `emptyCellLabel` when set, and stays blank otherwise.
+`chartKind: "matrix"` draws one row per series and one column per category, each cell tinted in four steps by its share of the largest value (board DqProcesanalyse "Dagen per fase"). An endpoint with one row per series names them with `rowsPath`, `rowLabelPath` (default `label`) and `rowValuesPath` (default `values`); the columns come from `labelsPath`. `valueFormat: { "name": "number", "suffix": " d" }` reads "9 d". Any object form also takes a `divisor` that divides each value before it is formatted, so amounts stored in euro cents show as euros: `{ "name": "currency-compact", "divisor": 100 }`. A text value in the rows (dossiq sends `"none"` for a phase a case type never passes) stays a text cell, through the host's translate, never "0 d"; a cell without a value shows `emptyCellLabel` when set, and stays blank otherwise.
 
 ```json
 {

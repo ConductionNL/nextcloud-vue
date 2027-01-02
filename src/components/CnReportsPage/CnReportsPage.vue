@@ -311,6 +311,9 @@
 					<span v-if="categoryName(card)" class="cn-reports-page__card-category">
 						{{ categoryName(card) }}
 					</span>
+					<span v-if="card.meta" class="cn-reports-page__card-meta" data-testid="cn-report-card-meta">
+						{{ card.meta }}
+					</span>
 				</a>
 				<div v-if="actionsFor(card).length > 0" class="cn-reports-page__card-actions" data-testid="cn-report-card-actions">
 					<NcButton v-for="action in actionsFor(card)"
@@ -404,6 +407,20 @@ export default {
 		 */
 		cards: {
 			type: Array,
+			default: null,
+		},
+
+		/**
+		 * Where the cards are read from when they are objects, not a static
+		 * list: `{ url, responsePath?, fields?, route?, params?, countLabel? }`.
+		 * Without `route` the cards open nothing and carry `cardActions`.
+		 * A `fields.meta` that reads a list (such as `widgets`) counts its
+		 * length, and `countLabel` (such as `Widgets: {count}`) words it.
+		 *
+		 * @type {object|null}
+		 */
+		cardSource: {
+			type: Object,
 			default: null,
 		},
 
@@ -626,6 +643,8 @@ export default {
 			activeCategory: 'all',
 			// The per-card state `config.cardState` answers, keyed by card id.
 			cardStates: {},
+			// The cards `config.cardSource` read, in card shape.
+			sourceCards: [],
 			// `<card id>:<action id>` while a card action runs, else ''.
 			runningAction: '',
 		}
@@ -662,6 +681,7 @@ export default {
 			const fromProps = {}
 			for (const key of [
 				'cards',
+				'cardSource',
 				'categories',
 				'description',
 				'title',
@@ -831,13 +851,13 @@ export default {
 		 * @spec openspec/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
 		 */
 		resolvedCards() {
-			const declared = this.config.cards
-			if (!Array.isArray(declared)) {
-				return []
-			}
+			const declared = [
+				...(Array.isArray(this.config.cards) ? this.config.cards : []),
+				...this.sourceCards,
+			]
 
 			return declared
-				.filter((card) => card && (card.route || card.href) && card.label)
+				.filter((card) => card && (card.route || card.href || card.targetless) && card.label)
 				.map((card) => ({
 					...card,
 					label: this.tr(card.label),
@@ -852,6 +872,23 @@ export default {
 		},
 
 		/**
+		 * The declared `config.categories`, plus each category only a sourced
+		 * card names, labelled with its own key, after the declared ones.
+		 *
+		 * @spec openspec/changes/reports-source-categories/specs/reports-source-categories/spec.md#requirement-a-category-only-sourced-cards-name-is-a-category-of-the-page
+		 * @return {object} Category key to label.
+		 */
+		knownCategories() {
+			const known = { ...(this.config.categories || {}) }
+			for (const card of this.sourceCards) {
+				if (card.category && !Object.hasOwn(known, card.category)) {
+					known[card.category] = card.category
+				}
+			}
+			return known
+		},
+
+		/**
 		 * Category value/label pairs, offered only for categories that hold a
 		 * card. A filter listing empty categories teaches the reader that the
 		 * app has reports it does not have.
@@ -859,7 +896,7 @@ export default {
 		 * @return {Array<object>} The options.
 		 */
 		categoryOptions() {
-			const declared = this.config.categories || {}
+			const declared = this.knownCategories
 			const used = new Set(this.resolvedCards.map((card) => card.category).filter(Boolean))
 			const options = [{ value: 'all', label: this.allLabel }]
 
@@ -872,14 +909,14 @@ export default {
 
 		/**
 		 * The board look's sections: the cards without a category first, under
-		 * no heading, then one section per declared category that holds a
+		 * no heading, then one section per known category that holds a
 		 * card, in the declared order, headed by its label.
 		 *
 		 * @spec openspec/specs/reports-page/spec.md#requirement-the-reports-page-takes-the-board-look
 		 * @return {Array<{key: string, label: string, cards: Array<object>}>} The sections.
 		 */
 		boardSections() {
-			const declared = this.config.categories || {}
+			const declared = this.knownCategories
 			const sections = []
 			const loose = this.resolvedCards.filter((card) => !card.category || !Object.hasOwn(declared, card.category))
 			if (loose.length > 0) {
@@ -1048,6 +1085,7 @@ export default {
 	},
 
 	mounted() {
+		this.loadSourceCards()
 		this.loadCardStates()
 	},
 
@@ -1115,7 +1153,7 @@ export default {
 		 * @return {string} The label, or an empty string.
 		 */
 		categoryName(card) {
-			const declared = this.config.categories || {}
+			const declared = this.knownCategories
 
 			return this.tr((card.category && declared[card.category]) || '')
 		},
@@ -1165,6 +1203,59 @@ export default {
 		},
 
 		/**
+		 * Read `config.cardSource` (`{ url, responsePath?, fields?, route, params? }`):
+		 * one card per object, its fields mapped by `fields` (defaults: `id`,
+		 * `label` from `title`, `description`, `category`, `meta`, `pill`).
+		 * The card opens the route `route` with `params` (default `{ id }`),
+		 * each value read from the object when it names a field of it. A
+		 * failed read leaves the declared cards alone.
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/reports-card-source/specs/reports-card-source/spec.md#requirement-a-reports-page-reads-its-cards-from-objects
+		 */
+		async loadSourceCards() {
+			const source = this.config.cardSource
+			const hasActions = Array.isArray(this.config.cardActions) && this.config.cardActions.length > 0
+			if (!source || typeof source.url !== 'string' || source.url === '' || (!source.route && !hasActions)) {
+				return
+			}
+			try {
+				const [{ default: axios }, { generateUrl }] = await Promise.all([import('@nextcloud/axios'), import('@nextcloud/router')])
+				const response = await axios.get(/^https?:\/\//i.test(source.url) ? source.url : generateUrl(source.url))
+				const data = source.responsePath ? readPath(response.data, source.responsePath) : response.data
+				const rows = Array.isArray(data) ? data : (data && Array.isArray(data.results) ? data.results : [])
+				const fields = { id: 'id', label: 'title', description: 'description', category: 'category', meta: 'meta', pill: 'pill', ...(source.fields || {}) }
+				const read = (row, key) => {
+					const value = readPath(row, fields[key])
+					if (key === 'meta' && value !== null && value !== undefined && source.countLabel) {
+						const count = Array.isArray(value) ? value.length : value
+						return this.tr(source.countLabel).replace('{count}', String(count))
+					}
+					return value === null || value === undefined ? '' : String(value)
+				}
+				const paramMap = source.params && typeof source.params === 'object' ? source.params : { id: fields.id }
+				this.sourceCards = rows
+					.filter((row) => row && typeof row === 'object' && read(row, 'id') !== '')
+					.map((row) => ({
+						id: read(row, 'id'),
+						label: read(row, 'label'),
+						description: read(row, 'description'),
+						category: read(row, 'category') || undefined,
+						meta: read(row, 'meta'),
+						pill: read(row, 'pill'),
+						route: source.route,
+						targetless: !source.route,
+						params: Object.fromEntries(Object.entries(paramMap).map(([name, field]) => {
+							const value = readPath(row, field)
+							return [name, value === null || value === undefined ? field : value]
+						})),
+					}))
+			} catch {
+				this.sourceCards = []
+			}
+		},
+
+		/**
 		 * Read `config.cardState` (`{ url, responsePath?, keyField? }`): rows
 		 * keyed by `keyField` (default `id`), or a map keyed by card id. A
 		 * failed read leaves every card without state.
@@ -1210,6 +1301,9 @@ export default {
 		hrefFor(card) {
 			if (card.href) {
 				return card.href
+			}
+			if (card.targetless) {
+				return undefined
 			}
 			if (!this.$router) {
 				return '#'
@@ -1278,20 +1372,27 @@ export default {
 		 * @spec openspec/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
 		 */
 		open(card, event) {
-			if (!card.href) {
+			if (!card.href && !card.targetless) {
 				followLinkClick(event, this.locationOf(card), this.$router)
 			}
 		},
 
 		/**
-		 * The router location of a card: its route name and optional query.
+		 * The router location of a card: its route name and optional params and query.
 		 *
 		 * @param {object} card The card.
-		 * @return {{name: string, query: (object|undefined)}} The location.
+		 * @return {{name: string, params: (object|undefined), query: (object|undefined)}} The location.
 		 * @spec openspec/specs/reports-page-panel/spec.md#requirement-a-board-reports-page-can-be-one-panel-of-report-cards
 		 */
 		locationOf(card) {
-			return card.query ? { name: card.route, query: card.query } : { name: card.route }
+			const location = { name: card.route }
+			if (card.params) {
+				location.params = card.params
+			}
+			if (card.query) {
+				location.query = card.query
+			}
+			return location
 		},
 	},
 }
@@ -1388,7 +1489,8 @@ export default {
 }
 
 .cn-reports-page__card-description,
-.cn-reports-page__card-category {
+.cn-reports-page__card-category,
+.cn-reports-page__card-meta {
 	color: var(--color-text-maxcontrast);
 	font-size: 0.9em;
 }

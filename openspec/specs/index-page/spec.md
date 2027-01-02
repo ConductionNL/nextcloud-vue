@@ -3538,3 +3538,108 @@ Every reader of Nextcloud user statuses in the library (the `team-workload` widg
 - GIVEN the status list answers nothing
 - AND Jamal has the message "Buiten" and Lars is online
 - THEN the members' "today" column reads "Buiten" and "Present"
+
+### Requirement: An index page reads the app config the server provisions
+
+CnAppRoot SHALL provide `cnAppConfig` from the object its app provisions as `config` initial state, so an index page
+declared in the manifest resolves `@config.<key>` tokens in its quick filters, footer note and default filters without a
+host component. A value that is not a plain object SHALL read as an empty config. A page's own `appConfig` SHALL still
+win key by key.
+
+#### Scenario: A provisioned default pipeline
+
+- **GIVEN** pipelinq provisions `config` as `{ "defaultPipeline": "12" }`
+- **AND** its Leads index page declares `defaultFilters: { "pipeline": "@config.defaultPipeline?" }`
+- **WHEN** the page opens
+- **THEN** the list is filtered on pipeline `12`
+
+### Requirement: A row-count column is read beside the list
+
+When a table column's `aggregate` has `op: "count"` and its `where` holds
+exactly one `"@self.<path>"` value and no token elsewhere, `CnIndexPage` SHALL,
+when created in table view, send one list request for the aggregate's schema
+with `_limit=0`, the other `where` filters, and a terms facet on the linked
+key. `CnDataTable` SHALL take that answer once, within 30 seconds, and SHALL
+give each row the count of the bucket whose value equals the row's value, or 0
+when no bucket has it. It SHALL use the answer only when `total_count` equals
+the number of buckets and the bucket counts plus `missing` equal the total;
+otherwise, when the request failed, or when no answer was prefetched, it SHALL
+count as before.
+
+#### Scenario: Pages per portal in one request beside the list
+
+- **GIVEN** a column with `aggregate: { register: "portaliq", schema: "page", op: "count", where: { portal: "@self.slug" } }`
+- **WHEN** the index page is created in table view
+- **THEN** it sends one list request for `page` with `_limit` 0 and `_facets[portal][type]` = `terms`, before the list has answered
+- **AND** when the rows arrive, each row reads the count of its slug's bucket without another request
+- **AND** a portal without pages reads 0
+- @e2e exclude request shaping and bucket mapping, covered by `tests/utils/rowCountBesideTheList.spec.js` (jest)
+
+#### Scenario: An incomplete answer is not trusted
+
+- **GIVEN** the facet answer leaves buckets out, or its buckets do not add up to the total
+- **WHEN** the table loads its aggregates
+- **THEN** it counts through the batch count endpoint as before
+- @e2e exclude fallback, covered by `tests/utils/rowCountBesideTheList.spec.js` (jest)
+
+### Requirement: An endpoint source may fill its url from the page address
+
+The `endpoint` index source MAY take `queryParams`, a list of keys of the page's
+address it reads. Each such key SHALL be sent with the request. A `{key}` in the
+source's `url` SHALL be filled with that key's value, URL-encoded, and the key
+SHALL then not also be sent as a query parameter. While the url names a key the
+request does not hold, the source SHALL NOT send a request and SHALL show no
+rows, and its count SHALL be unknown. A key that is one of the source's own
+settings (`url`, the paths, the texts, `queryParams` itself) SHALL NOT be read
+from the address, even when `queryParams` names it.
+
+#### Scenario: A versions list read by file id
+@e2e exclude covered by tests/components/endpointSourceUrlFromRoute.spec.js
+- GIVEN an endpoint source with url `/apps/filinq/api/documents/{fileId}/versions` and `queryParams: ["fileId"]`
+- WHEN the page is opened with `?fileId=42`
+- THEN the source reads `/apps/filinq/api/documents/42/versions` without a `fileId` query parameter
+
+#### Scenario: No file id, no request
+@e2e exclude covered by tests/components/endpointSourceUrlFromRoute.spec.js
+- GIVEN the same source
+- WHEN the page is opened without `fileId`
+- THEN no request is sent and the list is empty
+
+#### Scenario: The address cannot replace the source's url
+@e2e exclude covered by tests/components/endpointSourceUrlFromRoute.spec.js
+- GIVEN an endpoint source whose `queryParams` names `url` and `fileId`
+- WHEN the page is opened with `?url=/apps/other/api/x&fileId=42`
+- THEN the source reads only `fileId` from the address and keeps its own url
+
+### Requirement: An endpoint index shows a summary of its answer
+
+An index page with `entitySource: "endpoint"` MAY declare `sourceConfig.summary`, a list of `{ label, path }`. The page SHALL read each entry's value at its dot-path in the same answer the rows came from, without a second request, and SHALL show the entries above the list in declared order: the label through the app's translate, a boolean as Yes or No. An entry whose path holds nothing, an object or a list SHALL be left out. A refused load SHALL show no summary. The declaration SHALL NOT be sent as a query parameter.
+
+#### Scenario: The verdict and counts show above the list
+
+- **GIVEN** an index page with `entitySource: "endpoint"` whose answer carries fields next to the rows (a verdict, counts per zone, a boolean flag), and a `summary` naming them
+- **WHEN** the page loads
+- **THEN** a summary block above the list shows those fields from the same answer, and only one request was made
+- @e2e exclude library component without an app page of its own; covered by Jest (CnIndexPageEndpointStates.spec.js, indexSourcesEndpointSummary.spec.js)
+
+### Requirement: An endpoint index saves a flag with a switch
+
+An endpoint index page MAY declare a switch bound to a boolean field of its answer, with a PUT url and an `{ enabled }` body. When the endpoint refuses the change with 409 and a `blocking` list, the switch SHALL stay in its old state and the page SHALL show the refusal text with the blocking entries named.
+
+#### Scenario: A refused flag stays and names what blocks it
+
+- **GIVEN** a declared switch bound to a boolean field of that answer with a PUT url and a `{ enabled }` body
+- **WHEN** the reader flips it and the endpoint answers 409 with a `blocking` list
+- **THEN** the switch stays in its old state and the refusal text, with the blocking entries named, is shown on the page
+- @e2e exclude library component without an app page of its own; covered by Jest (CnIndexPageEndpointStates.spec.js, indexSourcesEndpointFlagSwitch.spec.js)
+
+### Requirement: A row modal that saved reloads the list
+
+A row action that opens a registered modal with the row as props SHALL reload the list when the modal reports it saved. The modal's registry entry names the event that reports it with `refreshOn`; on that event the app root SHALL fire `cn:page:refresh` and close the modal. An entry without `refreshOn` SHALL behave as before.
+
+#### Scenario: The list reloads after the modal saved
+
+- **GIVEN** a row action that opens a registered modal with the row as props
+- **WHEN** the modal reports it saved
+- **THEN** the list reloads
+- @e2e exclude library component without an app page of its own; covered by Jest (CnAppRoot.registry.spec.js; the index page reloads on cn:page:refresh as before)

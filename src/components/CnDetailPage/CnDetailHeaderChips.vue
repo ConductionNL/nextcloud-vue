@@ -226,7 +226,7 @@ export default {
 			const isRefValue = (raw && typeof raw === 'object' && !Array.isArray(raw)) || slug !== ''
 			if (isRefValue) {
 				const refObj = (raw && typeof raw === 'object') ? raw : this.refs[`${slug}:${raw}`]
-				const label = pickRefLabel(refObj, entry.labelField)
+				const label = pickRefLabel(refObj, entry.labelField, entry.labelTemplate)
 				const idText = (raw && typeof raw === 'object') ? String(raw.id ?? raw.uuid ?? '') : String(raw)
 				chip.text = label || idText
 				chip.mono = label === ''

@@ -244,8 +244,9 @@ describe('CnSavedViewsPanel sections and gating', () => {
 		expect(items[0].text()).not.toContain('By ')
 	})
 
-	it('read access hides delete and share, and offers Save a copy', async () => {
+	it('read access hides edit, delete and share, and offers Save a copy', async () => {
 		const w = await manage(mountControl([readOnly]), 2)
+		expect(testids(w, 'cn-saved-views-edit')).toHaveLength(0)
 		expect(testids(w, 'cn-saved-views-delete')).toHaveLength(0)
 		expect(testids(w, 'cn-saved-views-share')).toHaveLength(0)
 		expect(testids(w, 'cn-saved-views-update')).toHaveLength(0)
@@ -260,8 +261,9 @@ describe('CnSavedViewsPanel sections and gating', () => {
 		expect(testids(w, 'cn-saved-views-copy')).toHaveLength(1)
 	})
 
-	it('owner access offers Share and Delete', async () => {
+	it('owner access offers Edit, Share and Delete', async () => {
 		const w = await manage(mountControl([own]), 1)
+		expect(testids(w, 'cn-saved-views-edit')).toHaveLength(1)
 		expect(testids(w, 'cn-saved-views-share')).toHaveLength(1)
 		expect(testids(w, 'cn-saved-views-delete')).toHaveLength(1)
 	})

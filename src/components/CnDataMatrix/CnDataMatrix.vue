@@ -22,6 +22,9 @@
 							:style="col.width ? { width: col.width } : null">
 							{{ col.label || col.key }}
 							<span v-if="weightText(col)" class="cn-data-matrix__weight">{{ weightText(col) }}</span>
+							<!-- @slot column-actions Actions beside a column's label. -->
+							<!-- @binding {object} column The column declaration. -->
+							<slot name="column-actions" :column="col" />
 						</th>
 						<th v-if="showRowTotals" class="cn-data-matrix__total-header">
 							{{ rowTotalsLabel }}
@@ -32,49 +35,60 @@
 					</tr>
 				</thead>
 				<tbody>
-					<tr v-for="row in rows"
-						:key="row[rowIdKey]"
-						class="cn-data-matrix__row"
-						:class="{ 'cn-data-matrix__row--top': highlightTopRank && ranks.get(row[rowIdKey]) === 1 }">
-						<th v-if="rowHeader"
-							scope="row"
-							class="cn-data-matrix__row-header"
-							:title="row[rowLabelKey]">
-							{{ row[rowLabelKey] }}
-							<span v-if="rowSublabelKey && row[rowSublabelKey]" class="cn-data-matrix__row-sublabel">{{ row[rowSublabelKey] }}</span>
-						</th>
-						<td v-for="col in columns"
-							:key="col.key"
-							class="cn-data-matrix__cell"
-							:class="cellClass(row, col)"
-							:data-row-id="row[rowIdKey]"
-							:data-col-key="col.key">
-							<input v-if="isEditing(row, col)"
-								ref="activeInput"
-								type="text"
-								class="cn-data-matrix__cell-input"
-								:value="cellValue(row, col)"
-								:aria-label="inputLabel(row, col)"
-								:disabled="readOnly || isCellReadOnly(row, col)"
-								@blur="commitEdit(row, col, $event.target.value)"
-								@keydown="onInputKeydown($event, row, col)">
-							<span v-else
-								class="cn-data-matrix__cell-value"
-								:tabindex="isCellEditable(row, col) ? 0 : null"
-								:role="isCellEditable(row, col) ? 'button' : null"
-								:aria-label="isCellEditable(row, col) ? cellLabel(row, col) : null"
-								@click="startEdit(row, col)"
-								@keydown="onCellKeydown($event, row, col)">
-								{{ formatCell(cellValue(row, col), col) }}
-							</span>
-						</td>
-						<td v-if="showRowTotals" class="cn-data-matrix__total-cell">
-							{{ formatTotal(rowTotal(row)) }}
-						</td>
-						<td v-if="showRank" class="cn-data-matrix__total-cell cn-data-matrix__rank-cell">
-							{{ ranks.has(row[rowIdKey]) ? ranks.get(row[rowIdKey]) : '' }}
-						</td>
-					</tr>
+					<template v-for="(row, rowIndex) in rows" :key="row[rowIdKey]">
+						<tr v-if="groupHeading(rowIndex) !== null"
+							class="cn-data-matrix__group-row">
+							<th :colspan="groupColspan"
+								scope="colgroup"
+								class="cn-data-matrix__group-header">
+								{{ groupHeading(rowIndex) }}
+							</th>
+						</tr>
+						<tr class="cn-data-matrix__row"
+							:class="{ 'cn-data-matrix__row--top': highlightTopRank && ranks.get(row[rowIdKey]) === 1 }">
+							<th v-if="rowHeader"
+								scope="row"
+								class="cn-data-matrix__row-header"
+								:title="row[rowLabelKey]">
+								{{ row[rowLabelKey] }}
+								<span v-if="rowSublabelKey && row[rowSublabelKey]" class="cn-data-matrix__row-sublabel">{{ row[rowSublabelKey] }}</span>
+								<!-- @slot row-actions Actions beside a row's label. -->
+								<!-- @binding {object} row The row record. -->
+								<slot name="row-actions" :row="row" />
+							</th>
+							<td v-for="col in columns"
+								:key="col.key"
+								class="cn-data-matrix__cell"
+								:class="cellClass(row, col)"
+								:data-row-id="row[rowIdKey]"
+								:data-col-key="col.key">
+								<input v-if="isEditing(row, col)"
+									ref="activeInput"
+									type="text"
+									class="cn-data-matrix__cell-input"
+									:value="cellValue(row, col)"
+									:aria-label="inputLabel(row, col)"
+									:disabled="readOnly || isCellReadOnly(row, col)"
+									@blur="commitEdit(row, col, $event.target.value)"
+									@keydown="onInputKeydown($event, row, col)">
+								<span v-else
+									class="cn-data-matrix__cell-value"
+									:tabindex="isCellEditable(row, col) ? 0 : null"
+									:role="isCellEditable(row, col) ? 'button' : null"
+									:aria-label="isCellEditable(row, col) ? cellLabel(row, col) : null"
+									@click="startEdit(row, col)"
+									@keydown="onCellKeydown($event, row, col)">
+									{{ formatCell(cellValue(row, col), col) }}
+								</span>
+							</td>
+							<td v-if="showRowTotals" class="cn-data-matrix__total-cell">
+								{{ formatTotal(rowTotal(row)) }}
+							</td>
+							<td v-if="showRank" class="cn-data-matrix__total-cell cn-data-matrix__rank-cell">
+								{{ ranks.has(row[rowIdKey]) ? ranks.get(row[rowIdKey]) : '' }}
+							</td>
+						</tr>
+					</template>
 					<tr v-if="showColumnTotals" class="cn-data-matrix__totals-row">
 						<th v-if="rowHeader" class="cn-data-matrix__totals-label">
 							{{ columnTotalsLabel }}
@@ -102,6 +116,7 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { evalFormula } from '../../utils/evalFormula.js'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 import { userLocale } from '../../utils/userLocale.js'
 
 const ROUNDERS = Object.freeze({ round: Math.round, ceil: Math.ceil, floor: Math.floor })
@@ -172,11 +187,13 @@ export default {
 		/**
 		 * Column declarations.
 		 *
-		 * @type {Array<{key:string,label?:string,type?:'number'|'string',readOnly?:boolean,formula?:string,round?:'round'|'ceil'|'floor',formatter?:(value: unknown) => string,aggregate?:'sum'|'avg'|'count'|'none',width?:string,weight?:number,weightLabel?:string}>}
+		 * @type {Array<{key:string,label?:string,type?:'number'|'string'|'tristate',readOnly?:boolean,formula?:string,round?:'round'|'ceil'|'floor',formatter?:(value: unknown) => string,aggregate?:'sum'|'avg'|'count'|'none',width?:string,weight?:number,weightLabel?:string}>}
 		 */
 		columns: { type: Array, default: () => [] },
 		/** Field on each row carrying its id. */
 		rowIdKey: { type: String, default: 'id' },
+		/** Field on each row naming its group; a heading row shows before the first row of each group (empty: no headings). */
+		groupKey: { type: String, default: '' },
 		/** Field on each row carrying its label (shown in the row header). */
 		rowLabelKey: { type: String, default: 'label' },
 		/** Header for the row-label column (empty hides it). */
@@ -213,6 +230,8 @@ export default {
 		highlightTopRank: { type: Boolean, default: false },
 		/** Field on each row with a second line under its label, such as a price. */
 		rowSublabelKey: { type: String, default: '' },
+		/** Field on each row that, when truthy, makes every cell of that row read only. */
+		rowReadOnlyKey: { type: String, default: '' },
 	},
 
 	emits: ['cell-edit'],
@@ -223,6 +242,11 @@ export default {
 	},
 
 	computed: {
+		/** Columns a group heading spans: the row header, the data columns and the totals. */
+		groupColspan() {
+			return (this.rowHeader ? 1 : 0) + this.columns.length + (this.showRowTotals ? 1 : 0) + (this.showRank ? 1 : 0)
+		},
+
 		/** @return {string} The rank column header. */
 		resolvedRankLabel() {
 			return this.rankLabel || t('nextcloud-vue', 'Rank')
@@ -310,6 +334,26 @@ export default {
 
 	methods: {
 		/**
+		 * The group heading to show above a row, or null when it continues the group above.
+		 *
+		 * @param {number} index The row's position.
+		 * @return {string|null}
+		 */
+		groupHeading(index) {
+			if (!this.groupKey) {
+				return null
+			}
+			const group = this.rows[index][this.groupKey]
+			if (group === undefined || group === null || group === '') {
+				return null
+			}
+			if (index > 0 && this.rows[index - 1][this.groupKey] === group) {
+				return null
+			}
+			return String(group)
+		},
+
+		/**
 		 * Whether the given (row, col) is the active edit cell.
 		 *
 		 * @param {object} row Row record.
@@ -328,7 +372,7 @@ export default {
 		 * @return {boolean}
 		 */
 		isCellReadOnly(row, col) {
-			return Boolean(col.readOnly || col.formula)
+			return Boolean(col.readOnly || col.formula || (this.rowReadOnlyKey && row && row[this.rowReadOnlyKey]))
 		},
 
 		/**
@@ -350,10 +394,10 @@ export default {
 		 * @return {string} The label.
 		 */
 		inputLabel(row, col) {
-			return t('nextcloud-vue', '{column}, {row}', {
+			return translateUnescaped('nextcloud-vue', '{column}, {row}', {
 				column: col.label || col.key,
 				row: row[this.rowLabelKey] ?? row[this.rowIdKey],
-			}, undefined, { escape: false })
+			})
 		},
 
 		/**
@@ -367,8 +411,8 @@ export default {
 			const value = this.formatCell(this.cellValue(row, col), col)
 			const vars = { cell: this.inputLabel(row, col), value: String(value) }
 			return value === ''
-				? t('nextcloud-vue', '{cell}: empty', vars, undefined, { escape: false })
-				: t('nextcloud-vue', '{cell}: {value}', vars, undefined, { escape: false })
+				? translateUnescaped('nextcloud-vue', '{cell}: empty', vars)
+				: translateUnescaped('nextcloud-vue', '{cell}: {value}', vars)
 		},
 
 		/**
@@ -446,11 +490,17 @@ export default {
 		 * @return {string} The display string.
 		 */
 		formatCell(value, col) {
-			if (value === undefined || value === null || value === '') {
+			if ((value === undefined || value === null || value === '') && col.type !== 'tristate') {
 				return ''
+			}
+			if (col.type === 'tristate' && (value === undefined || value === null || value === '')) {
+				return t('nextcloud-vue', 'Unknown')
 			}
 			if (typeof col.formatter === 'function') {
 				return col.formatter(value)
+			}
+			if (col.type === 'tristate') {
+				return value === true ? t('nextcloud-vue', 'Yes') : (value === false ? t('nextcloud-vue', 'No') : '')
 			}
 			if (col.type === 'number') {
 				const n = Number(value)
@@ -475,6 +525,8 @@ export default {
 			return {
 				'cn-data-matrix__cell--read-only': this.readOnly || this.isCellReadOnly(row, col),
 				'cn-data-matrix__cell--number': col.type === 'number',
+				'cn-data-matrix__cell--yes': col.type === 'tristate' && this.cellValue(row, col) === true,
+				'cn-data-matrix__cell--no': col.type === 'tristate' && this.cellValue(row, col) === false,
 			}
 		},
 
@@ -487,6 +539,10 @@ export default {
 		 */
 		startEdit(row, col) {
 			if (this.readOnly || this.isCellReadOnly(row, col)) {
+				return
+			}
+			if (col.type === 'tristate') {
+				this.cycleTristate(row, col)
 				return
 			}
 			this.editing = { rowId: row[this.rowIdKey], colKey: col.key }
@@ -525,6 +581,20 @@ export default {
 			 *   Payload: `{rowId, colKey, value, row}`.
 			 * @type {object}
 			 */
+			this.$emit('cell-edit', { rowId: row[this.rowIdKey], colKey: col.key, value, row })
+		},
+
+		/**
+		 * A tri-state cell moves on one step: unknown, yes, no, unknown again.
+		 *
+		 * @param {object} row Row record.
+		 * @param {object} col Column definition.
+		 * @return {void}
+		 * @spec openspec/changes/data-matrix-page-widget/specs/data-matrix-page-widget/spec.md#requirement-a-matrix-cell-can-be-tri-state
+		 */
+		cycleTristate(row, col) {
+			const current = this.cellValue(row, col)
+			const value = current === true ? false : (current === false ? null : true)
 			this.$emit('cell-edit', { rowId: row[this.rowIdKey], colKey: col.key, value, row })
 		},
 
@@ -681,6 +751,13 @@ export default {
 	border-right: 1px solid var(--color-border);
 }
 
+.cn-data-matrix__group-header {
+	text-align: start;
+	font-weight: bold;
+	padding: 8px 6px 4px;
+	background: var(--color-background-dark);
+}
+
 .cn-data-matrix__row-header {
 	background: var(--color-background-hover);
 	text-align: left;
@@ -703,6 +780,16 @@ export default {
 
 .cn-data-matrix__cell--number {
 	text-align: right;
+}
+
+.cn-data-matrix__cell--yes {
+	background: var(--color-success-hover, var(--color-background-hover));
+	color: var(--color-success-text, var(--color-main-text));
+}
+
+.cn-data-matrix__cell--no {
+	background: var(--color-error-hover, var(--color-background-hover));
+	color: var(--color-error-text, var(--color-main-text));
 }
 
 .cn-data-matrix__cell-value {

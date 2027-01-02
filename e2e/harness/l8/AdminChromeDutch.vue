@@ -12,6 +12,7 @@
 <template>
 	<div style="width: 1000px" data-testid="admin-chrome-dutch">
 		<CnAdminSettingsShell
+			v-if="translated"
 			appId="pipelinq"
 			appName="Pipelinq"
 			look="board"
@@ -39,7 +40,9 @@ import { registerTranslations } from '../../../src/l10n/index.js'
 import '../../../src/css/index.css'
 
 globalThis._nc_l10n_language = 'nl'
-registerTranslations()
+// The Dutch catalogue loads as its own chunk: render once it is registered,
+// as an app mounts after registerTranslations() settles.
+const translationsReady = registerTranslations()
 
 export default {
 	name: 'AdminChromeDutch',
@@ -48,8 +51,15 @@ export default {
 
 	data() {
 		return {
+			translated: !translationsReady,
 			groups: [{ name: 'Pipelinq-objecten', types: [{ slug: 'client', label: 'Klant' }, { slug: 'contact', label: 'Contact' }] }],
 		}
+	},
+
+	created() {
+		translationsReady?.then(() => {
+			this.translated = true
+		})
 	},
 }
 </script>

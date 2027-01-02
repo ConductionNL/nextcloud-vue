@@ -137,6 +137,23 @@ describe('the trigger is a node, not a field', () => {
 		expect(labels).toContain('Description')
 	})
 
+	it('edits the flow’s slug and configuration, its portable identity', async () => {
+		const wrapper = await mountSettings({ slug: 'old-slug', configuration: 'pkg-a' })
+		const fields = wrapper.findAllComponents({ name: 'NcTextField' })
+		const byLabel = (label) => fields.find((f) => f.props('label') === label)
+
+		expect(byLabel('Slug').props('modelValue')).toBe('old-slug')
+		expect(byLabel('Configuration').props('modelValue')).toBe('pkg-a')
+
+		byLabel('Slug').vm.$emit('update:modelValue', 'new-slug')
+		byLabel('Configuration').vm.$emit('update:modelValue', '')
+		await wrapper.vm.$nextTick()
+
+		expect(wrapper.vm.store.flow.slug).toBe('new-slug')
+		// An emptied configuration is no configuration, not an empty identifier.
+		expect(wrapper.vm.store.flow.configuration).toBeNull()
+	})
+
 	it('and says where the trigger lives instead, rather than dropping it silently', async () => {
 		const wrapper = await mountSettings()
 		const note = wrapper.find('[data-testid="flow-settings-trigger-note"]')

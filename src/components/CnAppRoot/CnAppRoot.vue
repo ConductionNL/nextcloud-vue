@@ -62,7 +62,7 @@
 	<NcContent
 		:appName="appDisplayName || (manifest && manifest.name) || appId"
 		:data-nldesign-theme-scope="appId"
-		:class="{ 'cn-app-root--with-environment': environmentName, 'cn-look-board': resolvedLook === 'board', 'cn-app-root--page-ground': pageGround, 'cn-app-root--opaque-shell': isOpaqueShell(), 'cn-app-root--nav-blur': isNavBlurShell() }"
+		:class="{ 'cn-app-root--with-environment': environmentName, 'cn-look-board': resolvedLook === 'board', 'cn-app-root--page-ground': pageGround, 'cn-app-root--opaque-shell': isOpaqueShell(), 'cn-app-root--nav-blur': isNavBlurShell(), 'cn-app-root--chromeless': isChromelessPage() }"
 		data-testid="cn-app-root">
 		<!-- Names a development, test or acceptance environment on every screen; cannot be dismissed. Production shows nothing. -->
 		<CnEnvironmentBanner
@@ -219,7 +219,7 @@
 			     empty slot falls back to the default CnAppNav (ensureValidVNode),
 			     which is why launchpad passed a hidden empty span. -->
 			<slot
-				v-if="!hideMenu"
+				v-if="!isMenuHidden()"
 				name="menu"
 				:manifest="menuManifest"
 				:permissions="permissions"
@@ -370,7 +370,7 @@
 			      </template>
 			-->
 			<!-- eslint-disable-next-line vue/attribute-hyphenation -- on a <slot>, the attribute IS the scoped-slot prop's key: hyphenating it would rename `pageSidebarComponent` for every consumer destructuring this slot -->
-			<slot v-if="cnPageSidebarVisible.value !== false" name="sidebar" :pageSidebarComponent="pageSidebarComponent">
+			<slot v-if="cnPageSidebarVisible.value !== false && !isChromelessPage()" name="sidebar" :pageSidebarComponent="pageSidebarComponent">
 				<component
 					:is="pageSidebarComponent"
 					v-if="pageSidebarComponent" />
@@ -411,7 +411,7 @@
 			    CnAppRootObjectSidebar.spec.js).
 			-->
 			<CnObjectSidebar
-				v-if="shouldAutoMountObjectSidebar"
+				v-if="shouldAutoMountObjectSidebar && !isChromelessPage()"
 				:open="effectiveObjectSidebarState.open === true"
 				:tabs="effectiveObjectSidebarState.tabs"
 				:useRegistry="objectSidebarUseRegistry"
@@ -435,7 +435,7 @@
 			  Gating (health probe, pageKind overrides) happens inside the
 			  component; app opt-in is via the `aiCompanion` prop (default off).
 			-->
-			<CnAiCompanion v-if="mountsAiCompanion" :chatAppId="chatAppId" :defaultAgent="aiDefaultAgent" />
+			<CnAiCompanion v-if="mountsAiCompanion && !isChromelessPage()" :chatAppId="chatAppId" :defaultAgent="aiDefaultAgent" />
 
 			<!--
 			  Non-gating setup wizard (REQ-SETUP-NV-012 optional path). Shown
@@ -742,8 +742,7 @@
 				:is="activeModalComponent"
 				v-if="activeModalComponent"
 				v-bind="activeModalProps"
-				@close="activeModalKey = null"
-				@update:open="activeModalKey = null" />
+				v-on="activeModalListeners" />
 		</template>
 	</NcContent>
 </template>
@@ -751,6 +750,7 @@
 <script>
 import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
+import { emit as emitBusEvent } from '@nextcloud/event-bus'
 import { loadState } from '@nextcloud/initial-state'
 import { getLanguage, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
@@ -800,6 +800,7 @@ import { batchedListCount } from '../../utils/batchedListCount.js'
 import { enableBoardLookStyle } from '../../utils/boardLookStyle.js'
 import { BUILT_IN_FORMATTERS } from '../../utils/builtInFormatters.js'
 import { resolveModalEntry } from '../../utils/builtInModals.js'
+import { currentPageCredential, isSameOriginRequest, setPageCredential } from '../../utils/cnTransport.js'
 import { afterCurrentTask, countInFlight, countKey } from '../../utils/countsInFlight.js'
 import { addDiagnosticsListener, clearReportedDiagnostics, reportDiagnostic } from '../../utils/diagnostics.js'
 import { setFeatureFlags } from '../../utils/featureFlags.js'
@@ -807,15 +808,18 @@ import { countFilterParams } from '../../utils/fetchFilterCounts.js'
 import { DEFAULT_FORGE, resolveForge } from '../../utils/forge.js'
 import { BUILT_IN_KB_PROVIDERS } from '../../utils/kbSearchProviders.js'
 import { appCatalogHas, createManifestTranslate } from '../../utils/manifestTranslate.js'
+import { resolveModalNavigateTarget } from '../../utils/modalNavigateOn.js'
 import { installModalStack, uninstallModalStack } from '../../utils/modalStack.js'
 import { loadMyTeam } from '../../utils/myTeam.js'
 import { OBJECTS_CHANGED_EVENT } from '../../utils/objectSignals.js'
 import { offlineForms } from '../../utils/offlineManifest.js'
+import { installBrowserErrorCapture } from '../../utils/recentErrors.js'
 import { resolveBrand } from '../../utils/resolveBrand.js'
 import { dropOptionalUnresolved, MY_TEAM_TOKEN, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { pageOffersSavedViews } from '../../utils/savedViewHelpers.js'
 import { normalizeSavedViewMenu, SAVED_VIEW_MENU_KEY, SAVED_VIEW_MENU_PREFIX, syncSavedViewMenu, toggleSavedViewMenuEntry, withSavedViewMenu } from '../../utils/savedViewMenu.js'
 import { thematiqDrawsTopBarBrand } from '../../utils/thematiqLightLayout.js'
+import { translateUnescaped } from '../../utils/translateUnescaped.js'
 import { passesContextPredicates } from '../../utils/visibleIfContext.js'
 import { defaultPageSidebars } from '../CnPageRenderer/pageTypes.js'
 
@@ -907,6 +911,26 @@ function readFeatureState(appId) {
 }
 
 /**
+ * The app config the server provisions as `config` initial state, for
+ * `@config.<key>` tokens on pages that are given no config of their own.
+ * Anything but a plain object reads as none.
+ *
+ * @param {string} appId The app id.
+ * @return {object}
+ */
+function readAppConfigState(appId) {
+	if (!appId) {
+		return {}
+	}
+	try {
+		const value = loadState(appId, 'config', {})
+		return value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+	} catch {
+		return {}
+	}
+}
+
+/**
  * Whether a menu count's filter names the reader's team (`@myTeam`).
  *
  * @param {object} [filter] The count's filter.
@@ -969,6 +993,9 @@ export default {
 		// eslint-disable-next-line @typescript-eslint/no-this-alias
 		const self = this
 		return {
+			// A page declaring `guard: true` holds router navigation through this
+			// until it releases (public-and-chromeless-pages).
+			cnNavigationGuard: self.ensureNavigationGuard(),
 			// Maker code (sandboxed-code-frame): CnCodeFrame asks the host for the
 			// document URL through this; '' when the host gives no resolver.
 			cnCodeFrameUrl: (args) => (typeof self.codeFrameUrl === 'function' ? self.codeFrameUrl(args) : ''),
@@ -1173,6 +1200,15 @@ export default {
 			 * wiring.
 			 */
 			cnAppId: this.appId,
+			/**
+			 * The app config `@config.<key>` tokens resolve against on pages
+			 * that set none (an index page's quick filters, footer note and
+			 * default filters), read once from the app's `config` initial
+			 * state. A dashboard or detail page providing its own wins below it.
+			 *
+			 * @spec openspec/specs/index-page/spec.md#requirement-an-index-page-reads-the-app-config-the-server-provisions
+			 */
+			cnAppConfig: readAppConfigState(this.appId),
 			/**
 			 * The app's labels for its notification rules, read by the
 			 * notification-preferences pane in the user-settings modal. A
@@ -3231,9 +3267,9 @@ export default {
 			const vars = { n: index + 1, m: steps.length }
 			const title = steps[index].title ? this.translate(steps[index].title) : ''
 			if (!title) {
-				return t('nextcloud-vue', 'You\'re at step {n} of {m}', vars, undefined, { escape: false })
+				return translateUnescaped('nextcloud-vue', 'You\'re at step {n} of {m}', vars)
 			}
-			return t('nextcloud-vue', 'You\'re at step {n} of {m}: {title}', { ...vars, title }, undefined, { escape: false })
+			return translateUnescaped('nextcloud-vue', 'You\'re at step {n} of {m}: {title}', { ...vars, title })
 		},
 
 		phase() {
@@ -3552,6 +3588,47 @@ export default {
 			const entry = resolveModalEntry(this.registry, this.activeModalKey)
 			return (entry && entry.component) ? entry.component : null
 		},
+
+		/**
+		 * Listeners for the open registry modal: it closes on `close` and
+		 * `update:open`, and an entry with `navigateOn` also closes it and
+		 * opens that page when the named event arrives.
+		 *
+		 * @return {object}
+		 */
+		activeModalListeners() {
+			const close = () => {
+				this.activeModalKey = null
+			}
+			const listeners = { close, 'update:open': close }
+			const entry = this.activeModalKey ? resolveModalEntry(this.registry, this.activeModalKey) : null
+			const navigateOn = entry && entry.navigateOn
+			if (navigateOn && typeof navigateOn.event === 'string' && navigateOn.event !== '') {
+				listeners[navigateOn.event] = (payload) => {
+					close()
+					const target = resolveModalNavigateTarget(navigateOn, payload)
+					if (target && this.$router && typeof this.$router.push === 'function') {
+						this.$router.push(target)
+					}
+				}
+			}
+			const refreshOn = entry && entry.refreshOn
+			if (typeof refreshOn === 'string' && refreshOn !== '') {
+				// `refreshOn`: the modal's event that means it saved, so the page's
+				// list and widgets reload (cn:page:refresh) and the modal closes.
+				// On the same event as navigateOn, both happen.
+				const navigate = listeners[refreshOn]
+				listeners[refreshOn] = (payload) => {
+					emitBusEvent('cn:page:refresh', { reason: 'modal-saved', modal: this.activeModalKey })
+					if (typeof navigate === 'function') {
+						navigate(payload)
+					} else {
+						close()
+					}
+				}
+			}
+			return listeners
+		},
 	},
 
 	watch: {
@@ -3685,6 +3762,11 @@ export default {
 
 		'$route.name': function() {
 			clearReportedDiagnostics()
+			this.syncPageCredential()
+		},
+
+		'$route.params.token': function() {
+			this.syncPageCredential()
 		},
 
 		setupStatusLoading: {
@@ -3698,12 +3780,18 @@ export default {
 	},
 
 	created() {
+		this.installNavigationGuard()
+		this.installPageCredentialInterceptor()
+		this.syncPageCredential()
 		this.syncDiagnostics()
 		// Feature toggles: the manifest's declarations and the server's merged map (initial state `features`).
 		this.syncFeatureFlags()
 	},
 
+	/** @spec openspec/specs/issue-report-dialog/spec.md#requirement-the-bug-report-can-carry-recent-errors-and-logs */
 	mounted() {
+		// Keep the page's last uncaught errors, which a bug report can include.
+		installBrowserErrorCapture()
 		// Nested modals: without this every `.modal-mask` in the app shares one
 		// z-index, so two open dialogs tie and the painting order falls back to
 		// DOM order between two nodes teleported to <body> — clicks aimed at the
@@ -3770,6 +3858,19 @@ export default {
 	},
 
 	beforeUnmount() {
+		if (this.removeNavigationGuard) {
+			this.removeNavigationGuard()
+			this.removeNavigationGuard = null
+		}
+		if (this.pageCredentialInterceptor !== undefined && this.pageCredentialInterceptor !== null) {
+			axios.interceptors?.request?.eject?.(this.pageCredentialInterceptor)
+			this.pageCredentialInterceptor = null
+		}
+		if (this.pageCredentialErrorInterceptor !== undefined && this.pageCredentialErrorInterceptor !== null) {
+			axios.interceptors?.response?.eject?.(this.pageCredentialErrorInterceptor)
+			this.pageCredentialErrorInterceptor = null
+		}
+		setPageCredential('')
 		if (this.removeDiagnostics) {
 			this.removeDiagnostics()
 			this.removeDiagnostics = null
@@ -3812,7 +3913,7 @@ export default {
 				&& !this.capabilitiesLoading
 				&& this.missingApps.length === 0
 				&& this.phase === 'shell'
-				&& (this.hideMenu || !this.$slots.menu)
+				&& (this.isMenuHidden() || !this.$slots.menu)
 		},
 
 		/**
@@ -3830,7 +3931,7 @@ export default {
 				&& !this.capabilitiesLoading
 				&& this.missingApps.length === 0
 				&& this.phase === 'shell'
-				&& !this.hideMenu
+				&& !this.isMenuHidden()
 				&& !this.$slots.menu
 		},
 
@@ -4070,12 +4171,7 @@ export default {
 		 * @return {import('vue').Component|null} The sidebar component, or null.
 		 */
 		resolvePageSidebarComponent() {
-			const routeName = this.$route?.name
-			if (!routeName) {
-				return null
-			}
-
-			const page = (this.manifest?.pages ?? []).find((p) => p?.id === routeName)
+			const page = this.routedManifestPage()
 			if (!page || typeof page.sidebarComponent !== 'string' || page.sidebarComponent === '') {
 				return null
 			}
@@ -4095,6 +4191,127 @@ export default {
 			}
 
 			return this.resolveAdminSettingsComponent(page.sidebarComponent)
+		},
+
+		/**
+		 * The manifest page the current route names (the route name is the page id), or null.
+		 *
+		 * @return {object|null} The routed page.
+		 */
+		routedManifestPage() {
+			const routeName = this.$route?.name
+			if (!routeName) {
+				return null
+			}
+			return (this.manifest?.pages ?? []).find((p) => p?.id === routeName) ?? null
+		},
+
+		/**
+		 * Whether the routed page owns the whole window: `chrome: "none"`, or a
+		 * `public` page, which an anonymous visitor opens and so gets no app
+		 * navigation, sidebar or companion. The shell decides; pages never branch on the host.
+		 *
+		 * @spec openspec/changes/public-and-chromeless-pages/specs/app-root/spec.md
+		 * @return {boolean} True when the shell draws no app chrome for this page.
+		 */
+		isChromelessPage() {
+			const page = this.routedManifestPage()
+			return page !== null && (page.chrome === 'none' || page.public === true)
+		},
+
+		/**
+		 * Hand the routed public page's `:token` to the transport as its bearer
+		 * credential, and clear it on every other page. Widgets never read the token.
+		 *
+		 * @spec openspec/changes/public-and-chromeless-pages/specs/app-root/spec.md
+		 * @return {void}
+		 */
+		syncPageCredential() {
+			const page = this.routedManifestPage()
+			const token = page?.public === true ? this.$route?.params?.token : ''
+			setPageCredential(typeof token === 'string' ? token : '')
+		},
+
+		/**
+		 * Add the routed public page's token as the bearer credential to every
+		 * request through `@nextcloud/axios`, which the endpoint sources and
+		 * actions use; nothing is added on any other page.
+		 *
+		 * @spec openspec/changes/public-and-chromeless-pages/specs/app-root/spec.md
+		 * @return {void}
+		 */
+		installPageCredentialInterceptor() {
+			if (typeof axios?.interceptors?.request?.use !== 'function') {
+				return
+			}
+			this.pageCredentialInterceptor = axios.interceptors.request.use((config) => {
+				const token = currentPageCredential()
+				// Only to this origin: a widget that calls another host never gets the token.
+				if (token !== '' && isSameOriginRequest(config.url, config.baseURL)) {
+					config.headers = { ...(config.headers || {}), Authorization: `Bearer ${token}` }
+				}
+				return config
+			})
+			// A failed request's error carries its config into every log line that
+			// prints it; the token leaves it once the request is done.
+			if (typeof axios.interceptors.response?.use === 'function') {
+				this.pageCredentialErrorInterceptor = axios.interceptors.response.use((response) => response, (error) => {
+					const token = currentPageCredential()
+					const headers = error?.config?.headers
+					if (token !== '' && headers && typeof headers.Authorization === 'string' && headers.Authorization.includes(token)) {
+						headers.Authorization = 'Bearer [redacted]'
+					}
+					return Promise.reject(error)
+				})
+			}
+		},
+
+		/**
+		 * The handle a guarded page holds and releases navigation with; made once per root.
+		 *
+		 * @return {{hold: () => void, release: () => void, isHeld: () => boolean}} The handle.
+		 */
+		ensureNavigationGuard() {
+			if (!this.navigationGuardHandle) {
+				let held = false
+				this.navigationGuardHandle = {
+					hold: () => { held = true },
+					release: () => { held = false },
+					isHeld: () => held,
+				}
+			}
+			return this.navigationGuardHandle
+		},
+
+		/**
+		 * Keep the router on a page declaring `guard: true` while the page holds
+		 * navigation through the injected `cnNavigationGuard` (`hold()` /
+		 * `release()`); a page without the declaration can never block the router.
+		 *
+		 * @spec openspec/changes/public-and-chromeless-pages/specs/app-root/spec.md
+		 * @return {void}
+		 */
+		installNavigationGuard() {
+			const guard = this.ensureNavigationGuard()
+			if (!this.$router || typeof this.$router.beforeEach !== 'function') {
+				return
+			}
+			this.removeNavigationGuard = this.$router.beforeEach((to, from) => {
+				const page = (this.manifest?.pages ?? []).find((p) => p?.id === from?.name)
+				if (page?.guard === true && guard.isHeld() && to?.name !== from?.name) {
+					return false
+				}
+				return true
+			})
+		},
+
+		/**
+		 * Whether the app navigation is left out: the `hideMenu` prop, or a chromeless page.
+		 *
+		 * @return {boolean} True when no navigation renders.
+		 */
+		isMenuHidden() {
+			return this.hideMenu || this.isChromelessPage()
 		},
 
 		resolveAdminSettingsComponent(key) {
@@ -5094,6 +5311,19 @@ export default {
 #content-vue.cn-app-root--opaque-shell {
 	-webkit-backdrop-filter: none;
 	backdrop-filter: none;
+}
+
+/* A chromeless page (`chrome: "none"` or a public page) owns the whole
+   window: it covers Nextcloud's header and drops the content area's inset,
+   margin and rounded corners. The id outranks NcContent's scoped rule. */
+#content-vue.cn-app-root--chromeless {
+	position: fixed;
+	inset: 0;
+	z-index: 2000;
+	width: 100vw;
+	height: 100dvh;
+	margin: 0;
+	border-radius: 0;
 }
 
 /* A default-look shell keeps NcContent's tint but blurs only the see-through

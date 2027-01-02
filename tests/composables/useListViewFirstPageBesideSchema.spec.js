@@ -2,12 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Conduction B.V.
 
 /**
- * The mount's first page goes out beside the schema request when an earlier
- * visit recorded whether this register/schema asks for facets, so a warm load
- * does not wait a round trip for the schema. A hint the schema contradicts
- * reads the page again; without a hint the mount waits for the schema as
- * before (list-waits-for-its-schema). A `@myTeam` filter is never sent as the
- * literal token: the read waits for the team.
+ * The mount's first page goes out beside the schema request, so no load waits
+ * a round trip for the schema before asking for its rows. An earlier visit's
+ * record of whether this register/schema asks for facets decides whether the
+ * first page asks for them; without a record it does not. A guess the schema
+ * contradicts reads the page again, with facets. A `@myTeam` filter is never
+ * sent as the literal token: the read waits for the team.
  *
  * @spec openspec/specs/list-waits-for-its-schema/spec.md
  */
@@ -83,16 +83,45 @@ describe('useListView first page beside the schema', () => {
 		registerMyTeamSource(null)
 	})
 
-	it('without a hint the mount waits for the schema, then records the hint', async () => {
+	it('without a hint the first page goes out before the schema has arrived, without facets', async () => {
 		const schema = deferred()
 		const store = makeStore(schema.promise)
 		mountList(store)
 		await flush()
-		expect(store.fetchCollection).not.toHaveBeenCalled()
+		expect(store.fetchSchema).toHaveBeenCalledTimes(1)
+		expect(store.fetched).toEqual([{ params: expect.not.objectContaining({ _facets: 'extend' }), schemaIn: false }])
+		schema.resolve(PLAIN)
+		await flush()
+		expect(store.fetchCollection).toHaveBeenCalledTimes(1)
+		expect(window.localStorage.getItem(HINT)).toBe('0')
+	})
+
+	it('without a hint a facetable schema reads the page again with facets, and records the hint', async () => {
+		const schema = deferred()
+		const store = makeStore(schema.promise)
+		mountList(store)
+		await flush()
+		expect(store.fetched).toEqual([{ params: expect.not.objectContaining({ _facets: 'extend' }), schemaIn: false }])
 		schema.resolve(FACETABLE)
 		await flush()
-		expect(store.fetched).toEqual([{ params: expect.objectContaining({ _facets: 'extend' }), schemaIn: true }])
+		expect(store.fetched[1]).toEqual({ params: expect.objectContaining({ _facets: 'extend' }), schemaIn: true })
 		expect(window.localStorage.getItem(HINT)).toBe('1')
+	})
+
+	it('stays loading until both the schema and the first page are in', async () => {
+		const schema = deferred()
+		const page = deferred()
+		const store = makeStore(schema.promise)
+		store.fetchCollection = jest.fn(() => page.promise)
+		const list = mountList(store)
+		await flush()
+		expect(store.fetchCollection).toHaveBeenCalledTimes(1)
+		schema.resolve(PLAIN)
+		await flush()
+		expect(list.loading.value ?? list.loading).toBe(true)
+		page.resolve([])
+		await flush()
+		expect(list.loading.value ?? list.loading).toBe(false)
 	})
 
 	it('with a facetable hint the first page goes out before the schema, with facets, once', async () => {
@@ -139,6 +168,19 @@ describe('useListView first page beside the schema', () => {
 		mountList(store)
 		await flush()
 		expect(store.fetched).toEqual([{ params: expect.objectContaining({ _facets: 'extend' }), schemaIn: true }])
+	})
+
+	it('a schema already in the store sends the first page without waiting for the schema to be read again', async () => {
+		const schema = deferred()
+		const store = makeStore(schema.promise)
+		store.schemas.t = PLAIN
+		mountList(store)
+		await flush()
+		expect(store.fetchSchema).toHaveBeenCalledTimes(1)
+		expect(store.fetchCollection).toHaveBeenCalledTimes(1)
+		schema.resolve(PLAIN)
+		await flush()
+		expect(store.fetchCollection).toHaveBeenCalledTimes(1)
 	})
 
 	it('a @myTeam filter waits for the team instead of sending the token', async () => {

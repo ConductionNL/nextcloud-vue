@@ -201,7 +201,8 @@ export default {
 
 		/**
 		 * Feature category key to caption, for the board look's groups.
-		 * Manifest `config.categories`.
+		 * Manifest `config.categories` > initialState
+		 * (`features_roadmap_categories`) > none (ungrouped).
 		 *
 		 * @type {object|null}
 		 */
@@ -356,7 +357,7 @@ export default {
 				suggestUrl: this.resolvedSuggestUrl,
 				documentationUrl: this.resolvedDocumentationUrl,
 				capabilityComparison: this.resolvedCapabilityComparison,
-				categories: this.categories || {},
+				categories: this.resolvedCategories,
 				board: this.board || {},
 				title: this.title,
 				appVersion: this.resolvedAppVersion,
@@ -448,6 +449,22 @@ export default {
 				|| readInitialState(this.effectiveAppId, 'features_roadmap_suggest_url', '')
 		},
 
+		/**
+		 * Effective feature categories. Manifest config > initialState
+		 * (`features_roadmap_categories`, which an app provisions when its
+		 * curated list is kept server-side) > {} (ungrouped).
+		 *
+		 * @spec openspec/specs/pl4-roadmap-flow/spec.md#requirement-the-roadmap-page-reads-its-categories-from-initial-state
+		 * @return {object}
+		 */
+		resolvedCategories() {
+			if (this.categories) {
+				return this.categories
+			}
+			const provisioned = readInitialState(this.effectiveAppId, 'features_roadmap_categories', null)
+			return provisioned && typeof provisioned === 'object' && !Array.isArray(provisioned) ? provisioned : {}
+		},
+
 		resolvedAppVersion() {
 			return this.appVersion
 				|| readInitialState(this.effectiveAppId, 'features_roadmap_app_version', '')
@@ -495,6 +512,9 @@ export default {
 	gap: 4px 12px;
 	margin: 0;
 	padding: 12px 12px 0;
+	/* Clear the Nextcloud navigation toggle, overlaid on the content's top-left
+	   (as the detail page header does), so it never covers the link's first letter. */
+	padding-inline-start: 56px;
 }
 
 /* Board look (PqRoadmap): the line stands where the board's page padding puts
@@ -505,6 +525,7 @@ export default {
 	padding: 24px 28px 0;
 	font-size: 14px;
 	line-height: normal;
+	padding-inline-start: 56px;
 }
 
 .cn-features-and-roadmap-page__compare-link {

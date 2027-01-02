@@ -416,7 +416,7 @@ The dashboard header carries the shared [`CnActionsMenu`](./cn-actions-menu.md) 
 
 - **Refresh** emits `@refresh` and, unless suppressed via `event.preventDefault()`, fires the `cn:page:refresh` event-bus channel with `{ widgetId, title }`.
 - **Documentation** renders only when `documentationUrl` is set, opening it in a new tab.
-- **Request a feature** opens the forge's feature-request issue form with the `dashboard:<id>` surface as its English headline, when mounted under `CnAppRoot`.
+- **Request a feature** opens the report dialog, then the forge's feature-request issue form with the `dashboard:<id>` surface as its English headline, when mounted under `CnAppRoot`.
 
 Refresh and Request-a-feature are on by default for the page-level menu; opt out with `:show-refresh="false"` / `:show-request-feature="false"`. Set `:page-id` for a stable id/surface.
 
@@ -530,6 +530,35 @@ The `appConfig` prop is a page-level config map exposed to declarative widget / 
 ```
 
 A manifest renderer typically seeds `appConfig` from `loadState(appId, 'config', {})`. `@config.<key>` also interpolates into an endpoint source's URL / params and into OpenRegister filter values. It is **backwards-compatible**: a literal `"EUR"` still works, and a required `@config.<key>` that is unset falls back to the format's default (`EUR` for currency, empty for prefix/suffix) rather than rendering the raw token. A trailing `?` marks the token optional (dropped from filters when unset). The page merges its own `appConfig` over a config an ancestor provides on `cnAppConfig` (an app root's settings), key by key, so an app can provide its settings once. A registry widget's `content` takes the token too, at any depth: `{ "type": "kb-search", "content": { "space": "@config.xwiki_default_space?" } }` searches the admin's default space, and an unset optional token becomes empty.
+
+## A description chosen by the reader's role (`descriptionByRole`)
+
+`descriptionByRole: { "<role>": "text" }` replaces `description` with the line of the reader's role, read from `manifest.runtime.user.primaryRole` (the same value `visibleIf: { "user.primaryRole": ... }` reads). A role without an entry, or a page whose runtime names no role, keeps `description`. The chosen line is translated and its `{filter.<key>}`, `{dateRange}` and `{today|<format>}` tokens are filled like `description`; a `descriptionSource` answer still wins over both.
+
+```json
+"config": {
+  "greeting": "date",
+  "descriptionByRole": {
+    "hr": "HR employee · school-wide, all locations",
+    "team-lead": "team lead · school-wide"
+  }
+}
+```
+
+## The name of the instance's school (`descriptionSchool`)
+
+A `description` or `descriptionByRole` line can hold the token `{school}`. `descriptionSchool: { register, schema, nameProperty?, without? }` says where its name comes from: when the schema holds exactly one object, the token becomes that object's `nameProperty` (default `name`). With none, several or a failed read, the page shows the role's line from `without` (`{ "<role>": "text" }`); a role without one shows its line with the token and the space before it dropped. A page without `descriptionSchool`, or whose lines hold no `{school}`, reads nothing.
+
+```json
+"config": {
+  "descriptionByRole": { "hr": "HR employee · all locations of {school}" },
+  "descriptionSchool": {
+    "register": "learniq",
+    "schema": "school",
+    "without": { "hr": "HR employee · all locations" }
+  }
+}
+```
 
 ## A description read from an endpoint (`descriptionSource`)
 
@@ -733,6 +762,14 @@ leave a single view, the page draws no switch, and an address naming a hidden vi
 ] }
 ```
 
+When the reader's role decides, use `visibleIf` instead: the same test a menu entry takes, against the manifest runtime. It
+needs no request, so the view and its widgets load at once instead of after a condition read. Without runtime data the view
+is not offered. A view with both keys is offered only when both hold, and its `visibleWhen` is not read when `visibleIf` fails.
+
+```json
+{ "id": "school", "label": "School today", "visibleIf": { "user.primaryRole": { "in": ["administration-manager", "team-lead", "admin"] } } }
+```
+
 ## Arrange the page in a side panel (`layoutPanel`)
 
 | Prop | Type | Default | Description |
@@ -769,4 +806,22 @@ Dutch labels correctly.
 
 ```json
 { "id": "ApplicationsReport", "type": "dashboard", "config": { "download": true, "downloadName": "buildiq-applications", "widgets": [], "layout": [] } }
+```
+
+## A report page over one endpoint
+
+Widgets that declare the same `endpointSource` (same `url` and `params`) share one request, and each plucks its own part of the answer with `responsePath`. A page filter (`select` or `segmented`) writes its value to `@workspace.<key>`; when the reader changes it, the shared request is sent again once and every widget updates. A widget on another tab reads the answer that is already loaded. When the endpoint fails, every widget shows the same error.
+
+```json
+{
+  "id": "team-report",
+  "type": "dashboard",
+  "config": {
+    "pageFilters": [{ "key": "team", "control": "select", "options": [{ "value": "a", "label": "Team A" }] }],
+    "widgets": [
+      { "id": "open", "type": "stat", "content": { "endpointSource": { "url": "/apps/myapp/api/report", "params": { "team": "@workspace.team" }, "responsePath": "kpi.open" } } },
+      { "id": "rows", "type": "object-table", "content": { "endpointSource": { "url": "/apps/myapp/api/report", "params": { "team": "@workspace.team" }, "responsePath": "rows" } } }
+    ]
+  }
+}
 ```

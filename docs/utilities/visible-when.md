@@ -10,7 +10,7 @@ const shown = await evaluateVisibleWhen(action.visibleWhen, { objectId, object }
 
 ## Shape
 
-`{ appInstalled?, readerGroups?, endpoint?, source?, workspace?, field?, op?, value }`, or `{ all: [...] }` / `{ any: [...] }` to combine conditions.
+`{ appInstalled?, readerGroups?, endpoint?, source?, workspace?, field?, op?, value }`, or `{ all: [...] }` / `{ any: [...] }` to combine conditions, or `{ not: {...} }` to negate one.
 
 | Key | Meaning |
 |-----|---------|
@@ -21,6 +21,20 @@ const shown = await evaluateVisibleWhen(action.visibleWhen, { objectId, object }
 | `workspace` | A key of the page workspace context, read without a request. |
 | `field` | Without `endpoint` or `source`: a dot-path into the caller's record. |
 | `op`, `value` | The comparison (default `eq`). |
+
+## not
+
+```json
+"notice": {
+  "text": "This page is read-only. Only administrators can create, edit, or delete entries here.",
+  "visibleWhen": { "not": { "readerGroups": ["admin"] } }
+}
+```
+
+- `not` holds one condition and shows the element when that condition is decided false. Here: every reader outside the `admin` group sees the notice, an administrator does not.
+- It is the whole condition; keys next to it are not read. It composes with `all` / `any` both ways (`{ "all": [{ "not": ... }, ...] }`, `{ "not": { "any": [...] } }`) and may nest.
+- It stays fail-safe. While the inner condition is pending, and when it fails (a failed group lookup, a failed endpoint, a malformed or undecidable condition), the element stays hidden, as for any other condition. Negating a failure never shows the element.
+- `isNegation(cond)` tells a caller that routes conditions itself (as `CnDashboardPage` does) that the condition goes to `evaluateVisibleWhen`. `isLocallyDecidableVisibleWhen` answers for a `not` by its inner condition.
 
 ## readerGroups
 

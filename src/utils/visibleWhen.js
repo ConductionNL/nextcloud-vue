@@ -7,6 +7,10 @@
  *
  * A `visibleWhen` condition is
  * `{ appInstalled?, readerGroups?, endpoint?, source?, field?, op?, value }`.
+ * `{ all }` / `{ any }` compose conditions and `{ not }` negates one. A `not`
+ * shows the element only when its condition was DECIDED false: while that
+ * condition is pending, or when it fails, the element stays hidden as for any
+ * other condition (visible-when-not).
  *
  * `appInstalled` is a precondition rather than a mode: it names the Nextcloud
  * app that backs the guarded element, and it is checked before anything else.
@@ -53,6 +57,7 @@
 
 import { pendingEndpointRead, shareEndpointRead } from '../composables/useEndpointSource.js'
 import { isAppInstalled } from './appInstalled.js'
+import { batchedAppRead } from './batchedAppReads.js'
 import { batchedListCount, isBatchableFilter } from './batchedListCount.js'
 import { countKey, trackCounts } from './countsInFlight.js'
 import { discardResponseBody } from './discardResponseBody.js'
@@ -61,7 +66,7 @@ import { countFilterParams } from './fetchFilterCounts.js'
 import { buildHeaders, buildQueryString, prefixUrl } from './headers.js'
 import { interpolateUrlTokens } from './interpolateUrlTokens.js'
 import { resolveFilterTokens, resolveFilterValue } from './resolveFilterTokens.js'
-import { loadCurrentUserGroups, peekCurrentUserGroups } from './userGroupsPeek.js'
+import { currentUserGroupsFailed, loadCurrentUserGroups, peekCurrentUserGroups } from './userGroupsPeek.js'
 
 /** Supported visibleWhen comparison operators. */
 export const VISIBLE_WHEN_OPS = ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'empty', 'notEmpty', 'in', 'anyOf', 'contains']
@@ -301,13 +306,15 @@ function inFlightRead(url, kind) {
 		? joined.catch((error) => {
 				throw new Error(`${kind} returned ${error?.response?.status ?? error?.message ?? 'an error'}`)
 			})
-		: fetch(prefixUrl(url), { headers: buildHeaders() }).then((response) => {
-				if (!response.ok) {
-					discardResponseBody(response)
-					throw new Error(`${kind} returned ${response.status}`)
-				}
-				return response.json()
-			})
+		: batchedAppRead(url).then((batched) => batched !== undefined
+				? batched.data
+				: fetch(prefixUrl(url), { headers: buildHeaders() }).then((response) => {
+						if (!response.ok) {
+							discardResponseBody(response)
+							throw new Error(`${kind} returned ${response.status}`)
+						}
+						return response.json()
+					}))
 	// A widget whose endpointSource names this url joins this read, or is served its answer.
 	if (kind === 'endpoint' && !joined) {
 		shareEndpointRead(url, read)
@@ -496,7 +503,7 @@ async function evaluateComposition(cond, ctx) {
 	try {
 		return compositionHolds(cond, await Promise.all(compositionParts(cond).map((part) => evaluateVisibleWhen(part, ctx))))
 	} catch {
-		return false
+		return markUndecided(ctx)
 	}
 }
 
@@ -507,14 +514,128 @@ async function evaluateComposition(cond, ctx) {
  *
  * @param {object} cond The composition.
  * @param {object} data The live data object.
+ * @param {object} [probe] The caller's probe, told when a part cannot be decided.
  * @return {boolean} Whether it holds.
  */
-function evaluateCompositionLocal(cond, data) {
+function evaluateCompositionLocal(cond, data, probe) {
 	try {
-		return compositionHolds(cond, compositionParts(cond).map((part) => evaluateVisibleWhenLocal(part, data)))
+		return compositionHolds(cond, compositionParts(cond).map((part) => evaluateLocal(part, data, probe)))
 	} catch {
-		return false
+		return markUndecided(probe)
 	}
+}
+
+/**
+ * Whether a condition negates another: `{ not: <condition> }`.
+ *
+ * @param {object} cond The condition.
+ * @return {boolean} True for a negation.
+ * @spec openspec/changes/visible-when-not/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-be-negated
+ */
+export function isNegation(cond) {
+	return cond !== null && typeof cond === 'object' && !Array.isArray(cond) && Object.hasOwn(cond, 'not')
+}
+
+/**
+ * Tell the caller's probe that a condition could not be decided (still
+ * loading, failed, malformed). Only a negation listens: without it an
+ * undecided condition is simply false.
+ *
+ * @param {object} [probe] The caller's context or probe.
+ * @return {false} Always false, so a caller can `return markUndecided(ctx)`.
+ */
+function markUndecided(probe) {
+	if (probe && typeof probe.onUndecided === 'function') {
+		probe.onUndecided()
+	}
+	return false
+}
+
+/**
+ * Whether the reader's groups are not known yet or could not be read, for a
+ * condition that lists `readerGroups`.
+ *
+ * @param {object} cond The condition.
+ * @param {string[]|null} groups The reader's groups, null while loading.
+ * @return {boolean} True when the groups cannot decide the condition.
+ */
+function groupsUndecided(cond, groups) {
+	return Array.isArray(cond.readerGroups) === true && (groups === null || currentUserGroupsFailed())
+}
+
+/**
+ * A probe for the condition inside a `not`: it passes errors and undecided
+ * marks on to the caller's own context, and records that one happened.
+ *
+ * @param {object} [ctx] The caller's context.
+ * @return {{probe: object, state: {undecided: boolean}}} The probe and what it saw.
+ */
+function negationProbe(ctx) {
+	const state = { undecided: false }
+	const probe = {
+		...(ctx && typeof ctx === 'object' ? ctx : {}),
+		onError(error, part) {
+			state.undecided = true
+			if (ctx && typeof ctx.onError === 'function') {
+				ctx.onError(error, part)
+			}
+		},
+		onUndecided() {
+			state.undecided = true
+		},
+	}
+	return { probe, state }
+}
+
+/**
+ * Whether the inner condition of a negation is a usable condition object.
+ *
+ * @param {object} cond The negation.
+ * @return {boolean} True when `not` holds a condition object.
+ */
+function hasNegatedCondition(cond) {
+	return cond.not !== null && typeof cond.not === 'object' && !Array.isArray(cond.not)
+}
+
+/**
+ * Evaluate a negation: true only when the inner condition was decided false.
+ *
+ * @param {object} cond The negation.
+ * @param {object} [ctx] The caller's context.
+ * @return {Promise<boolean>} Whether the guarded element should show.
+ * @spec openspec/changes/visible-when-not/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-be-negated
+ */
+async function evaluateNegation(cond, ctx) {
+	if (!hasNegatedCondition(cond)) {
+		return markUndecided(ctx)
+	}
+	const { probe, state } = negationProbe(ctx)
+	const held = await evaluateVisibleWhen(cond.not, probe)
+	if (state.undecided) {
+		return markUndecided(ctx)
+	}
+	return !held
+}
+
+/**
+ * Evaluate a negation synchronously against a plain data object.
+ *
+ * @param {object} cond The negation.
+ * @param {object} data The live data object.
+ * @param {object} [probe] The caller's probe.
+ * @return {boolean} Whether the guarded element should show.
+ * @spec openspec/changes/visible-when-not/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-be-negated
+ */
+function evaluateNegationLocal(cond, data, probe) {
+	if (!hasNegatedCondition(cond)) {
+		return markUndecided(probe)
+	}
+	const inner = negationProbe(probe)
+	const held = evaluateLocal(cond.not, data, inner.probe)
+	if (inner.state.undecided) {
+		return markUndecided(probe)
+	}
+	return !held
 }
 
 /**
@@ -580,8 +701,11 @@ export async function evaluateVisibleWhen(cond, ctx) {
 	if (isComposition(cond)) {
 		return evaluateComposition(cond, ctx)
 	}
+	if (isNegation(cond)) {
+		return evaluateNegation(cond, ctx)
+	}
 	if (hasExpression(cond)) {
-		return false
+		return markUndecided(ctx)
 	}
 	if (!featureVerdict(cond)) {
 		return false
@@ -589,7 +713,11 @@ export async function evaluateVisibleWhen(cond, ctx) {
 	if (isFeatureOnly(cond)) {
 		return true
 	}
-	const groupsVerdict = readerGroupsVerdict(cond, Array.isArray(cond.readerGroups) === true ? await loadCurrentUserGroups() : null)
+	const loadedGroups = Array.isArray(cond.readerGroups) === true ? await loadCurrentUserGroups() : null
+	if (groupsUndecided(cond, loadedGroups)) {
+		return markUndecided(ctx)
+	}
+	const groupsVerdict = readerGroupsVerdict(cond, loadedGroups)
 	if (groupsVerdict !== null) {
 		return groupsVerdict
 	}
@@ -644,22 +772,38 @@ export async function evaluateVisibleWhen(cond, ctx) {
  * @spec openspec/specs/visible-when-reader-groups/spec.md#requirement-a-visiblewhen-condition-can-require-the-reader-to-be-in-a-group
  */
 export function evaluateVisibleWhenLocal(cond, data) {
+	return evaluateLocal(cond, data, undefined)
+}
+
+/**
+ * {@link evaluateVisibleWhenLocal}, telling `probe` when a condition cannot be
+ * decided, so a `not` around it keeps the element hidden.
+ *
+ * @param {object|null} cond The LOCAL visibleWhen condition (or null).
+ * @param {object} data The live data object.
+ * @param {object} [probe] Told through `onUndecided()`.
+ * @return {boolean} Whether the guarded element should show.
+ */
+function evaluateLocal(cond, data, probe) {
 	if (cond === null || cond === undefined) {
 		return true
 	}
 	if (typeof cond !== 'object' || Array.isArray(cond)) {
-		return false
+		return markUndecided(probe)
 	}
 	if (isComposition(cond)) {
-		return evaluateCompositionLocal(cond, data)
+		return evaluateCompositionLocal(cond, data, probe)
+	}
+	if (isNegation(cond)) {
+		return evaluateNegationLocal(cond, data, probe)
 	}
 	if (cond.endpoint || cond.source) {
-		return false
+		return markUndecided(probe)
 	}
 	// An `expression` is answered only by the page's sandboxed evaluator
 	// (CnFormPage); never in the page, so here it hides (sandboxed-code-frame D9).
 	if (hasExpression(cond)) {
-		return false
+		return markUndecided(probe)
 	}
 	if (!featureVerdict(cond)) {
 		return false
@@ -668,7 +812,11 @@ export function evaluateVisibleWhenLocal(cond, data) {
 		return true
 	}
 	// The peek is reactive: a computed that reads it re-runs when the groups arrive.
-	const groupsVerdict = readerGroupsVerdict(cond, Array.isArray(cond.readerGroups) === true ? peekCurrentUserGroups() : null)
+	const peekedGroups = Array.isArray(cond.readerGroups) === true ? peekCurrentUserGroups() : null
+	if (groupsUndecided(cond, peekedGroups)) {
+		return markUndecided(probe)
+	}
+	const groupsVerdict = readerGroupsVerdict(cond, peekedGroups)
 	if (groupsVerdict !== null) {
 		return groupsVerdict
 	}
@@ -681,7 +829,7 @@ export function evaluateVisibleWhenLocal(cond, data) {
 		}
 	}
 	if (typeof cond.field !== 'string' || cond.field.length === 0) {
-		return false
+		return markUndecided(probe)
 	}
 	try {
 		const actual = readVisibleWhenPath(data, cond.field)
@@ -690,8 +838,39 @@ export function evaluateVisibleWhenLocal(cond, data) {
 		// against the literal token string.
 		return compareVisibleWhen(actual, cond.op || 'eq', cond.value, { object: data })
 	} catch {
-		return false
+		return markUndecided(probe)
 	}
+}
+
+/**
+ * Split a row action's `visibleWhen` into the part each row decides and the
+ * part the page asks once. A condition the row can decide is all local; an
+ * `all` list is split entry by entry; anything else (an endpoint, a source,
+ * an `any` that mixes them) is asked once for the page.
+ *
+ * @param {object|null|undefined} cond The condition.
+ * @return {{local: object|null, page: object|null}} The row part and the page part; null where there is none.
+ * @spec openspec/changes/row-action-endpoint-visibility/specs/index-page/spec.md#requirement-a-row-action-can-be-hidden-on-an-endpoints-answer
+ */
+export function splitRowVisibleWhen(cond) {
+	if (cond === null || cond === undefined) {
+		return { local: null, page: null }
+	}
+	if (isLocallyDecidableVisibleWhen(cond)) {
+		return { local: cond, page: null }
+	}
+	if (cond && typeof cond === 'object' && Array.isArray(cond.all) && !Array.isArray(cond.any)) {
+		const local = cond.all.filter((part) => isLocallyDecidableVisibleWhen(part))
+		const page = cond.all.filter((part) => !isLocallyDecidableVisibleWhen(part))
+		const join = (parts) => {
+			if (parts.length === 0) {
+				return null
+			}
+			return parts.length === 1 ? parts[0] : { all: parts }
+		}
+		return { local: join(local), page: join(page) }
+	}
+	return { local: null, page: cond }
 }
 
 /**
@@ -716,6 +895,9 @@ export function isLocallyDecidableVisibleWhen(cond) {
 	if (Array.isArray(cond.all) === true || Array.isArray(cond.any) === true) {
 		const parts = Array.isArray(cond.all) === true ? cond.all : cond.any
 		return parts.every((part) => isLocallyDecidableVisibleWhen(part))
+	}
+	if (isNegation(cond)) {
+		return hasNegatedCondition(cond) && isLocallyDecidableVisibleWhen(cond.not)
 	}
 	return !cond.endpoint && !cond.source
 }

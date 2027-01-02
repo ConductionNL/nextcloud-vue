@@ -101,4 +101,22 @@ describe('CnTabsWidget stack on a detail page', () => {
 		await nextTick()
 		expect(shown(w)).toEqual(['w-data', 'w-interaction', 'w-review', 'w-note'])
 	})
+	it('asks a stacked request condition through the detail page\'s record reads', async () => {
+		mockEvaluate.mockClear()
+		mockEvaluate.mockResolvedValueOnce(true)
+		const memo = new Map()
+		const reads = jest.fn((objectId) => (objectId === 't1' ? memo : null))
+		mountTabs({ id: 't1' }, { cnRecordConditionReads: reads }, ['w-data', 'w-checklist'])
+		await flushPromises()
+		expect(reads).toHaveBeenCalledWith('t1')
+		expect(mockEvaluate.mock.calls[0][1].remoteReads).toBe(memo)
+	})
+
+	it('asks on its own when the page reads another record', async () => {
+		mockEvaluate.mockClear()
+		mockEvaluate.mockResolvedValueOnce(true)
+		mountTabs({ id: 't9' }, { cnRecordConditionReads: () => null }, ['w-data', 'w-checklist'])
+		await flushPromises()
+		expect(mockEvaluate.mock.calls[0][1].remoteReads).toBeUndefined()
+	})
 })

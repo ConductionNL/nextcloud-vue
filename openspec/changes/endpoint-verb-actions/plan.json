@@ -1,0 +1,6 @@
+{
+  "change": "endpoint-verb-actions",
+  "tracking_issue": 3766,
+  "feature_branch": "feature/3766/endpoint-verb-actions",
+  "base_branch": "development"
+}

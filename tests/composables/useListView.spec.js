@@ -87,6 +87,17 @@ describe('useListView — fixedFilters', () => {
 		expect(last._search).toBe('hello')
 	})
 
+	it('keeps the localFilterKeys out of the fetch query and sends the other filters', async () => {
+		const store = makeStore()
+		const w = mountList(store, { localFilterKeys: () => ['year'], defaultActiveFilters: { year: ['2026'], status: ['open'] } })
+		await new Promise((resolve) => setTimeout(resolve))
+		await w.vm.list.refresh(1)
+		const last = store.fetchCollection.mock.calls[store.fetchCollection.mock.calls.length - 1][1]
+
+		expect(last.year).toBeUndefined()
+		expect(last.status).toBe('open')
+	})
+
 	it('a getter fixedFilters is re-read on each fetch', async () => {
 		const store = makeStore()
 		const scope = ref('alpha')
@@ -320,5 +331,32 @@ describe('useListView — extend', () => {
 		mountList(store, { extend: ['calculations'], fixedFilters: { _extend: ['files'] } })
 		await new Promise((resolve) => setTimeout(resolve))
 		expect(store.fetchCollection.mock.calls[0][1]._extend).toEqual(['files'])
+	})
+})
+
+describe('useListView — fallbackOrder', () => {
+	const lastParams = (store) => store.fetchCollection.mock.calls[store.fetchCollection.mock.calls.length - 1][1]
+
+	it('sends the fallback order while no sort is chosen', async () => {
+		const store = makeStore()
+		mountList(store, { fallbackOrder: () => ({ key: 'rank', order: 'asc' }) })
+		await new Promise((resolve) => setTimeout(resolve))
+		expect(store.fetchCollection.mock.calls[0][1]._order).toEqual({ rank: 'asc' })
+	})
+
+	it('sends the chosen sort instead of the fallback', async () => {
+		const store = makeStore()
+		const w = mountList(store, { fallbackOrder: () => ({ key: 'rank', order: 'asc' }) })
+		await new Promise((resolve) => setTimeout(resolve))
+		await w.vm.list.onSort({ key: 'title', order: 'desc' })
+		await new Promise((resolve) => setTimeout(resolve))
+		expect(lastParams(store)._order).toEqual({ title: 'desc' })
+	})
+
+	it('sends no order without a fallback or when the getter gives none', async () => {
+		const store = makeStore()
+		mountList(store, { fallbackOrder: () => null })
+		await new Promise((resolve) => setTimeout(resolve))
+		expect(store.fetchCollection.mock.calls[0][1]._order).toBeUndefined()
 	})
 })

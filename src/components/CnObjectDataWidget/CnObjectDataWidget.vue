@@ -299,7 +299,7 @@
 							:name="'display-' + field.key"
 							:field="field"
 							:value="displayValues[field.key]"
-							:raw="(objectData || {})[field.key]" />
+							:raw="fieldValues[field.key]" />
 						<template v-else>
 							<!-- referenceType (AD-18): a property pointing at a registered
 							     integration (calendar, flow, contacts, ...) renders that
@@ -456,6 +456,12 @@
 							</dl>
 							<template v-else>
 								{{ displayValues[field.key] }}
+								<span v-if="trendOf(field)"
+									class="cn-object-data-widget__trend"
+									:title="trendOf(field).label"
+									:aria-label="trendOf(field).label"
+									role="img"
+									data-testid="cn-object-data-widget-trend">{{ trendOf(field).arrow }}</span>
 							</template>
 						</template>
 						<Pencil
@@ -547,11 +553,18 @@ import { formatBoardDate } from '../../utils/boardDate.js'
 import { formatTermDuration } from '../../utils/builtInFormatters.js'
 import { parseDateValue } from '../../utils/dateVariant.js'
 import { foldDottedFields, isDottedKey, spreadDottedFields } from '../../utils/dottedFields.js'
+import {
+	definitionQueryParams,
+	extendsFormDeclarations,
+	propertiesFromDefinitions,
+	storedAnswersFor,
+} from '../../utils/dynamicProperties.js'
 import { groupDisplayName, loadGroupDisplayName, searchNextcloudGroups } from '../../utils/groupAutocomplete.js'
 import { humaniseKey } from '../../utils/humaniseKey.js'
 import { lazyComponent } from '../../utils/lazyComponent.js'
 import { isOptionsFrom, loadOptionsFrom } from '../../utils/optionsFrom.js'
 import { PANEL_ACTION_SINK } from '../../utils/panelActions.js'
+import { previousRecordOf, trendQueryParams } from '../../utils/previousRecordTrend.js'
 import { readPath } from '../../utils/readPath.js'
 import { readRelatedOnce } from '../../utils/readRelatedOnce.js'
 import { resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
@@ -867,6 +880,8 @@ export default {
 		 *   label from a source (`{ url, responsePath?, valueField?, labelField? }` or
 		 *   `{ register, schema }`, as on a form field); the schema's enum is the fallback
 		 * - `widget` (string) — Override the widget type for editing
+		 * - `trend` (object) — `{ groupBy, orderBy }`: a numeric value shows an up, down or equal
+		 *   arrow after it, against the previous record of the same `groupBy` value by `orderBy`
 		 * - `formatter` (string) — Display the value through the formatter
 		 *   registered under this id on CnAppRoot (`cnFormatters`), called as
 		 *   `(value, object, property)` like a table cell's formatter, with the
@@ -1005,6 +1020,16 @@ export default {
 			default: '',
 		},
 
+		/**
+		 * Also show the fields the schema's `x-openregister-extends-form`
+		 * declarations add for this object (for a case: the fields its case
+		 * type defines), as read-only rows after the schema's own.
+		 */
+		showExtendsFormFields: {
+			type: Boolean,
+			default: false,
+		},
+
 		/** Label shown when no properties to display */
 		emptyLabel: {
 			type: String,
@@ -1082,6 +1107,12 @@ export default {
 			expanded: false,
 			/** Fields that fit the cell while collapsed; null when all fit. */
 			fitCount: null,
+			/** Properties built from the loaded `x-openregister-extends-form` definitions. */
+			extendsFormProps: {},
+			/** The previous record of each field's `trend` series, by field key. */
+			trendPrevious: {},
+			/** The stored answers to those definitions, by dynamic key. */
+			extendsFormAnswers: {},
 		}
 	},
 
@@ -1154,6 +1185,30 @@ export default {
 			return typeof this.icon === 'string' ? this.icon : ''
 		},
 
+		/** Changes when the object, or the value that picks its definitions, changes. */
+		extendsFormSignature() {
+			if (!this.showExtendsFormFields || !this.schema) {
+				return ''
+			}
+			const data = this.objectData || {}
+			return extendsFormDeclarations(this.schema)
+				.map(({ key }) => `${key}=${JSON.stringify(data[key])}`)
+				.join('|') + '#' + (data.id || '') + '#' + Object.keys(data).length
+		},
+
+		/**
+		 * The schema plus the fields its `x-openregister-extends-form`
+		 * declarations added for this object (when `showExtendsFormFields`).
+		 *
+		 * @return {object}
+		 */
+		effectiveSchema() {
+			if (!this.schema || Object.keys(this.extendsFormProps).length === 0) {
+				return this.schema
+			}
+			return { ...this.schema, properties: { ...(this.schema.properties || {}), ...this.extendsFormProps } }
+		},
+
 		/**
 		 * The overrides map, coerced to a plain object. An empty `{}` persists
 		 * through PHP/JSON as `[]`; treat any Array as "no overrides" so lookups
@@ -1162,7 +1217,17 @@ export default {
 		 * @return {object}
 		 */
 		resolvedOverrides() {
-			return (this.overrides && !Array.isArray(this.overrides)) ? this.overrides : {}
+			const base = (this.overrides && !Array.isArray(this.overrides)) ? this.overrides : {}
+			const dynamic = Object.keys(this.extendsFormProps)
+			if (dynamic.length === 0) {
+				return base
+			}
+			// The added rows are read-only: this widget does not save them.
+			const out = { ...base }
+			for (const key of dynamic) {
+				out[key] = { editable: false, ...(base[key] || {}) }
+			}
+			return out
 		},
 
 		/**
@@ -1188,7 +1253,7 @@ export default {
 		 * @return {object}
 		 */
 		fieldValues() {
-			return spreadDottedFields(this.objectData || {}, this.dottedFieldKeys)
+			return { ...spreadDottedFields(this.objectData || {}, this.dottedFieldKeys), ...this.extendsFormAnswers }
 		},
 
 		resolvedFields() {
@@ -1197,9 +1262,11 @@ export default {
 			// verbatim — no bespoke hidden→exclude merge or post-sort needed.
 			// This keeps the data widget and the edit modal (CnFormDialog)
 			// identical-by-construction from one config map.
-			const fields = fieldsFromSchema(this.schema, {
+			const fields = fieldsFromSchema(this.effectiveSchema, {
 				exclude: this.exclude,
-				include: this.include,
+				include: Array.isArray(this.include) && this.include.length > 0
+					? [...this.include, ...Object.keys(this.extendsFormProps)]
+					: this.include,
 				overrides: this.resolvedOverrides,
 				includeReadOnly: true,
 				translate: this.cnTranslate,
@@ -1287,7 +1354,7 @@ export default {
 				const raw = field.key in this.dirtyFields
 					? this.dirtyFields[field.key]
 					: this.fieldValues[field.key]
-				const prop = (this.schema.properties && this.schema.properties[field.key]) || {}
+				const prop = (this.effectiveSchema.properties && this.effectiveSchema.properties[field.key]) || {}
 				// `formatterOptions` go along as the fourth argument, as a table
 				// cell passes them: `relativeDate` with `{ time: true }` reads
 				// "today, 13:00", not "today".
@@ -1323,7 +1390,7 @@ export default {
 				const raw = field.key in this.dirtyFields
 					? this.dirtyFields[field.key]
 					: this.fieldValues[field.key]
-				const prop = this.schema.properties && this.schema.properties[field.key]
+				const prop = this.effectiveSchema.properties && this.effectiveSchema.properties[field.key]
 				if (this.isRelationField(prop) && raw !== null && raw !== undefined && raw !== '') {
 					values[field.key] = this.relationLabel(raw)
 					continue
@@ -1425,6 +1492,13 @@ export default {
 	},
 
 	watch: {
+		extendsFormSignature: {
+			immediate: true,
+			handler() {
+				this.loadExtendsFormFields()
+			},
+		},
+
 		'resolvedFields.length': function() {
 			this.scheduleFit()
 		},
@@ -1454,6 +1528,7 @@ export default {
 				// Resolve relation display names whenever the object changes.
 				this.resolveRelations()
 				this.resolveUserNames()
+				this.loadTrends()
 			},
 		},
 
@@ -1489,6 +1564,7 @@ export default {
 		}
 		this.resolveRelations()
 		this.resolveUserNames()
+		this.loadTrends()
 		this.publishPanelActions()
 		this.observeCell()
 		this.scheduleFit()
@@ -1694,7 +1770,7 @@ export default {
 			if (field.key in this.formatterDisplayValues) {
 				return 'scalar'
 			}
-			const prop = ((this.schema && this.schema.properties) || {})[field.key]
+			const prop = ((this.effectiveSchema && this.effectiveSchema.properties) || {})[field.key]
 			if (this.isRelationField(prop)) {
 				return 'scalar'
 			}
@@ -1731,7 +1807,7 @@ export default {
 		 * @return {string} The header.
 		 */
 		objectArrayColumnLabel(field, col) {
-			const prop = ((this.schema && this.schema.properties) || {})[field.key]
+			const prop = ((this.effectiveSchema && this.effectiveSchema.properties) || {})[field.key]
 			const title = prop && prop.items && prop.items.properties && prop.items.properties[col]
 				? prop.items.properties[col].title
 				: ''
@@ -1799,7 +1875,7 @@ export default {
 		 * @spec openspec/specs/data-widget-nested-objects/spec.md#requirement-a-nested-object-reads-as-a-list-per-key
 		 */
 		nestedLabel(field, path) {
-			let prop = ((this.schema && this.schema.properties) || {})[field.key]
+			let prop = ((this.effectiveSchema && this.effectiveSchema.properties) || {})[field.key]
 			for (const key of path) {
 				if (!this.isPlainObject(prop)) {
 					prop = null
@@ -1863,7 +1939,7 @@ export default {
 			if (field.widget === 'image') {
 				return true
 			}
-			const prop = this.schema.properties && this.schema.properties[field.key]
+			const prop = this.effectiveSchema.properties && this.effectiveSchema.properties[field.key]
 			const fmt = (prop && (prop.format || prop.contentMediaType)) || ''
 			if (fmt === 'image' || String(fmt).indexOf('image/') === 0) {
 				return true
@@ -1974,7 +2050,7 @@ export default {
 		 * @return {boolean}
 		 */
 		isRelationPending(field) {
-			const prop = ((this.schema && this.schema.properties) || {})[field.key]
+			const prop = ((this.effectiveSchema && this.effectiveSchema.properties) || {})[field.key]
 			if (!prop || this.relationProp(prop) === null) {
 				return false
 			}
@@ -2030,7 +2106,7 @@ export default {
 		 * @return {boolean}
 		 */
 		isSingleRelationField(key) {
-			const prop = ((this.schema && this.schema.properties) || {})[key]
+			const prop = ((this.effectiveSchema && this.effectiveSchema.properties) || {})[key]
 			if (!prop || prop.type === 'array') {
 				return false
 			}
@@ -2072,7 +2148,7 @@ export default {
 		 * @return {Promise<void>}
 		 */
 		async loadRelationOptions(key) {
-			const prop = ((this.schema && this.schema.properties) || {})[key]
+			const prop = ((this.effectiveSchema && this.effectiveSchema.properties) || {})[key]
 			const rel = this.relationProp(prop)
 			if (!rel) {
 				return
@@ -2171,7 +2247,7 @@ export default {
 			// ALL in parallel — sequential lookups made names trail the page by
 			// seconds, leaving confusing placeholder values (ADR-062: names
 			// must arrive with the page, uuids never show).
-			const props = (this.schema && this.schema.properties) || {}
+			const props = (this.effectiveSchema && this.effectiveSchema.properties) || {}
 			const jobs = []
 			for (const key of Object.keys(props)) {
 				const rel = this.relationProp(props[key])
@@ -2229,7 +2305,7 @@ export default {
 			if (field.widget === 'link') {
 				return true
 			}
-			const prop = ((this.schema && this.schema.properties) || {})[field.key]
+			const prop = ((this.effectiveSchema && this.effectiveSchema.properties) || {})[field.key]
 			if (this.isRelationField(prop)) {
 				return false
 			}
@@ -2363,6 +2439,9 @@ export default {
 			if (!rule || !rule.field) {
 				return false
 			}
+			if (Object.hasOwn(rule, 'op')) {
+				return evaluateVisibleWhenLocal(rule, this.objectData || {})
+			}
 			const current = this.objectData ? this.objectData[rule.field] : undefined
 			if (Array.isArray(rule.in)) {
 				return rule.in.includes(current)
@@ -2383,7 +2462,7 @@ export default {
 		 * @return {object|null} Vue component, or null.
 		 */
 		referenceWidgetOf(field) {
-			const prop = ((this.schema && this.schema.properties) || {})[field.key]
+			const prop = ((this.effectiveSchema && this.effectiveSchema.properties) || {})[field.key]
 			const type = prop && prop.referenceType
 			if (typeof type !== 'string' || type === '' || !this.getRegistryIntegration(type)) {
 				return null
@@ -2402,7 +2481,7 @@ export default {
 		referenceWidgetProps(field) {
 			const c = this.cnObjectContext
 			const context = (c && typeof c === 'object' && 'value' in c) ? c.value : c
-			const prop = ((this.schema && this.schema.properties) || {})[field.key]
+			const prop = ((this.effectiveSchema && this.effectiveSchema.properties) || {})[field.key]
 			return {
 				surface: 'single-entity',
 				value: (this.objectData || {})[field.key],
@@ -2680,6 +2759,121 @@ export default {
 			} finally {
 				this.saving = false
 			}
+		},
+
+		/**
+		 * Load the definitions the schema's `x-openregister-extends-form`
+		 * declarations name for this object, and turn them into read-only rows
+		 * with the answers the object stores.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async loadExtendsFormFields() {
+			if (!this.showExtendsFormFields || !this.schema || !this.objectData) {
+				this.extendsFormProps = {}
+				this.extendsFormAnswers = {}
+				return
+			}
+			const store = this._getObjectStore()
+			const data = this.objectData
+			const token = (this._extendsToken || 0) + 1
+			this._extendsToken = token
+			const properties = {}
+			const answers = {}
+			try {
+				for (const { key, config } of extendsFormDeclarations(this.schema)) {
+					const schemaSlug = config.definitions && config.definitions.schema
+					const register = (config.definitions && config.definitions.register) || this.contextRegisterOf()
+					const raw = data[key]
+					const driver = raw && typeof raw === 'object' ? (raw.id || raw['@self']?.id || '') : (raw ?? '')
+					if (!store || !schemaSlug || !register || driver === '') {
+						continue
+					}
+					const slug = store.createObjectTypeSlug(register, schemaSlug)
+					if (!store.objectTypeRegistry[slug]) {
+						store.registerObjectType(slug, schemaSlug, register)
+					}
+					const records = await store.fetchCollectionForOptions(slug, definitionQueryParams(config, driver, data))
+					const built = propertiesFromDefinitions(
+						Array.isArray(records) ? records : [],
+						config,
+						{ orderFrom: 1000 + Object.keys(properties).length },
+					)
+					Object.assign(properties, built.properties)
+					Object.assign(answers, storedAnswersFor(data, config, built.properties))
+				}
+			} catch (err) {
+				// eslint-disable-next-line no-console
+				console.error('CnObjectDataWidget: could not load the fields of this object:', err)
+			}
+			if (this._extendsToken !== token) {
+				return
+			}
+			// A definition nobody answered is no row: the card lists what the object holds.
+			for (const key of Object.keys(properties)) {
+				if (!(key in answers)) {
+					delete properties[key]
+				}
+			}
+			this.extendsFormProps = properties
+			this.extendsFormAnswers = answers
+		},
+
+		/**
+		 * Read the previous record of every field that declares a `trend`.
+		 *
+		 * @spec openspec/changes/pill-and-basis-point-formatters/specs/cell-pill-and-basis-point-formats/spec.md#requirement-a-detail-field-can-show-its-trend-against-the-previous-record
+		 * @return {Promise<void>}
+		 */
+		async loadTrends() {
+			const store = this._getObjectStore()
+			const data = this.objectData || {}
+			const overrides = this.resolvedOverrides
+			if (!store || typeof store.fetchCollectionForOptions !== 'function' || !this.objectType) {
+				return
+			}
+			const found = {}
+			for (const key of Object.keys(overrides)) {
+				const trend = overrides[key] && overrides[key].trend
+				const query = trendQueryParams(trend, data)
+				if (query === null) {
+					continue
+				}
+				try {
+					const rows = await store.fetchCollectionForOptions(this.objectType, query)
+					const previous = previousRecordOf(Array.isArray(rows) ? rows : [], data, trend)
+					if (previous) {
+						found[key] = previous[key]
+					}
+				} catch {
+					// A trend that cannot be read is left out; the value still shows.
+				}
+			}
+			this.trendPrevious = found
+		},
+
+		/**
+		 * The trend arrow of a field against its previous record, or null.
+		 *
+		 * @param {object} field The field definition.
+		 * @return {{arrow: string, label: string}|null} The arrow and its label.
+		 */
+		trendOf(field) {
+			if (!(field.key in this.trendPrevious)) {
+				return null
+			}
+			const current = Number(this.objectData ? this.objectData[field.key] : NaN)
+			const previous = Number(this.trendPrevious[field.key])
+			if (!Number.isFinite(current) || !Number.isFinite(previous)) {
+				return null
+			}
+			if (current > previous) {
+				return { arrow: '↑', label: t('nextcloud-vue', 'Up from {previous}', { previous }) }
+			}
+			if (current < previous) {
+				return { arrow: '↓', label: t('nextcloud-vue', 'Down from {previous}', { previous }) }
+			}
+			return { arrow: '=', label: t('nextcloud-vue', 'Same as before') }
 		},
 
 		/**
@@ -3360,5 +3554,11 @@ export default {
 		grid-column: span 1 !important;
 		grid-row: span 1 !important;
 	}
+}
+
+.cn-object-data-widget__trend {
+	margin-inline-start: 6px;
+	color: var(--color-text-maxcontrast);
+	font-weight: bold;
 }
 </style>

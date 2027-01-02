@@ -262,6 +262,30 @@
 	font-size: 0.9em;
 }
 
+/* The summary an endpoint source read off its answer, above the rows. */
+.cn-index-page__source-summary {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 24px;
+	margin: 0 0 12px;
+}
+
+.cn-index-page__source-summary-entry {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.cn-index-page__source-summary-entry dt {
+	color: var(--color-text-maxcontrast);
+	font-size: 0.9em;
+}
+
+.cn-index-page__source-summary-entry dd {
+	margin: 0;
+	font-weight: bold;
+}
+
 .cn-index-page__scope-heading {
 	display: flex;
 	flex-direction: column;
@@ -288,6 +312,14 @@
 	margin-right: 12px;
 	border-right: 1px solid var(--color-border);
 	overflow-y: auto;
+}
+
+/* The type filter of an index over several schemas. */
+.cn-index-page__union-types {
+	display: flex;
+	flex-wrap: wrap;
+	gap: calc(2 * var(--default-grid-baseline));
+	margin-block-end: calc(2 * var(--default-grid-baseline));
 }
 
 .cn-index-page__loading {
@@ -864,4 +896,17 @@
 .cn-index-page__row-count--none {
 	background-color: transparent;
 	color: var(--color-text-maxcontrast);
+}
+
+/* Gallery view (index-page-gallery-view): the card width follows the card size. */
+.cn-index-page__gallery.cn-index-page__gallery--small .cn-card-grid__grid {
+	grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+}
+
+.cn-index-page__gallery.cn-index-page__gallery--medium .cn-card-grid__grid {
+	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.cn-index-page__gallery.cn-index-page__gallery--large .cn-card-grid__grid {
+	grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
 }

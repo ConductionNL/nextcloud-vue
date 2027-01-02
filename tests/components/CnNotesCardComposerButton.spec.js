@@ -62,8 +62,9 @@ describe('CnNotesCard composer', () => {
 		w.unmount()
 	})
 
-	it('is reachable from the manifest through the notes integration', () => {
-		const adapter = notesIntegration.widget
+	it('is reachable from the manifest through the notes integration', async () => {
+		const { loadLazyComponent } = require('../../src/utils/lazyComponent.js')
+		const adapter = await loadLazyComponent(notesIntegration.widget)
 		expect(adapter.props.composer).toBeDefined()
 	})
 })

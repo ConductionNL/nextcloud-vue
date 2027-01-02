@@ -44,6 +44,7 @@ A plain-object value shows as a definition list, with one nested list for an obj
 | `formColumns` (`form-columns`) | Number | `1` | How many columns the **Edit** form flows its fields into (`1` or `2`). Pair `2` with `formSize: 'large'`, or the two columns are merely two narrow ones. Collapses back to one column below 700px. |
 | `save-label` | `String` | `'Save'` | Label for the save button |
 | `discard-label` | `String` | `'Discard'` | Label for the discard button |
+| `show-extends-form-fields` | `Boolean` | `false` | Also show, as read-only rows after the schema's own, the fields the schema's `x-openregister-extends-form` declarations define for this object (for a case: the fields its case type defines). Only definitions the object holds an answer for get a row. |
 | `empty-label` | `String` | `'No data available'` | Label when no properties are found |
 | `documentation-url` | `String` | `''` | Documentation link surfaced in the widget's overflow Actions menu (empty hides the Documentation item). |
 | `widget-id` | `String` | `''` | Stable id forwarded to the widget chrome (falls back to `object-type`). |
@@ -116,6 +117,8 @@ The `overrides` prop accepts per-property configuration:
 
 `formatter` names a function in CnAppRoot's formatter registry (the library's built-ins plus the app's `formatters` prop), the same id a table column's `formatter` uses. It is called as `(value, object, property)`, and its result is the text the cell shows, so a structured value an app already formats in its list reads the same on the detail page. An id nobody registered, or a formatter that throws, keeps the default rendering. It changes the display only: inline editing still edits and writes the stored value. In a manifest the override sits on the data widget's `content.overrides`.
 
+`trend` is `{ groupBy, orderBy }`. The widget reads the records that share the current record's `groupBy` value, takes the one right before it by `orderBy`, and shows an up, down or equal arrow after a numeric value, with a label naming the previous value. With no previous record, or a value that is not a number, no arrow shows. It needs the `objectType` and a store that can read a collection.
+
 ## Supported widget types
 
 The widget auto-detects the editor based on the JSON Schema property type:
@@ -184,6 +187,8 @@ particular state (e.g. a hybrid app's `slug`/`name`/`description`/
 // or match a set of values:
 "slug": { "type": "string", "x-openregister-readonly-when": { "field": "appType", "in": ["hybrid", "managed"] } }
 ```
+
+The rule may also use the `{ field, op, value }` grammar of `visibleWhen`, for example `{ "field": "originSystem", "op": "notEmpty" }`. A property can add `x-openregister-readonly-hint`, the reason `CnFormDialog` shows under a field it has locked.
 
 An unconditional `"readOnly": true` on the property locks the field in every
 state (still shown, never editable). Both are honoured by `isEditable`; a

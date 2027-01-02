@@ -255,6 +255,7 @@ import { aggFilterParam } from '../../utils/fetchAggregate.js'
 import { fetchListTotal, needsListEndpoint } from '../../utils/fetchFilterCounts.js'
 import { fillTemplate } from '../../utils/fillTemplate.js'
 import { formatMetricValue, metricLocale, unwrapAppConfig } from '../../utils/formatMetric.js'
+import { followObjectChanges } from '../../utils/objectSignals.js'
 import { filterInWindow, previousPeriodWindows } from '../../utils/previousPeriod.js'
 import { dropOptionalUnresolved, resolveFilterTokens } from '../../utils/resolveFilterTokens.js'
 import { sampleNumber } from '../../utils/sampleNumber.js'
@@ -588,7 +589,11 @@ export default {
 		 * `noPreviousText` replaces that sublabel when `previousField` is set
 		 * but the previous value is missing, not numeric or 0;
 		 * `variantWhen` (`[{ op, value, variant, icon? }]`, first match wins)
-		 * re-tints the value/icon by threshold.
+		 * re-tints the value/icon by threshold;
+		 * `variantField` (dot-path into the endpoint payload) takes the colour
+		 * from a field of the data (`success|warning|error|...`), through the
+		 * optional `variantMap` (`{ "busy": "warning" }`) when the data uses
+		 * its own words; an unknown value falls back to `variantWhen`.
 		 *
 		 * `limitField` (dot-path into the payload) or a static `limit` renders the
 		 * tile as a capacity pair — `0 / 100` — and tints it `warning` once the
@@ -619,7 +624,7 @@ export default {
 		 * match wins) test the bound record: `when` is the local `visibleWhen`
 		 * grammar, and a `when` with neither `op` nor `value` tests the field
 		 * for truthiness. A match replaces the shown label, the colour and the
-		 * icon. Precedence of the colour: override, `variantWhen`, the countdown
+		 * icon. Precedence of the colour: override, `variantField`, `variantWhen`, the countdown
 		 * threshold, the at-limit warning, the resolved row, the static
 		 * `variant`.
 		 *
@@ -634,7 +639,7 @@ export default {
 		 * counted between LOCAL CALENDAR DAYS, not as elapsed milliseconds, so
 		 * the time of day on a deadline never moves the answer.
 		 *
-		 * @type {{label?: string, labelFrom?: string, icon?: string, iconPlacement?: ('start'|'top'|'end'), staticValue?: (number|string), iconColor?: string, valueColor?: string, caption?: string, route?: (object|string), clickRoute?: (object|string), link?: string, format?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, source?: {kind?: string, register?: string, schema?: string, metric?: string, field?: string, filter?: object, url?: string, path?: string, params?: object}, endpointSource?: {url: string, method?: string, params?: object, responsePath?: string}, valueField?: string, limitField?: string, limit?: number, dateRange?: {presets?: Array<{id: string, label?: string, from?: string, to?: string}>, default?: string}, previousField?: string, deltaField?: string, comparePrevious?: {field: string, unit: ('day'|'week'|'month'|'quarter'|'year')}, goodDirection?: ('up'|'down'), noPreviousText?: string, variant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), variantWhen?: Array<{op: string, value: unknown, variant: string, icon?: string}>, objectField?: (string|{field: string, resolve?: {register: string, schema: string, labelField?: string, variantField?: string, variantMap?: {[key: string]: string}}}), display?: ('text'|'badge'|'countdown'), countdown?: {unit?: 'days', warnAt?: number, dangerAt?: number, futureLabel?: string, todayLabel?: string, pastLabel?: string, emptyText?: string}, emptyText?: string, captionVariant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), captionEmptyText?: string, captionVariantWhen?: Array<{op: string, value: unknown, variant: string}>, captionFigure?: boolean, captionSource?: {kind?: 'ratio', register?: string, schema?: string, metric?: string, field?: string, filter?: object, via?: string, zeroText?: string, numerator?: {metric?: string, field?: string, filter?: object, via?: string}, denominator?: {metric?: string, field?: string, filter?: object, via?: string}, decimals?: number}, overrides?: Array<{when: {field: string, op?: string, value?: unknown}, label?: string, variant?: string, icon?: string, caption?: string, captionVariant?: string}>}}
+		 * @type {{label?: string, labelFrom?: string, icon?: string, iconPlacement?: ('start'|'top'|'end'), staticValue?: (number|string), iconColor?: string, valueColor?: string, caption?: string, route?: (object|string), clickRoute?: (object|string), link?: string, format?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, source?: {kind?: string, register?: string, schema?: string, metric?: string, field?: string, filter?: object, url?: string, path?: string, params?: object}, endpointSource?: {url: string, method?: string, params?: object, responsePath?: string}, valueField?: string, limitField?: string, limit?: number, dateRange?: {presets?: Array<{id: string, label?: string, from?: string, to?: string}>, default?: string}, previousField?: string, deltaField?: string, comparePrevious?: {field: string, unit: ('day'|'week'|'month'|'quarter'|'year')}, goodDirection?: ('up'|'down'), noPreviousText?: string, variant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), variantWhen?: Array<{op: string, value: unknown, variant: string, icon?: string}>, variantField?: string, variantMap?: {[key: string]: string}, objectField?: (string|{field: string, resolve?: {register: string, schema: string, labelField?: string, variantField?: string, variantMap?: {[key: string]: string}}}), display?: ('text'|'badge'|'countdown'), countdown?: {unit?: 'days', warnAt?: number, dangerAt?: number, futureLabel?: string, todayLabel?: string, pastLabel?: string, emptyText?: string}, emptyText?: string, captionVariant?: ('default'|'primary'|'success'|'warning'|'error'|'danger'), captionEmptyText?: string, captionVariantWhen?: Array<{op: string, value: unknown, variant: string}>, captionVariantField?: string, captionVariantMap?: {[key: string]: string}, captionFigure?: boolean, captionFormat?: {style?: string, currency?: string, decimals?: number, prefix?: string, suffix?: string}, captionSource?: {kind?: 'ratio', register?: string, schema?: string, metric?: string, field?: string, filter?: object, via?: string, zeroText?: string, numerator?: {metric?: string, field?: string, filter?: object, via?: string}, denominator?: {metric?: string, field?: string, filter?: object, via?: string}, decimals?: number}, overrides?: Array<{when: {field: string, op?: string, value?: unknown}, label?: string, variant?: string, icon?: string, caption?: string, captionVariant?: string}>}}
 		 */
 		content: {
 			type: Object,
@@ -922,7 +927,7 @@ export default {
 					if (path === 'count' && this.captionFigureText !== '') {
 						return ''
 					}
-					return this.isCaptionRatio ? this.formatCaptionRatio(count) : new Intl.NumberFormat(metricLocale()).format(Number(count))
+					return this.isCaptionRatio ? this.formatCaptionRatio(count) : this.formatCaptionCount(count)
 				}
 				// `{value}` is the tile's own number, so a caption can read
 				// "{value} due today" on a register-counted tile that has no
@@ -960,7 +965,7 @@ export default {
 			if (!(Number(count) > 0)) {
 				return ''
 			}
-			return new Intl.NumberFormat(metricLocale()).format(Number(count))
+			return this.formatCaptionCount(count)
 		},
 
 		/**
@@ -1115,6 +1120,28 @@ export default {
 		},
 
 		/**
+		 * The caption variant the data names through `content.captionVariantField`
+		 * (dot-path into the endpoint payload) and the optional
+		 * `content.captionVariantMap`, or ''. Without a map the value is used as
+		 * is; a value with no entry leaves the caption uncoloured.
+		 *
+		 * @return {string} The variant name, or ''.
+		 */
+		captionDataVariant() {
+			const path = this.content.captionVariantField
+			if (typeof path !== 'string' || path === '' || !this.endpointMode || !this.epData) {
+				return ''
+			}
+			const raw = getByPath(this.epData, path)
+			if (raw === undefined || raw === null) {
+				return ''
+			}
+			const map = this.content.captionVariantMap
+			const named = (map && typeof map === 'object') ? map[String(raw)] : raw
+			return (typeof named === 'string' && Object.hasOwn(VARIANT_COLORS, named)) ? named : ''
+		},
+
+		/**
 		 * The caption's colour class: the matching override's
 		 * `captionVariant`, else `content.captionVariant`, as
 		 * `cn-kpi-card__label--<variant>`. '' for `default` or an unknown
@@ -1126,6 +1153,7 @@ export default {
 		captionVariantClass() {
 			const override = this.activeOverride
 			const variant = (override && override.captionVariant)
+				|| this.captionDataVariant
 				|| (this.activeCaptionRule && this.activeCaptionRule.variant)
 				|| this.content.captionVariant
 			if (!variant || variant === 'default' || !Object.hasOwn(VARIANT_COLORS, variant)) {
@@ -1434,6 +1462,28 @@ export default {
 		},
 
 		/**
+		 * The variant the data itself names through `content.variantField`
+		 * (dot-path into the endpoint payload) and the optional
+		 * `content.variantMap`, or ''. Without a map the value is used as is.
+		 *
+		 * @return {string} The variant name, or ''.
+		 */
+		dataVariant() {
+			const path = this.content.variantField
+			if (typeof path !== 'string' || path === '' || !this.endpointMode || !this.epData) {
+				return ''
+			}
+			const raw = getByPath(this.epData, path)
+			if (raw === undefined || raw === null) {
+				return ''
+			}
+			const map = this.content.variantMap
+			const named = (map && typeof map === 'object') ? map[String(raw)] : raw
+			const variant = named === 'danger' ? 'error' : named
+			return (typeof variant === 'string' && Object.hasOwn(VARIANT_COLORS, variant) && VARIANT_COLORS[variant]) ? variant : ''
+		},
+
+		/**
 		 * The variant the RESOLVED ROW asks for through
 		 * `objectField.resolve.variantField` / `variantMap`, or ''.
 		 *
@@ -1459,8 +1509,8 @@ export default {
 
 		/**
 		 * The CnStatusBadge variant in badge mode. Same precedence as the text
-		 * colour: override, `variantWhen`, at-limit, resolved row, static
-		 * `variant`. The first one that names a badge variant wins.
+		 * colour: override, `variantField`, `variantWhen`, at-limit, resolved row,
+		 * static `variant`. The first one that names a badge variant wins.
 		 *
 		 * @return {string} A CnStatusBadge variant.
 		 */
@@ -1468,6 +1518,7 @@ export default {
 			const rule = this.activeVariantRule
 			const candidates = [
 				this.activeOverride?.variant,
+				this.dataVariant,
 				rule?.variant,
 				this.atLimit ? 'warning' : '',
 				this.rowVariant,
@@ -1708,6 +1759,11 @@ export default {
 			const override = this.activeOverride
 			if (override && override.variant) {
 				return VARIANT_COLORS[override.variant] || ''
+			}
+			// The data's own colour (`variantField`) comes next: the source has
+			// already worked out the state, which beats thresholds on the figure.
+			if (this.dataVariant) {
+				return VARIANT_COLORS[this.dataVariant]
 			}
 			const rule = this.activeVariantRule
 			if (rule && rule.variant) {
@@ -1951,7 +2007,7 @@ export default {
 		 * ("32 / 8": 32 hours booked, 8 still to book of 40). Null without a
 		 * limit, and for "remaining" also while the value is unread.
 		 *
-		 * @spec openspec/changes/stat-limit-remaining/specs/stat-widget/spec.md#requirement-a-stat-tile-can-show-what-is-left-of-its-limit
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-stat-tile-can-show-what-is-left-of-its-limit
 		 * @return {number|null}
 		 */
 		shownLimit() {
@@ -2051,6 +2107,12 @@ export default {
 			payload?.waitUntil?.(done)
 		}
 		subscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
+		// Recount when another widget changed objects of the tile's own source
+		// (a task ticked in a list); the endpoint path keeps its own refresh.
+		this._stopFollowing = followObjectChanges(
+			() => (this.endpointMode ? [] : [(this.content || {}).source]),
+			() => this.fetchValue(),
+		)
 		if (typeof ResizeObserver === 'function' && this.$refs.valueRow) {
 			// Its first callback comes after the first layout, so it also does the first fit.
 			this._fitObserver = new ResizeObserver(() => this.fitValue())
@@ -2062,6 +2124,8 @@ export default {
 
 	beforeUnmount() {
 		unsubscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
+		this._stopFollowing?.()
+		this._stopFollowing = null
 		this._fitObserver?.disconnect()
 		if (this._fitFrame) {
 			cancelAnimationFrame(this._fitFrame)
@@ -2511,6 +2575,23 @@ export default {
 				this.limitCount = null
 			}
 			this.limitCountRead = true
+		},
+
+		/**
+		 * The caption's own count as text: formatted like the tile's number when
+		 * `content.captionFormat` is set (an amount as money), else as a plain
+		 * number in the reader's locale.
+		 *
+		 * @param {number|string} count The caption's count.
+		 * @return {string}
+		 * @spec openspec/specs/stat-widget/spec.md#requirement-a-caption-count-can-be-written-as-an-amount
+		 */
+		formatCaptionCount(count) {
+			const format = this.content.captionFormat
+			if (format && typeof format === 'object') {
+				return String(formatMetricValue(Number(count), format, this.configCtx, this.objectCtx?.object || null, this.effectiveTranslate))
+			}
+			return new Intl.NumberFormat(metricLocale()).format(Number(count))
 		},
 
 		/**

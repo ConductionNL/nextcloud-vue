@@ -94,6 +94,24 @@
 			:intro="missingDependencyIntro"
 			data-testid="cn-page-dependency-missing" />
 
+		<!-- An index page whose register and schema come from the address
+		     (`@route.<param>`), opened without them: ask for both, then go to
+		     the page's own address with the choice filled in. -->
+		<NcEmptyContent
+			v-else-if="routeSourceMissing"
+			class="cn-page-renderer__source-picker"
+			:name="tr('Choose a register and schema')"
+			:description="tr('This page lists the objects of the register and schema you choose.')"
+			data-testid="cn-page-source-picker">
+			<template #action>
+				<CnRegisterSchemaSelect
+					:register="pickedRegister"
+					schema=""
+					@update:register="pickedRegister = $event"
+					@update:schema="openPickedSource" />
+			</template>
+		</NcEmptyContent>
+
 		<!-- V2 render path: slot dispatcher via CnWidgetGrid.
 		     Body falls back to the typed-primitive dispatch when no
 		     widgets[] entries target the `body` slot — apps that just
@@ -117,7 +135,7 @@
 				@selectObject="onRelatedObjectOpen" />
 			<component
 				:is="resolvedComponent"
-				v-else-if="resolvedComponent"
+				v-else-if="resolvedComponent && !detailLookupPending"
 				:key="pageRenderKey"
 				v-bind="{ ...$attrs, ...resolvedProps }"
 				@view="onRowOpen"
@@ -207,7 +225,7 @@
 
 		<component
 			:is="resolvedComponent"
-			v-else-if="resolvedComponent"
+			v-else-if="resolvedComponent && !detailLookupPending"
 			:key="pageRenderKey"
 			v-bind="{ ...$attrs, ...resolvedProps }"
 			@view="onRowOpen"
@@ -307,6 +325,7 @@ import ShapeOutline from 'vue-material-design-icons/ShapeOutline.vue'
 import CnActionButtons from '../CnActionButtons/CnActionButtons.vue'
 import CnCodeFrameWidget from '../CnCodeFrameWidget/CnCodeFrameWidget.vue'
 import CnDependencyMissing from '../CnDependencyMissing/CnDependencyMissing.vue'
+import CnRegisterSchemaSelect from '../CnRegisterSchemaSelect/CnRegisterSchemaSelect.vue'
 import { useListNavigation } from '../../composables/useListNavigation.js'
 import { useObjectSubscription } from '../../composables/useObjectSubscription.js'
 import { useObjectStore } from '../../store/index.js'
@@ -322,11 +341,14 @@ import { listContextFromRoute, listContextToQuery } from '../../utils/listNaviga
 import { hasOfflineBlock, offlineForms, takeAlongFor } from '../../utils/offlineManifest.js'
 import { preloadWidgetRenderers } from '../../utils/preloadWidgetRenderers.js'
 import { applyQueryPreset, matchQueryPreset } from '../../utils/queryPresets.js'
+import { recordBrowserError } from '../../utils/recentErrors.js'
 import { resolveRouteSentinels } from '../../utils/resolveRouteSentinels.js'
+import { hasRouteUrlTokens, resolveRouteUrlTokens } from '../../utils/resolveRouteUrlTokens.js'
 import { parseSortKeys } from '../../utils/routeFilters.js'
 import { buildRouteParams, routePathFor } from '../../utils/routeParams.js'
 import { isNewTabHandled } from '../../utils/rowAuxClick.js'
 import { applySavedViewOverrides, applySavedViewSlots } from '../../utils/savedViewOverrides.js'
+import { ROUTE_TOKEN_RE } from '../../utils/sentinelTokens.js'
 
 /**
  * OpenRegister registers and schemas already described by id, so a click on
@@ -378,12 +400,14 @@ import { createExpressionEvaluator, evaluatorDocumentUrl } from '../../composabl
 import { enableBoardLookStyle } from '../../utils/boardLookStyle.js'
 import { rememberDetailRead } from '../../utils/detailWarmRead.js'
 import { applyDocumentTitle, withoutEnvironmentPrefix } from '../../utils/documentTitle.js'
+import { resolveDetailRecord } from './detailLookup.js'
 import { defaultPageSidebars, defaultPageTypes } from './pageTypes.js'
 
 const CnWidgetGrid = defineAsyncComponent(() => import('../CnWidgetGrid/CnWidgetGrid.vue').then((m) => m.default))
 const CnMassExportDialog = defineAsyncComponent(() => import('../CnMassExportDialog/CnMassExportDialog.vue').then((m) => m.default))
 const CnPageConfigModal = defineAsyncComponent(() => import('../../dialogs/CnPageConfigModal.vue').then((m) => m.default))
 const CnBuildiqEditButton = defineAsyncComponent(() => import('../CnBuildiqEditButton/CnBuildiqEditButton.vue').then((m) => m.default))
+const CnIndexSourcePage = defineAsyncComponent(() => import('../CnIndexSourcePage/CnIndexSourcePage.vue').then((m) => m.default))
 
 /** Recognised fixed slot names for v2 manifests. */
 const KNOWN_SLOTS = new Set(['body', 'sidebar', 'header-actions', 'footer', 'modal'])
@@ -458,6 +482,7 @@ export default {
 
 	components: {
 		CnDependencyMissing,
+		CnRegisterSchemaSelect,
 		CnWidgetGrid,
 		CnPageConfigModal,
 		CnBuildiqEditButton,
@@ -767,6 +792,8 @@ export default {
 		// `provide()` returns the same references so descendant injects
 		// observe each update.
 		return {
+			// The register picked on the source picker, before a schema is.
+			pickedRegister: '',
 			// The tab title as Nextcloud rendered it ("Pipelinq - Nextcloud"),
 			// without an environment prefix: the end of every page title, and
 			// what is put back when the renderer unmounts (REQ-PGT-001).
@@ -791,6 +818,11 @@ export default {
 			// `file-manager` widgets receive the object with no per-widget
 			// manifest props.
 			detailObjectContext: { value: null },
+			// The record a `config.lookupField` detail page resolved its address
+			// to (nextcloud-vue#3788): the request key it answers and the id the
+			// record is read by. Until `key` matches the current request the
+			// page body waits, so the native not-found state does not flash.
+			detailLookup: { key: '', id: '' },
 			// The `type:"export"` action currently shown in the shared
 			// CnMassExportDialog export launcher (null = dialog closed). Set
 			// by the `openExport` bound into the cnDispatchAction context.
@@ -804,6 +836,38 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The route params an index page takes its register and schema from,
+		 * when both are `@route.<param>` sentinels; otherwise null.
+		 *
+		 * @return {{register: string, schema: string}|null} The param names.
+		 */
+		routeSourceParams() {
+			const page = this.currentPage
+			if (page?.type !== 'index') {
+				return null
+			}
+			const cfg = (page.config && typeof page.config === 'object' && !Array.isArray(page.config)) ? page.config : {}
+			const register = typeof cfg.register === 'string' ? ROUTE_TOKEN_RE.exec(cfg.register)?.[1] : undefined
+			const schema = typeof cfg.schema === 'string' ? ROUTE_TOKEN_RE.exec(cfg.schema)?.[1] : undefined
+			return register && schema ? { register, schema } : null
+		},
+
+		/**
+		 * Whether the page takes its register and schema from the address and
+		 * the address does not name both, so the source picker shows instead.
+		 *
+		 * @return {boolean} True when the picker shows.
+		 */
+		routeSourceMissing() {
+			const names = this.routeSourceParams
+			if (!names) {
+				return false
+			}
+			const params = this.$route?.params ?? {}
+			return !params[names.register] || !params[names.schema]
+		},
+
 		/**
 		 * The look this page is drawn in: its `config.look` when `nextcloud` or
 		 * `board`, else the look it inherits from CnAppRoot.
@@ -1255,6 +1319,9 @@ export default {
 		 * setup, so without a remount a data-source change would leave the old
 		 * columns, create/edit form, and "Add" label in place.
 		 *
+		 * A register or schema given as `@route.<param>` is resolved against the
+		 * current address, so moving to another register or schema remounts too.
+		 *
 		 * @return {string} A key of `id:register:schema`.
 		 */
 		pageRenderKey() {
@@ -1266,7 +1333,14 @@ export default {
 			// A query preset swaps the lenses and columns, so it remounts the
 			// page: the active lens index belongs to the lenses it indexes.
 			const preset = this.activeQueryPresetIndex >= 0 ? `:preset-${this.activeQueryPresetIndex}` : ''
-			return [page.id, cfg.register || '', cfg.schema || ''].join(':') + preset
+			// Resolve `@route.<param>` first: a page whose register and schema come
+			// from the address must remount when the address names another one.
+			const params = this.$route?.params ?? {}
+			const register = resolveRouteSentinels(cfg.register, params, page.id) || ''
+			const schema = resolveRouteSentinels(cfg.schema, params, page.id) || ''
+			// A `collectionUrl` with route tokens remounts the page when the address names another list, which starts again at page 1.
+			const collection = typeof cfg.collectionUrl === 'string' && hasRouteUrlTokens(cfg.collectionUrl) ? `:${resolveRouteUrlTokens(cfg.collectionUrl, params) ?? 'none'}` : ''
+			return [page.id, register, schema].join(':') + collection + preset
 		},
 
 		/**
@@ -1305,7 +1379,7 @@ export default {
 		 * @return {boolean}
 		 */
 		hasRenderableBody() {
-			if (this.resolvedComponent) {
+			if (this.routeSourceMissing || this.resolvedComponent) {
 				return true
 			}
 			if (this.isV2Manifest && this.widgetsBySlot && this.widgetsBySlot.has('body')) {
@@ -1422,6 +1496,10 @@ export default {
 				}
 				return resolved
 			}
+			if (page.type === 'index' && page.config && typeof page.config === 'object' && page.config.sourcePicker === true) {
+				// The reader picks the register and schema (index-page-source-picker).
+				return CnIndexSourcePage
+			}
 			const component = this.effectivePageTypes[page.type]
 			if (!component) {
 				// eslint-disable-next-line no-console
@@ -1474,6 +1552,16 @@ export default {
 			// console.warn per pageId+sentinel).
 			const pageId = page?.id ?? '<unknown>'
 			let config = resolveRouteSentinels(rawConfig, params, pageId)
+			// An index page's `collectionUrl` follows the address (`:name`, `{name}`,
+			// `@route.name`). A route without the parameter reads nothing: the page
+			// gets an empty list and shows its empty state, never a request to a URL
+			// with the placeholder left in.
+			if (page?.type === 'index' && typeof config.collectionUrl === 'string' && hasRouteUrlTokens(config.collectionUrl)) {
+				const filled = resolveRouteUrlTokens(config.collectionUrl, params)
+				config = filled === null
+					? { ...config, collectionUrl: '', objects: [] }
+					: { ...config, collectionUrl: filled }
+			}
 			// Schema v2 lifts a uniform set of page-level fields out of
 			// `config` so every page type can declare them without
 			// per-type schema branches. Forward those to the dispatched
@@ -1576,6 +1664,9 @@ export default {
 				topLevel.splitId = this.currentSplitId || ''
 				topLevel.splitCloseRoute = page.id
 			}
+			if (isIndex && typeof page?.rankField === 'string' && page.rankField !== '') {
+				topLevel.rankField = page.rankField
+			}
 			if (isIndex && page?.manualOrder === true) {
 				topLevel.manualOrder = true
 				topLevel.manualOrderId = page.id
@@ -1636,8 +1727,18 @@ export default {
 				if (normalizedConfig.objectType === undefined && typeof normalizedConfig.schema === 'string' && normalizedConfig.schema.length > 0) {
 					normalizedConfig = { ...normalizedConfig, objectType: normalizedConfig.schema }
 				}
-				if (params.objectId === undefined && typeof params.id === 'string' && params.id.length > 0) {
+				// A page whose record is named by another route param (`config.idParam`,
+				// e.g. `@route.docId` on `/woo/:id/documents/:docId`) loads that record,
+				// not the parent the `:id` param names.
+				const configuredId = normalizedConfig.idParam
+				if (params.objectId === undefined && typeof configuredId === 'string' && configuredId.length > 0) {
+					params.objectId = configuredId
+				} else if (params.objectId === undefined && typeof params.id === 'string' && params.id.length > 0) {
 					params.objectId = params.id
+				}
+				// A `config.lookupField` page reads the record its address resolved to.
+				if (this.detailLookupObjectId !== null) {
+					params.objectId = this.detailLookupObjectId
 				}
 				Object.assign(topLevel, this.listNavigationProps())
 				const listPage = this.listPageForDetail(normalizedConfig)
@@ -1709,6 +1810,58 @@ export default {
 		},
 
 		/**
+		 * The lookup a `type:"detail"` page with `config.lookupField` asks for
+		 * (nextcloud-vue#3788), or null for every other page. The value is the
+		 * route param named like the field (`:slug` for `lookupField: "slug"`),
+		 * else the page's usual id param.
+		 *
+		 * @return {{key: string, register: string, schema: string, slug: string, value: string, lookupField: string}|null}
+		 */
+		detailLookupRequest() {
+			const page = this.currentPage
+			const lookupField = page?.type === 'detail' ? page.config?.lookupField : undefined
+			if (typeof lookupField !== 'string' || lookupField === '') {
+				return null
+			}
+			const params = { ...(this.$route?.params ?? {}) }
+			const config = resolveRouteSentinels(page.config ?? {}, params, page.id ?? '<unknown>')
+			const { register, schema } = config
+			const value = params[lookupField] || config.idParam || config.objectId || params.objectId || params.id
+			if (typeof register !== 'string' || register === ''
+				|| typeof schema !== 'string' || schema === ''
+				|| typeof value !== 'string' || value === '') {
+				return null
+			}
+			const slug = `${register}-${schema}`
+			return { key: [slug, lookupField, value].join('\u0000'), register, schema, slug, value, lookupField }
+		},
+
+		/**
+		 * Whether a `config.lookupField` page is still resolving its address.
+		 *
+		 * @return {boolean}
+		 */
+		detailLookupPending() {
+			const request = this.detailLookupRequest
+			return request !== null && this.detailLookup.key !== request.key
+		},
+
+		/**
+		 * The id a `config.lookupField` page reads its record by, or null when
+		 * the page has no lookup or it is still running. With no match it is the
+		 * address value itself, which the native read cannot find either, so the
+		 * detail page shows its own not-found state.
+		 *
+		 * @return {string|null}
+		 */
+		detailLookupObjectId() {
+			if (this.detailLookupRequest === null || this.detailLookupPending) {
+				return null
+			}
+			return this.detailLookup.id
+		},
+
+		/**
 		 * Resolved `{ register, schema, objectId, slug }` for a
 		 * `type:"detail"` page, or `null` for any other page (or when the
 		 * triple is incomplete). `objectId` comes from the resolved
@@ -1742,9 +1895,15 @@ export default {
 			const register = config.register
 			const schema = config.schema
 			// The split address names the record, not the detail page's idParam.
-			const objectId = onDetailRoute
-				? (config.idParam || config.objectId || params.objectId || params.id)
-				: splitId
+			if (onDetailRoute && this.detailLookupPending) {
+				return null
+			}
+			const lookedUp = onDetailRoute ? this.detailLookupObjectId : null
+			const objectId = lookedUp !== null
+				? lookedUp
+				: onDetailRoute
+					? (config.idParam || config.objectId || params.objectId || params.id)
+					: splitId
 			if (typeof register !== 'string' || register.length === 0
 				|| typeof schema !== 'string' || schema.length === 0
 				|| typeof objectId !== 'string' || objectId.length === 0) {
@@ -2055,15 +2214,28 @@ export default {
 				this.loadDetailObject()
 			},
 		},
+
+		'detailLookupRequest.key': {
+			immediate: true,
+			handler() {
+				this.resolveDetailLookup()
+			},
+		},
 	},
 
+	/**
+	 * Keep and report a render error, then let it travel on to the app's errorHandler.
+	 *
+	 * @param {Error} error The error.
+	 * @param {object} instance The component that threw.
+	 * @spec openspec/specs/issue-report-dialog/spec.md#requirement-the-bug-report-can-carry-recent-errors-and-logs
+	 */
 	errorCaptured(error, instance) {
 		// Report, then let the error travel on to the app's own errorHandler.
-		reportDiagnostic(() => ({
-			kind: 'render-error',
-			component: (instance && instance.$options && (instance.$options.name || instance.$options.__name)) || 'unknown',
-			message: error && error.message ? String(error.message) : String(error),
-		}))
+		const component = (instance && instance.$options && (instance.$options.name || instance.$options.__name)) || 'unknown'
+		const message = error && error.message ? String(error.message) : String(error)
+		recordBrowserError(message, component)
+		reportDiagnostic(() => ({ kind: 'render-error', component, message }))
 	},
 
 	created() {
@@ -2090,6 +2262,22 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Go to this page's own address with the picked register and schema.
+		 *
+		 * @param {string} schema The picked schema slug.
+		 */
+		openPickedSource(schema) {
+			const names = this.routeSourceParams
+			if (!names || !this.pickedRegister || !schema || !this.$router) {
+				return
+			}
+			this.$router.push({
+				name: this.currentPage.id,
+				params: { ...(this.$route?.params ?? {}), [names.register]: this.pickedRegister, [names.schema]: schema },
+			})
+		},
+
 		/**
 		 * Open an `open-form` action from a card in the renderer's form host,
 		 * mounting the host on first use (dossiq#5374).
@@ -2661,6 +2849,41 @@ export default {
 		 */
 		resolveCreateOverride(name) {
 			return resolveCreateOverrideHandler(name, this.effectiveRegistry, this.effectiveCustomComponents)
+		},
+
+		/**
+		 * Resolve the record a `config.lookupField` detail page's address names
+		 * (nextcloud-vue#3788): the native read first, then the record whose
+		 * `lookupField` property equals the value. An answer for an address the
+		 * page has since left is dropped.
+		 *
+		 * @return {Promise<void>}
+		 */
+		async resolveDetailLookup() {
+			const request = this.detailLookupRequest
+			if (request === null) {
+				return
+			}
+			let store = null
+			try {
+				store = useObjectStore()
+			} catch {
+				// No Pinia (unit tests): nothing to look up, read the value as before.
+			}
+			if (store && typeof store.registerObjectType === 'function' && !store.objectTypeRegistry?.[request.slug]) {
+				try {
+					store.registerObjectType(request.slug, request.schema, request.register)
+				} catch {
+					// The native read below then fails and the page shows not-found.
+				}
+			}
+			const found = store
+				? await resolveDetailRecord({ store, slug: request.slug, value: request.value, lookupField: request.lookupField }).catch(() => null)
+				: null
+			if (this.detailLookupRequest?.key !== request.key) {
+				return
+			}
+			this.detailLookup = { key: request.key, id: found ? found.id : request.value }
 		},
 
 		/**

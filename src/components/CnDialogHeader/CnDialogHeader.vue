@@ -31,6 +31,7 @@
 		</div>
 		<NcButton v-if="!hideClose"
 			class="cn-dialog-header__close"
+			:class="{ 'cn-dialog-header__close--quiet': quietClose }"
 			variant="tertiary"
 			:aria-label="closeLabel"
 			:disabled="noClose"
@@ -87,6 +88,15 @@ export default {
 
 	emits: ['close'],
 
+	data() {
+		return {
+			// The close button draws no focus ring until the first key press:
+			// the focus the dialog's focus trap gives it on open is not the
+			// reader's, and a ring there read as an odd circle round the X.
+			quietClose: true,
+		}
+	},
+
 	computed: {
 		/**
 		 * The kicker, or the `eyebrow` alias when no kicker is given.
@@ -99,7 +109,30 @@ export default {
 		},
 	},
 
+	mounted() {
+		if (typeof document !== 'undefined') {
+			document.addEventListener('keydown', this.onFirstKey, true)
+		}
+	},
+
+	beforeUnmount() {
+		if (typeof document !== 'undefined') {
+			document.removeEventListener('keydown', this.onFirstKey, true)
+		}
+	},
+
 	methods: {
+		/**
+		 * The first key press after the dialog opened: from now on a keyboard
+		 * focus on the close button shows its ring (WCAG 2.4.7).
+		 *
+		 * @return {void}
+		 */
+		onFirstKey() {
+			this.quietClose = false
+			document.removeEventListener('keydown', this.onFirstKey, true)
+		},
+
 		/** Forward the close button press. */
 		onClose() {
 			/**

@@ -64,6 +64,21 @@
 				:label="t('nextcloud-vue', 'Description')"
 				@update:modelValue="store.setFlowField('description', $event)" />
 
+			<!-- The flow's portable identity: with its app, the slug names the
+			     flow on another instance, where its uuid may be taken; the
+			     configuration is the package an export selects it by. The
+			     engine slugifies the value and refuses one another flow of the
+			     same app already holds; left empty, it is made from the name. -->
+			<NcTextField :modelValue="store.flow.slug || ''"
+				:label="t('nextcloud-vue', 'Slug')"
+				data-testid="flow-settings-slug"
+				@update:modelValue="store.setFlowField('slug', $event)" />
+
+			<NcTextField :modelValue="store.flow.configuration || ''"
+				:label="t('nextcloud-vue', 'Configuration')"
+				data-testid="flow-settings-configuration"
+				@update:modelValue="store.setFlowField('configuration', $event === '' ? null : $event)" />
+
 			<p class="cn-flow-settings__note" data-testid="flow-settings-trigger-note">
 				{{ t('nextcloud-vue', 'What starts this flow is a step on the canvas. Add a trigger step to give it a way in.') }}
 			</p>

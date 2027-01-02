@@ -158,30 +158,51 @@ answer does). Without the key the composable SHALL read the endpoint as before.
 ### Requirement: A dataset card loads itself
 
 A `choice` step with `display: "cards"` MAY declare `loadAction`, an action id.
-When it does, every card whose value is not `none` SHALL show its own Load
-button below the card. Clicking it SHALL `POST
-/apps/{appId}/api/setup/action/{loadAction}` with body `{ dataset: <value> }`.
-While the request runs, the button SHALL show a spinner and be disabled. When
-it settles, the card SHALL show the server's message, styled as success or
-error. A successful load SHALL also select that card.
+When it does, the step is a dataset step: its cards SHALL be checkboxes, so
+several datasets can be picked, with the `none` card as the way to skip.
+Checking a dataset SHALL uncheck `none`, and checking `none` SHALL clear the
+datasets. The cards SHALL carry no Load button of their own.
+
+While a checked dataset has not loaded successfully, the footer SHALL show a
+primary Load button in the place of Next, so the reader cannot go on without
+the data they picked. Load SHALL load every such dataset, one after the other,
+each with `POST /apps/{appId}/api/setup/action/{loadAction}` and body
+`{ dataset: <value> }`. While a dataset loads, its card SHALL show progress;
+when it settles, the card SHALL show the server's message, styled as success
+or error. A failed dataset SHALL keep its error and stay pending, so Load stays
+available for a retry. Once every checked dataset loaded, and while nothing or
+only `none` is checked, the footer SHALL show Next.
+
+A dataset step the manifest does not declare `multiple` SHALL store the checked
+values in its `configKey` as one comma-separated string, so a single pick is
+stored as before.
 
 A step without `loadAction` SHALL render exactly as before, and a following
 `run-action` step SHALL keep working unchanged.
 
-#### Scenario: Each dataset card has its own Load button
+#### Scenario: The datasets are checkboxes and the cards have no Load button
 
 - **GIVEN** a cards choice step with `loadAction: "load-demo-data"` and options `none` and `demo`
 - **WHEN** the step renders
-- **THEN** the `demo` card SHALL show a Load button
-- **AND** the `none` card SHALL NOT show one
+- **THEN** both cards SHALL be checkboxes
+- **AND** no card SHALL show a Load button
 
-#### Scenario: Loading posts the dataset and shows the result on the card
+#### Scenario: Load takes Next's place while a checked dataset is not loaded
 
-- **GIVEN** the same step
-- **WHEN** the user clicks Load on the `demo` card
+- **GIVEN** the same step with `demo` checked and not loaded
+- **THEN** the footer SHALL show a primary Load button and no Next button
+- **WHEN** the user clicks Load
 - **THEN** the wizard SHALL `POST /apps/{appId}/api/setup/action/load-demo-data` with `{ dataset: "demo" }`
-- **AND** the button SHALL show a spinner until the request settles
-- **AND** the server's message SHALL appear on the `demo` card
+- **AND** the `demo` card SHALL show progress until the request settles, then the server's message
+- **AND** after a successful load the footer SHALL show Next again
+
+#### Scenario: None is exclusive
+
+- **GIVEN** a dataset step with options `none`, `demo` and `crm`
+- **WHEN** the user checks `none` and then `demo`
+- **THEN** only `demo` SHALL be checked
+- **WHEN** the user then checks `none`
+- **THEN** only `none` SHALL be checked
 
 #### Scenario: Picking None still records the choice
 

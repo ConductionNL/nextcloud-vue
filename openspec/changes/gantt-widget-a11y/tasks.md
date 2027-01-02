@@ -1,0 +1,4 @@
+- [x] Describe each bar's dependencies through `aria-describedby`.
+- [x] Draw arrows into and out of a collapsed group from the summary bar's edge.
+- [x] Clear the drag state after a pointerup that is not followed by a click (already done by `clearStaleDrag`, covered by the existing test).
+- [x] Reword the move announcement.

@@ -190,6 +190,9 @@ export function validateManifestV2(manifest, options = {}) {
 					seenIds.add(page.id)
 				}
 			}
+			if (page) {
+				validatePageRedirectByState(page, index, clone.pages, errors)
+			}
 		})
 	}
 
@@ -745,6 +748,8 @@ export function validateManifestV2(manifest, options = {}) {
 			const pathBase = `/pages/${pIndex}/config`
 
 			validateSmartPaste(config, pathBase, errors)
+			validateFormRecordEndpoint(config, pathBase, errors)
+			validateFormOptionsEndpoint(config, pathBase, errors)
 
 			const fieldList = Array.isArray(config.fields) ? config.fields : []
 			const declaredKeys = new Set(fieldList
@@ -827,6 +832,11 @@ export function validateManifestV2(manifest, options = {}) {
 							errors.push(`${fieldPath}/validation/max: max only applies to string/password/number fields, not "${fieldType}"`)
 						}
 					}
+				}
+
+				// form-page-field-logic: a consent gate is a tick box; a gate on any other type could never be satisfied.
+				if (field.gate === true && fieldType !== 'boolean') {
+					errors.push(`${fieldPath}/gate: a consent gate must be a boolean field, not "${fieldType}"`)
 				}
 
 				const visibleWhen = isPlainObject(field.visibleWhen) ? field.visibleWhen : null
@@ -1286,6 +1296,19 @@ export function validateManifest(manifest, options = {}) {
 				}
 			}
 
+			// `public`, `chrome` and `guard`: a page an anonymous visitor
+			// opens, a page that owns the whole window, and a page that may
+			// hold router navigation (public-and-chromeless-pages).
+			if (page.public !== undefined && typeof page.public !== 'boolean') {
+				errors.push(`/pages/${index}/public must be a boolean`)
+			}
+			if (page.chrome !== undefined && page.chrome !== 'app' && page.chrome !== 'none') {
+				errors.push(`/pages/${index}/chrome must be "app" or "none"`)
+			}
+			if (page.guard !== undefined && typeof page.guard !== 'boolean') {
+				errors.push(`/pages/${index}/guard must be a boolean`)
+			}
+
 			// `sidebarComponent` (per-page named-view sidebar swap) MUST
 			// be a non-empty string when set. Free-form otherwise — the
 			// registry-membership check is a runtime concern handled by
@@ -1316,6 +1339,10 @@ export function validateManifest(manifest, options = {}) {
 			// not read, the gate never fires, and the page renders an empty
 			// list that looks like "no data" instead of "install the app".
 			validatePageRequiresApp(page, index, errors)
+
+			// A redirect by initial-state value names pages of this manifest; a
+			// misspelt id would send the reader to no page at all.
+			validatePageRedirectByState(page, index, manifest.pages, errors)
 		})
 	}
 
@@ -1386,6 +1413,9 @@ function localConditionFields(cond, fields = []) {
 		parts.forEach((part) => localConditionFields(part, fields))
 		return fields
 	}
+	if (isPlainObject(cond.not)) {
+		return localConditionFields(cond.not, fields)
+	}
 	if (typeof cond.field === 'string' && cond.field !== '' && !cond.field.startsWith('@')) {
 		fields.push(cond.field.split('.')[0])
 	}
@@ -1447,6 +1477,8 @@ function isPlainObject(value) {
 // and the form-page set, which also accepts `file` and the three device
 // fields (see validateFieldsArray).
 const FORM_FIELD_TYPES = ['boolean', 'number', 'string', 'enum', 'password', 'json']
+/** Field types a settings section that declares an `endpoint` may use besides the plain ones. */
+const SETTINGS_ENDPOINT_FIELD_TYPES = [...FORM_FIELD_TYPES, 'text', 'textarea', 'select', 'switch', 'secret', 'action', 'status', 'note', 'heading']
 const FORM_PAGE_FIELD_TYPES = [...FORM_FIELD_TYPES, 'file', 'scan', ...DEVICE_FIELD_TYPES]
 
 /**
@@ -1496,6 +1528,10 @@ function validateTypeConfig(page, index, errors) {
 		// id/label, duplicate ids, non-array shape) before that.
 			validateDetailSidebarTabs(cfg, pathSlash, pathBracket, errors)
 			validateSidebarTabGroupRefs(page, index, errors)
+			// detail-lookup-field: the record property the address may name.
+			if (cfg && cfg.lookupField !== undefined && (typeof cfg.lookupField !== 'string' || cfg.lookupField === '')) {
+				errors.push(`${pathSlash}/lookupField: ${pathBracket}.lookupField: must be a non-empty string`)
+			}
 			// `manifest-public-mode` — type='detail' supports the same
 			// mode enum (`edit | create | public`) as type='form'. The
 			// 'public' value marks unauthenticated token-scoped detail
@@ -1611,8 +1647,26 @@ function validateTypeConfig(page, index, errors) {
 		case 'chat': {
 			const hasConversationSource = cfg && typeof cfg.conversationSource === 'string'
 			const hasPostUrl = cfg && typeof cfg.postUrl === 'string'
-			if (!hasConversationSource && !hasPostUrl) {
-				errors.push(`${pathSlash}: ${pathBracket}: must declare conversationSource or postUrl`)
+			const hasMessagesEndpoint = cfg && typeof cfg.messagesEndpoint === 'string' && cfg.messagesEndpoint !== ''
+			if (!hasConversationSource && !hasPostUrl && !hasMessagesEndpoint) {
+				errors.push(`${pathSlash}: ${pathBracket}: must declare conversationSource, postUrl or messagesEndpoint`)
+			}
+			for (const key of ['threadsEndpoint', 'messagesEndpoint', 'feedbackEndpoint', 'recordsEndpoint', 'agentsEndpoint', 'markAllReadEndpoint']) {
+				if (cfg && cfg[key] !== undefined && typeof cfg[key] !== 'string') {
+					errors.push(`${pathSlash}/${key}: ${pathBracket}.${key}: must be a string`)
+				}
+			}
+			for (const key of ['readOnly', 'stream', 'threadSearch']) {
+				if (cfg && cfg[key] !== undefined && typeof cfg[key] !== 'boolean') {
+					errors.push(`${pathSlash}/${key}: ${pathBracket}.${key}: must be a boolean`)
+				}
+			}
+			if (cfg && cfg.threadFilters !== undefined) {
+				const filters = cfg.threadFilters
+				const valid = Array.isArray(filters) && filters.every((f) => f && typeof f.id === 'string' && f.id !== '' && typeof f.label === 'string')
+				if (!valid) {
+					errors.push(`${pathSlash}/threadFilters: ${pathBracket}.threadFilters: must be an array of { id, label } strings`)
+				}
 			}
 			break
 		}
@@ -1650,6 +1704,8 @@ function validateTypeConfig(page, index, errors) {
 				}
 			}
 
+			validateFormRecordEndpoint(cfg, pathSlash, errors)
+			validateFormOptionsEndpoint(cfg, pathSlash, errors)
 			validateConfigMode(cfg, pathSlash, pathBracket, errors)
 			validateSmartPaste(cfg, pathSlash, errors)
 			break
@@ -1762,6 +1818,13 @@ function validateWikiConfigFields(cfg, pathSlash, errors) {
 		'idParam',
 		'treeField',
 		'sidebarTitleField',
+		'parentField',
+		'mode',
+		'category',
+		'categoryField',
+		'scopeField',
+		'orderField',
+		'tocLabel',
 		'sidebarRegister',
 		'sidebarSchema',
 		'emptyText',
@@ -1961,6 +2024,56 @@ function validateDetailTabsArray(tabs, tabsPath, errors) {
  * @param {string[]} errors Accumulator
  */
 /**
+ * Validate a page's `redirectByState`: the state key is named, the mapping is
+ * an object of page ids, and every page id it names exists in the manifest.
+ *
+ * @param {object} page      The page definition.
+ * @param {number} pageIndex Index of the page, for the error path.
+ * @param {Array<object>} pages All pages of the manifest.
+ * @param {Array<string>} errors Collected error messages, appended in place.
+ *
+ * @return {void}
+ *
+ * @spec openspec/changes/page-redirect-by-state/specs/page-redirect-by-state/spec.md
+ */
+function validatePageRedirectByState(page, pageIndex, pages, errors) {
+	if (page.redirectByState === undefined) {
+		return
+	}
+
+	const path = `/pages/${pageIndex}/redirectByState`
+	const redirect = page.redirectByState
+	if (!isPlainObject(redirect)) {
+		errors.push(`${path} must be an object`)
+		return
+	}
+
+	const state = redirect.state
+	if (!isPlainObject(state) || typeof state.app !== 'string' || state.app === '' || typeof state.key !== 'string' || state.key === '') {
+		errors.push(`${path}/state must be an { app, key } object of non-empty strings`)
+	}
+
+	if (!isPlainObject(redirect.routes)) {
+		errors.push(`${path}/routes must be an object mapping a value to a page id`)
+	}
+
+	const ids = new Set((Array.isArray(pages) ? pages : []).map((entry) => entry && entry.id))
+	const named = [
+		...(isPlainObject(redirect.routes) ? Object.entries(redirect.routes).map(([value, id]) => [`${path}/routes/${value}`, id]) : []),
+		...(redirect.default !== undefined ? [[`${path}/default`, redirect.default]] : []),
+	]
+	for (const [where, id] of named) {
+		if (typeof id !== 'string' || id === '') {
+			errors.push(`${where} must be a page id`)
+		} else if (!ids.has(id)) {
+			errors.push(`${where} names page "${id}", which does not exist`)
+		} else if (id === page.id) {
+			errors.push(`${where} names the page itself`)
+		}
+	}
+}
+
+/**
  * Validate a page's `requiresApp` soft-dependency gate.
  *
  * Accepts a non-empty app id, or `{ id, name? }` when the page wants a
@@ -2101,6 +2214,62 @@ function validateConfigMode(cfg, pathSlash, pathBracket, errors) {
  * the schema's `pattern` on the `handler` property.
  */
 const HANDLER_PATTERN = /^(navigate|emit|none|[A-Za-z][A-Za-z0-9_]*)$/
+
+/**
+ * A form page that reads its record from an app endpoint
+ * (form-page-endpoint-record): its keys are strings, and a `loadEndpoint`
+ * needs a `submitEndpoint` to save the record to.
+ *
+ * @param {object|null} cfg The form page config.
+ * @param {string} pathSlash The config's path, for the messages.
+ * @param {Array<string>} errors The error list to add to.
+ * @return {void}
+ */
+function validateFormRecordEndpoint(cfg, pathSlash, errors) {
+	if (!cfg) {
+		return
+	}
+	for (const key of ['loadEndpoint', 'recordPath', 'createEndpoint', 'refusedText']) {
+		if (cfg[key] !== undefined && typeof cfg[key] !== 'string') {
+			errors.push(`${pathSlash}/${key}: must be a string`)
+		}
+	}
+	const hasEndpoint = typeof cfg.submitEndpoint === 'string' && cfg.submitEndpoint !== ''
+	if (typeof cfg.loadEndpoint === 'string' && cfg.loadEndpoint !== '' && !hasEndpoint) {
+		errors.push(`${pathSlash}/loadEndpoint: a form that loads its record needs a submitEndpoint to save it to`)
+	}
+}
+
+/**
+ * A form field that reads its choices from an app endpoint
+ * (form-field-options-from-endpoint): `optionsEndpoint`, `optionsPath`,
+ * `optionValue` and `optionLabel` are strings, and `optionsEndpoint` is an
+ * `/apps/` path, so the page reads only from an app of this Nextcloud.
+ *
+ * @param {object|null} cfg The form page config.
+ * @param {string} pathSlash The config's path, for the messages.
+ * @param {Array<string>} errors The error list to add to.
+ * @return {void}
+ */
+function validateFormOptionsEndpoint(cfg, pathSlash, errors) {
+	if (!cfg || !Array.isArray(cfg.fields)) {
+		return
+	}
+	cfg.fields.forEach((field, index) => {
+		if (!isPlainObject(field)) {
+			return
+		}
+		const fieldPath = `${pathSlash}/fields/${index}`
+		for (const key of ['optionsEndpoint', 'optionsPath', 'optionValue', 'optionLabel']) {
+			if (field[key] !== undefined && typeof field[key] !== 'string') {
+				errors.push(`${fieldPath}/${key}: must be a string`)
+			}
+		}
+		if (typeof field.optionsEndpoint === 'string' && !field.optionsEndpoint.startsWith('/apps/')) {
+			errors.push(`${fieldPath}/optionsEndpoint: must be an /apps/ path`)
+		}
+	})
+}
 
 /**
  * Validate `config.smartPaste` on a form page (form-smart-paste).
@@ -2505,7 +2674,19 @@ function validateSettingsSection(section, pathSlash, pathBracket, errors) {
 	// `manifest-config-refs` REQ-MCR — when fields[] body is used,
 	// each entry must match the formField $def shape.
 	if (hasFields) {
-		validateFieldsArray(section.fields, `${pathSlash}/fields`, errors)
+		const hasEndpoint = isPlainObject(section.endpoint)
+		validateFieldsArray(section.fields, `${pathSlash}/fields`, errors, hasEndpoint ? SETTINGS_ENDPOINT_FIELD_TYPES : FORM_FIELD_TYPES)
+	}
+	if (section.endpoint !== undefined) {
+		if (!isPlainObject(section.endpoint)) {
+			errors.push(`${pathSlash}/endpoint: must be an object { load, save }`)
+		} else {
+			['load', 'save'].forEach((key) => {
+				if (section.endpoint[key] !== undefined && (typeof section.endpoint[key] !== 'string' || section.endpoint[key] === '')) {
+					errors.push(`${pathSlash}/endpoint/${key}: must be a non-empty string`)
+				}
+			})
+		}
 	}
 }
 

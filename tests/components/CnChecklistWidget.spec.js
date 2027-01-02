@@ -19,7 +19,7 @@ jest.mock('@nextcloud/dialogs', () => ({ showError: (...a) => mockShowError(...a
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import CnChecklistWidget from '../../src/components/CnChecklistWidget/CnChecklistWidget.vue'
+import CnChecklistWidget, { fillItemTokens } from '../../src/components/CnChecklistWidget/CnChecklistWidget.vue'
 import CnDetailPage from '../../src/components/CnDetailPage/CnDetailPage.vue'
 import { dashboardWidgetRegistry } from '../../src/components/CnWidgetGrid/dashboardWidgetRegistry.js'
 import { loadLazyComponent } from '../../src/utils/lazyComponent.js'
@@ -80,6 +80,92 @@ describe('the checklist widget', () => {
 		await wrapper.vm.toggle({ id: 'b' }, true)
 
 		expect(check).toHaveBeenCalledWith('b', true)
+	})
+})
+
+describe('a checklist behind the app\'s own endpoints', () => {
+	const CONTENT = {
+		checkAction: { type: 'api-call', method: 'POST', url: '/apps/x/api/periods/@objectId/checklist/@item.id/resolve', refresh: true },
+		uncheckAction: { type: 'api-call', method: 'POST', url: '/apps/x/api/periods/@objectId/checklist/@item.id/reopen', refresh: true },
+	}
+
+	/**
+	 * Mount the widget with tick actions and a page dispatcher.
+	 *
+	 * @param {Function} dispatch The provided `cnDispatchAction`.
+	 * @param {object} [content] The widget content.
+	 * @return {object} The wrapper.
+	 */
+	function mountWithActions(dispatch, content = CONTENT) {
+		return mount(CnChecklistWidget, {
+			props: { objectData: TASK, content },
+			global: { provide: { cnDispatchAction: dispatch } },
+		})
+	}
+
+	it('is writable when both tick actions are named', () => {
+		expect(mountWithActions(jest.fn()).vm.writable).toBe(true)
+		expect(mountWithActions(jest.fn(), { checkAction: CONTENT.checkAction }).vm.writable).toBe(false)
+	})
+
+	it('runs the check action for a tick, with the item filled in', async () => {
+		const dispatch = jest.fn().mockResolvedValue(undefined)
+		const wrapper = mountWithActions(dispatch)
+
+		await wrapper.vm.toggle({ id: 'b' }, true)
+
+		expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({
+			url: '/apps/x/api/periods/@objectId/checklist/b/resolve',
+		}))
+	})
+
+	it('runs the uncheck action for an untick', async () => {
+		const dispatch = jest.fn().mockResolvedValue(undefined)
+		const wrapper = mountWithActions(dispatch)
+
+		await wrapper.vm.toggle({ id: 'a' }, false)
+
+		expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({
+			url: '/apps/x/api/periods/@objectId/checklist/a/reopen',
+		}))
+	})
+
+	it('adds an item with the form values in the payload and clears the form', async () => {
+		const dispatch = jest.fn().mockResolvedValue(undefined)
+		const wrapper = mountWithActions(dispatch, {
+			...CONTENT,
+			addAction: { type: 'api-call', method: 'POST', url: '/apps/x/api/periods/@objectId/checklist', payload: { source: 'manual' } },
+			addFields: [
+				{ key: 'category', label: 'Category', type: 'select', options: [{ value: 'ap', label: 'Payables' }] },
+				{ key: 'description', label: 'Description' },
+			],
+		})
+
+		expect(wrapper.find('[data-testid="cn-checklist-add"]').exists()).toBe(true)
+		expect(wrapper.vm.draftComplete).toBe(false)
+		wrapper.vm.draft = { category: 'ap', description: '  Bank reconciled  ' }
+		await wrapper.vm.addItem()
+
+		expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({
+			url: '/apps/x/api/periods/@objectId/checklist',
+			payload: { source: 'manual', category: 'ap', description: 'Bank reconciled' },
+		}))
+		expect(wrapper.vm.draft).toEqual({})
+	})
+
+	it('shows no add form on a list that cannot be written', () => {
+		const wrapper = mount(CnChecklistWidget, {
+			props: { objectData: TASK, content: { addAction: { type: 'api-call', url: '/x' }, addFields: [{ key: 'description' }] } },
+		})
+		expect(wrapper.find('[data-testid="cn-checklist-add"]').exists()).toBe(false)
+	})
+
+	it('encodes an item value in a url and keeps a whole token typed', () => {
+		const item = { id: 'a b', tags: ['x'] }
+		expect(fillItemTokens({ url: '/p/@item.id', payload: { tags: '@item.tags', note: 'item @item.id' } }, item)).toEqual({
+			url: '/p/a%20b',
+			payload: { tags: ['x'], note: 'item a b' },
+		})
 	})
 })
 

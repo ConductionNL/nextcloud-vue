@@ -299,11 +299,12 @@ import CnActionButtons from '../CnActionButtons/CnActionButtons.vue'
 import CnIcon from '../CnIcon/CnIcon.vue'
 import CnStatusBadge from '../CnStatusBadge/CnStatusBadge.vue'
 import CnWidgetPlaceholder from '../CnWidgetPlaceholder/CnWidgetPlaceholder.vue'
-import { fetchEndpointSource, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
+import { claimPollRound, endpointStopWhenHolds, fetchEndpointSource, resolveEndpointRequest } from '../../composables/useEndpointSource.js'
 import { useRefLabels } from '../../composables/useRefLabels.js'
 import { widgetLoaded } from '../../mixins/widgetLoaded.js'
 import { dispatchAction } from '../../utils/actionsDispatcher.js'
 import { isBadgeVariant } from '../../utils/badgeVariants.js'
+import { batchedAppRead } from '../../utils/batchedAppReads.js'
 import { formatBoardDate, formatTimeOfDay } from '../../utils/boardDate.js'
 import { formatPostcode, formatTermDuration } from '../../utils/builtInFormatters.js'
 import { conditionalLine } from '../../utils/conditionalLine.js'
@@ -314,6 +315,7 @@ import { formatMoney, metricLocale, unwrapAppConfig } from '../../utils/formatMe
 import { groupDisplayName, loadGroupDisplayName } from '../../utils/groupAutocomplete.js'
 import { fetchCallerScope } from '../../utils/objectPermissions.js'
 import { readPath } from '../../utils/readPath.js'
+import { readRelatedOnce } from '../../utils/readRelatedOnce.js'
 import { hasUnresolvedDeepTokens, resolveDeepTokens } from '../../utils/resolveFilterTokens.js'
 import { stripTrailingSlashes } from '../../utils/trailingSlashes.js'
 import { userDisplayName } from '../../utils/userDisplayName.js'
@@ -541,7 +543,7 @@ export default {
 		 *   `format` is `text` (default), `today-time` (a moment today as "10:24", another day as its board date), `date` (board short date), `date-long` (always with the year), `longdate` (the month written out, the year only outside this year: "3 oktober"), `duration` (an ISO period in words, "4 weken"; `extendBy` names the extension period on the record: "4 weken, te verdagen met 2"), `year` ("2026"), `postcode` (a Dutch postcode with its space, "2999 AA"), `list` (an array joined by ", ", each item read at `itemPath` and written in `itemFormat`), `group` (a Nextcloud group by its display name), `bytes` (a size, "1.5 MB"), `number` (in the reader's language, `decimals` fraction digits when set), `months` (a number of months in words, whole years as years: 240 is "20 jaar") or `currency` (a money amount in the reader's language, "€ 1.234,50": the code in `currency`, else the record's `currencyField`, else the app's reporting currency, else EUR; `decimals` defaults to 2).
 		 *   `map` turns a raw value into a label (translated). `parts` (on a `line`) lists paths, or `{ path, label?, format? }`, joined by `separator` (default " · "); empty parts are dropped.
 		 * - `source` — `{ register, schema, id }` or `{ url }`; omitted = the current object. `{ register, schema, filter, sort? }` without `id` reads the first object that matches `filter` in `sort` order (`{ field, dir }`): the latest count of a shift. An entry with `from: "object"` reads the current object even then (a client card that also shows the ticket's channel).
-		 * - `endpointSource` — `{ url, method?, params?, responsePath? }`, the block a stat or chart takes: the facts read an app endpoint, shared and cached like those.
+		 * - `endpointSource` — `{ url, method?, params?, responsePath?, refreshInterval?, stopWhen? }`, the block a stat or chart takes: the facts read an app endpoint, shared and cached like those. `refreshInterval` (seconds) reads it again on a timer, and `stopWhen` (`{ path, op?, value? }`, read against the whole answer) ends that for good; widgets that poll the same endpoint share one read per round.
 		 * - `emptyWhen` — a path; when the record's value there is truthy the card shows `emptyText` (an endpoint that answers `empty: true`).
 		 * - `link` — `{ label, route? | href? }` at the foot. `{ label, icon?, sidebarTab }` instead opens the page's object sidebar on that tab (no link without a sidebar). With `countFrom` (`{ register, schema, filter? }`) the label's `{count}` is that list's total, and `fallbackLabel` shows while it is not known.
 		 * - `hideEmpty` — drop an entry whose value is empty (default true).
@@ -604,6 +606,8 @@ export default {
 			mayUpdate: null,
 			/** Sequence of the source reads, so an older answer never replaces a newer one. */
 			loadSeq: 0,
+			pollTimer: null,
+			pollStopped: false,
 		}
 	},
 
@@ -1184,7 +1188,9 @@ export default {
 		sourceKey: {
 			immediate: true,
 			handler() {
+				this.pollStopped = false
 				this.load()
+				this.startPolling()
 			},
 		},
 
@@ -1222,6 +1228,7 @@ export default {
 	},
 
 	beforeUnmount() {
+		this.stopPolling()
 		unsubscribe(PAGE_REFRESH_CHANNEL, this.onPageRefresh)
 	},
 
@@ -2137,8 +2144,8 @@ export default {
 			this.loading = true
 			try {
 				const data = endpoint
-					? await fetchEndpointSource(this.content.endpointSource, this.tokenCtx, { force })
-					: await this.readSource(source, url)
+					? await fetchEndpointSource(this.content.endpointSource, this.tokenCtx, { force, onBody: (body) => this.checkStopWhen(body) })
+					: await this.readSource(source, url, force)
 				if (seq === this.loadSeq) {
 					this.fetched = data && typeof data === 'object' && !Array.isArray(data) ? data : null
 				}
@@ -2157,21 +2164,89 @@ export default {
 		},
 
 		/**
+		 * Read the `endpointSource` again every `refreshInterval` seconds, until its
+		 * `stopWhen` holds. A source another widget on the page polls in the same
+		 * round is read once.
+		 *
+		 * @return {void}
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-endpoint-source-polls-while-a-job-runs
+		 */
+		startPolling() {
+			this.stopPolling()
+			const seconds = Number(this.content?.endpointSource?.refreshInterval)
+			const request = this.endpointRequest
+			if (this.pollStopped || !request || request.blocked || !(seconds > 0)) {
+				return
+			}
+			this.pollTimer = setInterval(() => {
+				if (this.loading || this.pollStopped) {
+					return
+				}
+				const current = this.endpointRequest
+				if (!current || current.blocked) {
+					return
+				}
+				this.load(claimPollRound(current, seconds))
+			}, seconds * 1000)
+		},
+
+		/**
+		 * End the poll timer.
+		 *
+		 * @return {void}
+		 */
+		stopPolling() {
+			if (this.pollTimer !== null) {
+				clearInterval(this.pollTimer)
+				this.pollTimer = null
+			}
+		},
+
+		/**
+		 * Stop polling for good once the source's `stopWhen` holds for an answer.
+		 *
+		 * @param {unknown} body The whole response body.
+		 * @return {void}
+		 * @spec openspec/specs/facts-widget/spec.md#requirement-a-facts-endpoint-source-polls-while-a-job-runs
+		 */
+		checkStopWhen(body) {
+			const cond = this.content?.endpointSource?.stopWhen
+			if (cond && body !== null && body !== undefined && endpointStopWhenHolds(cond, body)) {
+				this.pollStopped = true
+				this.stopPolling()
+			}
+		},
+
+		/**
 		 * GET a `source`: the object itself, or the first match of its `filter`.
+		 *
+		 * An OpenRegister object read by id shares the page's read of the same
+		 * record (`readRelatedOnce`): a case page's work-instruction card no
+		 * longer reads the case type the page already read for its `@context`.
 		 *
 		 * @param {object} source The resolved source.
 		 * @param {string} url Its URL.
+		 * @param {boolean} [force] Read past the shared read (a page refresh).
 		 * @return {Promise<unknown>} The object read, or null.
 		 * @spec openspec/specs/facts-widget/spec.md#requirement-facts-can-show-the-first-match-of-a-query
 		 */
-		async readSource(source, url) {
+		async readSource(source, url, force = false) {
 			const [{ default: axios }, { generateUrl }] = await Promise.all([
 				import('@nextcloud/axios'),
 				import('@nextcloud/router'),
 			])
 			const full = url.startsWith('/apps/') || url.startsWith('/ocs/') ? generateUrl(url) : url
 			const params = this.sourceQuery(source)
-			const response = params ? await axios.get(full, { params }) : await axios.get(full)
+			const byId = !params && typeof source.url !== 'string' && source.register && source.schema
+			if (byId && !force) {
+				return readRelatedOnce(
+					`${source.register}/${source.schema}/${source.id}`,
+					async () => (await axios.get(full)).data,
+				)
+			}
+			// An opted-in app's own API read joins the page's shared batch.
+			const batched = await batchedAppRead(full, params || undefined)
+			const response = batched !== undefined ? batched : (params ? await axios.get(full, { params }) : await axios.get(full))
 			const data = response && response.data
 			if (!params) {
 				return data

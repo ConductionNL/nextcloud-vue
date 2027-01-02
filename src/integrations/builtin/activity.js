@@ -33,17 +33,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnActivityCard = lazyComponent(() => import('./activity/CnActivityCard.vue'), 'CnActivityCard')
-const CnActivityTab = lazyComponent(() => import('./activity/CnActivityTab.vue'), 'CnActivityTab')
+const CnActivityCard = lazyLoader(() => import('./activity/CnActivityCard.vue'), 'CnActivityCard')
+const CnActivityTab = lazyLoader(() => import('./activity/CnActivityTab.vue'), 'CnActivityTab')
 
 /**
  * `activity` integration descriptor.
  *
  * @type {object}
  */
-export const activityIntegration = {
+export const activityIntegration = withLazyComponents({
 	id: 'activity',
 	label: t('nextcloud-vue', 'Activity'),
 	icon: 'Timeline',
@@ -56,6 +56,6 @@ export const activityIntegration = {
 	// The detail page and a manifest grid get the full merged feed (kind chips, reads toggle, range, export) as a widget, so the page can drop its separate audit and version tabs.
 	widgetExpanded: CnActivityTab,
 	defaultSize: { w: 3, h: 3 },
-}
+})
 
 export default activityIntegration

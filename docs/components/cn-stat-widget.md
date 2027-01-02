@@ -65,6 +65,7 @@ A tile on a plain register aggregate (`source` with `register` and `schema`, no 
 - `goodDirection` and `noPreviousText` work as above; a previous value of `0` or none shows `noPreviousText`, or no sublabel.
 - Ignored on endpoint tiles (use `previousField` / `deltaField`) and on `ratio`, `computed`, `elapsed`, `weighted` and `endpoint` sources.
 - `variantWhen` — first-match threshold rules `[{ op: eq|neq|gt|gte|lt|lte, value, variant, icon? }]`; the matched `variant` (`default|primary|success|warning|error`, plus `danger` as an error alias) re-tints the value + icon circle, `icon` overrides `content.icon`.
+- `variantField` / `variantMap` — take the colour from a field of the endpoint payload, for a tile whose source has already worked out its state (a usage pace of `success`, `warning` or `error`). `variantField` is a dot-path into the payload; the optional `variantMap` (`{ "busy": "warning" }`) turns the data's own words into variant names. A value that is not a known variant (after mapping) is ignored, so the tile falls back to `variantWhen`. An `overrides` match still wins; `variantField` wins over `variantWhen`.
 - `variant` — the tile's **resting** colour, from the same set as `variantWhen`. It is the lowest-priority tint: a matched `variantWhen` rule wins, and so does the `limit` warning. Use it for a tile whose colour is a property of *what it counts* ("overdue" is always red) rather than of the current number; use `variantWhen` when the colour is a statement about the value. An unrecognised name is ignored rather than emitted, so a typo yields the default tint instead of a broken style.
 - `caption` — the small line under the value. `{token}` placeholders are resolved against the fetched payload, dot-paths included, so a tile can carry a secondary fact without an app writing its own card to render one: `"caption": "{levelName} · {currentStreakDays}-day streak"`. A token that resolves to nothing collapses to an empty string (never the literal `{token}`), and the result is whitespace-collapsed so a missing middle field does not leave a gap. Where a caption without its number makes no sense ("days on average"), set `captionEmptyText`: when any field token has no value the whole caption is replaced by that text, translated, or by nothing when it is `""`. Interpolation applies to `endpointSource` payloads; a caption with no `{` is passed through untouched, and is translated via `translate` first either way.
 - `clickRoute` — whole-tile click-through (alias of `route`; `route` wins when both are set).
@@ -174,7 +175,7 @@ A non-numeric value renders as text, because `formatMetricValue` returns `String
 }
 ```
 
-The badge takes its colour from the first rule that names one: an `overrides` match, a `variantWhen` rule, the limit warning, the resolved row, then the static `variant`. `danger` is accepted as an alias of `error`, and a name the badge does not know is skipped so the next rule decides.
+The badge takes its colour from the first rule that names one: an `overrides` match, the `variantField`, a `variantWhen` rule, the limit warning, the resolved row, then the static `variant`. `danger` is accepted as an alias of `error`, and a name the badge does not know is skipped so the next rule decides.
 
 `resolve.variantField` names a field on the looked-up row and `resolve.variantMap` maps its value to a variant, so a status colours itself from its own record rather than from a colour list copied into every manifest. Without a map, a row value that is already a variant name is used as is.
 
@@ -272,13 +273,22 @@ The day count is taken when the tile renders. A tile left open across midnight k
   "captionSource": { "filter": { "deadline": { "gte": "@today", "lt": "@today+1d" } }, "zeroText": "nothing ends today" } }
 ```
 
-## Colouring the caption (`captionVariant`, `captionVariantWhen`, overrides)
+## Colouring the caption (`captionVariant`, `captionVariantWhen`, `captionVariantField`, overrides)
 
 The caption can be coloured without recolouring the tile: `captionVariant` sets it outright (`primary | success | warning | error`), `captionVariantWhen` is a list of `{ op, value, variant }` rules on the value (the `variantWhen` shape, first match wins), and a record override can carry `caption` and `captionVariant` to replace and colour it. `{value}` in a caption is the tile's own number, so a register-counted tile can read "1 due today".
 
 ```json
 { "label": "Deadline within 5 days", "caption": "{value} due today",
   "captionVariantWhen": [{ "op": "gte", "value": 1, "variant": "error" }] }
+```
+
+A tile with an `endpointSource` can colour the caption from a field of the answer instead: `captionVariantField` is a dot-path into the payload and `captionVariantMap` maps its value to a variant (`{ "action_required": "error" }`). Without a map the field's value is used as the variant name; a value with no entry leaves the caption uncoloured. It wins over `captionVariantWhen` and `captionVariant`, and a record override still wins over it. The tile's own number keeps its colour.
+
+```json
+{ "endpointSource": { "url": "/apps/keepiq/api/dashboard/summary" },
+  "caption": "{ca_health.statusLabel}",
+  "captionVariantField": "ca_health.status",
+  "captionVariantMap": { "action_required": "error", "expiring_soon": "warning" } }
 ```
 
 The caption then carries `cn-kpi-card__label--<variant>`; the colours come from the status text tokens.
@@ -304,6 +314,20 @@ With `captionFigure: true` the caption's count stands as a second, smaller figur
   "source": { "register": "stackiq", "schema": "environment", "filter": { "status": ["active"] } },
   "caption": "{count} met een storing", "captionFigure": true,
   "captionSource": { "schema": "environmentCheck", "filter": { "state": ["failed", "warning"] } },
+  "captionVariantWhen": [{ "op": "gt", "value": 0, "variant": "error" }] }
+```
+
+### The count as an amount (`captionFormat`)
+
+`captionFormat` writes the caption's count like the tile's own number: it has the shape of `format` (`style`, `currency`, `decimals`, `prefix`, `suffix`) and applies to the `captionFigure` figure and to `{count}` in the caption. Without it the count is a plain number in the reader's locale. A share ignores it.
+
+```json
+{ "label": "Open invoices", "variant": "success",
+  "format": { "style": "currency", "currency": "EUR" },
+  "source": { "register": "shillinq", "schema": "ARInvoice", "metric": "sum", "field": "grossAmount", "filter": { "lifecycleState": ["issued", "overdue"] } },
+  "caption": "overdue", "captionFigure": true,
+  "captionFormat": { "style": "currency", "currency": "EUR" },
+  "captionSource": { "metric": "sum", "field": "grossAmount", "filter": { "lifecycleState": "overdue" } },
   "captionVariantWhen": [{ "op": "gt", "value": 0, "variant": "error" }] }
 ```
 

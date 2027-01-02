@@ -99,6 +99,32 @@ dispatchAction(
 )
 ```
 
+A modal registry entry can name where the reader goes when the modal
+reports it finished. `CnAppRoot`'s modal host then closes the modal and
+opens that page:
+
+```js
+registry: {
+    'article-edit': {
+        kind: 'modal',
+        component: ArticleEditModal,
+        navigateOn: { event: 'saved', route: 'ArticleDetail', params: { id: '@payload.id' } },
+    },
+}
+```
+
+`params` values written `@payload.<path>` read that path off what the modal
+emitted (`@payload.id` falls back to `uuid`); other values are used as
+written. When a param cannot be read the modal closes and the reader stays on
+the page. An entry without `navigateOn` behaves as before.
+
+An entry can also name the event that means the modal saved, with
+`refreshOn: 'saved'`. When the modal emits it, the modal host fires
+`cn:page:refresh`, so the index page behind it (a self-fetched list or a named
+source such as an endpoint) reads its rows again, and closes the modal. Named
+together with `navigateOn` on the same event, both happen. An entry without
+`refreshOn` behaves as before.
+
 ### `open-page` / `navigate`
 
 Both push to `context.router`. `navigate` is the literal `router.push`;
@@ -213,7 +239,7 @@ route params so the navigation can land on the created object's detail page.
 - a **string** route NAME → `{ name, params: { id } }`. A route with no `:id`
   segment simply ignores the extra param, so a bare name keeps working
   unchanged (backward compatible).
-- an **object** `{ name, paramField?, objectParam? }` → the id lands under
+- an **object** `{ name, paramField?, objectParam?, idField? }` → the id lands under
   `paramField` (default `id`), and — when `objectParam` is set — the whole
   saved object is passed under that param key too (so a `props: true` detail
   route renders the record without a refetch).
@@ -222,6 +248,19 @@ route params so the navigation can land on the created object's detail page.
 {
   "id": "new-lead", "label": "New lead", "type": "open-form", "schema": "lead",
   "onSuccessRoute": { "name": "LeadDetail", "paramField": "leadId" }
+}
+```
+
+An `api-call` leaves for its `onSuccessRoute` too. Add `idField`, a dot-path
+into the call's answer, when the call made a record and answers its id under
+its own key; the route then lands on that record (`answerRouteSource`).
+Without `idField` the route keeps the current page's params.
+
+```jsonc
+{
+  "id": "mutations", "label": "Mutation report", "type": "api-call",
+  "url": "/apps/humaniq/api/payroll/mutations", "method": "POST",
+  "onSuccessRoute": { "name": "PayrollMutationReportDetail", "idField": "reportId" }
 }
 ```
 

@@ -428,6 +428,24 @@
 									data-testid="cn-row-reorder-handle">
 									<DragVertical :size="16" />
 								</span>
+								<!-- A nested table (`parentField`): the title is indented by the row's
+								     depth, and a parent shows a toggle that folds its children away. -->
+								<span v-if="parentField && colIndex === titleColumnIndex"
+									class="cn-table-row__nest"
+									:style="{ paddingInlineStart: (rowSections.depth[String(row[rowKey])] || 0) * 20 + 'px' }"
+									data-testid="cn-row-nest">
+									<button v-if="rowSections.childCount[String(row[rowKey])]"
+										type="button"
+										class="cn-table-row__fold"
+										:aria-expanded="isParentFolded(row) ? 'false' : 'true'"
+										:aria-label="parentFoldLabel(row)"
+										data-testid="cn-row-fold"
+										@mousedown.stop
+										@click.stop="toggleParentFold(row)">
+										<ChevronRight v-if="isParentFolded(row)" :size="18" />
+										<ChevronDown v-else :size="18" />
+									</button>
+								</span>
 								<CnUnreadMarker
 									v-if="colIndex === titleColumnIndex && isUnreadRow(row)" />
 								<CnLockIndicator
@@ -618,6 +636,7 @@ import { generateUrl } from '@nextcloud/router'
 import { NcCheckboxRadioSwitch, NcLoadingIcon } from '@nextcloud/vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import ChevronDown from 'vue-material-design-icons/ChevronDown.vue'
+import ChevronRight from 'vue-material-design-icons/ChevronRight.vue'
 import ChevronUp from 'vue-material-design-icons/ChevronUp.vue'
 import DragVertical from 'vue-material-design-icons/DragVertical.vue'
 import FilterOutline from 'vue-material-design-icons/FilterOutline.vue'
@@ -628,14 +647,17 @@ import CnColumnFilterPopover from './CnColumnFilterPopover.vue'
 import { useClickDragGuard } from '../../composables/useClickDragGuard.js'
 import { normalizeLook } from '../../composables/useLook.js'
 import innerHeading from '../../mixins/innerHeading.js'
+import { useObjectStore } from '../../store/useObjectStore.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { clearedColumnFilterParams, columnFilterDef, columnFilterParams, columnFilterState, isColumnFilterActive, isColumnSortable } from '../../utils/columnFilters.js'
 import { fillTemplate, firstFilled, joinTemplateParts } from '../../utils/fillTemplate.js'
 import { listText } from '../../utils/filterRangeLabel.js'
 import { lensUnavailableText, readLensReports } from '../../utils/lensAvailability.js'
 import { followLinkClick, openRowTarget, resolveHref } from '../../utils/linkNavigation.js'
+import { takeRefObjects, withRefExtends } from '../../utils/listReadRefs.js'
 import { localHeaderRows } from '../../utils/localHeaderRows.js'
 import { nextSortState } from '../../utils/multiColumnSort.js'
+import { nestRows } from '../../utils/nestRows.js'
 import { readPath } from '../../utils/readPath.js'
 import { cellsOf, fetchRowAggregates } from '../../utils/rowAggregate.js'
 import { isNewTabClick, isNewTabHandled, isRowMiddleClick, markNewTabHandled, preventMiddleClickAutoscroll } from '../../utils/rowAuxClick.js'
@@ -655,6 +677,19 @@ import { CnUnreadMarker } from '../CnUnreadMarker/index.js'
 // shared table stylesheet. Import it here so the table is styled even when the
 // consuming app does not pull in the library's global css/index.css.
 import '../../css/table.css'
+
+/**
+ * The shared object store the reference cells read, or null when no Pinia is active.
+ *
+ * @return {object|null} The store.
+ */
+function refObjectStore() {
+	try {
+		return useObjectStore()
+	} catch {
+		return null
+	}
+}
 
 /**
  * Whether a column is synthetic: added by a wrapping page (key `__…`, such as
@@ -800,6 +835,7 @@ export default {
 		CnUnreadMarker,
 		AlertCircleOutline,
 		ChevronDown,
+		ChevronRight,
 		DragVertical,
 		ChevronUp,
 		FilterOutline,
@@ -1303,6 +1339,21 @@ export default {
 		},
 
 		/**
+		 * The row field that names a row's parent row (`config.parentField` on an
+		 * index page). A child row is shown under its parent, indented, and a
+		 * parent has a toggle that folds its children. Within a `rowGroups`
+		 * section when both are set; a parent that is not among the rows leaves
+		 * its children as top rows. Off while `reorderable` is on.
+		 *
+		 * @spec openspec/changes/index-grouping/specs/index-page/spec.md#requirement-an-index-page-folds-child-rows-under-their-parent
+		 * @type {string}
+		 */
+		parentField: {
+			type: String,
+			default: '',
+		},
+
+		/**
 		 * Hide the column-header row (`<thead>`). Useful for compact dashboard
 		 * list widgets that want a plain bordered-row list without column labels.
 		 */
@@ -1590,6 +1641,8 @@ export default {
 			expressionValues: {},
 			/** The records that describe the `rowGroups` sections, once read. */
 			rowGroupRecords: [],
+			/** Keys of the parent rows (`parentField`) the user folded. */
+			foldedParents: [],
 			/**
 			 * Records the secondary lines reference, by column key, then alias,
 			 * then id. Populated by `loadSecondaryRefLines()`.
@@ -1842,7 +1895,7 @@ export default {
 		 * @spec openspec/changes/archive/2026-12-05-table-row-groups/specs/index-page/spec.md#requirement-a-table-can-show-its-rows-in-sections-by-a-field
 		 * @return {{rows: Array<object>, heads: object}}
 		 */
-		rowSections() {
+		groupedRowSections() {
 			if (!this.rowGroups || !this.rowGroups.field || this.reorderable) {
 				return { rows: this.effectiveRows, heads: {} }
 			}
@@ -1857,6 +1910,47 @@ export default {
 				records: this.rowGroupRecords,
 				fill: (template, record) => fillTemplate(this.translateLabel(template), record),
 			})
+		},
+
+		/**
+		 * The rendered rows: the `rowGroups` sections, with each child row under
+		 * its parent row (`parentField`) and the folded parents' children left out.
+		 * `depth` and `childCount` are by row key; without `parentField` both are empty.
+		 *
+		 * @spec openspec/changes/index-grouping/specs/index-page/spec.md#requirement-an-index-page-folds-child-rows-under-their-parent
+		 * @return {{rows: Array<object>, heads: object, depth: object, childCount: object}}
+		 */
+		rowSections() {
+			const grouped = this.groupedRowSections
+			if (!this.parentField || this.reorderable) {
+				return { ...grouped, depth: {}, childCount: {} }
+			}
+			const segments = []
+			for (const row of grouped.rows) {
+				if (segments.length === 0 || grouped.heads[String(row[this.rowKey])]) {
+					segments.push({ head: grouped.heads[String(row[this.rowKey])] || null, rows: [] })
+				}
+				segments[segments.length - 1].rows.push(row)
+			}
+			const rows = []
+			const heads = {}
+			const depth = {}
+			const childCount = {}
+			for (const segment of segments) {
+				const nested = nestRows({
+					rows: segment.rows,
+					rowKey: this.rowKey,
+					parentField: this.parentField,
+					folded: this.foldedParents,
+				})
+				if (segment.head && nested.rows.length > 0) {
+					heads[String(nested.rows[0][this.rowKey])] = segment.head
+				}
+				rows.push(...nested.rows)
+				Object.assign(depth, nested.depth)
+				Object.assign(childCount, nested.childCount)
+			}
+			return { rows, heads, depth, childCount }
 		},
 
 		/**
@@ -2645,11 +2739,16 @@ export default {
 					register: String(this.register),
 					schemaId: String(this.schemaId),
 				})
+				// The list read also carries the objects the reference cells
+				// point to, so they need no second round of reads.
+				const params = withRefExtends(this.fetchParams, this.allColumns)
 				const { data } = await axios.get(url, {
 					headers: { 'OCS-APIREQUEST': 'true' },
-					...(this.fetchParams ? { params: this.fetchParams } : {}),
+					...(params ? { params } : {}),
 				})
-				this.fetchedRows = (data && data.results) || (Array.isArray(data) ? data : [])
+				const rows = (data && data.results) || (Array.isArray(data) ? data : [])
+				takeRefObjects(rows, this.allColumns, refObjectStore())
+				this.fetchedRows = rows
 				this.fetchedLenses = readLensReports(data)
 			} catch {
 				this.fetchedRows = []
@@ -3961,6 +4060,41 @@ export default {
 				order: primary ? primary.order : null,
 				keys,
 			})
+		},
+
+		/**
+		 * Whether a parent row's children are folded away (`parentField`).
+		 *
+		 * @param {object} row The parent row.
+		 * @return {boolean}
+		 */
+		isParentFolded(row) {
+			return this.foldedParents.includes(String(row[this.rowKey]))
+		},
+
+		/**
+		 * Fold or unfold a parent row's children.
+		 *
+		 * @param {object} row The parent row.
+		 * @return {void}
+		 */
+		toggleParentFold(row) {
+			const key = String(row[this.rowKey])
+			this.foldedParents = this.isParentFolded(row)
+				? this.foldedParents.filter((folded) => folded !== key)
+				: [...this.foldedParents, key]
+		},
+
+		/**
+		 * The accessible name of a parent row's fold toggle.
+		 *
+		 * @param {object} row The parent row.
+		 * @return {string}
+		 */
+		parentFoldLabel(row) {
+			return this.isParentFolded(row)
+				? t('nextcloud-vue', 'Show the rows under this row')
+				: t('nextcloud-vue', 'Hide the rows under this row')
 		},
 
 		toggleSelect(row) {

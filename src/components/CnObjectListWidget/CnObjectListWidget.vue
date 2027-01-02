@@ -93,6 +93,27 @@
 				</button>
 			</div>
 
+			<!-- Filter chips (`content.filterChips`): All plus one chip per declared
+			     condition, each with the number of loaded rows it holds for.
+			     Picking one narrows the rendered rows client-side, no refetch. -->
+			<div v-if="filterChipOptions.length > 0"
+				class="cn-object-list-widget__facet cn-object-list-widget__filter-chips"
+				role="group"
+				:aria-label="filterChipsLabel"
+				data-testid="object-list-filter-chips">
+				<button
+					v-for="chip in filterChipOptions"
+					:key="chip.id"
+					type="button"
+					class="cn-object-list-widget__facet-chip"
+					:class="{ 'cn-object-list-widget__facet-chip--active': filterChipSelected === chip.id }"
+					:aria-pressed="filterChipSelected === chip.id"
+					data-testid="object-list-filter-chip"
+					@click="filterChipSelected = chip.id">
+					{{ chip.label }} <span class="cn-object-list-widget__filter-chip-count">{{ chip.count }}</span>
+				</button>
+			</div>
+
 			<!-- Bulk-actions bar (`content.selectable` + `content.bulkActions`).
 			     Renders only once something is selected, so a selectable widget
 			     with nothing picked looks exactly like a non-selectable one. -->
@@ -518,7 +539,7 @@ import { lazyComponent } from '../../utils/lazyComponent.js'
 import { followLinkClick, openRowTarget, resolveHref } from '../../utils/linkNavigation.js'
 import { createActionState, listAddActions } from '../../utils/listCreateAction.js'
 import { objectDisplayName, objectFieldValue } from '../../utils/objectName.js'
-import { dispatchObjectsChanged } from '../../utils/objectSignals.js'
+import { dispatchObjectsChanged, OBJECTS_CHANGED_EVENT } from '../../utils/objectSignals.js'
 import { readPath } from '../../utils/readPath.js'
 import { moveIndex, renumberRows, rowIdOf } from '../../utils/reorderRows.js'
 import { requestLanguage } from '../../utils/requestLanguage.js'
@@ -698,6 +719,12 @@ export default {
 		 * those carrying a selected value. Client-side over the fetched page,
 		 * like the rest of this widget's row set.
 		 *
+		 * `filterChips` (`{ label?, allLabel?, chips: [{ id, label, when }] }`)
+		 * draws All plus one chip per entry, each with the number of loaded
+		 * rows its `when` condition (the `visibleWhen` shape, `all`/`any`
+		 * included) holds for; picking one narrows the rendered rows to those.
+		 * Labels go through the host translate. Client-side, like `facet`.
+		 *
 		 * `createAction` (one action of the `rowActions` shape) replaces the
 		 * list's own create form: every Add, here and in the host card's menu,
 		 * runs it instead, labelled with its `label`. Its `visibleWhen` is
@@ -741,7 +768,7 @@ export default {
 		 * it right after its title (as CnRecordListWidget's `headerCount`).
 		 *
 		 * @spec openspec/specs/zuiddrecht-pixel-gaps/spec.md#requirement-small-opt-ins-from-the-decidiq-and-learniq-lanes
-		 * @type {{register?: string, schema?: string, filter?: object, sort?: {field?: string, dir?: string}, limit?: number, extend?: Array<string>, columns?: Array, rowActions?: Array<object>, dropZone?: object, upload?: boolean, groupBy?: string, groupLabel?: string, groupLabelResolve?: {register: string, schema: string, labelField?: string}, selectable?: boolean, bulkActions?: Array<object>, sortable?: boolean, facet?: {field: string, label?: string}, rowRoute?: string, rowIdField?: string, prompt?: string, emptyText?: string, footnote?: string, viewAllRoute?: string, viewAllQuery?: object, hideHeader?: boolean, export?: {label?: string, format?: ('csv'|'excel'), group?: string}, tableBleed?: boolean, tableFrame?: boolean}}
+		 * @type {{register?: string, schema?: string, filter?: object, sort?: {field?: string, dir?: string}, limit?: number, extend?: Array<string>, columns?: Array, rowActions?: Array<object>, dropZone?: object, upload?: boolean, groupBy?: string, groupLabel?: string, groupLabelResolve?: {register: string, schema: string, labelField?: string}, selectable?: boolean, bulkActions?: Array<object>, sortable?: boolean, facet?: {field: string, label?: string}, filterChips?: {label?: string, allLabel?: string, chips: Array<{id: string, label: string, when: object}>}, rowRoute?: string, rowIdField?: string, prompt?: string, emptyText?: string, footnote?: string, viewAllRoute?: string, viewAllQuery?: object, hideHeader?: boolean, export?: {label?: string, format?: ('csv'|'excel'), group?: string}, tableBleed?: boolean, tableFrame?: boolean}}
 		 * `children` (`{ register?, schema, filter, columns, reorder, rowActions,
 		 * … }`) shows each row's child records under it, as a list of the same
 		 * kind: `filter` names the link with an `@row.<field>` token
@@ -851,6 +878,8 @@ export default {
 			headerFilters: {},
 			/** Facet values currently toggled on (`content.facet`). */
 			facetSelected: [],
+			/** The picked `content.filterChips` chip id; '' is All. */
+			filterChipSelected: '',
 			/** Child rows per parent row id (`content.children`). */
 			childRows: {},
 		}
@@ -1496,10 +1525,12 @@ export default {
 		 */
 		facetedRows() {
 			const facet = this.content.facet
+			const chip = this.filterChipCondition
+			const rows = chip ? this.visibleRows.filter((row) => evaluateVisibleWhenLocal(chip, row)) : this.visibleRows
 			if (!facet || !facet.field || this.facetSelected.length === 0) {
-				return this.visibleRows
+				return rows
 			}
-			return this.visibleRows.filter((row) => {
+			return rows.filter((row) => {
 				const raw = objectFieldValue(row, facet.field)
 				const list = Array.isArray(raw) ? raw : (raw !== undefined && raw !== null ? [raw] : [])
 				return list.some((v) => this.facetSelected.includes(v))
@@ -1514,7 +1545,64 @@ export default {
 		 * @return {boolean}
 		 */
 		showNoFacetMatchState() {
-			return !this.loading && this.rows.length > 0 && this.facetSelected.length > 0 && this.facetedRows.length === 0
+			const narrowed = this.facetSelected.length > 0 || this.filterChipCondition !== null
+			return !this.loading && this.rows.length > 0 && narrowed && this.facetedRows.length === 0
+		},
+
+		/**
+		 * The declared `content.filterChips` entries that carry an id, a label
+		 * and a condition.
+		 *
+		 * @return {Array<object>}
+		 */
+		filterChipEntries() {
+			const declared = this.content.filterChips
+			const chips = declared && Array.isArray(declared.chips) ? declared.chips : []
+			return chips.filter((chip) => chip && typeof chip.id === 'string' && chip.id !== '' && typeof chip.label === 'string' && chip.when && typeof chip.when === 'object')
+		},
+
+		/**
+		 * The chip row: All first, then every declared chip, each with the
+		 * number of loaded rows it holds for. Empty without chips or rows.
+		 *
+		 * @return {Array<{id: string, label: string, count: number}>}
+		 * @spec openspec/specs/object-list-widget/spec.md#requirement-a-list-can-offer-filter-chips-with-counts
+		 */
+		filterChipOptions() {
+			if (this.filterChipEntries.length === 0 || this.visibleRows.length === 0) {
+				return []
+			}
+			const fn = typeof this.cnTranslate === 'function' ? this.cnTranslate : (k) => k
+			const allLabel = this.content.filterChips.allLabel
+			return [
+				{ id: '', label: allLabel ? fn(allLabel) : t('nextcloud-vue', 'All'), count: this.visibleRows.length },
+				...this.filterChipEntries.map((chip) => ({
+					id: chip.id,
+					label: fn(chip.label),
+					count: this.visibleRows.filter((row) => evaluateVisibleWhenLocal(chip.when, row)).length,
+				})),
+			]
+		},
+
+		/** Accessible name of the chip row (`content.filterChips.label`, else "Filter"). */
+		filterChipsLabel() {
+			const fn = typeof this.cnTranslate === 'function' ? this.cnTranslate : (k) => k
+			const label = this.content.filterChips && this.content.filterChips.label
+			return label ? fn(label) : t('nextcloud-vue', 'Filter')
+		},
+
+		/**
+		 * The condition of the picked chip, or null on All (or when the picked
+		 * chip is no longer declared).
+		 *
+		 * @return {object|null}
+		 */
+		filterChipCondition() {
+			if (this.filterChipSelected === '') {
+				return null
+			}
+			const chip = this.filterChipEntries.find((entry) => entry.id === this.filterChipSelected)
+			return chip ? chip.when : null
 		},
 
 		/** Whether `content.groupBy` is declared, so the template picks the grouped render path. */
@@ -2375,6 +2463,13 @@ export default {
 			payload?.waitUntil?.(done)
 		}
 		subscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
+		// Follow writes to this list's own register and schema made by another
+		// widget on the page (a task ticked in one list leaves every other list
+		// of tasks). Its own writes it already shows, so it skips those.
+		this._onObjectsChanged = (event) => this.onObjectsChanged(event)
+		if (typeof window !== 'undefined') {
+			window.addEventListener(OBJECTS_CHANGED_EVENT, this._onObjectsChanged)
+		}
 		// Observe the host grid cell so the visible row count re-fits on
 		// resize/layout changes. Only detail-grid cells constrain height;
 		// on dashboards the closest() lookup misses and fitRows stays null.
@@ -2397,6 +2492,10 @@ export default {
 		if (this._onPageRefresh) {
 			unsubscribe(PAGE_REFRESH_CHANNEL, this._onPageRefresh)
 			this._onPageRefresh = null
+		}
+		if (this._onObjectsChanged && typeof window !== 'undefined') {
+			window.removeEventListener(OBJECTS_CHANGED_EVENT, this._onObjectsChanged)
+			this._onObjectsChanged = null
 		}
 		if (this._fitObserver) {
 			this._fitObserver.disconnect()
@@ -3120,7 +3219,7 @@ export default {
 			})()
 			await this.reportDelete(row, pending)
 			if (await pending.catch(() => false)) {
-				dispatchObjectsChanged({ register: c.register, schema: c.schema, id })
+				this.announceChanged({ register: c.register, schema: c.schema, id })
 			}
 			this.fetchRows()
 		},
@@ -3148,7 +3247,7 @@ export default {
 				changes,
 				{ headers: { 'X-Translation-Target-Language': requestLanguage() } },
 			)
-			dispatchObjectsChanged({ register: c.register, schema: c.schema, id })
+			this.announceChanged({ register: c.register, schema: c.schema, id })
 		},
 
 		/**
@@ -3185,7 +3284,7 @@ export default {
 			const id = rowIdOf(row)
 			const [{ default: axios }, { generateUrl }] = await Promise.all([import('@nextcloud/axios'), import('@nextcloud/router')])
 			await axios.patch(generateUrl(endpoint, { id }), changes)
-			dispatchObjectsChanged({ register: c.register, schema: c.schema, id })
+			this.announceChanged({ register: c.register, schema: c.schema, id })
 		},
 
 		/**
@@ -3201,6 +3300,45 @@ export default {
 			const next = { ...row, [field]: value }
 			this.rows = this.rows.map((one) => (rowIdOf(one) === id ? next : one))
 			return next
+		},
+
+		/**
+		 * Announce a write of this list (`cn:objects-changed`), marked as its
+		 * own so the list does not read its rows again for it.
+		 *
+		 * @param {{register: (string|number), schema: (string|number), id: (string|null)}} change What changed.
+		 * @spec openspec/changes/widget-subscriptions/specs/object-list-widget/spec.md
+		 */
+		announceChanged(change) {
+			this._announcing = true
+			try {
+				dispatchObjectsChanged(change)
+			} finally {
+				this._announcing = false
+			}
+		},
+
+		/**
+		 * Read the rows again when another widget changed objects of this
+		 * list's register and schema; a part the change leaves out matches.
+		 * Skips its own announcements, a read in flight and rows handed in.
+		 *
+		 * @param {CustomEvent} event The `cn:objects-changed` event.
+		 * @spec openspec/changes/widget-subscriptions/specs/object-list-widget/spec.md
+		 */
+		onObjectsChanged(event) {
+			if (this._announcing || this.loading || this.presetRows !== null) {
+				return
+			}
+			const c = this.content || {}
+			if (!c.register || !c.schema) {
+				return
+			}
+			const detail = (event && event.detail) || {}
+			if ((detail.register && detail.register !== String(c.register)) || (detail.schema && detail.schema !== String(c.schema))) {
+				return
+			}
+			this.fetchRows()
 		},
 
 		/**
@@ -3311,7 +3449,7 @@ export default {
 				 */
 				this.$emit('updated', { id, changes })
 				if (Object.keys(changes).length > 0) {
-					dispatchObjectsChanged({ register: c.register, schema: c.schema, id })
+					this.announceChanged({ register: c.register, schema: c.schema, id })
 				}
 				this.fetchRows()
 			} catch (e) {
@@ -3680,7 +3818,7 @@ export default {
 				const response = await axios.post(url, body)
 				dispatchObjectCreated({ register: c.register, schema: c.schema, object: (response && response.data) || payload })
 				// Tell the page: a tab counting this list (`countFrom`) counts again.
-				dispatchObjectsChanged({ register: c.register, schema: c.schema, id: rowIdOf((response && response.data) || {}) })
+				this.announceChanged({ register: c.register, schema: c.schema, id: rowIdOf((response && response.data) || {}) })
 				if (this.$refs.createDialog) {
 					this.$refs.createDialog.setResult({ success: true })
 				}
@@ -3952,7 +4090,7 @@ export default {
 							try {
 								const [{ default: axios }, { generateUrl }] = await Promise.all([import('@nextcloud/axios'), import('@nextcloud/router')])
 								await axios.post(generateUrl('/apps/openregister/api/deleted/{id}/restore', { id }))
-								dispatchObjectsChanged({ register: (this.content || {}).register, schema: (this.content || {}).schema, id: String(id) })
+								this.announceChanged({ register: (this.content || {}).register, schema: (this.content || {}).schema, id: String(id) })
 								this.fetchRows()
 							} catch (e) {
 								feedback.error((e && e.message) || t('nextcloud-vue', 'The row could not be restored'))
@@ -4288,6 +4426,7 @@ export default {
 		 */
 		clearFacet() {
 			this.facetSelected = []
+			this.filterChipSelected = ''
 		},
 	},
 }
@@ -4544,6 +4683,11 @@ export default {
 	font: inherit;
 	font-size: 0.85em;
 	padding: 2px 10px;
+}
+
+.cn-object-list-widget__filter-chip-count {
+	color: var(--color-text-maxcontrast);
+	margin-inline-start: 4px;
 }
 
 .cn-object-list-widget__facet-chip--active {

@@ -1,0 +1,15 @@
+{
+  "change": "pill-and-basis-point-formatters",
+  "project": "nextcloud-vue",
+  "repo": "ConductionNL/nextcloud-vue",
+  "base_branch": "development",
+  "tracking_issue": 3785,
+  "feature_branch": "feature/3785/pill-and-basis-point-formatters",
+  "created": "2027-01-01",
+  "tasks": [
+    {"id": 1, "title": "Pill formatter with value map and neutral fallback.", "status": "done"},
+    {"id": 2, "title": "Basis-point formatter.", "status": "done"},
+    {"id": 3, "title": "Previous-record trend on detail fields.", "status": "todo"},
+    {"id": 4, "title": "Docs and unit tests.", "status": "done"}
+  ]
+}

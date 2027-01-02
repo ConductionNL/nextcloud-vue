@@ -142,6 +142,40 @@ describe('CnRecordListWidget — rows from another app', () => {
 		expect(mockRequest).toHaveBeenCalledWith({ method: 'delete', url: '/nc/apps/x/api/items/r-1/crm/contact-moments/m-1' })
 	})
 
+	it('hands an open-modal action the row as object and its id as objectId', async () => {
+		serve()
+		const dispatch = jest.fn()
+		const w = mountList({ ...CONTENT, rowIdField: 'id' }, { cnDispatchAction: dispatch })
+		await flush()
+		const menu = w.findAll('[data-testid="cn-record-list-row-actions"]')[1]
+		await menu.find('[data-testid="cn-record-list-row-action-0"]').trigger('click')
+		const props = dispatch.mock.calls[0][0].props
+		expect(props.object).toEqual(MOMENTS[1])
+		expect(props.objectId).toBe('m-2')
+		expect(props.row).toEqual(MOMENTS[1])
+	})
+
+	it('reads the row id from rowIdField when the id is not in id', async () => {
+		serve([{ ref: 'ref-9', subject: 'Mail received', alsoOnCases: [] }])
+		const dispatch = jest.fn()
+		const w = mountList({ ...CONTENT, rowIdField: 'ref' }, { cnDispatchAction: dispatch })
+		await flush()
+		await w.find('[data-testid="cn-record-list-row-action-0"]').trigger('click')
+		expect(dispatch.mock.calls[0][0].props.objectId).toBe('ref-9')
+	})
+
+	it('lets a prop the action declares win over the row defaults', async () => {
+		serve()
+		const dispatch = jest.fn()
+		const rowActions = [{ label: 'Revoke', type: 'open-modal', target: 'ConfirmDialog', props: { objectId: 'fixed' } }]
+		const w = mountList({ ...CONTENT, rowActions }, { cnDispatchAction: dispatch })
+		await flush()
+		await w.find('[data-testid="cn-record-list-row-action-0"]').trigger('click')
+		const props = dispatch.mock.calls[0][0].props
+		expect(props.objectId).toBe('fixed')
+		expect(props.object).toEqual(MOMENTS[0])
+	})
+
 	it('shows the server refusal of an endpoint action', async () => {
 		serve()
 		const w = mountList()

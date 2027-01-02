@@ -23,17 +23,17 @@
  */
 
 import { translate as t } from '@nextcloud/l10n'
-import { lazyComponent } from '../../utils/lazyComponent.js'
+import { lazyLoader, withLazyComponents } from '../../utils/lazyLoader.js'
 
-const CnPollsCard = lazyComponent(() => import('./polls/CnPollsCard.vue'), 'CnPollsCard')
-const CnPollsTab = lazyComponent(() => import('./polls/CnPollsTab.vue'), 'CnPollsTab')
+const CnPollsCard = lazyLoader(() => import('./polls/CnPollsCard.vue'), 'CnPollsCard')
+const CnPollsTab = lazyLoader(() => import('./polls/CnPollsTab.vue'), 'CnPollsTab')
 
 /**
  * `polls` integration descriptor.
  *
  * @type {object}
  */
-export const pollsIntegration = {
+export const pollsIntegration = withLazyComponents({
 	id: 'polls',
 	label: t('nextcloud-vue', 'Polls'),
 	icon: 'Poll',
@@ -44,6 +44,6 @@ export const pollsIntegration = {
 	tab: CnPollsTab,
 	widget: CnPollsCard,
 	defaultSize: { w: 3, h: 3 },
-}
+})
 
 export default pollsIntegration

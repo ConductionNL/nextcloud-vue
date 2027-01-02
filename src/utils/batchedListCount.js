@@ -19,7 +19,7 @@
  */
 
 import { countAnswers, countInFlight, countKey, settledFigure, trackCounts } from './countsInFlight.js'
-import { countFilterParams, fetchListTotal } from './fetchFilterCounts.js'
+import { countFilterParams, fetchListTotal, fetchListTotals } from './fetchFilterCounts.js'
 import { buildHeaders, prefixUrl } from './headers.js'
 import { resolveFilterTokens } from './resolveFilterTokens.js'
 
@@ -176,4 +176,30 @@ export async function sharedListTotal(register, schema, filter, ctx) {
 		return count
 	}
 	return fetchListTotal(register, schema, filter || {}, ctx)
+}
+
+/**
+ * The totals of several lists, joining the shared count batch when they can.
+ *
+ * When every list names its register and schema and its resolved filter can
+ * be batched, each total goes through {@link sharedListTotal}: the lists join
+ * the counts other widgets ask in the same task, so one page open sends one
+ * `POST /api/objects/counts` instead of one per asker. Otherwise the lists are
+ * counted together as before ({@link fetchListTotals}).
+ *
+ * @param {Array<{register: string, schema: string, filter: object}>} lists The lists to count.
+ * @param {object} [ctx] Token-resolution context for the filters.
+ * @return {Promise<Array<number|null>>} The total per list, in order; null when a count failed.
+ * @spec openspec/changes/archive/2026-12-05-list-counts-in-one-request/specs/index-page/spec.md#requirement-list-counts-go-out-as-one-request
+ */
+export function sharedListTotals(lists, ctx) {
+	if (!Array.isArray(lists) || lists.length === 0) {
+		return Promise.resolve([])
+	}
+	const batchable = lists.every(({ register, schema, filter }) => register && schema
+		&& isBatchableFilter(resolveFilterTokens(filter || {}, ctx || {})))
+	if (!batchable) {
+		return fetchListTotals(lists, ctx)
+	}
+	return Promise.all(lists.map(({ register, schema, filter }) => sharedListTotal(register, schema, filter, ctx).catch(() => null)))
 }

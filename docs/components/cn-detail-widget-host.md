@@ -39,6 +39,8 @@ A catalog widget gets its whole `content` as the `content` prop and, beside the 
 
 A chart reads `content.chartKind` as its `type`, the key the dashboard dispatcher reads, so the same chart config draws on a dashboard and on a detail page (`{ "type": "chart", "content": { "chartKind": "matrix", … } }`). An explicit `content.type` wins.
 
+A built-in `data` widget reads its content keys by name: `include`, `exclude`, `overrides`, `columns`, `fixedColumns`, `collapsedFields`, `hideEmpty`, `footnote`, `fieldLook`, `editable` and `showExtendsFormFields`. With `showExtendsFormFields: true` it also draws, read only, the fields the schema's `x-openregister-extends-form` declarations add for this object, such as the fields a case type adds to a case.
+
 ## What bare mode deliberately does not strip
 
 The `data` widget keeps its chrome in both modes. `CnWidgetWrapper` renders its actions inside the header, and `CnObjectDataWidget` puts its **Save** button there, so suppressing the header to remove a duplicate title would also remove the only way to commit an inline edit. A silently unsaveable form is worse than a doubled title.

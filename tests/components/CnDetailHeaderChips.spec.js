@@ -42,6 +42,12 @@ describe('headerFields helpers', () => {
 			])
 	})
 
+	it('keeps a label template on the entry and only then', () => {
+		const [withTemplate, without] = normalizeHeaderFields([{ key: 'a', labelTemplate: '{x} {y}' }, { key: 'b', labelTemplate: '' }])
+		expect(withTemplate.labelTemplate).toBe('{x} {y}')
+		expect('labelTemplate' in without).toBe(false)
+	})
+
 	it('maps colours onto variants and unknown ones to neutral', () => {
 		expect(variantForColor('warning')).toBe('warning')
 		expect(variantForColor('neutral')).toBe('default')
@@ -70,6 +76,20 @@ describe('CnDetailHeaderChips', () => {
 		])
 		expect(chips.at(0).text()).toBe('Case number: Z-2026-001')
 		expect(chips.at(1).text()).toBe('Case type: Bezwaar')
+	})
+
+	it('names a reference from a label template built from several fields', async () => {
+		mockFetchObject.mockResolvedValue({ firstName: 'Wilco', lastName: 'Louwerse', name: 'wl' })
+		const w = mountChips([{ key: 'caseType', labelTemplate: '{firstName} {lastName}' }], { caseType: 'ct-1' })
+		await flush()
+		expect(w.find('.cn-detail-header-chips__chip').text()).toBe('Case type: Wilco Louwerse')
+	})
+
+	it('falls back to labelField when the template gives no text', async () => {
+		mockFetchObject.mockResolvedValue({ name: 'Bezwaar' })
+		const w = mountChips([{ key: 'caseType', labelField: 'name', labelTemplate: '{firstName} {lastName}' }], { caseType: 'ct-1' })
+		await flush()
+		expect(w.find('.cn-detail-header-chips__chip').text()).toBe('Case type: Bezwaar')
 	})
 
 	it('shows an unresolved reference as the id in mono, without throwing', async () => {

@@ -144,4 +144,137 @@ describe('CnDecisionListWidget', () => {
 		await flushPromises()
 		expect(axios.post.mock.calls[0][1]).toEqual({ verdict: 'transfer' })
 	})
+	describe('a day and a total', () => {
+		const DAY = {
+			source: { url: '/apps/humaniq/api/my-day/close' },
+			itemsPath: 'rows',
+			idField: 'object',
+			title: '{title}',
+			dateParam: 'date',
+			dateLabel: 'Day',
+			total: { path: 'proposedMinutes', label: 'Proposed minutes' },
+			answers: [{ value: 'book', label: 'Book' }],
+			reason: false,
+			submit: { request: { url: '/apps/humaniq/api/my-day/close/answer' } },
+		}
+		const today = () => {
+			const d = new Date()
+			return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+		}
+		const answer = (date, minutes) => ({ data: { date, proposedMinutes: minutes, rows: [{ object: `o-${date}`, title: `Row of ${date}` }] } })
+
+		beforeEach(() => invalidateEndpointSourceCache())
+
+		it('reads today with the date parameter and shows the total from the whole response', async () => {
+			axios.get.mockResolvedValueOnce(answer(today(), 140))
+			const w = await mountList(DAY)
+			expect(axios.get.mock.calls[0][1]).toEqual({ params: { date: today() } })
+			expect(w.find('[data-testid="cn-decision-list-total"]').text()).toBe('Proposed minutes: 140')
+			expect(w.find(`[data-testid="cn-decision-list-row-o-${today()}"]`).exists()).toBe(true)
+		})
+
+		it('starts on the day in the route query', async () => {
+			axios.get.mockResolvedValueOnce(answer('2026-12-29', 30))
+			const replace = jest.fn(() => Promise.resolve())
+			const w = mount(CnDecisionListWidget, { props: { content: DAY }, global: { stubs: STUBS, mocks: { $route: { query: { date: '2026-12-29', tab: 'x' } }, $router: { replace } } } })
+			await flushPromises()
+			expect(axios.get.mock.calls[0][1]).toEqual({ params: { date: '2026-12-29' } })
+			expect(w.findComponent({ name: 'NcDateTimePickerNative' }).props('modelValue')).toEqual(new Date(2026, 11, 29))
+		})
+
+		it('reads a picked day again and keeps it in the route query', async () => {
+			axios.get.mockResolvedValueOnce(answer('2026-12-29', 30)).mockResolvedValueOnce(answer('2026-12-28', 75))
+			const replace = jest.fn(() => Promise.resolve())
+			const w = mount(CnDecisionListWidget, { props: { content: DAY }, global: { stubs: STUBS, mocks: { $route: { query: { date: '2026-12-29', tab: 'x' } }, $router: { replace } } } })
+			await flushPromises()
+			w.findComponent({ name: 'NcDateTimePickerNative' }).vm.$emit('update:modelValue', new Date(2026, 11, 28))
+			await flushPromises()
+			expect(axios.get.mock.calls[1][1]).toEqual({ params: { date: '2026-12-28' } })
+			expect(replace).toHaveBeenCalledWith({ query: { date: '2026-12-28', tab: 'x' } })
+			expect(w.find('[data-testid="cn-decision-list-total"]').text()).toBe('Proposed minutes: 75')
+			expect(w.find('[data-testid="cn-decision-list-row-o-2026-12-28"]').exists()).toBe(true)
+		})
+
+		it('shows the total alone when it has no label', async () => {
+			axios.get.mockResolvedValueOnce(answer(today(), 55))
+			const w = await mountList({ ...DAY, total: { path: 'proposedMinutes' } })
+			expect(w.find('[data-testid="cn-decision-list-total"]').text()).toBe('55')
+		})
+
+		it('ignores an empty pick and the same day', async () => {
+			axios.get.mockResolvedValueOnce(answer(today(), 10))
+			const w = await mountList(DAY)
+			const picker = w.findComponent({ name: 'NcDateTimePickerNative' })
+			picker.vm.$emit('update:modelValue', null)
+			picker.vm.$emit('update:modelValue', new Date())
+			await flushPromises()
+			expect(axios.get).toHaveBeenCalledTimes(1)
+		})
+
+		it('shows neither without dateParam and total, and sends the source as it is', async () => {
+			axios.get.mockResolvedValueOnce({ data: { results: ENTRIES } })
+			const w = await mountList()
+			expect(w.find('[data-testid="cn-decision-list-day"]').exists()).toBe(false)
+			expect(w.find('[data-testid="cn-decision-list-total"]').exists()).toBe(false)
+			expect(axios.get.mock.calls[0][1]).toEqual({ params: {} })
+		})
+	})
+
+	describe('a row link and its parts', () => {
+		const LINKED = {
+			source: { url: '/apps/humaniq/api/my-day/close' },
+			itemsPath: 'rows',
+			idField: 'object',
+			title: '{title}',
+			link: '{url}',
+			parts: { path: 'blocks', template: '{start} to {end}' },
+			answers: [{ value: 'book', label: 'Book' }],
+			reason: false,
+			submit: { request: { url: '/apps/humaniq/api/my-day/close/answer' } },
+		}
+		const rows = (list) => ({ data: { rows: list } })
+
+		beforeEach(() => invalidateEndpointSourceCache())
+
+		it('links the title to the filled URL and lists each part under the row', async () => {
+			axios.get.mockResolvedValueOnce(rows([{ object: 'a', title: 'Case A', url: '/apps/dossiq/cases/a', blocks: [{ start: '09:00', end: '09:45' }, { start: '14:00', end: '14:30' }] }]))
+			const w = await mountList(LINKED)
+			const link = w.find('[data-testid="cn-decision-list-link-a"]')
+			expect(link.attributes('href')).toBe('/apps/dossiq/cases/a')
+			expect(link.text()).toBe('Case A')
+			expect(w.findAll('[data-testid="cn-decision-list-parts-a"] li').map((li) => li.text())).toEqual(['09:00 to 09:45', '14:00 to 14:30'])
+		})
+
+		it('shows a plain title when the link fills to nothing or to an unsafe URL', async () => {
+			axios.get.mockResolvedValueOnce(rows([{ object: 'a', title: 'No link' }, { object: 'b', title: 'Script', url: 'javascript:alert(1)' }, { object: 'c', title: 'Other host', url: 'https://example.org/c' }]))
+			const w = await mountList(LINKED)
+			expect(w.find('[data-testid="cn-decision-list-link-a"]').exists()).toBe(false)
+			expect(w.find('[data-testid="cn-decision-list-row-a"]').text()).toContain('No link')
+			expect(w.find('[data-testid="cn-decision-list-link-b"]').exists()).toBe(false)
+			expect(w.find('[data-testid="cn-decision-list-link-c"]').attributes('href')).toBe('https://example.org/c')
+		})
+
+		it('refuses a protocol-relative link, with a slash or a backslash after the first slash', async () => {
+			axios.get.mockResolvedValueOnce(rows([{ object: 'a', title: 'Slashes', url: '//evil.example/a' }, { object: 'b', title: 'Backslash', url: '/\\evil.example/b' }, { object: 'c', title: 'Local', url: '/apps/dossiq/c' }]))
+			const w = await mountList(LINKED)
+			expect(w.find('[data-testid="cn-decision-list-link-a"]').exists()).toBe(false)
+			expect(w.find('[data-testid="cn-decision-list-link-b"]').exists()).toBe(false)
+			expect(w.find('[data-testid="cn-decision-list-link-c"]').attributes('href')).toBe('/apps/dossiq/c')
+		})
+
+		it('lists no parts when the row has no list at the path', async () => {
+			axios.get.mockResolvedValueOnce(rows([{ object: 'a', title: 'Case A', url: '/x', blocks: 'not a list' }]))
+			const w = await mountList(LINKED)
+			expect(w.find('[data-testid="cn-decision-list-parts-a"]').exists()).toBe(false)
+		})
+
+		it('renders as before without link or parts', async () => {
+			const { link, parts, ...plain } = LINKED
+			axios.get.mockResolvedValueOnce(rows([{ object: 'a', title: 'Case A', url: '/x', blocks: [{ start: '09:00', end: '10:00' }] }]))
+			const w = await mountList(plain)
+			expect(w.find('[data-testid="cn-decision-list-link-a"]').exists()).toBe(false)
+			expect(w.find('[data-testid="cn-decision-list-parts-a"]').exists()).toBe(false)
+			expect(w.find('.cn-decision-list__title').text()).toBe('Case A')
+		})
+	})
 })

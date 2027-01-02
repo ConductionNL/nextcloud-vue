@@ -152,3 +152,53 @@ describe('CnStatsBlockWidget — page-level refresh', () => {
 		expect(unsubscribe).toHaveBeenCalledWith('cn:page:refresh', expect.any(Function))
 	})
 })
+
+// widget-subscriptions: the tile recounts when another widget changed objects
+// it counts (a task ticked in a list), not only on the page-level Refresh.
+describe('CnStatsBlockWidget follows cn:objects-changed', () => {
+	const { dispatchObjectsChanged } = require('../../../src/utils/objectSignals.js')
+
+	beforeEach(() => {
+		jest.clearAllMocks()
+	})
+
+	it('recounts when its register and schema changed', async () => {
+		const w = mountWidget({ dataSource })
+		await flush()
+		axios.get.mockClear()
+		mockDsRefetch.mockClear()
+
+		dispatchObjectsChanged({ register: 'openconnector', schema: 'source', id: '1' })
+		await flush()
+
+		expect(mockDsRefetch).toHaveBeenCalledTimes(1)
+		w.unmount()
+	})
+
+	it('recounts for an entry whose schema changed, and not for another schema', async () => {
+		const w = mountWidget({ entries: [{ title: 'Open', register: 'tasks', schema: 'task' }] })
+		await flush()
+		const spy = jest.spyOn(w.vm, 'refresh')
+
+		dispatchObjectsChanged({ register: 'tasks', schema: 'ticket', id: '9' })
+		await flush()
+		expect(spy).not.toHaveBeenCalled()
+
+		dispatchObjectsChanged({ register: 'tasks', schema: 'task', id: '1' })
+		await flush()
+		expect(spy).toHaveBeenCalledTimes(1)
+		w.unmount()
+	})
+
+	it('stops listening once unmounted', async () => {
+		const w = mountWidget({ dataSource })
+		await flush()
+		w.unmount()
+		mockDsRefetch.mockClear()
+
+		dispatchObjectsChanged({ register: 'openconnector', schema: 'source', id: '1' })
+		await flush()
+
+		expect(mockDsRefetch).not.toHaveBeenCalled()
+	})
+})

@@ -80,6 +80,14 @@ jobs:
     uses: ConductionNL/.github/.github/workflows/quality.yml@main
     with:
       app-name: nextcloud-vue
+      # Diff scope (ConductionNL/.github#1188): a pull request into development
+      # checks only what it changed: the linters on the changed files, the unit
+      # tests related to the changed modules, the Hydra gates scoped to the
+      # diff. The shared default (`auto`) does this only for pull requests into
+      # main, which is this repository's release line, so it is set here.
+      # Everything else runs the full suite: pushes (a release on beta or
+      # main), pull requests into beta, main and feat/vue-3, and a manual run.
+      scope: ${{ (github.event_name == 'pull_request' && github.base_ref == 'development') && 'diff' || 'full' }}
       # JS-only component library: no composer.json, so the whole PHP
       # toolchain (php-quality, PHPUnit, composer security/license, SBOM)
       # is off via the master switch.

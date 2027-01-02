@@ -3359,6 +3359,21 @@ export default {
 	transition: transform var(--animation-quick), background-color var(--animation-quick);
 }
 
+/* A line's "+" sits ON the line's label point, centred there, and drops under
+   the label when the line carries one. Beside the label it would stretch the
+   layer past a short line's ends and land under the step next to it. */
+.cn-flow-detail__plus:not(.cn-flow-detail__plus--after) {
+	position: absolute;
+	inset-inline-start: 50%;
+	inset-block-start: 50%;
+	translate: -50% -50%;
+}
+
+.cn-flow-edge__label ~ .cn-flow-edge__adornment > .cn-flow-detail__plus:not(.cn-flow-detail__plus--after) {
+	inset-block-start: calc(100% + 4px);
+	translate: -50% 0;
+}
+
 .cn-flow-detail__plus:hover,
 .cn-flow-detail__plus:focus-visible {
 	border-color: var(--color-primary-element);

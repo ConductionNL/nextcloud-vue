@@ -85,6 +85,14 @@
 						{{ displayValue(item) }}
 					</template>
 				</slot>
+				<!-- `previousValue`: the trend against the previous record, beside the value. -->
+				<span v-if="trendOf(item)"
+					class="cn-detail-grid__trend"
+					:class="'cn-detail-grid__trend--' + trendOf(item).direction"
+					:title="trendOf(item).label"
+					:aria-label="trendOf(item).label"
+					role="img"
+					data-testid="cn-detail-grid-trend">{{ trendOf(item).arrow }}</span>
 			</div>
 
 			<!-- Optional per-item actions -->
@@ -168,7 +176,12 @@ export default {
 		 * value instead of a plain string; `value` then acts as the
 		 * widget's input value.
 		 *
-		 * @type {Array<{ label: string, value: string|number, referenceType?: string }>}
+		 * An item may carry `previousValue`, the same field on the previous
+		 * record of its group (last period's score, for example): a number
+		 * beside a numeric `value` shows an up, down or equal trend after the
+		 * value, with `previousDisplay` as the shown previous value when given.
+		 *
+		 * @type {Array<{ label: string, value: string|number, referenceType?: string, previousValue?: number, previousDisplay?: string }>}
 		 */
 		items: {
 			type: Array,
@@ -284,6 +297,31 @@ export default {
 
 	methods: {
 		/**
+		 * The trend of a numeric item against its `previousValue`: the direction,
+		 * the arrow shown and the label read out, or null when either is not a number.
+		 *
+		 * @spec openspec/changes/pill-and-basis-point-formatters/specs/cell-pill-and-basis-point-formats/spec.md#requirement-a-detail-field-can-show-its-trend-against-the-previous-record
+		 * @param {object} item - The item definition.
+		 * @return {{direction: string, arrow: string, label: string}|null} The trend.
+		 */
+		trendOf(item) {
+			const toNumber = (raw) => (raw === null || raw === undefined || raw === '' || typeof raw === 'boolean' ? NaN : Number(raw))
+			const current = toNumber(item.value)
+			const previous = toNumber(item.previousValue)
+			if (!Number.isFinite(current) || !Number.isFinite(previous)) {
+				return null
+			}
+			const shown = typeof item.previousDisplay === 'string' && item.previousDisplay !== '' ? item.previousDisplay : String(item.previousValue)
+			if (current > previous) {
+				return { direction: 'up', arrow: '↑', label: t('nextcloud-vue', 'Up from {previous}', { previous: shown }) }
+			}
+			if (current < previous) {
+				return { direction: 'down', arrow: '↓', label: t('nextcloud-vue', 'Down from {previous}', { previous: shown }) }
+			}
+			return { direction: 'equal', arrow: '=', label: t('nextcloud-vue', 'Same as before') }
+		},
+
+		/**
 		 * Whether the item is present but carries no value.
 		 *
 		 * `empty: true` lets a caller say so explicitly when it has already
@@ -391,9 +429,21 @@ export default {
 	border-radius: 0 var(--border-radius) var(--border-radius) 0;
 }
 
-/* Accent border */
+/* Accent edge: a straight bar that stops where the corner curve starts. A
+   horizontal item rounds all four corners, so a border here would bend into
+   them. */
 .cn-detail-grid--accent .cn-detail-grid__item {
-	border-left: 3px solid var(--color-primary-element);
+	position: relative;
+	padding-inline-start: calc(3 * var(--default-grid-baseline, 4px) + 3px);
+}
+
+.cn-detail-grid--accent .cn-detail-grid__item::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	inset-block: var(--border-radius, 8px);
+	border-inline-start: 3px solid var(--color-primary-element);
+	pointer-events: none;
 }
 
 /* Horizontal item: row direction */
@@ -433,6 +483,12 @@ export default {
 	color: var(--color-main-text);
 	overflow-wrap: anywhere;
 	margin: 0.5rem;
+}
+
+.cn-detail-grid__trend {
+	margin-inline-start: 6px;
+	color: var(--color-text-maxcontrast);
+	font-weight: bold;
 }
 
 .cn-detail-grid__value--empty {

@@ -10,7 +10,7 @@
 		},
 		"CnActionButtons": {
 			"direct": 5,
-			"transitive": 141,
+			"transitive": 145,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -39,6 +39,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -105,9 +107,14 @@
 		},
 		"CnActionsMenu": {
 			"direct": 1,
-			"transitive": 0,
-			"tier": "light",
-			"via": [],
+			"transitive": 18,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": "cn-actions-menu"
 		},
 		"CnAddressSearch": {
@@ -211,7 +218,7 @@
 		},
 		"CnAppNav": {
 			"direct": 0,
-			"transitive": 142,
+			"transitive": 146,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -241,6 +248,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -265,7 +274,7 @@
 		},
 		"CnAppRoot": {
 			"direct": 11,
-			"transitive": 285,
+			"transitive": 296,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -289,6 +298,7 @@
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
 				"CnCommandPalette",
+				"CnCompareWidget",
 				"CnConflictResolveCard",
 				"CnConnectionRegistry",
 				"CnContactCasesWidget",
@@ -298,6 +308,7 @@
 				"CnCreateFormWidget",
 				"CnCredentials",
 				"CnDashboardPage",
+				"CnDataMatrixWidget",
 				"CnDataTable",
 				"CnDeckCardCreate",
 				"CnDeckCardPicker",
@@ -324,9 +335,12 @@
 				"CnGraphCanvas",
 				"CnIndexPage",
 				"CnIndexSidebar",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnInteractionFormWidget",
 				"CnKbSearchWidget",
+				"CnLinkCardsPage",
 				"CnLogsPage",
 				"CnMacrosWidget",
 				"CnMapPoiPicker",
@@ -339,6 +353,7 @@
 				"CnNotificationPreferences",
 				"CnObjectDataWidget",
 				"CnObjectFilesWidget",
+				"CnObjectFlowRunsWidget",
 				"CnObjectGeoWidget",
 				"CnObjectLinksWidget",
 				"CnObjectListWidget",
@@ -454,7 +469,7 @@
 		},
 		"CnAttentionFlagWidget": {
 			"direct": 0,
-			"transitive": 1,
+			"transitive": 3,
 			"tier": "light",
 			"via": [],
 			"page": "cn-attention-flag-widget"
@@ -605,7 +620,7 @@
 		},
 		"CnBulkEditDialog": {
 			"direct": 0,
-			"transitive": 141,
+			"transitive": 145,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -634,6 +649,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnMapWidget",
 				"CnNoteComposer",
@@ -763,7 +780,7 @@
 			"page": "cn-cell-renderer"
 		},
 		"CnChartWidget": {
-			"direct": 8,
+			"direct": 10,
 			"transitive": 21,
 			"tier": "heavy",
 			"via": [
@@ -785,8 +802,8 @@
 		},
 		"CnChatPage": {
 			"direct": 0,
-			"transitive": 0,
-			"tier": "none",
+			"transitive": 2,
+			"tier": "light",
 			"via": [],
 			"page": "cn-chat-page"
 		},
@@ -805,14 +822,19 @@
 		},
 		"CnChecklistWidget": {
 			"direct": 0,
-			"transitive": 0,
-			"tier": "none",
-			"via": [],
+			"transitive": 16,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
 			"page": "cn-checklist-widget"
 		},
 		"CnChildRecordsField": {
 			"direct": 1,
-			"transitive": 137,
+			"transitive": 141,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -840,6 +862,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -960,6 +984,13 @@
 			"tier": "light",
 			"via": [],
 			"page": "cn-command-palette"
+		},
+		"CnCompareWidget": {
+			"direct": 1,
+			"transitive": 4,
+			"tier": "medium",
+			"via": [],
+			"page": "cn-compare-widget"
 		},
 		"CnConditionGroupEditor": {
 			"direct": 0,
@@ -1198,8 +1229,8 @@
 			"page": null
 		},
 		"CnDashboardPage": {
-			"direct": 4,
-			"transitive": 258,
+			"direct": 5,
+			"transitive": 268,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1221,12 +1252,14 @@
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
+				"CnCompareWidget",
 				"CnConflictResolveCard",
 				"CnContactCasesWidget",
 				"CnContactPicker",
 				"CnCospendCreate",
 				"CnCospendPicker",
 				"CnCreateFormWidget",
+				"CnDataMatrixWidget",
 				"CnDataTable",
 				"CnDeckCardCreate",
 				"CnDeckCardPicker",
@@ -1251,6 +1284,8 @@
 				"CnGraphCanvas",
 				"CnIndexPage",
 				"CnIndexSidebar",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnInteractionFormWidget",
 				"CnKbSearchWidget",
@@ -1264,6 +1299,7 @@
 				"CnNotesCard",
 				"CnObjectDataWidget",
 				"CnObjectFilesWidget",
+				"CnObjectFlowRunsWidget",
 				"CnObjectGeoWidget",
 				"CnObjectLinksWidget",
 				"CnObjectListWidget",
@@ -1328,8 +1364,20 @@
 			"via": [],
 			"page": "cn-data-matrix"
 		},
+		"CnDataMatrixWidget": {
+			"direct": 2,
+			"transitive": 17,
+			"tier": "heavy",
+			"via": [
+				"CnActionDialog",
+				"CnAssignDialog",
+				"CnBulkJobProgress",
+				"CnIndexPage"
+			],
+			"page": "cn-data-matrix-widget"
+		},
 		"CnDataTable": {
-			"direct": 4,
+			"direct": 6,
 			"transitive": 25,
 			"tier": "heavy",
 			"via": [
@@ -1439,7 +1487,7 @@
 		},
 		"CnDetailGrid": {
 			"direct": 0,
-			"transitive": 122,
+			"transitive": 126,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -1465,6 +1513,8 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -1488,7 +1538,7 @@
 		},
 		"CnDetailPage": {
 			"direct": 17,
-			"transitive": 257,
+			"transitive": 267,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1510,12 +1560,14 @@
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
+				"CnCompareWidget",
 				"CnConflictResolveCard",
 				"CnContactCasesWidget",
 				"CnContactPicker",
 				"CnCospendCreate",
 				"CnCospendPicker",
 				"CnCreateFormWidget",
+				"CnDataMatrixWidget",
 				"CnDataTable",
 				"CnDeckCardCreate",
 				"CnDeckCardPicker",
@@ -1540,6 +1592,8 @@
 				"CnGraphCanvas",
 				"CnIndexPage",
 				"CnIndexSidebar",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnInteractionFormWidget",
 				"CnKbSearchWidget",
@@ -1553,6 +1607,7 @@
 				"CnNotesCard",
 				"CnObjectDataWidget",
 				"CnObjectFilesWidget",
+				"CnObjectFlowRunsWidget",
 				"CnObjectGeoWidget",
 				"CnObjectLinksWidget",
 				"CnObjectListWidget",
@@ -1611,7 +1666,7 @@
 		},
 		"CnDetailWidgetHost": {
 			"direct": 2,
-			"transitive": 160,
+			"transitive": 165,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -1644,6 +1699,8 @@
 				"CnFormDialog",
 				"CnFormPage",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnMapPoiPicker",
 				"CnMapWidget",
@@ -1680,7 +1737,7 @@
 		},
 		"CnDeviceFramesWidget": {
 			"direct": 0,
-			"transitive": 162,
+			"transitive": 167,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -1714,6 +1771,8 @@
 				"CnFormDialog",
 				"CnFormPage",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnMapPoiPicker",
 				"CnMapWidget",
@@ -1916,7 +1975,7 @@
 		},
 		"CnFactsWidget": {
 			"direct": 2,
-			"transitive": 144,
+			"transitive": 148,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -1946,6 +2005,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -2126,6 +2187,13 @@
 			"via": [],
 			"page": "cn-file-manager"
 		},
+		"CnFilePair": {
+			"direct": 0,
+			"transitive": 0,
+			"tier": "none",
+			"via": [],
+			"page": "cn-file-pair"
+		},
 		"CnFilePreview": {
 			"direct": 0,
 			"transitive": 13,
@@ -2273,7 +2341,7 @@
 		},
 		"CnFlowsPage": {
 			"direct": 3,
-			"transitive": 256,
+			"transitive": 266,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2295,12 +2363,14 @@
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
+				"CnCompareWidget",
 				"CnConflictResolveCard",
 				"CnContactCasesWidget",
 				"CnContactPicker",
 				"CnCospendCreate",
 				"CnCospendPicker",
 				"CnCreateFormWidget",
+				"CnDataMatrixWidget",
 				"CnDataTable",
 				"CnDeckCardCreate",
 				"CnDeckCardPicker",
@@ -2325,6 +2395,8 @@
 				"CnGraphCanvas",
 				"CnIndexPage",
 				"CnIndexSidebar",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnInteractionFormWidget",
 				"CnKbSearchWidget",
@@ -2338,6 +2410,7 @@
 				"CnNotesCard",
 				"CnObjectDataWidget",
 				"CnObjectFilesWidget",
+				"CnObjectFlowRunsWidget",
 				"CnObjectGeoWidget",
 				"CnObjectLinksWidget",
 				"CnObjectListWidget",
@@ -2417,7 +2490,7 @@
 		},
 		"CnFollowingWidgetHost": {
 			"direct": 0,
-			"transitive": 161,
+			"transitive": 166,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -2451,6 +2524,8 @@
 				"CnFormDialog",
 				"CnFormPage",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnMapPoiPicker",
 				"CnMapWidget",
@@ -2494,7 +2569,7 @@
 		},
 		"CnFormDialog": {
 			"direct": 10,
-			"transitive": 137,
+			"transitive": 141,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -2522,6 +2597,8 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -2560,7 +2637,7 @@
 		},
 		"CnFormPage": {
 			"direct": 2,
-			"transitive": 139,
+			"transitive": 143,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -2589,6 +2666,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnMapWidget",
 				"CnNoteComposer",
@@ -2618,6 +2697,13 @@
 			"tier": "none",
 			"via": [],
 			"page": "cn-form-widget-base"
+		},
+		"CnGanttView": {
+			"direct": 0,
+			"transitive": 0,
+			"tier": "none",
+			"via": [],
+			"page": "cn-gantt-view"
 		},
 		"CnGaugeWidget": {
 			"direct": 0,
@@ -2656,7 +2742,7 @@
 		},
 		"CnGroupedCardsWidget": {
 			"direct": 0,
-			"transitive": 142,
+			"transitive": 146,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2686,6 +2772,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -2807,7 +2895,7 @@
 		},
 		"CnIndexListWidget": {
 			"direct": 0,
-			"transitive": 255,
+			"transitive": 265,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2829,12 +2917,14 @@
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
+				"CnCompareWidget",
 				"CnConflictResolveCard",
 				"CnContactCasesWidget",
 				"CnContactPicker",
 				"CnCospendCreate",
 				"CnCospendPicker",
 				"CnCreateFormWidget",
+				"CnDataMatrixWidget",
 				"CnDataTable",
 				"CnDeckCardCreate",
 				"CnDeckCardPicker",
@@ -2859,6 +2949,8 @@
 				"CnGraphCanvas",
 				"CnIndexPage",
 				"CnIndexSidebar",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnInteractionFormWidget",
 				"CnKbSearchWidget",
@@ -2872,6 +2964,7 @@
 				"CnNotesCard",
 				"CnObjectDataWidget",
 				"CnObjectFilesWidget",
+				"CnObjectFlowRunsWidget",
 				"CnObjectGeoWidget",
 				"CnObjectLinksWidget",
 				"CnObjectListWidget",
@@ -2929,8 +3022,8 @@
 			"page": "cn-index-list-widget"
 		},
 		"CnIndexPage": {
-			"direct": 17,
-			"transitive": 250,
+			"direct": 19,
+			"transitive": 258,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -2952,12 +3045,14 @@
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
+				"CnCompareWidget",
 				"CnConflictResolveCard",
 				"CnContactCasesWidget",
 				"CnContactPicker",
 				"CnCospendCreate",
 				"CnCospendPicker",
 				"CnCreateFormWidget",
+				"CnDataMatrixWidget",
 				"CnDataTable",
 				"CnDeckCardCreate",
 				"CnDeckCardPicker",
@@ -2981,6 +3076,8 @@
 				"CnGaugeWidgetForm",
 				"CnGraphCanvas",
 				"CnIndexSidebar",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnInteractionFormWidget",
 				"CnKbSearchWidget",
@@ -2994,6 +3091,7 @@
 				"CnNotesCard",
 				"CnObjectDataWidget",
 				"CnObjectFilesWidget",
+				"CnObjectFlowRunsWidget",
 				"CnObjectGeoWidget",
 				"CnObjectLinksWidget",
 				"CnObjectListWidget",
@@ -3057,6 +3155,134 @@
 			"via": [],
 			"page": "cn-index-sidebar"
 		},
+		"CnIndexSourcePage": {
+			"direct": 3,
+			"transitive": 265,
+			"tier": "heavy",
+			"via": [
+				"CnActionButtons",
+				"CnActionDialog",
+				"CnActionsMenu",
+				"CnAnalyticsReportPicker",
+				"CnAssignDialog",
+				"CnAuditTrailCard",
+				"CnBannerWidget",
+				"CnBookmarkPicker",
+				"CnBuildiqEditButton",
+				"CnBulkJobProgress",
+				"CnCalendarEventCreate",
+				"CnCalendarEventPicker",
+				"CnCellRenderer",
+				"CnChartWidget",
+				"CnChartWidgetForm",
+				"CnChecklistRunWidget",
+				"CnChildRecordsField",
+				"CnCollectivePageCreate",
+				"CnCollectivePagePicker",
+				"CnCompareWidget",
+				"CnConflictResolveCard",
+				"CnContactCasesWidget",
+				"CnContactPicker",
+				"CnCospendCreate",
+				"CnCospendPicker",
+				"CnCreateFormWidget",
+				"CnDataMatrixWidget",
+				"CnDataTable",
+				"CnDeckCardCreate",
+				"CnDeckCardPicker",
+				"CnDeltaWidgetForm",
+				"CnDetailWidgetHost",
+				"CnEmailPicker",
+				"CnEventsCard",
+				"CnExportsWidget",
+				"CnFactsWidget",
+				"CnFieldListWidget",
+				"CnFilesBrowser",
+				"CnFilesCard",
+				"CnFilesWidget",
+				"CnFkResolveCell",
+				"CnFlowDetail",
+				"CnFlowOperationPicker",
+				"CnFlowRunsWidget",
+				"CnFlowRunsWidgetForm",
+				"CnFormDialog",
+				"CnFormPage",
+				"CnGaugeWidgetForm",
+				"CnGraphCanvas",
+				"CnIndexPage",
+				"CnIndexSidebar",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
+				"CnIntegrationWidget",
+				"CnInteractionFormWidget",
+				"CnKbSearchWidget",
+				"CnMacrosWidget",
+				"CnMapPoiPicker",
+				"CnMapWidget",
+				"CnMapWidgetForm",
+				"CnMenuWidget",
+				"CnNavCardGrid",
+				"CnNoteComposer",
+				"CnNotesCard",
+				"CnObjectDataWidget",
+				"CnObjectFilesWidget",
+				"CnObjectFlowRunsWidget",
+				"CnObjectGeoWidget",
+				"CnObjectLinksWidget",
+				"CnObjectListWidget",
+				"CnObjectListWidgetForm",
+				"CnObjectMetadataWidget",
+				"CnObjectPartiesWidget",
+				"CnObjectSidebar",
+				"CnOpenProjectCreate",
+				"CnOpenProjectPicker",
+				"CnPartyPicker",
+				"CnPhotoAlbumPicker",
+				"CnPlanWidget",
+				"CnPollPicker",
+				"CnRecordListWidget",
+				"CnRecordNotesWidget",
+				"CnReferencePreview",
+				"CnRegisterSchemaSelect",
+				"CnRelatedFieldFilters",
+				"CnRelatedObjectsWidget",
+				"CnResourceSelect",
+				"CnRetentionWidget",
+				"CnSchemaFormDialog",
+				"CnSchemaRulesWidget",
+				"CnSettingsFormWidget",
+				"CnSharedWithMeWidget",
+				"CnSlotGrid",
+				"CnStackedBarWidgetForm",
+				"CnStagesWidget",
+				"CnStagesWidgetForm",
+				"CnStatWidget",
+				"CnStatWidgetForm",
+				"CnStatsBlockWidget",
+				"CnStatsBlockWidgetForm",
+				"CnTabsWidget",
+				"CnTagsCard",
+				"CnTalkRoomPicker",
+				"CnTaskFormDialog",
+				"CnTaskFormWidget",
+				"CnTasksCard",
+				"CnTasksWidget",
+				"CnTemplateSelect",
+				"CnTimeTrackerCreate",
+				"CnTimeTrackerPicker",
+				"CnTimelineWidget",
+				"CnTranslatedBadge",
+				"CnVersionHistory",
+				"CnWeekStripWidget",
+				"CnWeekStripWidgetForm",
+				"CnWidgetObjectTable",
+				"CnWorkingCalendarWidget",
+				"CnWorkspaceFilterWidget",
+				"CnXwikiPageCreate",
+				"CnXwikiPagePicker"
+			],
+			"page": "cn-index-source-page"
+		},
 		"CnInfoWidget": {
 			"direct": 0,
 			"transitive": 0,
@@ -3085,7 +3311,7 @@
 		},
 		"CnIntegrationWidget": {
 			"direct": 8,
-			"transitive": 122,
+			"transitive": 127,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3112,6 +3338,8 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -3134,7 +3362,7 @@
 		},
 		"CnIntegrationWidgetGrid": {
 			"direct": 1,
-			"transitive": 121,
+			"transitive": 125,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3160,6 +3388,8 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -3198,7 +3428,7 @@
 		},
 		"CnJourney": {
 			"direct": 1,
-			"transitive": 140,
+			"transitive": 144,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3228,6 +3458,8 @@
 				"CnFormDialog",
 				"CnFormPage",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnMapWidget",
 				"CnNoteComposer",
@@ -3253,7 +3485,7 @@
 		},
 		"CnJourneyDialog": {
 			"direct": 1,
-			"transitive": 141,
+			"transitive": 145,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3283,6 +3515,8 @@
 				"CnFormDialog",
 				"CnFormPage",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnJourney",
 				"CnMapPoiPicker",
 				"CnMapWidget",
@@ -3399,7 +3633,7 @@
 			"page": "cn-link-button-widget-form"
 		},
 		"CnLinkCardsPage": {
-			"direct": 0,
+			"direct": 1,
 			"transitive": 40,
 			"tier": "heavy",
 			"via": [
@@ -3419,7 +3653,7 @@
 		},
 		"CnLinkedWidget": {
 			"direct": 0,
-			"transitive": 121,
+			"transitive": 125,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3445,6 +3679,8 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -3495,7 +3731,7 @@
 		},
 		"CnLogsPage": {
 			"direct": 4,
-			"transitive": 149,
+			"transitive": 153,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3524,6 +3760,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnMapWidget",
 				"CnNoteComposer",
@@ -3749,7 +3987,7 @@
 		},
 		"CnNavCardGrid": {
 			"direct": 1,
-			"transitive": 17,
+			"transitive": 19,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3936,7 +4174,7 @@
 		},
 		"CnObjectDataWidget": {
 			"direct": 9,
-			"transitive": 142,
+			"transitive": 147,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -3966,6 +4204,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -4004,9 +4244,16 @@
 			"via": [],
 			"page": "cn-object-files-widget"
 		},
+		"CnObjectFlowRunsWidget": {
+			"direct": 2,
+			"transitive": 0,
+			"tier": "light",
+			"via": [],
+			"page": "cn-object-flow-runs-widget"
+		},
 		"CnObjectGeoWidget": {
 			"direct": 3,
-			"transitive": 18,
+			"transitive": 20,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4067,7 +4314,7 @@
 		},
 		"CnObjectListWidget": {
 			"direct": 13,
-			"transitive": 141,
+			"transitive": 145,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4096,6 +4343,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -4130,7 +4379,7 @@
 		},
 		"CnObjectMetadataModal": {
 			"direct": 0,
-			"transitive": 123,
+			"transitive": 127,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4156,6 +4405,8 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -4180,7 +4431,7 @@
 		},
 		"CnObjectMetadataWidget": {
 			"direct": 1,
-			"transitive": 122,
+			"transitive": 126,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4206,6 +4457,8 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -4270,7 +4523,7 @@
 		},
 		"CnObjectSidebar": {
 			"direct": 17,
-			"transitive": 141,
+			"transitive": 146,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4301,6 +4554,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -4399,8 +4654,8 @@
 			"page": "cn-page-header"
 		},
 		"CnPageRenderer": {
-			"direct": 7,
-			"transitive": 276,
+			"direct": 11,
+			"transitive": 288,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4422,6 +4677,7 @@
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
+				"CnCompareWidget",
 				"CnConflictResolveCard",
 				"CnConnectionRegistry",
 				"CnContactCasesWidget",
@@ -4430,6 +4686,7 @@
 				"CnCospendPicker",
 				"CnCreateFormWidget",
 				"CnDashboardPage",
+				"CnDataMatrixWidget",
 				"CnDataTable",
 				"CnDeckCardCreate",
 				"CnDeckCardPicker",
@@ -4456,9 +4713,13 @@
 				"CnGraphCanvas",
 				"CnIndexPage",
 				"CnIndexSidebar",
+				"CnIndexSourcePage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnInteractionFormWidget",
 				"CnKbSearchWidget",
+				"CnLinkCardsPage",
 				"CnLogsPage",
 				"CnMacrosWidget",
 				"CnMapPoiPicker",
@@ -4470,6 +4731,7 @@
 				"CnNotesCard",
 				"CnObjectDataWidget",
 				"CnObjectFilesWidget",
+				"CnObjectFlowRunsWidget",
 				"CnObjectGeoWidget",
 				"CnObjectLinksWidget",
 				"CnObjectListWidget",
@@ -4550,7 +4812,7 @@
 		},
 		"CnPartyActionsWidget": {
 			"direct": 0,
-			"transitive": 142,
+			"transitive": 146,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -4580,6 +4842,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -4654,6 +4918,13 @@
 			],
 			"page": null
 		},
+		"CnPlaceLinks": {
+			"direct": 0,
+			"transitive": 0,
+			"tier": "none",
+			"via": [],
+			"page": "cn-place-links"
+		},
 		"CnPlanWidget": {
 			"direct": 4,
 			"transitive": 0,
@@ -4705,6 +4976,13 @@
 			"tier": "none",
 			"via": [],
 			"page": "cn-progress-bar"
+		},
+		"CnProgressListWidget": {
+			"direct": 0,
+			"transitive": 1,
+			"tier": "light",
+			"via": [],
+			"page": "cn-progress-list-widget"
 		},
 		"CnPropertyAccessEditor": {
 			"direct": 0,
@@ -4778,7 +5056,7 @@
 		},
 		"CnRecordListWidget": {
 			"direct": 4,
-			"transitive": 123,
+			"transitive": 143,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4791,11 +5069,13 @@
 				"CnCalendarEventPicker",
 				"CnCellRenderer",
 				"CnChartWidget",
+				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
 				"CnContactPicker",
 				"CnCospendCreate",
 				"CnCospendPicker",
+				"CnDataTable",
 				"CnDeckCardCreate",
 				"CnDeckCardPicker",
 				"CnEmailPicker",
@@ -4803,16 +5083,21 @@
 				"CnFilesCard",
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
+				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
 				"CnObjectSidebar",
 				"CnOpenProjectCreate",
 				"CnOpenProjectPicker",
+				"CnPartyPicker",
 				"CnPhotoAlbumPicker",
 				"CnPollPicker",
 				"CnReferencePreview",
+				"CnResourceSelect",
 				"CnTagsCard",
 				"CnTalkRoomPicker",
 				"CnTasksCard",
@@ -4862,7 +5147,7 @@
 		},
 		"CnRelatedCollections": {
 			"direct": 0,
-			"transitive": 142,
+			"transitive": 146,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4891,6 +5176,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -4931,7 +5218,7 @@
 		},
 		"CnRelatedObjectsWidget": {
 			"direct": 8,
-			"transitive": 128,
+			"transitive": 133,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -4958,6 +5245,8 @@
 				"CnFkResolveCell",
 				"CnFlowOperationPicker",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -4994,7 +5283,7 @@
 		},
 		"CnReportsPage": {
 			"direct": 0,
-			"transitive": 259,
+			"transitive": 269,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -5016,6 +5305,7 @@
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
+				"CnCompareWidget",
 				"CnConflictResolveCard",
 				"CnContactCasesWidget",
 				"CnContactPicker",
@@ -5023,6 +5313,7 @@
 				"CnCospendPicker",
 				"CnCreateFormWidget",
 				"CnDashboardPage",
+				"CnDataMatrixWidget",
 				"CnDataTable",
 				"CnDeckCardCreate",
 				"CnDeckCardPicker",
@@ -5047,6 +5338,8 @@
 				"CnGraphCanvas",
 				"CnIndexPage",
 				"CnIndexSidebar",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnInteractionFormWidget",
 				"CnKbSearchWidget",
@@ -5060,6 +5353,7 @@
 				"CnNotesCard",
 				"CnObjectDataWidget",
 				"CnObjectFilesWidget",
+				"CnObjectFlowRunsWidget",
 				"CnObjectGeoWidget",
 				"CnObjectLinksWidget",
 				"CnObjectListWidget",
@@ -5261,7 +5555,7 @@
 		},
 		"CnSavedViewWidget": {
 			"direct": 0,
-			"transitive": 143,
+			"transitive": 147,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5290,6 +5584,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -5411,7 +5707,7 @@
 		},
 		"CnSectionsWidget": {
 			"direct": 0,
-			"transitive": 162,
+			"transitive": 167,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5445,6 +5741,8 @@
 				"CnFormDialog",
 				"CnFormPage",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnMapPoiPicker",
 				"CnMapWidget",
@@ -5622,7 +5920,7 @@
 		},
 		"CnSlotGrid": {
 			"direct": 1,
-			"transitive": 143,
+			"transitive": 147,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -5652,6 +5950,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -5877,7 +6177,7 @@
 		},
 		"CnSubObjectsField": {
 			"direct": 0,
-			"transitive": 138,
+			"transitive": 142,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -5906,6 +6206,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -5990,7 +6292,7 @@
 		},
 		"CnTabsWidget": {
 			"direct": 1,
-			"transitive": 162,
+			"transitive": 167,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6024,6 +6326,8 @@
 				"CnFormDialog",
 				"CnFormPage",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnMapPoiPicker",
 				"CnMapWidget",
@@ -6103,7 +6407,7 @@
 		},
 		"CnTaskFormDialog": {
 			"direct": 1,
-			"transitive": 138,
+			"transitive": 142,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6132,6 +6436,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -6187,7 +6493,7 @@
 		},
 		"CnTasksWidget": {
 			"direct": 4,
-			"transitive": 139,
+			"transitive": 143,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6216,6 +6522,8 @@
 				"CnFlowOperationPicker",
 				"CnFormDialog",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnNoteComposer",
 				"CnNotesCard",
@@ -6518,7 +6826,7 @@
 		},
 		"CnWidgetCardGrid": {
 			"direct": 0,
-			"transitive": 24,
+			"transitive": 25,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6554,7 +6862,7 @@
 		},
 		"CnWidgetFormRenderer": {
 			"direct": 0,
-			"transitive": 141,
+			"transitive": 146,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6585,6 +6893,8 @@
 				"CnFormDialog",
 				"CnFormPage",
 				"CnIndexPage",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnMapPoiPicker",
 				"CnMapWidget",
 				"CnNoteComposer",
@@ -6610,7 +6920,7 @@
 		},
 		"CnWidgetGrid": {
 			"direct": 0,
-			"transitive": 255,
+			"transitive": 265,
 			"tier": "heavy",
 			"via": [
 				"CnActionButtons",
@@ -6632,12 +6942,14 @@
 				"CnChildRecordsField",
 				"CnCollectivePageCreate",
 				"CnCollectivePagePicker",
+				"CnCompareWidget",
 				"CnConflictResolveCard",
 				"CnContactCasesWidget",
 				"CnContactPicker",
 				"CnCospendCreate",
 				"CnCospendPicker",
 				"CnCreateFormWidget",
+				"CnDataMatrixWidget",
 				"CnDataTable",
 				"CnDeckCardCreate",
 				"CnDeckCardPicker",
@@ -6662,6 +6974,8 @@
 				"CnGraphCanvas",
 				"CnIndexPage",
 				"CnIndexSidebar",
+				"CnIntegrationCard",
+				"CnIntegrationTab",
 				"CnIntegrationWidget",
 				"CnInteractionFormWidget",
 				"CnKbSearchWidget",
@@ -6675,6 +6989,7 @@
 				"CnNotesCard",
 				"CnObjectDataWidget",
 				"CnObjectFilesWidget",
+				"CnObjectFlowRunsWidget",
 				"CnObjectGeoWidget",
 				"CnObjectLinksWidget",
 				"CnObjectListWidget",
@@ -6733,7 +7048,7 @@
 		},
 		"CnWidgetMapViewer": {
 			"direct": 0,
-			"transitive": 18,
+			"transitive": 20,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6754,7 +7069,7 @@
 		},
 		"CnWidgetObjectTable": {
 			"direct": 3,
-			"transitive": 32,
+			"transitive": 33,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6793,7 +7108,7 @@
 		},
 		"CnWidgetWrapper": {
 			"direct": 0,
-			"transitive": 17,
+			"transitive": 19,
 			"tier": "heavy",
 			"via": [
 				"CnActionDialog",
@@ -6805,9 +7120,9 @@
 			"page": "cn-widget-wrapper"
 		},
 		"CnWikiPage": {
-			"direct": 1,
-			"transitive": 0,
-			"tier": "light",
+			"direct": 3,
+			"transitive": 10,
+			"tier": "heavy",
 			"via": [],
 			"page": "cn-wiki-page"
 		},

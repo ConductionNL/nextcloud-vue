@@ -32,7 +32,7 @@
   Spec: REQ-MWPT-* (manifest-wiki-page-type).
 -->
 <template>
-	<div class="cn-wiki-page" data-testid="cn-wiki-page" :class="{ 'cn-wiki-page--has-sidebar': hasSidebar }">
+	<div class="cn-wiki-page" data-testid="cn-wiki-page" :class="{ 'cn-wiki-page--has-sidebar': hasSidebar, 'cn-wiki-page--book': isBook }">
 		<!--
 			@slot sidebar
 			@description Replaces the default sidebar tree. Scoped props `{ tree, onClick }` —
@@ -41,12 +41,12 @@
 		<slot
 			v-if="hasSidebar"
 			name="sidebar"
-			:tree="tree"
+			:tree="effectiveTree"
 			:onClick="onTreeClick">
 			<nav class="cn-wiki-page__sidebar">
 				<ul class="cn-wiki-page__tree">
 					<CnWikiTreeNode
-						v-for="node in tree"
+						v-for="node in effectiveTree"
 						:key="treeKey(node)"
 						:node="node"
 						:titleField="effectiveSidebarTitleField"
@@ -64,19 +64,42 @@
 			<slot
 				name="header"
 				:title="resolvedTitle"
-				:article="article">
-				<header v-if="resolvedTitle" class="cn-wiki-page__header">
+				:article="effectiveArticle">
+				<header v-if="resolvedTitle && !isBook" class="cn-wiki-page__header">
 					<h1 class="cn-wiki-page__title">
 						{{ resolvedTitle }}
 					</h1>
 				</header>
 			</slot>
 
+			<div v-if="isBook && bookArticles.length" class="cn-wiki-page__book" data-testid="cn-wiki-book">
+				<nav class="cn-wiki-page__toc" :aria-label="tocLabel">
+					<h2 class="cn-wiki-page__toc-title">
+						{{ tocLabel }}
+					</h2>
+					<ol>
+						<li v-for="entry in bookArticles" :key="entry.key">
+							<a :href="'#' + entry.anchor">{{ entry.title }}</a>
+						</li>
+					</ol>
+				</nav>
+				<section
+					v-for="entry in bookArticles"
+					:id="entry.anchor"
+					:key="entry.key"
+					class="cn-wiki-page__section">
+					<h2 class="cn-wiki-page__section-title">
+						{{ entry.title }}
+					</h2>
+					<div class="cn-wiki-page__body" v-html="entry.html" /><!-- eslint-disable-line vue/no-v-html -->
+				</section>
+			</div>
+
 			<!--
 				@slot empty
 				@description Replaces the empty-state shown when `article` is null/undefined.
 			-->
-			<slot v-if="!article" name="empty">
+			<slot v-else-if="!effectiveArticle" name="empty">
 				<NcEmptyContent
 					:name="emptyText"
 					:description="emptyDescription">
@@ -94,7 +117,7 @@
 			<slot
 				v-else
 				name="body"
-				:article="article"
+				:article="effectiveArticle"
 				:html="renderedBody">
 				<div
 					v-if="renderedBody"
@@ -119,6 +142,7 @@ import { NcEmptyContent } from '@nextcloud/vue'
 import FileDocumentOutline from 'vue-material-design-icons/FileDocumentOutline.vue'
 import CnWikiTreeNode from './CnWikiTreeNode.vue'
 import { cnRenderMarkdown } from '../../composables/cnRenderMarkdown.js'
+import { useObjectStore } from '../../store/index.js'
 
 /**
  * CnWikiPage — Manifest-driven markdown article surface.
@@ -188,7 +212,7 @@ export default {
 		 * manifest-driven prop forwarder in CnPageRenderer surfaces it
 		 * for child components / debugging.
 		 */
-		register: { // eslint-disable-line vue/no-unused-properties -- informational at this layer; CnPageRenderer forwards it from the manifest for child components.
+		register: {
 			type: String,
 			default: '',
 		},
@@ -197,7 +221,7 @@ export default {
 		 * OpenRegister schema slug. Informational at this layer —
 		 * see `register` above.
 		 */
-		schema: { // eslint-disable-line vue/no-unused-properties -- informational at this layer; CnPageRenderer forwards it from the manifest for child components.
+		schema: {
 			type: String,
 			default: '',
 		},
@@ -225,7 +249,7 @@ export default {
 		 * this layer; declared so the consumer's data store can wire
 		 * the same default the validator and renderer both reference.
 		 */
-		idParam: { // eslint-disable-line vue/no-unused-properties -- informational at this layer; CnPageRenderer forwards it from the manifest for child components.
+		idParam: {
 			type: String,
 			default: 'id',
 		},
@@ -244,7 +268,7 @@ export default {
 		 * Register slug for the sidebar tree. Defaults to `register`
 		 * when unset (the common case).
 		 */
-		sidebarRegister: { // eslint-disable-line vue/no-unused-properties -- informational at this layer; CnPageRenderer forwards it from the manifest for child components.
+		sidebarRegister: { // eslint-disable-line vue/no-unused-properties -- informational at this layer; CnPageRenderer forwards it from the manifest.
 			type: String,
 			default: '',
 		},
@@ -265,6 +289,59 @@ export default {
 		sidebarTitleField: {
 			type: String,
 			default: '',
+		},
+
+		/**
+		 * Property on each fetched article holding its parent's id. Setting it
+		 * (or `mode: "book"`) makes the page read its tree and article from the
+		 * `register` and `schema` itself when `article` is not passed.
+		 */
+		parentField: {
+			type: String,
+			default: '',
+		},
+
+		/**
+		 * `'article'` (default) shows one article; `'book'` shows every
+		 * article of `category` in order as one document with a table of contents.
+		 */
+		mode: {
+			type: String,
+			default: 'article',
+			validator: (value) => ['article', 'book'].includes(value),
+		},
+
+		/**
+		 * Property on each article that scopes the sidebar tree: only rows sharing
+		 * this value with the open article are listed (for example one world).
+		 */
+		scopeField: {
+			type: String,
+			default: '',
+		},
+
+		/** Book mode: the category whose articles make up the book. */
+		category: {
+			type: String,
+			default: '',
+		},
+
+		/** Book mode: property on each article holding its category. */
+		categoryField: {
+			type: String,
+			default: 'category',
+		},
+
+		/** Book mode: property on each article that orders the sections. */
+		orderField: {
+			type: String,
+			default: 'order',
+		},
+
+		/** Book mode: heading of the table of contents. */
+		tocLabel: {
+			type: String,
+			default: () => t('nextcloud-vue', 'Contents'),
 		},
 
 		/** Empty-state heading when `article` is null. */
@@ -307,7 +384,72 @@ export default {
 		'error',
 	],
 
+	data() {
+		return {
+			fetchedRows: [],
+		}
+	},
+
 	computed: {
+		/** Whether the page reads its own rows from the register. */
+		isSourced() {
+			return !this.article
+				&& Boolean(this.register && this.schema)
+				&& (Boolean(this.parentField) || this.mode === 'book')
+		},
+
+		/** Whether the page renders a whole category as one book. */
+		isBook() {
+			return this.mode === 'book'
+		},
+
+		/** The tree passed in, or the one built from the fetched rows. */
+		effectiveTree() {
+			if (this.tree.length || !this.isSourced || !this.parentField) {
+				return this.tree
+			}
+			return this.buildTree(this.scopedRows)
+		},
+
+		/** The fetched rows, limited to the open article's `scopeField` value when it has one. */
+		scopedRows() {
+			const value = this.scopeField ? this.effectiveArticle?.[this.scopeField] : null
+			if (value === undefined || value === null || value === '') {
+				return this.fetchedRows
+			}
+			const key = (v) => String(v !== null && typeof v === 'object' ? v.id ?? v.uuid : v)
+			return this.fetchedRows.filter((row) => key(row[this.scopeField]) === key(value))
+		},
+
+		/** The article passed in, or the fetched row the route points at. */
+		effectiveArticle() {
+			if (this.article || !this.isSourced) {
+				return this.article
+			}
+			const id = this.$route?.params?.[this.idParam]
+			if (id === undefined || id === null) {
+				return null
+			}
+			return this.fetchedRows.find((row) => String(row.id) === String(id)) || null
+		},
+
+		/** Book mode: the category's articles in order, markdown already parsed. */
+		bookArticles() {
+			if (!this.isBook) {
+				return []
+			}
+			const rows = this.fetchedRows.filter((row) => !this.category || row[this.categoryField] === this.category)
+			const order = (row) => (Number.isFinite(Number(row[this.orderField])) ? Number(row[this.orderField]) : Number.MAX_SAFE_INTEGER)
+			return [...rows]
+				.sort((a, b) => order(a) - order(b))
+				.map((row, index) => ({
+					key: String(row.id ?? index),
+					anchor: 'cn-wiki-section-' + String(row.id ?? index).replace(/[^A-Za-z0-9_-]/g, '-'),
+					title: typeof row[this.titleField] === 'string' ? row[this.titleField] : '',
+					html: this.parseMarkdown(row[this.contentField]),
+				}))
+		},
+
 		/**
 		 * Effective sidebar-title field — falls back to the article
 		 * title field when unset so consumers can leave it off in
@@ -324,15 +466,15 @@ export default {
 		 * matching the spec's REQ-MWPT-5.
 		 */
 		hasSidebar() {
-			return Boolean(this.sidebarSchema) && Array.isArray(this.tree) && this.tree.length > 0
+			return Boolean(this.sidebarSchema || this.isSourced) && !this.isBook && this.effectiveTree.length > 0
 		},
 
 		/** Article title resolved through `titleField`. */
 		resolvedTitle() {
-			if (!this.article) {
+			if (!this.effectiveArticle) {
 				return ''
 			}
-			const value = this.article[this.titleField]
+			const value = this.effectiveArticle[this.titleField]
 			return typeof value === 'string' ? value : ''
 		},
 
@@ -341,10 +483,27 @@ export default {
 		 * Empty string when the article is null or has no body.
 		 */
 		renderedBody() {
-			if (!this.article) {
+			if (!this.effectiveArticle) {
 				return ''
 			}
-			const source = this.article[this.contentField]
+			return this.parseMarkdown(this.effectiveArticle[this.contentField])
+		},
+	},
+
+	mounted() {
+		if (this.isSourced) {
+			this.loadRows()
+		}
+	},
+
+	methods: {
+		/**
+		 * Parse markdown, emitting `@error` and returning '' when it throws.
+		 *
+		 * @param {string} source Markdown text.
+		 * @return {string}
+		 */
+		parseMarkdown(source) {
 			try {
 				return cnRenderMarkdown(source)
 			} catch (error) {
@@ -352,9 +511,42 @@ export default {
 				return ''
 			}
 		},
-	},
 
-	methods: {
+		/** Read the register/schema's articles into `fetchedRows`. */
+		async loadRows() {
+			try {
+				const store = useObjectStore()
+				const slug = `wiki:${this.register}:${this.schema}`
+				if (!store.objectTypeRegistry?.[slug]) {
+					store.registerObjectType(slug, this.schema, this.register)
+				}
+				const rows = await store.fetchCollectionForOptions(slug, { _limit: 500 })
+				this.fetchedRows = Array.isArray(rows) ? rows : []
+			} catch (error) {
+				this.$emit('error', error)
+			}
+		},
+
+		/**
+		 * Nest flat rows under their `parentField` into `treeField` children.
+		 *
+		 * @param {Array<object>} rows Flat articles.
+		 * @return {Array<object>} Root nodes.
+		 */
+		buildTree(rows) {
+			const nodes = new Map(rows.map((row) => [String(row.id), { ...row, [this.treeField]: [] }]))
+			const roots = []
+			for (const node of nodes.values()) {
+				const parent = nodes.get(String(node[this.parentField]))
+				if (parent && parent !== node) {
+					parent[this.treeField].push(node)
+				} else {
+					roots.push(node)
+				}
+			}
+			return roots
+		},
+
 		/**
 		 * Re-emit `@tree-click` with the clicked node.
 		 *
@@ -488,5 +680,27 @@ export default {
 
 .cn-wiki-page--has-sidebar .cn-wiki-page__main {
 	padding-left: 8px;
+}
+
+.cn-wiki-page__section {
+	margin-bottom: 32px;
+}
+</style>
+
+<style>
+@media print {
+	/* Only while a book is on the page: this sheet is global, so unscoped
+	   selectors would hide the chrome when printing any page of the app. */
+	body:has(.cn-wiki-page--book) #app-navigation,
+	body:has(.cn-wiki-page--book) #app-sidebar,
+	body:has(.cn-wiki-page--book) #header,
+	body:has(.cn-wiki-page--book) .app-navigation,
+	.cn-wiki-page--book .cn-wiki-page__sidebar {
+		display: none !important;
+	}
+
+	.cn-wiki-page--book .cn-wiki-page__section {
+		break-before: page;
+	}
 }
 </style>

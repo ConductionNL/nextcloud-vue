@@ -207,6 +207,7 @@ import CnIntegrationWidgetEmpty from './CnIntegrationWidgetEmpty.vue'
 import { useIntegrationRegistry } from '../../composables/useIntegrationRegistry.js'
 import { registerIntegrationIcons } from '../../integrations/icons.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
+import { materializeLazyLoader } from '../../utils/lazyLoader.js'
 import { CnActionsMenu } from '../CnActionsMenu/index.js'
 import { resolveProviderAvailability } from './availability.js'
 
@@ -584,7 +585,8 @@ export default {
 			const local = typeof this.resolveRegistryTab === 'function'
 				? this.resolveRegistryTab(provider.id)
 				: null
-			return local || provider.tab || null
+			// A lazyLoader marker stored by a registering bundle becomes this bundle's component.
+			return local || materializeLazyLoader(provider.tab) || null
 		},
 
 		/**

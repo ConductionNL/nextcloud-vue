@@ -168,12 +168,14 @@ CnAppRoot calls `provide()` with the following keys; descendants `inject` these:
 | `cnPageTypes` | The `pageTypes` prop |
 | `cnOpenUserSettings` | Function that opens the hosted `NcAppSettingsDialog`. CnAppNav binds this to manifest entries with `action: "user-settings"`; consumer apps can also invoke it directly via inject for custom triggers (e.g. an avatar-menu entry). |
 | `cnAppId` | The consuming app's slug (mirrors the `appId` prop, e.g. `"pipelinq"`). Read by [`CnWidgetWrapper`](./cn-widget-wrapper.md)'s built-in **Request a feature** default to pre-fill `CnSuggestFeatureModal`'s `app` prop — apps don't have to wire it per-widget. |
+| `cnAppConfig` | The app config `@config.<key>` tokens resolve against on pages that set none, read once from the app's `config` initial state (a plain object; anything else reads as `{}`). An index page's quick filters, footer note and default filters use it; a dashboard or detail page merges its own `appConfig` over it. |
 | `cnFeatureRequestRepo` | Target repo slug for the in-product feature-request deep link (e.g. `"Conduction/pipelinq"`). Read from `manifest.nav.featureRequestRepo` when set; otherwise falls back to `Conduction/<appId>` (the convention for every Conduction app on Codeberg). Used by `CnWidgetWrapper`'s built-in **Request a feature** default. |
 | `cnFeatureRequestForge` | Forge config `{ type, baseUrl }` for the feature-request deep link. Read from `manifest.nav.forge` (merged over the Codeberg default). Switching the fleet's forge — back to GitHub, or onto a self-hosted Forgejo/Gitea — is just this one manifest field. Consumed by `CnActionsMenu` / `CnSuggestFeatureModal`. |
 | `cnMenuCounts` | Reactive `{ [register]: { [schema]: number } }` map of `useObjectStore` totals. Populated at mount for every `menu[].count: "auto"` entry whose resolved page is `type: "index"` with `register + schema` in its `config`. Read by [`CnAppNav`](./cn-app-nav.md) inside `resolveCount()` to render `NcCounterBubble` badges. One `?_limit=1` fetch per unique `(register, schema)` pair; failures degrade silently to "no badge" so a broken endpoint never blanks the navigation. |
 | `cnDataSources` | The `dataSources` prop, as passed. A plain value captured once — kept for backwards compatibility; prefer `cnDataSourcesState` below. |
 | `cnDataSourcesState` | Live data-source holder: `{ value, loading, error, hasLoader }`, where `value` is the `{ registers: [...] }` payload. **Provided by reference and mutated in place** — its identity never changes, which is what lets the one-shot `provide()` see every update. Descendants resolve `cnDataSourcesState.value ?? cnDataSources`, so a host passing only the legacy snapshot still works. |
 | `cnRefreshDataSources` | `async () => void` — re-runs `dataSourcesLoader` and updates the holder. Called by the pages-editor modals on open; a no-op when no loader is configured. Concurrent calls share one in-flight fetch, and a failure keeps the last good list while recording `error`. |
+| `cnNavigationGuard` | `{ hold(), release(), isHeld() }`. A page declaring `"guard": true` calls `hold()` to keep the router on the page (a lock screen) and `release()` to let it go. A page without the declaration can never block the router. |
 
 ## Slots
 
@@ -375,6 +377,34 @@ They are off by default because they stacked: an app declaring four optional lea
 | `hideMenu` | `Boolean` | `false` | Render no app navigation at all: neither the default `CnAppNav` nor the `#menu` slot, so the content starts at the left edge. An empty `#menu` override cannot do this (an empty slot falls back to the default `CnAppNav`), which is why launchpad passed a hidden empty span. |
 
 `CnAppRoot` also provides `cnMenuItemCounts`, the filtered totals for menu entries whose `count` is `{ register, schema, filter }` (see [CnAppNav](./cn-app-nav.md)).
+
+## Public and chromeless pages
+
+A manifest page can say how the shell draws it. The shell decides; no page or widget branches on the host.
+
+| Page key | Type | Default | Effect |
+|----------|------|---------|--------|
+| `public` | `boolean` | `false` | An anonymous visitor opens the page through a token route such as `/public/status/:token`. The shell draws it without app navigation, sidebar or companion, and sends the route's `:token` as `Authorization: Bearer` on every request (through `@nextcloud/axios` and `buildHeaders`) to the page's `#[PublicPage]` endpoints. The token is not rendered, not put in another url, and redacted from errors. Every other page clears it. |
+| `chrome` | `"app"` \| `"none"` | `"app"` | `none`: the page fills the viewport, over Nextcloud's header, with no app navigation or sidebar (a lock screen, a kiosk view). |
+| `guard` | `boolean` | `false` | The page may hold router navigation through the injected `cnNavigationGuard` until it releases it. |
+
+```json
+{
+  "pages": [
+    {
+      "id": "PublicStatus",
+      "route": "/public/status/:token",
+      "type": "detail",
+      "title": "myapp.status.title",
+      "public": true,
+      "config": { "entitySource": "endpoint", "endpoint": "/apps/myapp/api/public/status" }
+    },
+    { "id": "Lock", "route": "/lock", "type": "custom", "component": "CnLockPanel", "title": "myapp.lock.title", "chrome": "none", "guard": true }
+  ]
+}
+```
+
+A wrong or expired token gets a 401, 403 or 404 from the endpoint, which the detail page shows as its shared not-found state.
 
 ## User settings in the board look
 

@@ -58,6 +58,20 @@ const os = require('os')
 const onCi = Boolean(process.env.CI) && process.env.CI !== 'false'
 const cores = os.availableParallelism ? os.availableParallelism() : os.cpus().length
 
+// `@nextcloud/l10n` 4.x ships ESM only (an `import` condition, no `require`), so
+// jest's CommonJS resolver cannot find it. On 4.x the entry is mapped by path and
+// transformed by babel (`@nextcloud` is already outside transformIgnorePatterns).
+const l10nPackage = require('path').join(__dirname, 'node_modules/@nextcloud/l10n/package.json')
+const l10nMajor = require('fs').existsSync(l10nPackage)
+	? parseInt(JSON.parse(require('fs').readFileSync(l10nPackage, 'utf8')).version, 10)
+	: 0
+const l10nMapping = l10nMajor >= 4
+	? {
+			'^@nextcloud/l10n$': '<rootDir>/node_modules/@nextcloud/l10n/dist/index.js',
+			'^@nextcloud/l10n/gettext$': '<rootDir>/node_modules/@nextcloud/l10n/dist/gettext.js',
+		}
+	: {}
+
 module.exports = {
 	...(onCi ? {} : { maxWorkers: Math.max(1, Math.min(8, Math.floor(cores / 2))) }),
 	workerIdleMemoryLimit: '1GB',
@@ -97,12 +111,16 @@ module.exports = {
 		'/node_modules/(?!(@nextcloud|@vueuse|vue-material-design-icons|pinia|nostics|@vue/devtools-api|@vue/devtools-kit|@vue/devtools-shared|perfect-debounce|birpc|hookable|vue-codemirror6|codemirror|@codemirror|@ckpack|marked|gridstack)/)',
 	],
 	moduleNameMapper: {
+		...l10nMapping,
 		// pinia >= 4 loads @vue/devtools-api, which registers a devtools backend
 		// and leaves a handle open. Jest then exits non-zero on "A worker process
 		// has failed to exit gracefully" with every test passing. Devtools have
 		// nothing to assert in a unit test, so they are stubbed out.
 		'^@vue/devtools-api$': '<rootDir>/tests/mocks/vue-devtools-api.js',
 		'^@/(.*)$': '<rootDir>/src/$1',
+		// The library catalogues load as one lazy chunk per language; the tests get
+		// them all at once, so a Dutch render right after registerTranslations() stays sync.
+		'^\\./loaders\\.js$': '<rootDir>/tests/__mocks__/l10nLoadersSync.js',
 		// VTU v2 silently ignores v1's top-level stubs/provide/mocks. This
 		// adapter hoists them into `global` so ~100 legacy specs keep the
 		// isolation they were written with. See the file's docblock.
@@ -123,6 +141,7 @@ module.exports = {
 		'^@nextcloud/vue$': '<rootDir>/tests/__mocks__/nextcloud-vue.js',
 		// Components loaded on demand by their own path.
 		'^@nextcloud/vue/components/NcDateTimePicker$': '<rootDir>/tests/__mocks__/nextcloud-vue-component.js',
+		'^@nextcloud/vue/components/NcRichText$': '<rootDir>/tests/__mocks__/nextcloud-vue-rich-text.js',
 		'^@nextcloud/vue/components/NcRichContenteditable$': '<rootDir>/tests/__mocks__/nextcloud-vue-rich-contenteditable.js',
 		'^@nextcloud/axios$': '<rootDir>/tests/__mocks__/nextcloud-axios.js',
 		// `@nextcloud/files` 4.x ships ESM only, with an `import` condition and

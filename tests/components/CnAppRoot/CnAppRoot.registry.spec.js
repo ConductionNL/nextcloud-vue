@@ -11,7 +11,7 @@
  * - No repeat warning on re-render
  */
 
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { toRaw } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
@@ -247,6 +247,83 @@ describe('CnAppRoot registry validation', () => {
 		await router.replace({ query: {} })
 		await wrapper.vm.$nextTick()
 		expect(wrapper.vm.activeModalKey).toBe('myModal')
+	})
+
+	describe('navigateOn on a modal registry entry', () => {
+		const navigateOn = { event: 'saved', route: 'detail', params: { id: '@payload.id' } }
+
+		async function openModalWith(entry) {
+			const router = createRouter({
+				history: createMemoryHistory(),
+				routes: [
+					{ path: '/', name: 'home', component: { template: '<div />' } },
+					{ path: '/items/:id', name: 'detail', component: { template: '<div />' } },
+				],
+			})
+			await router.push('/')
+			await router.isReady()
+			const registry = { myModal: { kind: 'modal', component: MockModal, propsSchema: null, ...entry } }
+			const wrapper = mount(CnAppRoot, {
+				propsData: { manifest: baseManifest, appId: 'testapp', requiresApps: [], registry },
+				global: { plugins: [router] },
+			})
+			wrapper.vm.$.provides.cnOpenModal('myModal', {})
+			await wrapper.vm.$nextTick()
+			return { wrapper, router }
+		}
+
+		it('closes the modal and opens the page named by the entry when the event arrives', async () => {
+			const { wrapper, router } = await openModalWith({ navigateOn })
+			wrapper.vm.activeModalListeners.saved({ id: 'a-1' })
+			await flushPromises()
+			expect(wrapper.vm.activeModalKey).toBeNull()
+			expect(router.currentRoute.value.fullPath).toBe('/items/a-1')
+		})
+
+		it('closes the modal and stays on the page when the payload has no id', async () => {
+			const { wrapper, router } = await openModalWith({ navigateOn })
+			wrapper.vm.activeModalListeners.saved({})
+			await wrapper.vm.$nextTick()
+			expect(wrapper.vm.activeModalKey).toBeNull()
+			expect(router.currentRoute.value.fullPath).toBe('/')
+		})
+
+		it('navigates when the rendered modal itself emits the event', async () => {
+			const { wrapper, router } = await openModalWith({ navigateOn })
+			const modal = wrapper.findComponent({ name: 'MockModal' })
+			expect(modal.exists()).toBe(true)
+			modal.vm.$emit('saved', { id: 'a-9' })
+			await flushPromises()
+			expect(wrapper.vm.activeModalKey).toBeNull()
+			expect(router.currentRoute.value.fullPath).toBe('/items/a-9')
+		})
+
+		it('refreshes the page and closes the modal on its refreshOn event', async () => {
+			const bus = require('@nextcloud/event-bus')
+			const spy = jest.spyOn(bus, 'emit')
+			const { wrapper } = await openModalWith({ refreshOn: 'saved' })
+			wrapper.findComponent({ name: 'MockModal' }).vm.$emit('saved', { id: 'a-2' })
+			await flushPromises()
+			expect(spy).toHaveBeenCalledWith('cn:page:refresh', { reason: 'modal-saved', modal: 'myModal' })
+			expect(wrapper.vm.activeModalKey).toBeNull()
+			spy.mockRestore()
+		})
+
+		it('refreshes and still navigates when refreshOn and navigateOn name the same event', async () => {
+			const bus = require('@nextcloud/event-bus')
+			const spy = jest.spyOn(bus, 'emit')
+			const { wrapper, router } = await openModalWith({ navigateOn, refreshOn: 'saved' })
+			wrapper.vm.activeModalListeners.saved({ id: 'a-3' })
+			await flushPromises()
+			expect(spy).toHaveBeenCalledWith('cn:page:refresh', expect.objectContaining({ reason: 'modal-saved' }))
+			expect(router.currentRoute.value.fullPath).toBe('/items/a-3')
+			spy.mockRestore()
+		})
+
+		it('listens only to close and update:open without navigateOn', async () => {
+			const { wrapper } = await openModalWith({})
+			expect(Object.keys(wrapper.vm.activeModalListeners).sort()).toEqual(['close', 'update:open'])
+		})
 	})
 
 	it('provides empty object when no registry prop is passed', () => {

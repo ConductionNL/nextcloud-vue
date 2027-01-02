@@ -369,10 +369,29 @@ export default {
 			return this.isDanger ? 'error' : this.primaryVariant
 		},
 
+		/**
+		 * Whether the dialog has footer content: the `footer` or `actions`
+		 * slot, a built-in button, or NcDialog `buttons` passed through.
+		 * Without it NcDialog still renders its empty footer box, so the
+		 * frame is marked to leave it out (no hairline, no empty strip).
+		 *
+		 * @return {boolean}
+		 * @spec openspec/specs/dialog-system/spec.md
+		 */
+		hasFooter() {
+			const passed = this.$attrs.buttons
+			return Boolean(this.$slots.footer || this.$slots.actions)
+				|| this.builtinButtons.length > 0
+				|| (Array.isArray(passed) && passed.length > 0)
+		},
+
 		frameClass() {
 			const shell = this.hasShellHeader ? ['cn-dialog', 'cn-dialog--shell'] : ['cn-dialog']
 			if (this.isDanger) {
 				shell.push('cn-dialog--danger')
+			}
+			if (!this.hasFooter) {
+				shell.push('cn-dialog--no-footer')
 			}
 			return this.isBoard
 				? [...shell, this.lookClass, 'cn-dialog-board', `cn-dialog-board--${this.resolvedWidth.role}`]

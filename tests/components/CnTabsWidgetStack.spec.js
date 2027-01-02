@@ -11,6 +11,13 @@ import { nextTick } from 'vue'
 import CnTabsWidget from '../../src/components/CnTabsWidget/CnTabsWidget.vue'
 import { fetchListTotal } from '../../src/utils/fetchFilterCounts.js'
 
+// The tabs join the shared count batch; here they count through the fetchListTotals mock below.
+jest.mock('../../src/utils/batchedListCount.js', () => ({
+	__esModule: true,
+	...jest.requireActual('../../src/utils/batchedListCount.js'),
+	sharedListTotals: jest.fn((lists, ctx) => jest.requireMock('../../src/utils/fetchFilterCounts.js').fetchListTotals(lists, ctx)),
+}))
+
 jest.mock('../../src/utils/fetchFilterCounts.js', () => {
 	const fetchListTotal = jest.fn()
 	return {

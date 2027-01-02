@@ -262,6 +262,7 @@
 					:open="isItemOpen(item)"
 					:data-testid="`cn-nav-entry-${item.id}`"
 					:data-cn-route="item.route"
+					:data-cn-children="childRefs(item)"
 					@update:open="setItemOpen(item, $event)"
 					@click="onItemClick(item, $event)">
 					<template v-if="mdiIconComponent(item) || isRichIcon(item) || isRegistryIcon(item) || isUnresolvedIcon(item)" #icon>
@@ -530,6 +531,7 @@
 							:open="isItemOpen(item)"
 							:data-cn-route="item.route"
 							:data-testid="`cn-nav-entry-${item.id}`"
+							:data-cn-children="childRefs(item)"
 							@update:open="setItemOpen(item, $event)"
 							@click="onItemClick(item, $event)">
 							<template v-if="mdiIconComponent(item) || isRichIcon(item) || isRegistryIcon(item) || isUnresolvedIcon(item)" #icon>
@@ -612,6 +614,7 @@ import { useLook } from '../../composables/useLook.js'
 import { resolveManifestHref } from '../../utils/actionLink.js'
 import { isAppInstalled } from '../../utils/appInstalled.js'
 import { isSvgPath } from '../../utils/iconUtils.js'
+import { fillMyTeamToken, peekMyTeamName } from '../../utils/myTeam.js'
 import { resolveBrand } from '../../utils/resolveBrand.js'
 import { SAVED_VIEW_MENU_CAPTION, SAVED_VIEW_MENU_EMPTY, SAVED_VIEW_MENU_PREFIX } from '../../utils/savedViewMenu.js'
 import { passesContextPredicates } from '../../utils/visibleIfContext.js'
@@ -2039,19 +2042,47 @@ export default {
 		},
 
 		/**
+		 * The menu ids and routes of a group's children, space-separated.
+		 *
+		 * A closed group builds no children (`renderedChildren`), so a
+		 * walkthrough step that names one of them finds nothing to spotlight.
+		 * CnWalkthrough reads this attribute to know which group to open.
+		 *
+		 * @param {object} item The menu entry.
+		 * @return {string|undefined} The refs, or undefined for an entry without children.
+		 */
+		childRefs(item) {
+			const refs = new Set()
+			for (const child of this.visibleChildren(item)) {
+				for (const ref of [child.id, child.route]) {
+					if (typeof ref === 'string' && ref !== '') {
+						refs.add(ref)
+					}
+				}
+			}
+			return refs.size > 0 ? [...refs].join(' ') : undefined
+		},
+
+		/**
 		 * The label an entry shows: run through the translate function, or
 		 * as written when the entry sets `translateLabel: false` (a
 		 * user-authored title that may equal a translation key). Every
-		 * place the nav shows an entry's label reads it from here.
+		 * place the nav shows an entry's label reads it from here. A
+		 * `{myTeam}` in the label is filled with the reader's team name
+		 * (registerMyTeamNameSource); a bracketed part holding it is left
+		 * out while the reader has no team.
 		 *
+		 * @spec openspec/specs/layout-components/spec.md#requirement-a-menu-label-can-name-the-readers-team
 		 * @param {object} item Menu entry.
 		 * @return {string} The label to render as text.
 		 */
 		resolveLabel(item) {
-			if (item.translateLabel === false) {
-				return item.label
+			const label = item.translateLabel === false ? item.label : this.effectiveTranslate(item.label)
+			// `{myTeam}` names the reader's team, as on the index page's count line.
+			if (typeof label === 'string' && label.includes('{myTeam}')) {
+				return fillMyTeamToken(label, peekMyTeamName() || '')
 			}
-			return this.effectiveTranslate(item.label)
+			return label
 		},
 
 		/**

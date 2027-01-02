@@ -132,6 +132,21 @@ describe('CnDetailPage: a grid widget follows its visibleWhen on the record', ()
 		w.unmount()
 	})
 
+	it('shares its condition reads with the tab stacks, per record version', async () => {
+		mockEvaluate.mockResolvedValue(true)
+		const w = mountPage({ id: 'case-1', caseType: 'ct-woo', status: 'closed', '@self': { updated: 'v1' } })
+		await flushPromises()
+		const memo = mockEvaluate.mock.calls[0][1].remoteReads
+		expect(memo).toBeInstanceOf(Map)
+		expect(w.vm.recordConditionReads('case-1')).toBe(memo)
+		expect(w.vm.recordConditionReads('case-2')).toBeNull()
+		expect(w.vm._conditionReads.key).toBe('dossiq|case|case-1|v1')
+		// A read of another version (the record was saved) starts a new map.
+		w.vm._conditionReads = { key: 'dossiq|case|case-1|v0', memo }
+		expect(w.vm.recordConditionReads('case-1')).not.toBe(memo)
+		w.unmount()
+	})
+
 	it('changes nothing for a page without visibleWhen or visibilityContext', async () => {
 		const plain = WIDGETS.map(({ visibleWhen: _v, ...w }) => w)
 		const w = mountPage({ id: 'case-1' }, { widgets: plain, visibilityContext: {} })
