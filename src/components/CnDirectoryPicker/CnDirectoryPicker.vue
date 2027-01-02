@@ -74,6 +74,7 @@ export default {
 		 * The options: what the last search found, plus the ones already picked.
 		 *
 		 * @return {Array<{id: string, label: string}>} The options.
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-a-form-field-can-pick-a-nextcloud-user-or-group
 		 */
 		options() {
 			const byId = new Map(this.found.map((o) => [o.id, o]))
@@ -89,6 +90,7 @@ export default {
 		 * The picked ids as a list.
 		 *
 		 * @return {string[]} The ids.
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-a-form-field-can-pick-a-nextcloud-user-or-group
 		 */
 		ids() {
 			const raw = Array.isArray(this.modelValue) ? this.modelValue : [this.modelValue]
@@ -99,6 +101,7 @@ export default {
 		 * The picked options in the shape NcSelect wants.
 		 *
 		 * @return {object|object[]|null} One option, a list, or null.
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-a-form-field-can-pick-a-nextcloud-user-or-group
 		 */
 		selected() {
 			const picked = this.ids.map((id) => this.known[id] || { id, label: id })
@@ -120,6 +123,7 @@ export default {
 		 *
 		 * @param {string} query What the person typed.
 		 * @return {void}
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-a-form-field-can-pick-a-nextcloud-user-or-group
 		 */
 		onSearch(query) {
 			clearTimeout(this.timer)
@@ -131,6 +135,7 @@ export default {
 		 *
 		 * @param {string} query The search text.
 		 * @return {Promise<void>}
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-a-form-field-can-pick-a-nextcloud-user-or-group
 		 */
 		async search(query) {
 			const searchRun = ++this.searchRun
@@ -162,6 +167,7 @@ export default {
 		 *
 		 * @param {object|object[]|null} next The option(s) picked.
 		 * @return {void}
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-a-form-field-can-pick-a-nextcloud-user-or-group
 		 */
 		onSelect(next) {
 			if (this.multiple) {

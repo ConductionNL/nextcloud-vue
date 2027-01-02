@@ -244,6 +244,7 @@ function resolveEnumOptions(field, translate = (k) => k) {
  * @param {object} [args.componentMap] Optional override map from widget id to Vue component.
  * @param {object} [args.values] The whole form's values, which a `location` field reads its `latField` / `lngField` from.
  * @return {{ tag: object|string, props: object, listeners: object, kind: string }}
+ * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-a-form-field-can-pick-a-nextcloud-user-or-group
  */
 export function cnRenderFormField({ field, value, values, onInput, t, error, componentMap } = {}) {
 	if (!field || typeof field !== 'object' || typeof field.key !== 'string') {

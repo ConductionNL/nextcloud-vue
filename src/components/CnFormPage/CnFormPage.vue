@@ -1148,19 +1148,31 @@ export default {
 	},
 
 	computed: {
-		/** @return {string} The result panel's shape: fields, table or download. */
+		/**
+		 * @return {string} The result panel's shape: fields, table or download.
+		 *
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-the-result-panel-is-declared-in-the-manifest
+		 */
 		resultType() {
 			const type = this.result && this.result.type
 			return ['fields', 'table', 'download'].includes(type) ? type : 'fields'
 		},
 
-		/** @return {*} The part of the answer the result panel shows. */
+		/**
+		 * @return {*} The part of the answer the result panel shows.
+		 *
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-the-result-panel-is-declared-in-the-manifest
+		 */
 		resultData() {
 			const path = this.result && this.result.path
 			return path ? readPath(this.actionResult, path) : this.actionResult
 		},
 
-		/** @return {Array<{key: string, label: string}>} The fields the result panel lists. */
+		/**
+		 * @return {Array<{key: string, label: string}>} The fields the result panel lists.
+		 *
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-the-result-panel-is-declared-in-the-manifest
+		 */
 		resultFields() {
 			const declared = this.result && Array.isArray(this.result.fields) ? this.result.fields : null
 			if (declared) {
@@ -1172,12 +1184,20 @@ export default {
 				: []
 		},
 
-		/** @return {Array<object>} The rows of a table result. */
+		/**
+		 * @return {Array<object>} The rows of a table result.
+		 *
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-the-result-panel-is-declared-in-the-manifest
+		 */
 		resultRows() {
 			return Array.isArray(this.resultData) ? this.resultData : []
 		},
 
-		/** @return {Array<{key: string, label: string}>} The columns of a table result. */
+		/**
+		 * @return {Array<{key: string, label: string}>} The columns of a table result.
+		 *
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-the-result-panel-is-declared-in-the-manifest
+		 */
 		resultColumns() {
 			const declared = this.result && Array.isArray(this.result.columns) ? this.result.columns : null
 			if (declared) {
@@ -1187,7 +1207,11 @@ export default {
 			return first && typeof first === 'object' ? Object.keys(first).map(normalizeColumn) : []
 		},
 
-		/** @return {string} The link of a download result: an http(s) or same-site address, else ''. */
+		/**
+		 * @return {string} The link of a download result: an http(s) or same-site address, else ''.
+		 *
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-the-result-panel-is-declared-in-the-manifest
+		 */
 		resultDownloadUrl() {
 			const url = readPath(this.actionResult, (this.result && this.result.urlKey) || 'url')
 			// Only web addresses become a link, so an answer cannot plant a `javascript:` href.
@@ -1568,6 +1592,11 @@ export default {
 		}
 	},
 
+	/**
+	 * Clear the pending timers, including an action form's job poll.
+	 *
+	 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-an-action-form-shows-the-endpoints-answer
+	 */
 	beforeUnmount() {
 		Object.values(this.calcTimers).forEach((timer) => clearTimeout(timer))
 		clearTimeout(this.actionJobTimer)
@@ -2629,6 +2658,7 @@ export default {
 		 * than no-op silently.
 		 *
 		 * @return {Promise<void>}
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-an-action-form-shows-the-endpoints-answer
 		 */
 		async submit() {
 			if (this.hasSteps && !this.isLastStep) {
@@ -3021,6 +3051,12 @@ export default {
 			}
 		},
 
+		/**
+		 * Send the form to `submitEndpoint`; an action form shows the answer in its result panel.
+		 *
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-an-action-form-shows-the-endpoints-answer
+		 * @return {Promise<void>}
+		 */
 		async submitViaEndpoint() {
 			const method = (this.submitMethod || 'POST').toLowerCase()
 			const url = resolveParams(this.submitEndpoint, this.$route?.params || {})
@@ -3045,6 +3081,7 @@ export default {
 		 *
 		 * @param {*} data The answer.
 		 * @return {void}
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-an-action-form-shows-the-endpoints-answer
 		 */
 		showActionResult(data) {
 			this.actionResult = data
@@ -3059,6 +3096,7 @@ export default {
 		 *
 		 * @param {object} response The axios response.
 		 * @return {string} The url, or '' when the answer names none or names another origin.
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-an-action-form-shows-the-endpoints-answer
 		 */
 		jobUrlOf(response) {
 			const data = (response && response.data) || {}
@@ -3080,6 +3118,7 @@ export default {
 		 * @param {string} url The job's url.
 		 * @param {object} first The 202 answer's body, drawn until the first read returns.
 		 * @return {void}
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-an-action-form-shows-the-endpoints-answer
 		 */
 		followJob(url, first) {
 			this.actionJob = { id: String((first && first.id) || url), state: 'running', processed: 0, total: 0, counts: {} }
@@ -3115,6 +3154,7 @@ export default {
 		 * @param {*} value The value.
 		 * @param {string} path The dotted path.
 		 * @return {*} The value at the path, or undefined.
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-the-result-panel-is-declared-in-the-manifest
 		 */
 		readResultPath(value, path) {
 			return readPath(value, path)
@@ -3125,6 +3165,7 @@ export default {
 		 *
 		 * @param {*} value The value.
 		 * @return {string} The text.
+		 * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-the-result-panel-is-declared-in-the-manifest
 		 */
 		formatResultValue(value) {
 			if (value === undefined || value === null) {

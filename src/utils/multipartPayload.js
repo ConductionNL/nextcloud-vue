@@ -43,6 +43,7 @@ function blobFromDataUrl(dataUrl) {
  * @param {object} payload The form values by field key.
  * @param {Array<{key: string, type?: string}>} fields The form's fields.
  * @return {FormData|null} The body, or null when there is nothing to upload.
+ * @spec openspec/changes/form-page-action-mode/specs/manifest-form-page-type/spec.md#requirement-an-action-form-shows-the-endpoints-answer
  */
 export function buildMultipartPayload(payload, fields) {
 	const fileKeys = (fields || []).filter((field) => field && field.type === 'file').map((field) => field.key)
