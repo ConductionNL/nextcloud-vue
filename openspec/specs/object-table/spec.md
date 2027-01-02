@@ -26,3 +26,20 @@ a row whose field is empty. Without `rowIdField` it SHALL use the row's own id.
 - **GIVEN** a payments table with `rowRoute: "CaseDetail"` and `rowIdField: "case"`
 - **WHEN** the user clicks a payment row whose `case` is `case-9`
 - **THEN** the case page for `case-9` opens
+
+### Requirement: A row can fill a named route param
+
+With `rowRouteParam` an object table SHALL open `rowRoute` with the row's id in the route param of that name. Without
+`rowRouteParam` it SHALL fill the param `id`.
+
+#### Scenario: Built app detail route
+
+- **GIVEN** an object table with `rowRoute: "VirtualAppDetail"` and `rowRouteParam: "objectId"`
+- **WHEN** the user clicks a row whose id is `app-4`
+- **THEN** the router opens `{ name: "VirtualAppDetail", params: { objectId: "app-4" } }`
+
+#### Scenario: No param name
+
+- **GIVEN** an object table with `rowRoute: "CaseDetail"` and no `rowRouteParam`
+- **WHEN** the user clicks a row whose id is `case-9`
+- **THEN** the router opens `{ name: "CaseDetail", params: { id: "case-9" } }`

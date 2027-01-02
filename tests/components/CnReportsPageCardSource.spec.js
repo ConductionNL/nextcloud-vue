@@ -115,3 +115,34 @@ describe('CnReportsPage cardSource', () => {
 		expect(cards[1].find('[data-testid="cn-report-card-meta"]').exists()).toBe(false)
 	})
 })
+
+describe('CnReportsPage cardSource without a route', () => {
+	const actions = [{ id: 'run', label: 'Run', type: 'api-call', url: '/r/@objectId/run' }]
+	const source = { url: '/api/profiles', responsePath: 'results', fields: { label: 'name', description: 'note', category: 'kind' } }
+
+	it('draws a card per row that opens nothing and offers the card actions with the row id', async () => {
+		axios.get.mockResolvedValue({ data: { results: [{ id: 'p1', name: 'One', note: 'a', kind: 'mine' }, { id: 'p2', name: 'Two' }, { id: 'p3', name: 'Three' }] } })
+		const w = mountPage({ cardSource: source, cardActions: actions })
+		await flushPromises()
+
+		const cards = w.vm.resolvedCards
+		expect(cards.map((c) => [c.id, c.label, c.description, c.category])).toEqual([['p1', 'One', 'a', 'mine'], ['p2', 'Two', '', undefined], ['p3', 'Three', '', undefined]])
+		expect(w.vm.hrefFor(cards[0])).toBeUndefined()
+		expect(w.vm.actionsFor(cards[1]).map((a) => a.id)).toEqual(['run'])
+	})
+
+	it('keeps the declared cards when the read fails', async () => {
+		axios.get.mockRejectedValue(new Error('down'))
+		const w = mountPage({ cards: [{ id: 'own', label: 'Own', route: 'Own' }], cardSource: source, cardActions: actions })
+		await flushPromises()
+
+		expect(w.vm.resolvedCards.map((c) => c.id)).toEqual(['own'])
+	})
+
+	it('reads nothing without a route and without card actions', async () => {
+		mountPage({ cardSource: source })
+		await flushPromises()
+
+		expect(axios.get).not.toHaveBeenCalled()
+	})
+})
